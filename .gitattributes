@@ -1,0 +1,2 @@
+*.sh text eol=lf
+docs/public/install.ps1 text eol=lf
