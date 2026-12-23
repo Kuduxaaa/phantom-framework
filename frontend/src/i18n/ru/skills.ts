@@ -82,7 +82,7 @@ const skills: SkillsMessages = {
     technologies: 'Технологии',
     anyState:     'любой статус',
     everywhere:   'Предлагается везде',
-    needs:        'Ожидаемые права',
+    needs:        'Нужен доступ к',
     needsHint:    'Что нужно агенту, чтобы следовать навыку. Сам навык прав не даёт.',
     worksWith:    'Работает с',
     unknown:      'неизвестная возможность',

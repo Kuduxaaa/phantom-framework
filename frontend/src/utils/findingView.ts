@@ -214,7 +214,7 @@ export function recordedScope(finding: Pick<Finding, 'scope_version' | 'scope_in
 
   const verdict = finding.scope_in === null ? 'no URL to check' : finding.scope_in ? 'in scope' : 'out of scope'
 
-  return `When recorded: ${verdict} · scope version ${finding.scope_version}`
+  return `When recorded: ${verdict} (scope as it was then)`
 }
 
 export function scopeRulesTitle(finding: Pick<Finding, 'scope_rules'>): string | undefined {

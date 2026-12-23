@@ -98,7 +98,7 @@ const shell: ShellMessages = {
     actionMove: 'нажмите, чтобы перехватывать в это пространство',
     overview: 'Обзор',
     manage: 'Переименовать или удалить в Пространствах',
-    proxyOn: 'Перехват здесь',
+    proxyOn: 'Прокси работает',
     live: 'активно',
     proxyOffShort: 'Прокси остановлен',
     proxyElsewhere: 'Перехват в другое пространство',

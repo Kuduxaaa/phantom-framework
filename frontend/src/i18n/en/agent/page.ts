@@ -165,9 +165,9 @@ const page = {
   },
 
   openWork: {
-    aria:     '{count} open: tasks and approvals',
-    count:    '{count} open',
-    title:    'Open work',
+    aria:     '{count} waiting: tasks and approvals',
+    count:    '{count} waiting',
+    title:    'Waiting',
     approval: 'Approval: {operation}',
   },
 

@@ -164,9 +164,9 @@ const page: AgentPageMessages = {
   },
 
   openWork: {
-    aria:     'В работе: {count} — задачи и одобрения',
-    count:    'В работе: {count}',
-    title:    'Текущая работа',
+    aria:     'Ждёт: {count} — задачи и одобрения',
+    count:    'Ждёт: {count}',
+    title:    'Ждёт решения',
     approval: 'Одобрение: {operation}',
   },
 

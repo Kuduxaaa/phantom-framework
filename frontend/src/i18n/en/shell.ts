@@ -99,7 +99,7 @@ const shell = {
     actionMove: 'click to capture here instead',
     overview: 'Overview',
     manage: 'Rename or delete in Workspaces',
-    proxyOn: 'Capturing here',
+    proxyOn: 'Proxy running',
     live: 'live',
     proxyOffShort: 'Proxy stopped',
     proxyElsewhere: 'Capturing elsewhere',
