@@ -59,6 +59,7 @@ class Finding(BaseModel):
     """
     
     __tablename__ = 'findings'
+    __table_args__ = {'sqlite_autoincrement': True}
     
     scan_id = Column(Integer, ForeignKey('scans.id', ondelete='SET NULL'), nullable=True, index=True)
     scan = relationship('Scan', backref=backref('findings', passive_deletes=True))

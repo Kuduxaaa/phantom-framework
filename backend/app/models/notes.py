@@ -87,6 +87,7 @@ class Note(BaseModel):
     __table_args__ = (
         Index('ix_research_note_order', 'vault_id', 'updated_at', 'id'),
         Index('ix_research_note_folder', 'folder_id'),
+        {'sqlite_autoincrement': True},
     )
 
     @property

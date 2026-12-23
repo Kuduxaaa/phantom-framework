@@ -163,6 +163,7 @@ class ProxyFlow(BaseModel):
         Index('ix_flow_vault_id_desc', 'vault_id', 'id'),
         Index('ix_flow_vault_created', 'vault_id', 'created_at'),
         Index('ix_flow_vault_label', 'vault_id', 'session_label'),
+        {'sqlite_autoincrement': True},
     )
 
     def __repr__(self) -> str:
