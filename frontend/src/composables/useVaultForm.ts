@@ -1,7 +1,8 @@
 /**
  * What the first step of the onboarding asks: the domain to test and
  * optional scope rules (one pattern per line). `submit` creates the
- * workspace named after the domain; exclusions given without inclusions
+ * workspace named after the domain (an address with a port puts only that
+ * port in scope); exclusions given without inclusions
  * are added afterwards, so the default scope of the domain is kept.
  */
 
@@ -9,7 +10,8 @@ import { computed, ref } from 'vue'
 import type { Vault } from '@/types'
 import { t } from '@/i18n'
 import { useVaultsStore } from '@/stores/vaults'
-import { hostOf } from '@/utils/hostInput'
+import { checkScopePattern } from '@/utils/scopePatterns'
+import { hostOf, portOf } from '@/utils/hostInput'
 
 /**
  * Split a textarea into one pattern per non-empty line.
@@ -19,6 +21,11 @@ function lines(value: string): string[] {
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean)
+    .map((line) => {
+      const check = checkScopePattern(line)
+
+      return 'pattern' in check ? check.pattern : line
+    })
 }
 
 export function useVaultForm() {
@@ -59,7 +66,9 @@ export function useVaultForm() {
     error.value = null
 
     const host = hostOf(targetDomain.value)
-    const rulesIn = lines(scopeIn.value)
+    const port = portOf(targetDomain.value)
+    const typed = lines(scopeIn.value)
+    const rulesIn = typed.length || port === null ? typed : [`${host}:${port}`]
     const rulesOut = lines(scopeOut.value)
 
     try {

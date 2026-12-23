@@ -156,9 +156,9 @@ const shell = {
 
   newVault: {
     domain:      'Domain',
-    domainHint:  'A domain or an IP address. Paste a whole link if that is easier; only the host is kept.',
+    domainHint:  'A domain or an IP address. Paste a whole link if that is easier; a port in it limits the scope to that port.',
     scope:       'Scope',
-    scopeHint:   'One host, {pattern}, IP or CIDR range per line. Exclusions win. Left empty, the target domain and its subdomains are in scope.',
+    scopeHint:   'One host, {pattern}, IP or CIDR range per line; add :port to allow only that port. Exclusions win. Left empty, the target domain and its subdomains are in scope.',
     inScope:     'In scope',
     outOfScope:  'Out of scope',
     failed:      'Cannot save the domain',

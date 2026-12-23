@@ -4,7 +4,8 @@
  * the authority and validates again.
  *
  * Accepted: an exact host, a `*.` suffix (subdomains only, not the apex),
- * an IP literal, or a CIDR range. A pasted URL is reduced to its host.
+ * an IP literal, or a CIDR range; all but a range may name a port. A
+ * pasted URL is reduced to its host, and its port when it has one.
  */
 
 const LABEL = /^(?!-)[a-z0-9_-]{1,63}(?<!-)$/
@@ -34,6 +35,24 @@ function cidr(value: string): string | null {
 }
 
 /**
+ * A host and the port after it; an IPv6 literal needs brackets first.
+ */
+export function splitPort(value: string): { host: string; port: number | null } {
+  const match = /^(\[[^\]]+\]|[^:]+):(\d{1,5})$/.exec(value)
+  const port = match ? Number(match[2]) : 0
+
+  return match && port > 0 && port < 65536 ? { host: match[1]!, port } : { host: value, port: null }
+}
+
+function joinPort(host: string, port: number | null): string {
+  if (port === null) {
+    return host
+  }
+
+  return host.includes(':') ? `[${host}]:${port}` : `${host}:${port}`
+}
+
+/**
  * Canonical form of a scope pattern, or the reason it is refused.
  */
 export function checkScopePattern(input: string): ScopeCheck {
@@ -45,7 +64,7 @@ export function checkScopePattern(input: string): ScopeCheck {
 
   if (/^[a-z][a-z0-9+.-]*:\/\//.test(raw)) {
     try {
-      raw = new URL(raw).hostname
+      raw = new URL(raw).host
     } catch {
       return { error: 'Not a valid URL' }
     }
@@ -57,26 +76,26 @@ export function checkScopePattern(input: string): ScopeCheck {
     return range ? { pattern: range } : { error: 'Not a valid CIDR range, e.g. 10.0.0.0/24' }
   }
 
+  const { host: bare, port } = splitPort(raw)
+
+  raw = bare
+
   const wildcard = raw.startsWith('*.')
   const host = (wildcard ? raw.slice(2) : raw).replace(/^\[|\]$/g, '').replace(/\.$/, '')
 
   if (isIp(host)) {
-    return wildcard ? { error: 'A wildcard needs a domain, like *.example.com' } : { pattern: host }
+    return wildcard ? { error: 'A wildcard needs a domain, like *.example.com' } : { pattern: joinPort(host, port) }
   }
 
   if (host.includes('*')) {
     return { error: 'Only a leading *. is allowed, e.g. *.example.com' }
   }
 
-  if (/:\d+$/.test(host)) {
-    return { error: 'Leave out the port: scope applies to every port' }
-  }
-
   if (!validName(host)) {
     return { error: 'Give a host name, *.domain, IP or CIDR range' }
   }
 
-  return { pattern: wildcard ? `*.${host}` : host }
+  return { pattern: joinPort(wildcard ? `*.${host}` : host, port) }
 }
 
 /**
@@ -87,9 +106,12 @@ export function describePattern(pattern: string): string {
     return 'Every address in this range'
   }
 
-  if (pattern.startsWith('*.')) {
-    return `Every subdomain of ${pattern.slice(2)}, not ${pattern.slice(2)} itself`
+  const { host, port } = splitPort(pattern)
+  const where = port === null ? '' : `, port ${port}`
+
+  if (host.startsWith('*.')) {
+    return `Every subdomain of ${host.slice(2)}${where}, not ${host.slice(2)} itself`
   }
 
-  return isIp(pattern) ? 'This address only' : 'This host only'
+  return `${isIp(host.replace(/^\[|\]$/g, '')) ? 'This address' : 'This host'}${where} only`
 }

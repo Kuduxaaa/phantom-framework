@@ -28,7 +28,7 @@ const welcome = {
     leadOptional: 'You already have research here, so this step is optional. Skip it, or add a separate place for another domain.',
     scopeShow:    'Add scope rules now',
     scopeHide:    'Leave scope rules for later',
-    scopeHint:    'Without rules, the domain and its subdomains are in scope.',
+    scopeHint:    'Without rules, the domain and its subdomains are in scope. An address with a port keeps to that port.',
     sample:       'Nothing to test yet?',
     sampleAction: 'Look around with sample data',
     created:      '{name} is ready',

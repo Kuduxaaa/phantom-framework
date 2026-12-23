@@ -102,9 +102,10 @@ Leave the kind on **Detect from the value** to read it from the text;
 choose it to record an app id that looks like a host name. URLs are normalized the way
 servers route them (case of scheme and host, default ports, dot
 segments, repeated slashes), so a prefix cannot be sidestepped by
-spelling. `host:port` is kept as the URL entry it means, because only URL
-entries name a port: `app.example.com:8080` becomes
-`http://app.example.com:8080/`, and ports 443 and 8443 become `https`.
+spelling. A host, an IP address or a wildcard may name a port:
+`app.example.com:8080` and `*.example.com:8443` admit that port only, on
+http and https alike, and the same host on any other port stays out of
+scope. Without a port every port is in scope. A CIDR range takes no port.
 A bare host is never admitted by a URL entry alone: requests
 are checked with their full URL.
 
