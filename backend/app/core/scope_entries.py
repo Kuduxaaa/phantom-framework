@@ -110,6 +110,20 @@ def parse_url(value: str) -> Optional[UrlPrefix]:
     return UrlPrefix(scheme, normalize_host(parts.hostname), port or DEFAULT_PORTS[scheme], normalize_path(parts.path))
 
 
+def with_scheme(value: str) -> str:
+    """
+    `host:port` as the URL entry it means, since only URL entries name a
+    port: https for 443 and 8443, http otherwise. Anything else as typed.
+    """
+
+    host, separator, port = value.rpartition(':')
+
+    if not separator or not port.isdigit() or not 0 < int(port) < 65536 or detect_kind(host) not in ('host', 'ip') or ':' in host.strip('[]') and not host.startswith('['):
+        return value
+
+    return f'{"https" if port in ("443", "8443") else "http"}://{host}:{port}/'
+
+
 def detect_kind(value: str) -> str:
     """
     What an entry is, read from its text.
@@ -179,6 +193,9 @@ def entry_from(data: Mapping[str, Any]) -> ScopeEntry:
 
     if not raw or len(raw) > MAX_VALUE:
         raise InvalidValueError(f'An entry needs a value of at most {MAX_VALUE} characters', details={'field': 'value'})
+
+    if not data.get('kind'):
+        raw = with_scheme(raw)
 
     kind = str(data.get('kind') or detect_kind(raw))
 

@@ -88,3 +88,15 @@ def test_legacy_rules_keep_every_exclusion() -> None:
 def test_malformed_entries_are_refused(data) -> None:
     with pytest.raises(InvalidValueError):
         entry_from(data)
+
+
+def test_a_host_with_a_port_becomes_a_url_entry() -> None:
+    """
+    `host:port` is enforced as the URL it means, not kept as free text.
+    """
+
+    from app.core.scope_entries import entry_from, with_scheme
+
+    assert entry_from({'value': '127.0.0.1:8098'}).to_json()['kind'] == 'url'
+    assert with_scheme('127.0.0.1:8098') == 'http://127.0.0.1:8098/' and with_scheme('a.test:8443') == 'https://a.test:8443/'
+    assert [with_scheme(value) for value in ('a.test', '::1', '*.a.test:80', 'a.test:99999', 'com.app:x')] == ['a.test', '::1', '*.a.test:80', 'a.test:99999', 'com.app:x']

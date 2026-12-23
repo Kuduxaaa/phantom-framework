@@ -9,6 +9,7 @@ import { computed, ref } from 'vue'
 import type { Vault } from '@/types'
 import { t } from '@/i18n'
 import { useVaultsStore } from '@/stores/vaults'
+import { hostOf } from '@/utils/hostInput'
 
 /**
  * Split a textarea into one pattern per non-empty line.
@@ -29,7 +30,7 @@ export function useVaultForm() {
   const submitting = ref<boolean>(false)
   const error = ref<string | null>(null)
 
-  const valid = computed<boolean>(() => targetDomain.value.trim() !== '')
+  const valid = computed<boolean>(() => hostOf(targetDomain.value) !== '')
   const canSubmit = computed<boolean>(() => valid.value && !submitting.value)
 
   const touched = computed<boolean>(() =>
@@ -57,14 +58,15 @@ export function useVaultForm() {
     submitting.value = true
     error.value = null
 
+    const host = hostOf(targetDomain.value)
     const rulesIn = lines(scopeIn.value)
     const rulesOut = lines(scopeOut.value)
 
     try {
       let vault = await vaults.create({
-        name:          targetDomain.value.trim(),
+        name:          host,
         platform:      'custom',
-        target_domain: targetDomain.value.trim(),
+        target_domain: host,
         scope_rules:   rulesIn.length ? { in: rulesIn, out: rulesOut } : undefined,
       })
 

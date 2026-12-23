@@ -185,7 +185,7 @@ export function useWelcomeFlow(mode: WelcomeMode) {
 
       if (made) {
         created.value = made
-        await targetsApi.create(made.id, { identifier: vault.targetDomain.value.trim(), target_type: 'web', description: null }).catch(() => undefined)
+        await targetsApi.create(made.id, { identifier: made.target_domain, target_type: 'web', description: null }).catch(() => undefined)
         advance()
       }
 
