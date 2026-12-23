@@ -30,6 +30,7 @@ HEADERS = {
 
 EXPECTED_TOOLS = {
     'system_info',
+    'access_check_preview', 'access_check_run', 'access_check_list', 'access_check_get', 'access_check_cancel', 'access_check_finding',
     'engagement_get', 'engagement_decisions', 'scope_entries', 'scope_exclude', 'scope_entry_remove', 'sequencer_analyze', 'collection_list', 'collection_get', 'collection_create', 'collection_add', 'session_profile_list', 'session_profile_check',
     'vault_list', 'vault_get', 'vault_create', 'vault_update', 'vault_delete',
     'target_list', 'target_get', 'target_create', 'target_update', 'target_delete',

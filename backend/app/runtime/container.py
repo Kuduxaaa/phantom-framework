@@ -22,6 +22,7 @@ from app.runtime.agents import AgentRuntime
 from app.runtime.bridge import BridgeRuntime
 from app.runtime.browser import BrowserRuntime
 from app.runtime.files import FilesRuntime
+from app.runtime.access import AccessRuntime
 from app.runtime.intruder import IntruderRuntime
 from app.runtime.providers import ProviderRuntime
 from app.runtime.proxy_runtime import ProxyRuntime
@@ -67,6 +68,7 @@ class Container:
     runner:          ScanRunner
     proxy:           ProxyRuntime
     intruder:        IntruderRuntime
+    access:          AccessRuntime
     repeater:        RepeaterRuntime
     agents:          AgentRuntime
     bridge:          BridgeRuntime
@@ -124,6 +126,12 @@ class Container:
             api_prefix      = settings.API_V1_PREFIX,
         )
 
+        access = AccessRuntime(
+            session_factory = session_factory,
+            bus             = bus,
+            api_prefix      = settings.API_V1_PREFIX,
+        )
+
         agents = AgentRuntime(settings)
         bridge = BridgeRuntime(session_factory, bus, agents)
         safety = SafetyRuntime(session_factory, bus)
@@ -133,6 +141,7 @@ class Container:
         runner.halted = lambda: safety.halted
         runner.safety = safety
         intruder.safety = safety
+        access.safety = safety
         repeater.safety = safety
         repeater.settings = settings
         runner.engagement = engagement
@@ -141,6 +150,8 @@ class Container:
         runner.oob = oob
         intruder.engagement = engagement
         intruder.settings = settings
+        access.engagement = engagement
+        access.settings = settings
         repeater.engagement = engagement
 
         return cls(
@@ -151,6 +162,7 @@ class Container:
             runner          = runner,
             proxy           = proxy,
             intruder        = intruder,
+            access          = access,
             repeater        = repeater,
             agents          = agents,
             bridge          = bridge,
@@ -182,6 +194,7 @@ class Container:
         await self.runner.start()
         await self.proxy.open()
         await self.intruder.recover()
+        await self.access.recover()
         await self.bridge.start()
         await self.providers.start()
 
@@ -194,6 +207,7 @@ class Container:
         await self.providers.stop()
         await self.bridge.stop()
         await self.repeater.close()
+        await self.access.close()
         await self.intruder.close()
         await self.proxy.close()
         await self.runner.stop()

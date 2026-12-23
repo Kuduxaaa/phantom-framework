@@ -29,6 +29,7 @@ import type {
   ReportValidation, ReportView, SectionCreate, SectionUpdate, Snapshot, ReportStatusEvent, SectionRevision, SnapshotSummary,
 } from './reportTypes'
 import type { Comparison, ComparisonCreate, ComparisonUpdate, WorkingUpdate } from './comparerTypes'
+import type { AccessCheck, AccessCheckCreate, AccessCheckSummary, AccessCheckUpdate, AccessExpectation, AccessFinding, AccessPreview, AccessRow, AccessSelection } from './accessTypes'
 import type {
   AgentRead, AuditPage, AuditQuery, ConnectionsStatus, PermissionModel, TokenCreate, TokenIssued, TokenRead, TokenUpdate, AuditIntegrity,
 } from './connectionsTypes'
@@ -470,6 +471,25 @@ export const comparerApi = {
   get: (vaultId: number, id: number) => http.get<Comparison>(`/vaults/${vaultId}/comparisons/${id}`),
   update: (vaultId: number, id: number, input: ComparisonUpdate) => http.patch<Comparison>(`/vaults/${vaultId}/comparisons/${id}`, input),
   remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/comparisons/${id}`),
+}
+
+export const accessApi = {
+  preview: (vaultId: number, input: AccessSelection) => http.post<AccessPreview>(`/vaults/${vaultId}/access-checks/preview`, input),
+  list: (vaultId: number) => http.get<AccessCheckSummary[]>(`/vaults/${vaultId}/access-checks`),
+  create: (vaultId: number, input: AccessCheckCreate) => http.post<AccessCheck>(`/vaults/${vaultId}/access-checks`, input),
+  get: (vaultId: number, id: number) => http.get<AccessCheck>(`/vaults/${vaultId}/access-checks/${id}`),
+  update: (vaultId: number, id: number, input: AccessCheckUpdate) => http.patch<AccessCheck>(`/vaults/${vaultId}/access-checks/${id}`, input),
+  cancel: (vaultId: number, id: number) => http.post<AccessCheckSummary>(`/vaults/${vaultId}/access-checks/${id}/cancel`),
+  rerun: (vaultId: number, id: number) => http.post<AccessCheck>(`/vaults/${vaultId}/access-checks/${id}/rerun`),
+  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/access-checks/${id}`),
+  recordFinding: (vaultId: number, id: number, rowId: number, account: string | null) =>
+    http.post<AccessFinding>(`/vaults/${vaultId}/access-checks/${id}/rows/${rowId}/finding`, { account }),
+  markExpected: (vaultId: number, id: number, rowId: number) =>
+    http.post<AccessRow>(`/vaults/${vaultId}/access-checks/${id}/rows/${rowId}/expected`),
+  clearExpected: (vaultId: number, id: number, rowId: number) =>
+    http.delete<AccessRow>(`/vaults/${vaultId}/access-checks/${id}/rows/${rowId}/expected`),
+  expectations: (vaultId: number) => http.get<AccessExpectation[]>(`/vaults/${vaultId}/access-expectations`),
+  forgetExpectation: (vaultId: number, expectationId: number) => http.delete(`/vaults/${vaultId}/access-expectations/${expectationId}`),
 }
 
 export const notesApi = {

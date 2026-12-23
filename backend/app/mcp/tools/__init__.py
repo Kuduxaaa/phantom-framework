@@ -7,6 +7,7 @@ operation of the REST API.
 
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools import (
+    access_checks,
     annotations,
     assets,
     assets_graph,
@@ -81,6 +82,7 @@ GROUPS = (
     repeater,
     repeater_sends,
     comparisons,
+    access_checks,
     tags,
     annotations,
     views,

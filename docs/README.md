@@ -37,6 +37,7 @@ published site is at <https://kuduxaaa.github.io/phantom-framework/>.
 | [Repeater](guides/repeater.md) | Persistent tabs, drafts, exact sending, send history |
 | [Request collections](guides/collections.md) | Saved requests with variables |
 | [Intruder](guides/intruder.md) | Attacks from a captured request: positions, payload sources, attack modes, results |
+| [Access check](guides/access-check.md) | Broken access control: chosen requests sent as every account and signed out, a matrix of who got the owner's data |
 | [Payload collections](guides/payloads.md) | Global and vault payload lists, provenance, import and export |
 | [Comparer](guides/comparer.md) | Saved comparisons of flows by reference, Split, Unified and Bytes views |
 | [Decoder](guides/decoder.md) | Offline encodings, compression, hashes, step chains and the token inspector |

@@ -15,11 +15,13 @@ import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import PProxyHostList from './PProxyHostList.vue'
 import PProxyViewList from './PProxyViewList.vue'
 import PIntruderList from './intruder/PIntruderList.vue'
+import PAccessList from './access/PAccessList.vue'
 import PComparisonList from './comparer/PComparisonList.vue'
 import type { ProxyScope, ProxyTool, ToolItem } from '@/composables/useProxyTools'
 import { useAnnotationsStore } from '@/stores/annotations'
 import { useComparisonsStore } from '@/stores/comparisons'
 import { useIntruderStore } from '@/stores/intruder'
+import { useAccessStore } from '@/stores/access'
 import { useProxyStore } from '@/stores/proxy'
 import { viewIdOf } from '@/utils/historyQuery'
 
@@ -36,6 +38,7 @@ const host = defineModel<string | null>('host', { required: true })
 const proxy = useProxyStore()
 const annotations = useAnnotationsStore()
 const intruder = useIntruderStore()
+const access = useAccessStore()
 const comparisons = useComparisonsStore()
 
 const activeView = computed<number | null>(() => viewIdOf(scope.value))
@@ -62,6 +65,11 @@ function pickScope(value: ProxyScope): void {
 function pickAttack(id: number): void {
   intruder.activeId = id
   tool.value = 'intruder'
+}
+
+function pickCheck(id: number): void {
+  access.activeId = id
+  tool.value = 'access'
 }
 
 function removed(id: number): void {
@@ -137,6 +145,12 @@ function removed(id: number): void {
       <div class="p-proxy-group__label">Attacks <span>{{ intruder.attacks.length }}</span></div>
 
       <PIntruderList @pick="pickAttack" />
+    </div>
+
+    <div v-if="tool === 'access' && access.checks.length" class="p-proxy-group">
+      <div class="p-proxy-group__label">Checks <span>{{ access.checks.length }}</span></div>
+
+      <PAccessList @pick="pickCheck" />
     </div>
 
     <div v-if="tool === 'comparer'" class="p-proxy-group">

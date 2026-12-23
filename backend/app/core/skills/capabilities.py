@@ -53,6 +53,7 @@ CATALOG: Tuple[SkillCapability, ...] = (
     SkillCapability('repeater.send', 'Send a request from Repeater', (Resource.TESTING, Action.EXECUTE), ('repeater_send',)),
     SkillCapability('repeater.read', 'Read Repeater tabs and sends', (Resource.WORKSPACE, Action.READ), ('repeater_tab_list', 'repeater_sends_list')),
     SkillCapability('intruder.attack', 'Run an Intruder attack', (Resource.TESTING, Action.EXECUTE), ('attack_create', 'attack_start')),
+    SkillCapability('access.check', 'Run a broken-access-control check', (Resource.TESTING, Action.EXECUTE), ('access_check_run', 'access_check_get')),
     SkillCapability('comparer.diff', 'Diff two responses in the Comparer', (Resource.WORKSPACE, Action.CREATE), ('comparison_create', 'comparison_get')),
     SkillCapability('comparer.read', 'Read saved comparisons', (Resource.WORKSPACE, Action.READ), ('comparison_list', 'comparison_get')),
     SkillCapability('findings.read', 'Read findings and their evidence', (Resource.FINDINGS, Action.READ), ('finding_list', 'finding_get')),

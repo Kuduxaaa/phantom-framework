@@ -11,6 +11,7 @@ import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PMoreMenu from '@/components/molecules/PMoreMenu.vue'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
+import { useAccessStore } from '@/stores/access'
 import PRepeaterClosedMenu from './PRepeaterClosedMenu.vue'
 import PRepeaterHistory from './PRepeaterHistory.vue'
 import PRepeaterSettings from './PRepeaterSettings.vue'
@@ -29,6 +30,7 @@ defineProps<Props>()
 const emit = defineEmits<{ intruder: [] }>()
 
 const store = useRepeaterStore()
+const access = useAccessStore()
 const tabs = useRepeaterTabs()
 const sender = useRepeaterSend()
 const createFinding = useFindingFromFlow()
@@ -79,6 +81,7 @@ function errorOf(id: number): string | null {
       <PMoreMenu label="More for this request">
         <DropdownMenuItem :disabled="!sent" @select="sent && createFinding(sent)">Create finding from the last send…</DropdownMenuItem>
         <DropdownMenuItem :disabled="!canSend" @select="emit('intruder')">Send to Intruder</DropdownMenuItem>
+        <DropdownMenuItem :disabled="!sent" @select="sent && access.fromSelection([sent.id])">Access check this request</DropdownMenuItem>
       </PMoreMenu>
 
       <PButton v-if="sender.activeSending.value" variant="secondary" @click="sender.cancel()">

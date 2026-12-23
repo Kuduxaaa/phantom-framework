@@ -60,6 +60,7 @@ class SafetyService(BaseService):
             'scans':    await self.container.runner.cancel_all(),
             'attacks':  await self.pause_attacks(),
             'repeater': self.container.repeater.cancel_all(),
+            'access':   self.container.access.cancel_all(),
         }
 
         return await self.container.safety.halt(reason, stopped)

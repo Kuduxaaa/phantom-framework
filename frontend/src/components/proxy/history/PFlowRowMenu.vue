@@ -23,6 +23,7 @@ import { useHarExport } from '@/composables/useHarExport'
 import { useFindingFromFlow } from '@/composables/useFindingFromFlow'
 import { useFlowDeleteStore } from '@/stores/flowDelete'
 import { useIntruderStore } from '@/stores/intruder'
+import { useAccessStore } from '@/stores/access'
 import { useUiStore } from '@/stores/ui'
 import type { ProxyEntry } from '@/types'
 import { explainDraft } from '@/utils/agent/researchTasks'
@@ -61,6 +62,7 @@ const ui = useUiStore()
 const createFinding = useFindingFromFlow()
 
 const intruder = useIntruderStore()
+const access = useAccessStore()
 const flowDelete = useFlowDeleteStore()
 const har = useHarExport(() => ({ query: {}, ids: props.targets.map((entry) => entry.id) }))
 
@@ -106,6 +108,11 @@ function settleFocus(event: Event): void {
     <ContextMenuItem :disabled="row.kind === 'websocket'" @select="intruder.fromFlow(row.id)">
       <PIcon name="crosshair" :size="14" />
       Send to Intruder
+    </ContextMenuItem>
+
+    <ContextMenuItem :disabled="row.kind === 'websocket'" @select="access.fromSelection(targets.map((entry) => entry.id))">
+      <PIcon name="shield" :size="14" />
+      {{ targets.length > 1 ? `Access check ${targets.length} requests` : 'Access check' }}
     </ContextMenuItem>
 
     <ContextMenuItem @select="emit('compare', row)">

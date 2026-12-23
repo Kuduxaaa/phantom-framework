@@ -6,6 +6,145 @@
 
 /* eslint-disable */
 
+export interface AccessAccount {
+  key: string
+  profile_id?: number | null
+  name: string
+  role?: string | null
+  warning?: 'signed_out' | 'no_sign_in' | 'got_everything' | null
+}
+
+export interface AccessCell {
+  verdict?: 'waiting' | 'owner' | 'same' | 'different' | 'refused' | 'failed'
+  reason?: string | null
+  status?: number | null
+  size?: number | null
+  similarity?: number | null
+  duration_ms?: number | null
+  flow_id?: number | null
+  error?: string | null
+  was?: 'waiting' | 'owner' | 'same' | 'different' | 'refused' | 'failed' | null
+}
+
+export interface AccessCheckCreate {
+  flow_ids: number[]
+  unsafe?: boolean
+  name?: string | null
+  profile_ids?: number[] | null
+  owner?: string | null
+  trusted?: string[]
+  rate?: number
+}
+
+export interface AccessCheckRead {
+  id: number
+  vault_id: number
+  previous_id?: number | null
+  name: string
+  status: 'running' | 'completed' | 'cancelled' | 'stopped' | 'failed'
+  actor: 'user' | 'agent'
+  accounts: AccessAccount[]
+  options: AccessOptions
+  skipped: Record<string, number>
+  counts: Record<string, number>
+  total: number
+  sent: number
+  error?: string | null
+  created_at?: string | null
+  finished_at?: string | null
+  rows: AccessRowRead[]
+}
+
+export interface AccessCheckSummary {
+  id: number
+  vault_id: number
+  previous_id?: number | null
+  name: string
+  status: 'running' | 'completed' | 'cancelled' | 'stopped' | 'failed'
+  actor: 'user' | 'agent'
+  accounts: AccessAccount[]
+  options: AccessOptions
+  skipped: Record<string, number>
+  counts: Record<string, number>
+  total: number
+  sent: number
+  error?: string | null
+  created_at?: string | null
+  finished_at?: string | null
+}
+
+export interface AccessCheckUpdate {
+  name?: string | null
+  owner?: string | null
+  trusted?: string[] | null
+}
+
+export interface AccessExpectationRead {
+  id: number
+  method: string
+  host: string
+  pattern: string
+  created_at?: string | null
+}
+
+export interface AccessFindingCreate {
+  account?: string | null
+}
+
+export interface AccessFindingRead {
+  finding_id: number
+  title: string
+  row: AccessRowRead
+}
+
+export interface AccessOptions {
+  unsafe?: boolean
+  rate?: number
+  owner?: string | null
+  trusted?: string[]
+}
+
+export interface AccessPreview {
+  requests: number
+  changing: number
+  capped: boolean
+  hosts: string[]
+  out_of_scope: string[]
+  skipped: Record<string, number>
+  owners: Record<string, number>
+  unknown: number
+  label: string
+}
+
+export interface AccessRowRead {
+  id: number
+  position: number
+  flow_id: number
+  baseline_flow_id?: number | null
+  method: string
+  scheme: string
+  host: string
+  port: number
+  path: string
+  query?: string | null
+  pattern: string
+  status_code?: number | null
+  size?: number | null
+  owner?: string | null
+  facts: Record<string, unknown>
+  cells: Record<string, AccessCell>
+  state: 'waiting' | 'exposed' | 'open' | 'generic' | 'unclear' | 'protected' | 'public' | 'expected'
+  score: number
+  note?: string | null
+  change?: 'fixed' | 'new' | 'still' | null
+  finding_id?: number | null
+}
+
+export interface AccessSelection {
+  flow_ids: number[]
+  unsafe?: boolean
+}
+
 export interface AccessSession {
   required: boolean
   signed_in: boolean
