@@ -1,13 +1,14 @@
 <script setup lang="ts">
 /**
- * The first-run onboarding, full-screen and outside the app shell:
- * Language, Theme, First vault, Connect an agent, Done
- * (`useWelcomeFlow`). Shown while the backend reports that setup was
- * never finished, again from Settings → Appearance (`?again=1`), and in
- * a development build as a preview (`?preview=1`) that never marks
- * setup as finished.
+ * The first-run onboarding, full-screen and outside the app shell, in
+ * three short steps: how it looks, what will be tested, and the model
+ * that works in it (`useWelcomeFlow`). Shown while the backend reports
+ * that setup was never finished, again from Settings → Appearance
+ * (`?again=1`), and in a development build as a preview (`?preview=1`)
+ * that never marks setup as finished.
  *
- * Enter runs the step's primary action and Escape goes one step back
+ * Enter runs the step's primary action (never the one that skips the
+ * agent) and Escape goes one step back
  * (`utils/setup/steps.ts`). When a step (or the agent step's stage)
  * appears, focus moves to its first field marked autofocus, or to its
  * heading. Motion follows the user's reduced-motion setting.
@@ -15,20 +16,19 @@
 
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import PChoiceList, { type Choice } from '@/components/molecules/PChoiceList.vue'
+import PSegmented from '@/components/atoms/PSegmented.vue'
+import PToriiMark from '@/components/atoms/PToriiMark.vue'
 import PThemeChoices from '@/components/molecules/PThemeChoices.vue'
 import PToastStack from '@/components/organisms/PToastStack.vue'
 import PWelcomeAgent from '@/components/welcome/PWelcomeAgent.vue'
 import PWelcomeFooter from '@/components/welcome/PWelcomeFooter.vue'
-import PWelcomeRail from '@/components/welcome/PWelcomeRail.vue'
-import PWelcomeSummary from '@/components/welcome/PWelcomeSummary.vue'
 import PWelcomeVault from '@/components/welcome/PWelcomeVault.vue'
 import { useKeybinding } from '@/composables/useKeybinding'
 import { useLocale } from '@/composables/useLocale'
 import { useWelcomeFlow } from '@/composables/useWelcomeFlow'
-import { type Locale, t } from '@/i18n'
+import { t } from '@/i18n'
 import { welcomeMode } from '@/utils/setup/guard'
-import { enterContinues, escapeGoesBack, keyFacts, stepIndex } from '@/utils/setup/steps'
+import { STEPS, enterContinues, escapeGoesBack, keyFacts, stepIndex } from '@/utils/setup/steps'
 
 const route = useRoute()
 const flow = useWelcomeFlow(welcomeMode(route.query, import.meta.env.DEV))
@@ -36,24 +36,32 @@ const { locale, options } = useLocale()
 
 const body = ref<HTMLElement | null>(null)
 
-const languages = computed<Choice<Locale>[]>(() => options.map((option) => ({
-  value: option.value,
-  title: option.label,
-  text:  t(`settings.language.${option.value}`),
-})))
+const note = computed<string | null>(() => (flow.mode === 'first' ? null : t(`welcome.mode.${flow.mode}`)))
+
+/**
+ * The agent step's heading: the choice, the chosen provider, or the
+ * external agent.
+ */
+const agentHeading = computed<{ title: string; lead: string }>(() => {
+  if (flow.external.value) {
+    return { title: t('welcome.agent.externalTitle'), lead: t('welcome.agent.externalLead') }
+  }
+
+  const preset = flow.model.form.preset.value
+
+  return flow.model.picked.value && preset
+    ? { title: t('welcome.agent.connectTitle', { name: preset.label }), lead: t('welcome.agent.connectLead') }
+    : { title: t('welcome.agent.title'), lead: t('welcome.agent.lead') }
+})
 
 const heading = computed<{ title: string; lead: string }>(() => {
   switch (flow.step.value) {
-    case 'language':
-      return { title: t('welcome.language.title'), lead: t('welcome.language.lead') }
-    case 'theme':
-      return { title: t('welcome.theme.title'), lead: t('welcome.theme.lead') }
+    case 'look':
+      return { title: t('welcome.look.title'), lead: t('welcome.look.lead') }
     case 'vault':
       return { title: t('welcome.vault.title'), lead: flow.facts.value.vaultRequired || flow.created.value ? t('welcome.vault.lead') : t('welcome.vault.leadOptional') }
-    case 'agent':
-      return { title: t('welcome.agent.title'), lead: t('welcome.agent.lead') }
     default:
-      return { title: t('welcome.summary.title'), lead: t('welcome.summary.lead') }
+      return agentHeading.value
   }
 })
 
@@ -76,7 +84,7 @@ onMounted(focusStep)
 watch(flow.agentStage, focusStep)
 
 useKeybinding('Enter', (event) => {
-  if (enterContinues(keyFacts(event)) && flow.ready.value) {
+  if (enterContinues(keyFacts(event)) && flow.ready.value && flow.action.value !== 'later') {
     event.preventDefault()
     void flow.primary()
   }
@@ -95,41 +103,49 @@ useKeybinding('Escape', (event) => {
 </script>
 
 <template>
-  <div class="p-welcome">
-    <PWelcomeRail :step="flow.step.value" :mode="flow.mode" :busy="flow.facts.value.busy" @visit="flow.visit" />
+  <main class="p-welcome">
+    <header class="p-welcome__top">
+      <PToriiMark :size="24" />
+      <strong>Phantom</strong>
+      <ol :aria-label="t('welcome.progress')">
+        <li v-for="(key, index) in STEPS" :key="key" :class="{ 'is-past': index <= stepIndex(flow.step.value) }" :aria-current="key === flow.step.value ? 'step' : undefined">
+          <button type="button" :disabled="index >= stepIndex(flow.step.value) || flow.facts.value.busy" :aria-label="t(`welcome.steps.${key}`)" :title="t(`welcome.steps.${key}`)" @click="flow.visit(key)" />
+        </li>
+      </ol>
+    </header>
 
-    <main class="p-welcome__main">
-      <div ref="body" class="p-welcome__body">
-        <Transition name="p-welcome-step" mode="out-in" @after-enter="focusStep">
-          <section :key="flow.step.value" class="p-welcome__step" :class="`is-${flow.step.value}`" :aria-labelledby="`welcome-${flow.step.value}`">
-            <header class="p-welcome__head">
-              <span class="p-welcome__eyebrow">{{ String(stepIndex(flow.step.value) + 1).padStart(2, '0') }} · {{ t(`welcome.steps.${flow.step.value}`) }}</span>
-              <h1 :id="`welcome-${flow.step.value}`" class="p-welcome__title" tabindex="-1">{{ heading.title }}</h1>
-              <p class="p-welcome__lead">{{ heading.lead }}</p>
-            </header>
+    <div ref="body" class="p-welcome__body">
+      <Transition name="p-welcome-step" mode="out-in" @after-enter="focusStep">
+        <section :key="flow.step.value" class="p-welcome__step" :aria-labelledby="`welcome-${flow.step.value}`">
+          <header class="p-welcome__head">
+            <h1 :id="`welcome-${flow.step.value}`" class="p-welcome__title" tabindex="-1">{{ heading.title }}</h1>
+            <p class="p-welcome__lead">{{ heading.lead }}</p>
+            <p v-if="note" class="p-welcome__note">{{ note }}</p>
+          </header>
 
-            <PChoiceList v-if="flow.step.value === 'language'" v-model="locale" :choices="languages" :label="t('settings.language.label')" />
-            <PThemeChoices v-else-if="flow.step.value === 'theme'" :label="t('settings.theme.title')" large />
-            <PWelcomeVault v-else-if="flow.step.value === 'vault'" :form="flow.vault" :created="flow.created.value" />
-            <PWelcomeAgent v-else-if="flow.step.value === 'agent'" :flow="flow" />
-            <PWelcomeSummary v-else :flow="flow" />
-          </section>
-        </Transition>
-      </div>
+          <template v-if="flow.step.value === 'look'">
+            <PThemeChoices :label="t('settings.theme.title')" large />
+            <div class="p-welcome__language">
+              <span>{{ t('settings.language.label') }}</span>
+              <PSegmented v-model="locale" :options="options" :label="t('settings.language.label')" />
+            </div>
+          </template>
+          <PWelcomeVault v-else-if="flow.step.value === 'vault'" :form="flow.vault" :created="flow.created.value" :sample="flow.facts.value.vaultRequired" @sample="flow.sample()" />
+          <PWelcomeAgent v-else :flow="flow" />
 
-      <div class="p-welcome__foot" :class="{ 'is-wide': flow.step.value === 'agent' }">
-        <PWelcomeFooter :flow="flow" />
-      </div>
-    </main>
+          <PWelcomeFooter :flow="flow" />
+        </section>
+      </Transition>
+    </div>
 
     <PToastStack />
-  </div>
+  </main>
 </template>
 
 <style scoped>
 .p-welcome {
-  display: grid;
-  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   width: 100%;
   height: 100%;
   background: var(--bg);
@@ -139,30 +155,68 @@ useKeybinding('Escape', (event) => {
   overflow: hidden;
 }
 
-.p-welcome__main {
+.p-welcome__top {
+  flex-shrink: 0;
   display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
+  align-items: center;
+  gap: 10px;
+  height: 64px;
+  padding: 0 24px;
+  font-size: 14px;
+}
+
+.p-welcome__top strong {
+  font-weight: 600;
+}
+
+.p-welcome__top ol {
+  display: flex;
+  gap: 2px;
+  margin: 0 0 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.p-welcome__top button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 24px;
+  border-radius: var(--r-1);
+}
+
+.p-welcome__top button::before {
+  content: '';
+  width: 24px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--fill-5);
+  transition: background-color var(--dur) var(--ease);
+}
+
+.p-welcome__top .is-past button::before {
+  background: var(--fg);
+}
+
+.p-welcome__top button:focus-visible {
+  outline: 2px solid var(--focus);
 }
 
 .p-welcome__body {
   flex: 1;
+  display: flex;
   min-height: 0;
   overflow-y: auto;
-  padding: 72px 48px 48px;
+  padding: 24px 24px 12vh;
 }
 
 .p-welcome__step {
   display: flex;
   flex-direction: column;
-  gap: 28px;
-  max-width: 640px;
-  margin: 0 auto;
-}
-
-.p-welcome__step.is-agent {
-  max-width: 760px;
+  gap: 32px;
+  width: 100%;
+  max-width: 560px;
+  margin: auto;
 }
 
 .p-welcome__head {
@@ -171,42 +225,36 @@ useKeybinding('Escape', (event) => {
   gap: 10px;
 }
 
-.p-welcome__eyebrow {
-  font-weight: 400;
-  font-size: 12px;
-  color: var(--fg);
-}
-
 .p-welcome__title {
   margin: 0;
-  font-size: var(--t-2xl);
+  font-size: 30px;
   font-weight: 600;
-  line-height: var(--lh-tight);
-  letter-spacing: var(--tracking-tighter);
+  line-height: 1.2;
+  letter-spacing: -0.035em;
   color: var(--fg);
   outline: none;
 }
 
-.p-welcome__lead {
-  max-width: 58ch;
+.p-welcome__lead,
+.p-welcome__note {
   margin: 0;
   font-size: 14px;
   line-height: 1.6;
   color: var(--fg-muted);
 }
 
-.p-welcome__foot {
-  padding: 0 48px;
-  background: var(--bg);
+.p-welcome__note {
+  font-size: 12.5px;
+  color: var(--fg-faint);
 }
 
-.p-welcome__foot > * {
-  max-width: 640px;
-  margin: 0 auto;
-}
-
-.p-welcome__foot.is-wide > * {
-  max-width: 760px;
+.p-welcome__language {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 13.5px;
+  font-weight: 500;
 }
 
 .p-welcome-step-enter-active,
@@ -236,38 +284,22 @@ useKeybinding('Escape', (event) => {
   }
 }
 
-@media (max-width: 1100px) {
-  .p-welcome__body {
-    padding: 48px 32px 32px;
-  }
-
-  .p-welcome__foot {
-    padding: 0 32px;
-  }
-}
-
-@media (max-width: 899.98px) {
-  .p-welcome {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-}
-
 @media (max-width: 639.98px) {
+  .p-welcome__top {
+    padding: 0 16px;
+  }
+
   .p-welcome__body {
-    padding: 28px 16px 24px;
+    padding: 12px 16px 32px;
   }
 
   .p-welcome__step {
-    gap: 20px;
+    gap: 24px;
+    margin: 0 auto;
   }
 
   .p-welcome__title {
-    font-size: 22px;
-  }
-
-  .p-welcome__foot {
-    padding: 0 16px;
+    font-size: 26px;
   }
 }
 </style>

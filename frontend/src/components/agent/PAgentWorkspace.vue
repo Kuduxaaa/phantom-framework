@@ -2,7 +2,8 @@
 /**
  * The open conversation with its composer, the same in the Agent page
  * and the panel (`compact` there): the start of a new conversation (on
- * the page its question and the composer sit together in the middle), the
+ * the page its question and the composer sit together in the middle, with
+ * a few first things to ask until there is a conversation), the
  * honest empty state when no agent works in the vault, the rows, the
  * approvals that wait for the user right over the composer, and the
  * composer that sends, stops and keeps the draft (an archived
@@ -18,6 +19,7 @@ import { isProviderAgent } from '@/utils/agent/sharing'
 import PAgentApproval from './PAgentApproval.vue'
 import PAgentComposer from './PAgentComposer.vue'
 import PAgentEmpty from './PAgentEmpty.vue'
+import PAgentFirst from './PAgentFirst.vue'
 import PAgentShareConfirm from './PAgentShareConfirm.vue'
 import PAgentStart from './PAgentStart.vue'
 import PAgentStartNote from './PAgentStartNote.vue'
@@ -41,6 +43,7 @@ const agentName = computed<string>(() => session.agent.value?.display_name ?? t(
 const noAgents = computed<boolean>(() => session.roster.loaded && !session.roster.forVault.length && !session.active.value)
 
 const fresh = computed<boolean>(() => !session.rows.value.length && !session.loading.value)
+const first = computed<boolean>(() => fresh.value && session.conversations.loaded && !session.conversations.items.length)
 const waiting = computed(() => work.approvals.filter((item) => item.state === 'pending' && item.conversation_id !== null && item.conversation_id === session.conversations.activeId))
 
 async function submit(text: string): Promise<void> {
@@ -106,6 +109,8 @@ defineExpose({ focus: () => composer.value?.focus() })
         >
           <template v-if="fresh" #hint><PAgentStartNote :agent="session.agent.value" /></template>
         </PAgentComposer>
+
+        <PAgentFirst v-if="first && !compact" />
       </template>
     </template>
   </div>

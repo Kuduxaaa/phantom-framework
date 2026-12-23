@@ -102,6 +102,6 @@ export class RefWidget extends WidgetType {
   }
 
   ignoreEvent(event: Event): boolean {
-    return event.type === 'mousedown'
+    return event.type !== 'mousedown'
   }
 }

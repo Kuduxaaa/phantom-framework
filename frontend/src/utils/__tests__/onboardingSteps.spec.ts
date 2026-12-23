@@ -16,6 +16,7 @@ const facts = (overrides: Partial<FlowFacts> = {}): FlowFacts => ({
   vaultDraft:    false,
   vaultValid:    false,
   agentStage:    'pick',
+  modelReady:    false,
   tokenValid:    false,
   busy:          false,
   ...overrides,
@@ -33,16 +34,15 @@ const key = (overrides: Partial<KeyFacts> = {}): KeyFacts => ({
 })
 
 describe('step order', () => {
-  it('runs language, theme, vault, agent, done', () => {
-    expect(STEPS).toEqual(['language', 'theme', 'vault', 'agent', 'done'])
+  it('runs look, target, agent', () => {
+    expect(STEPS).toEqual(['look', 'vault', 'agent'])
   })
 
   it('moves forward and back without leaving the list', () => {
-    expect(nextStep('language')).toBe('theme')
-    expect(nextStep('agent')).toBe('done')
-    expect(nextStep('done')).toBe('done')
-    expect(previousStep('theme')).toBe('language')
-    expect(previousStep('language')).toBeNull()
+    expect(nextStep('look')).toBe('vault')
+    expect(nextStep('agent')).toBe('agent')
+    expect(previousStep('vault')).toBe('look')
+    expect(previousStep('look')).toBeNull()
   })
 })
 
@@ -57,10 +57,8 @@ describe('vaultRequired', () => {
 })
 
 describe('primary action', () => {
-  it('continues on the preference steps and opens the app on done', () => {
-    expect(primaryAction('language', facts())).toBe('continue')
-    expect(primaryAction('theme', facts())).toBe('continue')
-    expect(primaryAction('done', facts())).toBe('open')
+  it('continues on the look step', () => {
+    expect(primaryAction('look', facts())).toBe('continue')
   })
 
   it('creates a required vault and waits for a valid form', () => {
@@ -82,24 +80,32 @@ describe('primary action', () => {
     expect(primaryAction('vault', facts({ vaultCreated: true, vaultRequired: false }))).toBe('continue')
   })
 
-  it('offers Later, then Create token, then Continue on the agent step', () => {
+  it('connects a model once it is ready, or opens the app without one', () => {
     expect(primaryAction('agent', facts())).toBe('later')
-    expect(primaryAction('agent', facts({ agentStage: 'form' }))).toBe('createToken')
-    expect(canRunPrimary('agent', facts({ agentStage: 'form' }))).toBe(false)
-    expect(canRunPrimary('agent', facts({ agentStage: 'form', tokenValid: true }))).toBe(true)
-    expect(primaryAction('agent', facts({ agentStage: 'issued' }))).toBe('continue')
+    expect(primaryAction('agent', facts({ agentStage: 'model' }))).toBe('connect')
+    expect(canRunPrimary('agent', facts({ agentStage: 'model' }))).toBe(false)
+    expect(canRunPrimary('agent', facts({ agentStage: 'model', modelReady: true }))).toBe(true)
+    expect(primaryAction('agent', facts({ agentStage: 'connected' }))).toBe('open')
+  })
+
+  it('creates a token for an external agent, then opens the app', () => {
+    expect(primaryAction('agent', facts({ agentStage: 'clients' }))).toBe('later')
+    expect(primaryAction('agent', facts({ agentStage: 'token' }))).toBe('createToken')
+    expect(canRunPrimary('agent', facts({ agentStage: 'token' }))).toBe(false)
+    expect(canRunPrimary('agent', facts({ agentStage: 'token', tokenValid: true }))).toBe(true)
+    expect(primaryAction('agent', facts({ agentStage: 'issued' }))).toBe('open')
   })
 
   it('runs nothing while a save is in flight', () => {
-    expect(canRunPrimary('language', facts({ busy: true }))).toBe(false)
-    expect(canRunPrimary('done', facts({ busy: true }))).toBe(false)
+    expect(canRunPrimary('look', facts({ busy: true }))).toBe(false)
+    expect(canRunPrimary('agent', facts({ busy: true }))).toBe(false)
   })
 })
 
 describe('back', () => {
   it('is offered after the first step and never while saving', () => {
-    expect(canGoBack('language', facts())).toBe(false)
-    expect(canGoBack('theme', facts())).toBe(true)
+    expect(canGoBack('look', facts())).toBe(false)
+    expect(canGoBack('vault', facts())).toBe(true)
     expect(canGoBack('agent', facts({ busy: true }))).toBe(false)
   })
 })
@@ -124,8 +130,8 @@ describe('keys', () => {
   it('goes back on Escape where that is safe', () => {
     const escape = key({ key: 'Escape' })
 
-    expect(escapeGoesBack(escape, 'theme', facts())).toBe(true)
-    expect(escapeGoesBack(escape, 'language', facts())).toBe(false)
+    expect(escapeGoesBack(escape, 'vault', facts())).toBe(true)
+    expect(escapeGoesBack(escape, 'look', facts())).toBe(false)
     expect(escapeGoesBack(escape, 'vault', facts({ busy: true }))).toBe(false)
     expect(escapeGoesBack({ ...escape, tag: 'INPUT' }, 'vault', facts())).toBe(false)
     expect(escapeGoesBack({ ...escape, role: 'menu' }, 'agent', facts())).toBe(false)

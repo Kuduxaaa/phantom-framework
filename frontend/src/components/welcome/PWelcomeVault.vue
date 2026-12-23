@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * The target step: the domain to test (`PVaultFormFields`), with
- * the scope rules folded away until asked for. Once saved the
+ * the scope rules folded away until asked for, or, on an empty
+ * workstation, sample research to look around in. Once saved the
  * step shows it instead of the form; the footer creates it or skips.
  */
 
@@ -15,9 +16,12 @@ import { t } from '@/i18n'
 interface Props {
   form:    VaultForm
   created: Vault | null
+  sample:  boolean
 }
 
 defineProps<Props>()
+
+const emit = defineEmits<{ sample: [] }>()
 
 const scope = ref<boolean>(false)
 </script>
@@ -40,6 +44,11 @@ const scope = ref<boolean>(false)
       {{ scope ? t('welcome.vault.scopeHide') : t('welcome.vault.scopeShow') }}
     </button>
     <p v-if="!scope" class="p-welcome-vault__hint">{{ t('welcome.vault.scopeHint') }}</p>
+
+    <p v-if="sample" class="p-welcome-vault__sample">
+      {{ t('welcome.vault.sample') }}
+      <button type="button" @click="emit('sample')">{{ t('welcome.vault.sampleAction') }}</button>
+    </p>
   </div>
 </template>
 
@@ -74,6 +83,20 @@ const scope = ref<boolean>(false)
   padding-left: 26px;
   font-size: var(--t-sm);
   color: var(--fg-faint);
+}
+
+.p-welcome-vault__sample {
+  margin: 4px 0 0;
+  font-size: var(--t-base);
+  color: var(--fg-muted);
+}
+
+.p-welcome-vault__sample button {
+  font-weight: 500;
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
 }
 
 .p-welcome-vault__made {

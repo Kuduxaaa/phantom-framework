@@ -93,14 +93,42 @@ const page = {
   },
 
   empty: {
-    title:        'No agent works here yet',
-    body:         'An agent talks with you here, sees what you are looking at by reference and acts through the same services you use, within the grants you give it.',
-    connect:      'Connect an external agent',
-    connectBody:  'Create a token with the Bridge grants in Settings → Connections, then point your agent (Claude Code, Codex, your own client) at Phantom.',
-    createToken:  'Create a token',
-    provider:     'Add a model provider',
-    providerBody: 'Phantom talks to the model you choose itself: a hosted one with your API key, or one running on your machine.',
-    addProvider:  'Add a provider',
+    title: 'Who should do the work?',
+    body:  'Connect a model and tell it what you need. The key is stored on this machine and only sent to the provider.',
+  },
+
+  connect: {
+    providers: 'Model providers',
+    key:       'API key',
+    local:     'Runs on this machine',
+    other:     'Another provider',
+    otherHint: 'Address and API key',
+    address:   'Address',
+    apiKey:    'API key',
+    paste:     'Paste the key',
+    allowText: 'Phantom will talk to {target}, and to nothing else there.',
+    allow:     'Allow',
+    looking:   'Looking for models…',
+    model:     'Model',
+    modelName: 'Name of the model',
+    access: {
+      title:    'What may it do?',
+      read:     'Only look',
+      readText: 'Reads your research and answers. Changes nothing.',
+      help:     'Help with the work',
+      helpText: 'Also writes notes, findings, files and workflows. No testing, no deleting.',
+      full:     'Everything',
+      fullText: 'Also tests in scope, sees secrets, and changes scope or deletes.',
+      note:     'Before it changes or tests anything, it asks you.',
+    },
+  },
+
+  first: {
+    label:     'First things to ask',
+    plan:      'Where should I start with {domain}? Make a short plan.',
+    target:    'I want to test a new site. What do you need from me first?',
+    traffic:   'How do I capture traffic from my browser? Take me through it.',
+    abilities: 'What can you do for me here, and what will you ask me before doing?',
   },
 
   share: {

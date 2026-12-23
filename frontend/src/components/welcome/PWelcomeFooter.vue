@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
  * The footer of the onboarding: the keyboard hints on the left, Back,
- * Later (on the agent token form) and the step's primary action on the
- * right (Continue, Create vault, Skip, Later, Create token, Open
- * Phantom), named by `utils/setup/steps.ts`.
+ * Skip for now (while connecting an agent) and the step's primary action
+ * on the right (Continue, Skip, Connect, Create token, Open Phantom),
+ * named by `utils/setup/steps.ts`.
  */
 
 import { computed } from 'vue'
@@ -23,7 +23,7 @@ const props = defineProps<Props>()
 const label = computed<string>(() => {
   const flow = props.flow
 
-  if (flow.vault.submitting.value || flow.bridge.saving.value) {
+  if (flow.vault.submitting.value || flow.bridge.saving.value || flow.model.saving.value) {
     return t('welcome.actions.creating')
   }
 
@@ -34,6 +34,8 @@ const label = computed<string>(() => {
       return t('welcome.actions.skipVault')
     case 'later':
       return t('welcome.actions.later')
+    case 'connect':
+      return t('welcome.actions.connect')
     case 'createToken':
       return t('welcome.actions.createToken')
     case 'open':
@@ -49,13 +51,13 @@ const quiet = computed<boolean>(() => ['skipVault', 'later'].includes(props.flow
 <template>
   <footer class="p-welcome-footer">
     <div class="p-welcome-footer__keys" aria-hidden="true">
-      <I18nT keypath="welcome.keys.enter" tag="span" scope="global"><template #key><PKbd>Enter</PKbd></template></I18nT>
+      <I18nT v-if="flow.action.value !== 'later'" keypath="welcome.keys.enter" tag="span" scope="global"><template #key><PKbd>Enter</PKbd></template></I18nT>
       <I18nT v-if="flow.backable.value" keypath="welcome.keys.back" tag="span" scope="global"><template #key><PKbd>Esc</PKbd></template></I18nT>
     </div>
 
     <div class="p-welcome-footer__actions">
       <PButton v-if="flow.backable.value" variant="ghost" size="md" @click="flow.back()">{{ t('common.actions.back') }}</PButton>
-      <PButton v-if="flow.action.value === 'createToken'" variant="ghost" size="md" :disabled="flow.facts.value.busy" @click="flow.later()">{{ t('welcome.actions.later') }}</PButton>
+      <PButton v-if="['connect', 'createToken'].includes(flow.action.value)" variant="ghost" size="md" :disabled="flow.facts.value.busy" @click="flow.finish()">{{ t('welcome.actions.later') }}</PButton>
       <PButton :variant="quiet ? 'secondary' : 'accent'" size="md" :disabled="!flow.ready.value" @click="flow.primary()">
         {{ label }}
         <PIcon v-if="!quiet" name="arrow-right" :size="14" />
@@ -70,8 +72,6 @@ const quiet = computed<boolean>(() => ['skipVault', 'later'].includes(props.flow
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 16px 0;
-  box-shadow: inset 0 1px 0 var(--line-soft);
 }
 
 .p-welcome-footer__keys {
@@ -96,10 +96,6 @@ const quiet = computed<boolean>(() => ['skipVault', 'later'].includes(props.flow
 }
 
 @media (max-width: 899.98px) {
-  .p-welcome-footer {
-    padding: 12px 0;
-  }
-
   .p-welcome-footer__keys {
     display: none;
   }

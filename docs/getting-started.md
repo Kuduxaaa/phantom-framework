@@ -77,41 +77,46 @@ Local development uses SQLite in `backend/phantom.db` unless
 The first time the interface opens on a workstation that has never been
 set up, it shows a short full-screen setup before anything else:
 
-1. **Language**: English or Russian. The interface switches at once.
-2. **Theme**: Dark, Light, or System, which follows your operating system.
-3. **First vault**: the program's name, platform and target domain, with
-   an optional program URL and scope rules. This step is required while
-   the workstation has no vault.
-4. **Connect an agent**: the MCP switch, then Claude Code, Codex or
-   another MCP client, its permissions and expiry. The token is shown
-   once, together with the steps for that client (for Claude Code the
-   live channel commands of this machine, with a Windows or WSL choice
-   when the backend runs in WSL). You can skip this step and do it later
-   in **Settings → AI & Agents**.
-5. **Done**: a summary, and **Open Phantom** takes you to the new vault.
+1. **Make it yours**: a dark or light theme, or the one of your operating
+   system, and the language, English or Russian.
+2. **What will you test?** One domain you have permission to test. It
+   comes into scope with its subdomains and becomes your first target;
+   scope rules can be added here or later in Overview. This step is
+   required while the workstation is empty.
+3. **Who should do the work?** Choose a model provider and paste its API
+   key, or allow the address of Ollama or LM Studio on this machine.
+   Phantom lists the models, and you choose what the model may do: only
+   look, help with the work (the default: notes, findings, files and
+   workflows, no testing and no deleting), or everything. It still asks
+   before it changes or tests anything. If you already work in Claude
+   Code, Codex or another MCP client, **Connect it instead** creates a
+   token for it.
 
-Enter continues and Escape goes one step back. Language and theme are
-preferences of this browser; the vault and the token are created on the
-backend only when you press Create. A workstation that already holds
-vaults counts as set up, so upgrading never shows this flow. To walk
-through it again, open **Settings → Appearance → Run setup again**.
+Then the conversation opens, with a few first things to ask. A model can
+be connected later too: until there is one, the Agent page offers the
+same choice.
+
+Enter continues and Escape goes one step back. Theme and language are
+preferences of this browser; the target, the model and the token are
+created on the backend only when you continue past their step. A
+workstation that already holds research counts as set up, so upgrading
+never shows this flow. To walk through it again, open **Settings →
+Appearance → Run setup again**.
 
 ## Explore a sample
 
-To look around before testing anything, choose **Explore a sample vault**
-on the empty Vaults page, or **Create the sample lab vault** in the
-command palette (Ctrl K). It builds a vault scoped to this machine's lab
-names only (`lab.localhost`, `127.0.0.1`) with a target, three findings
-of different severities, a note that links them and a report draft.
-Start with its note, **Start here**. It is ordinary data marked as a
-sample: delete the vault when you are done. Nothing is sent anywhere.
+To look around before testing anything, choose **Look around with sample
+data** on the second step of the first run. It fills Phantom with research
+scoped to this machine's lab names only (`lab.localhost`, `127.0.0.1`):
+a target, three findings of different severities, a note that links them
+and a report draft. Start with its note, **Start here**. It is ordinary
+data marked as a sample: delete it from Overview when you are done.
+Nothing is sent anywhere.
 
 ## Your first session
 
-1. Open the interface and create a vault on the **Vaults** page (or keep
-   the one from the first run). Write its
-   scope rules: the hosts you are allowed to test, and the ones you are
-   not ([Vaults and scope](./guides/vaults.md)).
+1. Open **Overview** under **More** and write the scope rules: the hosts
+   you are allowed to test, and the ones you are not ([Vaults and scope](./guides/vaults.md)).
 2. Open **Proxy** and press **Start**. Download the CA from the proxy
    settings, trust it in a dedicated browser profile, and set that
    browser's proxy to `127.0.0.1:8080` ([Proxy](./guides/proxy/index.md)).

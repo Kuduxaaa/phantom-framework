@@ -14,6 +14,11 @@ migrations by itself; see the [release process](./releases.md).
   ([Workspace](../guides/vaults.md)).
 - One sidebar for everything: New conversation, Proxy and Findings, the
   other pages behind More, and your conversations on every page.
+- A shorter first run: how it looks, what you will test, and the model
+  that does the work, then the conversation opens with a few things to
+  ask. Without a model, the Agent page connects one on the spot
+  ([First run](../getting-started.md#first-run)).
+- Links in a note open what they point to when clicked.
 - A shorter More menu: Targets holds what you added and what Phantom
   discovered (assets), and the Library holds Signatures, Skills and
   Payloads, each as tabs. A discovered host can be added as a target from

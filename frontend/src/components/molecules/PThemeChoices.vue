@@ -91,7 +91,7 @@ const { preference, setTheme } = useTheme()
 }
 
 .p-theme__choice.is-on {
-  background: var(--accent-soft);
+  background: var(--fill-1);
   box-shadow: inset 0 0 0 1.5px var(--fg);
 }
 
@@ -196,8 +196,20 @@ const { preference, setTheme } = useTheme()
 }
 
 @media (max-width: 640px) {
-  .p-theme {
+  .p-theme:not(.is-large) {
     grid-template-columns: 1fr;
+  }
+
+  .p-theme.is-large {
+    gap: 8px;
+  }
+
+  .p-theme.is-large .p-theme__preview {
+    height: 84px;
+  }
+
+  .p-theme.is-large .p-theme__label span {
+    display: none;
   }
 }
 </style>

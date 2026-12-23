@@ -1,26 +1,31 @@
 /**
  * The steps of the first-run onboarding and what the footer may do on
- * each: Language, Theme, First vault, Connect an agent, Done.
+ * each: how it looks, what will be tested, and the model that works in
+ * it. After the last one the app opens.
  *
- * The first vault is required on a workstation without vaults, and
- * optional when vaults already exist or in a development preview. The
- * agent step is always optional; once a token was issued its plaintext
- * stays in memory for the rest of the flow, so moving back never loses
- * it. Enter runs the primary action unless focus is on something that
- * handles Enter itself; Escape goes one step back unless that would
- * interrupt a save, the key belongs to an open menu or focus is in a
- * text field.
+ * The target is required on a workstation without one, and optional when
+ * research already exists or in a development preview. The agent step is
+ * always optional: a model Phantom calls itself, or an external agent
+ * with a token, whose plaintext stays in memory for the rest of the flow
+ * so moving back never loses it. Enter runs the primary action unless
+ * focus is on something that handles Enter itself; Escape goes one step
+ * back unless that would interrupt a save, the key belongs to an open
+ * menu or focus is in a text field.
  */
 
 import type { WelcomeMode } from './guard'
 
-export type StepKey = 'language' | 'theme' | 'vault' | 'agent' | 'done'
+export type StepKey = 'look' | 'vault' | 'agent'
 
-export const STEPS: readonly StepKey[] = ['language', 'theme', 'vault', 'agent', 'done']
+export const STEPS: readonly StepKey[] = ['look', 'vault', 'agent']
 
-export type AgentStage = 'pick' | 'form' | 'issued'
+/**
+ * Where the agent step stands: choosing a provider, its key and model, a
+ * working model; or the external clients, the token form, its token.
+ */
+export type AgentStage = 'pick' | 'model' | 'connected' | 'clients' | 'token' | 'issued'
 
-export type PrimaryAction = 'continue' | 'createVault' | 'skipVault' | 'later' | 'createToken' | 'open'
+export type PrimaryAction = 'continue' | 'createVault' | 'skipVault' | 'later' | 'connect' | 'createToken' | 'open'
 
 export interface FlowFacts {
   vaultRequired: boolean
@@ -28,6 +33,7 @@ export interface FlowFacts {
   vaultDraft:    boolean
   vaultValid:    boolean
   agentStage:    AgentStage
+  modelReady:    boolean
   tokenValid:    boolean
   busy:          boolean
 }
@@ -63,7 +69,7 @@ export function stepIndex(step: StepKey): number {
 }
 
 /**
- * The step after this one (Done stays Done).
+ * The step after this one (the last stays).
  */
 export function nextStep(step: StepKey): StepKey {
   return STEPS[Math.min(stepIndex(step) + 1, STEPS.length - 1)] ?? step
@@ -91,14 +97,20 @@ export function primaryAction(step: StepKey, facts: FlowFacts): PrimaryAction {
   }
 
   if (step === 'agent') {
-    if (facts.agentStage === 'issued') {
-      return 'continue'
+    switch (facts.agentStage) {
+      case 'connected':
+      case 'issued':
+        return 'open'
+      case 'model':
+        return 'connect'
+      case 'token':
+        return 'createToken'
+      default:
+        return 'later'
     }
-
-    return facts.agentStage === 'form' ? 'createToken' : 'later'
   }
 
-  return step === 'done' ? 'open' : 'continue'
+  return 'continue'
 }
 
 /**
@@ -115,6 +127,10 @@ export function canRunPrimary(step: StepKey, facts: FlowFacts): boolean {
     return facts.vaultValid
   }
 
+  if (action === 'connect') {
+    return facts.modelReady
+  }
+
   if (action === 'createToken') {
     return facts.tokenValid
   }
@@ -124,7 +140,7 @@ export function canRunPrimary(step: StepKey, facts: FlowFacts): boolean {
 
 /**
  * Whether Back is offered: not on the first step and not while saving.
- * Inside the agent step Back leaves the token form for the client list.
+ * Inside the agent step Back first returns to the choice before.
  */
 export function canGoBack(step: StepKey, facts: FlowFacts): boolean {
   return !facts.busy && previousStep(step) !== null
