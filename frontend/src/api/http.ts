@@ -163,6 +163,18 @@ async function toError(response: Response): Promise<ApiError> {
   return new ApiError(response.status, 'http_error', response.statusText || 'Request failed')
 }
 
+const KEEPALIVE_LIMIT = 60_000
+
+let leaving = false
+
+/**
+ * Whether the page is being left. A small write started now is sent with
+ * `keepalive`, so the browser finishes it after the page is gone.
+ */
+export function setLeaving(value: boolean): void {
+  leaving = value
+}
+
 /**
  * Perform a request against the API: JSON, form data, or raw bytes for a Blob.
  */
@@ -176,11 +188,14 @@ export async function request<T>(method: string, path: string, options: RequestO
   let answered = false
 
   try {
+    const body = options.body === undefined ? undefined : raw ? (options.body as BodyInit) : JSON.stringify(options.body)
+
     const response = await fetch(`${API_BASE}${path}${buildQuery(options.query)}`, {
       method,
       signal: limit.signal,
       headers: { ...json, ...options.headers },
-      body: options.body === undefined ? undefined : raw ? (options.body as BodyInit) : JSON.stringify(options.body),
+      body,
+      keepalive: leaving && typeof body === 'string' && body.length < KEEPALIVE_LIMIT,
     })
 
     answered = true

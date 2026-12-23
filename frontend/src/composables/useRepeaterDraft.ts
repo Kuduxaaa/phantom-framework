@@ -8,6 +8,7 @@
 import { computed, ref } from 'vue'
 import { repeaterApi } from '@/api/resources'
 import { useRepeaterStore } from '@/stores/repeater'
+import { registerUnsaved } from '@/utils/uiControl/unsaved'
 
 export type DraftState = 'idle' | 'saving' | 'saved' | 'error'
 
@@ -15,6 +16,8 @@ const SAVE_DELAY_MS = 600
 
 const states = ref<Record<number, DraftState>>({})
 const timers = new Map<number, number>()
+
+let registered = false
 
 export function useRepeaterDraft() {
   const store = useRepeaterStore()
@@ -57,6 +60,22 @@ export function useRepeaterDraft() {
     } catch {
       setState(id, 'error')
     }
+  }
+
+  /**
+   * Save every pending draft, before the page or the window moves on.
+   */
+  async function flushAll(): Promise<boolean> {
+    const pending = [...timers.keys()]
+
+    await Promise.all(pending.map(flush))
+
+    return pending.every((id) => !store.dirty[id])
+  }
+
+  if (!registered) {
+    registered = true
+    registerUnsaved(flushAll)
   }
 
   /**

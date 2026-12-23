@@ -22,8 +22,10 @@ import router from './router'
 import { accessSession } from '@/api/access'
 import PAccessSignIn from '@/components/access/PAccessSignIn.vue'
 import { startTheme } from '@/composables/useTheme'
+import { flushOnLeave } from '@/utils/uiControl/unsaved'
 
 startTheme()
+flushOnLeave()
 
 /**
  * Mount Phantom, or the sign-in screen when this workstation has an
