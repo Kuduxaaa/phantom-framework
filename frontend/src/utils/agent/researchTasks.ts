@@ -113,3 +113,15 @@ export function summariseDraft(vault: { id: number; name: string }): TaskDraft {
     text: `Summarise the research here: the findings by severity and state, what was tested and what was not, open questions, and the most promising next steps within scope. ${EVIDENCE}`,
   }
 }
+
+/**
+ * Build a workflow from the user's own words.
+ */
+export function workflowDraft(wish: string): TaskDraft {
+  return {
+    refs: [],
+    text: `${wish.trim()}
+
+Build a workflow for this from the steps Phantom has. Then tell me in one or two plain sentences when it starts and what it does, and say so if a part of it cannot be done.`,
+  }
+}

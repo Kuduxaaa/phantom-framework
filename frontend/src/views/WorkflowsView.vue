@@ -24,6 +24,7 @@ import PWorkflowTriggers from '@/components/workflows/PWorkflowTriggers.vue'
 import PWorkflowVersions from '@/components/workflows/PWorkflowVersions.vue'
 import { workflowsApi } from '@/api/resources'
 import type { Workflow, WorkflowRun } from '@/api/workflowTypes'
+import { t } from '@/i18n'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 import { useWorkflowsStore } from '@/stores/workflows'
@@ -41,6 +42,7 @@ const tab = ref<'runs' | 'versions'>('runs')
 const confirming = ref<number | null>(null)
 const focused = ref<WorkflowRun | null>(null)
 const busy = ref<boolean>(false)
+const expecting = ref<boolean>(false)
 
 const wide = computed(() => problemsOf(store.problems, null))
 const events = computed<string[]>(() => store.events.filter((event) => !event.startsWith('program')))
@@ -79,6 +81,25 @@ watch([() => route.query.workflow, () => store.items.length], () => void openFro
 onMounted(async () => {
   await store.load().catch((error: unknown) => ui.fail(error))
   await openFromRoute()
+})
+
+/**
+ * Open the draft the agent made from a description, once, when the list
+ * is still what is on screen.
+ */
+watch(() => store.items, (now, before) => {
+  const made = expecting.value ? now.find((item) => item.template === 'agent' && !before.some((old) => old.id === item.id)) : undefined
+
+  if (!made) {
+    return
+  }
+
+  expecting.value = false
+
+  if (!store.active) {
+    show(made.id)
+    ui.notify(t('workflows.describe.made'))
+  }
 })
 
 async function create(): Promise<void> {
@@ -202,6 +223,7 @@ async function rename(name: string): Promise<void> {
       v-model:confirming="confirming"
       :aria-busy="store.loading"
       @blank="create"
+      @described="expecting = true"
       @use="useTemplate"
       @act="act"
       @remove="remove"

@@ -552,11 +552,12 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'workflowsApi.update', 'workflowsApi.remove', 'workflowsApi.versions', 'workflowsApi.restore', 'workflowsApi.runs', 'workflowsApi.start',
             'workflowsApi.run', 'workflowsApi.approve', 'workflowsApi.cancel', 'workflowsApi.resume',
         ),
+        mcp    = ('workflow_list', 'workflow_options', 'workflow_create', 'workflow_update'),
         tests  = ('test_workflows.py', 'workflowGraph.spec.ts'),
-        policy = 'User only; approved nodes only; authorization at execution; approval nodes stop for the user; attended nodes refused in unattended runs; limits enforced on backend',
+        policy = 'Agents only draft, turned off; turning on, starting and deleting are the user\'s; approved nodes only; authorization at execution; approval nodes stop for the user; attended nodes refused in unattended runs; limits enforced on backend',
         notes  = (
-            ('mcp', 'not exposed: creating and starting automation is the user\'s decision'),
-            ('gui', 'Workflows: canvas with typed ports, inspector, triggers, runs with logs, versions, templates'),
+            ('mcp', 'list, options, create and redo a draft an agent made while it is off; turning on, running, approving and deleting are not exposed'),
+            ('gui', 'Workflows: describe one in words for the agent to draft, ready-made ones, an open one as a page with its triggers, steps, runs and versions'),
         ),
     ),
     Capability(

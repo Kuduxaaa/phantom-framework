@@ -20,6 +20,7 @@ import files from './files'
 import time from './time'
 import vaults from './vaults'
 import welcome from './welcome'
+import workflows from './workflows'
 
 const en = {
   agent,
@@ -35,6 +36,7 @@ const en = {
   time,
   vaults,
   welcome,
+  workflows,
 }
 
 export type Messages = typeof en

@@ -9,7 +9,7 @@ import { activeLocale, t } from '@/i18n'
 
 type Verb = 'read' | 'list' | 'search' | 'create' | 'add' | 'update' | 'set' | 'delete' | 'remove' | 'send' | 'run' | 'start' | 'stop' | 'export' | 'import'
 
-type Noun = 'flow' | 'flows' | 'vault' | 'note' | 'asset' | 'finding' | 'report' | 'scan'
+type Noun = 'flow' | 'flows' | 'vault' | 'note' | 'asset' | 'finding' | 'report' | 'scan' | 'workflow'
 
 type NounForm = 'target' | 'of' | 'many'
 
@@ -35,7 +35,7 @@ const VERBS: Record<string, Verb> = {
   import:  'import',
 }
 
-const NOUNS: Noun[] = ['flow', 'flows', 'vault', 'note', 'asset', 'finding', 'report', 'scan']
+const NOUNS: Noun[] = ['flow', 'flows', 'vault', 'note', 'asset', 'finding', 'report', 'scan', 'workflow']
 
 const ICONS: Record<Verb, IconName> = {
   read:   'eye',

@@ -70,6 +70,7 @@ const tools = {
       finding: { target: 'finding', of: 'finding', many: 'findings' },
       report:  { target: 'report', of: 'report', many: 'reports' },
       scan:    { target: 'scan', of: 'scan', many: 'scans' },
+      workflow: { target: 'workflow', of: 'workflow', many: 'workflows' },
     },
   },
 }

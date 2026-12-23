@@ -216,6 +216,10 @@ read-only, destructive, idempotent, and open-world (sends traffic to targets).
   comparisons of two flows ([Comparer](../guides/comparer.md)). They hold flow
   ids and options, never bodies; read the flows with `flow_get`. Titles,
   notes and paths are redacted; changing and deleting are user actions.
+- `workflow_list`, `workflow_options`, `workflow_create`,
+  `workflow_update`: workflows ([guide](../guides/workflows.md)). An
+  agent drafts them turned off and redoes its own drafts; turning on,
+  running and deleting are the user's.
 - `asset_list`, `asset_search`, `asset_get`, `asset_graph`,
   `asset_create`, `asset_sync`, `asset_import_preview`: the asset
   inventory and attack-surface graph ([Asset Intelligence](../guides/assets.md)). Agents

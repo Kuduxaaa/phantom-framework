@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * The Workflows page: what a workflow is, in one breath, then yours with
- * a switch each, then ready-made ones to start from. Each says when it
+ * The Workflows page: what a workflow is, in one breath, a field to
+ * describe one for the agent to build, then yours with a switch each, then ready-made ones to start from. Each says when it
  * starts and what it does. A ready one is copied and opens turned off,
  * for you to look over and turn on; its tooltip says what it needs.
  */
@@ -13,6 +13,7 @@ import PToggle from '@/components/atoms/PToggle.vue'
 import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
 import PRowConfirm from '@/components/molecules/PRowConfirm.vue'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
+import PWorkflowDescribe from '@/components/workflows/PWorkflowDescribe.vue'
 import type { Workflow, WorkflowTemplate, WorkflowTrigger } from '@/api/workflowTypes'
 import { useWorkflowsStore } from '@/stores/workflows'
 import { onMenuKey } from '@/utils/menuKey'
@@ -21,7 +22,7 @@ import { stepSentence, triggerLabel } from '@/utils/workflowGraph'
 
 const confirming = defineModel<number | null>('confirming', { required: true })
 
-const emit = defineEmits<{ blank: []; use: [key: string]; act: [action: WorkflowAction, workflow: Workflow]; remove: [workflow: Workflow] }>()
+const emit = defineEmits<{ blank: []; described: []; use: [key: string]; act: [action: WorkflowAction, workflow: Workflow]; remove: [workflow: Workflow] }>()
 
 const store = useWorkflowsStore()
 
@@ -59,10 +60,12 @@ function rowKey(event: KeyboardEvent, workflow: Workflow): void {
     <header>
       <div>
         <h1>Workflows</h1>
-        <PButton variant="primary" size="md" @click="emit('blank')">New workflow</PButton>
+        <PButton variant="secondary" size="md" @click="emit('blank')">Build it yourself</PButton>
       </div>
-      <p>Small jobs Phantom does for you. Say when one starts and what it should do, and it goes through the steps by itself.</p>
+      <p>Small jobs Phantom does for you. Say what you need, and it goes through the steps by itself.</p>
     </header>
+
+    <PWorkflowDescribe @sent="emit('described')" />
 
     <section v-if="store.items.length" aria-label="Your workflows">
       <ul>
@@ -140,7 +143,7 @@ function rowKey(event: KeyboardEvent, workflow: Workflow): void {
 }
 
 .p-wfh section {
-  margin-top: 28px;
+  margin-top: 40px;
 }
 
 .p-wfh section + section {

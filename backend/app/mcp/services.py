@@ -37,6 +37,7 @@ from app.services.skills import SkillServices
 from app.services.target_service import TargetService
 from app.services.vault_service import VaultService
 from app.services.websocket import WsFrameService
+from app.services.workflows.definitions import WorkflowService
 
 
 class Services:
@@ -283,6 +284,14 @@ class Services:
         """
 
         return AssetServices(self.session, self.container.bus)
+
+    @property
+    def workflows(self) -> WorkflowService:
+        """
+        Workflow definitions; agents draft, the user decides.
+        """
+
+        return WorkflowService(self.session, self.container.bus)
 
     @property
     def skills(self) -> SkillServices:

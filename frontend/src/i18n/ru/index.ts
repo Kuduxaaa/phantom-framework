@@ -17,6 +17,7 @@ import files from './files'
 import time from './time'
 import vaults from './vaults'
 import welcome from './welcome'
+import workflows from './workflows'
 
 const ru: Messages = {
   agent,
@@ -32,6 +33,7 @@ const ru: Messages = {
   time,
   vaults,
   welcome,
+  workflows,
 }
 
 export default ru

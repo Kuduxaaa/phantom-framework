@@ -71,6 +71,7 @@ const tools: AgentToolsMessages = {
       finding: { target: 'находка', of: 'находки', many: 'находок' },
       report:  { target: 'отчёт', of: 'отчёта', many: 'отчётов' },
       scan:    { target: 'сканирование', of: 'сканирования', many: 'сканирований' },
+      workflow: { target: 'процесс', of: 'процесса', many: 'процессов' },
     },
   },
 }

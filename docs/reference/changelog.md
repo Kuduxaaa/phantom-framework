@@ -17,6 +17,10 @@ migrations by itself; see the [release process](./releases.md).
 - Workflows say what they are for: ready-made ones to start from, and
   each reads as when it starts, what it does and what it did
   ([Workflows](../guides/workflows.md)).
+- Describe a workflow in your own words and the agent builds it, turned
+  off until you turn it on.
+- **Ask agent** on a finding and on a proxy request puts a ready task
+  into the conversation for you to send.
 - Reports are written on one continuous page beside their contents, and
   Notes lists by date with a quieter editor.
 - Files opens Markdown as a page, and Back returns to the list

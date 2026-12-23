@@ -4,8 +4,8 @@ that need you present), versioned and restorable; runs execute the
 version they started with, log each step, retry, fail part way and
 resume without repeating finished steps; dry runs change nothing; an
 approval node stops the run for the user; cancelled runs stay
-cancelled; a schedule slot or an event starts a run once; agents are
-refused.
+cancelled; a schedule slot or an event starts a run once; agents only
+draft, turned off.
 """
 
 import asyncio
@@ -18,6 +18,7 @@ from app.runtime.workflows import on_event, tick
 from app.services.workflows.engine import engine
 from tests.agent_support import bearer, default_token
 from tests.annotations_support import target
+from tests.test_mcp import tool, tool_error
 
 
 DONE = ('succeeded', 'failed', 'cancelled', 'awaiting_approval')
@@ -203,3 +204,39 @@ def test_schedules_and_events_start_a_run_once(client: TestClient, vault: dict) 
 
     assert sorted(run['trigger'] for run in runs) == ['event', 'schedule']
     assert all(run['status'] == 'succeeded' for run in runs)
+
+
+def test_an_agent_only_drafts(client: TestClient, vault: dict) -> None:
+    options = tool(client, 'workflow_options', vault_id=vault['id'])
+
+    assert {'findings.select', 'notify'} <= {step['kind'] for step in options['steps']}
+    assert not any(step['kind'].startswith('program.') for step in options['steps'])
+
+    steps = [
+        {'id': 'new', 'kind': 'findings.select', 'params': {'statuses': ['new']}},
+        {'id': 'count', 'kind': 'findings.summarize', 'inputs': {'findings': 'new.findings'}},
+        {'id': 'tell', 'kind': 'notify', 'params': {'title': 'New findings'}, 'inputs': {'text': 'count.text'}},
+    ]
+    broken = tool_error(client, 'workflow_create', vault_id=vault['id'], name='Broken', steps=[{'id': 'a', 'kind': 'shell.run'}])
+
+    assert broken['code'] == 'invalid_value' and broken['details']['problems'][0]['step'] == 'a'
+    assert client.get(base(vault['id'])).json() == []
+
+    made = tool(client, 'workflow_create', vault_id=vault['id'], name='Digest', steps=steps, triggers=[{'kind': 'schedule', 'every_minutes': 1440}])
+
+    assert made['enabled'] is False and made['draft'] is True and made['problems'] == []
+
+    redone = tool(client, 'workflow_update', vault_id=vault['id'], workflow_id=made['id'], name='Weekly digest', steps=steps, triggers=[{'kind': 'schedule', 'every_minutes': 10080}])
+
+    assert redone['version'] == 2 and redone['name'] == 'Weekly digest' and redone['enabled'] is False
+
+    path = f'{base(vault["id"])}/{made["id"]}'
+
+    assert client.patch(path, json={'enabled': True}).json()['enabled'] is True
+    assert client.patch(path, json={'enabled': False}).json()['template'] is None
+
+    refused = tool_error(client, 'workflow_update', vault_id=vault['id'], workflow_id=made['id'], name='Mine now', steps=steps)
+
+    assert refused['code'] == 'permission_denied'
+    assert client.get(path).json()['name'] == 'Weekly digest'
+    assert [row['draft'] for row in tool(client, 'workflow_list', vault_id=vault['id'])['workflows']] == [False]

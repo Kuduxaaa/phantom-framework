@@ -50,6 +50,7 @@ from app.mcp.tools import (
     vaults,
     views,
     websocket,
+    workflows,
 )
 
 
@@ -95,6 +96,7 @@ GROUPS = (
     assets_graph,
     bridge,
     bridge_tasks,
+    workflows,
     skills,
     ui,
 )

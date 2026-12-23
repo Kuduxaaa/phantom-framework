@@ -69,6 +69,7 @@ EXPECTED_TOOLS = {
     'bridge_inbox', 'bridge_reply', 'task_claim', 'task_update', 'workspace_context_get',
     'ui_open', 'ui_highlight', 'ui_select', 'ui_navigate',
     'skill_list', 'skill_get', 'skill_suggest',
+    'workflow_list', 'workflow_options', 'workflow_create', 'workflow_update',
 }
 
 

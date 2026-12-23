@@ -63,6 +63,7 @@ CATALOG: Tuple[SkillCapability, ...] = (
     SkillCapability('files.read', 'Read vault files', (Resource.FILES, Action.READ), ('file_list', 'file_read')),
     SkillCapability('assets.read', 'Read the asset inventory and graph', (Resource.WORKSPACE, Action.READ), ('asset_list', 'asset_get', 'asset_graph')),
     SkillCapability('annotations.set', 'Tag, highlight and annotate objects', (Resource.WORKSPACE, Action.UPDATE), ('annotation_set',)),
+    SkillCapability('workflows.draft', 'Draft a workflow, turned off', (Resource.WORKSPACE, Action.CREATE), ('workflow_options', 'workflow_create', 'workflow_update')),
     SkillCapability('report.read', 'Read reports', (Resource.REPORTS, Action.READ), ('report_list', 'report_get')),
     SkillCapability('report.draft', 'Draft report sections', (Resource.REPORTS, Action.UPDATE), ('report_section_update', 'report_section_add')),
     SkillCapability('report.validate', 'Validate a report before export', (Resource.REPORTS, Action.READ), ('report_validate',)),

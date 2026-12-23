@@ -24,6 +24,19 @@ its choosing or reach anything else.
 Each step takes its inputs from outputs of earlier steps, of the same
 type. Steps run top to bottom.
 
+## Describe it in words
+
+Write what you need in the field at the top of the page, for example
+"Every day tell me which findings are still new", and send it. A new
+conversation opens beside the page; the agent reads which steps exist,
+builds the workflow from them and says what it does, or which part
+cannot be done. Creating it waits for your approval like any other
+change, unless you allowed that. The finished workflow opens by itself,
+turned off: look it over, **Try it**, then turn it on.
+
+The agent needs `workspace.create`; the page says so when it is missing.
+**Build it yourself** starts an empty one.
+
 ## The page
 
 The page lists your workflows, each with a switch and one sentence that
@@ -59,8 +72,11 @@ was started with.
 
 A schedule slot or an event starts one run, however often it is
 delivered, so a restart or a repeat never runs the same thing twice.
-Only you create, change, start and delete workflows; agents are
-refused. A copied template stays off until you turn it on.
+Only you turn on, start, change and delete workflows. An agent can read
+them (`workflow_list`, `workflow_options`) and draft one that is turned
+off (`workflow_create`); it can redo its own draft (`workflow_update`)
+until you change it or turn it on, and the earlier steps stay as a
+version. A draft or a copied template stays off until you turn it on.
 
 ## Runs
 

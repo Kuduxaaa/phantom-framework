@@ -57,12 +57,15 @@ export const useWorkflowsStore = defineStore('workflows', () => {
     try {
       await catalogue()
       const listed = await workflowsApi.list(vaultId)
+      const untouched = !dirty.value
 
       if (vaultId === vaults.activeId) {
         items.value = listed
 
         if (!listed.some((item) => item.id === activeId.value)) {
           await open(null)
+        } else if (untouched) {
+          reset(active.value)
         }
       }
     } finally {

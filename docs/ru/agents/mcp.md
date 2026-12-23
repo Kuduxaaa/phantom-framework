@@ -223,6 +223,10 @@ open-world (отправляет трафик на цели).
   хранят id записей и параметры, но не тела; сами записи читайте через
   `flow_get`. Заголовки, заметки и пути маскируются; изменение и удаление —
   действия пользователя.
+- `workflow_list`, `workflow_options`, `workflow_create`,
+  `workflow_update`: рабочие процессы ([руководство](../guides/workflows.md)).
+  Агент готовит их выключенными и переделывает свои черновики; включает,
+  запускает и удаляет их пользователь.
 - `asset_list`, `asset_search`, `asset_get`, `asset_graph`,
   `asset_create`, `asset_sync`, `asset_import_preview`: инвентарь активов и
   граф поверхности атаки ([Asset Intelligence](../guides/assets.md)). Агенты

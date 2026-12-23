@@ -1,8 +1,9 @@
 """
 Workflow definitions of a vault (`docs/guides/workflows.md`).
 
-Creating, changing, deleting and starting workflows is the user's: an
-agent is refused. Every change to the steps or triggers keeps the
+Changing, turning on, deleting and starting workflows is the user's: an
+agent is refused. An agent may only draft one, always turned off, and
+redo a draft an agent made while it is still off. Every change to the steps or triggers keeps the
 previous definition as a numbered version, and a run always executes
 the version it was started with. A definition with problems is saved so
 it can be finished later, but it cannot run.
@@ -27,6 +28,8 @@ EVENT = 'workflow.updated'
 
 MAX_PER_VAULT = 100
 
+BY_AGENT = 'agent'
+
 
 def now() -> datetime:
     return datetime.now(timezone.utc)
@@ -42,6 +45,23 @@ def user_only(action: str) -> None:
 
     if in_agent_call():
         raise PermissionDeniedError(f'{action} is a decision for the user', details={'action': action})
+
+
+def checked(payload: WorkflowWrite) -> None:
+    """
+    Refuse a definition that could not run.
+
+    Raises:
+        InvalidValueError: It has problems, listed in the details.
+    """
+
+    found = problems(plain(payload.steps), plain(payload.triggers))
+
+    if found:
+        raise InvalidValueError(
+            'The workflow has problems: ' + '; '.join(f'{item["step"] or "workflow"} {item["field"]}: {item["message"]}' for item in found[:10]),
+            details = {'problems': found},
+        )
 
 
 def plain(items: List[Any]) -> List[Dict[str, Any]]:
@@ -85,6 +105,44 @@ class WorkflowService(BaseService):
         """
 
         user_only('Creating a workflow')
+
+        return await self.add(vault_id, payload, from_template)
+
+    async def draft(self, vault_id: int, payload: WorkflowWrite) -> WorkflowRead:
+        """
+        Save an agent's draft, turned off.
+
+        Raises:
+            InvalidValueError: It could not run, or the vault is full.
+        """
+
+        checked(payload)
+
+        return await self.add(vault_id, payload.model_copy(update={'enabled': False}), BY_AGENT)
+
+    async def redraft(self, vault_id: int, workflow_id: int, payload: WorkflowWrite) -> WorkflowRead:
+        """
+        Replace a draft an agent made that is still turned off.
+
+        Raises:
+            PermissionDeniedError: The workflow is the user's, or is on.
+            InvalidValueError: It could not run.
+        """
+
+        row = await self.owned(vault_id, workflow_id)
+
+        if row.template != BY_AGENT or row.enabled:
+            raise PermissionDeniedError('Changing this workflow is a decision for the user', details={'action': 'workflow_update'})
+
+        checked(payload)
+
+        return await self.change(row, WorkflowPatch(name=payload.name, description=payload.description, steps=payload.steps, triggers=payload.triggers))
+
+    async def add(self, vault_id: int, payload: WorkflowWrite, from_template: Optional[str] = None) -> WorkflowRead:
+        """
+        Store a new workflow with its first version.
+        """
+
         await VaultService(self.session, self.bus).get(vault_id)
 
         count = (await self.session.execute(select(func.count()).select_from(ResearchWorkflow).where(ResearchWorkflow.vault_id == vault_id))).scalar_one()
@@ -117,11 +175,23 @@ class WorkflowService(BaseService):
 
     async def update(self, vault_id: int, workflow_id: int, payload: WorkflowPatch) -> WorkflowRead:
         """
-        Change a workflow; new steps or triggers make a new version.
+        Change a workflow; new steps or triggers make a new version. A
+        draft of an agent becomes the user's with their first change.
         """
 
         user_only('Changing a workflow')
+
         row = await self.owned(vault_id, workflow_id)
+
+        if row.template == BY_AGENT:
+            row.template = None
+
+        return await self.change(row, payload)
+
+    async def change(self, row: ResearchWorkflow, payload: WorkflowPatch) -> WorkflowRead:
+        """
+        Apply a change to a workflow.
+        """
 
         if payload.name is not None:
             row.name = payload.name.strip()
@@ -142,7 +212,7 @@ class WorkflowService(BaseService):
 
         row.updated_at = now()
         await self.commit()
-        await self.announce(EVENT, {'id': row.id, 'action': 'updated'}, vault_id=vault_id)
+        await self.announce(EVENT, {'id': row.id, 'action': 'updated'}, vault_id=row.vault_id)
 
         return read(row)
 
