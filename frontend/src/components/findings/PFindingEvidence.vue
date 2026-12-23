@@ -48,6 +48,11 @@ const total = computed<number>(() => props.finding.evidence?.total_matches ?? ma
             <PMessageView :label="matchTitle(match, index)" :head="matchBody(match)" :marks="match.payload ? [match.payload] : []" />
           </div>
 
+          <div v-if="match.reflection" class="p-finding-evidence__reflection">
+            <span class="p-finding-evidence__reflection-label">Reflected in response</span>
+            <PCodeBlock multiline>{{ match.reflection }}</PCodeBlock>
+          </div>
+
           <dl v-if="extractedEntries(match).length" class="p-finding-evidence__extract">
             <div v-for="[key, value] in extractedEntries(match)" :key="key">
               <dt>{{ key }}</dt>
@@ -114,6 +119,22 @@ const total = computed<number>(() => props.finding.evidence?.total_matches ?? ma
   height: 200px;
   display: flex;
   flex-direction: column;
+}
+
+.p-finding-evidence__reflection {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  box-shadow: inset 0 1px 0 var(--line-soft);
+}
+
+.p-finding-evidence__reflection-label {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
 }
 
 .p-finding-evidence__extract {

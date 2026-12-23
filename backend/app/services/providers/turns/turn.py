@@ -46,6 +46,15 @@ MAX_REPEATS = 5
 
 MAX_FAILURES = 8
 
+MAX_STALLED_ROUNDS = 4
+
+SOFT_WRAPUP_ROUNDS = 12
+
+WRAPUP_NOTE = (
+    '\n\nYou have already made many function calls this turn. Unless another call is truly necessary to '
+    'answer the user, stop now and write your answer from what you already have, citing the evidence you gathered.'
+)
+
 FAILURE_TEXT = {
     'auth':             'The provider refused the credential. Check it in Settings → Connections → AI providers.',
     'rate_limit':       'The provider is rate limiting requests. Try again shortly.',
@@ -267,6 +276,7 @@ class Turn:
         previous: Optional[List[tuple]] = None
         repeats = 0
         failures = 0
+        stalled = 0
         base = len(shaped.messages)
         budget = context_budget(provider.context_limit, provider.max_output_tokens or 2048)
 
@@ -282,7 +292,8 @@ class Turn:
                 return
 
             specs = tuple(item.spec for item in capabilities) + ((PLAN_SPEC,) if adapter.capabilities.function_calling else ())
-            request = ChatRequest(model, shaped.system, fit_context(messages, base, budget), specs, provider.max_output_tokens or 2048)
+            system = shaped.system if round_number < SOFT_WRAPUP_ROUNDS else shaped.system + WRAPUP_NOTE
+            request = ChatRequest(model, system, fit_context(messages, base, budget), specs, provider.max_output_tokens or 2048)
             self.stream = RoundStream(self.bridge, conversation.id, task_id)
             got = await run_round(adapter, request, self.stream)
             self.stream = None
@@ -319,15 +330,25 @@ class Turn:
 
             messages.append(ChatMessage('assistant', got.text, tuple(got.calls)))
 
+            round_failed = False
+
             for call in got.calls:
                 content, failed = await run_call(calls, call)
                 messages.append(ChatMessage('tool', clamp_result(content), tool_call_id=call.id, name=call.name))
                 failures = failures + 1 if failed else 0
+                round_failed = round_failed or failed
 
                 if failures >= MAX_FAILURES:
                     await self.pause(conversation.id, task_id, lease_id, f'Stopped: {MAX_FAILURES} function calls in a row failed. Check the provider and the model, then send "continue" to retry.')
 
                     return
+
+            stalled = stalled + 1 if round_failed and not (got.text or '').strip() else 0
+
+            if stalled >= MAX_STALLED_ROUNDS:
+                await self.pause(conversation.id, task_id, lease_id, f'Stopped: {MAX_STALLED_ROUNDS} rounds of function calls in a row failed without the model saying anything. It looks stuck; review the task and send "continue" to resume.')
+
+                return
 
             await self.bridge.progress(self.principal, task_id, lease_id, f'Round {round_number + 2}')
 

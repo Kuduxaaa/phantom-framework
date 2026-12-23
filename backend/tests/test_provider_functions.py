@@ -436,3 +436,27 @@ def test_the_same_call_over_and_over_stops_the_turn(client):
 
     assert len(adapter.requests) == 5
     assert errors_of(client, chat['id']) == ['Stopped: the model asked for the same call 5 times in a row.']
+
+
+def test_quiet_failing_rounds_stop_the_turn(client):
+    adapter = install(client, [call('made_up_tool', n=number) for number in range(6)])
+    vault_id = vault_of(client)
+    chat = conversation(client, vault_id, create_provider(client))
+
+    send(client, chat['id'], 'do the thing')
+    wait_for(lambda: task_done(client, vault_id))
+
+    assert len(adapter.requests) == 4
+    assert errors_of(client, chat['id']) == ['Stopped: 4 rounds of function calls in a row failed without the model saying anything. It looks stuck; review the task and send "continue" to resume.']
+
+
+def test_an_unknown_function_is_answered_with_the_closest_offered_one(client):
+    adapter = install(client, [call('note_lst'), final('fixed it')])
+    vault_id = vault_of(client)
+    chat = conversation(client, vault_id, create_provider(client))
+
+    send(client, chat['id'], 'list notes')
+    wait_for(lambda: task_done(client, vault_id))
+
+    assert 'not_offered' in adapter.requests[1].messages[-1].text
+    assert 'note_list' in adapter.requests[1].messages[-1].text
