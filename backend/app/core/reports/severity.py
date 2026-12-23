@@ -2,6 +2,8 @@
 Severity order, counts and the Markdown tables built from them.
 """
 
+import re
+
 from typing import Dict, List, Optional
 
 from app.core.reports.document import FindingData
@@ -75,43 +77,78 @@ def severity_name(severity: str) -> str:
     return SEVERITY_NAMES.get(severity, severity)
 
 
-def counts_table(findings: List[FindingData]) -> str:
+def counts_line(findings: List[FindingData]) -> str:
     """
-    Severity / count table, with the total.
+    How many findings of each severity, in a sentence; severities without
+    any are left out.
     """
 
     tally = counts(findings)
-    rows = ['| Severity | Count |', '|---|---:|']
-    rows += [f'| {SEVERITY_NAMES[severity]} | {tally[severity]} |' for severity in SEVERITIES]
-    rows.append(f'| **Total** | **{sum(tally.values())}** |')
+    total = sum(tally.values())
+    parts = [f'{tally[severity]} {SEVERITY_NAMES[severity].lower()}' for severity in SEVERITIES if tally[severity]]
 
-    return '\n'.join(rows)
+    return f'**{total} {"finding" if total == 1 else "findings"}:** {", ".join(parts)}.' if total else ''
+
+
+def state_name(status: str) -> str:
+    """
+    A finding's status as the reader of a report needs it: open, fixed,
+    accepted or not an issue. The steps of triage stay in the workstation.
+    """
+
+    return RETEST_STATES.get(status, 'Open')
 
 
 def findings_table(findings: List[FindingData]) -> str:
     """
-    One row per finding: reference, title, severity, CVSS, status and
-    affected asset.
+    One row per finding: reference, title, severity, affected asset, and
+    the CVSS score and state when any finding has one to tell.
     """
 
     if not findings:
         return '_No findings are included in this report._'
 
-    rows = ['| Ref | Finding | Severity | CVSS | Status | Asset |', '|---|---|---|---|---|---|']
+    scored = any(finding.exists and finding.cvss_score for finding in findings)
+    settled = any(finding.exists and finding.status in RETEST_STATES for finding in findings)
+    names = ['Ref', 'Finding', 'Severity', *(['CVSS'] if scored else []), *(['State'] if settled else []), 'Where']
+    rows = ['| ' + ' | '.join(names) + ' |', '|' + '---|' * len(names)]
 
     for index, finding in enumerate(findings, start=1):
         if not finding.exists:
-            rows.append(f'| {number(index)} | (removed finding) | - | - | - | - |')
+            rows.append('| ' + ' | '.join([number(index), '(removed finding)', *['-'] * (len(names) - 2)]) + ' |')
 
             continue
 
-        status = finding.status.replace('_', ' ')
-        asset = finding.affected_url or finding.target
+        rows.append('| ' + ' | '.join([
+            number(index),
+            cell(finding.title),
+            severity_name(finding.severity),
+            *([cell(finding.cvss_score)] if scored else []),
+            *([state_name(finding.status)] if settled else []),
+            cell(finding.affected_url or finding.target),
+        ]) + ' |')
 
-        rows.append(
-            f'| {number(index)} | {cell(finding.title)} | {severity_name(finding.severity)} '
-            f'| {cell(finding.cvss_score)} | {cell(status)} | {cell(asset)} |'
-        )
+    return '\n'.join(rows)
+
+
+def fixes_table(findings: List[FindingData]) -> str:
+    """
+    The open findings in the order to fix them, each with the first
+    sentence of its remediation. Nothing for a single finding.
+    """
+
+    open_ones = [(index, finding) for index, finding in enumerate(findings, start=1) if finding.exists and finding.status not in RETEST_STATES]
+
+    if len(open_ones) < 2:
+        return ''
+
+    rows = ['| Ref | Finding | Severity | Fix |', '|---|---|---|---|']
+
+    for index, finding in sorted(open_ones, key=lambda item: rank(item[1].severity)):
+        text = ' '.join((finding.remediation or '').split())
+        fix = re.split(r'(?<=[.!?])\s', text, maxsplit=1)[0]
+
+        rows.append(f'| {number(index)} | {cell(finding.title)} | {severity_name(finding.severity)} | {cell(fix)} |')
 
     return '\n'.join(rows)
 
@@ -127,7 +164,7 @@ def retest_table(findings: List[FindingData]) -> str:
     rows = ['| Ref | Finding | Severity | Retest result |', '|---|---|---|---|']
 
     for index, finding in enumerate(findings, start=1):
-        state = RETEST_STATES.get(finding.status, 'Open') if finding.exists else '-'
+        state = state_name(finding.status) if finding.exists else '-'
         title = cell(finding.title) if finding.exists else '(removed finding)'
         severity = severity_name(finding.severity) if finding.exists else '-'
 

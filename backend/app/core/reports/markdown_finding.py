@@ -11,10 +11,12 @@ from typing import List, Optional
 from app.core.findings.standards import standards_of
 from app.core.reports.document import DocSection, EvidenceData, FileEvidenceData, FindingData
 from app.core.reports.references import Labels, as_text
-from app.core.reports.severity import cell, severity_name
+from app.core.reports.severity import RETEST_STATES, cell, severity_name, state_name
 
 
 REQUEST_LINE = re.compile(r'^[A-Z]{3,10} \S+ HTTP/\d(\.\d)?\s*$')
+
+ADDRESS = re.compile(r'^https?://\S+$', re.I)
 
 CWE_NUMBER = re.compile(r'^(?:CWE-)?(\d{1,5})$', re.I)
 
@@ -47,14 +49,17 @@ def fenced(text: str, language: str = '') -> str:
 
 def steps(poc: str, labels: Labels, raw: bool) -> str:
     """
-    The proof of concept: a raw HTTP request becomes a code block,
-    anything else is Markdown as written.
+    The proof of concept: a raw HTTP request, a command or a lone address
+    becomes a code block, anything else is Markdown as written.
     """
 
     first = poc.lstrip().split('\n', 1)[0]
 
     if first.startswith('curl '):
         return fenced(poc.strip('\n'), 'sh')
+
+    if '\n' not in poc.strip() and ADDRESS.match(poc.strip()):
+        return f'Open this address:\n\n{fenced(poc.strip())}'
 
     if REQUEST_LINE.match(first):
         return fenced(poc.strip('\n'), 'http')
@@ -167,27 +172,25 @@ def references(finding: FindingData) -> List[str]:
 
 def facts(finding: FindingData) -> str:
     """
-    The severity / status / scores table and the affected asset.
+    What is known about the finding, one line each: severity, scores and
+    weakness, a state other than open, and where it is. Fields without a
+    value are left out.
     """
 
-    table = '\n'.join([
-        '| Severity | Status | CVSS | CWE | CVE |',
-        '|---|---|---|---|---|',
-        f'| {severity_name(finding.severity)} | {cell(finding.status.replace("_", " "))} | {cell(finding.cvss_score)} '
-        f'| {cell(finding.cwe_id)} | {cell(finding.cve_id)} |',
-    ])
-
     asset = finding.affected_url or finding.target
-    lines = [table]
+    parameter = f', parameter {code(finding.affected_parameter)}' if finding.affected_parameter else ''
 
-    if asset:
-        parameter = f' (parameter {code(finding.affected_parameter)})' if finding.affected_parameter else ''
-        lines.append(f'**Asset:** {code(asset)}{parameter}')
+    lines = [
+        ('Severity', severity_name(finding.severity) + (f' (CVSS {finding.cvss_score})' if finding.cvss_score else '')),
+        ('State', state_name(finding.status) if finding.status in RETEST_STATES else ''),
+        ('Weakness', ', '.join(value for value in (finding.cwe_id, finding.cve_id) if value)),
+        ('Where', f'{code(asset)}{parameter}' if asset else ''),
+    ]
 
-    return '\n\n'.join(lines)
+    return '  \n'.join(f'**{label}:** {value}' for label, value in lines if value)
 
 
-def render_finding(section: DocSection, number: Optional[str], labels: Labels, raw: bool, shown: bool = True) -> str:
+def render_finding(section: DocSection, number: Optional[str], labels: Labels, raw: bool, shown: bool = True, headed: bool = True) -> str:
     """
     One finding section, heading included.
 
@@ -197,6 +200,8 @@ def render_finding(section: DocSection, number: Optional[str], labels: Labels, r
         labels: Current labels of referenced objects.
         raw: Keep reference syntax.
         shown: Write the evidence requests and responses out.
+        headed: Start with the heading and the facts; a format that lays
+            them out itself leaves them out.
 
     Returns:
         Markdown.
@@ -204,13 +209,13 @@ def render_finding(section: DocSection, number: Optional[str], labels: Labels, r
 
     finding = section.finding or FindingData(id=0, exists=False)
     prefix = f'{number} · ' if number else ''
-    parts = [f'### {prefix}{section.title}']
+    parts = [f'### {prefix}{section.title}'] if headed else []
 
     if not finding.exists:
         parts.append(f'> The finding this section showed no longer exists (finding {finding.id}).')
 
     else:
-        parts.append(facts(finding))
+        parts += [facts(finding)] if headed else []
 
         if finding.description:
             parts += ['#### Description', as_text(finding.description, labels, raw).strip()]

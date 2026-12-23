@@ -11,6 +11,7 @@ import pytest
 from app.core.reports import DocSection, EvidenceData, FindingData, RenderOptions, ReportDocument, ReportView, render_html, render_markdown
 from app.core.reports.html_blocks import markdown_to_html
 from app.core.reports.html_style import DEFAULT_ACCENT, stylesheet
+from app.core.reports.severity import fixes_table
 from app.core.reports.templates import TEMPLATES
 
 
@@ -65,7 +66,7 @@ def test_technical_markdown_holds_every_included_section() -> None:
     text = render_markdown(document())
 
     assert text.startswith('---\ntitle: "Report <One>"\ntemplate: pentest\nstatus: draft\nclient: "ACME"\nversion: "2.0"\n')
-    assert '**Client:** ACME' in text and '| High | 1 |' in text and '| F-01 | Stored XSS | High | 8.1 | validated | https://app.test/c |' in text
+    assert '**Client:** ACME' in text and '**1 finding:** 1 high.' in text and '| F-01 | Stored XSS | High | 8.1 | https://app.test/c |' in text
     assert '## Detailed findings\n\n### F-01 · Stored XSS' in text and '```http\nPOST /c HTTP/1.1' in text
     assert 'see the XSS.' in text and 'see POST app.test/c.' in text and '[[' not in text
     assert '- `POST https://app.test/c` → 200, captured 2026-11-01T10:00:00+00:00 (proxy, request 9)' in text
@@ -81,7 +82,7 @@ def test_executive_view_keeps_summary_and_tables_only() -> None:
 
     text = render_markdown(document(), RenderOptions(view=ReportView.EXECUTIVE, front_matter=False))
 
-    assert '## Summary' in text and '| High | 1 |' in text and not text.startswith('---')
+    assert '## Summary' in text and '**1 finding:** 1 high.' in text and not text.startswith('---')
     assert 'Methodology' not in text and 'Detailed findings' not in text and 'Sources' not in text
 
 
@@ -174,3 +175,32 @@ def test_templates_are_complete_starters() -> None:
 
     assert [kind.value for kind in pentest.required()] == ['summary', 'scope', 'methodology', 'findings', 'limitations']
     assert '{scope}' in pentest.starter(pentest.sections[1].kind) and 'OWASP' in pentest.starter(pentest.sections[2].kind)
+
+
+def test_the_page_lays_out_what_the_markdown_says() -> None:
+    """
+    The page shows the details, the counts and a finding's facts as
+    parts of the page, dates written out, and nothing of them twice.
+    """
+
+    page = render_html(document(meta={'client': 'ACME <b>', 'start_date': '2026-12-01', 'end_date': '2026-12-20', 'version': '2.0'}))
+
+    assert '<dt>Client</dt><dd>ACME &lt;b&gt;</dd>' in page and '1 December 2026 – 20 December 2026' in page
+    assert '<div class="is-high"><b>1</b><span>High</span></div>' in page and '1 finding:' not in page
+    assert '<td><span class="badge is-high">High</span></td>' in page and '<dt>CVSS</dt><dd>8.1</dd>' in page
+    assert '<strong>Severity:</strong>' not in page and page.count('>Stored XSS</h3>') == 1
+
+
+def test_fixes_are_listed_most_severe_first() -> None:
+    """
+    The remediation section lists open findings with the first sentence
+    of their fix; settled findings and a single finding need no table.
+    """
+
+    low = FindingData(id=1, title='Verbose errors', severity='low', remediation='Hide details. Log them.')
+    high = FindingData(id=2, title='SQL injection', severity='high', remediation='Bind parameters.\nThen test.')
+    fixed = FindingData(id=3, title='Old', severity='critical', status='resolved', remediation='Done.')
+    table = fixes_table([low, high, fixed])
+
+    assert table.splitlines()[2:] == ['| F-02 | SQL injection | High | Bind parameters. |', '| F-01 | Verbose errors | Low | Hide details. |']
+    assert fixes_table([low, fixed]) == ''

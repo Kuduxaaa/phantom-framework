@@ -23,15 +23,17 @@ def codes(result: dict, level: str) -> set:
 def test_a_complete_report_validates_clean(client: TestClient, vault: dict) -> None:
     """
     A pentest report with every required section and detail written has
-    no blocking error.
+    nothing to report; one still holding the template's text says so.
     """
 
     data = engagement(client, vault)
     report = complete_pentest(client, vault, data)
     result = call(client, 'GET', f'{report_url(vault["id"], report["id"])}/validate')
+    fresh = create_report(client, vault['id'], template='pentest', finding_ids=[data['high']['id']])
+    untouched = call(client, 'GET', f'{report_url(vault["id"], fresh["id"])}/validate')
 
     assert result['ok'] is True and result['errors'] == []
-    assert 'starter_text' in codes(result, 'warnings')
+    assert 'starter_text' not in codes(result, 'warnings') and 'starter_text' in codes(untouched, 'warnings')
 
 
 def test_validation_names_missing_sections_metadata_and_findings(client: TestClient, vault: dict) -> None:
@@ -181,6 +183,6 @@ def test_html_export_is_a_locked_down_page_and_snapshots_export(client: TestClie
 
     assert "default-src 'none'" in html.headers['content-security-policy'] and html.headers['x-content-type-options'] == 'nosniff'
     assert html.text.startswith('<!doctype html>') and '<script' not in html.text and 'break-before: page' in html.text
-    assert 'Methodology' not in executive.text and '| High | 1 |' in executive.text and 'penetration-test-report-executive.md' in executive.headers['content-disposition']
+    assert 'Methodology' not in executive.text and '**1 finding:** 1 high.' in executive.text and 'penetration-test-report-executive.md' in executive.headers['content-disposition']
     assert frozen.status_code == 200 and 'Stored XSS in comments' in frozen.text and 'Renamed later' not in frozen.text
     assert 'snapshot: 1' in frozen.text and frozen.headers['x-phantom-redacted'] == 'true'

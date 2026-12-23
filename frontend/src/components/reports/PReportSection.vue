@@ -48,9 +48,10 @@ const emit = defineEmits<{ run: [action: SectionAction] }>()
 
 const GENERATED: Record<string, string> = {
   findings: 'The severity counts and the table of findings follow here.',
+  remediation: 'With two or more open findings, a table of their fixes follows here, most severe first.',
   evidence: 'Every finding’s requests follow here.',
   retest:   'A table of what was fixed and what is still open follows here.',
-  appendix: 'A table of sources follows here: each finding’s Phantom id and its requests.',
+  appendix: 'Findings with evidence are listed here with the ids of their requests.',
 }
 
 const locked = computed<boolean>(() => props.report.locked)

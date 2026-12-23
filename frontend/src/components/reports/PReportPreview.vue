@@ -86,18 +86,28 @@ onBeforeUnmount(() => window.clearTimeout(timer))
   flex: 1;
   min-height: 0;
   display: flex;
-  padding: 8px 20px 20px;
+  padding: 4px 24px 0;
 }
 
 .p-preview__frame {
   flex: 1;
   width: 100%;
-  max-width: 900px;
+  max-width: 920px;
   margin: 0 auto;
   border: 0;
-  border-radius: var(--r-2);
-  background: var(--fg);
-  box-shadow: var(--shadow-2);
+  border-radius: 12px 12px 0 0;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--edge), var(--shadow-2);
+}
+
+@media (max-width: 639.98px) {
+  .p-preview__stage {
+    padding: 0;
+  }
+
+  .p-preview__frame {
+    border-radius: 0;
+  }
 }
 
 .p-preview__wait {

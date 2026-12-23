@@ -76,8 +76,8 @@ def test_finding_sections_read_live_until_a_snapshot_freezes_them(client: TestCl
     frozen = call(client, 'GET', f'{url}/snapshots/{snapshot["id"]}')['markdown']
 
     assert live['finding']['title'] == 'Stored XSS (admin panel)' and live['finding']['severity'] == 'critical'
-    assert '| Critical | 1 |' in preview and 'Stored XSS (admin panel)' in preview
-    assert '| High | 1 |' in frozen and 'Stored XSS (admin panel)' not in frozen and 'snapshot: 1' in frozen
+    assert '**1 finding:** 1 critical.' in preview and 'Stored XSS (admin panel)' in preview
+    assert '**1 finding:** 1 high.' in frozen and 'Stored XSS (admin panel)' not in frozen and 'snapshot: 1' in frozen
 
 
 def test_refresh_takes_the_title_and_new_evidence(client: TestClient, vault: dict) -> None:

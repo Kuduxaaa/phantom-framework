@@ -56,8 +56,7 @@ def test_create_from_template_builds_sections_from_chosen_findings(client: TestC
     assert kinds == ['summary', 'scope', 'methodology', 'findings', 'finding', 'finding', 'limitations', 'remediation', 'retest', 'custom', 'appendix']
     assert [section['finding_id'] for section in findings] == [data['high']['id'], data['low']['id']]
     assert findings[0]['title'] == 'Stored XSS in comments' and findings[0]['finding']['severity'] == 'high'
-    assert '`127.0.0.1`' in scope['body'] and f'[[target:{data["target"]["id"]}]]' in scope['body']
-    assert scope['links'][0] == {'kind': 'target', 'id': data['target']['id'], 'label': '127.0.0.1', 'exists': True, 'alias': None}
+    assert '**In scope**\n\n- `127.0.0.1`' in scope['body']
     assert sections_of(report, 'custom')[0]['note_id'] == data['note']['id'] and sections_of(report, 'custom')[0]['title'] == 'XSS notes'
     assert sections_of(report, 'retest')[0]['included'] is False
     assert (report['meta']['client'], report['meta']['version'], report['meta']['tester']) == ('ACME', '1.0', None) and report['branding']['accent_color'] == '#224466'

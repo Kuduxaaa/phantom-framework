@@ -1,8 +1,9 @@
 """
 Template guidance that older reports hold as section text.
 
-Templates used to put advice for the writer into the section itself, so
-an unfinished report printed it. Guidance is now shown by the editor and
+Templates used to put advice for the writer, and sentences that say
+nothing about the report at hand, into the section itself, so an
+unfinished report printed them. Guidance is now shown by the editor and
 never stored; a section that still holds the old text untouched reads as
 empty.
 """
@@ -21,6 +22,11 @@ RETIRED = frozenset({
     'a25fb628562fbd5ba524c4fb4aef0ab900761e1c0b17786b11411dcd9c8e4cb4',
     '63d6aa6c6d91e64058510191912073b46af712c9198df0914143fa97cc7bd952',
     '9d9d128b8b59d9c678c481e856b2800d175e6ae01abfe2b38d6d8bbc611c1e36',
+    'd8346ee48ef14ec73fa0969f8841056e42cdf6dd9ecd0a3ddc93489ab61c3a48',
+    'e14b5828adceab0ca1cf4e3555c7124a4b7de3af5c06f0dd44564487b6fe836f',
+    '6a5d33a88bbf673d3dedf108b8f62bfbfd8b657d2b3a853b25ba04334e0d41ff',
+    'ff7b28c571951636b94efcc8b4948433ce6fee1f89aeb12f37df167c3ba6afde',
+    'b91e7d9cfd3e6679314eae40293d3c7e8b33306f1ebf9af14d102e94be3910cb',
 })
 """
 SHA-256 of each retired text, stripped.

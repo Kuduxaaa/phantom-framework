@@ -224,11 +224,11 @@ defineExpose({ flush })
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-columns: 248px minmax(0, 1fr);
 }
 
 .p-studio__body.has-panel {
-  grid-template-columns: 220px minmax(0, 1fr) auto;
+  grid-template-columns: 248px minmax(0, 1fr) auto;
 }
 
 .p-studio__body.is-preview {

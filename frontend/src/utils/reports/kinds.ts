@@ -45,7 +45,7 @@ export const EXECUTIVE_KINDS: ReadonlySet<SectionKind> = new Set<SectionKind>(['
 /**
  * Sections whose tables or lists the backend generates after the body.
  */
-export const GENERATED_KINDS: ReadonlySet<SectionKind> = new Set<SectionKind>(['findings', 'evidence', 'retest', 'appendix'])
+export const GENERATED_KINDS: ReadonlySet<SectionKind> = new Set<SectionKind>(['findings', 'remediation', 'evidence', 'retest', 'appendix'])
 
 export const STATUS_LABELS: Record<ReportStatus, string> = {
   draft:     'Draft',

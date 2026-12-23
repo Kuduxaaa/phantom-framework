@@ -12,6 +12,7 @@ import { computed, nextTick, ref } from 'vue'
 import type { Report, ReportView, SectionKind } from '@/api/reportTypes'
 import { useReportsStore } from '@/stores/reports'
 import { useUiStore } from '@/stores/ui'
+import { findingNumbers } from '@/utils/reports/finding'
 import { inExecutive } from '@/utils/reports/kinds'
 import type { SectionAction } from '@/utils/menus/report'
 import { dropIndex, moveBy, moveTo } from '@/utils/reports/sections'
@@ -37,6 +38,8 @@ const list = ref<HTMLElement | null>(null)
 const confirming = ref<number | null>(null)
 const dragging = ref<number | null>(null)
 const drop = ref<{ index: number; after: boolean } | null>(null)
+
+const numbers = computed(() => findingNumbers(props.report.sections))
 
 const ids = computed<number[]>(() => props.report.sections.map((section) => section.id))
 
@@ -194,6 +197,7 @@ defineExpose({ add, run })
         :data-section="section.id"
         :draggable="!report.locked"
         :class="{
+          'is-finding': section.kind === 'finding',
           'is-dragging': dragging === section.id,
           'drop-before': drop?.index === index && !drop.after,
           'drop-after': drop?.index === index && drop.after,
@@ -205,6 +209,7 @@ defineExpose({ add, run })
       >
         <PReportOutlineRow
           :section="section"
+          :number="numbers.get(section.id)"
           :active="selected === section.id"
           :issues="issues.get(section.id)"
           :locked="report.locked"

@@ -16,19 +16,12 @@ from app.core.reports.spec import SectionSpec, TemplateSpec
 
 SUMMARY_HINT = 'What the vulnerability is, where it is and what an attacker gains, in two or three sentences a triager can read at a glance.'
 
-SEVERITY = """\
-Severity follows the program's rating guidance. Where a CVSS score is given, the vector is in the finding below; the rating reflects the impact demonstrated, not the worst case imaginable.
-"""
+SEVERITY_HINT = 'Why this rating and not the one next to it: what an attacker needs, and what they get.'
 
 IMPACT_HINT = 'What a real attacker could do: who can be attacked, what is exposed or changed, and what has to be true first. Claim only what you demonstrated.'
 
 REMEDIATION_HINT = 'The fix at its root (validation, encoding, an authorization check on the server) rather than a filter for the payload you used.'
 
-REFERENCES = """\
-- [OWASP Top 10](https://owasp.org/www-project-top-ten/)
-- [OWASP Web Security Testing Guide](https://owasp.org/www-project-web-security-testing-guide/)
-- [MITRE CWE](https://cwe.mitre.org/)
-"""
 
 FINDING_HINT = 'What this issue lets an attacker do, and anything that makes it quicker to reproduce: accounts used, timing, rate limits.'
 
@@ -36,15 +29,14 @@ FINDING_HINT = 'What this issue lets an attacker do, and anything that makes it 
 BUG_BOUNTY = TemplateSpec(
     name          = ReportTemplate.BUG_BOUNTY,
     title         = 'Vulnerability report',
-    description   = 'A report for a bug bounty program: summary, severity, asset, steps to reproduce, impact, remediation and references.',
+    description   = 'A report for a bug bounty program: summary, severity, asset, steps to reproduce, impact and remediation.',
     audience      = ReportView.TECHNICAL,
     finding_hint  = FINDING_HINT,
     required_meta = ('program', 'version'),
     sections      = (
         SectionSpec(SectionKind.SUMMARY, 'Summary', hint=SUMMARY_HINT, required=True),
-        SectionSpec(SectionKind.FINDINGS, 'Severity', SEVERITY, required=True),
+        SectionSpec(SectionKind.FINDINGS, 'Severity', hint=SEVERITY_HINT, required=True),
         SectionSpec(SectionKind.IMPACT, 'Impact', hint=IMPACT_HINT, required=True),
         SectionSpec(SectionKind.REMEDIATION, 'Remediation', hint=REMEDIATION_HINT),
-        SectionSpec(SectionKind.APPENDIX, 'References', REFERENCES),
     ),
 )

@@ -3,7 +3,7 @@ The built-in report templates.
 
 | Template | For |
 |---|---|
-| `bug_bounty` | A program's triage team: summary, severity, asset, steps, impact, remediation, references |
+| `bug_bounty` | A program's triage team: summary, severity, asset, steps, impact, remediation |
 | `pentest` | A client engagement: executive summary, scope, methodology, findings, limitations, appendix |
 | `executive` | Management: summary, risk overview, business impact, recommendations |
 | `custom` | A blank report with a summary and a findings table |
@@ -38,7 +38,7 @@ EXECUTIVE = TemplateSpec(
         SectionSpec(
             SectionKind.FINDINGS,
             'Risk overview',
-            'Findings by severity. Critical and high findings need action before the next release.\n',
+            hint     = 'What the numbers below mean for the release or the business.',
             required = True,
         ),
         SectionSpec(SectionKind.IMPACT, 'Business impact', hint='What the most severe findings would mean for customers, revenue and compliance.'),

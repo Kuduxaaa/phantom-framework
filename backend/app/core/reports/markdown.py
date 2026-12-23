@@ -18,7 +18,7 @@ from app.core.reports.document import DocSection, ReportDocument
 from app.core.reports.kinds import EXECUTIVE_KINDS, ReportView, SectionKind
 from app.core.reports.markdown_finding import evidence_list, render_finding
 from app.core.reports.references import as_text
-from app.core.reports.severity import counts_table, findings_table, number, retest_table
+from app.core.reports.severity import counts_line, findings_table, fixes_table, number, retest_table
 
 
 META_FIELDS = (
@@ -114,25 +114,29 @@ def header(document: ReportDocument) -> str:
 
 def provenance(document: ReportDocument) -> str:
     """
-    The source of every finding and evidence request in the report.
+    Where the evidence of each finding is kept in the workstation, for
+    the findings that have any.
     """
 
-    rows = ['| Ref | Finding | Source | Evidence requests |', '|---|---|---|---|']
     refs = numbers(document)
+    rows = []
 
     for section in document.sections:
-        if section.id not in refs or section.finding is None:
+        if section.id not in refs or section.finding is None or not section.evidence:
             continue
 
-        flows = ', '.join(str(item.flow_id) for item in section.evidence) or '-'
+        flows = ', '.join(str(item.flow_id) for item in section.evidence)
         state = '' if section.finding.exists else ' (removed)'
 
         rows.append(f'| {refs[section.id]} | {section.title.replace("|", "/")} | finding {section.finding.id}{state} | {flows} |')
 
+    if not rows:
+        return ''
+
     origin = f'Rendered by Phantom at {document.generated_at}' if document.generated_at else 'Rendered by Phantom'
     frozen = f' from snapshot {document.snapshot}' if document.snapshot is not None else ''
 
-    return '#### Sources\n\n' + ('\n'.join(rows) if len(rows) > 2 else '_No findings._') + f'\n\n{origin}{frozen}.'
+    return '\n'.join(['#### Sources', '', '| Ref | Finding | Source | Evidence requests |', '|---|---|---|---|', *rows, '', f'{origin}{frozen}.'])
 
 
 def generated(document: ReportDocument, section: DocSection) -> str:
@@ -143,7 +147,10 @@ def generated(document: ReportDocument, section: DocSection) -> str:
     kind = SectionKind(section.kind)
 
     if kind == SectionKind.FINDINGS:
-        return counts_table(document.findings) + '\n\n' + findings_table(document.findings)
+        return '\n\n'.join(part for part in (counts_line(document.findings), findings_table(document.findings)) if part)
+
+    if kind == SectionKind.REMEDIATION:
+        return fixes_table(document.findings)
 
     if kind == SectionKind.RETEST:
         return retest_table(document.findings)

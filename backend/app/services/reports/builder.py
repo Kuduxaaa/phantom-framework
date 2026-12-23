@@ -27,24 +27,20 @@ from app.services.reports.access import current_actor
 from app.services.reports.resolver import ReportResolver
 
 
-def scope_markdown(vault: Vault, findings: Sequence[Finding]) -> str:
+def scope_markdown(vault: Vault) -> str:
     """
-    The scope of a vault as Markdown: in and out patterns and the
-    targets of the chosen findings, referenced live.
+    The scope of a vault as Markdown: what is in it and what is out,
+    hosts first, then addresses.
     """
 
     rules = vault.scope_rules or {}
-    inside = list(rules.get('in') or []) or [vault.target_domain]
-    outside = list(rules.get('out') or [])
-    targets = list(dict.fromkeys(finding.target_id for finding in findings))
+    inside = [*(rules.get('in') or []), *(rules.get('in_urls') or [])] or [vault.target_domain]
+    outside = [*(rules.get('out') or []), *(rules.get('out_urls') or [])]
 
     parts = ['**In scope**', '\n'.join(f'- `{pattern}`' for pattern in inside)]
 
     if outside:
         parts += ['**Out of scope**', '\n'.join(f'- `{pattern}`' for pattern in outside)]
-
-    if targets:
-        parts += ['**Assets with findings**', '\n'.join(f'- [[target:{target_id}]]' for target_id in targets)]
 
     return '\n\n'.join(parts)
 
@@ -177,7 +173,7 @@ class ReportBuilder(ReportResolver):
                 for note_id in payload.note_ids:
                     add(SectionKind.CUSTOM, notes[note_id], '', note_id=note_id)
 
-            body = section.body.replace(SCOPE_MARK, scope_markdown(vault, ordered)) if SCOPE_MARK in section.body else section.body
+            body = section.body.replace(SCOPE_MARK, scope_markdown(vault)) if SCOPE_MARK in section.body else section.body
             add(section.kind, section.title, body, section.included)
 
             if section.kind == SectionKind.FINDINGS:
