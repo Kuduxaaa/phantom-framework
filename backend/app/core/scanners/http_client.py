@@ -23,6 +23,7 @@ import httpx
 from app.core.tls import DEFAULT_POLICY, UpstreamTLSPolicy, insecure_context, tls_failure_message
 from app.core.upstream_proxy import current_upstream
 from app.core.upstream_transport import upstream_transport
+from app.core.wire_url import as_typed, send_as_typed
 
 
 DEFAULT_MAX_BODY = 5 * 1024 * 1024
@@ -62,6 +63,7 @@ class HTTPClient:
             'trust_env':        False,
             'headers':          headers or {},
             'limits':           httpx.Limits(max_connections=100, max_keepalive_connections=20),
+            'event_hooks':      {'request': [send_as_typed]},
         }
 
         self._insecure: Optional[httpx.AsyncClient] = None
@@ -153,7 +155,7 @@ class HTTPClient:
         try:
             options = {} if follow is None else {'follow_redirects': follow}
 
-            async with self._client_for(url).stream(method, url, headers=headers, content=body, **options) as response:
+            async with self._client_for(url).stream(method, url, headers=headers, content=body, extensions=as_typed(url), **options) as response:
                 chunks = []
                 size = 0
                 truncated = False

@@ -1,7 +1,8 @@
 """
 Plain proxy path: absolute-form HTTP requests forwarded with aiohttp.
 
-The response is streamed back to the client; with an interceptor, the
+The request target and the response headers are passed on as they came
+(`relayed.py`). The response is streamed back to the client; with an interceptor, the
 request can be held before it is sent and the response before it is
 returned. An upstream TLS verification failure (an `https://` absolute
 URL) is answered with 502 and recorded with the failure message.
@@ -18,17 +19,18 @@ from aiohttp import web, ClientTimeout
 from multidict import CIMultiDict
 
 from app.core.proxy.capture import CapturedExchange, header_pairs
-from app.core.proxy.constants import SERVER_SIGNATURE
 from app.core.proxy.errors import bad_gateway, gateway_timeout
 from app.core.proxy.framing import reframe_headers
 from app.core.upstream_proxy import UpstreamProxyError
 from app.core.proxy.handler.base import logger
 from app.core.proxy.handler.plain_hold import PlainHoldMixin
+from app.core.proxy.handler.relayed import RelayedResponse, written_url
 from app.core.proxy.handler.wire import log_headers
 from app.core.proxy.headers import strip_hop_by_hop
 from app.core.proxy.intercept import DROPPED, Action, RequestMessage
 from app.core.proxy.transport import stream_body
 from app.core.tls import tls_failure_message
+from app.core.wire_url import wire_target
 
 
 def target_url(request: web.BaseRequest) -> Optional[str]:
@@ -36,12 +38,11 @@ def target_url(request: web.BaseRequest) -> Optional[str]:
     Resolve the upstream URL for a plain (non-CONNECT) proxy request.
 
     Proxy clients send the absolute form ('GET http://host:port/path').
-    aiohttp keeps an `http://` URL intact in request.url, but request.host
-    drops the port for absolute-form targets, so it must not be used to
-    rebuild the URL. request.url carries the listener's own scheme, so an
-    absolute `https://` target is taken from the request line as sent;
-    otherwise it would be forwarded as plain HTTP. Origin-form requests fall
-    back to the Host header.
+    The target is taken from the request line as sent: request.url would
+    resolve dot segments and carries the listener's own scheme, and
+    request.host drops the port for absolute-form targets. Origin-form
+    requests, and absolute ones of another scheme (`ws://`), use the Host
+    header.
 
     Args:
         request: Raw aiohttp request.
@@ -52,18 +53,17 @@ def target_url(request: web.BaseRequest) -> Optional[str]:
 
     raw_target = request._message.path
 
-    if raw_target.startswith('https://'):
+    if raw_target.startswith(('http://', 'https://')):
         return raw_target
-
-    if raw_target.startswith('http://'):
-        return str(request.url)
 
     host = request.headers.get('Host')
 
     if not host:
         return None
 
-    return f'http://{host}{request.path_qs}'
+    target = raw_target if raw_target.startswith('/') else wire_target(raw_target)
+
+    return f'http://{host}{target}'
 
 
 class PlainHTTPMixin(PlainHoldMixin):
@@ -146,7 +146,7 @@ class PlainHTTPMixin(PlainHoldMixin):
             upstream = await self._session.request(
                 **self._via_http(host),
                 method          = method,
-                url             = url,
+                url             = written_url(url),
                 headers         = headers,
                 data            = body or None,
                 timeout         = timeout,
@@ -169,15 +169,16 @@ class PlainHTTPMixin(PlainHoldMixin):
             return await self._forward_held_plain_response(request, upstream, exchange, plan)
 
         response_headers = strip_hop_by_hop(upstream.headers)
-        response_headers.pop('Content-Length', None)
 
-        response = web.StreamResponse(
+        if 'Transfer-Encoding' in upstream.headers:
+            response_headers.popall('Content-Length', None)
+
+        response = RelayedResponse(
             status  = upstream.status,
             reason  = upstream.reason,
             headers = response_headers,
         )
 
-        response.headers['Server'] = SERVER_SIGNATURE
         error: Optional[str] = None
 
         try:
@@ -186,6 +187,7 @@ class PlainHTTPMixin(PlainHoldMixin):
 
         except Exception as relay_error:
             error = f'Relay interrupted: {relay_error}'
+            response.interrupted()
 
         finally:
             upstream.close()

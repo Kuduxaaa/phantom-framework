@@ -34,6 +34,7 @@ from app.core.proxy.capture_budget import MemoryBudget
 from app.core.tls import UpstreamTLSPolicy, tls_failure_message
 from app.core.upstream_proxy import current_upstream
 from app.core.upstream_transport import upstream_transport
+from app.core.wire_url import as_typed, send_as_typed
 
 
 Check = Callable[[str, str], Optional[str]]
@@ -134,7 +135,7 @@ class Sender:
                 timeout          = self._options.timeout,
                 trust_env        = False,
                 limits           = limits,
-                event_hooks      = {'request': [self._hook]},
+                event_hooks      = {'request': [self._hook, send_as_typed]},
             )
 
             client.headers.clear()
@@ -193,7 +194,7 @@ class Sender:
             started = time.monotonic()
 
             try:
-                async with self.client(request.host).stream(request.method, request.url, headers=headers, content=request.body or None) as response:
+                async with self.client(request.host).stream(request.method, request.url, headers=headers, content=request.body or None, extensions=as_typed(request.url)) as response:
                     status = response.status_code
                     received = header_pairs(response.headers.multi_items())
 

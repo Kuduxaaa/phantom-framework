@@ -26,8 +26,6 @@ SNIFF_WINDOW       = 1024
 HOLD_TIMEOUT       = 300.0
 DECIDED_MEMORY     = 1024
 
-SERVER_SIGNATURE = 'PhProxy'
-
 HOP_BY_HOP_HEADERS = frozenset({
     'connection',
     'keep-alive',

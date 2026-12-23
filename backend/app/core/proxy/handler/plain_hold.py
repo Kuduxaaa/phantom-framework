@@ -14,10 +14,11 @@ from aiohttp import web
 from multidict import CIMultiDict
 
 from app.core.proxy.capture import CapturedExchange
-from app.core.proxy.constants import BUFFER_SIZE, SERVER_SIGNATURE
+from app.core.proxy.constants import BUFFER_SIZE
 from app.core.proxy.errors import bad_gateway
 from app.core.proxy.framing import reframe_headers
 from app.core.proxy.handler.capture_hooks import CaptureMixin
+from app.core.proxy.handler.relayed import RelayedResponse
 from app.core.proxy.headers import strip_hop_by_hop
 from app.core.proxy.intercept import DROPPED, Action, InterceptPlan, ResponseMessage
 from app.core.proxy.transport import stream_body
@@ -95,15 +96,17 @@ class PlainHoldMixin(CaptureMixin):
             exchange.response_headers = reframe_headers(sent.headers, message.headers, body if complete else None)
 
         response_headers = strip_hop_by_hop(CIMultiDict(sent.headers))
-        response_headers.popall('Content-Length', None)
+        declared = response_headers.popall('Content-Length', None)
 
-        response = web.StreamResponse(
+        if declared and complete:
+            response_headers['Content-Length'] = declared[0] if request.method == 'HEAD' else str(len(body))
+
+        response = RelayedResponse(
             status  = sent.status_code,
             reason  = sent.reason or None,
             headers = response_headers,
         )
 
-        response.headers['Server'] = SERVER_SIGNATURE
         error: Optional[str] = None
 
         try:
@@ -118,6 +121,7 @@ class PlainHoldMixin(CaptureMixin):
 
         except Exception as relay_error:
             error = f'Relay interrupted: {relay_error}'
+            response.interrupted()
 
         finally:
             upstream.close()

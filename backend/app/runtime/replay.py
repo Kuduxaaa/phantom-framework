@@ -13,6 +13,9 @@ agrees with the stored Content-Encoding header, like a flow captured by
 the proxy. The whole response is read so the recorded size is exact;
 only the first `body_limit` bytes are kept.
 
+The path and query leave as they are written, dot segments included
+(`app/core/wire_url.py`).
+
 With `follow_redirects`, every hop goes through `check` before it is
 sent; a refused hop ends the exchange with the reason as its error. With
 `exact`, the client adds no headers of its own (no User-Agent, Accept or
@@ -30,6 +33,7 @@ from app.core.repeater.limits import MAX_REDIRECTS
 from app.core.tls import UpstreamTLSPolicy, tls_failure_message
 from app.core.upstream_proxy import current_upstream
 from app.core.upstream_transport import upstream_transport
+from app.core.wire_url import as_typed, send_as_typed, split_target
 
 
 Check = Callable[[str, str], Optional[str]]
@@ -82,13 +86,15 @@ def start_exchange(call: ReplayCall, parsed: httpx.URL, body_limit: int) -> Capt
         CapturedExchange, its timer started.
     """
 
+    path, query = split_target(call.url)
+
     exchange = CapturedExchange(
         method          = call.method,
         scheme          = parsed.scheme,
         host            = parsed.host.lower(),
         port            = parsed.port or (443 if parsed.scheme == 'https' else 80),
-        path            = parsed.path or '/',
-        query           = parsed.query.decode('ascii', errors='replace') or None,
+        path            = path,
+        query           = query or None,
         http_version    = 'HTTP/1.1',
         request_headers = call.headers,
         request         = BodyBuffer(body_limit),
@@ -137,7 +143,7 @@ async def perform(call: ReplayCall, exchange: CapturedExchange, policy: Upstream
         'max_redirects':    MAX_REDIRECTS,
         'timeout':          call.timeout,
         'trust_env':        False,
-        'event_hooks':      {'request': [hook]} if call.check else {},
+        'event_hooks':      {'request': [*([hook] if call.check else []), send_as_typed]},
     }
 
     try:
@@ -145,7 +151,7 @@ async def perform(call: ReplayCall, exchange: CapturedExchange, policy: Upstream
             if call.exact:
                 client.headers.clear()
 
-            async with client.stream(call.method, call.url, headers=call.wire, content=call.body or None) as response:
+            async with client.stream(call.method, call.url, headers=call.wire, content=call.body or None, extensions=as_typed(call.url)) as response:
                 exchange.status_code = response.status_code
                 exchange.response_headers = header_pairs(response.headers.multi_items())
 
