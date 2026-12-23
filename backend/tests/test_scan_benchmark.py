@@ -20,7 +20,7 @@ from tests.scan_lab import scan_lab
 
 TEMPLATES = Path(__file__).resolve().parents[1] / 'templates'
 
-EXPECTED_ON_VULNERABLE = {'xss-reflected', 'xss-dom-based', 'xss-polyglot', 'sqli-error-based', 'ssrf-detection', 'fuzz-param-ssrf'}
+EXPECTED_ON_VULNERABLE = {'xss-reflected', 'xss-reflected-executable', 'xss-polyglot', 'sqli-error-based', 'ssrf-detection', 'fuzz-param-ssrf'}
 
 MAX_REQUESTS = 2_000
 

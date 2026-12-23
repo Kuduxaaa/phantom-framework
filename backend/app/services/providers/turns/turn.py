@@ -18,7 +18,7 @@ messages in a provider conversation are answered.
 import asyncio
 
 from dataclasses import dataclass
-from typing import Any, List, Optional
+from typing import Any, List, Optional, Tuple
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -56,6 +56,68 @@ FAILURE_TEXT = {
 
 
 CONNECTION_FAILURES = frozenset({'auth', 'unavailable', 'invalid_model'})
+
+MAX_TOOL_RESULT_CHARS = 12_000
+
+CHARS_PER_TOKEN = 3
+
+CONTEXT_RESERVE_CHARS = 16_000
+
+MIN_CONTEXT_CHARS = 24_000
+
+
+def clamp_result(text: str) -> str:
+    """
+    A tool result the model sees, shortened so one large answer (a whole
+    page, a long list) cannot by itself fill the context window; the full
+    result is still recorded for the user.
+    """
+
+    if len(text) <= MAX_TOOL_RESULT_CHARS:
+        return text
+
+    head = MAX_TOOL_RESULT_CHARS - 120
+
+    return text[:head] + f'\n\n[... {len(text) - head} more characters not shown to the model ...]'
+
+
+def context_budget(context_limit: Optional[int], max_output_tokens: int) -> int:
+    """
+    How many characters of messages to send, from the model's context
+    window, leaving room for the system framing, the tools and the answer.
+    """
+
+    window = (context_limit or 8_000) * CHARS_PER_TOKEN
+    reserve = CONTEXT_RESERVE_CHARS + max_output_tokens * CHARS_PER_TOKEN
+
+    return max(window - reserve, MIN_CONTEXT_CHARS)
+
+
+def fit_context(messages: List[ChatMessage], base: int, budget: int) -> Tuple[ChatMessage, ...]:
+    """
+    Keep the framed prefix and as many of the most recent tool-calling
+    rounds as fit the budget, dropping whole oldest rounds so a tool
+    result is never orphaned from the call it answers.
+    """
+
+    prefix, extra = messages[:base], messages[base:]
+    groups: List[List[ChatMessage]] = []
+
+    for message in extra:
+        if message.role == 'assistant' or not groups:
+            groups.append([message])
+        else:
+            groups[-1].append(message)
+
+    def size(items: List[ChatMessage]) -> int:
+        return sum(len(item.text or '') for item in items)
+
+    total = size(prefix) + sum(size(group) for group in groups)
+
+    while len(groups) > 1 and total > budget:
+        total -= size(groups.pop(0))
+
+    return tuple(prefix) + tuple(message for group in groups for message in group)
 
 
 @dataclass
@@ -202,6 +264,8 @@ class Turn:
 
         previous: Optional[List[tuple]] = None
         repeats = 0
+        base = len(shaped.messages)
+        budget = context_budget(provider.context_limit, provider.max_output_tokens or 2048)
 
         for round_number in range(MAX_ROUNDS):
             try:
@@ -215,7 +279,7 @@ class Turn:
                 return
 
             specs = tuple(item.spec for item in capabilities) + ((PLAN_SPEC,) if adapter.capabilities.function_calling else ())
-            request = ChatRequest(model, shaped.system, tuple(messages), specs, provider.max_output_tokens or 2048)
+            request = ChatRequest(model, shaped.system, fit_context(messages, base, budget), specs, provider.max_output_tokens or 2048)
             self.stream = RoundStream(self.bridge, conversation.id, task_id)
             got = await run_round(adapter, request, self.stream)
             self.stream = None
@@ -229,7 +293,7 @@ class Turn:
 
             if got.error is not None:
                 text = FAILURE_TEXT.get(got.error.code, 'The provider failed.')
-                detail = f'{text}\n\n{got.error.code}: {got.error.message}' + (f' (retry after {int(got.error.retry_after)} s)' if got.error.retry_after else '')
+                detail = text if got.error.code == 'context_exceeded' else f'{text}\n\n{got.error.code}: {got.error.message}' + (f' (retry after {int(got.error.retry_after)} s)' if got.error.retry_after else '')
 
                 await self.bridge.post(conversation.id, MessageType.ERROR, detail, task_id)
                 await self.bridge.fail(self.principal, task_id, lease_id, got.error.code, got.error.message)
@@ -254,7 +318,7 @@ class Turn:
 
             for call in got.calls:
                 content = await run_call(calls, call)
-                messages.append(ChatMessage('tool', content, tool_call_id=call.id, name=call.name))
+                messages.append(ChatMessage('tool', clamp_result(content), tool_call_id=call.id, name=call.name))
 
             await self.bridge.progress(self.principal, task_id, lease_id, f'Round {round_number + 2}')
 

@@ -13,6 +13,7 @@ from app.core.agents.context import in_agent_call
 from app.core.exceptions import InvalidValueError, NotFoundError, PermissionDeniedError
 from app.core.findings.cvss import VectorError, score_vector
 from app.core.findings.normalize import CONFIDENCE, normal_cwe, normal_title
+from app.core.reports.severity import rank
 from app.models import AnnotationKind, Finding, FindingEvent, FindingStatus, Severity, Vault
 from app.repositories import AnnotationRepository, FileAttachmentRepository, FindingFilter, FindingRepository
 from app.schemas.finding import FindingBatch, FindingCreate, FindingEventRead, FindingRead, FindingUpdate, RiskAcceptance
@@ -420,6 +421,23 @@ class FindingService(BaseService):
             weakness = normal_cwe(values.get('cwe_id'))
         except ValueError:
             weakness = None
+
+        if weakness is not None:
+            same_weakness = await self.findings.find_weakness_duplicate(
+                target_id          = target_id,
+                cwe_id             = weakness,
+                affected_url       = values.get('affected_url'),
+                affected_parameter = values.get('affected_parameter'),
+            )
+
+            if same_weakness is not None:
+                new_severity = str(values.get('severity') or 'info')
+
+                if same_weakness.status == FindingStatus.NEW and rank(new_severity) < rank(same_weakness.severity.value):
+                    same_weakness.severity = Severity(new_severity)
+                    await self.commit()
+
+                return None
 
         finding = await self.findings.create({
             **values,

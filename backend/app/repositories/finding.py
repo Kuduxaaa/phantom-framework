@@ -161,3 +161,37 @@ class FindingRepository(BaseRepository[Finding]):
         result = await self.session.execute(query)
 
         return result.scalars().first()
+
+    async def find_weakness_duplicate(
+        self,
+        target_id:          int,
+        cwe_id:             str,
+        affected_url:       Optional[str],
+        affected_parameter: Optional[str],
+    ) -> Optional[Finding]:
+        """
+        Find an existing finding of the same weakness at the same place,
+        whatever signature produced it, so several signatures for one
+        weakness (for example different XSS payloads at one URL) collapse
+        to a single finding instead of a cluster.
+
+        Args:
+            target_id: Target of the new finding.
+            cwe_id: Normalised CWE of the new finding.
+            affected_url: Affected URL.
+            affected_parameter: Affected parameter, if any.
+
+        Returns:
+            Existing equivalent finding or None.
+        """
+
+        query = select(Finding).where(
+            Finding.target_id == target_id,
+            Finding.cwe_id == cwe_id,
+            Finding.affected_url == affected_url,
+            Finding.affected_parameter == affected_parameter,
+        )
+
+        result = await self.session.execute(query)
+
+        return result.scalars().first()

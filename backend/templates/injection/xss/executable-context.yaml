@@ -1,20 +1,21 @@
-id: xss-dom-based
-name: DOM-Based Cross-Site Scripting (XSS)
-version: 2.0
+id: xss-reflected-executable
+name: Reflected XSS - Executable Context
+version: 2.1
 author: GochaOqradze
 severity: high
 description: >
-  Detects DOM-based and reflected cross-site scripting by injecting
-  context-aware payloads through URL parameters. Covers HTML tag injection,
-  attribute breakout, JavaScript context escape, and event handler abuse.
-  Multi-layer matching validates reflection in executable context while
-  suppressing database error and WAF false positives.
+  Detects reflected cross-site scripting by injecting context-aware
+  payloads through URL parameters and confirming they are reflected in an
+  executable context: HTML tag injection, attribute breakout, JavaScript
+  context escape, and event handler abuse. Matching validates the
+  reflection is unescaped while suppressing database error and WAF false
+  positives. This checks the server's response only; it does not prove a
+  purely client-side (DOM) sink.
 
 tags:
   - xss
-  - dom-xss
   - injection
-  - client-side
+  - reflected
   - owasp-top10
 
 info:
@@ -22,9 +23,9 @@ info:
   owasp: A03:2021
 
 references:
-  - https://owasp.org/www-community/attacks/DOM_Based_XSS
-  - https://cheatsheetseries.owasp.org/cheatsheets/DOM_based_XSS_Prevention_Cheat_Sheet.html
-  - https://portswigger.net/web-security/cross-site-scripting/dom-based
+  - https://owasp.org/www-community/attacks/xss/
+  - https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html
+  - https://portswigger.net/web-security/cross-site-scripting/reflected
 
 requests:
   - method: GET
