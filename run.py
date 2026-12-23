@@ -496,7 +496,8 @@ def remove_tree(path: Path) -> None:
 
 def ensure_frontend_packages(npm: str) -> None:
     """
-    Install frontend packages, reinstalling when they were built for another OS.
+    Install frontend packages: when the lock file is newer than what is
+    there, and from scratch when they were built for another OS.
 
     Args:
         npm: Path to npm.
@@ -504,7 +505,16 @@ def ensure_frontend_packages(npm: str) -> None:
 
     modules = FRONTEND / 'node_modules'
 
+    installed = modules / '.package-lock.json'
+    outdated = installed.exists() and (FRONTEND / 'package-lock.json').stat().st_mtime > installed.stat().st_mtime
+
     if (modules / '.bin').exists() and native_modules_ok():
+        if outdated:
+            log('updating frontend packages')
+
+            if subprocess.run([npm, 'install'], cwd=FRONTEND).returncode != 0:
+                log('npm install failed; going on with the packages that are there', RED)
+
         return
 
     if modules.exists():

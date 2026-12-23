@@ -90,6 +90,11 @@
     gap: 0;
   }
 
+  .p-report-head.is-preview .p-report-head__status,
+  .p-report-head.is-preview .p-report-head__back span {
+    display: none;
+  }
+
   .p-report-head__back,
   .p-report-head__check,
   .p-report-head__mode {

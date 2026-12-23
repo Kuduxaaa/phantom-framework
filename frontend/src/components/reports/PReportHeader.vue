@@ -85,10 +85,10 @@ async function remove(): Promise<void> {
 </script>
 
 <template>
-  <header class="p-report-head">
-    <button type="button" class="p-report-head__back" @click="emit('close')"><PIcon name="chevron-left" :size="15" />Reports</button>
+  <header class="p-report-head" :class="{ 'is-preview': mode === 'preview' }">
+    <button type="button" class="p-report-head__back" @click="emit('close')"><PIcon name="chevron-left" :size="15" /><span>Reports</span></button>
 
-    <PReportStatus :report="report" :flush="flush" @go="(target) => emit('go', target)" />
+    <PReportStatus class="p-report-head__status" :report="report" :flush="flush" @go="(target) => emit('go', target)" />
 
     <span class="p-report-head__space" />
 
@@ -99,7 +99,7 @@ async function remove(): Promise<void> {
       {{ check.label }}
     </button>
 
-    <button type="button" class="p-report-head__mode" :aria-pressed="mode === 'preview'" @click="mode = mode === 'edit' ? 'preview' : 'edit'">{{ mode === 'edit' ? 'Preview' : 'Back to editing' }}</button>
+    <button type="button" class="p-report-head__mode" :aria-pressed="mode === 'preview'" @click="mode = mode === 'edit' ? 'preview' : 'edit'">{{ mode === 'edit' ? 'Preview' : 'Edit' }}</button>
 
     <PMoreMenu label="Report actions">
       <DropdownMenuItem @select="agent.start(draftReportDraft(report))"><PIcon name="agent" :size="14" />Write it with the agent</DropdownMenuItem>
