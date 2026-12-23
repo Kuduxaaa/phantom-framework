@@ -34,7 +34,7 @@ depends_on:
 provenance:
   author: Phantom
   origin: builtin
-  license: LicenseRef-PCL-1.0
+  license: MIT
 checklist:
   - id: minimum
     check: Does the evidence show the issue with the least data needed, rather than everything the response returned?

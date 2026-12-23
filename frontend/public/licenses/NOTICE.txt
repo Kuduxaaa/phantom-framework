@@ -1,7 +1,7 @@
 Phantom Framework interface: bundled third-party fonts and icons
 
 Phantom Framework is Copyright (c) 2026 Nika Kudukhashvili and is
-source-available under the Phantom Community License 1.0
+licensed under the MIT License
 (https://github.com/Kuduxaaa/phantom-framework/blob/main/LICENSE).
 The components below are not covered by that license. Each keeps its own
 license, reproduced in this directory. The full list of third-party

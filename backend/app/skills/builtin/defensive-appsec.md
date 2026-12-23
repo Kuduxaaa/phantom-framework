@@ -24,7 +24,7 @@ compatible_with:
 provenance:
   author: Phantom
   origin: builtin
-  license: LicenseRef-PCL-1.0
+  license: MIT
 checklist:
   - id: control-named
     check: Can you name the control that should have prevented the behaviour you observed?

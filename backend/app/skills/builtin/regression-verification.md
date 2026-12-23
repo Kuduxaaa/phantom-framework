@@ -35,7 +35,7 @@ depends_on:
 provenance:
   author: Phantom
   origin: builtin
-  license: LicenseRef-PCL-1.0
+  license: MIT
 checklist:
   - id: still-authorized
     check: Is the asset still in scope and the engagement still active on the day you retest?

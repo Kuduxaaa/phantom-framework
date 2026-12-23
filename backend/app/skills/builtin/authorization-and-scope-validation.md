@@ -22,7 +22,7 @@ compatible_with:
 provenance:
   author: Phantom
   origin: builtin
-  license: LicenseRef-PCL-1.0
+  license: MIT
 checklist:
   - id: written-authorization
     check: Is there a written authorization (program policy, contract or statement of work) that covers this engagement and its dates?

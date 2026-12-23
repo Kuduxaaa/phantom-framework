@@ -29,7 +29,7 @@ depends_on:
 provenance:
   author: Phantom
   origin: builtin
-  license: LicenseRef-PCL-1.0
+  license: MIT
 checklist:
   - id: searched
     check: Did you search the vault's findings by endpoint, parameter, component and issue type, not only by title?

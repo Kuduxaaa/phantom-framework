@@ -31,7 +31,7 @@ depends_on:
 provenance:
   author: Phantom
   origin: builtin
-  license: LicenseRef-PCL-1.0
+  license: MIT
 checklist:
   - id: in-scope
     check: Is the model limited to assets inside the vault scope, with out-of-scope dependencies marked as such?

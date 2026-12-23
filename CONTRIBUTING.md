@@ -4,23 +4,17 @@ Thank you for helping. Bug reports, fixes, documentation, signatures and
 testing on other platforms are all welcome. This page covers what you need
 to know before you open a pull request.
 
-## 1. License and the CLA
+## 1. License
 
-Phantom Framework is source-available under the
-[Phantom Community License 1.0](LICENSE). Every contribution needs a
-signed [Contributor License Agreement](CLA.md). You keep the copyright in
-your work; the CLA lets the project ship it under PCL-1.0 and under
-commercial licenses.
-
-To sign, add the comment from [CLA.md](CLA.md) §12 to your
-first pull request. Contributing on behalf of your employer needs the
-Entity CLA; write to imkuduxaaa@gmail.com.
+Phantom Framework is released under the [MIT License](LICENSE), and
+contributions are accepted under the same license. You keep the copyright
+in your work. There is nothing to sign.
 
 ### Material that isn't yours
 
 - Don't paste code, payloads, regexes, wordlists or text from other
   projects without saying so. If you adapt something, name its source,
-  author, license and commit in the pull request and in the file (CLA §6).
+  author, license and commit in the pull request and in the file.
   It keeps its original license and is listed in
   [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - Never adapt material whose license forbids commercial use (for example
@@ -28,7 +22,7 @@ Entity CLA; write to imkuduxaaa@gmail.com.
   engagement or private bug bounty program.
 - If a substantial part of your change was generated with an AI tool,
   say so in the pull request description, and review it as carefully as
-  your own code (CLA §7).
+  your own code.
 
 ### Signatures and skills
 

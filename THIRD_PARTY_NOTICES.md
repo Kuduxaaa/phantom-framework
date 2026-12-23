@@ -2,11 +2,8 @@
 
 Phantom Framework includes, depends on, or is distributed with software,
 fonts, icons, detection templates and data made by others. **These
-components are not licensed under the Phantom Community License (PCL-1.0)
-or any Phantom commercial license.** Each one is governed by its own
-license, listed here. Nothing in PCL-1.0 limits the rights those licenses
-give you (PCL-1.0 §11), and PCL-1.0's commercial-use restrictions do not
-apply to them.
+components are not covered by Phantom's own MIT License.** Each one is
+governed by its own license, listed here.
 
 Inventory date: 2026-11-28. The dependency tables were regenerated on that
 date from `frontend/package-lock.json`, `docs/package-lock.json` and the
@@ -59,11 +56,8 @@ themselves. The full OFL text for each family ships with them:
 
 | Font | Package | Copyright | Upstream |
 |---|---|---|---|
-| Geist | `@fontsource/geist` 5.3.1 (web UI) | Copyright 2024 The Geist Project Authors | https://github.com/vercel/geist-font |
-| Geist Mono | `@fontsource/geist-mono` 5.3.1 (web UI) | Copyright 2024 The Geist Project Authors | https://github.com/vercel/geist-font |
-| Syne | docs site, from `@fontsource/syne` 5.3.0 | Copyright 2019 The Syne Project Authors | https://gitlab.com/bonjour-monde/fonderie/syne-typeface |
-| Plus Jakarta Sans | docs site, from `@fontsource/plus-jakarta-sans` 5.3.0 | Copyright 2020 The Plus Jakarta Sans Project Authors | https://github.com/tokotype/PlusJakartaSans |
-| IBM Plex Mono | docs site, from `@fontsource/ibm-plex-mono` 5.3.0 | Copyright 2017 IBM Corp. "IBM Plex" is a trademark of IBM Corp. | https://github.com/IBM/plex |
+| Geist | `@fontsource/geist` 5.3.1 (web UI and docs site) | Copyright 2024 The Geist Project Authors | https://github.com/vercel/geist-font |
+| Geist Mono | `@fontsource/geist-mono` 5.3.1 (web UI and docs site) | Copyright 2024 The Geist Project Authors | https://github.com/vercel/geist-font |
 
 Fontsource packaging: https://github.com/fontsource/font-files (packaging
 under MIT; font files under OFL-1.1). Official OFL text:
@@ -95,7 +89,7 @@ provided under the Lucide ISC License and, where Lucide derives them from
 Feather, the Feather MIT License, with the notices in §3.1. The file's
 header carries the same attribution. Icons that Phantom drew itself (such
 as `vault`, `proxy`, `payload`, `decoder`, `graph`) are part of Phantom
-Framework under PCL-1.0.
+Framework under its MIT License.
 
 ---
 
@@ -143,10 +137,10 @@ in §9.4).
 
 These ten files in `backend/templates/` name authors other than Phantom.
 They were published in this repository under the MIT License and **remain
-under the MIT License** in every version. PCL-1.0 does not apply to them.
+under the MIT License** in every version.
 `backend/templates/LICENSE` repeats this list with the license text; the
-other templates in that directory are part of Phantom Framework under
-PCL-1.0.
+other templates in that directory are part of Phantom Framework under its MIT
+License.
 
 | File | Author(s) named in the file |
 |---|---|
@@ -680,11 +674,11 @@ to implement independently.
 
 1. The item keeps its original license. Adapted MIT code stays MIT.
    Adapted CC BY 4.0 content stays CC BY 4.0.
-2. **PCL-1.0's restrictions do not apply to CC BY 4.0 material.** CC BY 4.0
+2. **Phantom's MIT License does not replace CC BY 4.0.** CC BY 4.0
    §2(a)(5)(B) prohibits additional terms or technical measures that
    restrict recipients' exercise of the licensed rights. Phantom's own
-   additions to an adapted item may be under PCL-1.0 only if recipients
-   can still use the underlying CC BY material under CC BY (§3(a)(4)).
+   additions to an adapted item are under the MIT License; the underlying
+   CC BY material stays under CC BY (§3(a)(4)).
 3. Where upstream licensing is ambiguous (as with
    `elementalsouls/Claude-BugHunter`, where code is MIT and content is
    stated as CC BY 4.0 in some files and MIT in others), carry **both**
@@ -713,8 +707,7 @@ Changes:     Adapted by Phantom Framework: <what changed, e.g. "rewritten
              changed">. <date>.
 Disclaimer:  Provided by the licensor "as is", without warranties
              (CC BY 4.0 §5).
-Status:      The adapted material remains under the license(s) above and
-             is not subject to PCL-1.0 restrictions.
+Status:      The adapted material remains under the license(s) above.
 ```
 
 ---

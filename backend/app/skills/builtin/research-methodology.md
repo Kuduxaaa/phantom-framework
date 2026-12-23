@@ -34,7 +34,7 @@ config:
 provenance:
   author: Phantom
   origin: builtin
-  license: LicenseRef-PCL-1.0
+  license: MIT
 checklist:
   - id: authorized
     check: Is the authorization confirmed and the vault scope checked against it before any testing starts?

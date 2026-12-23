@@ -34,7 +34,7 @@ depends_on:
 provenance:
   author: Phantom
   origin: builtin
-  license: LicenseRef-PCL-1.0
+  license: MIT
 checklist:
   - id: root-cause
     check: Does the advice change the cause of the issue, not only block the input you happened to use?

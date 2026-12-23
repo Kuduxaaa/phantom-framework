@@ -31,7 +31,7 @@ depends_on:
 provenance:
   author: Phantom
   origin: builtin
-  license: LicenseRef-PCL-1.0
+  license: MIT
 checklist:
   - id: map
     check: Have you listed the entry points (routes, handlers, jobs, message consumers, file readers) before reading any of them in depth?

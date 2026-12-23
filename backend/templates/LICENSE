@@ -8,10 +8,8 @@ This directory contains two kinds of detection templates.
 
 The ten files below name authors other than Phantom in their `author:`
 field. They were published in this repository under the MIT License and
-remain under the MIT License, in this and every later version. The Phantom
-Community License (PCL-1.0) does not apply to them, and its commercial-use
-restrictions do not limit them. Keep the `author:` line and this notice
-when you copy them.
+remain under the MIT License, in this and every later version. Keep
+the `author:` line and this notice when you copy them.
 
   exposure/errors-and-vulns.yaml              GochaOqradze
                                               (error patterns based on the
@@ -55,15 +53,12 @@ repository root (section 4.4).
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-2. Every other template: Phantom Community License 1.0
-------------------------------------------------------
+2. Every other template: MIT License
+------------------------------------
 
 All other files in this directory (those with `author: Phantom Team`, and
 any template added later without a different notice) are part of Phantom
-Framework and are licensed under the Phantom Community License, Version
-1.0, in the LICENSE file at the repository root. Versions of them published
-up to and including commit c1138dd92e1b9a44cb9aebad1c03b8a0bfad0f14 remain
-available under the MIT License.
+Framework and are licensed under the MIT License in the LICENSE file at the
+repository root.
 
-Templates you write yourself, outside this repository, are your own work
-(PCL-1.0 section 8.4).
+Templates you write yourself, outside this repository, are your own work.

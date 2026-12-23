@@ -14,4 +14,4 @@
 - [ ] The capability manifest is current (`python -m scripts.parity --check`) and so are the API types (`python -m scripts.api_types --check`).
 - [ ] User-facing behaviour is documented (English and Russian guides).
 - [ ] No real target data, credentials, tokens or captured client traffic in code, fixtures or tests.
-- [ ] I agree to the CLA (CLA.md).
+- [ ] I can contribute this change under the MIT License (LICENSE).

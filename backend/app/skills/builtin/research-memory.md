@@ -27,7 +27,7 @@ compatible_with:
 provenance:
   author: Phantom
   origin: builtin
-  license: LicenseRef-PCL-1.0
+  license: MIT
 checklist:
   - id: running-note
     check: Is there a running note for the current session, written while you work rather than afterwards?

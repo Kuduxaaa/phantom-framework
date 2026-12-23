@@ -33,7 +33,7 @@ config:
 provenance:
   author: Phantom
   origin: builtin
-  license: LicenseRef-PCL-1.0
+  license: MIT
 checklist:
   - id: validated
     check: Has the finding passed validation, with its evidence linked?

@@ -37,7 +37,7 @@ config:
 provenance:
   author: Phantom
   origin: builtin
-  license: LicenseRef-PCL-1.0
+  license: MIT
 checklist:
   - id: audience
     check: Is it clear who reads the report first, and is the structure chosen for them?

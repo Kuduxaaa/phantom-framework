@@ -28,7 +28,7 @@ depends_on:
 provenance:
   author: Phantom
   origin: builtin
-  license: LicenseRef-PCL-1.0
+  license: MIT
 checklist:
   - id: owner
     check: Is there evidence of who operates the asset, beyond its name?

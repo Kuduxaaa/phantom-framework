@@ -32,7 +32,7 @@ config:
 provenance:
   author: Phantom
   origin: builtin
-  license: LicenseRef-PCL-1.0
+  license: MIT
 checklist:
   - id: baseline
     check: Do you have a baseline response for the same request without your input, captured in the same session?

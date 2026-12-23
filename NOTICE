@@ -1,19 +1,12 @@
 Phantom Framework
 Copyright (c) 2026 Nika Kudukhashvili
 
-Phantom Framework is source-available under the Phantom Community License,
-Version 1.0 (SPDX: LicenseRef-PCL-1.0). See LICENSE.
-
-Every commit up to and including c1138dd92e1b9a44cb9aebad1c03b8a0bfad0f14
-(2026-11-28) was released under the MIT License and remains available under
-it. The MIT text is reproduced in the Appendix of LICENSE.
+Phantom Framework is licensed under the MIT License. See LICENSE.
 
 Third-party components, including libraries, fonts, icons, generated
 interface components and the detection templates by other authors listed in
 backend/templates/LICENSE, are licensed under their own terms. See
 THIRD_PARTY_NOTICES.md.
 
-"Phantom", "Phantom Framework" and the torii mark are trademarks of
-Nika Kudukhashvili. PCL-1.0 grants no trademark rights (LICENSE section 10).
-
-Commercial licensing: imkuduxaaa@gmail.com (see COMMERCIAL_LICENSE.md).
+The MIT License does not grant rights to the "Phantom" name or the torii mark,
+which are trademarks of Nika Kudukhashvili.
