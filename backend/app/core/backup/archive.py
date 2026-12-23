@@ -28,6 +28,7 @@ import tarfile
 import tempfile
 import time
 
+from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
@@ -140,7 +141,7 @@ def snapshot_database(source: Path, target: Path) -> None:
     if not source.is_file():
         raise InvalidStateError('The database file does not exist', details={'path': str(source)})
 
-    with sqlite3.connect(f'file:{source.as_posix()}?mode=ro', uri=True) as reader, sqlite3.connect(target) as writer:
+    with closing(sqlite3.connect(f'file:{source.as_posix()}?mode=ro', uri=True)) as reader, closing(sqlite3.connect(target)) as writer:
         reader.backup(writer)
 
 

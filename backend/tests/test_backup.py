@@ -10,6 +10,7 @@ import json
 import sqlite3
 import tarfile
 
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -27,7 +28,7 @@ def installation(root: Path) -> Locations:
     where = Locations(database=root / 'phantom.db', files=root / 'files', config_key=root / 'config.key', ca=root / 'ca')
     root.mkdir(parents=True, exist_ok=True)
 
-    with sqlite3.connect(where.database) as connection:
+    with closing(sqlite3.connect(where.database)) as connection, connection:
         connection.execute('CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT)')
         connection.execute("INSERT INTO notes (body) VALUES ('token=abc')")
         connection.execute('CREATE TABLE alembic_version (version_num TEXT)')
@@ -70,7 +71,7 @@ def test_round_trip_restores_everything_but_uploads_in_progress(tmp_path: Path) 
     target = Locations(database=tmp_path / 'new' / 'phantom.db', files=tmp_path / 'new' / 'files', config_key=tmp_path / 'new' / 'config.key', ca=tmp_path / 'new' / 'ca')
     restored, moved = restore_backup(archive, target)
 
-    with sqlite3.connect(target.database) as connection:
+    with closing(sqlite3.connect(target.database)) as connection, connection:
         assert connection.execute('SELECT body FROM notes').fetchall() == [('token=abc',)]
 
     assert moved == [] and restored.version == '0.2.0'

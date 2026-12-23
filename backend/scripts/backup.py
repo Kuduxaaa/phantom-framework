@@ -15,6 +15,7 @@ import argparse
 import sqlite3
 import sys
 
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
@@ -43,7 +44,7 @@ def revision(database: Path) -> Optional[str]:
     """
 
     try:
-        with sqlite3.connect(f'file:{database.as_posix()}?mode=ro', uri=True) as connection:
+        with closing(sqlite3.connect(f'file:{database.as_posix()}?mode=ro', uri=True)) as connection:
             row = connection.execute('SELECT version_num FROM alembic_version').fetchone()
 
     except sqlite3.Error:
