@@ -42,7 +42,7 @@ async function choose(value: string): Promise<void> {
     <DropdownMenuTrigger as-child>
       <button type="button" class="p-retention" title="How long finished scans are kept">
         <PIcon name="clock" :size="12" />
-        {{ days === 'forever' ? 'Kept forever' : `Kept ${days} days` }}
+        {{ days === 'forever' ? 'Old scans are kept' : `Old scans go after ${days} days` }}
       </button>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="start" class="w-56">

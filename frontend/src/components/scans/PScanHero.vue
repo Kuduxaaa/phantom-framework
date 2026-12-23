@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /**
- * Top of a scan: the target, what ran and how it ended, with pause or
+ * Top of a scan: the target and how it stands, with pause or
  * resume, cancel, run again with the same settings, compare with the previous
  * scan, diagnostics download, delete (confirmed in place, findings are
  * kept) and a link to the findings.
  */
 
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { API_BASE } from '@/api/http'
 import PScanCompare from './PScanCompare.vue'
@@ -19,7 +19,6 @@ import PIcon from '@/components/atoms/PIcon.vue'
 import PMoreMenu from '@/components/molecules/PMoreMenu.vue'
 import type { ScanViewState } from '@/composables/useScanView'
 import type { ScanRecord } from '@/types'
-import { enginesText } from '@/utils/scanView'
 
 interface Props {
   scan:  ScanRecord
@@ -34,6 +33,8 @@ const router = useRouter()
 const vaults = useVaultsStore()
 const ui = useUiStore()
 const comparing = ref<boolean>(false)
+
+const timing = computed<string>(() => (props.state.isLive.value && props.scan.started_at ? `Running, ${props.state.timing.value}` : props.state.timing.value))
 
 const INTERVALS = [6, 12, 24, 72, 168]
 
@@ -67,7 +68,7 @@ function diagnosticsUrl(scanId: number): string {
   <header class="p-scan-hero">
     <div class="p-scan-hero__text">
       <h1>{{ scan.target_identifier || 'Scan' }}</h1>
-      <p :title="`Scan #${scan.id} · ${scan.url}`">{{ enginesText(scan.engines) }} <span>·</span> {{ state.timing.value }}</p>
+      <p :title="`Scan #${scan.id} · ${scan.url}`"><i :class="`is-${scan.status.toLowerCase()}`" />{{ timing }}</p>
     </div>
 
     <Transition name="p-scan-hero-swap" mode="out-in">
@@ -131,6 +132,7 @@ function diagnosticsUrl(scanId: number): string {
 
 .p-scan-hero h1 {
   margin: 0;
+  overflow-wrap: anywhere;
   font-size: 24px;
   font-weight: 500;
   letter-spacing: -0.02em;
@@ -138,13 +140,28 @@ function diagnosticsUrl(scanId: number): string {
 }
 
 .p-scan-hero p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 6px 0 0;
   font-size: 14px;
   color: var(--fg-subtle);
 }
 
-.p-scan-hero p span {
-  color: var(--fg-faint);
+.p-scan-hero p i {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--fg-faint);
+}
+
+.p-scan-hero p i:is(.is-completed, .is-running) {
+  background: var(--ok);
+}
+
+.p-scan-hero p i.is-failed {
+  background: var(--err);
 }
 
 .p-scan-hero__actions {
@@ -181,25 +198,23 @@ function diagnosticsUrl(scanId: number): string {
   transform: translateX(6px);
 }
 
-@media (max-width: 639.98px) {
+@container (max-width: 480px) {
   .p-scan-hero {
     gap: 14px;
   }
 
   .p-scan-hero h1 {
-    font-size: 22px;
+    font-size: 21px;
   }
 
   .p-scan-hero__actions {
     width: 100%;
-    flex-wrap: wrap;
-    gap: 6px;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
   }
 
-  .p-scan-hero__actions :deep(.p-button) {
-    height: 30px;
-    padding: 0 10px;
-    font-size: 12.5px;
+  .p-scan-hero__actions:has(.p-scan-hero__confirm) {
+    flex-flow: row wrap;
   }
 }
 </style>

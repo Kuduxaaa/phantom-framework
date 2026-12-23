@@ -1,36 +1,35 @@
 <script setup lang="ts">
 /**
- * Signature catalogue: search by name, id or tag, a filter (all, active,
- * custom) with counts, and the matching signatures grouped by category
+ * Signature catalogue: search by name, id or tag, a filter folded into
+ * the field (`PListFilter`), and the matching signatures grouped by category
  * with their severity and an "off" mark when disabled. Each row has a
  * right-click menu (`PSignatureNavRow`). The download button opens the
  * template repositories (`PTemplateRepositories`).
  */
 
-import PFilterChip from '@/components/atoms/PFilterChip.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PIconButton from '@/components/atoms/PIconButton.vue'
-import PSearchInput from '@/components/atoms/PSearchInput.vue'
+import PListFilter from '@/components/molecules/PListFilter.vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import PSignatureNavRow from './PSignatureNavRow.vue'
 import PTemplateRepositories from './PTemplateRepositories.vue'
-import { ref } from 'vue'
-import { useSignatureList, type SignatureFilter } from '@/composables/useSignatureList'
+import { computed, ref } from 'vue'
+import { useSignatureList } from '@/composables/useSignatureList'
 import { useTemplatesStore } from '@/stores/templates'
 import { useUiStore } from '@/stores/ui'
 
 const emit = defineEmits<{ select: [id: string] }>()
 
-const FILTERS: { value: SignatureFilter; label: string }[] = [
-  { value: 'all',    label: 'All' },
-  { value: 'active', label: 'Active' },
-  { value: 'custom', label: 'Custom' },
-]
-
 const templates = useTemplatesStore()
 const ui = useUiStore()
 
 const { query, filter, counts, groups, shown } = useSignatureList()
+
+const choices = computed(() => [
+  { value: 'all',    label: 'All signatures', count: counts.value.all },
+  { value: 'active', label: 'Turned on',      count: counts.value.active },
+  { value: 'custom', label: 'Written by you', count: counts.value.custom },
+])
 
 /**
  * A category as words: `file-inclusion` reads "File inclusion".
@@ -55,14 +54,7 @@ const repositories = ref<boolean>(false)
       </PIconButton>
     </template>
 
-    <div class="p-sig-side__filters">
-      <PSearchInput v-model="query" placeholder="Name, id or tag…" />
-      <div class="p-sig-side__chips">
-        <PFilterChip v-for="item in FILTERS" :key="item.value" :active="filter === item.value" @click="filter = item.value">
-          {{ item.label }}
-        </PFilterChip>
-      </div>
-    </div>
+    <PListFilter v-model:query="query" v-model:filter="filter" :choices="choices" placeholder="Name, id or tag…" />
 
     <div v-if="templates.loading && !templates.items.length" class="p-sig-side__loading" role="status" aria-busy="true" aria-label="Loading">
       <span v-for="index in 6" :key="index" class="phantom-skeleton" aria-hidden="true" />
@@ -85,18 +77,6 @@ const repositories = ref<boolean>(false)
 </template>
 
 <style scoped>
-.p-sig-side__filters {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 0 0 10px;
-}
-
-.p-sig-side__chips {
-  display: flex;
-  gap: 4px;
-}
-
 .p-sig-side__loading {
   display: grid;
   gap: 6px;

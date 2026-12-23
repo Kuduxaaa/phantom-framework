@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { engineSteps, findingCounts, formatDuration, stagePercent } from '../scanView'
+import type { ScanRecord } from '@/types'
+import { findingCounts, formatDuration, scanFacts, scanSetup, stagePercent } from '../scanView'
 
 describe('formatDuration', () => {
   it('scales units', () => {
@@ -31,12 +32,38 @@ describe('stagePercent', () => {
   })
 })
 
-describe('engineSteps', () => {
-  it('says what each engine did and leaves out zeros', () => {
-    expect(engineSteps({ crawler: { pages_crawled: 3, endpoints: 7, parameters: 4, forms: 1 }, signature: { signatures: 26, matched: 0 } })).toEqual([
-      { title: 'Crawled 3 pages', detail: '7 places to inject, 4 parameters, 1 form' },
-      { title: 'Ran 26 signatures', detail: 'None matched' },
+const SCAN = {
+  url:              'http://lab.localhost/',
+  engines:          ['crawler', 'signature'],
+  findings_count:   2,
+  duration_seconds: 65,
+  summary:          { crawler: { pages_crawled: 3, endpoints: 7, parameters: 0, forms: 1 }, signature: { signatures: 26, errors: 1 } },
+  config:           { crawl: { depth: 3, max_pages: 100 }, signatures: { ids: [], tags: [], severities: ['high'] }, http: { concurrency: 10 } },
+} as unknown as ScanRecord
+
+describe('scanFacts', () => {
+  it('says what the scan covered and what could not run', () => {
+    expect(scanFacts(SCAN)).toEqual([
+      { label: 'Findings', value: '2' },
+      { label: 'Pages crawled', value: '3', hint: '7 endpoints, 1 form' },
+      { label: 'Signatures run', value: '26', hint: '1 could not run', warn: true },
+      { label: 'Took', value: '1m 5s' },
     ])
-    expect(engineSteps({ crawler: { pages_crawled: 1 } })).toEqual([{ title: 'Crawled 1 page', detail: '' }])
+  })
+
+  it('leaves out an engine that did not run', () => {
+    expect(scanFacts({ ...SCAN, summary: {}, duration_seconds: null }).map((fact) => fact.label)).toEqual(['Findings'])
+  })
+})
+
+describe('scanSetup', () => {
+  it('lists only what applies', () => {
+    expect(scanSetup(SCAN)).toEqual([
+      { label: 'Start', value: 'http://lab.localhost/' },
+      { label: 'Runs', value: 'Crawl and signatures' },
+      { label: 'Crawl', value: '3 deep, up to 100 pages' },
+      { label: 'Signatures', value: 'high' },
+      { label: 'Speed', value: '10 at a time' },
+    ])
   })
 })

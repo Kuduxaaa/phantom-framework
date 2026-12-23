@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * What is known about a target, one line each: status and type (changed
- * in place and saved at once), address, risk, when it was last scanned
- * and the technology scans detected. Lines without a value are left out.
+ * in place and saved at once), address, when it was added and
+ * the technology scans detected. Lines without a value are left out.
  */
 
 import { computed, ref } from 'vue'
@@ -46,8 +46,7 @@ const choices = computed(() => [
 
 const facts = computed(() => [
   { label: 'Address',   value: props.target.ip_address && props.target.ip_address !== props.target.identifier ? props.target.ip_address : '' },
-  { label: 'Risk',      value: props.target.risk_score ? `${props.target.risk_score} of 100` : '' },
-  { label: 'Scanned',   value: props.target.last_scanned_at ? fmtRel(props.target.last_scanned_at) : 'Never' },
+  { label: 'Added',     value: props.target.created_at ? fmtRel(props.target.created_at) : '' },
   { label: 'Runs',      value: props.target.tech_stack.join(', ') },
 ].filter((fact) => fact.value))
 
@@ -87,42 +86,3 @@ async function change(key: 'status' | 'target_type', value: string): Promise<voi
     </div>
   </dl>
 </template>
-
-<style scoped>
-.p-props {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-}
-
-.p-props > div {
-  display: grid;
-  grid-template-columns: 84px minmax(0, 1fr);
-  align-items: baseline;
-  min-height: 30px;
-  font-size: 13px;
-}
-
-.p-props dt {
-  color: var(--fg-faint);
-}
-
-.p-props dd {
-  margin: 0;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-.p-props button {
-  margin: -4px -8px;
-  padding: 4px 8px;
-  border-radius: var(--r-2);
-  color: var(--fg);
-}
-
-.p-props button:hover,
-.p-props button[data-state='open'] {
-  background: var(--hover);
-}
-</style>

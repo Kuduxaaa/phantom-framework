@@ -1,34 +1,39 @@
 <script setup lang="ts">
 /**
  * Scans: the vault's scan history, and the active scan: progress and
- * live log while it runs, what it found and did once it is over. Everything comes from the scans store, which merges the API
+ * live log while it runs; once it is over, what it covered in a few
+ * numbers, what it found and the other scans of the same target. What it
+ * was asked to do stands beside either. Everything comes from the scans store, which merges the API
  * backfill with realtime events. Each history row has a right-click
  * menu (`PScanRowMenu`).
  */
 
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PIconButton from '@/components/atoms/PIconButton.vue'
 import PRunningPulse from '@/components/atoms/PRunningPulse.vue'
+import PFactStrip from '@/components/molecules/PFactStrip.vue'
 import PNavRow from '@/components/molecules/PNavRow.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import PScanHero from '@/components/scans/PScanHero.vue'
+import PScanLines from '@/components/scans/PScanLines.vue'
 import PScanSchedules from '@/components/scans/PScanSchedules.vue'
 import PScanRetention from '@/components/scans/PScanRetention.vue'
 import PScanLog from '@/components/scans/PScanLog.vue'
 import PScanProgress from '@/components/scans/PScanProgress.vue'
 import PScanResult from '@/components/scans/PScanResult.vue'
 import PScanRowMenu from '@/components/scans/PScanRowMenu.vue'
+import PScanSetup from '@/components/scans/PScanSetup.vue'
 import { LIVE, useScanView } from '@/composables/useScanView'
 import { useScansStore } from '@/stores/scans'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
 import type { ScanRecord } from '@/types'
 import { shortAge } from '@/utils/shortAge'
-import { SCAN_ICON, outcomeText } from '@/utils/scanView'
+import { SCAN_ICON, outcomeText, scanFacts } from '@/utils/scanView'
 
 const scans = useScansStore()
 const targets = useTargetsStore()
@@ -71,6 +76,10 @@ onMounted(() => {
     select(scans.activeId)
   }
 })
+
+const SHOWN = 5
+
+const others = computed<ScanRecord[]>(() => scans.items.filter((item) => item.target_id === state.scan.value?.target_id && item.id !== state.scan.value?.id).slice(0, SHOWN))
 
 const scheduleVersion = ref<number>(0)
 
@@ -115,23 +124,37 @@ watch(() => [state.scan.value?.id, state.scan.value?.status] as const, ([, statu
   <PMainPanel>
     <Transition name="p-scan-swap" mode="out-in">
       <div v-if="state.scan.value" :key="state.scan.value.id" class="p-scan">
-        <PScanHero :scan="state.scan.value" :state="state" @scheduled="scheduleVersion += 1" />
+        <div class="p-scan__inner">
+          <PScanHero :scan="state.scan.value" :state="state" @scheduled="scheduleVersion += 1" />
 
-        <PScanProgress :scan="state.scan.value" :state="state" />
+          <PFactStrip v-if="state.isFinished.value" :facts="scanFacts(state.scan.value)" />
+          <PScanProgress :scan="state.scan.value" :state="state" />
 
-        <template v-if="state.isFinished.value">
-          <PScanResult :scan="state.scan.value" :steps="state.steps.value" />
+          <div class="p-scan__body">
+            <div class="p-scan__main">
+              <template v-if="state.isFinished.value">
+                <PScanResult :scan="state.scan.value" />
 
-          <section class="p-scan__log">
-            <button type="button" class="p-scan__toggle" :aria-expanded="showLog" @click="showLog = !showLog">
-              <PIcon name="chevron-right" :size="12" />
-              Log <span>{{ state.lines.value.length }}</span>
-            </button>
-            <PScanLog v-if="showLog" :lines="state.lines.value" :live="false" :scan-id="state.scan.value.id" />
-          </section>
-        </template>
+                <section v-if="others.length" class="p-block">
+                  <header class="p-block__head"><h2>Other scans of this target</h2></header>
+                  <PScanLines :scans="others" in-target @open="select" />
+                </section>
 
-        <PScanLog v-else :lines="state.lines.value" :live="state.isLive.value" :scan-id="state.scan.value.id" />
+                <section>
+                  <button type="button" class="p-scan__toggle" :aria-expanded="showLog" @click="showLog = !showLog">
+                    <PIcon name="chevron-right" :size="12" />
+                    Log <span>{{ state.lines.value.length }}</span>
+                  </button>
+                  <PScanLog v-if="showLog" :lines="state.lines.value" :live="false" :scan-id="state.scan.value.id" />
+                </section>
+              </template>
+
+              <PScanLog v-else :lines="state.lines.value" :live="state.isLive.value" :scan-id="state.scan.value.id" />
+            </div>
+
+            <PScanSetup class="p-scan__side" :scan="state.scan.value" />
+          </div>
+        </div>
       </div>
 
       <PEmptyTorii as="h1"
@@ -162,17 +185,54 @@ watch(() => [state.scan.value?.id, state.scan.value?.status] as const, ([, statu
 .p-scan {
   flex: 1;
   min-height: 0;
+  overflow: auto;
+  container-type: inline-size;
+}
+
+.p-scan__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 1080px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 40px 48px 56px;
+}
+
+.p-scan__body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 264px;
+  gap: 32px 56px;
+}
+
+.p-scan__main {
   display: flex;
   flex-direction: column;
   gap: 32px;
-  overflow: auto;
-  padding: 40px 48px 48px;
+  min-width: 0;
 }
 
-.p-scan > * {
-  width: 100%;
-  max-width: 860px;
-  margin: 0 auto;
+@container (max-width: 820px) {
+  .p-scan__inner {
+    padding: 28px 24px 40px;
+  }
+
+  .p-scan__body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .p-scan__side {
+    grid-row: 2;
+  }
+}
+
+@container (max-width: 480px) {
+  .p-scan__inner {
+    gap: 22px;
+    padding: 20px 16px 32px;
+  }
 }
 
 .p-scan__toggle {
@@ -212,12 +272,5 @@ watch(() => [state.scan.value?.id, state.scan.value?.status] as const, ([, statu
 
 .p-scan-swap-leave-to {
   opacity: 0;
-}
-
-@media (max-width: 639.98px) {
-  .p-scan {
-    padding-left: 14px;
-    padding-right: 14px;
-  }
 }
 </style>

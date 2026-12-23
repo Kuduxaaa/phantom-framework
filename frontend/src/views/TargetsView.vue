@@ -11,12 +11,11 @@ import PMainPanel from '@/components/organisms/PMainPanel.vue'
 import PTargetPage from '@/components/targets/PTargetPage.vue'
 import PFindingInspector from '@/components/findings/PFindingInspector.vue'
 import PTargetNavRow from '@/components/targets/PTargetNavRow.vue'
-import PSearchInput from '@/components/atoms/PSearchInput.vue'
+import PListFilter from '@/components/molecules/PListFilter.vue'
 import PIconButton from '@/components/atoms/PIconButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
-import PFilterChip from '@/components/atoms/PFilterChip.vue'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
@@ -30,7 +29,18 @@ const ui = useUiStore()
 const search = ref<string>('')
 const filter = ref<FilterKey>('all')
 
-const FILTERS = computed<FilterKey[]>(() => ['all', ...(['active', 'vulnerable', 'archived'] as const).filter((key) => targets.items.some((item) => item.status.toLowerCase() === key))])
+const NAMES = { all: 'All targets', active: 'Active', vulnerable: 'Vulnerable', archived: 'Archived' }
+
+/**
+ * The statuses in use; no filter while every target has the same one.
+ */
+const choices = computed(() => {
+  const used = (['active', 'vulnerable', 'archived'] as const)
+    .map((value) => ({ value, label: NAMES[value], count: targets.items.filter((item) => item.status.toLowerCase() === value).length }))
+    .filter((item) => item.count)
+
+  return used.length > 1 ? [{ value: 'all', label: NAMES.all, count: targets.items.length }, ...used] : []
+})
 
 const filtered = computed(() => {
   const query = search.value.trim().toLowerCase()
@@ -55,17 +65,7 @@ const filtered = computed(() => {
       </PIconButton>
     </template>
 
-    <div class="p-targets__filters">
-      <PSearchInput v-model="search" placeholder="Filter targets…" />
-      <div v-if="FILTERS.length > 2" class="p-targets__chips">
-        <PFilterChip
-          v-for="f in FILTERS"
-          :key="f"
-          :active="filter === f"
-          @click="filter = f"
-        >{{ f }}</PFilterChip>
-      </div>
-    </div>
+    <PListFilter v-model:query="search" v-model:filter="filter" :choices="choices" placeholder="Filter targets…" />
 
     <PTargetNavRow v-for="t in filtered" :key="t.id" :target="t" :active="t.id === targets.activeId" />
   </PSecondaryNav>
@@ -147,18 +147,5 @@ const filtered = computed(() => {
 
 .p-targets-swap-leave-to {
   opacity: 0;
-}
-
-.p-targets__filters {
-  padding: 0 0 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.p-targets__chips {
-  display: flex;
-  gap: 0;
-  flex-wrap: wrap;
 }
 </style>

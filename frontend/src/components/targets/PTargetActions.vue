@@ -121,7 +121,8 @@ async function remove(): Promise<void> {
 
 @media (max-width: 639.98px) {
   .p-target-hero__actions {
-    flex-wrap: wrap;
+    flex-flow: row-reverse wrap;
+    justify-content: flex-end;
   }
 }
 </style>

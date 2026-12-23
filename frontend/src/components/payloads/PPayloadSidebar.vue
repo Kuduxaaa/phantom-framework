@@ -7,17 +7,27 @@
 
 import { computed, ref } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
-import PSearchInput from '@/components/atoms/PSearchInput.vue'
+import PListFilter from '@/components/molecules/PListFilter.vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import PPayloadCreateForm from './PPayloadCreateForm.vue'
 import PPayloadNavRow from './PPayloadNavRow.vue'
 import type { PayloadCollection } from '@/api/payloadTypes'
 import { usePayloadsStore } from '@/stores/payloads'
 
+const CHOICES = [
+  { value: 'current', label: 'Lists in use' },
+  { value: 'all',     label: 'With archived' },
+]
+
 const store = usePayloadsStore()
 
 const search = ref<string>('')
 const creating = ref<boolean>(false)
+
+const filter = computed<string>({
+  get: () => (store.showArchived ? 'all' : 'current'),
+  set: (value) => { store.showArchived = value === 'all' },
+})
 
 function matches(collection: PayloadCollection): boolean {
   const query = search.value.trim().toLowerCase()
@@ -45,7 +55,7 @@ function startCreate(): void {
     </template>
 
     <div class="p-payside">
-      <PSearchInput v-model="search" placeholder="Filter lists" />
+      <PListFilter v-model:query="search" v-model:filter="filter" :choices="CHOICES" placeholder="Filter lists" />
 
       <PPayloadCreateForm v-if="creating" @close="creating = false" />
 
@@ -61,11 +71,6 @@ function startCreate(): void {
         </section>
         <p v-if="!shown.length" class="p-payside__empty">{{ search ? 'Nothing matches' : 'No lists yet' }}</p>
       </template>
-
-      <label class="p-payside__archived">
-        <input v-model="store.showArchived" type="checkbox" />
-        Show archived
-      </label>
     </div>
   </PSecondaryNav>
 </template>
@@ -74,7 +79,7 @@ function startCreate(): void {
 .p-payside {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 4px;
   padding-bottom: 12px;
 }
 
@@ -128,19 +133,5 @@ function startCreate(): void {
 .p-payside__loading span {
   height: 30px;
   border-radius: var(--r-2);
-}
-
-.p-payside__archived {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 8px;
-  font-size: 12px;
-  color: var(--fg-faint);
-  cursor: pointer;
-}
-
-.p-payside__archived input {
-  accent-color: var(--fg);
 }
 </style>

@@ -1,9 +1,10 @@
 /**
  * Pure helpers for the scan page: durations, finding counts read from the
- * log, stage progress and the finished-scan engine summary.
+ * log, stage progress, what a finished scan covered and what it was asked to do.
  */
 
 import type { ScanLogLine } from '@/api/types'
+import type { Fact } from '@/components/molecules/PFactStrip.vue'
 import type { IconName } from '@/components/icons/icon-paths'
 import type { ScanRecord, ScanStatus } from '@/types'
 
@@ -24,7 +25,7 @@ export interface StageProgress {
  */
 export function formatDuration(seconds: number): string {
   if (seconds < 60) {
-    return `${seconds.toFixed(1)}s`
+    return Number.isInteger(seconds) ? `${seconds}s` : `${seconds.toFixed(1)}s`
   }
 
   const minutes = Math.floor(seconds / 60)
@@ -103,35 +104,60 @@ export function outcomeText(scan: ScanRecord): string {
   return scan.findings_count ? counted(scan.findings_count, 'finding') : 'Nothing found'
 }
 
-export interface ScanStep {
-  title:  string
-  detail: string
-}
-
 /**
- * What each engine did, from a finished scan's summary, one sentence per
- * engine. Counts that are zero are left out.
+ * What a scan covered, as the few numbers its page opens with. An engine
+ * that did not run has none.
  */
-export function engineSteps(data: Record<string, unknown>): ScanStep[] {
-  const steps: ScanStep[] = []
-  const crawler = data.crawler as Record<string, number> | undefined
-  const signature = data.signature as Record<string, number> | undefined
+export function scanFacts(scan: ScanRecord): Fact[] {
+  const facts: Fact[] = [{ label: 'Findings', value: scan.findings_count.toLocaleString() }]
+  const crawler = scan.summary.crawler as Record<string, number> | undefined
+  const signature = scan.summary.signature as Record<string, number> | undefined
 
   if (crawler) {
-    const found = [
-      crawler.endpoints ? counted(crawler.endpoints, 'place to inject', 'places to inject') : '',
+    const inputs = [
+      crawler.endpoints ? counted(crawler.endpoints, 'endpoint') : '',
       crawler.parameters ? counted(crawler.parameters, 'parameter') : '',
       crawler.forms ? counted(crawler.forms, 'form') : '',
     ].filter(Boolean)
 
-    steps.push({ title: `Crawled ${counted(crawler.pages_crawled ?? 0, 'page')}`, detail: found.join(', ') })
+    facts.push({ label: 'Pages crawled', value: (crawler.pages_crawled ?? 0).toLocaleString(), hint: inputs.join(', ') || undefined })
   }
 
   if (signature) {
-    const matched = signature.matched ? `${signature.matched} matched` : 'None matched'
-
-    steps.push({ title: `Ran ${counted(signature.signatures ?? 0, 'signature')}`, detail: signature.errors ? `${matched}, ${signature.errors} could not run` : matched })
+    facts.push({
+      label: 'Signatures run',
+      value: (signature.signatures ?? 0).toLocaleString(),
+      hint:  signature.errors ? `${signature.errors} could not run` : undefined,
+      warn:  Boolean(signature.errors),
+    })
   }
 
-  return steps
+  if (scan.duration_seconds !== null) {
+    facts.push({ label: 'Took', value: formatDuration(scan.duration_seconds) })
+  }
+
+  return facts
+}
+
+export interface SetupLine {
+  label: string
+  value: string
+}
+
+/**
+ * What a scan was asked to do, from its saved settings.
+ */
+export function scanSetup(scan: ScanRecord): SetupLine[] {
+  const { crawl, signatures, http } = scan.config
+  const chosen = signatures?.ids?.length ? counted(signatures.ids.length, 'chosen signature') : [...(signatures?.severities ?? []), ...(signatures?.tags ?? [])].join(', ') || 'All that are on'
+
+  return [
+    { label: 'Start',      value: scan.url },
+    { label: 'Runs',       value: enginesText(scan.engines) },
+    { label: 'Crawl',      value: scan.engines.includes('crawler') && crawl ? `${crawl.depth} deep, up to ${counted(crawl.max_pages, 'page')}` : '' },
+    { label: 'Signatures', value: scan.engines.includes('signature') ? chosen : '' },
+    { label: 'Speed',      value: http?.concurrency ? `${http.concurrency} at a time` : '' },
+    { label: 'Signed in',  value: http?.session_profile_id ? 'With a saved session' : '' },
+    { label: 'History',    value: http?.record_history ? 'Requests are in Proxy' : '' },
+  ].filter((line) => line.value)
 }

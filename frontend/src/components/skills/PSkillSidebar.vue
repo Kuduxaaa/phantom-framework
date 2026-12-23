@@ -7,10 +7,9 @@
  */
 
 import { computed, ref } from 'vue'
-import PFilterChip from '@/components/atoms/PFilterChip.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PIconButton from '@/components/atoms/PIconButton.vue'
-import PSearchInput from '@/components/atoms/PSearchInput.vue'
+import PListFilter from '@/components/molecules/PListFilter.vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import type { SkillScope, SkillSummary } from '@/api/skillTypes'
 import { t } from '@/i18n'
@@ -31,7 +30,9 @@ const query = ref<string>('')
 const filter = ref<Filter>('all')
 const picker = ref<HTMLInputElement | null>(null)
 
-const filters = computed<Filter[]>(() => (skills.items.some((item) => item.scope === 'vault') ? ['all', 'builtin', 'global', 'vault'] : ['all', 'builtin', 'global']))
+const choices = computed(() => (['all', 'builtin', 'global', 'vault'] as Filter[])
+  .filter((value) => value !== 'vault' || skills.items.some((item) => item.scope === 'vault'))
+  .map((value) => ({ value, label: t(`skills.filter.${value}`), count: value === 'all' ? skills.items.length : skills.items.filter((item) => item.scope === value).length })))
 
 const matching = computed<SkillSummary[]>(() => {
   const needle = query.value.trim().toLowerCase()
@@ -81,14 +82,7 @@ function picked(event: Event): void {
       <input ref="picker" type="file" accept=".md,text/markdown,text/plain" hidden @change="picked" />
     </template>
 
-    <div class="p-skill-side__filters">
-      <PSearchInput v-model="query" :placeholder="t('skills.side.search')" />
-      <div class="p-skill-side__chips">
-        <PFilterChip v-for="item in filters" :key="item" :active="filter === item" @click="filter = item">
-          {{ t(`skills.filter.${item}`) }}
-        </PFilterChip>
-      </div>
-    </div>
+    <PListFilter v-model:query="query" v-model:filter="filter" :choices="choices" :placeholder="t('skills.side.search')" />
 
     <div v-if="skills.loading && !skills.items.length" class="p-skill-side__loading" role="status" aria-busy="true">
       <span v-for="index in 5" :key="index" class="phantom-skeleton" aria-hidden="true" />
@@ -115,19 +109,6 @@ function picked(event: Event): void {
 </template>
 
 <style scoped>
-.p-skill-side__filters {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 0 0 10px;
-}
-
-.p-skill-side__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
 .p-skill-side__loading {
   display: grid;
   gap: 6px;

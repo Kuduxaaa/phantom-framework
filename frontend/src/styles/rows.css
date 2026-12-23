@@ -4,7 +4,8 @@
  * `.p-block` is a titled part of a page: a heading, an optional quiet
  * action on the right, and rows under it. Rows (`.p-line`) are one line
  * each, text on the page's own left edge, with the hover surface
- * reaching a little past it on both sides.
+ * reaching a little past it on both sides. `.p-props` lists what is
+ * known about the object of the page, a name and a value to a line.
  */
 
 .p-block__head {
@@ -118,4 +119,41 @@ button.p-line:hover {
   .p-line__meta.is-extra {
     display: none;
   }
+}
+
+.p-props {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+
+.p-props > div {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: baseline;
+  min-height: 30px;
+  font-size: 13px;
+}
+
+.p-props dt {
+  color: var(--fg-faint);
+}
+
+.p-props dd {
+  margin: 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.p-props button {
+  margin: -4px -8px;
+  padding: 4px 8px;
+  border-radius: var(--r-2);
+  color: var(--fg);
+}
+
+.p-props button:hover,
+.p-props button[data-state='open'] {
+  background: var(--hover);
 }
