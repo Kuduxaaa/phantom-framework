@@ -16,7 +16,7 @@ from app.runtime.scan_history import ScanHistoryRecorder
 from tests.intruder_support import target_server
 
 
-def scan(client: TestClient, vault: dict, record: bool) -> dict:
+def scan(client: TestClient, vault: dict, record: bool, engines: tuple = ('crawler',)) -> dict:
     with target_server() as server:
         host = client.post(f'/api/v1/vaults/{vault["id"]}/targets', json={'identifier': '127.0.0.1'})
         target_id = host.json()['id'] if host.status_code == 201 else client.get(f'/api/v1/vaults/{vault["id"]}/targets').json()[0]['id']
@@ -25,8 +25,9 @@ def scan(client: TestClient, vault: dict, record: bool) -> dict:
             'target_id': target_id,
             'url':       f'http://127.0.0.1:{server.port}/',
             'config': {
-                'engines': ['crawler'],
+                'engines': list(engines),
                 'crawl':   {'depth': 0, 'max_pages': 3},
+                'signatures': {'tags': ['api-keys']},
                 'http':    {'timeout': 5, 'record_history': record},
             },
         })
@@ -63,6 +64,20 @@ def test_scan_requests_reach_history_only_when_asked(client: TestClient, vault: 
     assert rows and all(row['source'] == 'scan' for row in rows)
     assert loud['result_summary']['recorded_requests'] == len(rows)
     assert history(client, vault, 'source:browser') == []
+
+
+def test_a_scan_with_signatures_keeps_its_requests(client: TestClient, vault: dict) -> None:
+    """
+    Counting the signature runs holds the database's write lock until the
+    scan ends; the history is written before that, not refused by it.
+    """
+
+    done = scan(client, vault, record=True, engines=('crawler', 'signature'))
+    summary = done['result_summary']
+
+    assert done['status'] == 'completed' and summary['signature']['signatures'] > 0
+    assert summary['recorded_requests'] > summary['crawler']['pages_crawled'] and 'lost_requests' not in summary
+    assert history(client, vault, 'source:scan')
 
 
 def test_blocked_requests_are_not_recorded_and_the_limit_holds() -> None:

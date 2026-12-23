@@ -28,6 +28,8 @@ MAX_RECORDED = 5_000
 
 BATCH = 50
 
+ATTEMPTS = 2
+
 
 class ScanHistoryRecorder:
     """
@@ -36,6 +38,7 @@ class ScanHistoryRecorder:
     Attributes:
         recorded: Requests written so far.
         dropped: Requests past the limit, not written.
+        lost: Requests the database refused twice, not written.
     """
 
     def __init__(self, session_factory: async_sessionmaker[AsyncSession], bus: EventBus, vault_id: int, scope: ScopePolicy, limit: int = MAX_RECORDED):
@@ -44,9 +47,10 @@ class ScanHistoryRecorder:
         self._vault_id = vault_id
         self._scope = scope
         self._limit = limit
-        self._pending: List[ProxyFlow] = []
+        self._pending: List[Dict[str, Any]] = []
         self.recorded = 0
         self.dropped = 0
+        self.lost = 0
 
     async def record(self, exchange: Dict[str, Any]) -> None:
         """
@@ -58,7 +62,7 @@ class ScanHistoryRecorder:
             self.dropped += 1
             return
 
-        self._pending.append(self.flow(exchange))
+        self._pending.append(exchange)
 
         if len(self._pending) >= BATCH:
             await self.flush()
@@ -90,28 +94,37 @@ class ScanHistoryRecorder:
             response_truncated = bool(response.get('truncated')),
             mime_type          = next((str(value).split(';')[0] for name, value in (response.get('headers') or {}).items() if name.lower() == 'content-type'), None),
             duration_ms        = int(float(response.get('elapsed') or 0) * 1000),
-            in_scope           = self._scope.covers_host(host),
+            in_scope           = self._scope.covers_host(exchange['url']),
             error              = response.get('error'),
         )
 
     async def flush(self) -> None:
         """
         Write the queued requests in one transaction and announce that
-        the history changed.
+        the history changed. A refused write is tried once more, then
+        counted as lost, so the scan can say so.
         """
 
         if not self._pending:
             return
 
-        batch, self._pending = self._pending, []
+        queued, self._pending = self._pending, []
 
-        try:
-            async with self._session_factory() as session:
-                session.add_all(batch)
-                await session.commit()
+        for attempt in range(ATTEMPTS):
+            batch = [self.flow(exchange) for exchange in queued]
 
-        except Exception:
-            logger.exception('Could not write %s scan requests to history', len(batch))
+            try:
+                async with self._session_factory() as session:
+                    session.add_all(batch)
+                    await session.commit()
+
+                break
+
+            except Exception:
+                logger.exception('Could not write %s scan requests to history (attempt %s)', len(batch), attempt + 1)
+
+        else:
+            self.lost += len(queued)
             return
 
         self.recorded += len(batch)

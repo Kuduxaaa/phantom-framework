@@ -509,6 +509,9 @@ class ScanRunner:
                 await self._log(state, 'info', f'Stage: {engine.title}')
                 summary[engine.name] = await engine.run(context)
 
+            if history is not None:
+                await history.flush()
+
             await self._count_signature_runs(session, context.inputs.get('signatures', []), state)
 
             if http.blocked_hosts:
@@ -542,6 +545,10 @@ class ScanRunner:
             if history is not None:
                 await history.flush()
                 summary['recorded_requests'] = history.recorded
+
+                if history.lost:
+                    summary['lost_requests'] = history.lost
+                    await self._log(state, 'error', f'{history.lost} requests could not be written to the history; they were sent all the same')
 
                 if history.dropped:
                     await self._log(state, 'warn', f'History holds the first {history.recorded} requests; {history.dropped} more were not recorded')
