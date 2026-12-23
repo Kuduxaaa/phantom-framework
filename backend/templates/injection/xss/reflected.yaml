@@ -4,6 +4,7 @@ version: 1.0
 author: Phantom Team
 severity: high
 info:
+  cwe-id: CWE-79
   confidence: firm
   limitations: >
     Shows the marker tag is reflected unencoded; whether a script runs also depends on the page and its Content-Security-Policy.

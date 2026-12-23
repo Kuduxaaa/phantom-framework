@@ -4,6 +4,7 @@ version: 1.0
 author: Phantom Team
 severity: high
 info:
+  cwe-id: CWE-89
   confidence: tentative
   limitations: >
     Delays can come from the network or a busy server; repeat the request and compare with a payload that sleeps longer before you report it.

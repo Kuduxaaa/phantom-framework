@@ -3,6 +3,8 @@ name: SQL Injection - Error Based Detection
 version: 1.0
 author: Phantom Team
 severity: high
+info:
+  cwe-id: CWE-89
 description: >
   Detects SQL injection vulnerabilities by injecting quote characters
   and analyzing responses for database error messages across multiple

@@ -3,6 +3,8 @@ name: Reflected XSS in JavaScript Context
 version: 1.0
 author: Phantom Team
 severity: high
+info:
+  cwe-id: CWE-79
 description: >
   Detects reflected XSS in JavaScript code context by injecting payloads
   that break out of string literals. Checks if quote characters are

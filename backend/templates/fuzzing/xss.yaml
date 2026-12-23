@@ -3,6 +3,8 @@ name: XSS - Parameter Fuzzing
 version: 1.0
 author: Phantom Team
 severity: medium
+info:
+  cwe-id: CWE-79
 description: >
   Fuzzes common parameter names with XSS probe markers and checks if they
   are reflected unencoded in HTML responses. Tests single quotes, double

@@ -579,6 +579,7 @@ class AccessService(BaseService):
         target_id = await self._target_for(vault_id, row.host)
         default_port = 443 if row.scheme == 'https' else 80
         netloc = row.host if row.port == default_port else f'{row.host}:{row.port}'
+        signed_out = account_key == SIGNED_OUT
 
         finding = await FindingService(self.session, self.bus).create(vault_id, FindingCreate(
             target_id    = target_id,
@@ -588,6 +589,7 @@ class AccessService(BaseService):
             affected_parameter = None,
             description  = impact,
             confidence   = 'firm',
+            cwe_id       = 'CWE-306' if signed_out else 'CWE-639',
         ))
 
         links = FindingRequestService(self.session, self.bus)

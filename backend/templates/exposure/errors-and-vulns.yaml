@@ -3,6 +3,8 @@ name: Error Messages and Vulnerability Indicators
 version: 1.0
 author: GochaOqradze
 severity: medium
+info:
+  cwe-id: CWE-209
 description: >
   Comprehensive multi-vector detection template that injects various payloads
   (SQLi, LFI, XSS, SSTI, CRLF, command injection) and checks for error

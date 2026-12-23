@@ -3,6 +3,8 @@ name: SQL Injection - Parameter Fuzzing
 version: 1.0
 author: Phantom Team
 severity: medium
+info:
+  cwe-id: CWE-89
 description: >
   Fuzzes common parameter names with SQL injection payloads (quote characters)
   and checks for database error messages across all major DBMS platforms.

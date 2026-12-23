@@ -197,3 +197,22 @@ def test_finding_url_keeps_the_target_port(client, vault, app, accounts):
     finding = client.get(f"/api/v1/vaults/{vault['id']}/findings/{created.json()['finding_id']}").json()
 
     assert finding['affected_url'] == f'http://127.0.0.1:{app.port}/api/invoices/1'
+
+
+def test_cross_account_finding_is_mapped_to_broken_access_control(client, vault, app, accounts):
+    """
+    A cross-account leak is recorded as CWE-639, so it cross-references
+    OWASP A01 Broken Access Control.
+    """
+
+    captured = capture(client, vault['id'], app, '/api/invoices/1', 'alice-token', {'invoice': 'INV-1001', 'owner': 'alice@example.com', 'amount': 4210.75})
+    check = run_check(client, vault['id'], [captured], owner=owner(accounts, 'alice'), trusted=[owner(accounts, 'root')])
+    row = row_for(check, '/api/invoices/1')
+
+    created = client.post(f"/api/v1/vaults/{vault['id']}/access-checks/{check['id']}/rows/{row['id']}/finding", json={'account': owner(accounts, 'bob')})
+
+    assert created.status_code == 201, created.text
+
+    finding = client.get(f"/api/v1/vaults/{vault['id']}/findings/{created.json()['finding_id']}").json()
+
+    assert finding['cwe_id'] == 'CWE-639'

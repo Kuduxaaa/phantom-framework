@@ -3,6 +3,8 @@ name: XSS via HTTP Request Headers
 version: 1.0
 author: Phantom Team
 severity: high
+info:
+  cwe-id: CWE-79
 description: >
   Detects cross-site scripting via HTTP request headers. Some applications
   reflect header values (e.g., custom headers, User-Agent) in their HTML

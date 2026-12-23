@@ -3,6 +3,8 @@ name: Remote Code Execution - Parameter Fuzzing
 version: 1.0
 author: Phantom Team
 severity: medium
+info:
+  cwe-id: CWE-78
 description: >
   Fuzzes common parameter names with OS command injection payloads using
   various command separators and encoding techniques. Checks for arithmetic

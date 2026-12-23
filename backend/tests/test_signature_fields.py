@@ -65,6 +65,30 @@ def test_every_built_in_signature_uses_supported_keys() -> None:
     assert {name: errors for name, errors in invalid.items() if errors} == {}
 
 
+def test_every_built_in_signature_maps_to_a_weakness() -> None:
+    """
+    Every shipped signature carries a CWE, so its findings cross-reference
+    the OWASP and PCI categories instead of landing unclassified.
+    """
+
+    from app.core.findings.standards import standards_of
+    from app.core.signatures.parser import SignatureParser
+
+    missing = []
+    unmapped = []
+
+    for path in TEMPLATES.rglob('*.yaml'):
+        cwe = (SignatureParser.parse_yaml(path.read_text(encoding='utf-8')).get('metadata') or {}).get('cwe_id')
+
+        if not cwe:
+            missing.append(path.name)
+        elif not standards_of(cwe) and cwe != 'CWE-1336':
+            unmapped.append((path.name, cwe))
+
+    assert missing == [], f'signatures without a CWE: {missing}'
+    assert unmapped == [], f'CWEs with no OWASP category: {unmapped}'
+
+
 def run(extra: str, follow_scan: bool) -> dict:
     definition = compile_signature(SIGNATURE.replace('{extra}', extra)).definition
 

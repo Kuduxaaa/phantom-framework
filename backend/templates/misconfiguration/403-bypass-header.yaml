@@ -3,6 +3,8 @@ name: 403 Forbidden Bypass - Header Manipulation
 version: 1.0
 author: GochaOqradze
 severity: high
+info:
+  cwe-id: CWE-863
 description: >
   Attempts to bypass 403 Forbidden responses using various HTTP headers
   that can influence access control decisions. Injects 127.0.0.1 in

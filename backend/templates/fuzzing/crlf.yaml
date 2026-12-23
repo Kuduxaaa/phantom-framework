@@ -3,6 +3,8 @@ name: CRLF Injection - Parameter Fuzzing
 version: 1.0
 author: Phantom Team
 severity: medium
+info:
+  cwe-id: CWE-93
 description: >
   Fuzzes common parameter names with CRLF injection payloads to detect
   HTTP response splitting vulnerabilities. Tests various encoding

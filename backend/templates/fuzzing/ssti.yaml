@@ -3,6 +3,8 @@ name: Template Injection - Parameter Fuzzing
 version: 1.0
 author: Phantom Team
 severity: medium
+info:
+  cwe-id: CWE-1336
 description: >
   Fuzzes common parameter names with server-side template injection payloads
   in various template engine syntaxes (ERB, Ruby, Jinja2, Mako, Freemarker).

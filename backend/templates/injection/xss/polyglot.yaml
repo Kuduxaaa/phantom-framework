@@ -3,6 +3,8 @@ name: XSS Polyglot Payload Detection
 version: 1.0
 author: GochaOqradze, BRuteLogic, RodoAssis
 severity: high
+info:
+  cwe-id: CWE-79
 description: >
   Detects XSS vulnerabilities using a polyglot payload designed to trigger
   in multiple contexts simultaneously (HTML, JavaScript, URL, etc.).
