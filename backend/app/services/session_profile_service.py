@@ -259,6 +259,13 @@ class SessionProfileService(BaseService):
         await self.commit()
         await self.changed(vault_id, profile_id, 'deleted')
 
+    async def owned_all(self, vault_id: int) -> List[SessionProfile]:
+        """
+        Every stored profile of a vault (rows, not reads), by name.
+        """
+
+        return list((await self.session.execute(select(SessionProfile).where(SessionProfile.vault_id == vault_id).order_by(func.lower(SessionProfile.name)))).scalars().all())
+
     async def values(self, vault_id: int, profile_id: int) -> ProfileValues:
         """
         The decrypted values to apply to a send; never returned by the API.

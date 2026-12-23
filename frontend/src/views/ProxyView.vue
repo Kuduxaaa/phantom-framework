@@ -25,6 +25,7 @@ import PProxyCollectionsPane from '@/components/proxy/collections/PProxyCollecti
 import PProxyHistoryPane from '@/components/proxy/history/PProxyHistoryPane.vue'
 import PProxyInterceptPane from '@/components/proxy/intercept/PProxyInterceptPane.vue'
 import PProxyIntruderPane from '@/components/proxy/intruder/PProxyIntruderPane.vue'
+import PProxyAccessPane from '@/components/proxy/access/PProxyAccessPane.vue'
 import PProxyRepeaterPane from '@/components/proxy/repeater/PProxyRepeaterPane.vue'
 import PProxySettings from '@/components/proxy/settings/PProxySettings.vue'
 import PProxyTimelinePane from '@/components/proxy/timeline/PProxyTimelinePane.vue'
@@ -34,6 +35,7 @@ import { useAnnotationsStore } from '@/stores/annotations'
 import { useDecoderStore } from '@/stores/decoder'
 import { useInterceptStore } from '@/stores/intercept'
 import { useIntruderStore } from '@/stores/intruder'
+import { useAccessStore } from '@/stores/access'
 import { useProxyStore } from '@/stores/proxy'
 import { useRoute } from 'vue-router'
 import { useVaultsStore } from '@/stores/vaults'
@@ -45,11 +47,12 @@ import type { FlowDetail } from '@/api/types'
 const proxy = useProxyStore()
 const intercept = useInterceptStore()
 const intruder = useIntruderStore()
+const access = useAccessStore()
 const decoder = useDecoderStore()
 const annotations = useAnnotationsStore()
 const vaults = useVaultsStore()
 
-const TOOLS: ProxyTool[] = ['history', 'intercept', 'repeater', 'intruder', 'comparer', 'decoder', 'sequencer', 'oob', 'collections', 'timeline', 'settings']
+const TOOLS: ProxyTool[] = ['history', 'intercept', 'repeater', 'intruder', 'access', 'comparer', 'decoder', 'sequencer', 'oob', 'collections', 'timeline', 'settings']
 
 const route = useRoute()
 
@@ -120,6 +123,7 @@ watch(() => route.query.flow, (value) => {
 })
 
 watch(() => intruder.focusTick, () => (tool.value = 'intruder'))
+watch(() => access.focusTick, () => (tool.value = 'access'))
 watch(() => decoder.focusTick, () => (tool.value = 'decoder'))
 watch(() => decoder.repeaterTick, () => {
   if (repeater.value) {
@@ -147,6 +151,8 @@ watch(() => decoder.repeaterTick, () => {
     <PProxyInterceptPane v-else-if="tool === 'intercept'" />
 
     <PProxyIntruderPane v-else-if="tool === 'intruder'" @repeat="openInRepeater" @compared="tool = 'comparer'" />
+
+    <PProxyAccessPane v-else-if="tool === 'access'" @compared="tool = 'comparer'" />
 
     <PProxyComparerPane v-else-if="tool === 'comparer'" />
 

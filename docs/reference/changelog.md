@@ -9,6 +9,11 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **Access check** finds broken access control: send chosen requests as
+  every account you keep and signed out, and see a matrix of who got the
+  owner's data, the rows that matter first. A cell opens both answers in the
+  Comparer; one action records a finding with the evidence
+  ([Access check](../guides/access-check.md)).
 - One workspace: there is no vault to choose or create any more, and the
   Programs page is gone. The API still knows both
   ([Workspace](../guides/vaults.md)).

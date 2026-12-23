@@ -829,6 +829,40 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        name   = 'Access check (broken access control)',
+        rest   = (
+            'POST /vaults/{vault_id}/access-checks/preview',
+            'GET /vaults/{vault_id}/access-checks',
+            'POST /vaults/{vault_id}/access-checks',
+            'GET /vaults/{vault_id}/access-checks/{check_id}',
+            'PATCH /vaults/{vault_id}/access-checks/{check_id}',
+            'POST /vaults/{vault_id}/access-checks/{check_id}/cancel',
+            'POST /vaults/{vault_id}/access-checks/{check_id}/rerun',
+            'DELETE /vaults/{vault_id}/access-checks/{check_id}',
+            'POST /vaults/{vault_id}/access-checks/{check_id}/rows/{row_id}/finding',
+            'POST /vaults/{vault_id}/access-checks/{check_id}/rows/{row_id}/expected',
+            'DELETE /vaults/{vault_id}/access-checks/{check_id}/rows/{row_id}/expected',
+            'GET /vaults/{vault_id}/access-expectations',
+            'DELETE /vaults/{vault_id}/access-expectations/{expectation_id}',
+        ),
+        mcp    = ('access_check_preview', 'access_check_run', 'access_check_list', 'access_check_get', 'access_check_cancel', 'access_check_finding'),
+        gui    = (
+            'accessApi.preview', 'accessApi.list', 'accessApi.create', 'accessApi.get', 'accessApi.update',
+            'accessApi.cancel', 'accessApi.rerun', 'accessApi.remove', 'accessApi.recordFinding',
+            'accessApi.markExpected', 'accessApi.clearExpected', 'accessApi.expectations', 'accessApi.forgetExpectation',
+        ),
+        tests  = ('test_access_check.py', 'test_access_judge.py', 'test_access_isolation.py', 'test_mcp_access.py', 'access.spec.ts'),
+        policy = (
+            'Sends traffic, so it needs testing.execute and passes scope, engagement rules, agent quotas and the emergency stop per request; '
+            'safe methods only unless the user opts into unsafe ones; accounts are the user\'s session profiles, never created or changed by an agent; '
+            'secrets masked as elsewhere'
+        ),
+        notes  = (
+            ('mcp', 'agents run and read checks; unsafe methods are refused for agents; findings and expectations as the user; results redacted by policy'),
+            ('gui', 'From a History selection or filter, Repeater\'s menu, and its own tool in the Proxy sidebar next to Intruder: a matrix of requests by account with Same data / Different / Refused / Failed, a cell opens both answers in the Comparer, a row records a finding, rows can be marked expected, and runs can be run again'),
+        ),
+    ),
+    Capability(
         name   = 'Signature validation',
         rest   = ('POST /signatures/validate',),
         mcp    = ('signature_validate',),

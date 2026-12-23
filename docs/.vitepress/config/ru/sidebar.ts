@@ -49,6 +49,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
     items     : [
       { text: 'Repeater',                    link: '/ru/guides/repeater' },
       { text: 'Intruder',                    link: '/ru/guides/intruder' },
+      { text: 'Проверка доступа',            link: '/ru/guides/access-check' },
       { text: 'Внеполосные вызовы',          link: '/ru/guides/oob' },
       { text: 'Коллекции полезных нагрузок', link: '/ru/guides/payloads' },
       { text: 'Comparer',                    link: '/ru/guides/comparer' },

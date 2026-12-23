@@ -26,6 +26,10 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { FLOW_COLUMNS, useFlowTablePrefs, type FlowColumn } from '@/composables/useFlowTablePrefs'
 import { useHarExport } from '@/composables/useHarExport'
+import { proxyApi } from '@/api/resources'
+import { useAccessStore } from '@/stores/access'
+import { useVaultsStore } from '@/stores/vaults'
+import { useUiStore } from '@/stores/ui'
 import type { DetailLayout } from '@/utils/detailLayout'
 import { harScopeLabel, type HarExportScope } from '@/utils/har'
 
@@ -59,6 +63,42 @@ const router = useRouter()
 const importing = ref<boolean>(false)
 
 const exporter = useHarExport(() => props.scope)
+const access = useAccessStore()
+const vaults = useVaultsStore()
+const ui = useUiStore()
+
+/**
+ * Check access for the selected requests, or for every request the
+ * filters match (capped). The ids are resolved here and carried to the
+ * Access check tool's setup screen.
+ */
+async function accessCheck(): Promise<void> {
+  const vault = vaults.activeId
+
+  if (vault === null) {
+    return
+  }
+
+  try {
+    let ids = props.scope.ids
+
+    if (!ids.length) {
+      const flows = await proxyApi.flows(vault, { ...props.scope.query, limit: 1000 })
+
+      ids = flows.map((flow) => flow.id)
+    }
+
+    if (!ids.length) {
+      ui.notify('No requests to check')
+
+      return
+    }
+
+    access.fromSelection(ids.slice(0, 1000))
+  } catch (error) {
+    ui.fail(error)
+  }
+}
 const label = computed<string>(() => harScopeLabel(props.scope, props.filtered))
 </script>
 
@@ -98,6 +138,10 @@ const label = computed<string>(() => harScopeLabel(props.scope, props.filtered))
       <DropdownMenuCheckboxItem :model-value="prefs.highlightScope.value" @select.prevent="prefs.highlightScope.value = !prefs.highlightScope.value">
         Highlight requests in scope
       </DropdownMenuCheckboxItem>
+
+      <DropdownMenuSeparator />
+
+      <DropdownMenuItem @select="accessCheck">Access check {{ label }}</DropdownMenuItem>
 
       <DropdownMenuSeparator />
 

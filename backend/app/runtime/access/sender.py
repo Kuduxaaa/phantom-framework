@@ -1,0 +1,132 @@
+"""
+Sending one request of an access check as one account.
+
+A send goes through the same path as the replay tool
+(`app.services.proxy_service.ProxyService.replay`): the vault scope, the
+upstream TLS policy, the engagement rules and the emergency stop all
+apply, the request is recorded in history with the account's label, and a
+refusal (out of scope, the rules, the stop) raises instead of being
+sent. An agent's check is also kept off the workstation's own control
+plane, exactly like an agent's replay. The stored flow is then read back
+as the raw answer the check compares.
+"""
+
+import dataclasses
+
+from typing import List, Optional, Tuple
+from urllib.parse import urlsplit
+
+from app.core.access.content import Answer
+from app.core.access.credentials import sendable, without_credentials
+from app.core.exceptions import EngagementRefusedError, PermissionDeniedError, ScopeViolationError
+from app.runtime.safety import EngagementHaltedError
+from app.core.sessions.profile import ProfileValues, apply_profile
+from app.models import ProxyFlow
+from app.mcp.guards import refuse_workstation_control
+from app.runtime.intruder.checks import normalized
+from app.schemas.proxy import ReplayRequest
+from app.services.proxy_service import ProxyService
+
+
+SENT_LABEL = {'signed_out': 'signed out'}
+
+
+class Halted(Exception):
+    """
+    Raised when the emergency stop or the engagement rules end the check.
+    """
+
+
+class Sender:
+    """
+    Sends one request as one account and reads the answer back.
+
+    Attributes:
+        api_prefix: REST prefix, for the agent control-plane guard.
+    """
+
+    def __init__(self, session_factory, bus, safety, engagement, api_prefix: str, agent: bool, extra_headers: List[str]):
+        self._session_factory = session_factory
+        self._bus = bus
+        self._safety = safety
+        self._engagement = engagement
+        self._api_prefix = api_prefix
+        self._agent = agent
+        self._extra = [name.lower() for name in extra_headers]
+
+    def request_for(self, flow: ProxyFlow, label: str, values: Optional[ProfileValues]) -> Tuple[str, str, List[Tuple[str, str]], Optional[str]]:
+        """
+        The method, url, headers and body to send a captured request as
+        one account: its sign-in taken out and the account's put in.
+        """
+
+        headers = sendable([tuple(pair) for pair in flow.request_headers or []])
+        headers = without_credentials(headers, self._extra)
+        path = urlsplit(flow.url).path or '/'
+        headers = apply_profile(headers, flow.host, path, values)
+        body = flow.request_body
+
+        return flow.method, flow.url, headers, body.decode('utf-8', 'replace') if body else None
+
+    async def send(self, vault_id: int, flow: ProxyFlow, label: str, values: Optional[ProfileValues]) -> Tuple[Optional[int], Answer]:
+        """
+        Send a captured request as one account.
+
+        Returns:
+            (recorded flow id, answer); a refusal that is not the stop is
+            returned as an answer with an error and no status.
+
+        Raises:
+            Halted: The emergency stop or the engagement rules ended it.
+        """
+
+        method, url, headers, body = self.request_for(flow, label, values)
+
+        if self._agent:
+            try:
+                refuse_workstation_control(url, self._api_prefix)
+                refuse_workstation_control(normalized(url), self._api_prefix)
+
+            except (PermissionDeniedError, ValueError) as error:
+                return None, Answer(status=None, error=getattr(error, 'message', str(error)))
+
+        async with self._session_factory() as session:
+            service = ProxyService(session, self._bus, self._safety, self._engagement)
+
+            try:
+                detail = await service.replay(vault_id, ReplayRequest(method=method, url=url, headers=headers, body=body, timeout=30))
+
+            except (EngagementHaltedError, EngagementRefusedError) as error:
+                raise Halted(getattr(error, 'message', str(error))) from error
+
+            except ScopeViolationError as error:
+                return None, Answer(status=None, error=getattr(error, 'message', str(error)))
+
+            except Exception as error:
+                return None, Answer(status=None, error=f'{error.__class__.__name__}: {error}')
+
+            flow_row = await session.get(ProxyFlow, detail.id)
+            answer = Answer(
+                status    = flow_row.status_code,
+                headers   = [tuple(pair) for pair in flow_row.response_headers or []],
+                body      = flow_row.response_body or b'',
+                size      = flow_row.response_size or 0,
+                truncated = bool(flow_row.response_truncated),
+                error     = flow_row.error,
+            )
+            await _label(session, detail.id, label)
+
+            return detail.id, answer
+
+
+async def _label(session, flow_id: int, label: str) -> None:
+    """
+    Mark a recorded flow with the account it was sent as, like a Repeater
+    send labelled with its test account.
+    """
+
+    flow = await session.get(ProxyFlow, flow_id)
+
+    if flow is not None:
+        flow.session_label = (SENT_LABEL.get(label, label) or '')[:64] or None
+        await session.commit()

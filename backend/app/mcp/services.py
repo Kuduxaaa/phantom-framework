@@ -17,6 +17,7 @@ from app.services.annotations import AnnotationServices
 from app.services.bridge import BridgeServices
 from app.services.assets import AssetServices
 from app.services.capture import RetentionService
+from app.services.access import AccessService
 from app.services.comparer import ComparerService
 from app.services.files import FileServices
 from app.services.finding_service import FindingService
@@ -268,6 +269,14 @@ class Services:
         """
 
         return ReportServices(self.session, self.container.bus)
+
+    @property
+    def access(self) -> AccessService:
+        """
+        Access checks (broken access control).
+        """
+
+        return AccessService(self.session, self.container.bus, self.container.access)
 
     @property
     def comparer(self) -> ComparerService:

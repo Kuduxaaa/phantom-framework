@@ -39,6 +39,7 @@ export const sidebar: DefaultTheme.Sidebar = [
     items     : [
       { text: 'Repeater',            link: '/en/guides/repeater' },
       { text: 'Intruder',            link: '/en/guides/intruder' },
+      { text: 'Access check',        link: '/en/guides/access-check' },
       { text: 'Out-of-band callbacks', link: '/en/guides/oob' },
       { text: 'Payload collections', link: '/en/guides/payloads' },
       { text: 'Comparer',            link: '/en/guides/comparer' },

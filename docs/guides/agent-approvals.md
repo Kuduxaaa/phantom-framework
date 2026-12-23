@@ -13,6 +13,10 @@ of them pass, the agent is told to wait (`approval_required`, with the
 id of the request) and the request appears in **Settings > Privacy >
 Agent approvals** and in your notifications.
 
+An [access check](access-check.md) does not ask here, but it still runs
+under the testing grant and through the same scope, rules and stop; an
+agent can only send safe methods, never the requests that change data.
+
 A request names the agent token, the operation and the host. Asking
 again for the same thing while it waits does not add another request.
 
