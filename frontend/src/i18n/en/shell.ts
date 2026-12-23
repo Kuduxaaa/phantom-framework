@@ -135,7 +135,7 @@ const shell = {
 
   offline: {
     title: "Phantom can't reach its backend",
-    hint:  '{error}. Start everything with python run.py from the project folder, or docker compose up.',
+    hint:  '{error}. Start it with phantom, or with python run.py from a copy of the repository.',
   },
 
   toast: {

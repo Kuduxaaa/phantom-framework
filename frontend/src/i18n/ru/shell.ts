@@ -134,7 +134,7 @@ const shell: ShellMessages = {
 
   offline: {
     title: 'Phantom не может связаться с бэкендом',
-    hint:  '{error}. Запустите всё командой python run.py из папки проекта или через docker compose up.',
+    hint:  '{error}. Запустите его командой phantom или python run.py из копии репозитория.',
   },
 
   toast: {
