@@ -52,7 +52,7 @@ function retry(): void {
 
 const levels = computed<Choice<ModelAccess>[]>(() => [
   { value: 'read_only',          title: t('agent.connect.access.read'), text: t('agent.connect.access.readText') },
-  { value: 'research_assistant', title: t('agent.connect.access.help'), text: t('agent.connect.access.helpText') },
+  { value: 'testing_partner',    title: t('agent.connect.access.help'), text: t('agent.connect.access.helpText') },
   { value: 'full_access',        title: t('agent.connect.access.full'), text: t('agent.connect.access.fullText') },
 ])
 </script>

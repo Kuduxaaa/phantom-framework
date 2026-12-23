@@ -59,9 +59,12 @@ def test_grant_sets_validate_and_presets_are_defined() -> None:
     assert not READ_ONLY.allows(Resource.SENSITIVE, Action.READ) and not READ_ONLY.allows(Resource.TESTING, Action.EXECUTE)
     assert preset('full_access').grants == GrantSet.everything()
     assert preset('full_research').key == 'full_access'
-    assert [item.key for item in PRESETS] == ['read_only', 'research_assistant', 'report_drafting', 'full_access']
+    assert [item.key for item in PRESETS] == ['read_only', 'research_assistant', 'testing_partner', 'report_drafting', 'full_access']
     assert matching_preset(GrantSet.everything()) == 'full_access'
     assert matching_preset(preset('report_drafting').grants) == 'report_drafting'
+    assert preset('testing_partner').grants.allows(Resource.TESTING, Action.EXECUTE)
+    assert not preset('testing_partner').grants.allows(Resource.SENSITIVE, Action.READ)
+    assert not any(Action.DELETE in actions for _resource, actions in preset('testing_partner').grants)
     assert set(APPLICABLE) == set(Resource)
 
 

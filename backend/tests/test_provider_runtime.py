@@ -16,6 +16,7 @@ from tests.provider_support import (
     install,
     messages,
     send,
+    set_grants,
     task_done,
     tasks,
     vault_of,
@@ -70,6 +71,31 @@ def test_a_turn_streams_finalizes_and_records_usage(client):
     assert usage['totals']['input_tokens'] == 12 and usage['totals']['output_tokens'] == 5
     assert usage['totals']['estimated_cost'] == round((12 * 1.0 + 5 * 2.0) / 1_000_000, 6)
     assert usage['by_conversation'][0]['label'] == chat['title']
+
+
+def test_the_model_is_told_what_its_access_leaves_out(client):
+    """
+    A model that may not test is told so (and where the user allows it);
+    one that may is told how masked credentials are sent.
+    """
+
+    adapter = install(client, [reply('one'), reply('two')])
+    vault_id = vault_of(client)
+    provider = create_provider(client)
+    chat = conversation(client, vault_id, provider)
+
+    set_grants(client, provider['id'], preset='research_assistant')
+    send(client, chat['id'], 'Replay it')
+    wait_for(lambda: len(provider_texts(client, chat['id'])) == 1)
+
+    set_grants(client, provider['id'], preset='testing_partner')
+    send(client, chat['id'], 'Replay it now')
+    wait_for(lambda: len(adapter.requests) == 2)
+
+    before, after = (request.system for request in adapter.requests)
+
+    assert 'You cannot send requests' in before and 'Settings → AI & Agents → Access' in before
+    assert 'You cannot send requests' not in after and 'Credentials you read are masked' in after
 
 
 def test_nothing_is_sent_before_sharing_is_confirmed(client):

@@ -48,6 +48,7 @@ match no preset as Custom.
 |---|---|
 | **Read only** (default) | `read` on `vault_meta`, `http_evidence`, `notes`, `files`, `findings`, `payloads`, `reports`, `workspace`, `skills`; `bridge` read and create. Nothing on `sensitive`, `testing`, `payloads_global`; no export, no delete. |
 | **Research assistant** | Read only, plus read, create, update on `notes`, `files`, `findings`, `payloads`, `workspace`, `bridge`, and `bridge.execute` (control the interface). No testing, no deletes, no exports, no secrets. |
+| **Testing partner** (`testing_partner`) | Research assistant, plus read, create, update on `reports` and read, create, update, execute on `testing`: Repeater, Intruder and scans in scope. The default when a model is connected, which asks before each change or test. No deletes, no exports, no secrets. |
 | **Report drafting** | Read only, plus read, create, update on `reports`, `notes`, `bridge`; read and update on `findings` (triage). No testing, no deletes, no exports, no secrets. |
 | **Full access** (`full_access`; the former key `full_research` is still accepted) | Literally every grantable action on every resource: `testing.execute`, `sensitive.read`, `payloads_global`, every delete and export, creating, changing (scope included) and deleting vaults, deleting, clearing and pruning history, finalising, reopening and exporting reports, `bridge.execute`. Only the hard rules below stay refused. |
 

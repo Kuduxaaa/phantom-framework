@@ -41,7 +41,7 @@ const CELL_KEYS: Record<string, MessageKey> = {
   'reports.export':       'connections.grants.cells.reportsExport',
 }
 
-const PRESET_KEYS = ['read_only', 'research_assistant', 'report_drafting', 'full_access'] as const
+const PRESET_KEYS = ['read_only', 'research_assistant', 'testing_partner', 'report_drafting', 'full_access'] as const
 
 type PresetKey = (typeof PRESET_KEYS)[number]
 

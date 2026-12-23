@@ -51,6 +51,7 @@ Phantom. Аннотации инструментов (`read_only`, `destructive`
 |---|---|
 | **Только чтение** (по умолчанию) | `read` на `vault_meta`, `http_evidence`, `notes`, `files`, `findings`, `payloads`, `reports`, `workspace`, `skills`; `bridge` — read и create. Ничего на `sensitive`, `testing`, `payloads_global`; без экспорта и удаления. |
 | **Исследовательский ассистент** | Только чтение, плюс read, create, update на `notes`, `files`, `findings`, `payloads`, `workspace`, `bridge` и `bridge.execute` (управление интерфейсом). Без тестирования, удаления, экспорта и секретов. |
+| **Напарник по тестированию** (`testing_partner`) | Исследовательский ассистент, плюс read, create, update на `reports` и read, create, update, execute на `testing`: Repeater, Intruder и сканирования в скоупе. Выбран по умолчанию при подключении модели, которая спрашивает перед каждым изменением и проверкой. Без удаления, экспорта и секретов. |
 | **Подготовка отчётов** | Только чтение, плюс read, create, update на `reports`, `notes`, `bridge`; read и update на `findings` (триаж). Без тестирования, удаления, экспорта и секретов. |
 | **Полный доступ** (`full_access`; прежний ключ `full_research` по-прежнему принимается) | Буквально каждое выдаваемое действие на каждом ресурсе: `testing.execute`, `sensitive.read`, `payloads_global`, все удаления и экспорты, создание, изменение (включая скоуп) и удаление хранилищ, удаление, очистка и прореживание истории, завершение, переоткрытие и экспорт отчётов, `bridge.execute`. Отклоняется только то, что подпадает под жёсткие правила ниже. |
 

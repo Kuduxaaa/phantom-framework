@@ -68,6 +68,11 @@ RESEARCH_ASSISTANT = READ_ONLY.union(grants(
     (Resource.BRIDGE, (*WRITE, Action.EXECUTE)),
 ))
 
+TESTING_PARTNER = RESEARCH_ASSISTANT.union(grants(
+    (Resource.REPORTS, WRITE),
+    (Resource.TESTING, (*WRITE, Action.EXECUTE)),
+))
+
 REPORT_DRAFTING = READ_ONLY.union(grants(
     (Resource.REPORTS, WRITE),
     (Resource.FINDINGS, (Action.READ, Action.UPDATE)),
@@ -86,6 +91,12 @@ PRESETS: Tuple[Preset, ...] = (
         'Research assistant',
         'Reads, writes notes, files, findings, payloads, tags, bookmarks and views, and controls the interface. No testing, no deletes.',
         RESEARCH_ASSISTANT,
+    ),
+    Preset(
+        'testing_partner',
+        'Testing partner',
+        'A research assistant that also drafts reports and tests in scope: Repeater, Intruder and scans. No unmasked secrets, scope changes or deletes.',
+        TESTING_PARTNER,
     ),
     Preset(
         'report_drafting',

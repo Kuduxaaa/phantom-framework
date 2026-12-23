@@ -71,6 +71,11 @@ const grants = {
       description: 'Reads, writes notes, files, findings, payloads, tags, bookmarks and views, and controls the interface. No testing, no deletes.',
     },
 
+    testing_partner: {
+      label:       'Testing partner',
+      description: 'A research assistant that also drafts reports and tests in scope: Repeater, Intruder and scans. No unmasked secrets, scope changes or deletes.',
+    },
+
     report_drafting: {
       label:       'Report drafting',
       description: 'Reads, drafts reports and notes and triages findings. No testing, no deletes.',

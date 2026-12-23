@@ -11,19 +11,19 @@ import type { Provider, ProviderPreset } from '@/api/providerTypes'
 import { useProviderFlow } from '@/composables/useProviderFlow'
 import { useConnectionsStore } from '@/stores/connections'
 
-export type ModelAccess = 'read_only' | 'research_assistant' | 'full_access'
+export type ModelAccess = 'read_only' | 'testing_partner' | 'full_access'
 
 export function useModelConnect() {
   const connections = useConnectionsStore()
   const flow = useProviderFlow()
 
-  const access = ref<ModelAccess>('research_assistant')
+  const access = ref<ModelAccess>('testing_partner')
 
   const picked = computed<boolean>(() => flow.form.draft.value !== null)
   const ready = computed<boolean>(() => picked.value && flow.form.problem.value === null && Boolean(flow.form.draft.value?.model.trim()) && !flow.saving.value)
 
   function pick(preset: ProviderPreset): void {
-    access.value = 'research_assistant'
+    access.value = 'testing_partner'
     flow.pick(preset)
   }
 
