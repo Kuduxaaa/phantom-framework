@@ -55,6 +55,10 @@ const palette: PaletteMessages = {
     tag:       'Тег: {name}',
     tagSub:    'тег · отмечено: {count}',
     signature: 'сигнатура · v{version}',
+    note:        'заметка',
+    untitled:    'Заметка без названия',
+    requests:    'Запросы с «{query}»',
+    requestsSub: 'история прокси',
   },
 }
 

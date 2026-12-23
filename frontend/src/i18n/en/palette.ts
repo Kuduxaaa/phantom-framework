@@ -54,6 +54,10 @@ const palette = {
     tag:       'Tag: {name}',
     tagSub:    'tag · {count} tagged',
     signature: 'signature · v{version}',
+    note:        'note',
+    untitled:    'Untitled note',
+    requests:    'Requests with "{query}"',
+    requestsSub: 'proxy history',
   },
 }
 

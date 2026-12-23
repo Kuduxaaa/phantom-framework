@@ -7,6 +7,13 @@ describe('scan form helpers', () => {
     expect(defaultUrl(undefined)).toBe('')
   })
 
+  it('takes the scheme and port of the captured traffic', () => {
+    const target = { identifier: '127.0.0.1' } as never
+
+    expect(defaultUrl(target, { scheme: 'http', host: '127.0.0.1', port: 8098 })).toBe('http://127.0.0.1:8098/')
+    expect(defaultUrl(target, { scheme: 'http', host: '127.0.0.1', port: 80 })).toBe('http://127.0.0.1/')
+  })
+
   it('toggles list membership', () => {
     expect(toggle(['a', 'b'], 'a')).toEqual(['b'])
     expect(toggle(['a'], 'c')).toEqual(['a', 'c'])

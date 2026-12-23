@@ -12,6 +12,7 @@ import PSegmented from '@/components/atoms/PSegmented.vue'
 import PMessageView from '@/components/proxy/message/PMessageView.vue'
 import PRepeaterFields from './PRepeaterFields.vue'
 import type { DraftState } from '@/composables/useRepeaterDraft'
+import { requestLineWarning } from '@/utils/repeater'
 
 interface Props {
   raw:   string
@@ -40,6 +41,7 @@ const VIEWS: { value: 'raw' | 'fields'; label: string }[] = [
 ]
 
 const view = ref<'raw' | 'fields'>('raw')
+const warning = computed<string | null>(() => requestLineWarning(props.raw))
 
 const model = computed<string>({
   get: () => props.raw,
@@ -54,7 +56,7 @@ const model = computed<string>({
 
     <footer class="p-repeater__foot">
       <PSegmented v-model="view" :options="VIEWS" label="Request view" />
-      <span class="p-repeater__hint" :class="{ 'is-err': error }">{{ error ?? note ?? 'Edit the request and press Ctrl ↵ to send' }}</span>
+      <span class="p-repeater__hint" :class="{ 'is-err': error, 'is-warn': !error && warning }">{{ error ?? warning ?? note ?? 'Edit the request and press Ctrl ↵ to send' }}</span>
       <span class="p-repeater__save" :class="`is-${state}`">{{ STATE_LABEL[state] }}</span>
     </footer>
   </section>
@@ -82,6 +84,10 @@ const model = computed<string>({
 
 .p-repeater__foot .is-err {
   color: var(--err);
+}
+
+.p-repeater__foot .is-warn {
+  color: var(--warn);
 }
 
 .p-repeater__save {

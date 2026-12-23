@@ -19,7 +19,7 @@
  * a divider shares the height between table and detail.
  */
 
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import PSplitDivider from '@/components/atoms/PSplitDivider.vue'
 import PFlowDeleteConfirm from './PFlowDeleteConfirm.vue'
@@ -74,13 +74,21 @@ const toolbar = ref<InstanceType<typeof PHistoryToolbar> | null>(null)
 const pane = ref<HTMLElement | null>(null)
 const noteFocus = ref<number>(0)
 
+const route = useRoute()
+
 const { search, methods, statuses, tagIds, kinds, filters, filtered, activeFilters, clearFilters } = useHistoryFilters({
   host:        () => props.host,
   scope:       () => props.scope,
   viewQuery:   () => props.viewQuery,
   clearHost:   () => emit('update:host', null),
-  initialTags: tagIdsFromQuery(useRoute().query.tag),
+  initialTags: tagIdsFromQuery(route.query.tag),
 })
+
+watch(() => route.query.search, (value) => {
+  if (typeof value === 'string') {
+    search.value = value
+  }
+}, { immediate: true })
 
 const selection = useHistorySelection(filtered)
 

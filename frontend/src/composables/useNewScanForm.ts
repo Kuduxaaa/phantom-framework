@@ -13,7 +13,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { EngineInfo, Severity } from '@/api/types'
-import { environmentsApi, scansApi, sessionProfilesApi } from '@/api/resources'
+import { environmentsApi, proxyApi, scansApi, sessionProfilesApi } from '@/api/resources'
 import type { SessionProfile } from '@/api/sessionProfileTypes'
 import type { ExecutionEnvironment } from '@/api/types'
 import { useScansStore } from '@/stores/scans'
@@ -101,6 +101,26 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     }
   }
 
+  /**
+   * Fill in the start URL, then correct its scheme and port from the
+   * target's last captured request unless the user has typed meanwhile.
+   */
+  async function suggestUrl(chosen: Target | undefined): Promise<void> {
+    const guess = defaultUrl(chosen)
+
+    url.value = guess
+
+    if (!chosen || vaults.activeId === null) {
+      return
+    }
+
+    const [seen] = await proxyApi.flows(vaults.activeId, { host: chosen.identifier, limit: 1 }).catch(() => [])
+
+    if (seen && url.value === guess && target.value?.id === chosen.id) {
+      url.value = defaultUrl(chosen, seen)
+    }
+  }
+
   watch(environment, (value) => {
     if (value) {
       account.value = ''
@@ -152,7 +172,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     const names = available.value.map((e) => e.name)
 
     targetId.value = preferred ? String(preferred.id) : ''
-    url.value = defaultUrl(preferred)
+    void suggestUrl(preferred)
     selectedEngines.value = names.length ? DEFAULT_ENGINES.filter((name) => names.includes(name)) : [...DEFAULT_ENGINES]
     severities.value = []
     tags.value = ''
@@ -191,7 +211,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
   )
 
   watch(targetId, () => {
-    url.value = defaultUrl(target.value)
+    void suggestUrl(target.value)
     error.value = ''
   })
 

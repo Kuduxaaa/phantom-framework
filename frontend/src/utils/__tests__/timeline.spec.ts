@@ -17,8 +17,9 @@ function entry(ts: number, fields: Partial<ProxyEntry> = {}): ProxyEntry {
 }
 
 describe('isTimelineError', () => {
-  it('counts 4xx, 5xx and failed requests', () => {
-    expect(isTimelineError(entry(0, { status: 404 }))).toBe(true)
+  it('counts 5xx and failed requests, not refusals', () => {
+    expect(isTimelineError(entry(0, { status: 403 }))).toBe(false)
+    expect(isTimelineError(entry(0, { status: 500 }))).toBe(true)
     expect(isTimelineError(entry(0, { status: 0, error: 'refused' }))).toBe(true)
     expect(isTimelineError(entry(0, { status: 302 }))).toBe(false)
   })
@@ -102,6 +103,12 @@ describe('timelineStats', () => {
     const byLabel = Object.fromEntries(stats.map((stat) => [stat.label, stat.value]))
 
     expect(byLabel).toMatchObject({ Requests: '3', Errors: '1', 'Median latency': '20 ms', 'p95 latency': '30 ms' })
+  })
+
+  it('leaves requests held by Intercept out of the latency', () => {
+    const stats = timelineStats([entry(0, { dur: 14_000, intercepted: true }), entry(1, { dur: 20 })])
+
+    expect(stats[3]!.value).toBe('20 ms')
   })
 
   it('shows dashes without timed requests', () => {

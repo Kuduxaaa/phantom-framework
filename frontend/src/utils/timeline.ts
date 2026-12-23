@@ -55,10 +55,19 @@ export const TIMELINE_MIN_SPAN = 2000
 export const TIMELINE_HOST_LIMIT = 12
 
 /**
- * Whether an exchange counts as an error (4xx, 5xx or a failed request).
+ * Whether an exchange counts as an error: a 5xx or a failed request. A
+ * 4xx is an ordinary answer while testing.
  */
 export function isTimelineError(entry: ProxyEntry): boolean {
-  return entry.status >= 400 || Boolean(entry.error)
+  return entry.status >= 500 || Boolean(entry.error)
+}
+
+/**
+ * Whether an exchange's time says something about the server. One held by
+ * Intercept waited for the user, not for the server.
+ */
+function isTimed(entry: ProxyEntry): boolean {
+  return entry.dur > 0 && !entry.intercepted
 }
 
 /**
@@ -107,7 +116,7 @@ export function bucketize(entries: ProxyEntry[], range: TimelineRange, count = T
     if (isTimelineError(entry)) slot.errors += 1
     else slot.ok += 1
 
-    if (entry.dur > 0) {
+    if (isTimed(entry)) {
       slot.latency += entry.dur
       slot.timed += 1
     }
@@ -178,7 +187,7 @@ export function latencyPoints(buckets: TimelineBucket[], barWidth: number, plot:
  * latency, and bytes received.
  */
 export function timelineStats(entries: ProxyEntry[]): TimelineStat[] {
-  const timed = entries.filter((entry) => entry.dur > 0).map((entry) => entry.dur).sort((a, b) => a - b)
+  const timed = entries.filter(isTimed).map((entry) => entry.dur).sort((a, b) => a - b)
   const p95 = timed.length ? timed[Math.min(timed.length - 1, Math.floor(timed.length * 0.95))] : 0
 
   return [
@@ -203,7 +212,7 @@ export function timelineHosts(entries: ProxyEntry[], limit = TIMELINE_HOST_LIMIT
     row.count += 1
     row.errors += isTimelineError(entry) ? 1 : 0
 
-    if (entry.dur > 0) {
+    if (isTimed(entry)) {
       row.latency += entry.dur
       row.timed += 1
     }

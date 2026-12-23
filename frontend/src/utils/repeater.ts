@@ -77,6 +77,20 @@ export function parseRepeaterRequest(raw: string, scheme: string, fallbackHost: 
 }
 
 /**
+ * What looks like a slip in a request line that is still sent as written:
+ * a missing HTTP version, or one glued to the path. Null when it is fine.
+ */
+export function requestLineWarning(raw: string): string | null {
+  const line = (raw.split('\n').find((item) => item.trim()) ?? '').trim()
+
+  if (!line || /\sHTTP\/\d(\.\d)?$/i.test(line)) {
+    return null
+  }
+
+  return /\SHTTP\/\d(\.\d)?$/i.test(line) ? 'There is no space before HTTP/1.1, so it counts as part of the path' : 'The first line does not end with HTTP/1.1'
+}
+
+/**
  * Method, path and host of a tab, read from its request line and target.
  */
 export function tabInfo(tab: Pick<TabSummary, 'request_line' | 'scheme' | 'host' | 'port'>): TabInfo {

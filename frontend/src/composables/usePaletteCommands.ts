@@ -1,13 +1,16 @@
 /**
  * The command palette's catalogue and search: navigation, creation
  * actions, the agent's commands, proxy control, vault switching and jumps to targets,
- * findings, signatures and tags of the active vault, filtered by the
- * query and grouped in display order. Groups are ids; `groupLabel`
+ * findings, notes, captured requests, signatures and tags of the active
+ * vault, filtered by the query and grouped in display order. Groups are ids; `groupLabel`
  * names them in the interface language.
  */
 
-import { computed, type Ref } from 'vue'
+import { watchDebounced } from '@vueuse/core'
+import { computed, ref, type Ref } from 'vue'
 import { useRouter } from 'vue-router'
+import type { NoteSummary } from '@/api/notesTypes'
+import { notesApi } from '@/api/resources'
 import type { IconName } from '@/components/icons/icon-paths'
 import { type MessageKey, t } from '@/i18n'
 import { useAgentCommands } from '@/composables/useAgentCommands'
@@ -31,6 +34,7 @@ export interface Command {
   icon: IconName
   kbd?: string
   sub?: string
+  found?: boolean
   run: () => void | Promise<void>
 }
 
@@ -62,6 +66,27 @@ export function usePaletteCommands(query: Ref<string>) {
   const annotations = useAnnotationsStore()
   const agentCommands = useAgentCommands()
   const historyLayout = useDetailLayout('history')
+  const notes = ref<NoteSummary[]>([])
+
+  /**
+   * Notes are searched by the backend, titles and text, shortly after
+   * typing stops.
+   */
+  watchDebounced(query, async (value) => {
+    const search = value.trim()
+
+    if (search.length < 2 || vaults.activeId === null) {
+      notes.value = []
+
+      return
+    }
+
+    const page = await notesApi.list(vaults.activeId, { search, limit: 8 }).catch(() => null)
+
+    if (query.value.trim() === search) {
+      notes.value = page?.items ?? []
+    }
+  }, { debounce: 180 })
 
   function openDecoder(): void {
     decoder.focus()
@@ -158,6 +183,32 @@ export function usePaletteCommands(query: Ref<string>) {
         })
       }
 
+      for (const note of notes.value) {
+        list.push({
+          id:    `note-${note.id}`,
+          group: 'Jump to',
+          label: note.title || t('palette.jump.untitled'),
+          sub:   t('palette.jump.note'),
+          icon:  'note',
+          found: true,
+          run:   () => void router.push({ path: '/notes', query: { note: String(note.id) } }),
+        })
+      }
+
+      if (hasVault) {
+        const search = query.value.trim()
+
+        list.push({
+          id:    'search-history',
+          group: 'Jump to',
+          label: t('palette.jump.requests', { query: search }),
+          sub:   t('palette.jump.requestsSub'),
+          icon:  'proxy',
+          found: true,
+          run:   () => void router.push({ path: '/proxy', query: { tool: 'history', search } }),
+        })
+      }
+
       for (const tag of annotations.tags) {
         list.push({
           id:    `tag-${tag.id}`,
@@ -194,7 +245,7 @@ export function usePaletteCommands(query: Ref<string>) {
       return commands.value
     }
 
-    return commands.value.filter((c) => `${c.label} ${groupLabel(c.group)} ${c.sub ?? ''}`.toLowerCase().includes(q)).slice(0, 60)
+    return commands.value.filter((c) => c.found || `${c.label} ${groupLabel(c.group)} ${c.sub ?? ''}`.toLowerCase().includes(q)).slice(0, 60)
   })
 
   const grouped = computed<Record<string, Command[]>>(() => {

@@ -2,13 +2,27 @@
  * Pure helpers of the new-scan form.
  */
 
+import type { FlowSummary } from '@/api/types'
 import type { Target } from '@/types'
 
+const DEFAULT_PORTS: Record<string, number> = { http: 80, https: 443 }
+
 /**
- * Default start URL for a target.
+ * Default start URL for a target: where its last captured request went,
+ * so the scheme and port are the real ones, else https.
  */
-export function defaultUrl(t: Target | undefined): string {
-  return t ? `https://${t.identifier}/` : ''
+export function defaultUrl(t: Target | undefined, seen?: Pick<FlowSummary, 'scheme' | 'host' | 'port'>): string {
+  if (!t) {
+    return ''
+  }
+
+  if (!seen) {
+    return `https://${t.identifier}/`
+  }
+
+  const port = seen.port && seen.port !== DEFAULT_PORTS[seen.scheme] ? `:${seen.port}` : ''
+
+  return `${seen.scheme}://${seen.host}${port}/`
 }
 
 /**
