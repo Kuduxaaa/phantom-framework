@@ -5,11 +5,12 @@
  * masking state.
  *
  * The chosen mode is remembered as an interface preference. Secrets are
- * masked unless `reveal` is on; the bound text and captured bytes are
+ * masked unless `reveal` is on (one switch for every viewer, until it is
+ * turned off or the tab is closed); the bound text and captured bytes are
  * never changed.
  */
 
-import { useLocalStorage } from '@vueuse/core'
+import { useLocalStorage, useSessionStorage } from '@vueuse/core'
 import { computed, ref, type Ref } from 'vue'
 import type { MessageBody } from '@/api/types'
 import { useUiStore } from '@/stores/ui'
@@ -57,7 +58,7 @@ export function useMessageContent(source: MessageSource, model: Ref<string>) {
 
   const preferred = useLocalStorage<MessageMode>('phantom.viewer.mode', 'pretty')
 
-  const reveal = ref<boolean>(false)
+  const reveal = useSessionStorage<boolean>('phantom.viewer.reveal', false)
 
   const contentType = computed<string>(() => {
     if (source.body?.mime) {

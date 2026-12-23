@@ -71,6 +71,11 @@ watch(() => route.fullPath, () => {
   drawer.close()
   listOpen.value = false
 })
+watch(() => route.path, (to, from) => {
+  if (['/findings', '/targets'].includes(from) && to !== '/findings') {
+    findings.inspect(null)
+  }
+})
 watch(narrow, (value) => !value && drawer.close())
 
 const onAgentPage = computed<boolean>(() => route.path === '/agent')

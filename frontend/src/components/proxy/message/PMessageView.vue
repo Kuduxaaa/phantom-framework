@@ -31,7 +31,7 @@
  *
  * Secrets (credential headers, cookie values, sensitive parameters and
  * JSON fields, known token formats) are masked by default in every mode;
- * the toolbar reveals them for this viewer only. Copy copies what is
+ * the toolbar reveals them in every viewer until they are hidden again. Copy copies what is
  * shown. An editor with hidden secrets is read-only until revealed, so a
  * placeholder can never be sent by mistake. The bound text and captured
  * bytes are never changed.

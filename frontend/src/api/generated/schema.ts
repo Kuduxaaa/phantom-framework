@@ -3615,6 +3615,7 @@ export interface SendRead {
   error?: string | null
   note?: string | null
   sent_at: string
+  changes?: string[] | null
   raw: string
   scheme: string
   host?: string | null
@@ -3649,6 +3650,7 @@ export interface SendSummary {
   error?: string | null
   note?: string | null
   sent_at: string
+  changes?: string[] | null
 }
 
 export interface SendUpdate {

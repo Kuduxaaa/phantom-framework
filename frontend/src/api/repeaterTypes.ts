@@ -27,6 +27,7 @@ export interface SendSummary {
   error:         string | null
   note:          string | null
   sent_at:       string
+  changes?:      string[] | null
 }
 
 export interface SendRead extends SendSummary {

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { defaultUrl, parseHeaders, toInt, toggle } from '../scanForm'
+import { defaultUrl, parseHeaders, scopedPort, toInt, toggle } from '../scanForm'
 
 describe('scan form helpers', () => {
   it('builds the default start URL', () => {
     expect(defaultUrl({ identifier: 'api.example.com' } as never)).toBe('https://api.example.com/')
     expect(defaultUrl(undefined)).toBe('')
+    expect(defaultUrl({ identifier: '127.0.0.1' } as never, undefined, scopedPort('127.0.0.1', ['127.0.0.1:8098']))).toBe('http://127.0.0.1:8098/')
+    expect(scopedPort('a.test', ['a.test:1', 'a.test:2', 'a.test'])).toBeNull()
   })
 
   it('takes the scheme and port of the captured traffic', () => {

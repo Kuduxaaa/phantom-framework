@@ -10,6 +10,7 @@
 
 import { ref } from 'vue'
 import type { Token } from '@/utils/httpSyntax'
+import { selectWord } from '@/utils/textSelection'
 
 interface Props {
   tokens: Token[]
@@ -94,6 +95,7 @@ function onKeydown(event: KeyboardEvent): void {
       :aria-label="label || 'Raw message'"
       @scroll="syncScroll"
       @keydown="onKeydown"
+      @dblclick="selectWord"
     />
   </div>
 </template>

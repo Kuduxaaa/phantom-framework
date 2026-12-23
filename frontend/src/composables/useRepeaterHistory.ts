@@ -141,6 +141,10 @@ export function useRepeaterHistory() {
     return true
   }
 
+  watch(() => (store.activeId === null ? undefined : store.results[store.activeId]), () => {
+    viewing.value = null
+  })
+
   watch(() => store.activeId, () => {
     viewing.value = null
     sends.value = []

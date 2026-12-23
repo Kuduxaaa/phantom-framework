@@ -107,8 +107,9 @@ async def handle_phantom_error(_request: Request, error: PhantomError) -> JSONRe
 async def handle_validation_error(_request: Request, error: RequestValidationError) -> JSONResponse:
     """
     Convert a malformed request into the standard error shape: 422
-    `invalid_value`, the first problem as the message, and every problem
-    with its location under `details.errors`.
+    `invalid_value`, the first problem as the message (after its field,
+    unless the check wrote its own sentence), and every problem with its
+    location under `details.errors`.
 
     Args:
         _request: Incoming request (unused).
@@ -125,12 +126,13 @@ async def handle_validation_error(_request: Request, error: RequestValidationErr
         problems.append({
             'loc':     list(item.get('loc', ())),
             'field':   '.'.join(str(part) for part in location),
-            'message': str(item.get('msg', 'Invalid value')),
+            'message': str(item.get('msg', 'Invalid value')).removeprefix('Value error, '),
             'type':    item.get('type'),
         })
 
     first = problems[0] if problems else {'field': '', 'message': 'The request is not valid'}
-    message = f"{first['field']}: {first['message']}" if first['field'] else first['message']
+    named = first['field'] and first.get('type') != 'value_error'
+    message = f"{first['field']}: {first['message']}" if named else first['message']
 
     return JSONResponse(
         status_code = status.HTTP_422_UNPROCESSABLE_CONTENT,

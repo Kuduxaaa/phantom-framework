@@ -24,7 +24,6 @@ interface Props {
 defineProps<Props>()
 
 const emit = defineEmits<{
-  restore: []
   compare: [other: 'previous' | 'latest']
   back:    []
 }>()
@@ -35,7 +34,6 @@ const emit = defineEmits<{
     <PRepeaterSendView
       v-if="viewing"
       :open="viewing"
-      @restore="emit('restore')"
       @compare="emit('compare', $event)"
       @back="emit('back')"
     />
@@ -57,7 +55,7 @@ const emit = defineEmits<{
       v-else-if="result?.flow"
       :flow-id="result.flow.id"
       part="response"
-      :label="`Response · ${result.flow.duration_ms ?? 0} ms · ${formatBytes(result.flow.response_size)}`"
+      :label="`${result.flow.duration_ms ?? 0} ms · ${formatBytes(result.flow.response_size)}`"
       :head="responseHead(result.flow)"
       :body="result.flow.response_body"
       :mime="result.flow.mime_type"

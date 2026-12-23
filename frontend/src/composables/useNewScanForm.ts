@@ -21,7 +21,7 @@ import { useVaultsStore } from '@/stores/vaults'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
 import type { Target } from '@/types'
-import { defaultUrl, parseHeaders, toInt } from '@/utils/scanForm'
+import { defaultUrl, parseHeaders, scopedPort, toInt } from '@/utils/scanForm'
 
 interface NewScanProps {
   open:      boolean
@@ -102,15 +102,17 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
   }
 
   /**
-   * Fill in the start URL, then correct its scheme and port from the
-   * target's last captured request unless the user has typed meanwhile.
+   * Fill in the start URL: the one last scanned, else a guess whose scheme
+   * and port are then corrected from the target's last captured request
+   * unless the user has typed meanwhile.
    */
   async function suggestUrl(chosen: Target | undefined): Promise<void> {
-    const guess = defaultUrl(chosen)
+    const last = scans.items.filter((scan) => scan.target_id === chosen?.id).sort((left, right) => right.id - left.id)[0]
+    const guess = last?.url ?? defaultUrl(chosen, undefined, chosen ? scopedPort(chosen.identifier, vaults.active?.scope_rules.in ?? []) : null)
 
     url.value = guess
 
-    if (!chosen || vaults.activeId === null) {
+    if (last || !chosen || vaults.activeId === null) {
       return
     }
 

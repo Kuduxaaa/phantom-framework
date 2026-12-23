@@ -207,8 +207,8 @@ credentials in every text of the document and refuses `reveal=true`
 `reveal=true|false` (`409` without). Headers: `X-Phantom-Redacted`,
 `X-Phantom-Checksum` (SHA-256 of the file), `Content-Security-Policy`,
 `nosniff`. `GET /snapshots/{id}/export` renders a frozen version under
-the same policy. `GET /render` is a JSON preview as written, for the
-interface (show HTML only in a sandboxed frame).
+the same policy. `GET /render` is a JSON preview for the
+interface, masked like the export unless the policy is `reveal` (show HTML only in a sandboxed frame).
 
 ## REST
 

@@ -3,8 +3,8 @@
  * What the HTTP history shows before any traffic is loaded: skeleton rows
  * shaped like its columns while the first page loads, the reason and a
  * Retry button when loading failed, otherwise how to point a browser at
- * the proxy (and to start capture first when this vault is not
- * capturing), or import a HAR file instead. The same states as every
+ * the proxy (with a button that starts capture when this workspace is
+ * not capturing), or import a HAR file instead. The same states as every
  * data table (`PTableStatus`), with a skeleton that matches History.
  */
 
@@ -15,15 +15,31 @@ import PIcon from '@/components/atoms/PIcon.vue'
 import PHarImport from '@/components/proxy/har/PHarImport.vue'
 import PTableStatus from '@/components/table/PTableStatus.vue'
 import { useProxyStore } from '@/stores/proxy'
+import { useUiStore } from '@/stores/ui'
 
 const proxy = useProxyStore()
+const ui = useUiStore()
 
 const importing = ref<boolean>(false)
+
+const starting = ref<boolean>(false)
+
+async function startCapture(): Promise<void> {
+  starting.value = true
+
+  try {
+    await proxy.togglePause()
+  } catch (error) {
+    ui.fail(error)
+  } finally {
+    starting.value = false
+  }
+}
 
 const setupHint = computed<string>(() => {
   const status = proxy.status
   const address = status ? `${status.host}:${status.port}` : 'the proxy address'
-  const start = proxy.capturingHere ? '' : 'Start capture here, then s'
+  const start = proxy.capturingHere ? '' : 'Start capture, then s'
 
   return `${start || 'S'}et your browser's HTTP and HTTPS proxy to ${address}. To read HTTPS, install the proxy CA certificate from Proxy settings.`
 })
@@ -51,6 +67,7 @@ const setupHint = computed<string>(() => {
 
     <PEmptyTorii v-else title="No traffic yet" :hint="setupHint">
       <template #action>
+        <PButton v-if="!proxy.capturingHere" variant="accent" :disabled="starting" @click="startCapture">Start capture</PButton>
         <PButton variant="secondary" @click="importing = true">
           <template #icon><PIcon name="upload" :size="12" /></template>
           Import a HAR file

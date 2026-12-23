@@ -27,7 +27,7 @@ const emit = defineEmits<{ reveal: [] }>()
   <div class="p-message__locked">
     <div class="p-message__lockbar">
       <PIcon name="lock" :size="13" />
-      {{ secrets }} {{ secrets === 1 ? 'secret is' : 'secrets are' }} hidden. Reveal to edit this message.
+      {{ secrets }} {{ secrets === 1 ? 'secret is' : 'secrets are' }} hidden. Reveal them to edit; they stay shown until you hide them.
       <button type="button" @click="emit('reveal')">Reveal and edit</button>
     </div>
 

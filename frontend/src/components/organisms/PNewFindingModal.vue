@@ -95,6 +95,12 @@ function close(): void {
   emit('update:open', false)
 }
 
+const descriptionHint = computed<string>(() => {
+  const reference = description.value.match(/\[\[flow:\d+\]\]/)?.[0]
+
+  return reference ? `What the issue is and why it matters. ${reference} becomes a link to the captured request.` : 'What the issue is and why it matters.'
+})
+
 function optional(value: string): string | null {
   return value.trim() || null
 }
@@ -157,7 +163,7 @@ async function submit(): Promise<void> {
       <PInput v-model="affectedUrl" placeholder="https://api.example.com/v2/users" mono type="url" />
     </PFormField>
 
-    <PFormField label="Description" hint="What the issue is and why it matters.">
+    <PFormField label="Description" :hint="descriptionHint">
       <PTextarea v-model="description" :rows="3" />
     </PFormField>
 

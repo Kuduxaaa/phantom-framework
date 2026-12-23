@@ -49,6 +49,32 @@ def test_edits_become_revisions_and_the_original_stays(client: TestClient, vault
     assert client.get(f'{tabs_url(vault["id"])}/{tab["id"]}/sends/999999').status_code == 404
 
 
+def test_a_page_names_what_each_send_changed(client: TestClient, vault: dict) -> None:
+    """
+    Each send says what differs from the one before it, by name only,
+    also across a page boundary; the first send of a tab has no earlier.
+    """
+
+    head = 'Host: 127.0.0.1\r\nCookie: sid=one\r\nContent-Type: application/json'
+
+    with target_server() as target:
+        tab = target_tab(client, vault['id'], target)
+
+        for text in (
+            f'POST /orders?id=1 HTTP/1.1\r\n{head}\r\n\r\n{{"price": 1, "sku": "a"}}',
+            f'POST /orders?id=2 HTTP/1.1\r\n{head.replace("one", "secret-two")}\r\nX-Role: admin\r\n\r\n{{"price": 0, "sku": "a"}}',
+            f'POST /orders?id=2 HTTP/1.1\r\n{head.replace("one", "secret-two")}\r\nX-Role: admin\r\n\r\n{{"price": 0, "sku": "a"}}',
+        ):
+            verb(client, vault['id'], tab['id'], 'send', raw=text)
+
+    page = sends(client, vault['id'], tab['id'], limit=2)
+    rest = sends(client, vault['id'], tab['id'], limit=2, before_id=page['next_before_id'])
+
+    assert [item['changes'] for item in page['items']] == [[], ['?id', 'Cookie', '+X-Role', 'body.price']]
+    assert [item['changes'] for item in rest['items']] == [None]
+    assert 'secret-two' not in str(page)
+
+
 def test_keyset_pages(client: TestClient, vault: dict) -> None:
     """
     Pages run newest first and end with a null cursor.

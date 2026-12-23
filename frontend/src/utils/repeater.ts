@@ -197,3 +197,27 @@ export function flowToRaw(flow: FlowDetail): LoadedFlow {
 
   return { raw: `${lines.join('\n')}\n\n${text}`, note }
 }
+
+/**
+ * The path and query of a URL, or the URL itself when it is not one.
+ */
+export function pathOf(url: string): string {
+  try {
+    const parsed = new URL(url)
+
+    return `${parsed.pathname}${parsed.search}`
+  } catch {
+    return url
+  }
+}
+
+/**
+ * What a send changed since the one before it, in words.
+ */
+export function changeText(send: Pick<SendSummary, 'changes'>): string {
+  if (!send.changes) {
+    return 'First send'
+  }
+
+  return send.changes.length ? `Changed ${send.changes.join(', ')}` : 'Same request again'
+}

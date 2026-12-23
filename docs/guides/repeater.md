@@ -196,10 +196,13 @@ Proxy → Repeater (`frontend/src/components/proxy/repeater/`, state in
   network, timeout) or "Cancelled". After a reload each tab shows the
   response of its last send.
 - **History**: the clock button lists the tab's sends (outcome, size,
-  time, when) with a note per send. Opening one shows a banner with its
-  outcome and note, its response or the exact request it sent, and
-  actions: Restore (the request becomes the draft), compare with the
-  previous or the latest send that has a response (Comparer), back.
+  time, when, request line) with a note per send and what each changed
+  since the one before it: names only, such as `?id`, `Cookie` or
+  `body.price`. Opening one shows the exact request it sent on the left,
+  in place of the draft, and its response on the right. **Edit this
+  request** makes it the draft, **Back to my draft** returns, and its
+  response can be compared with the previous or the latest send that has
+  one (Comparer).
 - **Settings**: the gear opens the test account to send as, follow
   redirects, update Content-Length, timeout and the tab note.
 - **More** (⋯): **Create finding from the last send…** opens a new

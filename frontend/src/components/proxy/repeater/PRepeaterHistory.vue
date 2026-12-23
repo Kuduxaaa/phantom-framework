@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
  * Send history of the active tab, in a popover: each send with its
- * outcome, size, time and when, newest first, paged. Choosing a send
- * opens it in the response card (its exact request and its response); a
+ * outcome, size, time and when, its request line and what it changed since
+ * the send before it, newest first, paged. Choosing a send shows its
+ * exact request on the left and its response on the right; a
  * note can be written on each send.
  */
 
@@ -13,7 +14,7 @@ import { useRepeaterHistory } from '@/composables/useRepeaterHistory'
 import type { SendSummary } from '@/api/repeaterTypes'
 import { formatBytes } from '@/utils/format'
 import { fmtRel } from '@/utils/time'
-import { sendOutcome, tabStatusClass } from '@/utils/repeater'
+import { changeText, pathOf, sendOutcome, tabStatusClass } from '@/utils/repeater'
 
 interface Props {
   count: number
@@ -65,7 +66,7 @@ function saveNote(send: SendSummary, value: string): void {
       </button>
     </PopoverTrigger>
 
-    <PopoverContent align="end" :side-offset="6" class="w-96 p-0">
+    <PopoverContent align="end" :side-offset="6" class="w-[440px] max-w-[calc(100vw-24px)] p-0">
       <div class="p-sends">
         <span class="p-sends__label">Sends of this tab</span>
 
@@ -78,6 +79,8 @@ function saveNote(send: SendSummary, value: string): void {
               <span class="p-sends__outcome">{{ sendOutcome(send) }}</span>
               <span class="p-sends__meta">{{ send.response_size !== null ? formatBytes(send.response_size) : '—' }} · {{ send.duration_ms }} ms</span>
               <span class="p-sends__when">{{ fmtRel(new Date(send.sent_at)) }}</span>
+              <span class="p-sends__path">{{ send.method }} {{ pathOf(send.url) }}</span>
+              <span class="p-sends__changes">{{ changeText(send) }}</span>
             </button>
 
             <input
@@ -146,7 +149,7 @@ function saveNote(send: SendSummary, value: string): void {
   display: grid;
   grid-template-columns: 8px 84px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
+  gap: 3px 10px;
   padding: 8px 8px 2px;
   text-align: left;
 }
@@ -168,6 +171,24 @@ function saveNote(send: SendSummary, value: string): void {
   font-family: var(--font-mono);
   font-size: 12.5px;
   color: var(--fg);
+}
+
+.p-sends__path,
+.p-sends__changes {
+  grid-column: 2 / -1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.p-sends__path {
+  font-family: var(--font-mono);
+  color: var(--fg-muted);
+}
+
+.p-sends__changes {
+  color: var(--fg-subtle);
 }
 
 .p-sends__meta,

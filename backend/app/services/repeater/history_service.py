@@ -5,6 +5,7 @@ revision as the draft.
 
 from typing import Optional
 
+from app.core.repeater import changes
 from app.core.repeater.limits import DEFAULT_SEND_PAGE
 from app.schemas.repeater import SendPage, SendRead, SendUpdate, TabRead
 from app.services.repeater.access import RepeaterAccess
@@ -31,12 +32,17 @@ class RepeaterHistoryService(RepeaterAccess):
         """
 
         tab = await self.owned(vault_id, tab_id)
-        sends = await self.sends.page(tab.id, before_id, limit)
+        rows = await self.sends.page(tab.id, before_id, limit + 1)
+        sends = rows[:limit]
+        items = [send_summary(send) for send in sends]
+
+        for item, send, earlier in zip(items, rows, rows[1:]):
+            item.changes = changes(earlier.raw or '', send.raw or '')
 
         return SendPage(
             tab_id         = tab.id,
-            items          = [send_summary(send) for send in sends],
-            next_before_id = sends[-1].id if len(sends) == limit else None,
+            items          = items,
+            next_before_id = sends[-1].id if len(rows) > limit else None,
         )
 
     async def get(self, vault_id: int, tab_id: int, send_id: int) -> SendRead:

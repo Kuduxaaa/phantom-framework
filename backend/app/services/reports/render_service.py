@@ -1,8 +1,9 @@
 """
 Validation, previews and exports of reports.
 
-A preview renders the live report as written, for the user's own
-interface. An export is a file that leaves the workstation: it is
+A preview renders the live report for the user's own interface and
+shows what an export would hold: credentials are masked unless the
+policy is `reveal`. An export is a file that leaves the workstation: it is
 validated first (blocking errors refuse it with `409` unless `force`),
 then rendered under the export redaction policy exactly like note and
 body exports: `redact` (default) masks credentials and refuses
@@ -136,8 +137,9 @@ class ReportRenderService(ReportResolver):
 
     async def preview(self, vault_id: int, report_id: int, format: RenderFormat, view: Optional[ReportView]) -> RenderRead:
         """
-        The live report rendered as written, for the interface; the
-        report's default view unless one is given.
+        The live report rendered for the interface, in its default view
+        unless one is given. Credentials are masked as in the export,
+        unless the export policy keeps them.
 
         Raises:
             NotFoundError: The report is not in the vault.
@@ -149,7 +151,10 @@ class ReportRenderService(ReportResolver):
 
         report = await self.owned(vault_id, report_id)
         chosen = view or ReportView(report.audience)
-        content = render(self.readable(await self.document(report)), format, chosen)
+        document = self.readable(await self.document(report))
+        masked = await self.export_mode() != 'reveal'
+        content = render(redact_document(document) if masked else document, format, chosen)
+        content = redact_text(content) if masked and format == RenderFormat.MARKDOWN else content
 
         return RenderRead(format=format, view=chosen, content=content, checksum=checksum(content), size=len(content.encode('utf-8')))
 

@@ -4,25 +4,37 @@
 
 import type { FlowSummary } from '@/api/types'
 import type { Target } from '@/types'
+import { splitPort } from './scopePatterns'
 
 const DEFAULT_PORTS: Record<string, number> = { http: 80, https: 443 }
 
 /**
- * Default start URL for a target: where its last captured request went,
- * so the scheme and port are the real ones, else https.
+ * The one port the scope names for a host, or null when it names none or
+ * several.
  */
-export function defaultUrl(t: Target | undefined, seen?: Pick<FlowSummary, 'scheme' | 'host' | 'port'>): string {
+export function scopedPort(host: string, patterns: string[]): number | null {
+  const found = patterns.map(splitPort).filter((entry) => entry.port !== null && entry.host.replace(/^\[|\]$/g, '').toLowerCase() === host.toLowerCase())
+
+  return found.length === 1 ? found[0]!.port : null
+}
+
+/**
+ * Default start URL for a target: where its last captured request went,
+ * so the scheme and port are the real ones; else the port its scope
+ * names; else https.
+ */
+export function defaultUrl(t: Target | undefined, seen?: Pick<FlowSummary, 'scheme' | 'host' | 'port'>, port: number | null = null): string {
   if (!t) {
     return ''
   }
 
   if (!seen) {
-    return `https://${t.identifier}/`
+    return port === null || port === 443 ? `https://${t.identifier}/` : `${port === 8443 ? 'https' : 'http'}://${t.identifier}${port === 80 ? '' : `:${port}`}/`
   }
 
-  const port = seen.port && seen.port !== DEFAULT_PORTS[seen.scheme] ? `:${seen.port}` : ''
+  const suffix = seen.port && seen.port !== DEFAULT_PORTS[seen.scheme] ? `:${seen.port}` : ''
 
-  return `${seen.scheme}://${seen.host}${port}/`
+  return `${seen.scheme}://${seen.host}${suffix}/`
 }
 
 /**

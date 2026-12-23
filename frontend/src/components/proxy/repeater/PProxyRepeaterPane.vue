@@ -19,6 +19,7 @@ import PSplitDivider from '@/components/atoms/PSplitDivider.vue'
 import PRepeaterBar from './PRepeaterBar.vue'
 import PRepeaterRequestCard from './PRepeaterRequestCard.vue'
 import PRepeaterResponseCard from './PRepeaterResponseCard.vue'
+import PRepeaterSentCard from './PRepeaterSentCard.vue'
 import type { FlowDetail } from '@/api/types'
 import { useRepeaterDraft } from '@/composables/useRepeaterDraft'
 import { useRepeaterHistory } from '@/composables/useRepeaterHistory'
@@ -48,6 +49,7 @@ const ratio = useLocalStorage<number>('phantom.repeater.ratio', 0.5)
 
 const detail = computed(() => store.activeDetail)
 const parsed = computed<Parsed>(() => (detail.value ? parseRepeaterRequest(detail.value.raw, detail.value.scheme, targetHost(detail.value)) : { input: null, error: null }))
+const viewedChanges = computed(() => history.sends.value.find((item) => item.id === history.viewing.value?.send.id)?.changes)
 const count = computed<number>(() => store.tabs.length)
 
 function toIntruder(): void {
@@ -156,7 +158,17 @@ defineExpose({ open, openRaw, count })
     </div>
 
     <div v-else class="p-repeater__split" :style="{ gridTemplateColumns: `minmax(0, ${ratio}fr) 10px minmax(0, ${1 - ratio}fr)` }">
+      <PRepeaterSentCard
+        v-if="history.viewing.value"
+        class="p-repeater__card"
+        :send="history.viewing.value.send"
+        :changes="viewedChanges"
+        @restore="history.restore(history.viewing.value.send)"
+        @back="history.close()"
+      />
+
       <PRepeaterRequestCard
+        v-else
         :key="detail.id"
         class="p-repeater__card"
         :raw="detail.raw"
@@ -174,7 +186,6 @@ defineExpose({ open, openRaw, count })
         :result="store.results[detail.id]"
         :sending="sender.activeSending.value"
         :viewing="history.viewing.value"
-        @restore="history.viewing.value && history.restore(history.viewing.value.send)"
         @compare="compare"
         @back="history.close()"
       />

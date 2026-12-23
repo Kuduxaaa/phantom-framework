@@ -73,7 +73,7 @@ const numbers = defineModel<boolean>('numbers', { required: true })
         class="p-message__tool p-message__secrets"
         :class="{ 'is-revealed': reveal }"
         :aria-pressed="reveal"
-        :title="reveal ? 'Hide secrets again' : 'Show the masked secrets in this view'"
+        :title="reveal ? 'Hide secrets again, in every message' : 'Show the masked secrets, in every message until you hide them'"
         @click="reveal = !reveal"
       >
         <PIcon name="eye" :size="13" />
@@ -125,6 +125,10 @@ const numbers = defineModel<boolean>('numbers', { required: true })
   font-weight: 500;
   color: var(--fg);
   margin-right: 4px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .p-message__modes {

@@ -25,13 +25,14 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.agents.providers.types import ChatMessage, ChatRequest, ToolSpec
 from app.core.bridge.plan import PLAN_DESCRIPTION, PLAN_FUNCTION, PLAN_SCHEMA
 from app.core.bridge.protocol import MessageType
-from app.core.events import EventBus
+from app.core.events import Event, EventBus
 from app.core.exceptions import InvalidStateError
 from app.models import AgentMessage
 from app.repositories import AgentTokenRepository, AiProviderRepository, ConversationRepository
 from app.runtime.agents import AgentRuntime
 from app.runtime.provider_state import ProviderState, TurnHandle
 from app.services.agents.status import token_status, utc_now
+from app.services.providers.access import PROVIDER_EVENT
 from app.services.providers.turns.bridge_ops import TurnBridge
 from app.services.providers.turns.calls import CallContext, TurnStopped, offered_map, run_call
 from app.services.providers.turns.framing import framed, provider_principal
@@ -52,6 +53,9 @@ FAILURE_TEXT = {
     'interrupted':      'The answer was interrupted.',
     'bad_request':      'The provider refused the request.',
 }
+
+
+CONNECTION_FAILURES = frozenset({'auth', 'unavailable', 'invalid_model'})
 
 
 @dataclass
@@ -216,6 +220,9 @@ class Turn:
             got = await run_round(adapter, request, self.stream)
             self.stream = None
 
+            if round_number == 0 or got.error is not None:
+                await self.reached(provider.id, got.error)
+
             if got.input_tokens or got.output_tokens:
                 async with self.deps.session_factory() as session:
                     await self.usage(session).record(provider, conversation, model, got.input_tokens, got.output_tokens)
@@ -252,6 +259,37 @@ class Turn:
             await self.bridge.progress(self.principal, task_id, lease_id, f'Round {round_number + 2}')
 
         await self.pause(conversation.id, task_id, lease_id, f'Paused after {MAX_ROUNDS} rounds of function calls. Send "continue" to go on.')
+
+    async def reached(self, provider_id: int, error: Any) -> None:
+        """
+        Keep the provider's status true to what just happened: an answer
+        proves the connection works, a refused or unreachable one that it
+        does not. Other failures say nothing about the connection.
+        """
+
+        if error is not None and error.code not in CONNECTION_FAILURES:
+            return
+
+        async with self.deps.session_factory() as session:
+            providers = AiProviderRepository(session)
+            provider = await providers.get(provider_id)
+
+            if provider is None:
+                return
+
+            changed = provider.last_test_ok is not (error is None)
+
+            await providers.update(provider, {
+                'last_test_at':    utc_now(),
+                'last_test_ok':    error is None,
+                'last_test_code':  None if error is None else error.code,
+                'last_test_error': None if error is None else error.message,
+            })
+
+            await session.commit()
+
+        if changed:
+            await self.deps.bus.publish(Event(PROVIDER_EVENT, {'id': provider_id, 'action': 'tested'}))
 
     async def pause(self, conversation_id: int, task_id: int, lease_id: str, text: str) -> None:
         """

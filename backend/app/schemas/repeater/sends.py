@@ -17,7 +17,9 @@ class SendSummary(ReadSchema):
 
     `flow_id` is the replay flow in history (None when cancelled, or once
     the flow is deleted or pruned); `status_code` and `response_size` are
-    kept on the send so the history stays readable without it.
+    kept on the send so the history stays readable without it. `changes`
+    names what differs from the send before it (never the values); it is
+    given on history pages, and null for the first send of a tab.
     """
 
     id:            int
@@ -33,6 +35,7 @@ class SendSummary(ReadSchema):
     error:         Optional[str] = None
     note:          Optional[str] = None
     sent_at:       UTCDateTime
+    changes:       Optional[List[str]] = None
 
 
 class SendRead(SendSummary):

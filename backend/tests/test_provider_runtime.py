@@ -186,6 +186,7 @@ def test_one_retry_for_transient_errors_only(client):
     done = wait_for(lambda: task_done(client, vault_id))
 
     assert done['state'] == 'completed' and len(adapter.requests) == 2
+    assert client.get(f'{PROVIDERS}/{provider["id"]}').json()['last_test']['ok'] is True
 
     adapter.rounds = [[ErrorEvent('auth', 'bad key')], reply('unused')]
     send(client, chat['id'], 'again')
@@ -194,6 +195,10 @@ def test_one_retry_for_transient_errors_only(client):
 
     assert failed['error']['code'] == 'auth' and len(adapter.requests) == 3
     assert 'refused the credential' in provider_texts(client, chat['id'], 'error')[-1]['content']
+
+    status = client.get(f'{PROVIDERS}/{provider["id"]}').json()['last_test']
+
+    assert status['ok'] is False and status['code'] == 'auth'
 
 
 def test_budgets_stop_a_conversation_before_it_is_exceeded(client):
