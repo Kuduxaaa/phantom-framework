@@ -10,10 +10,11 @@ expired approval, or a task cancelled meanwhile, ends the turn.
 """
 
 import asyncio
+import difflib
 import json
 
 from dataclasses import dataclass, replace
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from app.agents.providers.types import ToolCall
 from app.core.agents.principal import Principal
@@ -128,16 +129,29 @@ async def wait_for_decision(context: CallContext, approval_id: int) -> str:
             continue
 
 
-async def run_call(context: CallContext, call: ToolCall) -> str:
+def did_you_mean(name: str, offered: Iterable[str]) -> str:
+    """
+    The offered function names closest to one the model asked for, so a
+    misremembered or invented name points back to a real tool instead of
+    a dead end. Spaces are treated as underscores first.
+    """
+
+    candidates = difflib.get_close_matches(name.replace(' ', '_').lower(), list(offered), n=3, cutoff=0.4)
+
+    return ', '.join(candidates)
+
+
+async def run_call(context: CallContext, call: ToolCall) -> Tuple[str, bool]:
     """
     Gate, run and record one call.
 
     Returns:
-        The tool message content for the model.
+        The tool message content for the model, and whether the call
+        failed with a genuine error (a denial or a plan is not a failure).
     """
 
     if call.name == PLAN_FUNCTION:
-        return await publish_plan(context, call)
+        return await publish_plan(context, call), False
 
     capability: Optional[Capability] = context.offered.get(call.name)
     arguments = {key: value for key, value in (call.arguments or {}).items() if key != 'vault_id'}
@@ -145,9 +159,11 @@ async def run_call(context: CallContext, call: ToolCall) -> str:
     await context.bridge.post(context.conversation, MessageType.TOOL_CALL, f'{call.name} {shown(arguments)}', context.task_id, refs_of(arguments))
 
     if capability is None:
-        outcome = Outcome(False, json.dumps({'error': {'code': 'not_offered', 'message': f'{call.name} is not available to you'}}), 'not_offered')
+        hint = did_you_mean(call.name, context.offered)
+        message = f'{call.name} is not an available function.' + (f' Did you mean: {hint}?' if hint else ' Call only functions offered to you.')
+        outcome = Outcome(False, json.dumps({'error': {'code': 'not_offered', 'message': message}}), 'not_offered')
 
-        return await record(context, call.name, outcome)
+        return await record(context, call.name, outcome), True
 
     principal = context.principal
 
@@ -172,13 +188,13 @@ async def run_call(context: CallContext, call: ToolCall) -> str:
         if decision == 'denied':
             outcome = Outcome(False, json.dumps({'error': {'code': 'denied', 'message': 'The user denied this call'}}), 'denied')
 
-            return await record(context, call.name, outcome)
+            return await record(context, call.name, outcome), False
 
         principal = replace(principal, cleared=True)
 
     outcome = await context.tools.call(principal, capability, arguments, context.vault_id, context.conversation)
 
-    return await record(context, call.name, outcome)
+    return await record(context, call.name, outcome), not outcome.ok
 
 
 async def publish_plan(context: CallContext, call: ToolCall) -> str:

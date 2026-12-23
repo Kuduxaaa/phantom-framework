@@ -385,6 +385,39 @@ class FindingService(BaseService):
 
         await self.announce('finding.deleted', {'id': finding_id}, vault_id=vault_id)
 
+    @staticmethod
+    def _has_reflection(evidence: Optional[Dict[str, Any]]) -> bool:
+        """
+        Whether an engine evidence block proves a reflection: an excerpt of
+        the response showing an injected value came back.
+        """
+
+        return any(match.get('reflection') for match in (evidence or {}).get('matches') or [])
+
+    async def _merge_weakness(self, existing: Finding, values: Dict[str, Any]) -> None:
+        """
+        Fold a fresh report of a weakness already found at one place into the
+        finding that holds it, so one weakness stays one finding but keeps
+        the strongest the scan saw: the highest severity, and the report
+        that actually shows the response bytes (its evidence and title) over
+        one that only names the issue.
+        """
+
+        changed = False
+        new_severity = str(values.get('severity') or 'info')
+
+        if rank(new_severity) < rank(existing.severity.value):
+            existing.severity = Severity(new_severity)
+            changed = True
+
+        if not self._has_reflection(existing.evidence) and self._has_reflection(values.get('evidence')):
+            existing.evidence = values.get('evidence')
+            existing.title = values.get('title') or existing.title
+            changed = True
+
+        if changed:
+            await self.commit()
+
     async def record_from_engine(
         self,
         vault_id:     int,
@@ -431,11 +464,8 @@ class FindingService(BaseService):
             )
 
             if same_weakness is not None:
-                new_severity = str(values.get('severity') or 'info')
-
-                if same_weakness.status == FindingStatus.NEW and rank(new_severity) < rank(same_weakness.severity.value):
-                    same_weakness.severity = Severity(new_severity)
-                    await self.commit()
+                if same_weakness.status == FindingStatus.NEW:
+                    await self._merge_weakness(same_weakness, values)
 
                 return None
 

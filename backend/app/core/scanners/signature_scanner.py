@@ -649,8 +649,48 @@ class SignatureScanner:
             'method': request_config.get('method', 'GET'),
             'status_code': response.get('status_code'),
             'extracted': extracted,
+            'reflection': self._reflection(response),
             'metadata': signature.get('metadata', {}),
         }
+
+    @staticmethod
+    def _excerpt(body: str, needle: str, radius: int = 90) -> Optional[str]:
+        """
+        The region of the response body around the first occurrence of a
+        reflected value, with ellipses where it was trimmed.
+        """
+
+        index = body.find(needle)
+
+        if index < 0:
+            return None
+
+        start = max(0, index - radius)
+        end = min(len(body), index + len(needle) + radius)
+
+        return ('…' if start > 0 else '') + body[start:end] + ('…' if end < len(body) else '')
+
+    def _reflection(self, response: Dict[str, Any]) -> Optional[str]:
+        """
+        Proof that an injected payload came back in the response body
+        unescaped: a bounded excerpt around its reflection, so a finding
+        carries the response bytes that prove it, not only the request and
+        a status code. None when no injected value is reflected verbatim.
+        """
+
+        body = response.get('body')
+
+        if not isinstance(body, str) or not body:
+            return None
+
+        for value in self.dsl_engine.variables.values():
+            if isinstance(value, str) and len(value) >= 4 and value in body:
+                excerpt = self._excerpt(body, value)
+
+                if excerpt:
+                    return excerpt[:400]
+
+        return None
     
     @staticmethod
     def _uses_oob(signature: Dict[str, Any]) -> bool:

@@ -10,7 +10,7 @@ from app.services.finding_service import FindingService
 from tests.annotations_support import target, vault_url
 
 
-def record(client: TestClient, vault_id: int, target_id: int, signature_id: int, title: str, cwe: str, url: str, severity: str = 'high'):
+def record(client: TestClient, vault_id: int, target_id: int, signature_id: int, title: str, cwe: str, url: str, severity: str = 'high', evidence=None):
     async def go():
         async with client.app.state.container.session_factory() as session:
             service = FindingService(session, client.app.state.container.bus)
@@ -26,7 +26,7 @@ def record(client: TestClient, vault_id: int, target_id: int, signature_id: int,
                     'affected_url':       url,
                     'affected_parameter': 'q',
                     'cwe_id':             cwe,
-                    'evidence':           {},
+                    'evidence':           evidence if evidence is not None else {},
                     'confidence':         'firm',
                 },
             )
@@ -74,3 +74,20 @@ def test_the_surviving_finding_keeps_the_highest_severity(client: TestClient, va
 
     assert len(xss) == 1
     assert xss[0]['severity'] == 'high'
+
+
+def test_the_surviving_finding_keeps_the_proof_bytes(client: TestClient, vault: dict) -> None:
+    host = target(client, vault['id'], '127.0.0.1')
+    url = 'http://127.0.0.1:8097/search'
+
+    reflected = {'matches': [{'url': url, 'reflection': '…Results for <svg/onload=alert(1)>…'}]}
+
+    record(client, vault['id'], host['id'], 10, 'XSS - Parameter Fuzzing', 'CWE-79', url)
+    record(client, vault['id'], host['id'], 11, 'Reflected XSS - Tag Injection', 'CWE-79', url, evidence=reflected)
+
+    listed = client.get(f'{vault_url(vault["id"])}/findings').json()
+    xss = [row for row in listed if row.get('cwe_id') == 'CWE-79' and row.get('affected_url') == url]
+
+    assert len(xss) == 1
+    assert xss[0]['title'] == 'Reflected XSS - Tag Injection'
+    assert any(match.get('reflection') for match in (xss[0].get('evidence') or {}).get('matches') or [])

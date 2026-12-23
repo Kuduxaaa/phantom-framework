@@ -137,3 +137,16 @@ def test_matcher_and_extractor_kinds_keep_their_behaviour() -> None:
     assert extracted.get('token') == ['lab-session-token-0123456789']
     assert extracted.get('id') == ['7']
     assert extracted.get('powered') == ['PHP/5.4.1']
+
+
+def test_a_reflected_finding_carries_the_response_bytes() -> None:
+    reflected = (TEMPLATES / 'injection' / 'xss' / 'reflected.yaml').read_text(encoding='utf-8')
+
+    with scan_lab('vulnerable') as lab:
+        hit = scan_one(lab.url, reflected)
+
+    assert hit['matched'] is True
+
+    reflections = [match.get('reflection') for match in hit['results']]
+
+    assert any(reflections), 'a reflected XSS match should capture an excerpt of the response proving the reflection'

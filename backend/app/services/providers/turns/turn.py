@@ -44,6 +44,8 @@ MAX_ROUNDS = 100
 
 MAX_REPEATS = 5
 
+MAX_FAILURES = 8
+
 FAILURE_TEXT = {
     'auth':             'The provider refused the credential. Check it in Settings → Connections → AI providers.',
     'rate_limit':       'The provider is rate limiting requests. Try again shortly.',
@@ -264,6 +266,7 @@ class Turn:
 
         previous: Optional[List[tuple]] = None
         repeats = 0
+        failures = 0
         base = len(shaped.messages)
         budget = context_budget(provider.context_limit, provider.max_output_tokens or 2048)
 
@@ -317,8 +320,14 @@ class Turn:
             messages.append(ChatMessage('assistant', got.text, tuple(got.calls)))
 
             for call in got.calls:
-                content = await run_call(calls, call)
+                content, failed = await run_call(calls, call)
                 messages.append(ChatMessage('tool', clamp_result(content), tool_call_id=call.id, name=call.name))
+                failures = failures + 1 if failed else 0
+
+                if failures >= MAX_FAILURES:
+                    await self.pause(conversation.id, task_id, lease_id, f'Stopped: {MAX_FAILURES} function calls in a row failed. Check the provider and the model, then send "continue" to retry.')
+
+                    return
 
             await self.bridge.progress(self.principal, task_id, lease_id, f'Round {round_number + 2}')
 

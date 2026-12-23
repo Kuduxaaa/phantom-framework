@@ -144,6 +144,7 @@ class SignatureEngine(Engine):
                     'payload':     match.get('payload'),
                     'payloads':    match.get('payloads'),
                     'extracted':   match.get('extracted'),
+                    'reflection':  match.get('reflection'),
                 }
                 for match in matches[:MAX_EVIDENCE_MATCHES]
             ],
