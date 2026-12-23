@@ -45,7 +45,7 @@ describe('findingTotals', () => {
       finding({ status: 'TRIAGING' }),
       finding({ status: 'VALIDATED' }),
       finding({ status: 'ACCEPTED' }),
-    ])).toEqual({ open: 2, validated: 1, reported: 1 })
+    ])).toEqual({ open: 3, validated: 1, reported: 1 })
   })
 })
 

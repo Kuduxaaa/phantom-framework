@@ -15,10 +15,10 @@ import { useProxyStore } from '@/stores/proxy'
 import { useScansStore } from '@/stores/scans'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
-import type { FindingStatus, Severity } from '@/types'
+import type { Severity } from '@/types'
+import { isOpenFinding } from '@/utils/findingView'
 
 const ORDER: Severity[] = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO']
-const DONE: FindingStatus[] = ['RESOLVED', 'DUPLICATE', 'FALSE_POSITIVE', 'WONT_FIX']
 const LIMIT = 6
 
 const router = useRouter()
@@ -29,7 +29,7 @@ const proxy = useProxyStore()
 const ui = useUiStore()
 
 const open = computed(() => findings.items
-  .filter((item) => !DONE.includes(item.status))
+  .filter(isOpenFinding)
   .sort((a, b) => ORDER.indexOf(a.severity) - ORDER.indexOf(b.severity) || b.created_at.getTime() - a.created_at.getTime()))
 
 const latest = computed(() => scans.items.slice(0, 4))

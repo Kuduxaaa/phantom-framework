@@ -1,16 +1,21 @@
 <script setup lang="ts">
 /**
  * Top bar of the Repeater: the tab strip, new tab, recently closed tabs,
- * then for the active tab its send history, settings and note, hand-off
- * to Intruder, and Send (or Cancel while a send is in flight).
+ * then for the active tab its send history, settings and note, Send (or
+ * Cancel while a send is in flight), and in ⋯ what to do with the request
+ * next: a finding from the last send, or Intruder.
  */
 
+import { computed } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import PMoreMenu from '@/components/molecules/PMoreMenu.vue'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import PRepeaterClosedMenu from './PRepeaterClosedMenu.vue'
 import PRepeaterHistory from './PRepeaterHistory.vue'
 import PRepeaterSettings from './PRepeaterSettings.vue'
 import PRepeaterTabs from './PRepeaterTabs.vue'
+import { useFindingFromFlow } from '@/composables/useFindingFromFlow'
 import { useRepeaterSend } from '@/composables/useRepeaterSend'
 import { useRepeaterTabs } from '@/composables/useRepeaterTabs'
 import { useRepeaterStore } from '@/stores/repeater'
@@ -26,6 +31,9 @@ const emit = defineEmits<{ intruder: [] }>()
 const store = useRepeaterStore()
 const tabs = useRepeaterTabs()
 const sender = useRepeaterSend()
+const createFinding = useFindingFromFlow()
+
+const sent = computed(() => (store.activeId === null ? null : store.results[store.activeId]?.flow ?? null))
 
 function errorOf(id: number): string | null {
   return store.results[id]?.error ?? null
@@ -68,10 +76,10 @@ function errorOf(id: number): string | null {
         @profile="tabs.patch(store.activeDetail.id, { session_profile_id: $event })"
       />
 
-      <PButton variant="ghost" :disabled="!canSend" title="Send to Intruder" @click="emit('intruder')">
-        <template #icon><PIcon name="crosshair" :size="12" /></template>
-        Intruder
-      </PButton>
+      <PMoreMenu label="More for this request">
+        <DropdownMenuItem :disabled="!sent" @select="sent && createFinding(sent)">Create finding from the last send…</DropdownMenuItem>
+        <DropdownMenuItem :disabled="!canSend" @select="emit('intruder')">Send to Intruder</DropdownMenuItem>
+      </PMoreMenu>
 
       <PButton v-if="sender.activeSending.value" variant="secondary" @click="sender.cancel()">
         <template #icon><PIcon name="stop" :size="12" /></template>

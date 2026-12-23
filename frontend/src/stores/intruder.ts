@@ -131,6 +131,24 @@ export const useIntruderStore = defineStore('intruder', () => {
     }
   }
 
+  /**
+   * A new draft with everything an earlier attack was set up with, to
+   * change or start again; the earlier one keeps its results.
+   */
+  async function again(attack: Attack): Promise<void> {
+    await create({
+      name:         attack.name,
+      scheme:       attack.scheme as 'http' | 'https',
+      host:         attack.host,
+      port:         attack.port,
+      template:     attack.template,
+      strategy:     attack.strategy,
+      payload_sets: attack.payload_sets,
+      matchers:     attack.matchers,
+      options:      attack.options,
+    })
+  }
+
   async function update(id: number, input: AttackUpdate): Promise<Attack | null> {
     const attack = await intruderApi.update(requireVault(), id, input)
 
@@ -238,6 +256,6 @@ export const useIntruderStore = defineStore('intruder', () => {
 
   return {
     attacks, activeId, current, loading, ticks, focusTick, running,
-    requireVault, load, open, create, fromFlow, fromTemplate, update, control, remove, upsert,
+    requireVault, load, open, create, fromFlow, fromTemplate, again, update, control, remove, upsert,
   }
 })

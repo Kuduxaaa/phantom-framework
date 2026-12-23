@@ -30,6 +30,7 @@ const confirming = ref<boolean>(false)
 watch(() => props.attack.name, (value) => (name.value = value))
 
 const percent = computed<number>(() => (props.attack.total ? Math.min(100, (props.attack.sent / props.attack.total) * 100) : 0))
+const ended = computed<boolean>(() => !['draft', 'running', 'paused'].includes(props.attack.status))
 const startBlocked = computed<string | null>(() => props.estimate && !props.estimate.can_start ? props.estimate.problems.join(' · ') || 'Cannot start yet' : null)
 
 async function rename(): Promise<void> {
@@ -76,6 +77,7 @@ function act(action: 'start' | 'pause' | 'resume' | 'cancel'): void {
         <PButton variant="ghost" @click="confirming = true">Delete</PButton>
         <PButton v-if="attack.status === 'running'" variant="secondary" @click="act('pause')"><template #icon><PIcon name="pause" :size="12" /></template>Pause</PButton>
         <PButton v-if="attack.status === 'running' || attack.status === 'paused'" variant="ghost" @click="act('cancel')"><template #icon><PIcon name="stop" :size="12" /></template>Cancel</PButton>
+        <PButton v-if="ended" variant="secondary" title="Opens a new draft with the same request, payloads and options" @click="intruder.again(attack)"><template #icon><PIcon name="refresh" :size="12" /></template>Run again…</PButton>
         <PButton v-if="attack.status === 'paused'" variant="primary" :disabled="attack.active" @click="act('resume')"><template #icon><PIcon name="play" :size="12" /></template>Resume</PButton>
         <span v-if="attack.status === 'draft'" :title="startBlocked ?? 'Send the requests'">
           <PButton variant="primary" :disabled="Boolean(startBlocked) || !estimate" @click="act('start')"><template #icon><PIcon name="play" :size="12" /></template>Start</PButton>

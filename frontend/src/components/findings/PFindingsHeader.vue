@@ -59,7 +59,7 @@ const mix = computed(() =>
     <div class="p-findings-head__top">
       <div>
         <h1>Findings</h1>
-        <p>{{ [`${totals.open} open`, totals.validated && `${totals.validated} validated`, totals.reported && `${totals.reported} reported`].filter(Boolean).join(' · ') }}</p>
+        <p>{{ [`${totals.open} open${totals.validated ? ` (${totals.validated} validated)` : ''}`, totals.reported && `${totals.reported} reported`].filter(Boolean).join(' · ') }}</p>
       </div>
 
       <div class="p-findings-head__actions">

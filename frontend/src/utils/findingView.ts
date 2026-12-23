@@ -56,7 +56,15 @@ export const STATUS_OPTIONS = [
   { value: 'REOPENED',       label: 'Reopened' },
 ]
 
-const OPEN: FindingStatus[] = ['NEW', 'TRIAGING']
+const SETTLED: FindingStatus[] = ['REPORTED', 'ACCEPTED', 'RESOLVED', 'DUPLICATE', 'FALSE_POSITIVE', 'WONT_FIX']
+
+/**
+ * Whether a finding still needs work here: not reported and not closed.
+ * Every page counts open findings with this.
+ */
+export function isOpenFinding(finding: Pick<Finding, 'status'>): boolean {
+  return !SETTLED.includes(finding.status)
+}
 
 export interface FindingReference {
   label: string
@@ -97,11 +105,11 @@ export function searchFindings(findings: Finding[], query: string): Finding[] {
 }
 
 /**
- * Counts for the page's pulse row.
+ * Counts for the page's pulse row; the validated ones are among the open.
  */
 export function findingTotals(findings: Finding[]): { open: number; validated: number; reported: number } {
   return {
-    open:      findings.filter((finding) => OPEN.includes(finding.status)).length,
+    open:      findings.filter(isOpenFinding).length,
     validated: findings.filter((finding) => finding.status === 'VALIDATED').length,
     reported:  findings.filter((finding) => finding.status === 'REPORTED' || finding.status === 'ACCEPTED').length,
   }

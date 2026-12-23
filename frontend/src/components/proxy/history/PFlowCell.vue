@@ -36,6 +36,8 @@ const tags = computed(() =>
   props.column === 'tags' ? props.entry.tag_ids.map((id) => annotations.tagById.get(id)).filter((tag) => tag !== undefined) : [],
 )
 
+const hostLabel = computed<string>(() => ([80, 443].includes(props.entry.port) ? props.entry.host : `${props.entry.host}:${props.entry.port}`))
+
 function toggleStar(): void {
   annotations.bookmark([props.entry.id], !props.entry.bookmarked).catch(ui.fail)
 }
@@ -82,9 +84,9 @@ function statusClass(entry: ProxyEntry): string {
     <span v-if="entry.kind === 'websocket'" class="p-flows__method p-flows__ws" :title="sessionTooltip(entry.ws)">WS</span>
     <span v-else class="p-flows__method" :class="`tok-method-${entry.method.toLowerCase()}`">{{ entry.method }}</span>
   </span>
-  <span v-else-if="column === 'host'" role="gridcell" class="p-flows__td p-flows__host" :title="entry.host">
+  <span v-else-if="column === 'host'" role="gridcell" class="p-flows__td p-flows__host" :title="hostLabel">
     <PIcon v-if="entry.is_https" name="lock" :size="10" class="p-flows__lock" />
-    <span class="p-flows__host-name">{{ entry.host }}</span>
+    <span class="p-flows__host-name">{{ hostLabel }}</span>
   </span>
   <span v-else-if="column === 'path'" role="gridcell" class="p-flows__td p-flows__mono" :title="maskUrl(entry.path)">{{ maskUrl(entry.path) }}</span>
   <span v-else-if="column === 'status'" role="gridcell" class="p-flows__td p-flows__mono" :class="statusClass(entry)">

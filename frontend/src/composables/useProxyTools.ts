@@ -41,7 +41,7 @@ export function useProxyTools(repeaterCount: () => number) {
     { id: 'comparer',  label: 'Comparer',  icon: 'layers',   count: Number(Boolean(comparer.left)) + Number(Boolean(comparer.right)) },
     { id: 'decoder',   label: 'Decoder',   icon: 'decoder' },
     { id: 'sequencer', label: 'Sequencer', icon: 'graph' },
-    { id: 'oob',       label: 'OOB',       icon: 'external' },
+    { id: 'oob',       label: 'Callbacks', icon: 'external' },
     { id: 'collections', label: 'Collections', icon: 'folder' },
     { id: 'timeline',  label: 'Timeline',  icon: 'clock' },
     { id: 'settings',  label: 'Settings',  icon: 'settings' },

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * A block of prose that can be edited in place: shown as text, it turns
+ * A block of prose that can be edited in place: shown as Markdown, it turns
  * into a textarea on "Edit" (or a double click). Ctrl/Cmd+Enter saves,
  * Escape cancels. The parent saves the value; this component only waits
  * for the returned promise so the editor stays open if saving fails.
@@ -8,6 +8,7 @@
 
 import { nextTick, ref } from 'vue'
 import { t } from '@/i18n'
+import PProseText from './PProseText.vue'
 
 interface Props {
   value:       string | null
@@ -81,7 +82,7 @@ function onKey(event: KeyboardEvent): void {
     </template>
 
     <template v-else>
-      <p v-if="value" class="p-prose__text" @dblclick="start">{{ value }}</p>
+      <PProseText v-if="value" :text="value" class="p-prose__text" @dblclick="start" />
       <p v-else class="p-prose__empty">{{ empty }}</p>
       <button type="button" class="p-prose__edit" @click="start">{{ value ? 'Edit' : 'Add' }}</button>
     </template>
@@ -98,7 +99,6 @@ function onKey(event: KeyboardEvent): void {
   padding-right: 48px;
   font-size: 13px;
   line-height: 1.65;
-  white-space: pre-wrap;
   color: var(--fg-muted);
 }
 
