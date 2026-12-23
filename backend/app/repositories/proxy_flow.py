@@ -3,7 +3,7 @@ Proxy flow queries.
 """
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from sqlalchemy import ColumnElement, and_, delete, func, insert, or_, select, update
 
@@ -221,24 +221,24 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
 
         return [tuple(row) for row in result.all()]
 
-    async def distinct_hosts(self, vault_id: int) -> List[str]:
+    async def distinct_origins(self, vault_id: int) -> List[Tuple[str, int]]:
         """
-        Every host seen in a vault's history.
+        Every host and port seen in a vault's history.
 
         Args:
             vault_id: Owning vault.
 
         Returns:
-            Distinct hosts.
+            Distinct (host, port).
         """
 
         result = await self.session.execute(
-            select(ProxyFlow.host).where(ProxyFlow.vault_id == vault_id).distinct()
+            select(ProxyFlow.host, ProxyFlow.port).where(ProxyFlow.vault_id == vault_id).distinct()
         )
 
-        return [row[0] for row in result.all()]
+        return [(host, port) for host, port in result.all()]
 
-    async def set_in_scope(self, vault_id: int, hosts: List[str], in_scope: bool) -> int:
+    async def set_in_scope(self, vault_id: int, hosts: List[str], in_scope: bool, port: Optional[int] = None) -> int:
         """
         Set the in-scope flag of every flow to the given hosts.
 
@@ -249,6 +249,7 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
             vault_id: Owning vault.
             hosts: Hosts to update.
             in_scope: New flag.
+            port: Only flows to this port; None for any.
 
         Returns:
             Number of flows changed.
@@ -262,6 +263,7 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
                 .where(
                     ProxyFlow.vault_id == vault_id,
                     ProxyFlow.host.in_(hosts[start:start + 500]),
+                    *([ProxyFlow.port == port] if port is not None else []),
                     ProxyFlow.in_scope.is_not(in_scope),
                 )
                 .values(in_scope=in_scope)

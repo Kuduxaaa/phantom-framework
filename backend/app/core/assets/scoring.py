@@ -35,9 +35,9 @@ def scope_state(policy: ScopePolicy, host: Optional[str]) -> ScopeState:
     if not host:
         return ScopeState.UNKNOWN
 
-    probe = f'http://[{host}]/' if ':' in host else host
+    probe = f'[{host}]' if ':' in host else host
 
-    if policy.allows(probe):
+    if policy.covers_host(probe):
         return ScopeState.IN
 
     if policy.include or ScopePolicy(include=policy.exclude).allows(probe):

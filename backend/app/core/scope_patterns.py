@@ -7,7 +7,9 @@ A scope pattern is one of:
 - a `*.` suffix (`*.example.com`: every name below `example.com`, not the
   apex itself; list the apex separately),
 - an IP literal (`10.0.0.5`, `::1`),
-- a CIDR range (`10.0.0.0/24`, `2001:db8::/32`).
+- a CIDR range (`10.0.0.0/24`, `2001:db8::/32`),
+- a host, `*.` suffix or IP literal with a port (`127.0.0.1:8098`,
+  `[::1]:8443`): only that port, over http or https.
 
 Nothing else is accepted when a vault is saved, so a pattern can never
 match more than the researcher wrote: `*example.com` would also match
@@ -17,13 +19,48 @@ and IPv6 brackets, and compares internationalised names in punycode.
 
 import ipaddress
 import re
-from typing import Optional, Union
+from typing import Optional, Tuple, Union
 
 
 LABEL = re.compile(r'^(?!-)[a-z0-9_-]{1,63}(?<!-)$')
 MAX_PATTERN_LENGTH = 253
 
 Network = Union[ipaddress.IPv4Network, ipaddress.IPv6Network]
+
+
+def split_port(pattern: str) -> Tuple[str, Optional[int]]:
+    """
+    A pattern without its port, and the port.
+
+    Args:
+        pattern: Host pattern, optionally ending in `:port`. An IPv6
+            literal needs brackets before a port.
+
+    Returns:
+        (pattern, port), or (the pattern as given, None) without a port.
+    """
+
+    host, separator, port = pattern.rpartition(':')
+
+    if not separator or not host or not port.isascii() or not port.isdigit() or not 0 < int(port) < 65536:
+        return pattern, None
+
+    if ':' in host and not (host.startswith('[') and host.endswith(']')):
+        return pattern, None
+
+    return host.strip('[]'), int(port)
+
+
+def join_port(host: str, port: Optional[int]) -> str:
+    """
+    `host:port`, with brackets around an IPv6 literal; the host alone
+    without a port.
+    """
+
+    if port is None:
+        return host
+
+    return f'[{host}]:{port}' if ':' in host else f'{host}:{port}'
 
 
 def _ascii(name: str) -> str:
@@ -108,7 +145,8 @@ def normalize_scope_pattern(pattern: str) -> str:
     Validate a scope pattern and return its canonical form.
 
     Args:
-        pattern: Exact host, `*.` suffix, IP literal or CIDR range.
+        pattern: Exact host, `*.` suffix, IP literal or CIDR range; all
+            but a range optionally with a port.
 
     Returns:
         Canonical pattern.
@@ -122,6 +160,14 @@ def normalize_scope_pattern(pattern: str) -> str:
 
     if not raw:
         raise ValueError('A scope pattern cannot be empty')
+
+    host, port = split_port(raw)
+
+    if port is not None:
+        if '/' in host:
+            raise ValueError(f'Invalid pattern {pattern!r}: a CIDR range cannot have a port')
+
+        return join_port(normalize_scope_pattern(host), port)
 
     network = _network(raw)
 
@@ -145,7 +191,7 @@ def normalize_scope_pattern(pattern: str) -> str:
         raise ValueError(f'Invalid pattern {pattern!r}: a wildcard is only allowed as a leading "*."')
 
     if not _valid_name(host):
-        raise ValueError(f'Invalid host {pattern!r}: give a host name, "*.domain", an IP or a CIDR range, without scheme, port or path')
+        raise ValueError(f'Invalid host {pattern!r}: give a host name, "*.domain", an IP or a CIDR range, without scheme or path')
 
     return host
 

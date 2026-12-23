@@ -5,7 +5,8 @@ A pure, dependency-free implementation of vault scope rules shared by every
 layer that must enforce scope: services (target creation, scan start), the
 engines' HTTP client, and the proxy. Patterns are exact hosts, `*.`
 suffixes, IP literals or CIDR ranges (`app.core.scope_patterns`), matched
-against the bare host; out-of-scope patterns always win over in-scope
+against the bare host, or any of the first three with a port, matched
+against host and port; out-of-scope patterns always win over in-scope
 ones.
 
 Vaults saved by older versions may hold patterns that are no longer
@@ -18,11 +19,14 @@ never dropped).
 import fnmatch
 
 from dataclasses import dataclass, field
-from typing import Any, Iterable, List, Mapping, Tuple
+from typing import Any, Iterable, List, Mapping, Optional, Tuple
 from urllib.parse import urlsplit
 
 from app.core.scope_entries import UrlPrefix, parse_url
-from app.core.scope_patterns import is_valid_scope_pattern, normalize_host, normalize_scope_pattern, pattern_matches
+from app.core.scope_patterns import is_valid_scope_pattern, normalize_host, normalize_scope_pattern, pattern_matches, split_port
+
+
+DEFAULT_PORTS = {'http': 80, 'ws': 80, 'https': 443, 'wss': 443}
 
 
 def extract_host(value: str) -> str:
@@ -44,6 +48,23 @@ def extract_host(value: str) -> str:
     host = (urlsplit(candidate).hostname or '').rstrip('.').lower()
 
     return _to_ascii(host)
+
+
+def extract_port(value: str) -> Optional[int]:
+    """
+    The port a URL or `host:port` names: a URL without one uses its
+    scheme's default, a bare host has none.
+    """
+
+    candidate = value.strip()
+
+    try:
+        parts = urlsplit(candidate if '://' in candidate else f'//{candidate}')
+
+        return parts.port or DEFAULT_PORTS.get(parts.scheme.lower())
+
+    except ValueError:
+        return None
 
 
 def _to_ascii(host: str) -> str:
@@ -147,7 +168,8 @@ class ScopePolicy:
         exclude pattern does. A URL is also checked against URL prefixes:
         an excluded prefix refuses it, and an included prefix admits it on
         a host the patterns leave out. A bare host is never admitted by a
-        URL prefix alone, so a request must be checked with its URL.
+        URL prefix or a pattern with a port alone, so a request must be
+        checked with its URL.
 
         Args:
             value: URL, host or wildcard identifier.
@@ -157,8 +179,9 @@ class ScopePolicy:
         """
 
         host = self._host(value)
+        port = extract_port(value)
 
-        if not host or any(_excludes(pattern, host) for pattern in self.exclude):
+        if not host or any(_excludes(pattern, host, port) for pattern in self.exclude):
             return False
 
         prefix = parse_url(value) if '://' in value else None
@@ -166,7 +189,7 @@ class ScopePolicy:
         if prefix is not None and any(item.covers(prefix) for item in self.exclude_urls):
             return False
 
-        if any(_includes(pattern, host) for pattern in self.include):
+        if any(_includes(pattern, host, port) for pattern in self.include):
             return True
 
         return prefix is not None and any(item.covers(prefix) for item in self.include_urls)
@@ -174,16 +197,29 @@ class ScopePolicy:
     def covers_host(self, value: str) -> bool:
         """
         Whether some part of a host is in scope: its patterns, or an
-        included URL prefix on it. For records (targets, history flags,
-        a Host header), never for deciding whether a request may go.
+        included URL prefix on it. Given `host:port`, only that port
+        counts. For records (targets, history flags, a Host header), never
+        for deciding whether a request may go.
         """
 
         host = self._host(value)
+        port = extract_port(value)
 
-        if not host or any(_excludes(pattern, host) for pattern in self.exclude):
+        if not host or any(_excludes(pattern, host, port) for pattern in self.exclude):
             return False
 
-        return any(_includes(pattern, host) for pattern in self.include) or any(item.host == host for item in self.include_urls)
+        if any(_includes(pattern, host, port, any_port=port is None) for pattern in self.include):
+            return True
+
+        return any(item.host == host and port in (None, item.port) for item in self.include_urls)
+
+    @property
+    def limits_ports(self) -> bool:
+        """
+        Whether any rule names a port, so a host alone does not decide.
+        """
+
+        return bool(self.include_urls) or any(split_port(pattern)[1] is not None for pattern in (*self.include, *self.exclude))
 
     def excludes_address(self, address: str) -> bool:
         """
@@ -220,13 +256,15 @@ def _prefixes(values: Any) -> Tuple[UrlPrefix, ...]:
     return tuple(prefix for prefix in found if prefix is not None)
 
 
-def _includes(pattern: str, host: str) -> bool:
+def _includes(pattern: str, host: str, port: Optional[int] = None, any_port: bool = False) -> bool:
     """
     Whether an in-scope pattern covers a host; invalid patterns never do.
 
     Args:
         pattern: Stored pattern.
         host: Normalized host.
+        port: The port asked for, None when unknown.
+        any_port: Let a pattern with a port cover the host whatever the port.
 
     Returns:
         True when the pattern is valid and covers the host.
@@ -235,10 +273,12 @@ def _includes(pattern: str, host: str) -> bool:
     if not is_valid_scope_pattern(pattern):
         return False
 
-    return pattern_matches(normalize_scope_pattern(pattern), host)
+    name, wanted = split_port(normalize_scope_pattern(pattern))
+
+    return pattern_matches(name, host) and (wanted is None or any_port or wanted == port)
 
 
-def _excludes(pattern: str, host: str) -> bool:
+def _excludes(pattern: str, host: str, port: Optional[int] = None) -> bool:
     """
     Whether an out-of-scope pattern covers a host; invalid legacy patterns
     keep their shell-wildcard match.
@@ -246,6 +286,7 @@ def _excludes(pattern: str, host: str) -> bool:
     Args:
         pattern: Stored pattern.
         host: Normalized host.
+        port: The port asked for, None when unknown.
 
     Returns:
         True when the pattern covers the host.
@@ -254,4 +295,6 @@ def _excludes(pattern: str, host: str) -> bool:
     if not is_valid_scope_pattern(pattern):
         return fnmatch.fnmatchcase(host, pattern)
 
-    return pattern_matches(normalize_scope_pattern(pattern), host)
+    name, wanted = split_port(normalize_scope_pattern(pattern))
+
+    return pattern_matches(name, host) and wanted in (None, port)

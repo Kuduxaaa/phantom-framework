@@ -23,6 +23,7 @@ from sqlalchemy import select
 from app.core.assets.ports import PORTS, HostPorts, nmap_xml, scan
 from app.core.assets.types import AssetType
 from app.core.exceptions import PhantomError
+from app.core.scope_patterns import join_port
 from app.core.scope_resolve import resolved_refusal
 from app.models.research_asset import ResearchAsset
 from app.schemas.assets import ImportRequest, ImportResult
@@ -96,8 +97,10 @@ async def scan_vault(facade: Any, vault: Any, engagement: Optional[Any], wanted:
     result = PortScan()
 
     for name in await in_scope_hosts(facade.session, vault.id, wanted):
-        if not vault.scope.covers_host(name):
-            result.skipped.append((name, 'outside the vault scope'))
+        ports = [port for port in PORTS if vault.scope.covers_host(join_port(name, port))]
+
+        if not ports:
+            result.skipped.append((name, 'none of the ports checked is in the vault scope' if vault.scope.covers_host(name) else 'outside the vault scope'))
             continue
 
         address = await address_of(name)
@@ -114,13 +117,13 @@ async def scan_vault(facade: Any, vault: Any, engagement: Optional[Any], wanted:
 
         if engagement is not None:
             try:
-                await engagement.authorize(vault, 'scan', name, len(PORTS))
+                await engagement.authorize(vault, 'scan', name, len(ports))
 
             except PhantomError as error:
                 result.skipped.append((name, str(error)))
                 continue
 
-        found = await scan(address, None if address == name else name, list(PORTS))
+        found = await scan(address, None if address == name else name, ports)
         result.scanned.append(name)
         result.open += len(found.open)
         result.hosts.append(found)

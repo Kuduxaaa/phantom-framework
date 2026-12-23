@@ -9,12 +9,13 @@ import ipaddress
 
 from datetime import datetime, timezone
 
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from app.core.agents.context import in_agent_call, require
 from app.core.agents.permissions import Action, Resource
 from app.core.engagement import rules_from
 from app.core.scope_entries import same_rules
+from app.core.scope_patterns import join_port
 from app.core.exceptions import NotFoundError, PermissionDeniedError
 from app.models import Vault
 from app.repositories.flow_blobs import prune_orphans
@@ -231,8 +232,8 @@ class VaultService(BaseService):
         Re-flag stored history against the vault's current scope, in the
         same transaction as the scope change.
 
-        Scope depends only on the host, so each distinct host is checked
-        once and flows are updated in bulk.
+        Scope depends only on the host and port, so each distinct pair is
+        checked once and flows are updated in bulk.
 
         Args:
             vault: Vault with its new scope rules.
@@ -242,14 +243,19 @@ class VaultService(BaseService):
         """
 
         flows = ProxyFlowRepository(self.session)
-        hosts = await flows.distinct_hosts(vault.id)
         scope = vault.scope
+        groups: Dict[Tuple[Optional[int], bool], Set[str]] = {}
 
-        inside = [host for host in hosts if scope.covers_host(f'http://[{host}]/' if ':' in host else host)]
-        chosen = set(inside)
-        outside = [host for host in hosts if host not in chosen]
+        for host, port in await flows.distinct_origins(vault.id):
+            covered = scope.covers_host(join_port(host, port))
+            groups.setdefault((port if scope.limits_ports else None, covered), set()).add(host)
 
-        return await flows.set_in_scope(vault.id, inside, True) + await flows.set_in_scope(vault.id, outside, False)
+        changed = 0
+
+        for (port, covered), hosts in groups.items():
+            changed += await flows.set_in_scope(vault.id, sorted(hosts), covered, port)
+
+        return changed
 
     async def delete(self, vault_id: int) -> None:
         """

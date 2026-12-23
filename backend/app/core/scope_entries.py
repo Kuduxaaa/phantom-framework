@@ -5,7 +5,8 @@ An entry is one line of a program's scope as the researcher or the
 provider wrote it, kept exactly, with what Phantom understands of it:
 
 - `host` (`api.example.com`), `wildcard` (`*.example.com`), `ip`, `cidr`:
-  network destinations, matched as scope patterns;
+  network destinations, matched as scope patterns; all but a range may
+  name a port (`api.example.com:8443`);
 - `url` (`https://app.example.com/api/`): a scheme, host, port and path
   prefix; only requests under that prefix match;
 - `app` (a mobile bundle id, a store link) and `other` (anything else a
@@ -27,7 +28,7 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
 from urllib.parse import quote, unquote, urlsplit
 
 from app.core.exceptions import InvalidValueError
-from app.core.scope_patterns import is_valid_scope_pattern, normalize_host, normalize_scope_pattern
+from app.core.scope_patterns import is_valid_scope_pattern, normalize_host, normalize_scope_pattern, split_port
 
 
 KINDS = ('host', 'wildcard', 'ip', 'cidr', 'url', 'app', 'other')
@@ -110,20 +111,6 @@ def parse_url(value: str) -> Optional[UrlPrefix]:
     return UrlPrefix(scheme, normalize_host(parts.hostname), port or DEFAULT_PORTS[scheme], normalize_path(parts.path))
 
 
-def with_scheme(value: str) -> str:
-    """
-    `host:port` as the URL entry it means, since only URL entries name a
-    port: https for 443 and 8443, http otherwise. Anything else as typed.
-    """
-
-    host, separator, port = value.rpartition(':')
-
-    if not separator or not port.isdigit() or not 0 < int(port) < 65536 or detect_kind(host) not in ('host', 'ip') or ':' in host.strip('[]') and not host.startswith('['):
-        return value
-
-    return f'{"https" if port in ("443", "8443") else "http"}://{host}:{port}/'
-
-
 def detect_kind(value: str) -> str:
     """
     What an entry is, read from its text.
@@ -137,7 +124,7 @@ def detect_kind(value: str) -> str:
     if not is_valid_scope_pattern(text):
         return 'other'
 
-    pattern = normalize_scope_pattern(text)
+    pattern, _port = split_port(normalize_scope_pattern(text))
 
     if pattern.startswith('*.'):
         return 'wildcard'
@@ -193,9 +180,6 @@ def entry_from(data: Mapping[str, Any]) -> ScopeEntry:
 
     if not raw or len(raw) > MAX_VALUE:
         raise InvalidValueError(f'An entry needs a value of at most {MAX_VALUE} characters', details={'field': 'value'})
-
-    if not data.get('kind'):
-        raw = with_scheme(raw)
 
     kind = str(data.get('kind') or detect_kind(raw))
 

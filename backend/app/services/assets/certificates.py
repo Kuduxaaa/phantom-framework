@@ -17,6 +17,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from app.core.assets.certificates import Certificate, certificate_evidence, fetch
 from app.core.assets.types import ReviewState, SourceKind
 from app.core.exceptions import PhantomError
+from app.core.scope_patterns import join_port
 from app.core.scope_resolve import resolved_refusal
 from app.services.assets.access import current_actor
 from app.services.assets.ports import address_of, in_scope_hosts
@@ -49,7 +50,7 @@ async def collect(facade: Any, vault: Any, engagement: Optional[Any], wanted: Op
     items = []
 
     for host, port in targets[:MAX_TARGETS]:
-        if not vault.scope.covers_host(host):
+        if not vault.scope.covers_host(join_port(host, port)):
             skipped.append({'host': host, 'reason': 'outside the vault scope'})
             continue
 

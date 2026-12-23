@@ -13,6 +13,7 @@ from app.core.events import EventBus
 from app.core.har import EntryError, ImportedEntry, load_document, parse_entry
 from app.core.har.limits import IMPORT_BATCH
 from app.core.redaction import in_agent_call
+from app.core.scope_patterns import join_port
 from app.models import FlowSource
 from app.repositories import ProxyFlowRepository, WsFrameRepository, WsSessionRepository
 from app.schemas.har import HarImportResult
@@ -141,7 +142,7 @@ class HarImportService(BaseService):
 
                 continue
 
-            in_scope = vault.scope.covers_host(entry.target.host)
+            in_scope = vault.scope.covers_host(join_port(entry.target.host, entry.target.port))
 
             if report.accept(index, entry, in_scope) and not options.dry_run:
                 accepted.append((entry, in_scope))

@@ -53,6 +53,7 @@ from app.core.proxy.intercept import (
     ResponseMessage,
 )
 from app.core.proxy.rewrite import RewriteSet
+from app.core.scope_patterns import join_port
 from app.models import Vault
 from app.runtime.flows import present_body
 from app.schemas.intercept import (
@@ -339,7 +340,7 @@ class InterceptRuntime:
             return None
 
         vault_id = self._vault_id()
-        in_scope = await self._in_scope(vault_id, host)
+        in_scope = await self._in_scope(vault_id, host, port)
 
         hold_requests = self._wanted('request', in_scope)
         hold_responses = self._wanted('response', in_scope)
@@ -367,10 +368,10 @@ class InterceptRuntime:
             hold_responses = hold_responses,
         )
 
-    async def refuses(self, host: str) -> bool:
+    async def refuses(self, host: str, port: int) -> bool:
         """
         Interceptor contract: whether strict scope refuses a request to
-        `host` (outside the capture vault's scope while the option is on).
+        `host` on `port` (outside the capture vault's scope while the option is on).
         Without a capture vault nothing is refused.
         """
 
@@ -379,18 +380,19 @@ class InterceptRuntime:
 
         vault_id = self._vault_id()
 
-        return vault_id is not None and not await self._in_scope(vault_id, host)
+        return vault_id is not None and not await self._in_scope(vault_id, host, port)
 
-    async def _in_scope(self, vault_id: Optional[int], host: str) -> bool:
+    async def _in_scope(self, vault_id: Optional[int], host: str, port: int) -> bool:
         """
         Check a host against the capture vault's scope.
 
         Args:
             vault_id: Capture vault.
             host: Upstream host.
+            port: Upstream port.
 
         Returns:
-            True when the vault exists and its scope allows the host.
+            True when the vault exists and its scope covers them.
         """
 
         if vault_id is None:
@@ -399,7 +401,7 @@ class InterceptRuntime:
         async with self._session_factory() as session:
             vault = await session.get(Vault, vault_id)
 
-            return vault is not None and vault.scope.covers_host(host)
+            return vault is not None and vault.scope.covers_host(join_port(host, port))
 
     def selects(
         self,

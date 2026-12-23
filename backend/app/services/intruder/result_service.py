@@ -144,7 +144,7 @@ class AttackResultService(AttackService):
             response_truncated = result.response_truncated,
             mime_type          = result.mime_type,
             duration_ms        = result.duration_ms,
-            in_scope           = vault.scope.covers_host(host),
+            in_scope           = vault.scope.covers_host(result.url),
             error              = result.error,
         ))
 

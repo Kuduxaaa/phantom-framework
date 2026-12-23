@@ -26,6 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.events import EventBus
 from app.core.proxy.capture import CapturedExchange
 from app.core.scope import ScopePolicy
+from app.core.scope_patterns import join_port
 from app.models import ProxyFlow, Vault
 from app.runtime.capture import CaptureRuntime
 from app.runtime.flows import flow_values, summary
@@ -155,7 +156,7 @@ class FlowWriter:
 
                 policy = policies[vault_id]
 
-                if policy is None or self._capture.skips(vault_id, exchange, policy.covers_host(exchange.host)):
+                if policy is None or self._capture.skips(vault_id, exchange, policy.covers_host(join_port(exchange.host, exchange.port))):
                     if handle is not None:
                         handle.discard()
 

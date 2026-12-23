@@ -90,13 +90,14 @@ def test_malformed_entries_are_refused(data) -> None:
         entry_from(data)
 
 
-def test_a_host_with_a_port_becomes_a_url_entry() -> None:
+def test_a_host_keeps_its_port() -> None:
     """
-    `host:port` is enforced as the URL it means, not kept as free text.
+    `host:port` is a network entry of its host's kind, enforced as typed
+    whatever the scheme.
     """
 
-    from app.core.scope_entries import entry_from, with_scheme
+    found = {value: entry_from({'value': value}).to_json() for value in ('127.0.0.1:8098', 'a.test:8443', '*.a.test:80', '[::1]:8000')}
 
-    assert entry_from({'value': '127.0.0.1:8098'}).to_json()['kind'] == 'url'
-    assert with_scheme('127.0.0.1:8098') == 'http://127.0.0.1:8098/' and with_scheme('a.test:8443') == 'https://a.test:8443/'
-    assert [with_scheme(value) for value in ('a.test', '::1', '*.a.test:80', 'a.test:99999', 'com.app:x')] == ['a.test', '::1', '*.a.test:80', 'a.test:99999', 'com.app:x']
+    assert {value: entry['kind'] for value, entry in found.items()} == {'127.0.0.1:8098': 'ip', 'a.test:8443': 'host', '*.a.test:80': 'wildcard', '[::1]:8000': 'ip'}
+    assert all(entry['value'] == value for value, entry in found.items())
+    assert effective_rules([entry_from({'value': 'a.test:8443'})], date(2026, 12, 1))['in'] == ['a.test:8443']

@@ -18,6 +18,7 @@ from app.core.exceptions import InvalidStateError, InvalidValueError, ScopeViola
 from app.core.intruder import Quota, blocking
 from app.core.intruder.limits import MAX_RUNNING_PER_VAULT
 from app.core.redaction import in_agent_call
+from app.core.scope_patterns import join_port
 from app.models import AttackStatus
 from app.runtime.intruder import IntruderRuntime
 from app.runtime.safety import refuse_if_halted
@@ -87,7 +88,7 @@ class AttackControl(AttackService):
 
             vault = await self.vaults.get(vault_id)
 
-            if not vault.scope.covers_host(attack.host):
+            if not vault.scope.covers_host(join_port(attack.host, attack.port)):
                 raise ScopeViolationError(attack.host, vault.name)
 
             compiled = await self.compiler.compile(vault_id, config_of(attack))

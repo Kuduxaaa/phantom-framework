@@ -21,6 +21,7 @@ from app.core.assets.keys import host_draft, service_draft, websocket_draft
 from app.core.assets.types import RelationKind, ReviewState, SourceKind
 from app.core.assets.websockets import PATHS, handshake
 from app.core.exceptions import PhantomError
+from app.core.scope_patterns import join_port
 from app.core.scope_resolve import resolved_refusal
 from app.services.assets.access import current_actor
 from app.services.assets.ports import address_of, in_scope_hosts
@@ -101,6 +102,10 @@ async def find_websockets(facade: Any, vault: Any, engagement: Optional[Any], wa
             continue
 
         for scheme, port in endpoints(host, services.get(host, [])):
+            if not vault.scope.covers_host(join_port(host, port)):
+                skipped.append({'host': f'{host}:{port}', 'reason': 'outside the vault scope'})
+                continue
+
             if engagement is not None:
                 try:
                     await engagement.authorize(vault, 'scan', host, len(PATHS))
