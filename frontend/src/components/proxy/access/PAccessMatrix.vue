@@ -73,6 +73,7 @@ function title(row: AccessRow): string {
               <span v-else-if="row.change === 'new'" class="p-access-matrix__tag is-new">new</span>
               <span v-else-if="row.change === 'still'" class="p-access-matrix__tag">still open</span>
               <span v-if="row.finding_id" class="p-access-matrix__tag is-finding">recorded</span>
+              <span v-if="row.note === 'owner_unknown'" class="p-access-matrix__tag" title="Save the account that captured this request to check it">not clear whose it is</span>
             </small>
           </td>
 

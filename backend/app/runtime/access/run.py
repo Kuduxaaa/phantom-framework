@@ -21,7 +21,7 @@ import asyncio
 from typing import Any, Dict, List, Optional
 
 from app.core.access.content import Answer, Content, read_content
-from app.core.access.judge import SIGNED_OUT, difference, judge, row_change, row_facts, row_score, row_state, state_counts, usable
+from app.core.access.judge import difference, judge, owner_unknown, row_change, row_score, row_state, state_counts, usable
 from app.core.access.limits import RATE_LIMIT_WAIT, ROW_CONCURRENCY
 from app.models import AccessRow, AccessStatus, ProxyFlow
 from app.repositories import AccessCheckRepository, AccessRowRepository
@@ -122,7 +122,6 @@ class AccessRun:
             return
 
         check, rows, values, keys, extra = loaded
-        owner = check.options.get('owner')
         trusted = check.options.get('trusted') or []
         rate = float(check.options.get('rate') or 5.0)
         bucket = TokenBucket(rate)
@@ -137,7 +136,7 @@ class AccessRun:
                 return
 
             try:
-                await self._row(check, row, values, keys, owner, trusted, sender, bucket)
+                await self._row(check, row, values, keys, trusted, sender, bucket)
 
             except Halted as error:
                 self.stop('halted')
@@ -150,10 +149,13 @@ class AccessRun:
 
         await self._complete()
 
-    async def _row(self, check, row: AccessRow, values: Dict[str, Any], keys: List[str], owner: Optional[str], trusted: List[str], sender: Sender, bucket: TokenBucket) -> None:
+    async def _row(self, check, row: AccessRow, values: Dict[str, Any], keys: List[str], trusted: List[str], sender: Sender, bucket: TokenBucket) -> None:
         """
-        Send one request as every account and write the verdicts.
+        Send one request as every account and write the verdicts. The owner
+        is the row's own: one check can hold requests of several accounts.
         """
+
+        owner = row.owner if row.owner in keys else None
 
         async with self._session_factory() as session:
             flow = await session.get(ProxyFlow, row.flow_id)
@@ -189,6 +191,9 @@ class AccessRun:
         state = row_state(facts, cells, owner, trusted, expected, comparable)
         score = row_score(state, facts, cells, owner, trusted)
         note = self._note(owner_answer, owner_content, comparable, row.note)
+
+        if note is None and owner_unknown(facts, cells, owner, trusted):
+            note = 'owner_unknown'
 
         await self._write(row.id, cells, state, score, comparable, baseline_flow=baseline_flow, status=owner_answer.status, size=owner_content.size, note=note, state_change=state)
 

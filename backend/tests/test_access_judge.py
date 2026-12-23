@@ -145,3 +145,16 @@ class TestRowState:
         cells = {'p1': {'verdict': 'owner'}, 'p2': {'verdict': 'same'}}
 
         assert row_state(self.facts(), cells, 'p1', [], False, comparable=False) == 'unclear'
+
+
+def test_an_unknown_owner_is_not_reported_as_a_leak():
+    """
+    The only account that got the data may be the one that captured it.
+    """
+
+    facts = {'specific': True, 'signed_in': True, 'unsafe': False}
+    one = {'p1': {'verdict': 'same'}, 'p2': {'verdict': 'refused'}}
+    two = {'p1': {'verdict': 'same'}, 'p2': {'verdict': 'same'}}
+
+    assert row_state(facts, one, None, [], False) == 'unclear'
+    assert row_state(facts, two, None, [], False) == 'exposed'

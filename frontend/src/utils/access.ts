@@ -62,12 +62,13 @@ export function cellOf(row: AccessRow, key: string): AccessCell {
 
 /**
  * Whether an account (not the owner, not signed out, not trusted) got the
- * owner's data — the thing a check is looking for.
+ * owner's data. When nobody was recognised as the owner and one account
+ * got it, that account may be the owner, so it does not count.
  */
 export function leaked(check: AccessCheck, row: AccessRow, account: AccessAccount): boolean {
   const trusted = check.options.trusted.includes(account.key)
 
-  return cellOf(row, account.key).verdict === 'same' && account.key !== row.owner && account.key !== 'signed_out' && !trusted
+  return cellOf(row, account.key).verdict === 'same' && account.key !== row.owner && account.key !== 'signed_out' && !trusted && row.note !== 'owner_unknown'
 }
 
 /**

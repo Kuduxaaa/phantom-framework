@@ -360,6 +360,15 @@ def got_it(cells: Mapping[str, Mapping[str, Any]], owner: Optional[str], trusted
     return [key for key, cell in cells.items() if key not in (SIGNED_OUT, owner) and key not in allowed and cell.get('verdict') == 'same']
 
 
+def owner_unknown(facts: Mapping[str, Any], cells: Mapping[str, Mapping[str, Any]], owner: Optional[str], trusted: Iterable[str]) -> bool:
+    """
+    Whether the one account that got the data may simply be the account
+    the request was captured with: nobody was recognised as its owner.
+    """
+
+    return owner is None and bool(facts.get('signed_in')) and len(got_it(cells, owner, trusted)) == 1
+
+
 def row_state(facts: Mapping[str, Any], cells: Mapping[str, Mapping[str, Any]], owner: Optional[str], trusted: Iterable[str], expected: bool, comparable: bool = True) -> str:
     """
     What a finished row means (see the module table).
@@ -391,6 +400,9 @@ def row_state(facts: Mapping[str, Any], cells: Mapping[str, Mapping[str, Any]], 
     if accounts:
         if expected:
             return 'expected'
+
+        if owner_unknown(facts, cells, owner, trusted):
+            return 'unclear'
 
         return 'exposed' if telling else 'generic'
 

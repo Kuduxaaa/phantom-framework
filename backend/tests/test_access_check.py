@@ -120,3 +120,19 @@ def test_expected_mark_persists_and_quiets_rerun(client, vault, app, accounts):
     rerun = wait(client, vault['id'], again.json()['id'])
 
     assert row_for(rerun, '/admin/users')['state'] == 'expected'
+
+
+def test_each_request_is_compared_with_its_own_owner(client, vault, app, accounts):
+    """
+    One check over requests of two accounts: neither owner is reported as
+    having leaked its own data.
+    """
+
+    ana = capture(client, vault['id'], app, '/api/invoices/1', 'alice-token', {'invoice': 'INV-1001', 'owner': 'alice@example.com', 'amount': 4210.75})
+    root = capture(client, vault['id'], app, '/admin/users', 'root-token', {'users': [{'id': 1, 'email': 'root@example.com', 'role': 'admin'}]})
+    check = run_check(client, vault['id'], [ana, root], trusted=[owner(accounts, 'root')])
+    invoice, admin = row_for(check, '/api/invoices/1'), row_for(check, '/admin/users')
+
+    assert invoice['owner'] == owner(accounts, 'alice') and invoice['cells'][owner(accounts, 'alice')]['verdict'] == 'owner'
+    assert admin['owner'] == owner(accounts, 'root') and admin['cells'][owner(accounts, 'root')]['verdict'] == 'owner'
+    assert admin['cells'][owner(accounts, 'alice')]['verdict'] == 'same'

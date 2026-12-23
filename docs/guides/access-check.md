@@ -68,7 +68,7 @@ finding.
 | **Exposed** | An account got data that is the owner's. |
 | **Open** | Personal data is served without signing in. |
 | **Generic** | Accounts got the same answer, but nothing in it points to an owner. |
-| **Could not compare** | The owner's own answer could not be obtained. |
+| **Could not compare** | The owner's own answer could not be obtained, or nobody was recognised as the owner and only one account got the data: it may be the owner itself. |
 | **Only the owner** | Nobody else got it. |
 | **Public** | Everybody gets it, signed out too. |
 | **Allowed** | You marked this address as fine. |

@@ -12,10 +12,12 @@ and read it, but cannot include unsafe methods without the active-testing
 approval the user already uses, and never creates or changes accounts.
 """
 
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
+from urllib.parse import urlsplit
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.access.content import Answer, read_content
 from app.core.access.credentials import carries_credentials, credentials_of, matching_owner
 from app.core.access.judge import row_change, row_facts, row_score, row_state, state_counts
 from app.core.access.limits import MAX_ACCOUNTS, MAX_FLOWS, MAX_ROWS, MAX_RUNNING, MAX_RUNS
@@ -83,8 +85,6 @@ class AccessService(BaseService):
         The account a request was captured with: the one whose credentials
         it carries, else the check's declared owner.
         """
-
-        from urllib.parse import urlsplit
 
         sign_in = credentials_of([tuple(pair) for pair in flow.request_headers or []])
 
@@ -332,8 +332,6 @@ class AccessService(BaseService):
         The content of the captured answer, for planning facts.
         """
 
-        from app.core.access.content import Answer, read_content
-
         return read_content(Answer(
             status    = flow.status_code,
             headers   = [tuple(pair) for pair in flow.response_headers or []],
@@ -460,11 +458,10 @@ class AccessService(BaseService):
     async def _rejudge(self, check: AccessCheck) -> None:
         """
         Recompute every finished row's state and score from its stored
-        cells, under the check's owner and trusted accounts.
+        cells, under the row's owner and trusted accounts.
         """
 
         trusted = (check.options or {}).get('trusted') or []
-        owner = (check.options or {}).get('owner')
         rows = await self.rows.of(check.id)
 
         for row in rows:
@@ -472,8 +469,8 @@ class AccessService(BaseService):
                 continue
 
             expected = row.note == 'expected'
-            row.state = row_state(row.facts or {}, row.cells, owner, trusted, expected, row.comparable)
-            row.score = row_score(row.state, row.facts or {}, row.cells, owner, trusted)
+            row.state = row_state(row.facts or {}, row.cells, row.owner, trusted, expected, row.comparable)
+            row.score = row_score(row.state, row.facts or {}, row.cells, row.owner, trusted)
 
         check.counts = state_counts(row.state for row in rows)
 
@@ -502,13 +499,12 @@ class AccessService(BaseService):
                 await self.session.delete(found)
 
         trusted = (check.options or {}).get('trusted') or []
-        owner = (check.options or {}).get('owner')
 
         for sibling in await self.rows.of(row.check_id):
             if sibling.method.upper() == row.method.upper() and sibling.host == row.host and sibling.pattern == row.pattern:
                 sibling.note = 'expected' if expected else None
-                sibling.state = row_state(sibling.facts or {}, sibling.cells or {}, owner, trusted, expected, sibling.comparable)
-                sibling.score = row_score(sibling.state, sibling.facts or {}, sibling.cells or {}, owner, trusted)
+                sibling.state = row_state(sibling.facts or {}, sibling.cells or {}, sibling.owner, trusted, expected, sibling.comparable)
+                sibling.score = row_score(sibling.state, sibling.facts or {}, sibling.cells or {}, sibling.owner, trusted)
 
         rows = await self.rows.of(row.check_id)
         check.counts = state_counts(item.state for item in rows)
@@ -577,7 +573,7 @@ class AccessService(BaseService):
         ))
 
         links = FindingRequestService(self.session, self.bus)
-        owner_flow = row.baseline_flow_id
+        owner_flow = row.baseline_flow_id if row.baseline_flow_id is not None else row.flow_id
         account_flow = (row.cells or {}).get(account_key, {}).get('flow_id')
 
         if owner_flow is not None:
@@ -589,7 +585,6 @@ class AccessService(BaseService):
         row.finding_id = finding.id
         await self.commit()
         await self.session.refresh(row)
-        await self.announce('finding.created', finding.model_dump(mode='json'), vault_id=vault_id)
 
         return AccessFindingRead(finding_id=finding.id, title=title, row=row_read(row))
 
