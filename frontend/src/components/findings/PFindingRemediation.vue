@@ -112,10 +112,8 @@ async function revoke(): Promise<void> {
 
 .p-remediation h3 {
   margin: 0;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 
@@ -136,14 +134,13 @@ async function revoke(): Promise<void> {
   font-size: 12px;
   color: var(--fg);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .p-remediation__overdue {
   padding: 1px 8px;
   border-radius: var(--r-1);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--danger-text, var(--fg));
   box-shadow: inset 0 0 0 1px currentColor;
 }

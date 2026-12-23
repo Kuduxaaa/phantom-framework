@@ -45,14 +45,14 @@ function setNumber(key: 'max_flows' | 'max_age_days', value: string): void {
         :disabled="disabled"
         @input="setNumber('max_flows', ($event.target as HTMLInputElement).value)"
       />
-      <span class="p-limits__unit">{{ policy.max_flows !== null ? 'flows per vault' : 'flows: no limit' }}</span>
+      <span class="p-limits__unit">{{ policy.max_flows !== null ? 'flows' : 'flows: no limit' }}</span>
     </div>
 
     <div class="p-limits__row">
       <PToggle :model-value="policy.max_body_bytes !== null" :disabled="disabled" aria-label="Limit stored bodies" @update:model-value="toggle('max_body_bytes', $event)" />
       <span class="p-limits__label">Store at most</span>
       <PByteInput v-if="policy.max_body_bytes !== null" v-model="policy.max_body_bytes" label="Maximum stored body bytes" :disabled="disabled" />
-      <span class="p-limits__unit">{{ policy.max_body_bytes !== null ? 'of bodies per vault' : 'bodies: no limit' }}</span>
+      <span class="p-limits__unit">{{ policy.max_body_bytes !== null ? 'of bodies' : 'bodies: no limit' }}</span>
     </div>
 
     <div class="p-limits__row">
@@ -107,7 +107,6 @@ function setNumber(key: 'max_flows' | 'max_age_days', value: string): void {
   outline: none;
   border-radius: var(--r-3);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   font-family: var(--font-mono);
   font-size: 13px;
   color: var(--fg);
@@ -117,7 +116,7 @@ function setNumber(key: 'max_flows' | 'max_age_days', value: string): void {
 .p-limits__input:focus {
   box-shadow:
     inset 0 0 0 1px var(--focus),
-    0 0 0 3px var(--accent-soft);
+    0 0 0 3px var(--fill-2);
 }
 
 .p-limits__input::-webkit-inner-spin-button,

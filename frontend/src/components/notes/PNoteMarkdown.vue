@@ -71,7 +71,7 @@ const emit = defineEmits<{ toggle: [line: number] }>()
 .p-md__heading {
   margin: 1.6em 0 0.5em;
   font-family: var(--font-display);
-  font-weight: 650;
+  font-weight: 500;
   letter-spacing: -0.015em;
   line-height: 1.25;
   color: var(--fg);
@@ -92,6 +92,15 @@ const emit = defineEmits<{ toggle: [line: number] }>()
 .p-md__list {
   margin: 0.6em 0;
   padding-left: 1.4em;
+  list-style: disc;
+}
+
+ol.p-md__list {
+  list-style: decimal;
+}
+
+.p-md__list li::marker {
+  color: var(--fg-faint);
 }
 
 .p-md__list li {
@@ -116,7 +125,7 @@ const emit = defineEmits<{ toggle: [line: number] }>()
   width: 15px;
   height: 15px;
   flex-shrink: 0;
-  accent-color: var(--accent);
+  accent-color: var(--fg);
   cursor: pointer;
 }
 
@@ -130,7 +139,7 @@ const emit = defineEmits<{ toggle: [line: number] }>()
 .p-md__quote {
   margin: 0.9em 0;
   padding: 2px 0 2px 16px;
-  box-shadow: inset 2px 0 0 color-mix(in srgb, var(--accent) 55%, transparent);
+  box-shadow: inset 2px 0 0 var(--line-strong);
   color: var(--fg-muted);
 }
 
@@ -156,7 +165,7 @@ const emit = defineEmits<{ toggle: [line: number] }>()
 }
 
 .p-md__table th {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
   background: color-mix(in srgb, var(--fg) 3%, transparent);
 }

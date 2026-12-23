@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
- * Side panel of the open note: notes that link here, what this note
- * links to (with missing objects marked), its revision history, and
- * export.
+ * Side panel of the open note: what this note links to (with missing
+ * objects marked), the notes that link here when there are any, and its
+ * revision history.
  */
 
+import PIcon from '@/components/atoms/PIcon.vue'
 import type { Note } from '@/api/notesTypes'
 import { useNotesStore } from '@/stores/notes'
 import PNoteRefChip from './PNoteRefChip.vue'
@@ -18,15 +19,18 @@ interface Props {
 
 defineProps<Props>()
 
+const emit = defineEmits<{ close: [] }>()
+
 const notes = useNotesStore()
 </script>
 
 <template>
   <aside class="p-note-rail" aria-label="Links and history">
-    <section>
+    <button type="button" class="p-note-rail__close" aria-label="Close" @click="emit('close')"><PIcon name="close" :size="14" /></button>
+
+    <section v-if="note.backlinks.length">
       <h2>Linked from</h2>
-      <p v-if="!note.backlinks.length" class="p-note-rail__empty">No note links here yet.</p>
-      <ul v-else>
+      <ul>
         <li v-for="ref in note.backlinks" :key="ref.id">
           <button type="button" class="p-note-rail__note" @click="notes.open(ref.id)">
             {{ ref.title }}<span v-if="ref.archived_at"> · archived</span>
@@ -57,17 +61,33 @@ const notes = useNotesStore()
   display: flex;
   flex-direction: column;
   gap: 24px;
-  padding: 36px 20px 40px;
+  position: relative;
+  padding: 20px 20px 40px;
   box-shadow: inset 1px 0 0 var(--line-soft);
+}
+
+.p-note-rail__close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-2);
+  color: var(--fg-faint);
+}
+
+.p-note-rail__close:hover {
+  color: var(--fg);
+  background: var(--hover);
 }
 
 .p-note-rail :deep(h2) {
   margin: 0 0 10px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--fg-faint);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg);
 }
 
 .p-note-rail ul {

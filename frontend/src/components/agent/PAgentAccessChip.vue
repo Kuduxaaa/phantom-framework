@@ -1,9 +1,8 @@
 <script setup lang="ts">
 /**
- * A labelled on/off chip for what an agent may do in this window (share
- * the view, navigate): the word says what it controls, the state reads
- * from its surface (raised when on, hollow when off, amber when a
- * paused state needs attention). A switch to assistive technology; the
+ * An on/off chip for what an agent may do in this window (share the
+ * view, navigate). While on it is only its icon; once off, the word says
+ * what is off, amber when that needs attention. A switch to assistive technology; the
  * title explains the current state in a sentence.
  */
 
@@ -39,8 +38,8 @@ const emit = defineEmits<{ toggle: [value: boolean] }>()
     :disabled="disabled"
     @click="emit('toggle', !on)"
   >
-    <PIcon :name="icon" :size="12" />
-    <span>{{ label }}</span>
+    <PIcon :name="icon" :size="14" />
+    <span v-if="!on">{{ label }}</span>
   </button>
 </template>
 
@@ -50,12 +49,12 @@ const emit = defineEmits<{ toggle: [value: boolean] }>()
   align-items: center;
   gap: 5px;
   flex-shrink: 0;
-  height: 22px;
-  padding: 0 8px 0 7px;
+  min-width: 28px;
+  height: 28px;
+  justify-content: center;
+  padding: 0 7px;
   border-radius: var(--r-1);
-  box-shadow: inset 0 0 0 1px var(--line);
-  font-size: 11.5px;
-  font-weight: 500;
+  font-size: 12px;
   color: var(--fg-faint);
   white-space: nowrap;
   transition:
@@ -66,17 +65,15 @@ const emit = defineEmits<{ toggle: [value: boolean] }>()
 
 .p-access:hover:not(:disabled) {
   color: var(--fg);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  background: var(--hover);
 }
 
 .p-access.is-on {
-  background: var(--surface-3);
-  color: var(--fg-muted);
+  color: var(--fg-subtle);
 }
 
 .p-access.is-warn {
   color: var(--warn);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 35%, transparent);
 }
 
 .p-access:disabled {
@@ -85,7 +82,7 @@ const emit = defineEmits<{ toggle: [value: boolean] }>()
 }
 
 .p-access:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 </style>

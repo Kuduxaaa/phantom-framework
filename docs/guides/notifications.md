@@ -1,6 +1,6 @@
 # Notifications
 
-The bell at the foot of the vault column shows how many notifications are unread. They tell
+The bell at the foot of the sidebar shows how many notifications are unread. They tell
 you about changes Phantom found while you were looking elsewhere. Open
 the bell to see the list. Click a notification to go to its scan,
 finding, program or assets, in the right vault, and to mark it read.

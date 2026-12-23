@@ -20,9 +20,9 @@ const thread = {
   evidence: {
     label:    'Evidence check',
     checking: 'Checking cited evidence…',
-    found:    '{count} cited, found in this vault',
-    missing:  '{count} cited, not found in this vault: treat as unverified',
-    none:     'No evidence cited: this is the model’s reading, not an observation',
+    found:    '{count} cited, found here',
+    missing:  '{count} cited, not found here: treat as unverified',
+    none:     'No evidence cited',
     failed:   'Cited evidence could not be checked',
   },
 
@@ -67,6 +67,10 @@ const thread = {
     note:           'Note',
     approve:        'Approve',
     deny:           'Deny',
+    details:        'Details',
+    less:           'Hide details',
+    always:         'Always allow',
+    alwaysHint:     'Approve, and stop asking in this conversation',
     expiring:       'expiring',
     expiresSeconds: 'expires in {n} s',
     expiresMinutes: 'expires in {n} min',

@@ -120,7 +120,7 @@ onMounted(() => {
 .p-claude__head h3 {
   margin: 0 0 4px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .p-claude__head p,
@@ -166,7 +166,7 @@ onMounted(() => {
   background: var(--bg-sunken);
   box-shadow: inset 0 0 0 1px var(--line-strong);
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-muted);
 }
 
@@ -180,7 +180,7 @@ onMounted(() => {
 
 .p-claude__body strong {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .p-claude__body em {
@@ -205,7 +205,6 @@ onMounted(() => {
   padding: 12px 14px;
   border-radius: var(--r-3);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .p-claude__side > div {
@@ -218,7 +217,7 @@ onMounted(() => {
 
 .p-claude__side strong {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .p-claude__side span {
@@ -241,7 +240,6 @@ onMounted(() => {
   padding: 8px 10px;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   font-size: 12px;
   line-height: 1.55;
   white-space: pre-wrap;

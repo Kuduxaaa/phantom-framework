@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * The agent is on it: an agent turn with a quiet pulse, "Working" and
- * the time since it took the message, until its next message arrives.
+ * The agent is on it: an agent turn with "Working", softly lit, and
+ * the time since it took the message, until its next message arrives,
+ * and Pause when its task can be paused (Stop is in the composer).
  * An external agent that stays silent for a while gets a hint: Claude
  * Code may be waiting in its own terminal for the user to allow a tool.
  * Announced once to assistive technology.
@@ -9,17 +10,20 @@
 
 import { useIntervalFn } from '@vueuse/core'
 import { computed, ref } from 'vue'
+import PIcon from '@/components/atoms/PIcon.vue'
 import { t } from '@/i18n'
 import { elapsedLabel, type Working } from '@/utils/agent/working'
-import PAgentTurnHead from './PAgentTurnHead.vue'
 
 interface Props {
   working:  Working
   name:     string
   external: boolean
+  pausable: boolean
 }
 
 const props = defineProps<Props>()
+
+const emit = defineEmits<{ pause: [] }>()
 
 const HINT_AFTER = 30_000
 
@@ -33,12 +37,10 @@ const slow = computed<boolean>(() => props.external && now.value - (Date.parse(p
 
 <template>
   <section class="p-tturn p-tturn--agent p-working" aria-live="polite">
-    <PAgentTurnHead :name="name" :at="null" />
-
     <div class="p-working__line" role="status">
-      <span class="p-working__dots" aria-hidden="true"><i /><i /><i /></span>
-      <span>{{ t('agent.working.label') }}</span>
+      <span class="p-working__label">{{ t('agent.working.label') }}</span>
       <span v-if="elapsed" class="p-working__time">{{ elapsed }}</span>
+      <button v-if="pausable" type="button" class="p-working__pause" :title="t('agent.task.pause')" :aria-label="t('agent.task.pauseLabel')" @click="emit('pause')"><PIcon name="pause" :size="12" /></button>
     </div>
 
     <p v-if="slow" class="p-working__hint">
@@ -52,7 +54,7 @@ const slow = computed<boolean>(() => props.external && now.value - (Date.parse(p
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--fg-muted);
 }
 
@@ -63,43 +65,38 @@ const slow = computed<boolean>(() => props.external && now.value - (Date.parse(p
   font-variant-numeric: tabular-nums;
 }
 
-.p-working__dots {
-  display: inline-flex;
-  gap: 4px;
+.p-working__pause {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-1);
+  color: var(--fg-faint);
 }
 
-.p-working__dots i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-  animation: p-working-pulse 1.2s var(--ease) infinite;
+.p-working__pause:hover {
+  background: var(--hover);
+  color: var(--fg);
 }
 
-.p-working__dots i:nth-child(2) {
-  animation-delay: 0.15s;
+.p-working__label {
+  background: linear-gradient(90deg, var(--fg-faint) 35%, var(--fg) 50%, var(--fg-faint) 65%) 100% 0 / 300% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: p-working-sweep 2.2s linear infinite;
 }
 
-.p-working__dots i:nth-child(3) {
-  animation-delay: 0.3s;
-}
-
-@keyframes p-working-pulse {
-  0%, 80%, 100% {
-    opacity: 0.25;
-    transform: scale(0.8);
-  }
-
-  40% {
-    opacity: 1;
-    transform: scale(1);
+@keyframes p-working-sweep {
+  to {
+    background-position: 0 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .p-working__dots i {
+  .p-working__label {
     animation: none;
-    opacity: 0.7;
+    background: none;
+    color: var(--fg-muted);
   }
 }
 

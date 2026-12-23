@@ -1,9 +1,10 @@
 /**
- * Vault store: research programs and the active vault.
+ * The workspace the research lives in, which the backend calls a vault.
  *
- * The active vault is the context of the whole interface. Changing it
- * re-subscribes the realtime channel and every vault-scoped store reloads.
- * The last opened vault id is the only thing remembered in localStorage.
+ * There is one, made during setup; the interface does not ask which.
+ * An older installation may hold several: the last one opened is
+ * remembered in localStorage, and changing it re-subscribes the realtime
+ * channel and reloads every store that depends on it.
  */
 
 import { defineStore } from 'pinia'
@@ -45,7 +46,7 @@ export const useVaultsStore = defineStore('vaults', () => {
       const remembered = items.value.find((vault) => vault.id === rememberedVault())
       setActive(remembered?.id ?? items.value[0]?.id ?? null)
     } catch (failure) {
-      error.value = failure instanceof Error ? failure.message : 'Cannot load vaults'
+      error.value = failure instanceof Error ? failure.message : 'Cannot load your research'
     } finally {
       loaded.value = true
     }
@@ -71,18 +72,6 @@ export const useVaultsStore = defineStore('vaults', () => {
     return vault
   }
 
-  /**
-   * Build the sample lab vault and open it.
-   */
-  async function createSample(): Promise<Vault> {
-    const vault = toVault(await vaultsApi.sample())
-
-    upsert(vault)
-    setActive(vault.id)
-
-    return vault
-  }
-
   async function update(id: number, input: Partial<VaultInput>): Promise<Vault> {
     const vault = toVault(await vaultsApi.update(id, input))
     upsert(vault)
@@ -90,9 +79,24 @@ export const useVaultsStore = defineStore('vaults', () => {
     return vault
   }
 
+  /**
+   * Delete a workspace with its research. The last one is replaced by an
+   * empty one, so there is always a place to work in.
+   */
   async function remove(id: number): Promise<void> {
     await vaultsApi.remove(id)
     drop(id)
+
+    if (!items.value.length) {
+      await createEmpty()
+    }
+  }
+
+  /**
+   * Make the workspace of an installation that has none.
+   */
+  function createEmpty(): Promise<Vault> {
+    return create({ name: 'Research', target_domain: 'localhost', scope_rules: { in: [], out: [] } })
   }
 
   async function refresh(id: number): Promise<void> {
@@ -153,5 +157,5 @@ export const useVaultsStore = defineStore('vaults', () => {
 
   realtime.on('reconnected', () => void load())
 
-  return { items, activeId, active, loaded, error, system, load, setActive, create, createSample, update, remove, refresh, upsert }
+  return { items, activeId, active, loaded, error, system, load, setActive, create, createEmpty, update, remove, refresh, upsert }
 })

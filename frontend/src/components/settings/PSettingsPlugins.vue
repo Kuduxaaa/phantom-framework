@@ -193,7 +193,7 @@ function waiting(plugin: Plugin): boolean {
 }
 
 .p-plugins__row:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -217,7 +217,7 @@ function waiting(plugin: Plugin): boolean {
 
 .p-plugins__name strong {
   font-size: 13.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 
@@ -261,7 +261,7 @@ function waiting(plugin: Plugin): boolean {
 
 .p-plugins__label {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.04em;
   color: var(--fg-faint);
 }

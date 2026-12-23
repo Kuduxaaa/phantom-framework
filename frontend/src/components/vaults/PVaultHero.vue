@@ -1,14 +1,15 @@
 <script setup lang="ts">
 /**
- * Top of a vault's overview: its name, program domain, platform and
- * program link, and the actions that start research in it. Deleting the
- * vault asks for a second, explicit click in place.
+ * Top of the overview: what is being tested and the actions that start
+ * research. Deleting the research asks for a second, explicit click in
+ * place; an empty workspace takes its place.
  */
 
 import { ref, watch } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
-import PPlatformGlyph from '@/components/molecules/PPlatformGlyph.vue'
+import PMoreMenu from '@/components/molecules/PMoreMenu.vue'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import type { Vault } from '@/types'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
@@ -30,13 +31,11 @@ watch(() => props.vault.id, () => {
 })
 
 async function remove(): Promise<void> {
-  const name = props.vault.name
-
   deleting.value = true
 
   try {
     await vaults.remove(props.vault.id)
-    ui.notify(`Vault ${name} deleted`)
+    ui.notify('All research deleted')
   } catch (error) {
     ui.fail(error)
   } finally {
@@ -49,20 +48,10 @@ async function remove(): Promise<void> {
 <template>
   <header class="p-vault-hero">
     <div class="p-vault-hero__identity">
-      <span class="p-vault-hero__glyph"><PPlatformGlyph :platform="vault.platform" /></span>
-
       <div class="p-vault-hero__text">
-        <h1>{{ vault.name }}</h1>
+        <h1>Overview</h1>
         <p>
           <span class="p-vault-hero__domain">{{ vault.target_domain }}</span>
-          <span class="p-vault-hero__dot" />
-          <span>{{ vault.platform.toLowerCase() }}</span>
-          <template v-if="vault.program_url">
-            <span class="p-vault-hero__dot" />
-            <a :href="vault.program_url" target="_blank" rel="noopener noreferrer">
-              Program page <PIcon name="external" :size="11" />
-            </a>
-          </template>
         </p>
       </div>
     </div>
@@ -72,11 +61,13 @@ async function remove(): Promise<void> {
         <div v-if="confirming" key="confirm" class="p-vault-hero__confirm">
           <span>Deletes every target, scan, finding, capture and payload in it.</span>
           <PButton variant="ghost" :disabled="deleting" @click="confirming = false">Cancel</PButton>
-          <button type="button" class="p-vault-hero__danger" :disabled="deleting" @click="remove">Delete vault</button>
+          <button type="button" class="p-vault-hero__danger" :disabled="deleting" @click="remove">Delete everything</button>
         </div>
 
         <div v-else key="actions" class="p-vault-hero__buttons">
-          <PButton variant="ghost" @click="confirming = true">Delete</PButton>
+          <PMoreMenu>
+            <DropdownMenuItem @select="confirming = true">Delete all research…</DropdownMenuItem>
+          </PMoreMenu>
           <PButton variant="secondary" @click="ui.open('scan')">
             <template #icon><PIcon name="scan" :size="12" /></template>
             Run scan
@@ -94,7 +85,7 @@ async function remove(): Promise<void> {
 <style scoped>
 .p-vault-hero {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 24px;
   flex-wrap: wrap;
@@ -103,33 +94,8 @@ async function remove(): Promise<void> {
 .p-vault-hero__identity {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   min-width: 0;
-}
-
-.p-vault-hero__glyph {
-  width: 46px;
-  height: 46px;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--r-4);
-  background: var(--surface-3);
-  box-shadow:
-    inset 0 0 0 1px var(--line),
-    inset 0 1px 0 var(--sheen-strong);
-}
-
-.p-vault-hero__glyph :deep(.p-platform-glyph) {
-  width: 100%;
-  height: 100%;
-  background: transparent;
-}
-
-.p-vault-hero__glyph :deep(svg) {
-  width: 20px;
-  height: 20px;
 }
 
 .p-vault-hero__text {
@@ -139,10 +105,10 @@ async function remove(): Promise<void> {
 .p-vault-hero__text h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 30px;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  line-height: 1.1;
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -201,7 +167,7 @@ async function remove(): Promise<void> {
   padding: 0 12px;
   border-radius: var(--r-2);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--on-solid);
   background: var(--danger-solid);
   transition: background-color var(--dur-fast) var(--ease);
@@ -233,13 +199,8 @@ async function remove(): Promise<void> {
     gap: 12px;
   }
 
-  .p-vault-hero__glyph {
-    width: 38px;
-    height: 38px;
-  }
-
   .p-vault-hero__text h1 {
-    font-size: 24px;
+    font-size: 22px;
   }
 
   .p-vault-hero__buttons {

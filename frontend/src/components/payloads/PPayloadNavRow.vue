@@ -117,7 +117,7 @@ function onKey(event: KeyboardEvent): void {
           @keydown="onKey"
         >
           <template #trailing>
-            <span class="p-payrow-count">{{ collection.item_count.toLocaleString() }}</span>
+            <span v-if="collection.item_count" class="p-payrow-count">{{ collection.item_count.toLocaleString() }}</span>
           </template>
         </PNavRow>
       </ContextMenuTrigger>
@@ -142,8 +142,7 @@ function onKey(event: KeyboardEvent): void {
 }
 
 .p-payrow-count {
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--fg-faint);
   font-variant-numeric: tabular-nums;
 }

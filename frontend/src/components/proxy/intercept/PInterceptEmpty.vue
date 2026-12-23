@@ -88,7 +88,7 @@ const holding = computed<string>(() => holdingLabel(intercept.options))
 }
 
 .p-intercept__beacon.is-on {
-  color: var(--accent);
+  color: var(--fg);
   background: var(--accent-soft);
   box-shadow: inset 0 0 0 1px var(--accent-strong);
 }

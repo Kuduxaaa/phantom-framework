@@ -32,11 +32,20 @@ const ui = useUiStore()
 
 const { query, filter, counts, groups, shown } = useSignatureList()
 
+/**
+ * A category as words: `file-inclusion` reads "File inclusion".
+ */
+function readable(category: string): string {
+  const words = category.replace(/[-_]/g, ' ')
+
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
 const repositories = ref<boolean>(false)
 </script>
 
 <template>
-  <PSecondaryNav title="Signatures" :footer="`${shown} of ${counts.all} · ${counts.active} active`">
+  <PSecondaryNav title="Signatures">
     <template #action>
       <PIconButton tooltip="Template repositories" @click="repositories = true">
         <PIcon name="download" :size="14" />
@@ -51,7 +60,6 @@ const repositories = ref<boolean>(false)
       <div class="p-sig-side__chips">
         <PFilterChip v-for="item in FILTERS" :key="item.value" :active="filter === item.value" @click="filter = item.value">
           {{ item.label }}
-          <span class="p-sig-side__count">{{ counts[item.value] }}</span>
         </PFilterChip>
       </div>
     </div>
@@ -66,8 +74,7 @@ const repositories = ref<boolean>(false)
 
     <section v-for="group in groups" :key="group.category" class="p-sig-side__group">
       <h3>
-        <span>{{ group.category }}</span>
-        <span>{{ group.items.length }}</span>
+        {{ readable(group.category) }}
       </h3>
 
       <PSignatureNavRow v-for="item in group.items" :key="item.id" :template="item" :active="item.id === templates.activeId" @select="(id: string) => emit('select', id)" />
@@ -88,13 +95,6 @@ const repositories = ref<boolean>(false)
 .p-sig-side__chips {
   display: flex;
   gap: 4px;
-}
-
-.p-sig-side__count {
-  margin-left: 4px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  color: var(--fg-faint);
 }
 
 .p-sig-side__loading {
@@ -124,15 +124,8 @@ const repositories = ref<boolean>(false)
   justify-content: space-between;
   margin: 0;
   padding: 8px 8px 4px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
-}
-
-.p-sig-side__group h3 span:last-child {
-  font-family: var(--font-mono);
-  letter-spacing: 0;
 }
 </style>

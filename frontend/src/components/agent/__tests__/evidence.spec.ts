@@ -32,8 +32,8 @@ describe('evidence line', () => {
 
     expect(calls).toHaveLength(1)
     expect(calls[0]).toHaveLength(2)
-    expect(first.text()).toContain('1 cited, found in this vault')
-    expect(first.text()).toContain('1 cited, not found in this vault')
+    expect(first.text()).toContain('1 cited, found here')
+    expect(first.text()).toContain('1 cited, not found here')
     expect(second.text()).not.toContain('not found')
     expect(first.emitted('links')?.[0]?.[0]).toHaveLength(2)
   })

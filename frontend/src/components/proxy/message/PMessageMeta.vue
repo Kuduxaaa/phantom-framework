@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * Body metadata under the viewer toolbar: content type, size, the
- * decoding pipeline and flags (truncated, binary), plus image dimensions
- * once the preview has loaded them.
+ * Body metadata under the viewer toolbar, only when the headers alone do
+ * not tell it: flags (truncated, binary) or image dimensions, with the
+ * content type, size and decoding. Otherwise those are in the ⋯ menu.
  */
 
 import type { BodyMeta } from '@/utils/viewer/bodyMeta'
@@ -18,7 +18,7 @@ withDefaults(defineProps<Props>(), {
 </script>
 
 <template>
-  <div class="p-meta" aria-label="Body details">
+  <div v-if="meta.flags.length || dimensions" class="p-meta" aria-label="Body details">
     <span class="p-meta__type">{{ meta.contentType }}</span>
     <span>{{ meta.size }}</span>
     <span v-if="dimensions">{{ dimensions }}</span>

@@ -19,9 +19,9 @@ interface PillTones {
 
 const TONES: Record<FindingStatus, PillTones> = {
   SUSPECTED: { fg: 'var(--fg-muted)', dot: 'var(--fg-faint)' },
-  NEW: { fg: 'var(--fg)', dot: 'var(--fg-faint)' },
+  NEW: { fg: 'var(--fg-muted)', dot: 'var(--fg-faint)' },
   TRIAGING: { fg: 'var(--sev-medium)', dot: 'var(--sev-medium)' },
-  VALIDATED: { fg: 'var(--accent)', dot: 'var(--accent)' },
+  VALIDATED: { fg: 'var(--fg)', dot: 'var(--fg)' },
   REPORTED: { fg: 'var(--sev-info)', dot: 'var(--sev-info)' },
   ACCEPTED: { fg: 'var(--ok)', dot: 'var(--ok)' },
   RESOLVED: { fg: 'var(--ok)', dot: 'var(--ok)' },
@@ -36,10 +36,7 @@ const label = computed<string>(() => enumLabel(props.status).toLowerCase())
 </script>
 
 <template>
-  <span
-    class="pill p-status-pill"
-    :style="{ color: tone.fg, borderColor: 'var(--line-strong)' }"
-  >
+  <span class="p-status-pill" :style="{ color: tone.fg }">
     <span class="pill-dot" :style="{ background: tone.dot }" />
     {{ label }}
   </span>
@@ -47,8 +44,11 @@ const label = computed<string>(() => enumLabel(props.status).toLowerCase())
 
 <style scoped>
 .p-status-pill {
-  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  white-space: nowrap;
   text-transform: capitalize;
-  font-weight: 500;
 }
 </style>

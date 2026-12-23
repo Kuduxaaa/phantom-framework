@@ -1,6 +1,5 @@
 /**
- * The navigation drawer of a narrow window: the vault column and the
- * channel list, opened from the page's top bar (or Ctrl+B) over the page
+ * The navigation drawer of a narrow window: the sidebar, opened from the page's top bar (or Ctrl+B) over the page
  * and closed by the backdrop, Escape, or going to another page.
  */
 

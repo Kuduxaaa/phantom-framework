@@ -14,8 +14,8 @@ const props = defineProps<Props>()
 
 const COLOR_MAP: Record<ScanStatus, string> = {
   QUEUED: 'var(--fg-subtle)',
-  RUNNING: 'var(--accent)',
-  COMPLETED: 'var(--ok)',
+  RUNNING: 'var(--fg)',
+  COMPLETED: 'var(--fg-muted)',
   PAUSED: 'var(--warn)',
   FAILED: 'var(--err)',
   CANCELLED: 'var(--fg-subtle)',
@@ -31,9 +31,7 @@ const label = computed<string>(() => enumLabel(props.status).toLowerCase())
 
 <style scoped>
 .p-scan-status-pill {
-  font-size: var(--t-xs);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
-  font-weight: 500;
+  font-size: 12px;
+  text-transform: capitalize;
 }
 </style>

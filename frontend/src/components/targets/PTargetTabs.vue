@@ -96,7 +96,7 @@ onMounted(place)
   bottom: 0;
   height: 2px;
   border-radius: 2px;
-  background: var(--accent);
+  background: var(--fg);
   transition:
     transform var(--dur-slow) var(--ease-out),
     width var(--dur-slow) var(--ease-out);

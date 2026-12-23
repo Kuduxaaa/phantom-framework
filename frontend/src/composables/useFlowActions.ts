@@ -55,7 +55,7 @@ export function useFlowActions(): FlowActions {
     }
 
     if (vaults.activeId === null) {
-      throw new Error('No active vault')
+      throw new Error('The workspace is not ready yet')
     }
 
     return proxyApi.flow(vaults.activeId, entry.id)

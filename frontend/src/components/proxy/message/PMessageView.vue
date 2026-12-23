@@ -117,6 +117,15 @@ const view = useMessageViewer(props, model)
 
 const { modes, mode, tokens, secrets, reveal, locked, previewHtml, isImage, imageSource, isEmpty, copy } = view
 
+/**
+ * Content type, size and decoding, for the toolbar's menu.
+ */
+const facts = computed<string>(() => {
+  const meta = view.meta.value
+
+  return meta && !isEmpty.value ? [meta.contentType, meta.size, meta.pipeline].filter(Boolean).join(' · ') : ''
+})
+
 useMarkRequest(
   () => (props.flowId && props.part && !props.editable ? `flow:${props.flowId}:${props.part}` : null),
   () => !isEmpty.value,
@@ -156,6 +165,7 @@ function onKey(event: KeyboardEvent): void {
       v-model:wrap="wrap"
       v-model:numbers="view.numbers.value"
       :label="label"
+      :facts="facts"
       :modes="modes"
       :secrets="secrets"
       :download-url="downloadUrl && body ? downloadUrl : null"
@@ -166,7 +176,9 @@ function onKey(event: KeyboardEvent): void {
       @find="view.openFind"
       @fold-all="view.code.foldAll"
       @unfold-all="view.code.unfoldAll"
-    />
+    >
+      <template v-if="$slots.lead" #lead><slot name="lead" /></template>
+    </PMessageToolbar>
 
     <PMessageMeta v-if="view.meta.value && !isEmpty" :meta="view.meta.value" :dimensions="view.dimensions.value" />
 
@@ -209,6 +221,7 @@ function onKey(event: KeyboardEvent): void {
 
 <style scoped>
 .p-message {
+  container: message / inline-size;
   display: flex;
   flex-direction: column;
   min-width: 0;

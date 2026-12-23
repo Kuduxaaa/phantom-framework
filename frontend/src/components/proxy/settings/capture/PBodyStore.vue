@@ -77,7 +77,7 @@ onMounted(load)
 
 .p-body-store__line strong {
   color: var(--fg);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .p-body-store__check {

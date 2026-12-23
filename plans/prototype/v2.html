@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phantom redesign prototype 2</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* shadcn "neutral" roles. Torii red: the mark and what waits on the user. One hue per identity. */
+:root{color-scheme:light;--bg:#fff;--side:#fafafa;--fg:#0a0a0a;--mut:#f5f5f5;--dim:#636363;--bd:#e7e7e7;--in:#d9d9d9;--pri:#171717;--prif:#fafafa;--acc:#efefef;--ring:#9a9a9a;--torii:#cf3d25;--waitbg:#fff6f4;--waitbd:#f3c9c0;--alice:#2563eb;--bob:#0f766e;--none:#737373;--bad:#b42318;--badbg:#fdecea;--warn:#8a5a00;--ok:#15803d;--diff:#fff0c2;--shadow:0 16px 48px rgb(0 0 0/.15),0 2px 6px rgb(0 0 0/.06);--scrim:rgb(0 0 0/.3)}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0a0a0a;--side:#0f0f0f;--fg:#fafafa;--mut:#161616;--dim:#a3a3a3;--bd:#242424;--in:#333;--pri:#fafafa;--prif:#171717;--acc:#202020;--ring:#737373;--torii:#f2654c;--waitbg:#1c100d;--waitbd:#51271e;--alice:#7aa7ff;--bob:#4fd1c0;--none:#a3a3a3;--bad:#ff8a7a;--badbg:#2b1310;--warn:#f0b849;--ok:#4ade80;--diff:#3a3010;--shadow:0 20px 60px rgb(0 0 0/.65),0 0 0 1px #2a2a2a;--scrim:rgb(0 0 0/.6)}
+*{box-sizing:border-box;min-width:0;scrollbar-width:thin;scrollbar-color:var(--in) transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 Geist,Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden;font-variant-numeric:tabular-nums}
+button,input,textarea{font:inherit;color:inherit}button{background:none;border:0;padding:0;cursor:pointer;text-align:start}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--ring);outline-offset:1px}textarea:focus-visible,.pal input:focus-visible,.find input:focus-visible{outline:0}
+svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.mono,pre{font-family:"Geist Mono",ui-monospace,Consolas,monospace;font-size:13px;line-height:1.5}
+pre{margin:0}h1,h2,h3,p{margin:0}h3{font-size:14px;font-weight:600}b{font-weight:500}
+.dim{color:var(--dim)}.sm{font-size:12px}.sp{flex:1}.cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row{display:flex;align-items:center;gap:8px}.wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.root{display:flex;flex-direction:column;height:100%}.app{flex:1;display:flex;min-height:0}
+
+.side{width:228px;flex:none;background:var(--side);border-inline-end:1px solid var(--bd);display:flex;flex-direction:column;padding:10px 8px;gap:1px;overflow-y:auto}
+.nav{display:flex;align-items:center;gap:10px;width:100%;min-height:32px;padding:0 8px;border-radius:6px;color:var(--dim);flex:none}
+.nav:hover,.ib:hover,.mi:hover{background:var(--acc)}.nav.on{background:var(--acc);color:var(--fg);font-weight:500}.nav .n{margin-inline-start:auto;font-size:12px;font-weight:400}
+.lab{font-size:12px;color:var(--dim);padding:16px 8px 4px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--in);flex:none}.dot.run{background:var(--ok);animation:p 1.6s infinite}.dot.on{background:var(--ok)}.dot.wait{background:var(--torii)}@keyframes p{50%{opacity:.35}}
+.Alice{color:var(--alice)}.Bob{color:var(--bob)}.None{color:var(--none)}.id::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:currentColor;margin-inline-end:6px}
+kbd{font:11px/16px "Geist Mono",monospace;color:var(--dim);border:1px solid var(--bd);border-radius:4px;padding:0 5px;white-space:nowrap}.btn.p kbd{color:inherit;border-color:currentColor;opacity:.65}
+.ib{width:30px;height:30px;border-radius:6px;display:grid;place-items:center;color:var(--dim);flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--in);font-weight:500;white-space:nowrap;background:var(--bg);flex:none}
+.btn:hover:enabled{background:var(--acc)}.btn.p{background:var(--pri);color:var(--prif);border-color:var(--pri)}.btn.p:hover:enabled{opacity:.88;background:var(--pri)}.btn.g{border-color:transparent;background:none;color:var(--dim)}
+main{flex:1;display:flex;flex-direction:column;position:relative}
+.top{height:48px;flex:none;display:flex;align-items:center;gap:8px;padding:0 14px;border-bottom:1px solid var(--bd)}.top h1{font-size:15px;font-weight:600}
+.menu,.seg.sw{display:none}
+.seg{display:flex;background:var(--mut);border-radius:6px;padding:2px;flex:none}.seg button{height:26px;padding:0 9px;border-radius:5px;color:var(--dim);font-size:13px;font-weight:500;white-space:nowrap}.seg .on{background:var(--bg);color:var(--fg);box-shadow:0 0 0 1px var(--bd)}
+
+.sess{flex:1;display:flex;min-height:0}
+.feed{width:324px;flex:none;border-inline-end:1px solid var(--bd);display:flex;flex-direction:column}
+.evs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:2px}
+.ev{display:grid;grid-template-columns:16px minmax(0,1fr);gap:9px;padding:6px 8px;border-radius:6px;width:100%;color:var(--dim)}.ev svg{margin-top:2px}
+button.ev:hover{background:var(--mut);color:var(--fg)}.ev.on{background:var(--acc);color:var(--fg)}
+.me{align-self:flex-end;max-width:92%;background:var(--mut);border-radius:10px;padding:8px 12px;margin:10px 0 6px;overflow-wrap:anywhere}
+.say{padding:6px 8px 10px;overflow-wrap:anywhere}
+.away{border:1px solid var(--bd);border-radius:8px;padding:12px;margin-bottom:8px;display:grid;gap:6px}
+.ask{border:1px solid var(--waitbd);background:var(--waitbg);border-radius:8px;padding:12px;margin:8px 0;display:grid;gap:8px}
+.dock{padding:8px 12px 12px}
+.comp{border:1px solid var(--in);border-radius:10px;background:var(--bg);padding:9px}.comp:focus-within{border-color:var(--ring)}
+.comp textarea{width:100%;border:0;background:none;resize:none;outline:0;padding:2px 4px 8px;display:block}
+textarea::placeholder,input::placeholder{color:var(--dim);opacity:1}
+.send{width:30px;height:30px;border-radius:6px;background:var(--pri);color:var(--prif);display:grid;place-items:center;flex:none}
+
+.bench{flex:1;display:flex;flex-direction:column;container-type:inline-size}
+.tabs{display:flex;height:36px;flex:none;border-bottom:1px solid var(--bd);background:var(--side);overflow-x:auto}
+.tab{display:flex;align-items:center;gap:8px;padding:0 12px;border-inline-end:1px solid var(--bd);color:var(--dim);white-space:nowrap;font:12.5px "Geist Mono",monospace}.tab.on{background:var(--bg);color:var(--fg);box-shadow:inset 0 2px var(--fg)}
+.hold{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--bd);min-height:49px;flex:none}
+.bar{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--bd);flex-wrap:wrap;flex:none}
+.idb{height:32px;padding:0 10px;border-radius:6px;border:1px solid var(--bd);font-weight:500;opacity:.6;white-space:nowrap}.idb[aria-pressed=true]{border-color:currentColor;opacity:1}
+.split{flex:1;display:flex;min-height:0}.split.multi{flex-direction:column}
+.rq{flex:1 1 44%;display:flex;flex-direction:column;border-inline-end:1px solid var(--bd)}.multi .rq{flex:0 0 186px;border-inline-end:0;border-bottom:1px solid var(--bd)}
+.cap{display:flex;align-items:center;gap:8px;height:34px;padding:0 14px;color:var(--dim);font-size:12px;flex:none}
+#raw{flex:1;width:100%;border:0;background:none;resize:none;outline:0;padding:2px 14px 12px;white-space:pre;overflow:auto}#raw[readonly]{color:var(--dim)}
+.rs{flex:1 1 56%;display:flex;min-height:0;overflow-x:auto}
+.rc{flex:1 0 210px;display:flex;flex-direction:column;min-height:0}.rc+.rc{border-inline-start:1px solid var(--bd)}
+.rc pre{flex:1;overflow:auto;padding:2px 14px 12px}.rc mark{background:var(--diff);color:inherit;display:inline-block;min-width:100%}
+.st{font:500 13px "Geist Mono",monospace;color:var(--fg)}.tag{font-size:12px;padding:0 7px;border-radius:4px;background:var(--mut);color:var(--dim);white-space:nowrap}.tag.bad{background:var(--badbg);color:var(--bad)}
+.hist{display:flex;gap:6px;align-items:center;padding:7px 14px;border-top:1px solid var(--bd);overflow-x:auto;flex:none}
+.hist>span{flex:none}.hs{font-size:12px;height:24px;padding:0 8px;border-radius:5px;border:1px solid var(--bd);white-space:nowrap;flex:none}.hs:hover{background:var(--mut)}.hs.on{background:var(--acc)}
+.blank{flex:1;display:grid;place-content:center;justify-items:center;text-align:center;gap:6px;padding:24px;color:var(--dim)}
+@container(max-width:640px){.split{flex-direction:column}.rq{flex:0 0 186px;border-inline-end:0;border-bottom:1px solid var(--bd)}}
+
+.status{height:32px;flex:none;border-top:1px solid var(--bd);background:var(--side);display:flex;align-items:center;gap:2px;padding:0 6px;font-size:12px;overflow-x:auto}
+.status>*{height:24px;display:flex;align-items:center;gap:7px;padding:0 8px;border-radius:5px;color:var(--dim);white-space:nowrap;flex:none}.status button:hover{background:var(--acc);color:var(--fg)}.status .w{color:var(--torii);font-weight:500}
+.hero{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:20px 20px 10vh;gap:8px}.hero h1{font-size:28px;font-weight:600;letter-spacing:-.025em}.hero .comp{width:min(640px,100%);margin-top:16px}.hero textarea{font-size:15px}
+
+.find{display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border:1px solid var(--in);border-radius:6px;color:var(--dim);flex:1 1 200px;max-width:360px}.find input{border:0;background:none;outline:0;width:100%;color:var(--fg)}
+.th,.tr{display:grid;grid-template-columns:64px 64px minmax(160px,1fr) 60px 74px 66px 74px;gap:0 10px;align-items:center;padding:0 14px}
+.th{height:30px;font-size:12px;color:var(--dim);border-bottom:1px solid var(--bd);flex:none}
+.vt{flex:1;overflow:auto;position:relative;outline-offset:-2px}.tr{position:absolute;inset-inline:0;height:28px;cursor:default;font-size:13px}.tr:hover{background:var(--mut)}.tr.on{background:var(--acc)}
+.page{flex:1;overflow:auto;padding:22px clamp(14px,3vw,32px)}
+.cov{border-collapse:collapse;width:100%;min-width:560px;max-width:980px}.cov th{font-weight:500;text-align:start;padding:8px 10px;font-size:13px}.cov td{padding:3px;border-top:1px solid var(--bd)}.cov td:first-child{padding:8px 10px}
+.cell{width:100%;height:36px;border-radius:5px;padding:0 10px;display:flex;align-items:center;justify-content:space-between;background:var(--mut);font-weight:500}.cell:hover{box-shadow:inset 0 0 0 1px var(--ring)}.cell.no{background:none;color:var(--dim);font-weight:400;box-shadow:inset 0 0 0 1px var(--bd)}.cell.bad{background:var(--badbg);color:var(--bad)}
+.two{flex:1;display:flex;min-height:0}.list{width:330px;flex:none;border-inline-end:1px solid var(--bd);display:flex;flex-direction:column}.fi{display:block;width:100%;padding:10px 12px;border-radius:6px}.fi:hover{background:var(--mut)}.fi.on{background:var(--acc)}
+.doc{flex:1;overflow:auto;padding:24px clamp(14px,3vw,36px)}.doc>*{max-width:820px}.doc h2{font-size:22px;font-weight:600;letter-spacing:-.02em;line-height:1.25;margin:8px 0}.doc h3{margin:24px 0 6px}
+.high{color:var(--bad)}.medium{color:var(--warn)}.low{color:var(--alice)}
+.proof{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--bd);border-radius:8px;overflow:hidden}.proof>div{padding:12px 14px}.proof>div+div{border-inline-start:1px solid var(--bd)}.proof pre{margin-top:8px;overflow-x:auto}
+
+.pop{position:fixed;background:var(--bg);border:1px solid var(--bd);border-radius:8px;box-shadow:var(--shadow);padding:6px;z-index:40;width:270px;max-width:calc(100vw - 16px)}
+.mi{display:flex;align-items:center;gap:10px;width:100%;min-height:32px;padding:0 8px;border-radius:6px}.mi.on{background:var(--acc)}
+.scrim{position:fixed;inset:0;background:var(--scrim);z-index:30;display:grid;justify-items:center;align-items:start;padding:12vh 14px 14px}
+.pal{width:min(600px,100%);max-height:80vh;overflow:auto;background:var(--bg);border-radius:10px;box-shadow:var(--shadow)}.pal>input{width:100%;height:48px;border:0;border-bottom:1px solid var(--bd);background:none;padding:0 16px;font-size:15px}
+.in{padding:16px 18px;border-top:1px solid var(--bd);display:grid;gap:10px}.in pre{background:var(--mut);border-radius:6px;padding:10px 12px;overflow-x:auto}
+.toast{position:fixed;inset-inline-end:14px;bottom:44px;background:var(--pri);color:var(--prif);border-radius:8px;padding:9px 13px;z-index:50;box-shadow:var(--shadow);max-width:calc(100vw - 28px)}
+@media(max-width:1120px){.menu{display:grid}.side{position:fixed;inset:0 auto 32px 0;z-index:25;transform:translateX(-101%);visibility:hidden}.open .side{transform:none;visibility:visible;box-shadow:var(--shadow)}}
+@media(max-width:820px){.seg.sw{display:flex}.feed{width:100%;border:0}.sess.bench-on .feed,.sess.feed-on .bench{display:none}.hide{display:none!important}.th,.tr{grid-template-columns:56px minmax(0,1fr) 46px 60px}.two:not(.det) .doc,.two.det .list{display:none}.list{width:100%;border:0}.proof{grid-template-columns:1fr}.proof>div+div{border-inline-start:0;border-top:1px solid var(--bd)}}
+@media(min-width:821px){.back{display:none!important}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="root" id="root"></div><div id="over"></div><div id="tst" role="status"></div>
+<script>
+{
+/* ---------- helpers ---------- */
+const P={plus:'M12 5v14M5 12h14',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',traffic:'M4 8h15l-4-4M20 16H5l4 4',bug:'M12 3l8 3v6c0 5-3.500 7.500-8 9-4.500-1.500-8-4-8-9V6zM12 8v4M12 15.500v.1',grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',chev:'M8 10l4 4 4-4',up:'M12 19V5M6 11l6-6 6 6',check:'M5 12.500l4.500 4.500L19 7.500',menu:'M4 7h16M4 12h16M4 17h16',sun:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5',moon:'M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z',x:'M6 6l12 12M18 6L6 18',back:'M15 6l-6 6 6 6',send:'M5 12h14M13 6l6 6-6 6',hand:'M8 12V6a1.500 1.500 0 0 1 3 0v5M11 10V4.500a1.500 1.500 0 0 1 3 0V11M14 10.500V6a1.500 1.500 0 0 1 3 0v8a6 6 0 0 1-6 6c-3 0-4-1.500-6-5l-1-2a1.500 1.500 0 0 1 2.600-1.400L8 13.500',file:'M6 3h8l4 4v14H6zM14 3v4h4'};
+const I=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const torii=s=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="var(--torii)" aria-hidden="true"><path d="M1.200 3.600c7.200 1.500 14.400 1.500 21.600 0l-.6 2.600c-6.800 1.300-13.600 1.300-20.400 0z"/><path d="M3.200 9.400h17.600v1.900H3.200zM5.600 6.900h2.200l.3 15.100H5.200zM16.200 6.900h2.200l.4 15.100h-2.900z"/></svg>`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const $=i=>document.getElementById(i);
+const stored=k=>{try{return localStorage.getItem(k)}catch{return null}};
+const IDS=['Alice','Bob','None'],NAME={Alice:'Alice',Bob:'Bob',None:'Signed out'};
+const id=n=>`<span class="id ${n}">${NAME[n]}</span>`;
+
+/* ---------- a small simulated target, so edits really change the answer ---------- */
+const HOST='shop.acme.example',CUST={Alice:201,Bob:202};
+const DB={1038:{o:'Alice',c:'12 Sample Street',t:48,n:''},1042:{o:'Bob',c:'7 Example Road',t:129.5,n:''}};
+const T=(m,p,b)=>`${m} ${p} HTTP/1.1\nHost: ${HOST}\nAccept: application/json${b?`\nContent-Type: application/json\n\n${b}`:'\n'}`;
+function parse(raw){const [head,...rest]=raw.replace(/\r/g,'').split('\n\n'),l=head.split('\n'),[m,p]=(l[0]||'').trim().split(/\s+/);return{m:(m||'').toUpperCase(),p:p||'',host:((l.find(x=>/^host:/i.test(x))||'').split(':')[1]||'').trim(),body:rest.join('\n\n').trim()}}
+function server(q,who){
+ const J=(s,o)=>({s,b:o===null?'':JSON.stringify(o,null,2)}),path=q.p.split('?')[0],r=path.match(/^\/api\/orders\/(\d+)(\/invoice)?$/);
+ if(!/^(GET|PATCH|POST|PUT|DELETE)$/.test(q.m))return J(400,{error:'bad request line'});
+ if(path==='/api/products')return J(200,{items:['lamp','desk','chair']});
+ if(!CUST[who])return J(401,{error:'sign in required'});
+ if(path==='/api/me')return J(200,{customer_id:CUST[who],name:who+' Example'});
+ if(path==='/api/admin/users')return J(403,{error:'forbidden'});
+ if(path==='/api/orders')return J(200,{orders:Object.keys(DB).filter(k=>DB[k].o===who).map(Number)});
+ if(!r||!DB[r[1]])return J(404,{error:'not found'});
+ const o=DB[r[1]];
+ if(r[2])return o.o===who?J(200,{invoice:'INV-'+r[1],total:o.t}):J(404,{error:'not found'});
+ if(q.m==='PATCH'){let b;try{b=JSON.parse(q.body)}catch{return J(400,{error:'body is not valid JSON'})}if(b&&typeof b.note==='string')o.n=b.note}
+ else if(q.m!=='GET')return J(405,{error:'method not allowed'});
+ return J(200,{id:+r[1],customer_id:CUST[o.o],name:o.o+' Example',address:o.c,total:o.t,note:o.n})}
+const ROUTES=[['GET','/api/orders/1042',['Bob'],'Bob’s order'],['GET','/api/orders/1038',['Alice'],'Alice’s order'],['GET','/api/orders/1042/invoice',['Bob'],'Bob’s invoice'],['PATCH','/api/orders/1042',['Bob'],'Change Bob’s order'],['GET','/api/me',['Alice','Bob'],'Own profile'],['GET','/api/admin/users',[],'Staff only'],['GET','/api/products',['Alice','Bob','None'],'Public']];
+const COV={};
+
+/* ---------- state ---------- */
+const S={theme:stored('ph-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),view:'session',cur:1,mode:'Hunt',pane:'bench',proxy:true,icpt:false,scope:[HOST,'api.acme.example'],q:'',who:'All',sel:0,find:7,sev:'All',det:false,inbox:false,spend:0.84,n:0};
+const mk=(raw,holder)=>({k:++S.n,raw,holder,as:['Alice'],sends:[],show:[]});
+function fire(tab,who,ids){const q=parse(tab.raw);if(!S.scope.includes(q.host))return{err:`${q.host||'This host'} is out of scope. Nothing was sent.`};
+ const prev=tab.sends[tab.sends.length-1];tab.show=[];ids.forEach((a,i)=>{const r=server(q,a);tab.sends.push({who,as:a,raw:tab.raw,s:r.s,b:r.b,ms:31+(tab.sends.length*17+i*9)%60,base:ids.length===1&&prev?prev.b:null});tab.show.push(tab.sends.length-1);COV[`${q.m} ${q.p} ${a}`]=r.s});return{q}}
+const S1={id:1,t:'Order access between accounts',tabs:[],a:0,ev:[],allow:false};
+{const a=mk(T('GET','/api/orders/1042'),'tester'),b=mk(T('GET','/api/orders/1042/invoice'),'tester');S1.tabs=[a,b];
+ fire(a,'Tester',['Bob','Alice']);a.as=['Alice','Bob'];fire(b,'Tester',['Alice']);
+ const m=mk(T('GET','/api/me'),'x');fire(m,'Recon',['Alice','Bob']);const o=mk(T('GET','/api/orders/1038'),'x');fire(o,'Recon',['Alice']);
+ S1.ev=[{t:'away'},{t:'me',x:'Check whether one customer can read another customer’s orders.'},{t:'ev',x:'Tester read order 1042 as Bob, its owner',k:a.k,s:0},{t:'ev',x:'Tester read the same order as Alice and got the same answer',k:a.k,s:1},{t:'ev',x:'Tester tried the invoice as Alice and was refused',k:b.k,s:0},{t:'say',x:'Alice can read Bob’s order, but not its invoice. So the ownership check is missing on one route only.'},{t:'ask',i:1}]}
+const SES=[S1,{id:2,t:'Password reset flow',tabs:[],a:0,ev:[{t:'me',x:'Look for account enumeration in password reset.'},{t:'say',x:'I need your answer before I send a reset to the test account.'},{t:'ask',i:2}]}];
+const ASK=[{i:1,s:1,h:'Change the note on Bob’s test order?',why:'Checks whether Alice can also change the order, not only read it.',warn:'Changes data on the target. Phantom cannot undo it.',as:'Alice',raw:T('PATCH','/api/orders/1042','{ "note": "phantom-test" }'),rule:'PATCH on '+HOST},{i:2,s:2,h:'Send one password reset?',why:'Compares the answer for a known and an unknown address.',warn:'Sends one email to the test account.',as:'None',raw:T('POST','/api/reset','{ "email": "alice@example.com" }'),rule:'POST /api/reset on '+HOST}];
+const cs=()=>SES.find(x=>x.id===S.cur),ct=()=>cs().tabs[cs().a];
+
+const FINDS=[{id:7,sev:'High',t:'Any signed-in user can read another customer’s order',at:'GET /api/orders/{id}',cwe:'CWE-639',st:'Validated',s:'The orders endpoint returns any order by its number. It checks that you are signed in, not that the order is yours.',fix:'Look the order up by id and by the session’s customer id. Return 404 when they do not match.'},{id:6,sev:'Medium',t:'Order endpoint returns the full postal address',at:'GET /api/orders/{id}',cwe:'CWE-200',st:'New',s:'The list view needs only the total, but the endpoint returns the name and address too.',fix:'Return the address only on the order details screen.'},{id:5,sev:'Low',t:'Session cookie is missing SameSite',at:'POST /api/session',cwe:'CWE-1275',st:'Suspected',s:'The cookie is set without a SameSite attribute. No impact has been shown yet.',fix:'Set SameSite=Lax on the session cookie.'}];
+
+/* ---------- 50,000 generated requests; only visible rows are in the page ---------- */
+const N=50000,RP=['/api/orders/','/api/products?page=','/assets/chunk-','/api/cart/items/','/api/reviews?product=','/api/search?q=','/api/me?t='],HS=[HOST,HOST,HOST,'api.acme.example','cdn.other.example'];
+const rowAt=i=>{const h=Math.imul(i+7,2654435761)>>>0,p=h%7;return{i:N-i,m:p===3&&h%3===0?'POST':'GET',host:HS[(h>>>5)%5],p:RP[p]+(p===0?((h>>>9)%2?1038:1042):(h>>>8)%900),s:(h>>>12)%19===0?404:(h>>>11)%31===0?500:200,b:120+(h>>>7)%9000,ms:12+(h>>>10)%180,w:(h>>>14)%3===0?'Agent':'Me'}};
+let IDX=[];
+function filter(){const q=S.q.toLowerCase();IDX=[];for(let i=0;i<N;i++){const r=rowAt(i);if(S.who!=='All'&&S.who!==r.w)continue;if(S.view==='traffic'&&!S.all&&!S.scope.includes(r.host))continue;if(q&&!`${r.m} ${r.host}${r.p} ${r.s}`.toLowerCase().includes(q))continue;IDX.push(i)}S.sel=0}
+function rows(){const v=$('vt');if(!v)return;const a=Math.max(0,Math.floor(v.scrollTop/28)-6),z=Math.min(IDX.length,a+Math.ceil(v.clientHeight/28)+14);let h='';for(let j=a;j<z;j++){const r=rowAt(IDX[j]);h+=`<div class="tr ${j===S.sel?'on':''}" style="top:${j*28}px" data-a="row" data-v="${j}"><span class="dim hide">${r.i}</span><span class="mono dim">${r.m}</span><span class="mono cut"><span class="dim hide">${r.host}</span>${r.p}</span><span class="mono ${r.s>=500?'high':r.s>=400?'medium':''}">${r.s}</span><span class="dim hide">${(r.b/1000).toFixed(1)} KB</span><span class="dim hide">${r.ms} ms</span><span class="dim">${r.w}</span></div>`}$('vi').style.height=IDX.length*28+'px';$('vi').innerHTML=h||'<p class="dim" style="padding:14px">Nothing matches these filters.</p>'}
+
+/* ---------- views ---------- */
+const nav=(v,i,l,n='')=>`<button class="nav ${S.view===v?'on':''}" data-a="go" data-v="${v}">${I(i)}${l}<span class="n">${n}</span></button>`;
+const waiting=s=>ASK.some(a=>a.s===s.id&&!a.done);
+const side=()=>`<aside class="side" aria-label="Sidebar"><button class="nav" style="color:var(--fg);min-height:38px" data-a="vault">${torii(19)}<b class="cut" style="font-weight:600">Acme Shop</b><span class="n">${I('chev')}</span></button>
+<button class="nav" data-a="palette">${I('search')}Search<span class="n"><kbd>Ctrl K</kbd></span></button><button class="nav ${S.view==='new'?'on':''}" data-a="go" data-v="new">${I('plus')}New session</button>
+<div class="lab">Sessions</div>${SES.map(s=>`<button class="nav ${S.view==='session'&&S.cur===s.id?'on':''}" data-a="sess" data-v="${s.id}"><span class="dot ${waiting(s)?'wait':s.busy?'run':''}"></span><span class="cut">${esc(s.t)}</span></button>`).join('')}
+<div class="lab">Workspace</div>${nav('traffic','traffic','Traffic','50k')}${nav('coverage','grid','Coverage',`${covN()}/${ROUTES.length*3}`)}${nav('findings','bug','Findings',FINDS.length)}
+<span class="sp"></span><button class="nav" data-a="theme">${I(S.theme==='dark'?'sun':'moon')}${S.theme==='dark'?'Light':'Dark'} theme</button></aside>`;
+const top=(t,r='')=>`<header class="top"><button class="ib menu" data-a="menu" aria-label="Open sidebar">${I('menu')}</button><h1 class="cut">${esc(t)}</h1><span class="sp"></span>${r}</header>`;
+const comp=(ph,n)=>`<div class="comp"><textarea id="msg" rows="${n}" placeholder="${ph}" aria-label="Message to the agent"></textarea><div class="row"><div class="seg" role="group" aria-label="Agent mode">${['Plan','Hunt'].map(m=>`<button class="${S.mode===m?'on':''}" aria-pressed="${S.mode===m}" data-a="mode" data-v="${m}">${m}</button>`).join('')}</div><span class="dim sm cut">${S.mode==='Plan'?'Reads only':'Sends in scope'}</span><span class="sp"></span><button class="send" data-a="say" aria-label="Send message">${I('up')}</button></div></div>`;
+const event=(e,s)=>{if(e.t==='me')return`<div class="me">${esc(e.x)}</div>`;if(e.t==='say')return`<div class="say">${esc(e.x)}</div>`;
+ if(e.t==='away')return`<div class="away"><h3>While you were away</h3><span>1 issue proven, 1 route ruled out</span><span class="dim">6 requests, $0.84, 38 minutes</span>${ASK.some(a=>!a.done)?`<button class="btn" style="justify-self:start" data-a="inbox">${ASK.filter(a=>!a.done).length} waiting for you</button>`:''}</div>`;
+ if(e.t==='ask'){const a=ASK.find(x=>x.i===e.i);return a.done?`<div class="ev">${I(a.done==='Declined'?'x':'check')}<span>${a.done}: ${esc(a.h.replace('?',''))}</span></div>`:`<div class="ask"><div class="row"><span class="dot wait"></span><b>${esc(a.h)}</b></div><span class="dim">${esc(a.warn)}</span><button class="btn p" style="justify-self:start" data-a="inbox">Review request</button></div>`}
+ const on=s.tabs[s.a]&&e.k===s.tabs[s.a].k&&s.tabs[s.a].show.includes(e.s);return`<button class="ev ${on?'on':''}" data-a="ev" data-v="${e.k}" data-s="${e.s}">${I(e.you?'hand':'send')}<span>${esc(e.x)}</span></button>`};
+const same=(a,b)=>a.s===b.s&&a.b===b.b;
+const column=(x,i,all)=>{const base=all.length>1?(i?all[0].b:null):x.base,L=base===null?null:new Set(base.split('\n')),twin=i?all.slice(0,i).find(y=>same(y,x)):null;
+ return`<div class="rc"><div class="cap">${id(x.as)}<span class="st ${x.s>=400?'medium':''}">${x.s}</span><span>${x.ms} ms</span><span class="sp"></span>${twin?`<span class="tag ${x.s<400?'bad':''}">Same as ${NAME[twin.as]}</span>`:L&&base!==x.b?'<span class="tag">Changed</span>':''}</div><pre tabindex="0">${x.b.split('\n').map(l=>L&&!L.has(l)?`<mark>${esc(l)}</mark>`:esc(l)).join('\n')}</pre></div>`};
+const bench=s=>{const t=ct();if(!t)return`<div class="bench"><div class="blank"><b style="color:var(--fg)">No request open</b><span>The first request opens here.</span></div></div>`;
+ const q=parse(t.raw),mine=t.holder==='you',cols=t.show.map(i=>t.sends[i]);
+ return`<section class="bench" aria-label="Request workbench"><div class="tabs" role="tablist">${s.tabs.map((x,i)=>{const p=parse(x.raw);return`<button class="tab ${i===s.a?'on':''}" role="tab" aria-selected="${i===s.a}" data-a="tab" data-v="${i}"><span class="dot ${x.holder==='you'?'':'run'}"></span>${esc(p.m)} ${esc(p.p.replace('/api',''))}</button>`}).join('')}<button class="tab" data-a="blank" aria-label="New request">${I('plus')}</button></div>
+ <div class="hold">${mine?`${I('hand')}<b class="cut">You have this request</b><span class="sp"></span><button class="btn" data-a="back">Hand back <kbd>Ctrl Space</kbd></button>`:`<span class="dot run"></span><b class="cut">Tester is working on this request</b><span class="sp"></span><button class="btn p" data-a="take">Take over <kbd>Space</kbd></button>`}</div>
+ <div class="bar"><span class="dim sm">Send as</span>${IDS.map(a=>`<button class="idb id ${a}" aria-pressed="${t.as.includes(a)}" data-a="as" data-v="${a}" ${mine?'':'disabled'}>${NAME[a]}</button>`).join('')}<span class="sp"></span><button class="btn p" data-a="fire" ${mine?'':'disabled'}>Send${t.as.length>1?` as ${t.as.length}`:''} <kbd>Ctrl ↵</kbd></button></div>
+ <div class="split ${cols.length>1?'multi':''}"><div class="rq"><div class="cap"><span>Request</span><span class="sp"></span><span class="cut">${mine?'Session cookie is added on send':'Read only until you take over'}</span></div><textarea id="raw" class="mono" spellcheck="false" aria-label="Raw request" ${mine?'':'readonly'}>${esc(t.raw)}</textarea></div>
+ <div class="rs">${cols.length?cols.map((x,i)=>column(x,i,cols)).join(''):'<div class="blank">Send the request to see a response.</div>'}</div></div>
+ <div class="hist"><span class="dim sm">Sends</span>${t.sends.map((x,i)=>`<button class="hs ${t.show.includes(i)?'on':''}" data-a="hist" data-v="${i}">${i+1} · ${x.who} as ${NAME[x.as]} · ${x.s}</button>`).join('')||'<span class="dim sm">None yet</span>'}</div></section>`};
+const verdict=(r,a)=>{const s=COV[`${r[0]} ${r[1]} ${a}`];return s===undefined?null:s>=400?(r[2].includes(a)?'Fails':'Blocked'):(r[2].includes(a)?'Works':'Exposed')};
+const covN=()=>ROUTES.reduce((n,r)=>n+IDS.filter(a=>verdict(r,a)).length,0);
+const V={
+new:()=>top('New session')+`<div class="hero"><h1>What should we test?</h1><p class="dim">Acme Shop, ${S.scope.length} hosts in scope</p>${comp('Describe a goal, or paste a request',3)}<div class="wrap" style="justify-content:center;margin-top:8px"><button class="btn" data-a="fill" data-v="Can a customer see staff pages?">Check staff pages</button><button class="btn" data-a="go" data-v="coverage">See what is untested</button><button class="btn" data-a="demo">Import HAR</button></div></div>`,
+session:()=>{const s=cs();return top(s.t,s.tabs.length?`<div class="seg sw">${[['feed','Agent'],['bench','Request']].map(x=>`<button class="${S.pane===x[0]?'on':''}" data-a="pane" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>`:'')+`<div class="sess ${s.tabs.length?S.pane:'feed'}-on"><section class="feed" aria-label="Agent" ${s.tabs.length?'':'style="width:100%;max-width:720px;margin:auto;height:100%;border:0"'}><div class="evs" id="evs">${s.ev.map(e=>event(e,s)).join('')}${s.busy?'<div class="ev"><span class="dot run" style="margin:7px 4px"></span><span>Working</span></div>':''}</div><div class="dock">${comp(s.tabs.length?'Try it as Bob and signed out':'Reply',2)}</div></section>${s.tabs.length?bench(s):''}</div>`},
+traffic:()=>top('Traffic',`<button class="btn hide" data-a="demo">Open browser</button>`)+`<div class="bar"><label class="find">${I('search')}<input id="q" value="${esc(S.q)}" placeholder="Path, method or status" aria-label="Filter traffic"></label><div class="seg">${['All','Me','Agent'].map(w=>`<button class="${S.who===w?'on':''}" data-a="who" data-v="${w}">${w}</button>`).join('')}</div><button class="btn" aria-pressed="${!S.all}" data-a="all">${S.all?'All hosts':'In scope only'}</button><span class="dim sm" id="cnt">${IDX.length.toLocaleString('en')} of 50,000 generated</span></div><div class="th"><span class="hide">#</span><span>Method</span><span>URL</span><span>Status</span><span class="hide">Size</span><span class="hide">Time</span><span>By</span></div><div class="vt" id="vt" tabindex="0" aria-label="Requests, arrow keys to move, Enter to open"><div id="vi"></div></div>`,
+coverage:()=>top('Coverage')+`<div class="page"><p class="dim" style="max-width:640px;margin-bottom:16px">${covN()} of ${ROUTES.length*3} checks done. Click any cell to open it in the workbench. It fills in as you or the agent send requests.</p><div style="overflow-x:auto"><table class="cov"><thead><tr><th>Route</th>${IDS.map(a=>`<th>${id(a)}</th>`).join('')}</tr></thead><tbody>${ROUTES.map((r,i)=>`<tr><td><div class="mono">${r[0]} ${r[1]}</div><span class="dim sm">${r[3]}</span></td>${IDS.map(a=>{const v=verdict(r,a);return`<td><button class="cell ${v==='Exposed'?'bad':v?'':'no'}" data-a="cell" data-v="${i}" data-s="${a}">${v||'Not tested'}<span class="mono">${v?COV[`${r[0]} ${r[1]} ${a}`]:''}</span></button></td>`}).join('')}</tr>`).join('')}</tbody></table></div></div>`,
+findings:()=>{const L=FINDS.filter(f=>S.sev==='All'||f.sev===S.sev),f=FINDS.find(x=>x.id===S.find),A=server(parse(T('GET','/api/orders/1042')),'Alice'),C=server(parse(T('GET','/api/orders/1042/invoice')),'Alice');return top('Findings',`<button class="btn hide" data-a="demo">${I('file')}New report</button>`)+`<div class="two ${S.det?'det':''}"><div class="list"><div style="padding:8px"><div class="seg">${['All','High','Medium','Low'].map(x=>`<button style="flex:1;text-align:center" class="${S.sev===x?'on':''}" data-a="sev" data-v="${x}">${x} ${x==='All'?FINDS.length:FINDS.filter(y=>y.sev===x).length}</button>`).join('')}</div></div><div style="overflow:auto;padding:0 8px">${L.map(x=>`<button class="fi ${x.id===S.find?'on':''}" data-a="find" data-v="${x.id}"><b>${x.t}</b><div class="row sm" style="margin-top:3px"><span class="id ${x.sev.toLowerCase()}">${x.sev}</span><span class="dim">${x.st}</span></div></button>`).join('')}</div></div>
+<article class="doc"><button class="btn g back" data-a="undet">${I('back')}All findings</button><div class="wrap"><span class="id ${f.sev.toLowerCase()} sm">${f.sev}</span><span class="tag">${f.st}</span><span class="dim sm">${f.cwe}</span></div><h2>${f.t}</h2><span class="mono dim">${f.at}</span><h3>What happens</h3><p>${f.s}</p><h3>Proof</h3>${f.id===7?`<div class="proof"><div><b>Attack</b><p class="dim">Alice asks for Bob’s order</p><pre><span class="st">${A.s}</span>\n${esc(A.b)}</pre></div><div><b>Control</b><p class="dim">Alice asks for Bob’s invoice, where the check exists</p><pre><span class="st">${C.s}</span>\n${esc(C.b)}</pre></div></div><div class="wrap" style="margin-top:12px"><button class="btn p" data-a="cell" data-v="0" data-s="Alice">Open in workbench</button></div>`:'<p class="dim">Not proven yet. It stays unconfirmed until it is reproduced.</p>'}<h3>Fix</h3><p>${f.fix}</p></article></div>`}};
+const status=()=>{const w=ASK.filter(a=>!a.done).length;return`<footer class="status"><button data-a="proxy" aria-pressed="${S.proxy}"><span class="dot ${S.proxy?'on':''}"></span>Proxy ${S.proxy?'127.0.0.1:8080':'off'}</button><button data-a="icpt" aria-pressed="${S.icpt}"><span class="dot ${S.icpt?'wait':''}"></span>Intercept ${S.icpt?'on':'off'}</button><button data-a="scope">Scope: ${S.scope.length} host${S.scope.length===1?'':'s'}</button><span class="sp" style="flex:1"></span>${w?`<button class="w" data-a="inbox"><span class="dot wait"></span>${w} waiting for you</button>`:''}<span>$${S.spend.toFixed(2)} of $5.00</span><span>Simulated target</span></footer>`};
+
+/* ---------- drawing ---------- */
+function draw(){const f=document.activeElement,keep=f&&['msg','raw','q'].includes(f.id)?[f.id,f.selectionStart,f.selectionEnd]:null,msg=$('msg')?.value||'',ev=$('evs'),end=!ev||ev.scrollHeight-ev.scrollTop-ev.clientHeight<60,y=ev?.scrollTop,vy=$('vt')?.scrollTop,open=$('app')?.classList.contains('open');
+ document.documentElement.dataset.theme=S.theme;$('root').innerHTML=`<div class="app" id="app">${side()}<main>${V[S.view]()}</main></div>${status()}`;
+ if($('msg')&&!S.clear)$('msg').value=msg;S.clear=false;if($('evs'))$('evs').scrollTop=S.first!==false&&S.cur===1&&!ev?0:end?1e9:y;if($('vt')){$('vt').scrollTop=vy||0;rows();$('vt').onscroll=rows}
+ if(keep&&$(keep[0])){$(keep[0]).focus();try{$(keep[0]).setSelectionRange(keep[1],keep[2])}catch{}}if(open&&S.keepOpen)$('app').classList.add('open');S.keepOpen=false}
+let tm;function toast(x){$('tst').innerHTML=`<div class="toast">${esc(x)}</div>`;clearTimeout(tm);tm=setTimeout(()=>$('tst').innerHTML='',2800)}
+const close=()=>{$('over').innerHTML='';S.inbox=false};
+function go(v){S.view=v;S.det=false;if(v==='traffic')filter();draw();if(v==='traffic')$('vt').focus();if(v==='new')$('msg').focus()}
+function openTab(s,raw,holder,find){let i=find?s.tabs.findIndex(t=>t.raw===raw):-1;if(i<0){s.tabs.push(mk(raw,holder));i=s.tabs.length-1}s.a=i;return s.tabs[i]}
+function sendMine(){const t=ct();if(!t||t.holder!=='you')return;const r=fire(t,'You',IDS.filter(a=>t.as.includes(a)));if(r.err)return toast(r.err);cs().ev.push({t:'ev',you:1,x:`You sent ${r.q.m} ${r.q.p} as ${IDS.filter(a=>t.as.includes(a)).map(a=>NAME[a]).join(', ')}`,k:t.k,s:t.sends.length-1});draw()}
+function take(){const t=ct();if(S.view!=='session'||!t||t.holder==='you')return;t.holder='you';draw();$('raw').focus()}
+function back(){const s=cs(),t=ct();if(S.view!=='session'||!t||t.holder!=='you')return;t.holder='tester';document.activeElement.blur();if(S.mode==='Plan'){s.ev.push({t:'say',x:'I have your version. Plan mode only reads, so I will not send it. Switch to Hunt to continue.'});return draw()}
+ s.busy=true;draw();setTimeout(()=>{s.busy=false;if(t.holder!=='tester')return draw();const q=parse(t.raw);if(q.m!=='GET'){s.ev.push({t:'say',x:'Your version changes data, so I left it unsent. Send it yourself if you want to.'});return draw()}const r=fire(t,'Tester',['Alice','Bob']);if(r.err){s.ev.push({t:'say',x:r.err});return draw()}S.spend+=.03;const [a,b]=t.show.map(i=>t.sends[i]);s.ev.push({t:'ev',x:`Tester sent your version of ${q.p} as Alice and Bob`,k:t.k,s:t.sends.length-1},{t:'say',x:same(a,b)?`Both accounts get the same ${a.s} answer.`:`The answers differ: Alice gets ${a.s}, Bob gets ${b.s}.`});draw()},900)}
+function say(){const v=$('msg').value.trim();if(!v)return $('msg').focus();S.clear=true;S.first=false;
+ if(S.view==='new'){const s={id:SES.length+1,t:v.length>44?v.slice(0,43)+'…':v,tabs:[],a:0,ev:[{t:'me',x:v}],busy:true};SES.unshift(s);S.cur=s.id;S.view='session';draw();setTimeout(()=>{s.busy=false;if(S.mode==='Plan')s.ev.push({t:'say',x:'Plan: sign in as each test account, open the staff route, then compare the answers. Switch to Hunt when you want me to send requests.'});else{const t=openTab(s,T('GET','/api/admin/users'),'tester');fire(t,'Tester',['Alice','None']);S.spend+=.04;s.ev.push({t:'ev',x:'Tester opened the staff route as Alice and signed out',k:t.k,s:1},{t:'say',x:'In this prototype every new session starts with the staff route. Alice gets 403 and a signed-out visitor gets 401, so it is closed to both.'})}draw()},1000);return}
+ const s=cs(),t=ct(),l=v.toLowerCase();s.ev.push({t:'me',x:v});const ids=IDS.filter(a=>({Alice:/alice|ალის/,Bob:/bob|ბობ/,None:/anonym|signed out|logged out|without|no login|გარეშე/})[a].test(l));
+ if(!t||!ids.length)s.ev.push({t:'say',x:'This prototype understands accounts. Try: “as Alice, Bob and signed out”.'});else if(S.mode==='Plan')s.ev.push({t:'say',x:'Plan mode only reads. Switch to Hunt and I will send it.'});else if(parse(t.raw).m!=='GET')s.ev.push({t:'say',x:'This request changes data, so I will not send it from a message.'});
+ else{const L=[...ids];const r=fire(t,'Tester',L);if(r.err)s.ev.push({t:'say',x:r.err});else{S.spend+=.02;t.as=L;const x=t.show.map(i=>t.sends[i]);s.ev.push({t:'ev',x:`Tester sent it as ${L.map(a=>NAME[a]).join(', ')}`,k:t.k,s:t.sends.length-1},{t:'say',x:x.map(y=>`${NAME[y.as]} gets ${y.s}.`).join(' ')+(x.length>1&&same(x[0],x[1])&&x[0].s<400?` ${NAME[x[0].as]} and ${NAME[x[1].as]} see identical data.`:'')});S.pane='bench'}}draw()}
+function inbox(){S.inbox=true;const L=ASK.filter(a=>!a.done);$('over').innerHTML=`<div class="scrim" data-a="close"><div class="pal" role="dialog" aria-label="Waiting for you"><div class="row" style="padding:12px 18px"><h3>Waiting for you</h3><span class="dim">${L.length}</span><span class="sp"></span><button class="ib" data-a="close" aria-label="Close">${I('x')}</button></div>${L.map((a,i)=>`<div class="in"><span class="dim sm">${esc(SES.find(s=>s.id===a.s).t)}</span><b>${esc(a.h)}</b><span class="dim">${esc(a.why)} ${esc(a.warn)}</span><pre>${esc(a.raw)}</pre><div>Sent as ${id(a.as)}</div><div class="wrap"><button class="btn p" data-a="allow" data-v="${a.i}" data-s="Allowed once">Allow once ${i?'':'<kbd>A</kbd>'}</button><button class="btn" data-a="allow" data-v="${a.i}" data-s="Allowed in this session">Allow in session ${i?'':'<kbd>S</kbd>'}</button><button class="btn g" data-a="allow" data-v="${a.i}" data-s="Declined">Decline ${i?'':'<kbd>D</kbd>'}</button></div><span class="dim sm">“In session” covers only ${esc(a.rule)}.</span></div>`).join('')||'<div class="in dim">Nothing is waiting.</div>'}</div></div>`}
+function allow(i,how){const a=ASK.find(x=>x.i===i),s=SES.find(x=>x.id===a.s);a.done=how;if(how!=='Declined'){const t=mk(a.raw,'tester');t.as=[a.as];const r=fire(t,'Tester',[a.as]);if(r.err)s.ev.push({t:'say',x:r.err});else{s.tabs.push(t);s.a=s.tabs.length-1;const x=t.sends[0];s.ev.push({t:'ev',x:`Tester sent ${r.q.m} ${r.q.p} as ${NAME[a.as]}`,k:t.k,s:0},{t:'say',x:i===1?(x.s===200?'Alice changed Bob’s order. The same missing check allows writes too.':`The target answered ${x.s}.`):`The target answered ${x.s}. The simulated site has no reset route for signed-out visitors.`})}}else s.ev.push({t:'say',x:'Understood. I will leave that out and mark it as not tested.'});draw();ASK.some(x=>!x.done)?inbox():close()}
+const CMDS=[['New session',()=>go('new'),'plus'],['Traffic',()=>go('traffic'),'traffic'],['Coverage',()=>go('coverage'),'grid'],['Findings',()=>go('findings'),'bug'],['Waiting for you',inbox,'check'],['Switch theme',()=>A.theme(),'moon'],...['Intruder','Comparer','Decoder','Sequencer','Notes','Reports','Skills','Payloads','Settings'].map(n=>[n,()=>toast(n+' keeps its place here, but is not part of this prototype'),'file'])];
+let pi=0,hits=CMDS;const hd=()=>$('pl').innerHTML=hits.map((c,i)=>`<button class="mi ${i===pi?'on':''}" data-a="cmd" data-v="${CMDS.indexOf(c)}">${I(c[2])}${c[0]}</button>`).join('')||'<p class="dim" style="padding:8px">No match.</p>';
+function palette(){close();pi=0;hits=CMDS;$('over').innerHTML='<div class="scrim" data-a="close"><div class="pal" role="dialog" aria-label="Search"><input id="pq" placeholder="Search actions and tools" aria-label="Search actions"><div id="pl" style="padding:6px"></div></div></div>';hd();$('pq').focus()}
+function pop(b,h,upward){const r=b.getBoundingClientRect();$('over').innerHTML=`<div style="position:fixed;inset:0;z-index:35" data-a="close"></div><div class="pop" style="left:${Math.max(8,Math.min(r.left,innerWidth-278))}px;${upward?`bottom:${innerHeight-r.top+6}px`:`top:${r.bottom+4}px`}">${h}</div>`}
+function scope(b){pop(b||document.querySelector('[data-a=scope]'),`<div style="padding:6px 8px"><h3>Scope</h3><p class="dim sm">Requests to other hosts are never sent.</p></div>${S.scope.map(h=>`<div class="mi"><span class="mono cut">${esc(h)}</span><span class="sp"></span><button class="ib" data-a="unscope" data-v="${esc(h)}" aria-label="Remove ${esc(h)}">${I('x')}</button></div>`).join('')}<div style="padding:6px"><label class="find" style="max-width:none">${I('plus')}<input id="sc" placeholder="Add a host" aria-label="Add a host"></label></div>`,true)}
+
+/* ---------- actions ---------- */
+const A={go:v=>go(v),sess:v=>{S.cur=+v;S.view='session';draw()},theme:()=>{S.theme=S.theme==='dark'?'light':'dark';try{localStorage.setItem('ph-theme',S.theme)}catch{}draw()},menu:()=>$('app').classList.toggle('open'),vault:(v,s,b)=>pop(b,['Scope and rules','Targets and assets','Test accounts','Notes and reports','Skills and payloads','Data and retention'].map(x=>`<button class="mi" data-a="demo">${x}</button>`).join('')),palette,close,demo:()=>{close();toast('Not part of this prototype')},
+mode:v=>{S.mode=v;draw()},say,pane:v=>{S.pane=v;draw()},tab:v=>{cs().a=+v;draw()},take,back,fire:sendMine,blank:()=>{openTab(cs(),T('GET','/api/products'),'you');draw();$('raw').focus()},
+as:v=>{const t=ct(),h=t.as.includes(v);if(h&&t.as.length===1)return toast('Keep at least one account');t.as=h?t.as.filter(x=>x!==v):[...t.as,v];draw()},hist:v=>{const t=ct();t.show=[+v];if(t.holder==='you')t.raw=t.sends[+v].raw;draw()},
+ev:(v,x)=>{const s=cs(),i=s.tabs.findIndex(t=>t.k===+v);if(i<0)return;s.a=i;const t=s.tabs[i];if(!t.show.includes(+x))t.show=[+x];S.pane='bench';draw()},inbox,allow:(v,x)=>allow(+v,x),
+who:v=>{S.who=v;filter();draw()},all:()=>{S.all=!S.all;filter();draw()},row:v=>{S.sel=+v;rows();openRow()},
+cell:(v,a)=>{const r=ROUTES[+v],s=cs(),t=openTab(s,T(r[0],r[1],r[0]==='PATCH'?'{ "note": "from the coverage grid" }':''),'you',true);t.holder='you';t.as=[a];S.view='session';S.pane='bench';if(r[0]==='GET'&&!t.sends.some((x,i)=>x.as===a&&x.raw===t.raw&&(t.show=[i])))sendMine();else draw();if(r[0]!=='GET')toast('This one changes data. Review it, then press Send.')},
+find:v=>{S.find=+v;S.det=true;draw()},undet:()=>{S.det=false;draw()},sev:v=>{S.sev=v;const f=FINDS.find(x=>v==='All'||x.sev===v);if(f)S.find=f.id;draw()},
+proxy:()=>{S.proxy=!S.proxy;if(!S.proxy)S.icpt=false;draw()},icpt:()=>{if(!S.proxy)return toast('Start the proxy first');S.icpt=!S.icpt;draw()},scope:(v,s,b)=>scope(b),unscope:v=>{S.scope=S.scope.filter(h=>h!==v);if(S.view==='traffic')filter();draw();scope()},
+fill:v=>{$('msg').value=v;$('msg').focus()},cmd:v=>{close();CMDS[+v][1]()}};
+function openRow(){const r=rowAt(IDX[S.sel]);if(r.host!==HOST)return toast(`${r.host} is listed only. The simulated site is ${HOST}.`);const t=openTab(cs(),T(r.m,r.p),'you');t.as=['Alice'];S.view='session';S.pane='bench';draw()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b){if(!e.target.closest('.side'))$('app').classList.remove('open');return}if(b.classList.contains('scrim')&&e.target!==b)return;A[b.dataset.a](b.dataset.v,b.dataset.s,b)});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='raw')ct().raw=t.value;if(t.id==='q'){S.q=t.value;filter();$('vt').scrollTop=0;$('cnt').textContent=`${IDX.length.toLocaleString('en')} of 50,000 generated`;rows()}if(t.id==='pq'){const v=t.value.toLowerCase();hits=CMDS.filter(c=>c[0].toLowerCase().includes(v));pi=0;hd()}});
+document.addEventListener('keydown',e=>{const c=e.ctrlKey||e.metaKey,t=e.target,typing=/^(TEXTAREA|INPUT)$/.test(t.tagName);
+ if(c&&e.key.toLowerCase()==='k'){e.preventDefault();return palette()}if(e.key==='Escape'){if($('over').innerHTML)return close();if(typing)t.blur();return}
+ if(S.inbox&&!c&&!typing){const h={a:'Allowed once',s:'Allowed in this session',d:'Declined'}[e.key.toLowerCase()],n=ASK.find(a=>!a.done);if(h&&n&&!e.repeat){e.preventDefault();allow(n.i,h)}return}
+ if(t.id==='pq'){if(/^Arrow(Up|Down)$/.test(e.key)){e.preventDefault();pi=(pi+(e.key==='ArrowDown'?1:-1)+hits.length)%(hits.length||1);hd()}if(e.key==='Enter'&&hits[pi]){close();hits[pi][1]()}return}
+ if(t.id==='sc'&&e.key==='Enter'){const v=t.value.trim().toLowerCase();if(!/^[a-z0-9.-]+$/.test(v))return toast('Enter a host name, such as api.example.com');if(!S.scope.includes(v))S.scope.push(v);if(S.view==='traffic')filter();draw();return scope()}
+ if(S.view==='session'&&c&&e.key==='Enter'){e.preventDefault();return sendMine()}if(S.view==='session'&&c&&e.code==='Space'){e.preventDefault();return back()}
+ if(e.code==='Space'&&S.view==='session'&&!$('over').innerHTML&&(!typing||t.readOnly)&&t.tagName!=='BUTTON'){e.preventDefault();return take()}
+ if(t.id==='msg'){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();say()}if(e.key==='Tab'&&e.shiftKey){e.preventDefault();S.mode=S.mode==='Plan'?'Hunt':'Plan';draw()}}
+ if(t.id==='vt'){if(/^Arrow(Up|Down)$/.test(e.key)){e.preventDefault();S.sel=Math.max(0,Math.min(IDX.length-1,S.sel+(e.key==='ArrowDown'?1:-1)));const y=S.sel*28;if(y<t.scrollTop)t.scrollTop=y;if(y+28>t.scrollTop+t.clientHeight)t.scrollTop=y+28-t.clientHeight;rows()}if(e.key==='Enter'&&IDX.length)openRow()}});
+addEventListener('resize',rows);
+draw();
+}
+</script>
+</body>
+</html>

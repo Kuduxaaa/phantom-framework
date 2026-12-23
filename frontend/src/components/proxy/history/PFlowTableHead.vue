@@ -141,10 +141,8 @@ function onHeaderDrop(target: string): void {
   align-items: center;
   min-width: 0;
   padding: 0 8px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
   cursor: grab;
   user-select: none;
@@ -159,7 +157,7 @@ function onHeaderDrop(target: string): void {
 }
 
 .p-flows__th.is-drop:hover {
-  box-shadow: inset 2px 0 0 var(--accent);
+  box-shadow: inset 2px 0 0 var(--fg-subtle);
 }
 
 .p-flows__sort {

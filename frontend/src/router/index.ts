@@ -1,7 +1,7 @@
 /**
  * Route table — one entry per primary view in the application shell.
  *
- * Each route names itself in `meta.title`; the document title follows
+ * `/` opens the agent. Each route names itself in `meta.title`; the document title follows
  * the route as "<title> · Phantom", so browser tabs and history read
  * clearly when several Phantom views are open. A route marked
  * `dynamicTitle` (a tag's page) sets the title itself once its data is
@@ -15,6 +15,7 @@
 
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { useSetupStore } from '@/stores/setup'
+import { OVERVIEW_PATH } from '@/utils/navItems'
 import { WELCOME_PATH, setupRedirect } from '@/utils/setup/guard'
 
 const routes: RouteRecordRaw[] = [
@@ -26,8 +27,12 @@ const routes: RouteRecordRaw[] = [
   },
   {
     path: '/',
+    redirect: '/agent',
+  },
+  {
+    path: OVERVIEW_PATH,
     name: 'vaults',
-    meta: { title: 'Vaults' },
+    meta: { title: 'Overview' },
     component: () => import('@/views/VaultsView.vue'),
   },
   {
@@ -47,12 +52,6 @@ const routes: RouteRecordRaw[] = [
     name: 'assets',
     meta: { title: 'Assets' },
     component: () => import('@/views/AssetsView.vue'),
-  },
-  {
-    path: '/programs',
-    name: 'programs',
-    meta: { title: 'Programs' },
-    component: () => import('@/views/ProgramsView.vue'),
   },
   {
     path: '/scans',

@@ -66,7 +66,6 @@ function update(): void {
   height: 36px;
   border-radius: var(--r-3);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   overflow: hidden;
   transition: box-shadow var(--dur-fast) var(--ease);
 }
@@ -74,7 +73,7 @@ function update(): void {
 .p-byte-input:focus-within {
   box-shadow:
     inset 0 0 0 1px var(--focus),
-    0 0 0 3px var(--accent-soft);
+    0 0 0 3px var(--fill-2);
 }
 
 .p-byte-input.is-invalid {
@@ -109,7 +108,7 @@ function update(): void {
   background: transparent;
   box-shadow: inset 1px 0 0 var(--line);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-muted);
   cursor: pointer;
 }

@@ -80,7 +80,7 @@ function label(id: number): string {
 <style scoped>
 .p-closed__label {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-faint);
 }
 

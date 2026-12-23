@@ -1,18 +1,19 @@
 <script setup lang="ts">
 /**
- * The report's sections in order. Drag a row by its handle to move it
+ * The report's table of contents: its sections in order, the one being
+ * read marked; a click scrolls to it. Drag a row by its handle to move it
  * (a line shows where it lands), or use Alt+Up/Down on the row; Up/Down
- * move between rows. Each row toggles inclusion and deletes in place.
+ * move between rows. Including, moving and deleting are in a row's right-click menu.
  * In the executive view the sections it leaves out are faded. Read-only
- * while the report is final. Right click a row for its menu.
+ * while the report is final.
  */
 
 import { computed, nextTick, ref } from 'vue'
 import type { Report, ReportView, SectionKind } from '@/api/reportTypes'
 import { useReportsStore } from '@/stores/reports'
 import { useUiStore } from '@/stores/ui'
-import { findingNumbers } from '@/utils/reports/finding'
 import { inExecutive } from '@/utils/reports/kinds'
+import type { SectionAction } from '@/utils/menus/report'
 import { dropIndex, moveBy, moveTo } from '@/utils/reports/sections'
 import type { SectionIssues } from '@/utils/reports/validation'
 import PReportAddSection from './PReportAddSection.vue'
@@ -38,7 +39,6 @@ const dragging = ref<number | null>(null)
 const drop = ref<{ index: number; after: boolean } | null>(null)
 
 const ids = computed<number[]>(() => props.report.sections.map((section) => section.id))
-const numbers = computed(() => findingNumbers(props.report.sections))
 
 async function focusRow(id: number): Promise<void> {
   await nextTick()
@@ -112,6 +112,20 @@ async function add(kind: SectionKind, findingId?: number): Promise<void> {
   }
 }
 
+/**
+ * Run a section's menu action, from its row or from the document.
+ */
+function run(id: number, action: SectionAction): void {
+  switch (action) {
+    case 'include':
+    case 'exclude': void include(id, action === 'include'); break
+    case 'refresh': void refresh(id); break
+    case 'up':      void move(id, -1); break
+    case 'down':    void move(id, 1); break
+    case 'delete':  void remove(id); break
+  }
+}
+
 function onDragStart(event: DragEvent, id: number): void {
   if (props.report.locked || !(event.target as HTMLElement).closest('[data-grip], [data-outline-row]')) {
     event.preventDefault()
@@ -163,14 +177,13 @@ function onDragEnd(): void {
   drop.value = null
 }
 
-defineExpose({ add })
+defineExpose({ add, run })
 </script>
 
 <template>
   <nav class="p-outline" aria-label="Sections">
     <header class="p-outline__head">
-      <span>Outline</span>
-      <span class="p-outline__count">{{ report.sections.length }}</span>
+      <span>Contents</span>
       <PReportAddSection v-if="!report.locked" :report="report" @add="add" />
     </header>
 
@@ -193,7 +206,6 @@ defineExpose({ add })
         <PReportOutlineRow
           :section="section"
           :active="selected === section.id"
-          :number="numbers.get(section.id)"
           :issues="issues.get(section.id)"
           :locked="report.locked"
           :faded="view === 'executive' && !inExecutive(section.kind)"
@@ -211,7 +223,6 @@ defineExpose({ add })
       </li>
     </ol>
 
-    <p v-if="!report.locked && report.sections.length > 1" class="p-outline__hint">Drag to reorder, or <kbd>Alt</kbd> <kbd>↑</kbd> <kbd>↓</kbd></p>
   </nav>
 </template>
 

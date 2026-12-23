@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Target-type indicator tile — small colored icon for WEB / API / MOBILE / etc.
+ * Target-type mark — a small icon for a web app, API, mobile app and so on.
  */
 import { computed } from 'vue'
 import PIcon from '../atoms/PIcon.vue'
@@ -13,25 +13,17 @@ interface Props {
 
 const props = defineProps<Props>()
 
-interface TypeConfig {
-  icon: IconName
-  color: string
+const TYPE_ICON: Partial<Record<TargetType, IconName>> = {
+  API:    'layers',
+  MOBILE: 'target',
 }
 
-const TYPE_MAP: Partial<Record<TargetType, TypeConfig>> = {
-  WEB: { icon: 'globe', color: 'var(--glyph-web)' },
-  API: { icon: 'layers', color: 'var(--glyph-api)' },
-  MOBILE: { icon: 'target', color: 'var(--glyph-mobile)' },
-}
-
-const config = computed<TypeConfig>(
-  () => TYPE_MAP[props.type] ?? { icon: 'globe', color: 'var(--fg-subtle)' },
-)
+const icon = computed<IconName>(() => TYPE_ICON[props.type] ?? 'globe')
 </script>
 
 <template>
-  <span class="p-target-type-glyph" :style="{ color: config.color }">
-    <PIcon :name="config.icon" :size="13" />
+  <span class="p-target-type-glyph">
+    <PIcon :name="icon" :size="15" />
   </span>
 </template>
 
@@ -40,9 +32,6 @@ const config = computed<TypeConfig>(
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
-  background: var(--bg-sunken);
-  border-radius: var(--r-1);
+  color: var(--fg-subtle);
 }
 </style>

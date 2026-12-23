@@ -155,7 +155,7 @@ async function remove(view: SavedView): Promise<void> {
 }
 
 .p-view__pin {
-  color: var(--accent);
+  color: var(--fg);
 }
 
 .p-view__rename input {

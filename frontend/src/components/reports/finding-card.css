@@ -1,19 +1,7 @@
 .p-fcard {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 16px 18px;
-  border-radius: var(--r-4);
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 var(--sheen);
-}
-
-.p-fcard.is-rejected {
-  box-shadow: inset 0 0 0 1px var(--sev-medium-bd);
-}
-
-.p-fcard.is-missing {
-  box-shadow: inset 0 0 0 1px var(--sev-critical-bd);
+  gap: 18px;
 }
 
 .p-fcard.is-missing p {
@@ -39,27 +27,21 @@
   color: var(--fg-subtle);
 }
 
-.p-fcard__tools {
-  display: inline-flex;
-  gap: 2px;
-  margin-left: auto;
-}
-
-.p-fcard__tools button,
+.p-fcard__open,
 .p-fcard__evidence button {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
   height: 26px;
   padding: 0 8px;
   border-radius: var(--r-1);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--fg-subtle);
+  font-size: 12.5px;
+  color: var(--fg-faint);
   transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
 }
 
-.p-fcard__tools button:hover:not(:disabled),
+.p-fcard__open {
+  margin-left: auto;
+}
+
+.p-fcard__open:hover,
 .p-fcard__evidence button:hover {
   color: var(--fg);
   background: var(--hover);
@@ -67,17 +49,13 @@
 
 .p-fcard__flag {
   margin: 0;
-  padding: 8px 10px;
-  border-radius: var(--r-2);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--warn);
-  background: var(--sev-medium-bg);
 }
 
 .p-fcard__flag.is-soft {
   color: var(--fg-subtle);
-  background: var(--bg-sunken);
 }
 
 .p-fcard__asset {
@@ -102,34 +80,16 @@
   align-items: baseline;
   gap: 6px;
   margin: 0 0 6px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-  color: var(--fg-faint);
-}
-
-.p-fcard h4 span {
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--fg);
 }
 
 .p-fcard__field {
-  font-size: 13.5px;
-  line-height: 1.65;
+  font-size: 15px;
+  line-height: 1.7;
   color: var(--fg-muted);
   overflow-wrap: anywhere;
-}
-
-.p-fcard__more {
-  align-self: flex-start;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--fg-subtle);
-}
-
-.p-fcard__more:hover {
-  color: var(--fg);
 }
 
 .p-fcard__evidence ul {
@@ -146,7 +106,7 @@
   align-items: center;
   gap: 10px;
   min-height: 30px;
-  padding: 0 2px 0 8px;
+  padding: 0;
   border-radius: var(--r-1);
   font-family: var(--font-mono);
   font-size: 12px;
@@ -163,7 +123,7 @@
 .p-fcard__method {
   flex-shrink: 0;
   width: 52px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-subtle);
 }
 
@@ -184,17 +144,4 @@
 
 .p-fcard__evidence button {
   font-family: var(--font-sans);
-}
-
-.p-fcard__none,
-.p-fcard__foot {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--fg-faint);
-}
-
-.p-fcard__foot {
-  padding-top: 10px;
-  box-shadow: inset 0 1px 0 var(--line-soft);
 }

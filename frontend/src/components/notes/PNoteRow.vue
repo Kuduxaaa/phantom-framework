@@ -1,23 +1,20 @@
 <script setup lang="ts">
 /**
- * One note in the list, one line tall: its icon (a star when pinned),
- * title, an AI mark, open tasks and when it changed; the excerpt shows as
- * the title's tooltip, and under it only while searching. Click or Enter
- * opens it; right click, Shift+F10
+ * One note in the list: its title, and under it when it changed, open
+ * tasks and how it begins. Click or Enter opens it; right click, Shift+F10
  * or the context-menu key opens its menu; F2 renames it in place (Enter
  * saves, Escape cancels); Delete asks in place (Enter deletes, Escape
  * keeps). Search words are highlighted over the shown, masked text.
  * Rows drag onto folders.
  */
 
-import { nextTick, ref, watch } from 'vue'
-import PIcon from '@/components/atoms/PIcon.vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import type { NoteSummary } from '@/api/notesTypes'
 import { plainExcerpt } from '@/utils/notes/inline'
 import { openTasks } from '@/utils/notes/listView'
 import { maskText } from '@/utils/secrets'
-import { fmtRel } from '@/utils/time'
+import { shortAge } from '@/utils/shortAge'
 import PHighlightText from './PHighlightText.vue'
 import PNoteRowMenu from './PNoteRowMenu.vue'
 
@@ -43,6 +40,15 @@ const row = ref<HTMLButtonElement | null>(null)
 const field = ref<HTMLInputElement | null>(null)
 const deleteButton = ref<HTMLButtonElement | null>(null)
 const draft = ref<string>('')
+
+/**
+ * The second line: open tasks when there are any, then the text.
+ */
+const about = computed<string>(() => {
+  const text = props.note.excerpt ? maskText(plainExcerpt(props.note.excerpt)) : 'Empty'
+
+  return openTasks(props.note) ? `${props.note.tasks_done} of ${props.note.tasks_total} done · ${text}` : text
+})
 
 watch(() => props.renaming, async (on) => {
   if (on) {
@@ -142,15 +148,10 @@ defineExpose({ focus: () => row.value?.focus() })
           @click="emit('open')"
           @keydown="onKey"
         >
-          <span class="p-note-row__title">
-            <PIcon :name="note.pinned ? 'star' : 'note'" :size="13" class="p-note-row__icon" :class="{ 'is-pinned': note.pinned }" />
-            <span :title="note.excerpt ? maskText(plainExcerpt(note.excerpt)) : undefined"><PHighlightText :text="maskText(note.title)" :query="query" /></span>
-            <em v-if="note.actor === 'agent'" class="p-note-row__badge" title="Written by an AI agent">AI</em>
-            <span v-if="openTasks(note)" class="p-note-row__tasks" :title="`${note.tasks_done}/${note.tasks_total} done`">{{ note.tasks_done }}/{{ note.tasks_total }}</span>
-            <time class="p-note-row__time" :datetime="note.updated_at ?? undefined" :title="absolute(note.updated_at)">{{ note.updated_at ? fmtRel(new Date(note.updated_at)) : '' }}</time>
-          </span>
-          <span v-if="query && note.excerpt" class="p-note-row__excerpt">
-            <PHighlightText :text="maskText(plainExcerpt(note.excerpt))" :query="query" />
+          <span class="p-note-row__title"><PHighlightText :text="maskText(note.title)" :query="query" /></span>
+          <span class="p-note-row__sub">
+            <time :datetime="note.updated_at ?? undefined" :title="absolute(note.updated_at)">{{ note.updated_at ? shortAge(new Date(note.updated_at)) : '' }}</time>
+            <PHighlightText :text="about" :query="query" />
           </span>
         </button>
 

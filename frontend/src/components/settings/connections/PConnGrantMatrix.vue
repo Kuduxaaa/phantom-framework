@@ -114,10 +114,8 @@ function flip(resource: string, action: string): void {
   border-radius: var(--r-3) var(--r-3) 0 0;
   background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line), inset 0 -1px 0 var(--line);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 

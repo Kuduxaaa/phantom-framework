@@ -90,10 +90,8 @@ const emit = defineEmits<{
 }
 
 .p-suggest__kind {
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--accent-hover);
 }
 

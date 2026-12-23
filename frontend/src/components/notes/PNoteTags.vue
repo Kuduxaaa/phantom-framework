@@ -78,7 +78,7 @@ async function create(name: string, color: TagColor): Promise<void> {
       <PopoverTrigger as-child>
         <button type="button" class="p-note-tags__add" aria-label="Tag this note">
           <PIcon name="tag" :size="12" />
-          {{ tags.length ? 'Tag' : 'Add tag' }}
+          Tag
         </button>
       </PopoverTrigger>
 
@@ -102,19 +102,22 @@ async function create(name: string, color: TagColor): Promise<void> {
   align-items: center;
   gap: 5px;
   height: 24px;
-  padding: 0 9px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 500;
+  padding: 0 7px;
+  margin-left: -7px;
+  border-radius: var(--r-1);
+  font-size: 13px;
   color: var(--fg-faint);
-  box-shadow: inset 0 0 0 1px var(--line);
   transition:
     color var(--dur-fast) var(--ease),
-    box-shadow var(--dur-fast) var(--ease);
+    background-color var(--dur-fast) var(--ease);
+}
+
+.p-tag-chip + .p-note-tags__add {
+  margin-left: 0;
 }
 
 .p-note-tags__add:hover {
   color: var(--fg);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  background: var(--hover);
 }
 </style>

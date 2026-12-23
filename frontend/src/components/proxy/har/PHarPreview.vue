@@ -102,10 +102,8 @@ const figures = computed(() => [
 }
 
 .p-harprev__figures dt {
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 
@@ -134,10 +132,8 @@ const figures = computed(() => [
 
 .p-harprev__block h3 {
   margin: 0 0 8px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 

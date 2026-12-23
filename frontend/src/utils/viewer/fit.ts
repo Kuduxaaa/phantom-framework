@@ -8,23 +8,11 @@
  * preference, so turning it off in a narrow pane does not change wide
  * viewers, and the other way round. Wider viewers keep long lines on
  * one row and scroll them inside the pane.
- *
- * The toolbar turns compact only when its tools would not fit on one
- * row (`fitToolbar`): the secrets toggle and Wrap become icons and the
- * secondary tools move into a ⋯ menu. It measures the full row while
- * it is shown and stays compact until the viewer is that wide again.
  */
 
 export const NARROW_VIEWER = 460
 
 export type WrapPreference = 'wrap' | 'wrapNarrow'
-
-export interface ToolbarFit {
-  compact: boolean
-  needs:   number
-}
-
-export const FULL_TOOLBAR: ToolbarFit = { compact: false, needs: 0 }
 
 /**
  * Whether a viewer of this width is narrow. Unmeasured (0) counts as wide.
@@ -38,25 +26,4 @@ export function isNarrowViewer(width: number): boolean {
  */
 export function wrapPreference(width: number): WrapPreference {
   return isNarrowViewer(width) ? 'wrapNarrow' : 'wrap'
-}
-
-/**
- * The toolbar's next state.
- *
- * Args:
- *     state: The current state.
- *     width: The toolbar's width in pixels (0 while not measured).
- *     natural: The width the full toolbar needs on one row, measured
- *         while it is shown; null while compact.
- */
-export function fitToolbar(state: ToolbarFit, width: number, natural: number | null): ToolbarFit {
-  if (width <= 0) {
-    return state
-  }
-
-  if (!state.compact) {
-    return natural !== null && natural > width ? { compact: true, needs: natural } : state
-  }
-
-  return width >= state.needs ? FULL_TOOLBAR : state
 }

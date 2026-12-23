@@ -54,12 +54,11 @@ syntax and tag colours added to the text set. Its weakest pairs, all on
 
 ### Screen readers
 
-- Landmarks: the vault column is a `nav` whose vaults are a list, the
-  channel list is a labelled `aside` with its modules in a `nav`, the
-  sidebar is a labelled `aside`, the sheet is `main`; tool lists are
+- Landmarks: the sidebar is a labelled `aside` with the modules, the
+  page's own list and the conversations in a `nav`, the sheet is `main`; tool lists are
   labelled `nav`s.
 - **Skip to content** is the first stop of Tab and moves focus to `main`,
-  past the vault column and the channel list.
+  past the sidebar.
 - One `h1` per page, empty states included (the "Select a target" kind
   of message is the page's `h1` until something is picked). Pages whose
   title is an editable field (payload collection, tag) carry a visually
@@ -128,5 +127,5 @@ look and get an invisible hit area around them.
 - Charts (Timeline) have no text alternative beyond their counts.
 - The axe run of `npm test` covers a set of components (sign-in,
   Repeater Fields, Sequencer report, history presets, segmented control,
-  form fields, the vault column and channel list); whole pages are
+  form fields, the sidebar); whole pages are
   covered by the sweep above, which needs a running app.

@@ -50,9 +50,9 @@ const rows = computed<Finding[]>(() => sortFindings(props.findings))
     <div class="p-findings-table__head" role="row">
       <span role="columnheader">Severity</span>
       <span role="columnheader">Finding</span>
-      <span role="columnheader">Status</span>
-      <span role="columnheader">CWE</span>
-      <span role="columnheader">Signature</span>
+      <span role="columnheader" class="is-status">Status</span>
+      <span role="columnheader" class="is-extra">CWE</span>
+      <span role="columnheader" class="is-extra">Signature</span>
       <span role="columnheader" class="is-end">Age</span>
     </div>
 
@@ -64,7 +64,6 @@ const rows = computed<Finding[]>(() => sortFindings(props.findings))
           class="p-findings-table__row"
           :class="{ 'is-active': finding.id === activeId, 'is-picked': selected.has(finding.id) }"
           :aria-selected="selected.size ? selected.has(finding.id) : undefined"
-          :style="{ '--sev': `var(--sev-${finding.severity.toLowerCase()})` }"
           @click="click(finding, $event)"
           @keydown="onKey"
         >
@@ -73,9 +72,9 @@ const rows = computed<Finding[]>(() => sortFindings(props.findings))
             <strong>{{ finding.title }}</strong>
             <small>{{ finding.affected_url ? maskUrl(finding.affected_url) : finding.target_identifier || '—' }}</small>
           </span>
-          <span role="cell"><PStatusPill :status="finding.status" /></span>
-          <span role="cell" class="p-findings-table__mono">{{ finding.cwe_id || '—' }}</span>
-          <span role="cell" class="p-findings-table__mono">{{ finding.signature_id || 'manual' }}</span>
+          <span role="cell" class="is-status"><PStatusPill :status="finding.status" /></span>
+          <span role="cell" class="p-findings-table__mono is-extra">{{ finding.cwe_id || '—' }}</span>
+          <span role="cell" class="p-findings-table__mono is-extra">{{ finding.signature_id || 'manual' }}</span>
           <span role="cell" class="p-findings-table__mono is-end">{{ fmtRel(finding.created_at) }}</span>
         </button>
       </PFindingRowMenu>
@@ -85,7 +84,8 @@ const rows = computed<Finding[]>(() => sortFindings(props.findings))
 
 <style scoped>
 .p-findings-table {
-  --columns: 84px minmax(0, 1fr) 118px 84px 140px 64px;
+  --columns: 88px minmax(0, 1fr) 96px 72px 96px 64px;
+  container-type: inline-size;
 }
 
 .p-findings-table__head,
@@ -94,7 +94,7 @@ const rows = computed<Finding[]>(() => sortFindings(props.findings))
   grid-template-columns: var(--columns);
   align-items: center;
   gap: 14px;
-  padding: 0 18px;
+  padding: 0 10px;
 }
 
 .p-findings-table__head {
@@ -102,12 +102,9 @@ const rows = computed<Finding[]>(() => sortFindings(props.findings))
   top: 0;
   z-index: 1;
   height: 36px;
-  background: var(--surface-2);
-  box-shadow: inset 0 -1px 0 var(--line);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  background: var(--surface);
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 
@@ -120,37 +117,16 @@ const rows = computed<Finding[]>(() => sortFindings(props.findings))
   width: 100%;
   min-height: 54px;
   text-align: left;
-  box-shadow: inset 0 -1px 0 var(--line-soft);
+  border-radius: var(--r-2);
   transition: background-color var(--dur-fast) var(--ease);
-}
-
-.p-findings-table__row::before {
-  content: '';
-  position: absolute;
-  top: 10px;
-  bottom: 10px;
-  left: 0;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--sev);
-  opacity: 0;
-  transition: opacity var(--dur-fast) var(--ease);
 }
 
 .p-findings-table__row:hover {
   background: var(--hover);
 }
 
-.p-findings-table__row:hover::before {
-  opacity: 0.5;
-}
-
 .p-findings-table__row.is-active {
   background: var(--active);
-}
-
-.p-findings-table__row.is-active::before {
-  opacity: 1;
 }
 
 .p-findings-table__title {
@@ -162,7 +138,7 @@ const rows = computed<Finding[]>(() => sortFindings(props.findings))
 
 .p-findings-table__title strong {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
   white-space: nowrap;
   overflow: hidden;
@@ -189,6 +165,29 @@ const rows = computed<Finding[]>(() => sortFindings(props.findings))
 
 .is-end {
   text-align: right;
+}
+
+@container (max-width: 700px) {
+  .p-findings-table__head,
+  .p-findings-table__row {
+    grid-template-columns: 80px minmax(0, 1fr) 88px 60px;
+  }
+
+  .is-extra {
+    display: none;
+  }
+}
+
+@container (max-width: 460px) {
+  .p-findings-table__head,
+  .p-findings-table__row {
+    grid-template-columns: 76px minmax(0, 1fr) 56px;
+    gap: 10px;
+  }
+
+  .is-status {
+    display: none;
+  }
 }
 
 .p-findings-row-enter-active,

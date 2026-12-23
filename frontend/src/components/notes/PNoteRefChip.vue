@@ -50,8 +50,7 @@ const label = computed<string>(() => maskText(props.alias ?? props.link?.label ?
   margin: 0 1px;
   padding: 1px 8px;
   border-radius: 6px;
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
+  background: var(--fill-2);
   font-size: 0.92em;
   line-height: 1.5;
   vertical-align: baseline;
@@ -60,15 +59,13 @@ const label = computed<string>(() => maskText(props.alias ?? props.link?.label ?
 }
 
 .p-note-ref:hover:not(:disabled) {
-  background: var(--accent-strong);
+  background: var(--active);
 }
 
 .p-note-ref__kind {
   font-size: 0.78em;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--accent-hover);
+  font-weight: 400;
+  color: var(--fg-faint);
 }
 
 .p-note-ref__label {

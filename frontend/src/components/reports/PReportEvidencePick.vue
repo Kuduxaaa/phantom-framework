@@ -75,7 +75,7 @@ function toggle(flowId: number): void {
 }
 
 .p-evidence-pick__row input {
-  accent-color: var(--accent);
+  accent-color: var(--fg);
 }
 
 .p-evidence-pick__row code {

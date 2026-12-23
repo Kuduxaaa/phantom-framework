@@ -215,7 +215,7 @@ limits.
 
 ## The Files page
 
-**Files** in the rail (`G E`) is the vault's file workspace.
+**Files** under **More** (`G E`) is the vault's file workspace.
 
 - **Sidebar.** Search by name, then the places: All files, Pinned,
   Recent (the fifty changed last), Unfiled, Archived and Trash. Below
@@ -223,27 +223,28 @@ limits.
   the plus, rename it with a double click or F2, and drag files or
   folders onto a folder (or onto Unfiled) to move them. An empty tree
   offers the usual top-level folders. The footer counts files and bytes.
-- **List.** A list or a grid. Click a column header to sort. Click
-  selects a file, Ctrl or Cmd adds to the selection, Shift extends it,
-  and Ctrl+A selects all. Double click or Enter opens a file. F2 renames
-  in place and Delete moves to the trash. A selection of several files
-  gets a bar with archive and trash (restore and delete for good in the
-  trash). Every row has a right-click menu with the same actions plus
-  pin, duplicate, download, and copying the reference (`file:<id>`) or
-  the SHA-256. Drop files from your computer onto the list to upload
-  them into the folder shown.
-- **Open file.** Text opens in place with line numbers and optional
-  wrapping. An editable file saves with Ctrl+S as a new revision. If
-  someone else (another window or an agent) saved since you opened it,
-  the save is refused and you can load their version. PNG, JPEG, GIF,
-  WebP, BMP, ICO and AVIF images, and PDF, are shown from the sandboxed
-  content route. Everything else, including SVG and quarantined files,
-  gets a hex view of its first 64 KiB. A Markdown file that is a
+- **List.** A list or a grid. Click a column header to sort. Click or
+  Enter opens a file; the box in place of its icon, or Ctrl, Cmd or Shift
+  with a click, selects, and Ctrl+A selects all. F2 renames in place and
+  Delete moves to the trash. A selection gets a bar with archive and
+  trash (restore and delete for good in the trash). Every row has a
+  right-click menu with the same actions plus pin, duplicate, download,
+  and copying the reference (`file:<id>`) or the SHA-256. Drop files from
+  your computer onto the list to upload them into the folder shown.
+- **Open file.** Back, or the browser's Back, returns to the list it was
+  opened from. Markdown is shown as a page; **Edit source** shows its
+  text. Other text opens in place, wrapped or with line numbers. An
+  editable file saves with Ctrl+S, or when you leave it, as a new
+  revision. If someone else (another window or an agent) saved since you
+  opened it, the save is refused and you can load their version. PNG,
+  JPEG, GIF, WebP, BMP, ICO and AVIF images, and PDF, are shown from the
+  sandboxed content route. Everything else, including SVG and quarantined
+  files, gets a hex view of its first 64 KiB. A Markdown file that is a
   research note has **Open in Notes**.
-- **Inspector.** Type, size, folder, source, who created and last
-  changed the file, and its reference. **Verify** recomputes the
-  SHA-256. The revisions list restores an older revision as a new one,
-  after a confirmation in place.
+- **Details.** Opened from the bar: type, size, folder, what it is
+  attached to and, under More, source, writers, reference and SHA-256,
+  which **Verify** recomputes. The revisions list restores an older
+  revision as a new one, after a confirmation in place.
 
 `?file=<id>` on `/files` opens a file directly.
 

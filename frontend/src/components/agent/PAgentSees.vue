@@ -6,8 +6,7 @@
  * conversation (agents read the context only through a conversation
  * that shares it). The `lead` slot goes before Sharing (the Agent
  * page puts its open work and agent status there), the `default` slot
- * after it (Navigate); in a narrow panel the chips drop their icons so
- * the line keeps room to say what is shared. `inline` drops the band's
+ * after it (Navigate). `inline` drops the band's
  * padding and hairline, for a line inside the Agent page's header;
  * `hideSelf` leaves the line out while it would only say "Agent".
  */
@@ -142,11 +141,5 @@ function setSharing(value: boolean): void {
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
-}
-
-@container (max-width: 380px) {
-  .p-sees__chips :deep(.p-icon) {
-    display: none;
-  }
 }
 </style>

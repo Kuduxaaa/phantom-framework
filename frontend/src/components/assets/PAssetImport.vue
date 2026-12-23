@@ -180,7 +180,6 @@ async function check(dryRun: boolean): Promise<void> {
   border-radius: var(--r-1);
   outline: none;
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--fg);

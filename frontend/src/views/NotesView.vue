@@ -2,11 +2,12 @@
 /**
  * Notes: the vault's research notebook. Markdown notes in folders, with
  * the vault's tags, references to any research object and backlinks,
- * autosaved revisions and portable export. `?note=` opens a note and
+ * autosaved revisions and portable export. The page opens on the note
+ * edited last; the start page shows while there is none. `?note=` opens a note and
  * `?view=graph` shows the graph of notes and what they reference.
  */
 
-import { computed, onMounted, watch } from 'vue'
+import { computed, nextTick, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
 import PNoteEditor from '@/components/notes/PNoteEditor.vue'
@@ -19,20 +20,40 @@ import { maskText } from '@/utils/secrets'
 import { useAnnotationsStore } from '@/stores/annotations'
 import { useNoteFoldersStore } from '@/stores/noteFolders'
 import { useNotesStore } from '@/stores/notes'
+import { useVaultsStore } from '@/stores/vaults'
 
 const route = useRoute()
 const router = useRouter()
 const notes = useNotesStore()
 const folders = useNoteFoldersStore()
 const annotations = useAnnotationsStore()
+const vaults = useVaultsStore()
 
 function openFromRoute(): void {
   const id = Number(route.query.note)
 
-  if (Number.isInteger(id) && id > 0 && notes.active?.id !== id) {
+  if (Number.isInteger(id) && id > 0 && vaults.activeId !== null && notes.active?.id !== id) {
     void notes.open(id)
   }
 }
+
+/**
+ * Continue where the user left off: the note edited last, once the list
+ * is there, unless something is open or asked for.
+ */
+const stopResume = watch(() => notes.notes, (list) => {
+  if (!list.length) {
+    return
+  }
+
+  const last = [...list].sort((a, b) => (b.updated_at ?? '').localeCompare(a.updated_at ?? ''))[0]
+
+  if (last && !notes.active && !route.query.note && !graph.value) {
+    void notes.open(last.id)
+  }
+
+  void nextTick(() => stopResume())
+})
 
 const graph = computed<boolean>(() => route.query.view === 'graph')
 
@@ -69,7 +90,7 @@ onMounted(() => {
   openFromRoute()
 })
 
-watch(() => route.query.note, openFromRoute)
+watch([() => route.query.note, () => vaults.activeId], openFromRoute)
 watch(() => notes.active?.id, (id, before) => graph.value && id !== before && id !== undefined && closeGraph())
 </script>
 
@@ -82,8 +103,8 @@ watch(() => notes.active?.id, (id, before) => graph.value && id !== before && id
     <PNoteEditor v-else-if="notes.active" :key="notes.active.id" :note="notes.active" />
 
     <div v-else class="p-notes-empty">
-      <h1>Research notes</h1>
-      <p>Write down what you find as you go. Link requests, findings and targets with <code>[[</code>, and every linked object shows which notes mention it.</p>
+      <h1>Notes</h1>
+      <p>Write down what you try and what you notice. Type <code>[[</code> to link a request, a finding or a target.</p>
 
       <div class="p-notes-empty__grid">
         <button type="button" class="p-notes-empty__card" @click="start(null)">
@@ -107,16 +128,16 @@ watch(() => notes.active?.id, (id, before) => graph.value && id !== before && id
   width: 100%;
   max-width: 760px;
   margin: 0 auto;
-  padding: 72px 40px;
+  padding: 56px 40px;
   animation: p-notes-in var(--dur-slow) var(--ease-out);
 }
 
 .p-notes-empty h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 30px;
-  font-weight: 700;
-  letter-spacing: -0.025em;
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
 }
 
 .p-notes-empty p {
@@ -135,19 +156,17 @@ watch(() => notes.active?.id, (id, before) => graph.value && id !== before && id
 
 .p-notes-empty__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 10px;
-  margin-top: 32px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  margin: 24px -14px 0;
 }
 
 .p-notes-empty__card {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 16px;
-  border-radius: var(--r-4);
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 var(--sheen);
+  padding: 12px 14px;
+  border-radius: var(--r-3);
   text-align: left;
   transition:
     background-color var(--dur-fast) var(--ease),
@@ -155,19 +174,19 @@ watch(() => notes.active?.id, (id, before) => graph.value && id !== before && id
 }
 
 .p-notes-empty__card:hover {
-  background: var(--surface-3);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  background: var(--hover);
 }
 
 .p-notes-empty__card strong {
-  font-size: 13.5px;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--fg);
 }
 
 .p-notes-empty__card span {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
-  color: var(--fg-faint);
+  color: var(--fg-subtle);
 }
 
 @keyframes p-notes-in {

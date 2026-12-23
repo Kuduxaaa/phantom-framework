@@ -53,7 +53,7 @@ const emit = defineEmits<{ zoom: []; reset: [] }>()
 .p-timeline-head__title {
   font-family: var(--font-display);
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .p-timeline-head__sub {

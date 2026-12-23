@@ -33,19 +33,6 @@ const activeRules = computed<number>(() => intercept.options?.rules?.filter((rul
 
 <template>
   <div class="p-intercept__toolbar">
-    <button
-      type="button"
-      class="p-intercept__switch"
-      :class="{ 'is-on': intercept.enabled }"
-      role="switch"
-      :aria-checked="intercept.enabled"
-      :disabled="!intercept.options"
-      @click="emit('toggle', 'enabled')"
-    >
-      <span class="p-intercept__track"><span class="p-intercept__thumb" /></span>
-      Intercept {{ intercept.enabled ? 'on' : 'off' }}
-    </button>
-
     <div class="p-intercept__chips" role="group" aria-label="What to hold">
       <button
         v-for="option in HOLD_OPTIONS"
@@ -85,63 +72,9 @@ const activeRules = computed<number>(() => intercept.options?.rules?.filter((rul
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 56px;
+  height: 48px;
   flex-shrink: 0;
-  padding: 0 14px 0 16px;
-  border-bottom: 1px solid var(--line);
-}
-
-.p-intercept__switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  height: 34px;
-  padding: 0 14px 0 8px;
-  border-radius: var(--r-full);
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line);
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--fg-muted);
-  transition:
-    background-color var(--dur) var(--ease),
-    box-shadow var(--dur) var(--ease),
-    color var(--dur) var(--ease);
-}
-
-.p-intercept__switch.is-on {
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px var(--accent-strong);
-  color: var(--fg);
-}
-
-.p-intercept__track {
-  position: relative;
-  width: 32px;
-  height: 18px;
-  border-radius: 9px;
-  background: var(--fill-5);
-  transition: background-color var(--dur) var(--ease);
-}
-
-.is-on .p-intercept__track {
-  background: var(--accent);
-}
-
-.p-intercept__thumb {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--knob);
-  box-shadow: 0 1px 2px var(--shade-3);
-  transition: transform 260ms cubic-bezier(0.34, 1.4, 0.64, 1);
-}
-
-.is-on .p-intercept__thumb {
-  transform: translateX(14px);
+  padding: 0 14px;
 }
 
 .p-intercept__chips {
@@ -154,9 +87,8 @@ const activeRules = computed<number>(() => intercept.options?.rules?.filter((rul
   align-items: center;
   gap: 6px;
   height: 30px;
-  padding: 0 12px;
-  border-radius: var(--r-full);
-  box-shadow: inset 0 0 0 1px var(--line);
+  padding: 0 10px;
+  border-radius: var(--r-2);
   font-size: 12.5px;
   color: var(--fg-subtle);
   transition:
@@ -166,13 +98,12 @@ const activeRules = computed<number>(() => intercept.options?.rules?.filter((rul
 }
 
 .p-intercept__chip:hover:not(:disabled) {
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-  color: var(--fg-muted);
+  background: var(--hover);
+  color: var(--fg);
 }
 
 .p-intercept__chip.is-on {
   background: var(--active);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
   color: var(--fg);
 }
 
@@ -183,8 +114,8 @@ const activeRules = computed<number>(() => intercept.options?.rules?.filter((rul
   border-radius: 9px;
   background: var(--accent-soft);
   font-size: 11px;
-  font-weight: 600;
-  color: var(--accent);
+  font-weight: 500;
+  color: var(--fg);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -206,7 +137,7 @@ const activeRules = computed<number>(() => intercept.options?.rules?.filter((rul
   border-radius: 9px;
   background: var(--accent-solid);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--on-solid);
   display: inline-flex;
   align-items: center;

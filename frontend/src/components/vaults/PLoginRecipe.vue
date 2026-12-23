@@ -130,7 +130,7 @@ watch(open, (value) => {
 </script>
 
 <template>
-  <PComposer v-model:open="open" :title="t('vaults.sessions.login.title', { name: profile.name })" :description="t('vaults.sessions.login.lead')" icon="key" size="lg">
+  <PComposer v-model:open="open" :title="t('vaults.sessions.login.title', { name: profile.name })" :description="t('vaults.sessions.login.lead')" size="lg">
     <section class="p-composer-section">
       <h3 class="p-composer-section__title">{{ t('vaults.sessions.login.draftTitle') }}</h3>
       <div class="p-login__draft">

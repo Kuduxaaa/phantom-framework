@@ -1,5 +1,5 @@
 /**
- * The "G then letter" page shortcuts (G P opens Proxy, G B Programs…),
+ * The "G then letter" page shortcuts (G P opens Proxy, G F Findings…),
  * listened to on the window while the shell is mounted. They never fire
  * from a text field or with a modifier held.
  */

@@ -130,7 +130,7 @@ async function createAndAdd(): Promise<void> {
 <style scoped>
 .p-addpay__label {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-faint);
 }
 

@@ -1,27 +1,23 @@
 <script setup lang="ts">
 /**
  * Toolbar of the message viewer: label, mode tabs, the secrets reveal
- * toggle, find, fold all / unfold all, line numbers, line wrapping,
- * download and copy. Size and content type live in the metadata row.
+ * toggle, find and copy; wrapping, line numbers, folding and download are
+ * in its ⋯ menu.
  *
- * Mode tabs are only shown when there is more than one mode to choose.
- * `mode`, `reveal` and `wrap` are bound with `v-model`; copy is emitted so
- * the viewer decides what the current mode shows.
- *
- * When the tools would not fit on one row (`useToolbarFit`) the toolbar
- * turns compact: the secrets toggle and Wrap become icons, and line
- * numbers, the fold actions and the download move into a ⋯ menu.
+ * With a `lead` (the exchange's own tabs) the modes fold into one menu, so
+ * there is a single row of tabs. Mode tabs are only shown when there is more than one mode to choose.
+ * `mode`, `reveal`, `wrap` and `numbers` are bound with `v-model`; copy is
+ * emitted so the viewer decides what the current mode shows.
  */
 
-import { ref } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
-import { useToolbarFit } from '@/composables/useToolbarFit'
 import { MODE_LABELS, type MessageMode } from '@/composables/useMessageContent'
-import PMessageDownload from './PMessageDownload.vue'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import PMessageMoreMenu from './PMessageMoreMenu.vue'
 
 interface Props {
   label:       string
+  facts:       string
   modes:       MessageMode[]
   secrets:     number
   downloadUrl: string | null
@@ -30,7 +26,7 @@ interface Props {
   numbered:    boolean
 }
 
-const props = defineProps<Props>()
+defineProps<Props>()
 
 const emit = defineEmits<{ copy: []; find: []; foldAll: []; unfoldAll: [] }>()
 
@@ -38,26 +34,13 @@ const mode = defineModel<MessageMode>('mode', { required: true })
 const reveal = defineModel<boolean>('reveal', { required: true })
 const wrap = defineModel<boolean>('wrap', { required: true })
 const numbers = defineModel<boolean>('numbers', { required: true })
-
-const bar = ref<HTMLElement | null>(null)
-
-const compact = useToolbarFit(bar, '.p-message__tools', () => [
-  props.label,
-  props.modes.join(),
-  props.secrets > 0,
-  props.findable,
-  props.foldable,
-  props.numbered,
-  Boolean(props.downloadUrl),
-  reveal.value,
-].join('|'))
 </script>
 
 <template>
-  <header ref="bar" class="p-message__bar" :class="{ 'is-compact': compact }">
-    <span v-if="label" class="p-message__label">{{ label }}</span>
+  <header class="p-message__bar">
+    <slot name="lead"><span v-if="label" class="p-message__label">{{ label }}</span></slot>
 
-    <div v-if="modes.length > 1" class="p-message__modes" role="tablist">
+    <div v-if="modes.length > 1 && !$slots.lead" class="p-message__modes" role="tablist">
       <button
         v-for="item in modes"
         :key="item"
@@ -73,6 +56,17 @@ const compact = useToolbarFit(bar, '.p-message__tools', () => [
     </div>
 
     <div class="p-message__tools">
+      <DropdownMenu v-if="modes.length > 1 && $slots.lead">
+        <DropdownMenuTrigger as-child>
+          <button type="button" class="p-message__tool p-message__pick" title="Show as">{{ MODE_LABELS[mode] }}<PIcon name="chevron-down" :size="12" /></button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" :side-offset="6">
+          <DropdownMenuRadioGroup :model-value="mode" @update:model-value="(value) => (mode = value as MessageMode)">
+            <DropdownMenuRadioItem v-for="item in modes" :key="item" :value="item">{{ MODE_LABELS[item] }}</DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
       <button
         v-if="secrets"
         type="button"
@@ -83,41 +77,21 @@ const compact = useToolbarFit(bar, '.p-message__tools', () => [
         @click="reveal = !reveal"
       >
         <PIcon name="eye" :size="13" />
-        <template v-if="compact">{{ reveal ? '' : secrets }}</template>
-        <template v-else>{{ reveal ? 'Secrets shown' : `${secrets} hidden` }}</template>
+        {{ reveal ? 'Shown' : secrets }}
       </button>
 
       <button v-if="findable" type="button" class="p-message__tool" aria-label="Find in message" title="Find (Ctrl+F)" @click="emit('find')">
         <PIcon name="search" :size="13" />
       </button>
 
-      <template v-if="foldable && !compact">
-        <button type="button" class="p-message__tool" aria-label="Fold all blocks" title="Fold all blocks" @click="emit('foldAll')">
-          <PIcon name="chevron-right" :size="13" />
-        </button>
-        <button type="button" class="p-message__tool" aria-label="Unfold every block" title="Unfold every block" @click="emit('unfoldAll')">
-          <PIcon name="chevron-down" :size="13" />
-        </button>
-      </template>
-
-      <button v-if="numbered && !compact" type="button" class="p-message__tool" :class="{ 'is-on': numbers }" :aria-pressed="numbers" aria-label="Line numbers" title="Line numbers" @click="numbers = !numbers">
-        #
-      </button>
-
-      <button type="button" class="p-message__tool" :class="{ 'is-on': wrap }" :aria-pressed="wrap" aria-label="Wrap long lines" title="Wrap long lines" @click="wrap = !wrap">
-        <PIcon v-if="compact" name="wrap" :size="13" />
-        <template v-else>Wrap</template>
-      </button>
-
-      <PMessageDownload v-if="downloadUrl && !compact" :url="downloadUrl" />
-
       <button type="button" class="p-message__tool" aria-label="Copy" @click="emit('copy')">
         <PIcon name="copy" :size="13" />
       </button>
 
       <PMessageMoreMenu
-        v-if="compact"
+        v-model:wrap="wrap"
         v-model:numbers="numbers"
+        :facts="facts"
         :foldable="foldable"
         :numbered="numbered"
         :download-url="downloadUrl"
@@ -131,27 +105,24 @@ const compact = useToolbarFit(bar, '.p-message__tools', () => [
 <style scoped>
 .p-message__bar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
-  min-height: 40px;
+  gap: 6px;
+  height: 40px;
   flex-shrink: 0;
-  padding: 6px 8px 6px 12px;
-  border-bottom: 1px solid var(--line);
+  padding: 0 8px 0 18px;
 }
 
 .p-message__tools {
   display: flex;
-  flex-wrap: wrap;
+  flex-shrink: 0;
   align-items: center;
-  justify-content: flex-end;
-  gap: 4px 8px;
+  gap: 2px;
   margin-left: auto;
 }
 
 .p-message__label {
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
   margin-right: 4px;
 }
@@ -159,9 +130,9 @@ const compact = useToolbarFit(bar, '.p-message__tools', () => [
 .p-message__modes {
   display: flex;
   gap: 2px;
-  padding: 2px;
-  border-radius: var(--r-2);
-  background: var(--surface-2);
+  min-width: 0;
+  overflow: auto hidden;
+  scrollbar-width: none;
 }
 
 .p-message__mode {
@@ -181,25 +152,7 @@ const compact = useToolbarFit(bar, '.p-message__tools', () => [
 
 .p-message__mode.is-active {
   color: var(--fg);
-  background: var(--surface-3);
-  box-shadow: 0 0 0 1px var(--line);
-}
-
-.p-message__bar.is-compact {
-  gap: 4px;
-  padding: 6px 6px 6px 10px;
-}
-
-.p-message__bar.is-compact .p-message__tools {
-  gap: 2px;
-}
-
-.p-message__bar.is-compact .p-message__label {
-  margin-right: 0;
-}
-
-.p-message__bar.is-compact .p-message__mode {
-  padding: 0 6px;
+  background: var(--active);
 }
 
 :deep(.p-message__tool) {
@@ -228,9 +181,10 @@ const compact = useToolbarFit(bar, '.p-message__tools', () => [
   color: var(--fg-muted);
 }
 
-.p-message__bar.is-compact :deep(.p-message__tool) {
-  min-width: 24px;
-  padding: 0 5px;
+.p-message__pick {
+  gap: 5px;
+  font-size: 13px;
+  color: var(--fg-muted);
 }
 
 .p-message__secrets {
@@ -241,5 +195,11 @@ const compact = useToolbarFit(bar, '.p-message__tools', () => [
 .p-message__secrets.is-revealed {
   color: var(--warn);
   background: var(--sev-medium-bg);
+}
+
+@container message (max-width: 420px) {
+  .p-message__mode {
+    padding: 0 6px;
+  }
 }
 </style>

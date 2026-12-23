@@ -49,7 +49,7 @@
 }
 
 .p-revs__who.is-agent {
-  color: var(--accent);
+  color: var(--fg);
 }
 
 .p-revs__main {

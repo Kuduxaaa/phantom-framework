@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * The File Explorer's sidebar: search by name, the places (All files,
- * Pinned, Recent, Unfiled, Archived, Trash) and the vault's folder tree,
- * which Notes shares. Files dropped on a folder (or on Unfiled) move
+ * The File Explorer's sidebar: search by name, All files, Pinned and Recent,
+ * the vault's folder tree, which Notes shares, then Unfiled, Archived
+ * and Trash. Files dropped on a folder (or on Unfiled) move
  * there; folders move the same way, never into their own subtree. New
  * folders are named in place; an empty tree offers the starter folders.
  * The footer counts files and storage.
@@ -10,7 +10,6 @@
 
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
-import PIconButton from '@/components/atoms/PIconButton.vue'
 import PSearchInput from '@/components/atoms/PSearchInput.vue'
 import type { IconName } from '@/components/icons/icon-paths'
 import PNavRow from '@/components/molecules/PNavRow.vue'
@@ -26,11 +25,6 @@ import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 import { subtreeIds, visibleFolders } from '@/utils/notes/folders'
 
-const emit = defineEmits<{
-  upload: []
-  create: []
-}>()
-
 const files = useFilesStore()
 const folders = useNoteFoldersStore()
 const ui = useUiStore()
@@ -40,6 +34,8 @@ const stats = ref<FileStats | null>(null)
 const creating = ref<number | null | undefined>(undefined)
 const draft = ref<string>('')
 const input = ref<HTMLInputElement[] | HTMLInputElement | null>(null)
+
+const TOP = 3
 
 const PLACES: { id: Exclude<FilePlace, number>; icon: IconName }[] = [
   { id: 'all', icon: 'file' },
@@ -51,6 +47,11 @@ const PLACES: { id: Exclude<FilePlace, number>; icon: IconName }[] = [
 ]
 
 const rows = computed(() => visibleFolders(folders.tree, folders.collapsed))
+
+/**
+ * No folder has a subfolder, so the rows need no room for arrows.
+ */
+const flat = computed<boolean>(() => folders.folders.every((folder) => folder.parent_id === null))
 
 const footer = computed<string>(() => (stats.value
   ? t('files.side.footer', { files: tn('files.side.count', stats.value.files), size: formatBytes(stats.value.bytes) })
@@ -127,14 +128,6 @@ watch(() => files.items, () => void loadStats())
 
 <template>
   <PSecondaryNav :title="t('files.title')" :footer="footer">
-    <template #action>
-      <PIconButton :tooltip="t('files.side.upload')" @click="emit('upload')">
-        <PIcon name="upload" :size="14" />
-      </PIconButton>
-      <PIconButton :tooltip="t('files.side.newFile')" shortcut="N" @click="emit('create')">
-        <PIcon name="plus" :size="14" />
-      </PIconButton>
-    </template>
 
     <div class="p-file-side__search">
       <PSearchInput v-model="files.search" :placeholder="t('files.side.search')" />
@@ -142,19 +135,17 @@ watch(() => files.items, () => void loadStats())
 
     <nav class="p-file-side__places" :aria-label="t('files.side.places')">
       <PNavRow
-        v-for="item in PLACES"
+        v-for="item in PLACES.slice(0, TOP)"
         :key="item.id"
         :label="t(`files.place.${item.id}`)"
         :active="files.place === item.id"
         @click="files.show(item.id)"
-        @dragover.prevent
-        @drop.prevent="item.id === 'unfiled' && onUnfiledDrop($event)"
       >
         <template #leading><PIcon :name="item.icon" :size="13" /></template>
       </PNavRow>
     </nav>
 
-    <section class="p-file-side__folders" :aria-label="t('files.side.folders')">
+    <section class="p-file-side__folders" :class="{ 'is-flat': flat }" :aria-label="t('files.side.folders')">
       <div class="p-file-side__head">
         <span>{{ t('files.side.folders') }}</span>
         <button type="button" :aria-label="t('files.side.newFolder')" :title="t('files.side.newFolder')" @click="startCreate(null)">
@@ -209,6 +200,20 @@ watch(() => files.items, () => void loadStats())
         <button type="button" @click="starter">{{ t('files.side.starter') }}</button>
       </div>
     </section>
+
+    <nav class="p-file-side__places is-last" :aria-label="t('files.side.other')">
+      <PNavRow
+        v-for="item in PLACES.slice(TOP)"
+        :key="item.id"
+        :label="t(`files.place.${item.id}`)"
+        :active="files.place === item.id"
+        @click="files.show(item.id)"
+        @dragover.prevent
+        @drop.prevent="item.id === 'unfiled' && onUnfiledDrop($event)"
+      >
+        <template #leading><PIcon :name="item.icon" :size="13" /></template>
+      </PNavRow>
+    </nav>
   </PSecondaryNav>
 </template>
 
@@ -223,16 +228,26 @@ watch(() => files.items, () => void loadStats())
   gap: 1px;
 }
 
+.p-file-side__places.is-last {
+  margin-top: 14px;
+}
+
+.p-file-side__folders.is-flat :deep(.p-folder-row__chev) {
+  display: none;
+}
+
+.p-file-side__folders.is-flat :deep(.p-folder-row) {
+  padding-left: 8px !important;
+}
+
 .p-file-side__head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   padding: 14px 6px 4px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 

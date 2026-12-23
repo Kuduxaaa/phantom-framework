@@ -1,13 +1,15 @@
 <script setup lang="ts">
 /**
- * Footer actions of the finding inspector: validate, re-test, report,
- * attach to the agent conversation, and delete confirmed in place.
+ * Footer actions of the finding inspector: ask the agent, and the one
+ * next step of the finding (validate it, then mark it reported). Re-test
+ * and delete, confirmed in place, are in the ⋯ menu.
  */
 
+import { computed } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
-import PIcon from '@/components/atoms/PIcon.vue'
-import { useAttachToAgent } from '@/composables/useAttachToAgent'
-import { triageDraft } from '@/utils/agent/researchTasks'
+import PAskAgent from '@/components/agent/PAskAgent.vue'
+import PMoreMenu from '@/components/molecules/PMoreMenu.vue'
+import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import type { FindingInspectorState } from '@/composables/useFindingInspector'
 import type { Finding } from '@/types'
 
@@ -16,9 +18,10 @@ interface Props {
   state:   FindingInspectorState
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 
-const agent = useAttachToAgent()
+const validated = computed<boolean>(() => props.finding.status === 'VALIDATED')
+const open = computed<boolean>(() => ['SUSPECTED', 'NEW', 'TRIAGING', 'REOPENED'].includes(props.finding.status))
 </script>
 
 <template>
@@ -31,37 +34,19 @@ const agent = useAttachToAgent()
       </div>
 
       <div v-else key="actions" class="p-finding-actions__row">
-        <PButton
-          variant="ghost"
-          :disabled="state.busy.value || finding.status === 'VALIDATED'"
-          @click="state.patch({ status: 'VALIDATED' }, 'Finding validated')"
-        >
-          <template #icon><PIcon name="check" :size="12" /></template>
-          Validate
-        </PButton>
-
-        <PButton variant="ghost" @click="state.retest">
-          <template #icon><PIcon name="refresh" :size="12" /></template>
-          Re-test
-        </PButton>
-
-        <PButton variant="ghost" title="Put a triage request for this finding, with its validation and severity methods, into the agent composer to review and send" @click="agent.start(triageDraft(finding))">
-          <template #icon><PIcon name="agent" :size="12" /></template>
-          Triage with agent
-        </PButton>
-
-        <PButton variant="ghost" @click="state.confirmingDelete.value = true">Delete</PButton>
+        <PAskAgent kind="finding" :id="finding.id" :label="finding.title" />
 
         <span class="p-finding-actions__spacer" />
 
-        <PButton
-          variant="primary"
-          :disabled="state.busy.value || finding.status === 'REPORTED'"
-          @click="state.patch({ status: 'REPORTED' }, 'Finding marked as reported')"
-        >
-          <template #icon><PIcon name="external" :size="12" /></template>
-          Mark reported
-        </PButton>
+        <PMoreMenu>
+          <DropdownMenuItem @select="state.retest">Re-test…</DropdownMenuItem>
+          <DropdownMenuItem v-if="!validated && finding.status !== 'REPORTED'" @select="state.patch({ status: 'REPORTED' }, 'Finding marked as reported')">Mark reported</DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" @select="state.confirmingDelete.value = true">Delete finding…</DropdownMenuItem>
+        </PMoreMenu>
+
+        <PButton v-if="validated" variant="primary" :disabled="state.busy.value" @click="state.patch({ status: 'REPORTED' }, 'Finding marked as reported')">Mark reported</PButton>
+        <PButton v-else-if="open" variant="primary" :disabled="state.busy.value" @click="state.patch({ status: 'VALIDATED' }, 'Finding validated')">Validate</PButton>
       </div>
     </Transition>
   </footer>
@@ -95,7 +80,7 @@ const agent = useAttachToAgent()
   padding: 0 12px;
   border-radius: var(--r-2);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--on-solid);
   background: var(--danger-solid);
   transition: background-color var(--dur-fast) var(--ease);

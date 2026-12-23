@@ -44,14 +44,14 @@ const items = computed(() => collectionMenu(props.collection, false))
     </template>
 
     <template v-else>
-      <button type="button" class="p-payacts__button is-primary" :disabled="collection.archived" @click="emit('import')">
+      <button type="button" class="p-payacts__button" :disabled="collection.archived" @click="emit('import')">
         <PIcon name="upload" :size="14" />
         Import
       </button>
 
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
-          <button type="button" class="p-payacts__button" :disabled="!collection.item_count">
+          <button v-if="collection.item_count" type="button" class="p-payacts__button">
             <PIcon name="download" :size="14" />
             Export
           </button>
@@ -95,7 +95,7 @@ const items = computed(() => collectionMenu(props.collection, false))
   padding: 0 12px;
   border-radius: var(--r-2);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-muted);
   box-shadow: inset 0 0 0 1px var(--line);
   transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);

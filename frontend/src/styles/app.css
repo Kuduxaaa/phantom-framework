@@ -18,8 +18,8 @@
   --card-foreground: var(--fg);
   --popover: var(--surface-2);
   --popover-foreground: var(--fg);
-  --primary: var(--accent);
-  --primary-foreground: var(--accent-text);
+  --primary: var(--fg);
+  --primary-foreground: var(--bg);
   --secondary: var(--surface-2);
   --secondary-foreground: var(--fg);
   --muted: var(--surface-2);
@@ -32,9 +32,9 @@
 }
 
 @theme {
-  --font-sans: 'Plus Jakarta Sans', 'Onest', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Syne', 'Unbounded', 'Plus Jakarta Sans', 'Onest', ui-sans-serif, sans-serif;
-  --font-mono: 'IBM Plex Mono', 'IBM Plex Mono Cyrillic', ui-monospace, Menlo, Consolas, monospace;
+  --font-sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Geist', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, Menlo, Consolas, monospace;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }

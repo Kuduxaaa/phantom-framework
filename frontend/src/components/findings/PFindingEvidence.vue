@@ -79,10 +79,8 @@ const total = computed<number>(() => props.finding.evidence?.total_matches ?? ma
   align-items: baseline;
   gap: 8px;
   margin: 0 0 10px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 

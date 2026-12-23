@@ -19,6 +19,9 @@ const ui = useUiStore()
 
 const current = computed<string>(() => proxy.status?.session_label ?? '')
 const draft = ref<string>(current.value)
+const emit = defineEmits<{ done: [] }>()
+
+const field = ref<HTMLInputElement | null>(null)
 const saving = ref<boolean>(false)
 
 watch(current, (value) => (draft.value = value))
@@ -43,12 +46,15 @@ async function apply(): Promise<void> {
     saving.value = false
   }
 }
+
+defineExpose({ focus: () => field.value?.focus() })
 </script>
 
 <template>
   <label class="p-session-label" :class="{ 'is-set': current }" title="Session label: every request captured now is labelled with the account or role the browser is signed in as. Search with label:">
     <PIcon name="tag" :size="12" />
     <input
+      ref="field"
       v-model="draft"
       type="text"
       maxlength="64"
@@ -58,7 +64,7 @@ async function apply(): Promise<void> {
       :disabled="!proxy.status"
       @keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
       @keydown.esc.prevent="draft = current; ($event.target as HTMLInputElement).blur()"
-      @blur="apply"
+      @blur="apply().then(() => emit('done'))"
     />
   </label>
 </template>
@@ -70,14 +76,16 @@ async function apply(): Promise<void> {
   gap: 6px;
   height: 30px;
   padding: 0 10px;
-  border-radius: var(--r-3);
-  box-shadow: inset 0 0 0 1px var(--line);
+  border-radius: var(--r-2);
   color: var(--fg-faint);
 }
 
 .p-session-label.is-set {
-  box-shadow: inset 0 0 0 1px var(--accent-strong);
-  color: var(--accent);
+  color: var(--fg);
+}
+
+.p-session-label:hover {
+  background: var(--hover);
 }
 
 .p-session-label:focus-within {
@@ -85,7 +93,7 @@ async function apply(): Promise<void> {
 }
 
 .p-session-label input {
-  width: 120px;
+  width: 100px;
   border: 0;
   outline: none;
   background: transparent;

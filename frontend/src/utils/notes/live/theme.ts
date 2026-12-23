@@ -1,6 +1,6 @@
 /**
  * The look of the note editor, in the app's tokens: the reading font and
- * measure of the Read view, Syne headings, a vermillion caret, and calm
+ * measure of the Read view, Geist headings, a vermillion caret, and calm
  * styles for code, quotes, tasks and reference chips. The source theme
  * switches to the mono face for editing raw Markdown. Colours are theme
  * tokens; the dark and light variants differ only in the scheme they tell
@@ -79,7 +79,7 @@ const noteStyles: Parameters<typeof EditorView.theme>[0] = {
     width:       '15px',
     height:      '15px',
     margin:      '0 8px 0 0',
-    accentColor: 'var(--accent)',
+    accentColor: 'var(--fg-muted)',
     cursor:      'pointer',
   },
   '.cm-pn-done':  { color: 'var(--fg-faint)', textDecoration: 'line-through', textDecorationColor: 'var(--fg-faint)' },

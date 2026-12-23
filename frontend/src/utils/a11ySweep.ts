@@ -18,7 +18,7 @@ type Ui = ReturnType<typeof useUiStore>
 
 const SETTLE_MS = 1500
 
-const DIALOGS = ['vault', 'target', 'scan', 'finding', 'signature', 'tags', 'shortcuts'] as const
+const DIALOGS = ['target', 'scan', 'finding', 'signature', 'tags', 'shortcuts'] as const
 
 export interface SweepLine {
   theme: 'dark' | 'light'

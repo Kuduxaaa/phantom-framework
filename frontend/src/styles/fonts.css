@@ -1,89 +1,15 @@
 /**
  * Phantom Framework — self-hosted typefaces.
  *
- * Syne is the display face (vault name, page titles), Plus Jakarta Sans
- * carries the interface and IBM Plex Mono shows data: URLs, paths, headers
- * and payloads. Only the weights the interface uses are loaded.
- *
- * Syne and Plus Jakarta Sans have no Cyrillic, so Russian text takes
- * close companions declared below with a Cyrillic `unicode-range`: Onest
- * for the interface (a humanist-geometric grotesque with the same open
- * proportions) and Unbounded for display (wide and geometric like Syne).
- * Plex Mono has its own Cyrillic. Latin keeps the original faces; the
- * companions are fetched only when Cyrillic is on screen.
+ * Geist carries the interface and titles, Geist Mono shows data: URLs,
+ * paths, headers and payloads. Both have their own Cyrillic; each subset
+ * is fetched only when its characters are on screen. Only the weights
+ * the interface uses are loaded.
  */
 
-@import '@fontsource/syne/latin-600.css';
-@import '@fontsource/syne/latin-700.css';
+@import '@fontsource/geist/400.css';
+@import '@fontsource/geist/500.css';
+@import '@fontsource/geist/600.css';
 
-@import '@fontsource/plus-jakarta-sans/latin-400.css';
-@import '@fontsource/plus-jakarta-sans/latin-500.css';
-@import '@fontsource/plus-jakarta-sans/latin-600.css';
-@import '@fontsource/plus-jakarta-sans/latin-ext-400.css';
-@import '@fontsource/plus-jakarta-sans/latin-ext-500.css';
-
-@import '@fontsource/ibm-plex-mono/latin-400.css';
-@import '@fontsource/ibm-plex-mono/latin-500.css';
-
-@font-face {
-  font-family: 'Onest';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 400;
-  src: url('@fontsource/onest/files/onest-cyrillic-400-normal.woff2') format('woff2');
-  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
-}
-
-@font-face {
-  font-family: 'Onest';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 500;
-  src: url('@fontsource/onest/files/onest-cyrillic-500-normal.woff2') format('woff2');
-  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
-}
-
-@font-face {
-  font-family: 'Onest';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 600;
-  src: url('@fontsource/onest/files/onest-cyrillic-600-normal.woff2') format('woff2');
-  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
-}
-
-@font-face {
-  font-family: 'Unbounded';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 600;
-  src: url('@fontsource/unbounded/files/unbounded-cyrillic-600-normal.woff2') format('woff2');
-  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
-}
-
-@font-face {
-  font-family: 'Unbounded';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 700;
-  src: url('@fontsource/unbounded/files/unbounded-cyrillic-700-normal.woff2') format('woff2');
-  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
-}
-
-@font-face {
-  font-family: 'IBM Plex Mono Cyrillic';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 400;
-  src: url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-cyrillic-400-normal.woff2') format('woff2');
-  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
-}
-
-@font-face {
-  font-family: 'IBM Plex Mono Cyrillic';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 500;
-  src: url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-cyrillic-500-normal.woff2') format('woff2');
-  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
-}
+@import '@fontsource/geist-mono/400.css';
+@import '@fontsource/geist-mono/500.css';

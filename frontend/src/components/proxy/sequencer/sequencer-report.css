@@ -11,25 +11,20 @@
   padding: 16px 18px;
   border-radius: var(--r-3);
   background: var(--bg-sunken);
-  box-shadow: inset 3px 0 0 var(--fg-faint);
 }
 
-.is-strong .p-seq-report__verdict {
-  box-shadow: inset 3px 0 0 var(--ok);
+.is-strong .p-seq-report__verdict strong {
+  color: var(--ok);
 }
 
-.is-reasonable .p-seq-report__verdict {
-  box-shadow: inset 3px 0 0 var(--accent);
-}
-
-.is-weak .p-seq-report__verdict {
-  box-shadow: inset 3px 0 0 var(--err);
+.is-weak .p-seq-report__verdict strong {
+  color: var(--err);
 }
 
 .p-seq-report__verdict strong {
   font-family: var(--font-display);
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--fg);
 }
@@ -54,10 +49,8 @@
 }
 
 .p-seq-report__facts dt {
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 
@@ -71,10 +64,8 @@
 
 .p-seq-report h3 {
   margin: 0 0 8px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 
@@ -130,7 +121,7 @@
 
 .p-seq-report__fips .is-fail {
   color: var(--err);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .p-seq-report__value {

@@ -36,8 +36,7 @@ const { narrow } = useViewport()
   border-radius: var(--r-4);
   background: var(--surface);
   box-shadow:
-    0 0 0 1px var(--edge),
-    0 24px 60px var(--shade-5);
+    0 0 0 1px var(--edge);
   overflow: hidden;
   animation: p-sheet-in var(--dur-slow) var(--ease-out);
 }

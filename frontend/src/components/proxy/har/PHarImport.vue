@@ -71,7 +71,7 @@ async function submit(): Promise<void> {
   <PComposer
     v-model:open="open"
     title="Import HAR"
-    :description="`Requests from a browser, Burp, Caido or a Phantom export go into ${vaults.active?.name ?? 'this vault'}'s history. Nothing is sent to any host.`"
+    :description="`Requests from a browser, Burp, Caido or a Phantom export go into the history. Nothing is sent to any host.`"
   >
     <label v-if="plugins.importers.length" class="p-harimp__format">
       <span>Read as</span>
@@ -147,7 +147,6 @@ async function submit(): Promise<void> {
   padding: 28px 16px;
   border-radius: var(--r-3);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   color: var(--fg-faint);
   cursor: pointer;
   text-align: center;
@@ -167,7 +166,7 @@ async function submit(): Promise<void> {
 
 .p-harimp__drop strong {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 

@@ -7,6 +7,8 @@
 import { ref, watch } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import PMoreMenu from '@/components/molecules/PMoreMenu.vue'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import type { Target } from '@/types'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
@@ -61,11 +63,10 @@ async function remove(): Promise<void> {
     </div>
 
     <div v-else key="actions" class="p-target-hero__actions">
-      <PButton variant="ghost" @click="confirming = true">Delete</PButton>
-      <PButton v-if="scanned" variant="ghost" @click="emit('rescan')">
-        <template #icon><PIcon name="refresh" :size="12" /></template>
-        Re-scan
-      </PButton>
+      <PMoreMenu>
+        <DropdownMenuItem v-if="scanned" @select="emit('rescan')">Re-scan</DropdownMenuItem>
+        <DropdownMenuItem @select="confirming = true">Delete target…</DropdownMenuItem>
+      </PMoreMenu>
       <PButton v-if="canOpen" variant="secondary" @click="emit('open')">
         <template #icon><PIcon name="external" :size="12" /></template>
         Open
@@ -95,7 +96,7 @@ async function remove(): Promise<void> {
   padding: 0 12px;
   border-radius: var(--r-2);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--on-solid);
   background: var(--danger-solid);
   transition: background-color var(--dur-fast) var(--ease);

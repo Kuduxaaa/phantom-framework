@@ -138,14 +138,14 @@ onBeforeUnmount(() => clearTimeout(timer))
 
 .p-skills-used:focus-visible,
 .p-skills-used__row:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
 .p-skills-used__pop h3 {
   margin: 6px 8px;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-faint);
 }
 

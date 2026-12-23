@@ -128,10 +128,8 @@ function removeHeader(index: number): void {
   align-items: center;
   justify-content: space-between;
   margin: 0 0 6px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 
@@ -159,7 +157,6 @@ function removeHeader(index: number): void {
   border-radius: var(--r-1);
   outline: none;
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--fg);
@@ -170,7 +167,7 @@ function removeHeader(index: number): void {
 }
 
 .p-rq-fields input.is-method {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .p-rq-fields__version {

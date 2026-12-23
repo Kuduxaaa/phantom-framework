@@ -1,16 +1,10 @@
 /**
- * The reports sidebar: search over title, template and details, grouped
- * by status in review order, most recently changed first in each group.
+ * The list of reports: search over title, template and details, most
+ * recently changed first.
  */
 
-import type { ReportStatus, ReportSummary } from '@/api/reportTypes'
-import { STATUS_LABELS, STATUS_ORDER, TEMPLATE_LABELS } from './kinds'
-
-export interface ReportGroup {
-  status: ReportStatus
-  label:  string
-  items:  ReportSummary[]
-}
+import type { ReportSummary } from '@/api/reportTypes'
+import { TEMPLATE_LABELS } from './kinds'
 
 /**
  * Whether every word of the search appears in the report's title,
@@ -40,16 +34,8 @@ function changed(report: ReportSummary): number {
 }
 
 /**
- * The matching reports in status groups (empty groups left out).
+ * The matching reports, the last changed first.
  */
-export function groupReports(reports: ReportSummary[], search = ''): ReportGroup[] {
-  const matching = reports.filter((report) => matchesReport(report, search))
-
-  return STATUS_ORDER
-    .map((status) => ({
-      status,
-      label: STATUS_LABELS[status],
-      items: matching.filter((report) => report.status === status).sort((a, b) => changed(b) - changed(a)),
-    }))
-    .filter((group) => group.items.length > 0)
+export function recentReports(reports: ReportSummary[], search = ''): ReportSummary[] {
+  return reports.filter((report) => matchesReport(report, search)).sort((a, b) => changed(b) - changed(a))
 }

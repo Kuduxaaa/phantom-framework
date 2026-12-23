@@ -115,7 +115,7 @@ function addPayloads(): void {
   padding: 0 12px;
   border-radius: var(--r-2);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-muted);
   box-shadow: inset 0 0 0 1px var(--line);
 }

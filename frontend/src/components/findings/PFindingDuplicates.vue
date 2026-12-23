@@ -84,7 +84,6 @@ function run(action: DuplicateAction, group: DuplicateGroup, finding: Finding): 
   <PComposer
     :open="open"
     title="Possible duplicates"
-    icon="layers"
     size="lg"
     description="Findings that share a target, a source, a URL (query values aside) and a parameter. Review each group; nothing is merged until you merge it."
     @update:open="(value) => emit('update:open', value)"

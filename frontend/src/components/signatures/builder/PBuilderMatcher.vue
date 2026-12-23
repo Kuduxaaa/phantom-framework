@@ -116,11 +116,10 @@ function change(edit: () => void): void {
   padding: 14px;
   border-radius: var(--r-3);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line-soft);
 }
 
 .p-bmatcher.is-negative {
-  box-shadow: inset 2px 0 0 var(--sev-medium), inset 0 0 0 1px var(--line-soft);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
 }
 
 .p-bmatcher header {
@@ -137,7 +136,7 @@ function change(edit: () => void): void {
 
 .p-bmatcher__kept {
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-muted);
 }
 

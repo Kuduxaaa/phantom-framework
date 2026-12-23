@@ -68,7 +68,6 @@ function exportAs(format: 'csv' | 'jsonl', reveal: boolean): void {
   outline: none;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   font-size: 12.5px;
   color: var(--fg);
 }
@@ -93,14 +92,14 @@ function exportAs(format: 'csv' | 'jsonl', reveal: boolean): void {
   padding: 0 11px;
   border-radius: var(--r-2);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-subtle);
   box-shadow: inset 0 0 0 1px var(--line);
   transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
 }
 
 .p-results-bar__toggle.is-on {
-  color: var(--accent);
+  color: var(--fg);
   background: var(--accent-soft);
   box-shadow: none;
 }

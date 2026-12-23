@@ -147,13 +147,13 @@ function onKeydown(event: KeyboardEvent): void {
 .p-split-divider.is-horizontal.is-focusable:focus-visible::after,
 .p-split-divider.is-horizontal.is-dragging::after {
   width: 56px;
-  background: var(--accent);
+  background: var(--focus);
 }
 
 .p-split-divider.is-vertical:hover::after,
 .p-split-divider.is-vertical.is-focusable:focus-visible::after,
 .p-split-divider.is-vertical.is-dragging::after {
   height: 56px;
-  background: var(--accent);
+  background: var(--focus);
 }
 </style>

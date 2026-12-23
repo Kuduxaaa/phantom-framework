@@ -1,12 +1,13 @@
 <script setup lang="ts">
 /**
- * Bookmark, tags and note of the selected request, under its summary.
+ * Tags and note of the selected request, under its summary; nothing when
+ * it has neither.
  *
  * Tags show as chips that can be removed in place; "Tag" opens the tag
  * popover (also opened by `T`, bound through `tagsOpen`). The note is a
  * plain Markdown field that saves itself shortly after typing stops, up
- * to 4,000 characters; `noteFocus` changes when "Note…" is chosen in the
- * row menu, which opens and focuses it.
+ * to 4,000 characters; `noteFocus` changes when "Note…" is chosen in a
+ * menu, which opens and focuses it.
  */
 
 import { computed, nextTick, ref, watch } from 'vue'
@@ -58,10 +59,6 @@ watch(
   },
 )
 
-function toggleStar(): void {
-  annotations.bookmark([props.request.id], !props.request.bookmarked).catch(ui.fail)
-}
-
 function removeTag(id: number): void {
   annotations.retag([props.request.id], [], [id]).catch(ui.fail)
 }
@@ -77,19 +74,8 @@ function openTag(event: Event, id: number): void {
 </script>
 
 <template>
-  <section class="p-annot">
-    <div class="p-annot__row">
-      <button
-        type="button"
-        class="p-annot__star"
-        :class="{ 'is-on': request.bookmarked }"
-        :aria-pressed="request.bookmarked"
-        :title="request.bookmarked ? 'Remove bookmark (B)' : 'Bookmark (B)'"
-        @click="toggleStar"
-      >
-        <PIcon name="star" :size="14" />
-      </button>
-
+  <section v-if="tags.length || tagsOpen || showNote" class="p-annot">
+    <div v-if="tags.length || tagsOpen" class="p-annot__row">
       <TransitionGroup name="p-annot__tag" tag="div" class="p-annot__tags">
         <span
           v-for="tag in tags"
@@ -111,11 +97,6 @@ function openTag(event: Event, id: number): void {
           {{ tags.length ? '' : 'Tag' }}
         </button>
       </PTagPopover>
-
-      <button v-if="!showNote" type="button" class="p-annot__add" :disabled="!loaded" @click="writing = true; $nextTick(() => field?.focus())">
-        <PIcon name="note" :size="12" />
-        Note
-      </button>
     </div>
 
     <PFlowNote v-if="showNote" ref="field" :draft="draft" :state="state" @edit="edit" @leave="writing = false" />
@@ -147,32 +128,6 @@ function openTag(event: Event, id: number): void {
   flex-wrap: wrap;
   gap: 6px;
   min-height: 26px;
-}
-
-.p-annot__star {
-  display: inline-flex;
-  padding: 5px;
-  margin-left: -5px;
-  border-radius: var(--r-1);
-  color: var(--fg-faint);
-  transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease-out);
-}
-
-.p-annot__star:hover {
-  color: var(--fg);
-  background: var(--hover);
-}
-
-.p-annot__star:active {
-  transform: scale(0.86);
-}
-
-.p-annot__star.is-on {
-  color: var(--star);
-}
-
-.p-annot__star.is-on :deep(path) {
-  fill: currentColor;
 }
 
 .p-annot__tags {

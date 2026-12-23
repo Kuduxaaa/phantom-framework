@@ -79,7 +79,7 @@ function saveNote(): void {
         <span class="p-tabset__label">This tab</span>
 
         <label class="p-tabset__row">
-          <span>Send as<small>A test account from the vault page</small></span>
+          <span>Send as<small>A test account from Overview</small></span>
           <select
             class="p-tabset__select"
             :value="tab.session_profile_id ?? ''"
@@ -123,10 +123,8 @@ function saveNote(): void {
 }
 
 .p-tabset__label {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 
@@ -137,7 +135,6 @@ function saveNote(): void {
   border: 0;
   border-radius: var(--r-1);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   font-size: 12px;
   color: var(--fg);
 }
@@ -174,7 +171,6 @@ function saveNote(): void {
   outline: none;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   font-family: var(--font-mono);
   font-size: 12.5px;
   color: var(--fg);
@@ -188,7 +184,6 @@ function saveNote(): void {
   resize: vertical;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   font: inherit;
   font-size: 12.5px;
   color: var(--fg);

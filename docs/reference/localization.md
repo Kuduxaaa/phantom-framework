@@ -299,11 +299,10 @@ keys at every call site.
 
 ## Fonts
 
-Plus Jakarta Sans and Syne have no Cyrillic. `styles/fonts.css` declares
-companions with a Cyrillic `unicode-range`, so Latin keeps the original
-faces and Russian text uses Onest (interface) and Unbounded (display);
-IBM Plex Mono brings its own Cyrillic subset. The companions download only
-when Cyrillic is on screen. The stacks are in `styles/tokens.css`.
+Geist (interface and titles) and Geist Mono (data) carry their own
+Cyrillic. Each subset has a `unicode-range`, so the Cyrillic files
+download only when Cyrillic is on screen. The stacks are in
+`styles/tokens.css`.
 
 ## Text from the backend
 

@@ -90,7 +90,7 @@ const rows = computed<Row[]>(() => {
 }
 
 .p-tclaims .is-known dt code {
-  color: var(--accent);
+  color: var(--fg);
 }
 
 .p-tclaims dt span {

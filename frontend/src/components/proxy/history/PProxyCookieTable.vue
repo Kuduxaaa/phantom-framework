@@ -36,7 +36,6 @@ defineProps<Props>()
   padding: 6px;
   border-radius: var(--r-3);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .p-detail__crow {
@@ -56,10 +55,8 @@ defineProps<Props>()
 
 .p-detail__crow.is-head {
   font-family: var(--font-sans);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 

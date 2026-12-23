@@ -26,10 +26,16 @@ const MARKS: Record<string, string> = {
 const HIDDEN_IN = new Set(['Emphasis', 'StrongEmphasis', 'InlineCode', 'Strikethrough', 'Link'])
 
 /**
+ * Whether the view being decorated has the cursor; a page only being read
+ * hides every mark. Set for the length of one synchronous pass.
+ */
+let writing = true
+
+/**
  * Whether any selection range touches a span (the cursor is in it).
  */
 function touched(state: EditorState, from: number, to: number): boolean {
-  return state.selection.ranges.some((range) => range.from <= to && range.to >= from)
+  return writing && state.selection.ranges.some((range) => range.from <= to && range.to >= from)
 }
 
 /**
@@ -217,10 +223,14 @@ export function liveDecorations(view: EditorView): DecorationSet {
   const out: Range<Decoration>[] = []
   const { state } = view
 
+  writing = view.hasFocus
+
   for (const { from, to } of view.visibleRanges) {
     syntaxTree(state).iterate({ from, to, enter: (ref) => decorateNode(state, ref.node, out) })
     decorateRefs(state, state.doc.lineAt(from).from, state.doc.lineAt(to).to, out)
   }
+
+  writing = true
 
   return Decoration.set(out, true)
 }
@@ -236,7 +246,7 @@ export const livePreview = ViewPlugin.fromClass(
     update(update: ViewUpdate): void {
       const labelsChanged = update.transactions.some((transaction) => transaction.effects.some((effect) => effect.is(setRefLabels)))
 
-      if (update.docChanged || update.viewportChanged || update.selectionSet || labelsChanged || syntaxTree(update.startState) !== syntaxTree(update.state)) {
+      if (update.docChanged || update.viewportChanged || update.selectionSet || update.focusChanged || labelsChanged || syntaxTree(update.startState) !== syntaxTree(update.state)) {
         this.decorations = liveDecorations(update.view)
       }
     }

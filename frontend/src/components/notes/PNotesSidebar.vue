@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /**
- * Notes sidebar: search (on the backend, every word in title or body), a
- * new note from scratch or a research template, one filter bar (pinned,
- * archived, tags, template, open tasks, agent, sort), the folders, and
- * the matching notes. The down arrow in the search moves into the list.
+ * Notes sidebar: a new note from scratch or a research template, search
+ * (on the backend, every word in title or body), the folders in use and
+ * the notes. Filters, order, folders and the graph are in the ⋯ menu.
+ * The down arrow in the search moves into the list.
  */
 
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -16,14 +16,16 @@ import { useNotesStore } from '@/stores/notes'
 import PNoteFilterBar from './PNoteFilterBar.vue'
 import PNoteFolders from './PNoteFolders.vue'
 import PNoteList from './PNoteList.vue'
+import PNoteListMenu from './PNoteListMenu.vue'
 import PNoteSearch from './PNoteSearch.vue'
 
 const notes = useNotesStore()
-const { ordered } = useNoteListView()
+const { ordered, activeFilters } = useNoteListView()
 
 const list = ref<InstanceType<typeof PNoteList> | null>(null)
 
-const footer = computed<string>(() => `${ordered.value.length}${notes.cursor ? '+' : ''} ${ordered.value.length === 1 && !notes.cursor ? 'note' : 'notes'}`)
+const folders = ref<InstanceType<typeof PNoteFolders> | null>(null)
+const empty = ref<boolean>(false)
 
 function create(template: NoteTemplate | null): void {
   void notes.create(template ? { template: template.name } : { title: 'Untitled' })
@@ -31,23 +33,17 @@ function create(template: NoteTemplate | null): void {
 </script>
 
 <template>
-  <PSecondaryNav title="Notes" :footer="footer">
+  <PSecondaryNav title="Notes">
     <template #action>
       <span class="p-notes-side__actions">
-        <RouterLink
-          :to="{ path: '/notes', query: { view: 'graph' } }"
-          class="p-notes-side__new"
-          :class="{ 'is-on': $route.query.view === 'graph' }"
-          aria-label="Graph of notes and links"
-          title="Graph"
-        >
-          <PIcon name="graph" :size="14" />
-        </RouterLink>
+        <PNoteListMenu v-model:empty="empty" @folder="folders?.create()">
+          <button type="button" class="p-notes-side__new" aria-label="List options" title="List options"><PIcon name="more" :size="15" /></button>
+        </PNoteListMenu>
 
         <DropdownMenu @update:open="(open) => open && notes.loadTemplates()">
           <DropdownMenuTrigger as-child>
             <button type="button" class="p-notes-side__new" aria-label="New note" title="New note">
-              <PIcon name="plus" :size="14" />
+              <PIcon name="compose" :size="15" />
             </button>
           </DropdownMenuTrigger>
 
@@ -69,8 +65,8 @@ function create(template: NoteTemplate | null): void {
 
     <div class="p-notes-side">
       <PNoteSearch :count="ordered.length" @down="list?.focusFirst()" />
-      <PNoteFilterBar />
-      <PNoteFolders />
+      <PNoteFilterBar v-if="activeFilters" />
+      <PNoteFolders ref="folders" v-model:empty="empty" />
       <PNoteList ref="list" />
     </div>
   </PSecondaryNav>
@@ -78,14 +74,15 @@ function create(template: NoteTemplate | null): void {
 
 <style scoped>
 .p-notes-side {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
 .p-notes-side__new {
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -94,7 +91,7 @@ function create(template: NoteTemplate | null): void {
 }
 
 .p-notes-side__new:hover,
-.p-notes-side__new.is-on {
+.p-notes-side__new[data-state='open'] {
   color: var(--fg);
   background: var(--hover);
 }

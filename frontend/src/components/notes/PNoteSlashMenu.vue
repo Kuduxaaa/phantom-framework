@@ -72,7 +72,7 @@ const emit = defineEmits<{
 
 .p-slash__label {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 

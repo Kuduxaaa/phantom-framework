@@ -33,7 +33,6 @@ const groups = computed<{ id: ShortcutGroup; items: Shortcut[] }[]>(() => {
     :open="open"
     :title="t('shell.shortcuts.title')"
     :description="t('shell.shortcuts.description')"
-    icon="command"
     @update:open="(value: boolean) => emit('update:open', value)"
   >
     <input v-model="query" class="p-keys__filter" type="search" :placeholder="t('shell.shortcuts.filter')" :aria-label="t('shell.shortcuts.filter')" />
@@ -64,7 +63,6 @@ const groups = computed<{ id: ShortcutGroup; items: Shortcut[] }[]>(() => {
   border-radius: var(--r-2);
   outline: none;
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   font-size: 13px;
   color: var(--fg);
 }
@@ -75,10 +73,8 @@ const groups = computed<{ id: ShortcutGroup; items: Shortcut[] }[]>(() => {
 
 .p-keys__group {
   margin: 0 0 6px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 

@@ -1,9 +1,9 @@
 .p-file-row {
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) 92px 72px 96px;
+  grid-template-columns: 22px minmax(0, 1fr) 96px 72px 92px;
   align-items: center;
-  gap: 10px;
-  height: 34px;
+  gap: 20px;
+  height: 42px;
   padding: 0 12px;
   border-radius: var(--r-2);
   font-size: 13px;
@@ -16,7 +16,6 @@
 
 .p-file-row.is-selected {
   background: var(--selected);
-  box-shadow: inset 2px 0 0 var(--accent);
   color: var(--fg);
 }
 
@@ -25,6 +24,7 @@
 }
 
 .p-file-row__icon {
+  position: relative;
   display: inline-grid;
   place-items: center;
   color: var(--fg-faint);
@@ -37,11 +37,50 @@
 
 .p-file-row__icon.is-image,
 .p-file-row__icon.is-pdf {
-  color: var(--accent);
+  color: var(--fg);
 }
 
 .p-file-row__icon.is-executable {
   color: var(--warn);
+}
+
+.p-file-row__box {
+  position: absolute;
+  inset: 0;
+  width: 16px;
+  height: 16px;
+  margin: auto;
+  display: none;
+  place-items: center;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--bg);
+}
+
+.p-file-row__box::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
+.p-file-row__box[aria-checked='true'] {
+  display: grid;
+  background: var(--fg);
+  box-shadow: none;
+}
+
+.p-file-row:hover .p-file-row__box {
+  display: grid;
+}
+
+.p-file-row:not(.is-tile):hover .p-file-row__type,
+.p-file-row.is-selected:not(.is-tile) .p-file-row__type {
+  visibility: hidden;
+}
+
+.p-file-row.is-tile .p-file-row__box {
+  inset: 6px auto auto 6px;
+  margin: 0;
 }
 
 .p-file-row__hit {
@@ -52,11 +91,10 @@
   height: 100%;
   text-align: left;
   color: inherit;
-  cursor: default;
 }
 
 .p-file-row__hit:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
   border-radius: var(--r-1);
 }
@@ -71,22 +109,18 @@
 
 .p-file-row__pin {
   flex-shrink: 0;
-  color: var(--accent);
+  color: var(--fg);
 }
 
 .p-file-row__badge {
   flex-shrink: 0;
-  padding: 1px 5px;
-  border-radius: 4px;
-  box-shadow: inset 0 0 0 1px var(--line);
-  font-size: 10.5px;
-  font-weight: 500;
+  margin-left: 4px;
+  font-size: 12px;
   color: var(--fg-faint);
 }
 
 .p-file-row__badge.is-warn {
   color: var(--warn);
-  box-shadow: inset 0 0 0 1px var(--warn);
 }
 
 .p-file-row__rename {

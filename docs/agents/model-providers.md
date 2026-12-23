@@ -168,7 +168,7 @@ a time (`app/services/providers/turns/`). A turn takes the messages
 (delivered), checks the provider is enabled, sharing is confirmed and a
 model is set, opens a Bridge task `reply` (sensitive: after a restart
 open provider tasks are cancelled with `restart`, never resumed), then
-runs up to 8 rounds: budget check, stream (deltas through the Phase B
+runs up to 100 rounds: budget check, stream (deltas through the Phase B
 streaming API, first piece at once then small batches, finalize), usage
 row, function calls. Stop cancels the task; the runtime cancels the
 stream at once and the partial answer is finalized. One retry, after 1 s,

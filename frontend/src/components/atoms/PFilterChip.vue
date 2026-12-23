@@ -33,7 +33,6 @@ defineEmits<{ click: [] }>()
 
 <style scoped>
 .p-filter-chip {
-  font-weight: 500;
   text-transform: capitalize;
   color: var(--fg-subtle);
   transition:
@@ -48,22 +47,19 @@ defineEmits<{ click: [] }>()
 }
 
 .p-filter-chip--pill {
-  padding: 4px 10px;
-  font-size: 11px;
-  border-radius: var(--r-full);
+  padding: 4px 8px;
+  font-size: 12px;
+  border-radius: var(--r-2);
 }
 
 .p-filter-chip--pill.is-active {
   color: var(--fg);
-  background: var(--surface);
-  box-shadow: var(--shadow-1);
+  background: var(--active);
 }
 
 .p-filter-chip--flat {
   padding: 3px 8px;
-  font-size: var(--t-xs);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
+  font-size: 12px;
   border-radius: var(--r-1);
 }
 

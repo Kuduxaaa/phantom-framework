@@ -220,6 +220,6 @@ const FORMATS: { value: PayloadFormat; label: string }[] = [
 }
 
 .p-impopt__checks input {
-  accent-color: var(--accent);
+  accent-color: var(--fg);
 }
 </style>

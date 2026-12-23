@@ -83,7 +83,7 @@ const marks = computed<string[]>(() => (props.detail ? payloadMarks(props.detail
   white-space: nowrap;
   font-family: var(--font-mono);
   font-size: 12px;
-  color: var(--accent);
+  color: var(--fg);
 }
 
 .p-result-detail__error {

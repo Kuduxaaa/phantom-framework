@@ -76,7 +76,7 @@ async function save(): Promise<void> {
 .p-data-policy h3 {
   margin: 0;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .p-data-policy p,

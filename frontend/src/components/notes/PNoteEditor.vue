@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The open note: header, tags, and the body in live, source or read
+ * The open note: header, and the body in live, source or read
  * view. Live renders the Markdown as you type; source shows it raw; read
  * renders it safely, lets task items be ticked (saved like any edit) and
  * masks credentials until revealed for this note. Editing autosaves, and
@@ -19,11 +19,9 @@ import { parseMarkdown } from '@/utils/notes/markdown'
 import type { NoteMode } from '@/utils/notes/objects'
 import { toggleTask } from '@/utils/notes/tasks'
 import { findSecrets } from '@/utils/secrets'
-import PNoteFooter from './PNoteFooter.vue'
 import PNoteHeader from './PNoteHeader.vue'
 import PNoteMarkdown from './PNoteMarkdown.vue'
 import PNoteRail from './PNoteRail.vue'
-import PNoteTags from './PNoteTags.vue'
 import PNoteLiveEditor from './PNoteLiveEditor.vue'
 import { isKey } from '@/utils/keys'
 
@@ -40,9 +38,9 @@ const mode = computed<NoteMode>({
   get: () => (MODES.includes(stored.value) ? stored.value : 'live'),
   set: (value) => (stored.value = value),
 })
-const rail = useLocalStorage<boolean>('phantom.notes.rail', true)
+const rail = useLocalStorage<boolean>('phantom.notes.panel', false)
 
-const { title, body, state, savedAt, dirty, conflict, save, saveNow, keepMine, loadTheirs } = useNoteAutosave()
+const { title, body, state, conflict, save, saveNow, keepMine, loadTheirs } = useNoteAutosave()
 const openObject = useOpenObject()
 
 const reveal = ref<boolean>(false)
@@ -77,9 +75,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 <template>
   <div class="p-note-editor" :class="{ 'has-rail': rail }">
     <article class="p-note-editor__page">
-      <PNoteHeader v-model:title="title" v-model:mode="mode" v-model:rail="rail" :note="note" :state="state" :saved-at="savedAt" :dirty="dirty" :flush="save" />
-
-      <PNoteTags :note="note" />
+      <PNoteHeader v-model:title="title" v-model:mode="mode" v-model:rail="rail" :note="note" :body="body" :state="state" :flush="save" />
 
       <div v-if="conflict" class="p-note-editor__conflict" role="alert">
         <span>{{ conflict.actor === 'agent' ? 'An agent' : 'Someone' }} saved this note while you were editing. Your edits are not saved yet.</span>
@@ -87,13 +83,10 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
         <button type="button" @click="loadTheirs">Load theirs</button>
       </div>
 
-      <div v-if="secrets" class="p-note-editor__secrets">
-        <span v-if="mode !== 'read'">{{ secrets }} {{ secrets === 1 ? 'credential is' : 'credentials are' }} shown while writing; masked when reading and in exports</span>
-        <template v-else>
-          <span>{{ secrets }} {{ secrets === 1 ? 'credential' : 'credentials' }} masked in the reading view</span>
-          <button type="button" @click="reveal = !reveal">{{ reveal ? 'Mask again' : 'Reveal' }}</button>
-        </template>
-      </div>
+      <p v-if="secrets && mode === 'read'" class="p-note-editor__secrets">
+        {{ secrets === 1 ? 'One credential is' : `${secrets} credentials are` }} hidden here.
+        <button type="button" @click="reveal = !reveal">{{ reveal ? 'Hide again' : 'Show' }}</button>
+      </p>
 
       <div class="p-note-editor__body" :class="`is-${mode}`">
         <PNoteLiveEditor v-if="mode !== 'read'" v-model="body" :note-id="note.id" :mode="mode === 'source' ? 'source' : 'live'" :links="note.links" @open="open" />
@@ -104,10 +97,9 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
         </div>
       </div>
 
-      <PNoteFooter class="p-note-editor__foot" :note="note" :body="body" />
     </article>
 
-    <PNoteRail v-if="rail" :note="note" :body="body" :flush="save" />
+    <PNoteRail v-if="rail" :note="note" :body="body" :flush="save" @close="rail = false" />
   </div>
 </template>
 
@@ -128,14 +120,14 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
   overflow: auto;
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  padding: 36px 48px 0;
+  gap: 20px;
+  padding: 0 48px;
   overscroll-behavior: contain;
 }
 
 .p-note-editor__page > * {
   width: 100%;
-  max-width: 760px;
+  max-width: 720px;
   margin: 0 auto;
 }
 
@@ -150,28 +142,14 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
   overflow-wrap: anywhere;
 }
 
-.p-note-editor__foot {
-  position: sticky;
-  bottom: 0;
-  margin-top: auto !important;
-  padding-bottom: 14px;
-  background: var(--surface);
-}
-
 .p-note-editor__empty {
   margin: 0;
   color: var(--fg-faint);
 }
 
 .p-note-editor__secrets {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
-  border-radius: var(--r-2);
-  background: var(--surface-2);
-  font-size: 12.5px;
-  color: var(--fg-subtle);
+  font-size: 13px;
+  color: var(--fg-faint);
 }
 
 .p-note-editor__conflict {
@@ -191,12 +169,12 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 }
 
 .p-note-editor__conflict button {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 
 .p-note-editor__secrets button {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 
@@ -208,7 +186,6 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 
 @media (max-width: 639.98px) {
   .p-note-editor__page {
-    padding-top: 20px;
     padding-left: 14px;
     padding-right: 14px;
   }

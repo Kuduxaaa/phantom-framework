@@ -42,6 +42,8 @@ class Principal:
         token_id: Token it authenticated with.
         token_label: Non-secret token prefix for logs (`phm_pat_<lookup>…`).
         transport: How it reached Phantom (`mcp`, `rest`, `in-process`).
+        cleared: The user already approved this very call, or lets the
+            conversation run without asking; set by Phantom per call.
     """
 
     kind:        PrincipalKind
@@ -51,6 +53,7 @@ class Principal:
     token_id:    Optional[int] = None
     token_label: Optional[str] = None
     transport:   str = 'mcp'
+    cleared:     bool = False
 
     @property
     def is_agent(self) -> bool:
@@ -99,6 +102,7 @@ class Principal:
             token_id    = self.token_id,
             token_label = self.token_label,
             transport   = self.transport,
+            cleared     = self.cleared,
         )
 
     def check(self, resource: Resource, action: Action, vault_id: Optional[int] = None) -> None:

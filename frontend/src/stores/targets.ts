@@ -23,6 +23,7 @@ export const useTargetsStore = defineStore('targets', () => {
   const items = ref<Target[]>([])
   const activeId = ref<number | null>(null)
   const loading = ref(false)
+  const ready = ref(false)
 
   const active = computed<Target | undefined>(() => items.value.find((target) => target.id === activeId.value))
 
@@ -37,6 +38,7 @@ export const useTargetsStore = defineStore('targets', () => {
     const vaultId = vaults.activeId
 
     if (vaultId !== loadedVault) {
+      ready.value = false
       items.value = []
       activeId.value = null
       loadedVault = vaultId
@@ -60,6 +62,7 @@ export const useTargetsStore = defineStore('targets', () => {
       }
     } finally {
       loading.value = false
+      ready.value = vaultId === loadedVault
     }
   }
 
@@ -120,7 +123,7 @@ export const useTargetsStore = defineStore('targets', () => {
 
   function requireVault(): number {
     if (vaults.activeId === null) {
-      throw new Error('Open a vault first')
+      throw new Error('The workspace is not ready yet')
     }
 
     return vaults.activeId
@@ -156,5 +159,5 @@ export const useTargetsStore = defineStore('targets', () => {
 
   watch(() => vaults.activeId, load, { immediate: true })
 
-  return { items, activeId, active, loading, load, setActive, byId, create, update, remove }
+  return { items, activeId, active, loading, ready, load, setActive, byId, create, update, remove }
 })

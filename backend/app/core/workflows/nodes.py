@@ -104,7 +104,7 @@ class NodeSpec:
 
 
 NODES: Dict[str, NodeSpec] = {spec.kind: spec for spec in (
-    NodeSpec('findings.select', 'Select findings', 'ingest', 'Findings of the vault by severity, status and text, most severe first.', SelectParams, outputs=(Port('findings', 'findings'),)),
+    NodeSpec('findings.select', 'Select findings', 'ingest', 'Findings by severity, status and text, most severe first.', SelectParams, outputs=(Port('findings', 'findings'),)),
     NodeSpec('findings.minimum', 'Keep severe ones', 'classify', 'Keep findings at or above a severity.', MinimumParams, inputs=(Port('findings', 'findings'),), outputs=(Port('findings', 'findings'),)),
     NodeSpec('findings.set_status', 'Set status', 'classify', 'Set the status of the findings, recorded in their history.', StatusParams, inputs=(Port('findings', 'findings'),), outputs=(Port('findings', 'findings'),), writes=True),
     NodeSpec('findings.summarize', 'Summarize', 'analyze', 'Count the findings by severity.', Empty, inputs=(Port('findings', 'findings'),), outputs=(Port('count', 'count'), Port('text', 'text'))),

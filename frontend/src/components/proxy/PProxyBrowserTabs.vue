@@ -123,10 +123,8 @@ onMounted(() => {
 
 <style scoped>
 .p-browser-tabs__label {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 

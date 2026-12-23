@@ -52,16 +52,12 @@ const options = computed(() => [
 .p-layout-switch {
   display: inline-flex;
   gap: 2px;
-  padding: 2px;
-  border-radius: var(--r-2);
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .p-layout-switch__option {
   position: relative;
-  width: 26px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -78,8 +74,7 @@ const options = computed(() => [
 
 .p-layout-switch__option.is-on {
   color: var(--fg);
-  background: var(--surface-3);
-  box-shadow: 0 0 0 1px var(--line-strong);
+  background: var(--active);
 }
 
 .p-layout-switch__option.is-chosen::after {
@@ -94,7 +89,7 @@ const options = computed(() => [
 }
 
 .p-layout-switch__option:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 </style>

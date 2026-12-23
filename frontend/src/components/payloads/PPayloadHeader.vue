@@ -10,6 +10,8 @@ import PPayloadActions from './PPayloadActions.vue'
 import type { PayloadCollection } from '@/api/payloadTypes'
 import { usePayloadActions } from '@/composables/usePayloadActions'
 import { formatSize } from '@/utils/payloads'
+import { counted } from '@/utils/scanView'
+import { fmtRel } from '@/utils/time'
 
 interface Props {
   collection: PayloadCollection
@@ -27,10 +29,18 @@ watch(() => props.collection.name, (value) => {
   name.value = value
 })
 
-const updated = computed<string>(() => {
-  const value = props.collection.updated_at ?? props.collection.created_at
+/**
+ * Whose list it is, how much it holds and when it last changed.
+ */
+const facts = computed<string>(() => {
+  const { item_count: count, total_bytes: bytes, updated_at: updated, created_at: created, archived, actor } = props.collection
 
-  return new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+  return [
+    archived ? 'Archived' : '',
+    count ? `${counted(count, 'payload')}, ${formatSize(bytes)}` : '',
+    count ? `changed ${fmtRel(new Date(updated ?? created))}` : '',
+    actor === 'agent' ? 'made by an agent' : '',
+  ].filter(Boolean).join(' · ')
 })
 
 async function rename(): Promise<void> {
@@ -64,16 +74,10 @@ async function rename(): Promise<void> {
           @keydown.esc="name = collection.name; ($event.target as HTMLInputElement).blur()"
           @blur="rename"
         />
-        <span class="p-payhead__badge" :class="`is-${collection.scope}`">{{ collection.scope === 'global' ? 'Global' : 'This vault' }}</span>
-        <span v-if="collection.archived" class="p-payhead__badge is-archived">Archived</span>
       </div>
 
       <p class="p-payhead__meta">
-        <span><b>{{ collection.item_count.toLocaleString() }}</b> {{ collection.item_count === 1 ? 'item' : 'items' }}</span>
-        <span>{{ formatSize(collection.total_bytes) }}</span>
-        <span>Updated {{ updated }}</span>
-        <span v-if="collection.actor === 'agent'">Created by an agent</span>
-        <span v-if="collection.origin === 'duplicate'">Copy</span>
+        <span>{{ facts }}</span>
       </p>
     </div>
 
@@ -115,7 +119,7 @@ async function rename(): Promise<void> {
   background: transparent;
   font-family: var(--font-display);
   font-size: 24px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: -0.02em;
   color: var(--fg);
   transition: background-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
@@ -130,39 +134,12 @@ async function rename(): Promise<void> {
   box-shadow: inset 0 0 0 1px var(--focus);
 }
 
-.p-payhead__badge {
-  flex-shrink: 0;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--fg-muted);
-  background: var(--surface-3);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-
-.p-payhead__badge.is-global {
-  color: var(--accent);
-  background: var(--accent-soft);
-  box-shadow: none;
-}
-
-.p-payhead__badge.is-archived {
-  color: var(--fg-faint);
-}
-
 .p-payhead__meta {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 14px;
   margin: 0;
-  font-size: 12.5px;
-  color: var(--fg-faint);
-}
-
-.p-payhead__meta b {
-  font-family: var(--font-mono);
-  font-weight: 500;
-  color: var(--fg-muted);
+  font-size: 14px;
+  color: var(--fg-subtle);
 }
 </style>

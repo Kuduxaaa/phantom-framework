@@ -18,7 +18,7 @@
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--t-2xl);
-  font-weight: 700;
+  font-weight: 600;
   line-height: var(--lh-tight);
   letter-spacing: var(--tracking-tighter);
 }
@@ -71,15 +71,13 @@
 
 .p-ai-label {
   margin: 0;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 
 .p-ai-link {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
   text-decoration: underline;
   text-decoration-color: var(--line-strong);
@@ -135,12 +133,11 @@
   height: 36px;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   color: var(--fg-muted);
 }
 
 .p-ai-kind[data-kind='bridge'] .p-ai-kind__icon {
-  color: var(--accent-text);
+  color: var(--fg);
 }
 
 .p-ai-kind__text {
@@ -152,7 +149,7 @@
 .p-ai-kind__text strong {
   font-family: var(--font-display);
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--fg);
 }
 
@@ -174,7 +171,7 @@
   align-items: center;
   gap: 6px;
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 

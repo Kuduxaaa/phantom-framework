@@ -4,7 +4,8 @@
  *
  * Shows the active tool's title and two independent switches: capture
  * (into this vault, or taking over from another vault) and intercept,
- * and the session label stored on captured traffic. On
+ * the research browser, and the session label stored on captured
+ * traffic once there is one (set from the ⋯ menu). On
  * History it also offers clearing the history, which asks for a second
  * click that disarms itself after a few seconds. `cleared` is emitted
  * after the history was deleted.
@@ -12,6 +13,8 @@
 
 import { computed, onBeforeUnmount, ref } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
+import PMoreMenu from '@/components/molecules/PMoreMenu.vue'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import PProxyBrowserButton from './PProxyBrowserButton.vue'
 import PProxySessionLabel from './PProxySessionLabel.vue'
 import PProxySwitch from './PProxySwitch.vue'
@@ -41,6 +44,17 @@ const toggling = ref<boolean>(false)
 const confirmingClear = ref<boolean>(false)
 const clearing = ref<boolean>(false)
 
+const labelling = ref<boolean>(false)
+const label = ref<InstanceType<typeof PProxySessionLabel> | null>(null)
+
+/**
+ * Show the session label field and write in it, once the menu has closed.
+ */
+function startLabel(): void {
+  labelling.value = true
+  window.setTimeout(() => label.value?.focus(), 60)
+}
+
 let confirmTimer: number | undefined
 
 const address = computed<string>(() => (proxy.status ? `${proxy.status.host}:${proxy.status.port}` : ''))
@@ -50,7 +64,7 @@ const runningElsewhere = computed<boolean>(() => Boolean(proxy.status?.running &
 const captureLabel = computed<string>(() => {
   if (!proxy.status) return 'Checking proxy'
   if (proxy.capturingHere) return 'Capturing'
-  if (runningElsewhere.value) return 'Capturing into another vault'
+  if (runningElsewhere.value) return 'Capturing into another workspace'
 
   return 'Stopped'
 })
@@ -118,12 +132,11 @@ async function clearHistory(): Promise<void> {
       :on="proxy.capturingHere"
       :other="runningElsewhere"
       :disabled="toggling || !vaults.active"
-      :title="`${captureAction} capture`"
+      :title="address ? `${captureAction} capture · ${address}` : `${captureAction} capture`"
       :action="captureAction"
       @toggle="toggleCapture"
     >
       <span>{{ captureLabel }}</span>
-      <span v-if="address" class="p-proxy-head__address">{{ address }}</span>
     </PProxySwitch>
 
     <PProxySwitch
@@ -137,24 +150,25 @@ async function clearHistory(): Promise<void> {
       <span v-if="intercept.held.length" class="p-proxy-head__held">{{ intercept.held.length }} held</span>
     </PProxySwitch>
 
-    <PProxySessionLabel />
-
-    <PProxyBrowserButton />
-
     <span v-if="proxy.status?.error" class="p-proxy-head__error" :title="proxy.status.error">
       {{ proxy.status.error }}
     </span>
 
     <span class="p-proxy-head__spacer" />
 
-    <template v-if="tool === 'history'">
-      <template v-if="confirmingClear">
-        <PButton variant="ghost" :disabled="clearing" @click="confirmingClear = false">Cancel</PButton>
-        <PButton variant="accent" :disabled="clearing" @click="clearHistory">Delete all history</PButton>
-      </template>
+    <PProxySessionLabel v-if="labelling || proxy.status?.session_label" ref="label" @done="labelling = false" />
 
-      <PButton v-else variant="ghost" :disabled="!proxy.items.length" @click="armClear">Clear history</PButton>
+    <PProxyBrowserButton />
+
+    <template v-if="confirmingClear">
+      <PButton variant="ghost" :disabled="clearing" @click="confirmingClear = false">Cancel</PButton>
+      <PButton variant="accent" :disabled="clearing" @click="clearHistory">Delete all history</PButton>
     </template>
+
+    <PMoreMenu v-else>
+      <DropdownMenuItem :disabled="!proxy.status" @select="startLabel">Label this session…</DropdownMenuItem>
+      <DropdownMenuItem v-if="tool === 'history'" :disabled="!proxy.items.length" @select="armClear">Clear history…</DropdownMenuItem>
+    </PMoreMenu>
   </header>
 </template>
 
@@ -162,18 +176,17 @@ async function clearHistory(): Promise<void> {
 .p-proxy-head {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 4px;
   height: 56px;
   flex-shrink: 0;
   padding: 0 14px 0 20px;
-  border-bottom: 1px solid var(--line);
 }
 
 .p-proxy-head__title {
-  margin: 0;
+  margin: 0 12px 0 0;
   font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 500;
   letter-spacing: -0.01em;
 }
 
@@ -181,12 +194,6 @@ async function clearHistory(): Promise<void> {
   font-size: 11.5px;
   color: var(--accent);
   font-weight: 500;
-}
-
-.p-proxy-head__address {
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  color: var(--fg-subtle);
 }
 
 .p-proxy-head__error {

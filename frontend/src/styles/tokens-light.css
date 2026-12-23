@@ -1,32 +1,34 @@
 /**
  * Phantom Framework — colour tokens, Shiro (light) theme.
  *
- * Warm paper instead of black: navigation sits on a toned ground, the
- * workspace is a lighter sheet, wells and raised chips are a shade darker
- * than the sheet, and menus float as white cards. Text is Sumi ink, the
- * vermillion accent is deepened to read on paper, and Kincha gold carries
- * the warm semantic tones. Lines and fills are ink at low alpha; shadows
- * are short and soft. Every text tone meets WCAG AA on every surface.
+ * Neutral grey ground with the workspace as one white sheet; wells and
+ * raised chips are a shade darker, and menus float as white cards.
+ * Vermillion is deepened to read on white and used as in Kuro: the mark
+ * and what needs the user. Lines and fills are black at low alpha;
+ * shadows are short and soft. Every text tone meets WCAG AA on every
+ * surface.
  */
 
 [data-theme='light'] {
-  --bg:          #ece8e1;
-  --bg-elev:     #faf8f4;
-  --bg-sunken:   #f2efe9;
-  --surface:     #faf8f4;
-  --surface-2:   #f1eee8;
-  --surface-3:   #e9e5dd;
-  --theme-color: #ece8e1;
+  --bg:          #f5f5f4;
+  --bg-elev:     #f5f5f4;
+  --bg-sunken:   #fafafa;
+  --field:       #ffffff;
+  --field-line:  rgba(0, 0, 0, 0.16);
+  --surface:     #ffffff;
+  --surface-2:   #f4f4f3;
+  --surface-3:   #ececeb;
+  --theme-color: #f5f5f4;
 
-  --line:        rgba(46, 36, 24, 0.1);
-  --line-soft:   rgba(46, 36, 24, 0.06);
-  --line-strong: rgba(46, 36, 24, 0.17);
-  --edge:        rgba(46, 36, 24, 0.12);
+  --line:        rgba(0, 0, 0, 0.09);
+  --line-soft:   rgba(0, 0, 0, 0.06);
+  --line-strong: rgba(0, 0, 0, 0.15);
+  --edge:        rgba(0, 0, 0, 0.12);
 
-  --fg:        #1c1915;
-  --fg-muted:  #47423b;
-  --fg-subtle: #575148;
-  --fg-faint:  #635c52;
+  --fg:        #171717;
+  --fg-muted:  #404040;
+  --fg-subtle: #595959;
+  --fg-faint:  #646464;
 
   --accent:             #bf3119;
   --accent-hover:       #a82b15;
@@ -61,68 +63,68 @@
   --err-strong: #8e2413;
   --star:       #a86f00;
 
-  --selection:         rgba(191, 49, 25, 0.16);
+  --selection:         rgba(0, 0, 0, 0.12);
   --agent-mark:        rgba(191, 49, 25, 0.12);
   --agent-mark-flash:  rgba(191, 49, 25, 0.3);
   --agent-mark-edge:   rgba(191, 49, 25, 0.3);
-  --hover:             rgba(46, 36, 24, 0.045);
-  --active:            rgba(46, 36, 24, 0.08);
-  --selected:          rgba(46, 36, 24, 0.065);
+  --hover:             rgba(0, 0, 0, 0.045);
+  --active:            rgba(0, 0, 0, 0.07);
+  --selected:          rgba(0, 0, 0, 0.07);
 
-  --focus: rgba(191, 49, 25, 0.8);
+  --focus: rgba(0, 0, 0, 0.55);
 
   --m-get:    #2b6e42;
   --m-post:   #865600;
   --m-put:    #5d45a8;
   --m-delete: #b02f1c;
   --m-patch:  #8f3b88;
-  --m-other:  #575148;
+  --m-other:  #595959;
 
-  --fill-1:  rgba(46, 36, 24, 0.04);
-  --fill-2:  rgba(46, 36, 24, 0.055);
-  --fill-3:  rgba(46, 36, 24, 0.07);
-  --fill-4:  rgba(46, 36, 24, 0.09);
-  --fill-5:  rgba(46, 36, 24, 0.13);
-  --fill-6:  rgba(46, 36, 24, 0.24);
+  --fill-1:  rgba(0, 0, 0, 0.04);
+  --fill-2:  rgba(0, 0, 0, 0.055);
+  --fill-3:  rgba(0, 0, 0, 0.07);
+  --fill-4:  rgba(0, 0, 0, 0.09);
+  --fill-5:  rgba(0, 0, 0, 0.13);
+  --fill-6:  rgba(0, 0, 0, 0.24);
   --shimmer: rgba(255, 255, 255, 0.55);
   --shimmer-strong: rgba(255, 255, 255, 0.5);
-  --checker: rgba(46, 36, 24, 0.045);
+  --checker: rgba(0, 0, 0, 0.045);
 
   --sheen:        rgba(255, 255, 255, 0.6);
   --sheen-strong: rgba(255, 255, 255, 0.8);
   --knob:         #ffffff;
 
-  --shade-1: rgba(58, 42, 22, 0.05);
-  --shade-2: rgba(58, 42, 22, 0.1);
-  --shade-3: rgba(58, 42, 22, 0.12);
-  --shade-4: rgba(58, 42, 22, 0.08);
-  --shade-5: rgba(58, 42, 22, 0.09);
-  --shade-6: rgba(58, 42, 22, 0.11);
-  --shade-7: rgba(58, 42, 22, 0.13);
+  --shade-1: rgba(0, 0, 0, 0.05);
+  --shade-2: rgba(0, 0, 0, 0.1);
+  --shade-3: rgba(0, 0, 0, 0.12);
+  --shade-4: rgba(0, 0, 0, 0.08);
+  --shade-5: rgba(0, 0, 0, 0.09);
+  --shade-6: rgba(0, 0, 0, 0.11);
+  --shade-7: rgba(0, 0, 0, 0.13);
 
-  --overlay:      rgba(44, 36, 26, 0.16);
+  --overlay:      rgba(0, 0, 0, 0.16);
   --overlay-blur: blur(10px) saturate(110%);
-  --scrim:        rgba(44, 36, 26, 0.18);
-  --scrim-soft:   rgba(44, 36, 26, 0.14);
+  --scrim:        rgba(0, 0, 0, 0.18);
+  --scrim-soft:   rgba(0, 0, 0, 0.14);
   --toast-bg:     rgba(255, 255, 255, 0.94);
-  --bar-glass:    rgba(250, 248, 244, 0.92);
+  --bar-glass:    rgba(255, 255, 255, 0.92);
   --floating:     #ffffff;
   --shadow-floating:
-    0 0 0 1px rgba(46, 36, 24, 0.1),
-    0 24px 60px rgba(58, 42, 22, 0.14),
-    0 6px 18px rgba(58, 42, 22, 0.07);
+    0 0 0 1px rgba(0, 0, 0, 0.1),
+    0 24px 60px rgba(0, 0, 0, 0.14),
+    0 6px 18px rgba(0, 0, 0, 0.07);
   --shadow-panel:
-    0 0 0 1px rgba(58, 42, 22, 0.1),
-    0 24px 56px -18px rgba(58, 42, 22, 0.2),
-    0 4px 12px rgba(58, 42, 22, 0.06);
+    0 0 0 1px rgba(0, 0, 0, 0.1),
+    0 24px 56px -18px rgba(0, 0, 0, 0.2),
+    0 4px 12px rgba(0, 0, 0, 0.06);
   --shadow-menu:
-    0 0 0 1px rgba(46, 36, 24, 0.1),
-    0 14px 36px -8px rgba(58, 42, 22, 0.16),
-    0 3px 10px rgba(58, 42, 22, 0.06);
+    0 0 0 1px rgba(0, 0, 0, 0.1),
+    0 14px 36px -8px rgba(0, 0, 0, 0.16),
+    0 3px 10px rgba(0, 0, 0, 0.06);
 
   --shadow-1: 0 0 0 1px var(--line);
-  --shadow-2: 0 0 0 1px var(--edge), 0 8px 24px rgba(58, 42, 22, 0.08);
-  --shadow-3: 0 0 0 1px var(--line-strong), 0 16px 40px rgba(58, 42, 22, 0.12);
+  --shadow-2: 0 0 0 1px var(--edge), 0 8px 24px rgba(0, 0, 0, 0.08);
+  --shadow-3: 0 0 0 1px var(--line-strong), 0 16px 40px rgba(0, 0, 0, 0.12);
 
   color-scheme: light;
 }

@@ -66,7 +66,7 @@ function run(action: ComparedAction, issue: ComparedIssue): void {
 </script>
 
 <template>
-  <PComposer :open="open" title="Compare with the previous scan" icon="layers" :description="result?.other_id ? `Scan #${scanId} against scan #${result.other_id}` : `Scan #${scanId}`" @update:open="(value) => emit('update:open', value)">
+  <PComposer :open="open" title="Compare with the previous scan" :description="result?.other_id ? `Scan #${scanId} against scan #${result.other_id}` : `Scan #${scanId}`" @update:open="(value) => emit('update:open', value)">
     <p v-if="result && result.other_id === null" class="p-compare__note">No earlier finished scan of this target to compare with; everything this scan observed is new.</p>
 
     <template v-if="result">
@@ -101,7 +101,7 @@ function run(action: ComparedAction, issue: ComparedIssue): void {
 .p-compare__group h3 {
   margin: 0;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .p-compare__group h3 span {

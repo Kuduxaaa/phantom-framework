@@ -37,10 +37,7 @@ withDefaults(defineProps<Props>(), {
   gap: 16px;
   padding: 18px 20px 20px;
   border-radius: var(--r-4);
-  background: var(--surface-2);
-  box-shadow:
-    inset 0 0 0 1px var(--line),
-    inset 0 1px 0 var(--sheen);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .p-bcard header {
@@ -52,10 +49,8 @@ withDefaults(defineProps<Props>(), {
 
 .p-bcard h2 {
   margin: 0;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 
@@ -90,7 +85,7 @@ withDefaults(defineProps<Props>(), {
 
 .p-bcard :deep(.p-bfield > span) {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-muted);
 }
 
@@ -104,7 +99,6 @@ withDefaults(defineProps<Props>(), {
   border-radius: var(--r-2);
   outline: none;
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line-soft);
   font: inherit;
   font-size: 12.5px;
   color: var(--fg);
@@ -126,7 +120,7 @@ withDefaults(defineProps<Props>(), {
 .p-bcard :deep(.p-bfield select:focus) {
   box-shadow:
     inset 0 0 0 1px var(--focus),
-    0 0 0 3px var(--accent-soft);
+    0 0 0 3px var(--fill-2);
 }
 
 .p-bcard :deep(.p-bfield > .p-segmented) {

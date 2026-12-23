@@ -99,7 +99,6 @@ function onDrop(event: DragEvent): void {
   padding: 3px;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .p-impsrc__tabs button {
@@ -126,7 +125,6 @@ function onDrop(event: DragEvent): void {
   outline: none;
   resize: vertical;
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   font-family: var(--font-mono);
   font-size: 12.5px;
   line-height: 1.6;
@@ -136,7 +134,7 @@ function onDrop(event: DragEvent): void {
 .p-impsrc__text:focus {
   box-shadow:
     inset 0 0 0 1px var(--focus),
-    0 0 0 3px var(--accent-soft);
+    0 0 0 3px var(--fill-2);
 }
 
 .p-impsrc__drop {
@@ -147,7 +145,6 @@ function onDrop(event: DragEvent): void {
   padding: 28px 16px;
   border-radius: var(--r-3);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   color: var(--fg-faint);
   cursor: pointer;
   text-align: center;
@@ -166,7 +163,7 @@ function onDrop(event: DragEvent): void {
 
 .p-impsrc__drop strong {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 

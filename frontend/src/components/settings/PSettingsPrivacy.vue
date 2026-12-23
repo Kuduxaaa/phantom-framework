@@ -49,7 +49,7 @@ onMounted(() => {
 }
 
 .p-settings-privacy__error button {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 

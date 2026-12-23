@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * The asset inventory as rows: type, value with its host, review state,
- * scope, sources, findings and when it was last seen. A click opens the
+ * The asset inventory as rows: value with its host (and, when it matters,
+ * that it is out of scope or reviewed), type, sources, findings and when
+ * it was last seen. A click opens the
  * inspector; Ctrl/Cmd+click and Shift+click select rows for a bulk
  * review. Each row has a right-click menu (also Shift+F10) to open,
  * review, show its traffic, copy or delete it (confirmed in the row).
@@ -14,12 +15,13 @@ import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import type { AssetSummary } from '@/api/assetTypes'
 import { onMenuKey } from '@/utils/menuKey'
 import { assetMenu, type AssetAction } from '@/utils/menus/asset'
-import { fmtRel } from '@/utils/time'
+import { shortAge } from '@/utils/shortAge'
 
 interface Props {
   assets:   AssetSummary[]
   openId:   number | null
   selected: Set<number>
+  typed?:   boolean
 }
 
 const props = defineProps<Props>()
@@ -52,18 +54,34 @@ function run(asset: AssetSummary, action: AssetAction): void {
   emit('action', asset, action)
 }
 
+const TYPE_NAME: Record<string, string> = { ip: 'IP address', api: 'API', websocket: 'WebSocket' }
+
+const ORIGIN = /^((?:[A-Z]+ )?)[a-z][a-z0-9+.-]*:\/\/([^/?#\s]+)(.+)$/
+
+/**
+ * The part that tells assets apart: the method and path of a URL (its
+ * host goes on the second line), anything else as it is.
+ */
+function shortValue(asset: AssetSummary): string {
+  const match = ORIGIN.exec(asset.value)
+
+  return match ? `${match[1]}${match[3]}` : asset.value
+}
+
+function hostOf(asset: AssetSummary): string {
+  return ORIGIN.exec(asset.value)?.[2] ?? asset.host ?? ''
+}
+
 function sources(asset: AssetSummary): string {
-  return Object.keys(asset.sources).map((name) => name.replace('_', ' ')).join(', ') || asset.origin
+  return Object.keys(asset.sources).map((name) => (name === 'proxy_flow' ? 'proxy' : name.replace('_', ' '))).join(', ') || asset.origin
 }
 </script>
 
 <template>
-  <div class="p-asset-table" role="grid" aria-label="Assets">
+  <div class="p-asset-table" :class="{ 'is-typed': typed }" role="grid" aria-label="Assets">
     <div class="p-asset-table__head" role="row">
-      <span role="columnheader">Type</span>
       <span role="columnheader">Asset</span>
-      <span role="columnheader">Review</span>
-      <span role="columnheader">Scope</span>
+      <span v-if="typed" role="columnheader">Type</span>
       <span role="columnheader">Seen by</span>
       <span role="columnheader" class="is-end">Findings</span>
       <span role="columnheader" class="is-end">Last seen</span>
@@ -83,16 +101,18 @@ function sources(asset: AssetSummary): string {
             @keydown="onMenuKey"
             @keydown.delete.prevent="confirming = asset.id"
           >
-            <span role="gridcell" class="p-asset-table__type">{{ asset.type.replace('_', ' ') }}</span>
             <span role="gridcell" class="p-asset-table__value">
-              <strong>{{ asset.value }}</strong>
-              <small v-if="asset.host && asset.host !== asset.value">{{ asset.host }}</small>
+              <strong :title="asset.value">{{ shortValue(asset) }}</strong>
+              <small>
+                <template v-if="shortValue(asset) !== asset.value || (asset.host && asset.host !== asset.value)">{{ hostOf(asset) }}</template>
+                <em v-if="asset.scope === 'out'">Out of scope</em>
+                <em v-if="asset.review !== 'discovered'">{{ asset.review === 'accepted' ? 'Accepted' : 'Ignored' }}</em>
+              </small>
             </span>
-            <span role="gridcell"><span class="p-asset-table__review" :class="`is-${asset.review}`">{{ asset.review }}</span></span>
-            <span role="gridcell" class="p-asset-table__scope" :class="`is-${asset.scope}`">{{ asset.scope === 'in' ? 'in scope' : asset.scope === 'out' ? 'out of scope' : 'unknown' }}</span>
+            <span v-if="typed" role="gridcell" class="p-asset-table__type">{{ TYPE_NAME[asset.type] ?? asset.type.replace('_', ' ') }}</span>
             <span role="gridcell" class="p-asset-table__faint">{{ sources(asset) }}</span>
-            <span role="gridcell" class="p-asset-table__num">{{ asset.finding_count || '—' }}</span>
-            <span role="gridcell" class="p-asset-table__num p-asset-table__faint">{{ fmtRel(new Date(asset.last_seen_at)) }}</span>
+            <span role="gridcell" class="p-asset-table__num">{{ asset.finding_count || '' }}</span>
+            <span role="gridcell" class="p-asset-table__num p-asset-table__faint">{{ shortAge(new Date(asset.last_seen_at)) }}</span>
           </button>
         </ContextMenuTrigger>
         <PObjectMenu :items="assetMenu(asset)" :label="asset.value" mono @pick="(action) => run(asset, action)" />

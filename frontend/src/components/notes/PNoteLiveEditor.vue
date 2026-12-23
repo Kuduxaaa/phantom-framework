@@ -28,14 +28,16 @@ import PNoteSlashMenu from './PNoteSlashMenu.vue'
 import PNoteSuggest from './PNoteSuggest.vue'
 
 interface Props {
-  noteId:   number | null
-  mode:     EditMode
-  links:    NoteLink[]
-  markKey?: string | null
+  noteId:       number | null
+  mode:         EditMode
+  links:        NoteLink[]
+  markKey?:     string | null
+  placeholder?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  markKey: null,
+  markKey:     null,
+  placeholder: 'Start writing…  Type / for blocks, [[ to link a request, finding, target or note.',
 })
 
 const body = defineModel<string>({ required: true })
@@ -166,7 +168,7 @@ onMounted(() => {
   editor = createNoteEditor(host.value!, {
     doc:         body.value,
     mode:        props.mode,
-    placeholder: 'Start writing…  Type / for blocks, [[ to link a request, finding, target or note.',
+    placeholder: props.placeholder,
     onChange:    (text) => (body.value = text),
     onCaret:     track,
     onOpenRef:   (kind, id) => emit('open', kind, id),

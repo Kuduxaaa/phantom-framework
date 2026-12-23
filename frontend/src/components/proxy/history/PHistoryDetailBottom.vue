@@ -52,7 +52,7 @@ const proxy = useProxyStore()
 
 .p-below__close {
   position: absolute;
-  top: 9px;
+  top: 8px;
   right: 10px;
   z-index: 3;
   width: 28px;

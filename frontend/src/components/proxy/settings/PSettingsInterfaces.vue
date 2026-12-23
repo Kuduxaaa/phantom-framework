@@ -55,7 +55,6 @@ const host = defineModel<string>({ required: true })
   padding: 12px 14px;
   border-radius: var(--r-3);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   text-align: left;
   transition:
     box-shadow var(--dur) var(--ease),

@@ -93,7 +93,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
 }
 
 .p-delete__text b {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 
@@ -111,7 +111,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
   padding: 0 12px;
   border-radius: 999px;
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   transition:
     background-color var(--dur-fast) var(--ease),

@@ -69,7 +69,7 @@ async function resume(): Promise<void> {
 }
 
 .p-halt strong {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--err);
 }
 

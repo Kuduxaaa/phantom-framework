@@ -1,25 +1,31 @@
 <script setup lang="ts">
 /**
- * Top of the open note: the title written in place, save state, the
- * live / source / read switch, export, the note's file in Files, pin,
- * archive and delete (confirmed in place), and the side panel toggle.
+ * Top of the open note: the title written in place and, under it, when
+ * it was edited, its tasks and its tags. Pin sits in the corner with ⋯:
+ * reading view, Markdown source, links and history, its file in Files,
+ * export, archive and delete (confirmed in place). Saving is only
+ * mentioned while it runs or when it fails.
  */
 
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import PIcon from '@/components/atoms/PIcon.vue'
+import PMoreMenu from '@/components/molecules/PMoreMenu.vue'
+import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import type { Note } from '@/api/notesTypes'
 import type { SaveState } from '@/composables/useNoteAutosave'
 import { useNotesStore } from '@/stores/notes'
 import type { NoteMode } from '@/utils/notes/objects'
+import { plainExcerpt } from '@/utils/notes/inline'
+import { fmtRel } from '@/utils/time'
 import { useUiStore } from '@/stores/ui'
 import PNoteExport from './PNoteExport.vue'
+import PNoteTags from './PNoteTags.vue'
 
 interface Props {
   note:    Note
   state:   SaveState
-  savedAt: number
-  dirty:   boolean
+  body:    string
   flush:   () => Promise<void>
 }
 
@@ -35,11 +41,20 @@ const ui = useUiStore()
 
 const confirming = ref<boolean>(false)
 
-const MODES: { value: NoteMode; label: string }[] = [
-  { value: 'live',   label: 'Live' },
-  { value: 'source', label: 'Source' },
-  { value: 'read',   label: 'Read' },
-]
+/**
+ * What the line under the title says: archived, when it was edited, its
+ * tasks, and an agent's hand in it.
+ */
+const facts = computed<string[]>(() => {
+  const { archived_at: archived, updated_at: updated, tasks_total: tasks, tasks_done: done, actor } = props.note
+  const words = plainExcerpt(props.body).split(/\s+/).filter(Boolean).length
+
+  return [
+    archived ? 'Archived' : '',
+    updated ? `${actor === 'agent' ? 'Written by an agent' : 'Edited'} ${fmtRel(new Date(updated))}` : '',
+    tasks ? `${done} of ${tasks} done` : words ? `${words.toLocaleString()} ${words === 1 ? 'word' : 'words'}` : '',
+  ].filter(Boolean)
+})
 
 watch(() => props.note.id, () => (confirming.value = false))
 
@@ -61,96 +76,64 @@ function stateLabel(): string {
   if (props.state === 'saving') return 'Saving…'
   if (props.state === 'error') return 'Not saved'
   if (props.state === 'conflict') return 'Changed elsewhere'
-  if (props.dirty) return 'Edited'
-  return props.state === 'saved' ? 'Saved' : ''
+  return ''
 }
 </script>
 
 <template>
   <header class="p-note-head">
     <div class="p-note-head__bar">
-      <span v-if="note.template" class="p-note-head__template">{{ note.template }}</span>
-      <span v-if="note.archived_at" class="p-note-head__template is-archived">Archived</span>
-      <span :key="savedAt" class="p-note-head__state" :class="[`is-${state}`, { 'is-flash': savedAt && state === 'saved' }]" aria-live="polite">{{ stateLabel() }}</span>
-
-      <div class="p-note-head__modes" role="tablist" aria-label="View">
-        <button v-for="item in MODES" :key="item.value" type="button" role="tab" :aria-selected="mode === item.value" :class="{ 'is-on': mode === item.value }" @click="mode = item.value">
-          {{ item.label }}
-        </button>
-      </div>
-
-      <PNoteExport :note="note" :flush="flush" />
-
-      <button v-if="note.file_id" type="button" class="p-note-head__icon" aria-label="Show in Files" title="Show in Files" @click="showFile">
-        <PIcon name="folder" :size="14" />
-      </button>
-
-      <button type="button" class="p-note-head__icon" :class="{ 'is-on': note.pinned }" :aria-pressed="note.pinned" :aria-label="note.pinned ? 'Unpin' : 'Pin'" :title="note.pinned ? 'Unpin' : 'Pin'" @click="pin">
-        <PIcon name="star" :size="14" />
-      </button>
+      <span class="p-note-head__state" :class="`is-${state}`" aria-live="polite">{{ stateLabel() }}</span>
 
       <template v-if="confirming">
-        <span class="p-note-head__confirm">Delete this note and its revisions?</span>
+        <span class="p-note-head__confirm">Delete this note and its earlier versions?</span>
         <button type="button" class="p-note-head__text" @click="confirming = false">Keep</button>
         <button type="button" class="p-note-head__danger" @click="notes.remove(note.id)">Delete</button>
       </template>
 
       <template v-else>
-        <button type="button" class="p-note-head__text" @click="notes.setArchived(note.id, !note.archived_at)">{{ note.archived_at ? 'Restore' : 'Archive' }}</button>
-        <button type="button" class="p-note-head__text" @click="confirming = true">Delete</button>
-      </template>
+        <button v-if="mode !== 'live'" type="button" class="p-note-head__text" @click="mode = 'live'">Back to writing</button>
 
-      <button type="button" class="p-note-head__icon" :class="{ 'is-on': rail }" :aria-pressed="rail" aria-label="Links and history" title="Links and history" @click="rail = !rail">
-        <PIcon name="inspector" :size="14" />
-      </button>
+        <button type="button" class="p-note-head__icon" :class="{ 'is-on': note.pinned }" :aria-pressed="note.pinned" :aria-label="note.pinned ? 'Unpin' : 'Pin'" :title="note.pinned ? 'Unpin' : 'Pin'" @click="pin">
+          <PIcon name="star" :size="15" />
+        </button>
+
+        <PMoreMenu label="Note actions">
+          <DropdownMenuItem v-if="mode !== 'read'" @select="mode = 'read'"><PIcon name="eye" :size="14" />Reading view</DropdownMenuItem>
+          <DropdownMenuItem v-if="mode !== 'source'" @select="mode = 'source'"><PIcon name="decoder" :size="14" />Markdown source</DropdownMenuItem>
+          <DropdownMenuItem @select="rail = !rail"><PIcon name="inspector" :size="14" />{{ rail ? 'Hide links and history' : 'Links and history' }}</DropdownMenuItem>
+          <DropdownMenuSeparator class="bg-hair" />
+          <DropdownMenuItem v-if="note.file_id" @select="showFile"><PIcon name="folder" :size="14" />Show in Files</DropdownMenuItem>
+          <PNoteExport :note="note" :flush="flush" />
+          <DropdownMenuSeparator class="bg-hair" />
+          <DropdownMenuItem @select="notes.setArchived(note.id, !note.archived_at)"><PIcon name="archive" :size="14" />{{ note.archived_at ? 'Restore' : 'Archive' }}</DropdownMenuItem>
+          <DropdownMenuItem variant="destructive" @select="confirming = true"><PIcon name="trash" :size="14" />Delete…</DropdownMenuItem>
+        </PMoreMenu>
+      </template>
     </div>
 
     <input v-model="title" class="p-note-head__title" type="text" maxlength="200" placeholder="Untitled" aria-label="Title" spellcheck="true" />
+
+    <div class="p-note-head__meta">
+      <span v-for="fact in facts" :key="fact">{{ fact }}</span>
+      <PNoteTags :note="note" />
+    </div>
   </header>
 </template>
 
 <style scoped>
-.p-note-head__state.is-flash {
-  animation: p-note-saved 1.1s var(--ease-out);
-}
-
-@keyframes p-note-saved {
-  0% {
-    color: var(--ok);
-    transform: translateY(-1px);
-  }
-
-  100% {
-    transform: none;
-  }
-}
-
 .p-note-head {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 6px;
 }
 
 .p-note-head__bar {
   display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: 30px;
-}
-
-.p-note-head__template {
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--fg-subtle);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-
-.p-note-head__template.is-archived {
-  color: var(--warn);
+  gap: 4px;
+  min-height: 56px;
+  margin-right: -8px;
 }
 
 .p-note-head__state {
@@ -163,37 +146,15 @@ function stateLabel(): string {
   color: var(--err);
 }
 
-.p-note-head__modes {
-  display: flex;
-  padding: 2px;
-  border-radius: var(--r-2);
-  background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line-soft);
-}
-
-.p-note-head__modes button {
-  height: 24px;
-  padding: 0 10px;
-  border-radius: 5px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--fg-subtle);
-}
-
-.p-note-head__modes button.is-on {
-  color: var(--fg);
-  background: var(--surface-3);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-
 .p-note-head__icon,
 .p-note-head__text,
 .p-note-head__danger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 28px;
-  height: 28px;
+  gap: 6px;
+  min-width: 32px;
+  height: 32px;
   padding: 0 8px;
   border-radius: var(--r-2);
   font-size: 12.5px;
@@ -211,7 +172,7 @@ function stateLabel(): string {
 }
 
 .p-note-head__icon.is-on {
-  color: var(--accent);
+  color: var(--fg);
 }
 
 .p-note-head__danger {
@@ -228,6 +189,20 @@ function stateLabel(): string {
   color: var(--fg-subtle);
 }
 
+.p-note-head__icon.is-on :deep(svg) {
+  fill: currentColor;
+}
+
+.p-note-head__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  min-height: 24px;
+  font-size: 13px;
+  color: var(--fg-faint);
+}
+
 .p-note-head__title {
   width: 100%;
   padding: 0;
@@ -235,10 +210,10 @@ function stateLabel(): string {
   outline: none;
   background: transparent;
   font-family: var(--font-display);
-  font-size: 32px;
-  font-weight: 700;
+  font-size: 28px;
+  font-weight: 500;
   letter-spacing: -0.025em;
-  line-height: 1.15;
+  line-height: 1.25;
   color: var(--fg);
 }
 

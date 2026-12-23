@@ -107,7 +107,6 @@ function setPort(value: string): void {
   padding: 0 4px 0 6px;
   border-radius: var(--r-3);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   font-family: var(--font-mono);
   font-size: 12.5px;
   color: var(--fg-faint);
@@ -139,10 +138,8 @@ function setPort(value: string): void {
 }
 
 .p-attack-template__label {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 
@@ -160,7 +157,7 @@ function setPort(value: string): void {
   padding: 0 10px;
   border-radius: var(--r-2);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-muted);
   box-shadow: inset 0 0 0 1px var(--line);
   transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
@@ -199,8 +196,8 @@ function setPort(value: string): void {
 .p-attack-template__name {
   font-family: var(--font-mono);
   font-size: 11.5px;
-  font-weight: 600;
-  color: var(--accent);
+  font-weight: 500;
+  color: var(--fg);
 }
 
 .p-attack-template__positions code {
@@ -220,6 +217,6 @@ function setPort(value: string): void {
 
 .p-attack-template__hint kbd {
   font-family: var(--font-mono);
-  color: var(--accent);
+  color: var(--fg);
 }
 </style>

@@ -81,7 +81,6 @@ watch(() => [props.file.id, props.file.version], () => void load(), { immediate:
   padding: 12px 14px;
   border-radius: var(--r-3);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   font-family: var(--font-mono);
   font-size: 12px;
   line-height: 1.65;

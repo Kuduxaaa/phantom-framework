@@ -35,6 +35,7 @@ export interface Conversation {
   model?:                string | null
   sharing_confirmed_at?: string | null
   allowed_tools?:        string[] | null
+  bypass_approvals?:     boolean
   created_by:            Participant
   created_at:            string | null
   updated_at:            string | null
@@ -58,22 +59,24 @@ export interface ConversationQuery {
 }
 
 export interface ConversationCreate {
-  vault_id:         number
-  title?:           string
-  agent_id?:        string | null
-  share_context?:   boolean
-  model?:           string | null
-  confirm_sharing?: boolean
+  vault_id:          number
+  title?:            string
+  agent_id?:         string | null
+  share_context?:    boolean
+  model?:            string | null
+  confirm_sharing?:  boolean
+  bypass_approvals?: boolean
 }
 
 export interface ConversationUpdate {
-  title?:           string
-  pinned?:          boolean
-  archived?:        boolean
-  share_context?:   boolean
-  model?:           string | null
-  confirm_sharing?: boolean
-  allowed_tools?:   string[] | null
+  title?:            string
+  pinned?:           boolean
+  archived?:         boolean
+  share_context?:    boolean
+  model?:            string | null
+  confirm_sharing?:  boolean
+  allowed_tools?:    string[] | null
+  bypass_approvals?: boolean
 }
 
 export type Delivery = 'queued' | 'delivered' | 'failed'

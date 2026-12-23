@@ -61,7 +61,7 @@
 }
 
 .p-cmp-item .p-cmp-item__pin {
-  color: var(--accent);
+  color: var(--fg);
 }
 
 .p-cmp-row__rename input {

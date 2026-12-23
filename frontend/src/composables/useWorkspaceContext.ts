@@ -13,6 +13,7 @@ import { useRoute } from 'vue-router'
 import { realtime } from '@/api/realtime'
 import type { ContextReply } from '@/api/bridgeTypes'
 import { ContextPublisher } from '@/utils/agent/contextPublisher'
+import { viewOfPath } from '@/utils/navItems'
 import { useVaultsStore } from '@/stores/vaults'
 import { useWorkspaceContextStore, type PartGetter } from '@/stores/workspaceContext'
 
@@ -88,7 +89,7 @@ export function useWorkspaceContextPublisher(): void {
         return
       }
 
-      const segment = path.split('/')[1] || 'vaults'
+      const segment = viewOfPath(path)
 
       store.base = { vault_id: vaultId, module: segment, page: segment }
       store.shareText(null)

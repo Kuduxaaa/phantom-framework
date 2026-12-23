@@ -283,7 +283,7 @@ write records `actor: agent`.
 
 ## Interface
 
-Rail entry **Notes** (`G N`, also in the command palette); `?note=<id>`
+**Notes** under **More** (`G N`, also in the command palette); `?note=<id>`
 opens a note.
 
 - **Sidebar search.** On the backend (every word in title or body), as
@@ -295,16 +295,13 @@ opens a note.
   the search is limited to it. Previous results stay while a search
   runs, so the list never flashes empty; an empty result says why and
   offers Clear search or Clear filters.
-- **Sidebar filters.** One bar: Pinned and Archived as toggles, a Filter
-  menu (tags with their colours, several at once; template; has open
-  tasks; written by an agent) and a Sort menu (Last edited, Created,
+- **Filters.** The ⋯ menu of the list holds Archived, tags, template,
+  open tasks, written by an agent, and the sort (Last edited, Created,
   Title A–Z, Open tasks; kept as a UI preference). Every filter runs on
-  the backend (`open_tasks`, `actor=agent` among them); the sort orders
-  the loaded pages. Active filters show as removable chips with "Clear
-  all".
-- **Sidebar list.** Pinned notes come first as their own group; notes an
-  agent wrote carry an "Agent" badge; the relative time shows the exact
-  time on hover. Up/Down, Home and End move between notes, Enter opens.
+  the backend; active ones show as removable chips with "Clear all".
+- **Sidebar list.** Pinned notes first, then Today, Yesterday, the
+  previous 7 and 30 days, and older older notes; each row has the title, the
+  time and the first words. Up/Down, Home and End move between notes, Enter opens.
   Right click (or Shift+F10, or the context-menu key) opens a note's
   menu: Open, Rename (in place, F2; Enter saves, Escape cancels),
   Pin/Unpin, Move to (a folder, Unfiled, or a new folder named in
@@ -317,14 +314,15 @@ opens a note.
   move up; right click a folder (or Shift+F10 on it) for Show its notes,
   Rename (F2), New subfolder and Delete (Delete).
   Drag a note or a folder onto a folder, or onto Unfiled for the top
-  level; a folder never moves into its own subtree. "+" starts a blank
-  note or one of the templates; the empty page shows them as a gallery.
+  level; a folder never moves into its own subtree. Folders show once you
+  have one; the first is made from the ⋯ menu. The pencil starts a blank
+  note or one of the templates.
 - **Editor.** The title is written in place. The body is a CodeMirror 6
   editor in three views (a preference): **Live** (default) renders the
   Markdown as you type: headings,
   emphasis, code, quotes, lists, task checkboxes, rules and `[[links]]`
   are drawn in place and their marks appear only on the line with the
-  cursor; **Source** shows the raw Markdown in the mono face; **Read** is
+  cursor, while the editor has focus; **Source** shows the raw Markdown in the mono face; **Read** is
   the safe reading view. Enter continues lists and quotes, and Enter on
   an empty item or quote line ends it. Ctrl/Cmd+B and Ctrl/Cmd+I wrap
   the selection. Edits save 0.7 s after typing stops; **Ctrl/Cmd+S**
@@ -347,9 +345,8 @@ opens a note.
   palette. In Live they are a rounded panel whose fence lines stay quiet
   until the cursor is on them; in Read they show the language name and a
   Copy button, and credential masking applies over the highlighted text.
-- **Footer.** Words, reading time, task progress, "Written by an agent"
-  when the last writer was an agent, and the keys: `/` blocks, `[[` link,
-  Ctrl/Cmd+S save. The empty note's placeholder says the same.
+- **Facts.** One line under the title: when it was edited, task
+  progress, and "Written by an agent" when the last writer was one.
 - **Links.** Typing `[[` suggests kinds, then objects of the chosen kind
   (requests through the history search, notes through note search,
   findings, targets and scans from their lists, payload collections,
@@ -363,17 +360,17 @@ opens a note.
   `noopener noreferrer nofollow`). Credentials are masked with the shared
   rules until "Reveal" for this note; while writing they are shown, with
   a line saying so. Task items are checkboxes that tick the source line.
-- **Side panel.** Notes linking here, this note's links and the revision
-  history (open one for a line diff against the current text, Restore;
-  pending edits are saved first).
-- **Export** (header). This note as Markdown, an HTML page or a PDF
+- **Side panel** (⋯). Closed until asked for: notes linking here, this
+  note's links and the revision history (open one for a line diff
+  against the current text, Restore; pending edits are saved first).
+- **Export** (⋯). This note as Markdown, an HTML page or a PDF
   (through the browser's print dialog), or every note as a zip. HTML and
   PDF are rendered from the backend's Markdown export, so the export
   redaction policy applies to every format; the HTML escapes everything
   and keeps only `http(s)` and `mailto` links. Credentials are masked
   unless the policy allows including them and "Include credentials" is
   ticked; Markdown exports are probed before downloading.
-- **Graph** (the graph button beside "+", or `?view=graph`). Every note
+- **Graph** (the ⋯ menu of the list, or `?view=graph`). Every note
   and the objects it references, laid out by force (d3-force) on a
   canvas. The legend is the kind filter (with counts), "Unlinked notes"
   shows notes without references, and the search rings matching nodes

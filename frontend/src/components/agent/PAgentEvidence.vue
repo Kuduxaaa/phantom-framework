@@ -53,7 +53,6 @@ watch(() => [props.vaultId, props.messageId, props.text] as const, async ([vault
 <template>
   <p v-if="cited || text.length > LONG_REPLY" class="p-evidence" :aria-label="t('agent.evidence.label')" role="note">
     <template v-if="!cited">
-      <PIcon name="eye" :size="12" />
       <span>{{ t('agent.evidence.none') }}</span>
     </template>
 
@@ -79,8 +78,8 @@ watch(() => [props.vaultId, props.messageId, props.text] as const, async ([vault
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 14px;
-  margin: 8px 0 0;
-  font-size: 11.5px;
+  margin: 10px 0 0;
+  font-size: 12px;
   line-height: 1.4;
   color: var(--fg-faint);
 }

@@ -1,42 +1,66 @@
 import { describe, expect, it } from 'vitest'
 import type { NodeSpec, WorkflowStep } from '@/api/workflowTypes'
-import { canConnect, edges, freshId, ordered, withoutStep } from '@/utils/workflowGraph'
+import { canConnect, freshId, insertStep, moveStep, sources, stepSentence, triggerLabel, withoutStep } from '@/utils/workflowGraph'
+
+const base = { description: '', params: {}, writes: false, risk: 'safe' as const, attended: false }
 
 const NODES: Record<string, NodeSpec> = {
-  'findings.select': { kind: 'findings.select', title: 'Select', category: 'ingest', description: '', inputs: [], outputs: [{ name: 'findings', type: 'findings' }], params: {}, writes: false, risk: 'safe', attended: false },
-  'findings.summarize': { kind: 'findings.summarize', title: 'Summarize', category: 'analyze', description: '', inputs: [{ name: 'findings', type: 'findings' }], outputs: [{ name: 'count', type: 'count' }, { name: 'text', type: 'text' }], params: {}, writes: false, risk: 'safe', attended: false },
-  notify: { kind: 'notify', title: 'Notify', category: 'notify', description: '', inputs: [{ name: 'text', type: 'text', optional: true }], outputs: [], params: {}, writes: true, risk: 'safe', attended: false },
+  'findings.select':    { ...base, kind: 'findings.select', title: 'Select', category: 'ingest', inputs: [], outputs: [{ name: 'findings', type: 'findings' }] },
+  'findings.minimum':   { ...base, kind: 'findings.minimum', title: 'Keep severe', category: 'classify', inputs: [{ name: 'findings', type: 'findings' }], outputs: [{ name: 'findings', type: 'findings' }] },
+  'findings.summarize': { ...base, kind: 'findings.summarize', title: 'Summarize', category: 'analyze', inputs: [{ name: 'findings', type: 'findings' }], outputs: [{ name: 'count', type: 'count' }, { name: 'text', type: 'text' }] },
+  notify:               { ...base, kind: 'notify', title: 'Notify', category: 'notify', inputs: [{ name: 'text', type: 'text', optional: true }], outputs: [] },
 }
 
 const STEPS: WorkflowStep[] = [
-  { id: 'select', kind: 'findings.select', y: 0 },
-  { id: 'summarize', kind: 'findings.summarize', inputs: { findings: 'select.findings' }, y: 100 },
-  { id: 'notify', kind: 'notify', inputs: { text: 'summarize.text' }, y: 200 },
+  { id: 'select', kind: 'findings.select' },
+  { id: 'summarize', kind: 'findings.summarize', inputs: { findings: 'select.findings' } },
+  { id: 'notify', kind: 'notify', inputs: { text: 'summarize.text' } },
 ]
 
 describe('workflow graph', () => {
   it('connects only earlier outputs of the same type', () => {
     expect(canConnect(STEPS, NODES, 'select', 'findings', 'summarize', 'findings')).toBe(true)
     expect(canConnect(STEPS, NODES, 'summarize', 'count', 'notify', 'text')).toBe(false)
-    expect(canConnect(STEPS, NODES, 'summarize', 'text', 'notify', 'text')).toBe(true)
     expect(canConnect(STEPS, NODES, 'notify', 'text', 'summarize', 'findings')).toBe(false)
+    expect(sources(STEPS, NODES, 'notify', 'text')).toEqual([{ value: 'summarize.text', label: '2. Summarize' }])
   })
 
-  it('lists edges, makes fresh ids and removes a step with its wires', () => {
-    expect(edges(STEPS)).toEqual([
-      { from: 'select', output: 'findings', to: 'summarize', input: 'findings' },
-      { from: 'summarize', output: 'text', to: 'notify', input: 'text' },
-    ])
-    expect(freshId(STEPS, 'findings.select')).toBe('select2')
-    expect(freshId(STEPS, 'report.create')).toBe('create')
-    expect(withoutStep(STEPS, 'summarize').find((step) => step.id === 'notify')?.inputs).toEqual({})
+  it('connects a new step and passes its result on', () => {
+    const { steps, id } = insertStep(STEPS, NODES, 'findings.minimum', 1)
+
+    expect(steps.map((step) => step.id)).toEqual(['select', id, 'summarize', 'notify'])
+    expect(steps[1]!.inputs).toEqual({ findings: 'select.findings' })
+    expect(steps[2]!.inputs).toEqual({ findings: `${id}.findings` })
+    expect(steps[3]!.inputs).toEqual({ text: 'summarize.text' })
   })
 
-  it('orders by position and drops inputs that would point forward', () => {
-    const moved = ordered([{ ...STEPS[0]!, y: 300 }, STEPS[1]!, STEPS[2]!])
+  it('reconnects what read from a removed step', () => {
+    const { steps, id } = insertStep(STEPS, NODES, 'findings.minimum', 1)
+
+    expect(withoutStep(steps, NODES, id).map((step) => step.inputs ?? {})).toEqual([{}, { findings: 'select.findings' }, { text: 'summarize.text' }])
+    expect(withoutStep(STEPS, NODES, 'summarize').at(-1)!.inputs).toEqual({})
+  })
+
+  it('leaves an input empty when the user emptied it', () => {
+    const steps = [STEPS[0]!, STEPS[1]!, { id: 'notify', kind: 'notify', inputs: {} }, { id: 'other', kind: 'notify' }]
+
+    expect(withoutStep(steps, NODES, 'other').at(-1)!.inputs).toEqual({})
+  })
+
+  it('moves a step and drops an input that would point forward', () => {
+    const moved = moveStep(STEPS, NODES, 'select', 2)
 
     expect(moved.map((step) => step.id)).toEqual(['summarize', 'notify', 'select'])
     expect(moved[0]!.inputs).toEqual({})
     expect(moved[1]!.inputs).toEqual({ text: 'summarize.text' })
+    expect(moveStep(STEPS, NODES, 'select', 0)).toBe(STEPS)
+  })
+
+  it('names new steps and says what steps and triggers do', () => {
+    expect(freshId(STEPS, 'findings.select')).toBe('select2')
+    expect(stepSentence({ id: 'a', kind: 'findings.select', params: { severities: ['high', 'critical'], statuses: ['wont_fix'] } })).toBe('Take the wont fix, high and critical findings')
+    expect(stepSentence({ id: 'a', kind: 'findings.minimum' })).toBe('Keep only medium and above')
+    expect(triggerLabel({ kind: 'schedule', every_minutes: 1440 })).toBe('Every day')
+    expect(triggerLabel({ kind: 'event', event: 'scan.completed' })).toBe('When a scan finishes')
   })
 })

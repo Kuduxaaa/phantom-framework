@@ -194,7 +194,7 @@ def secret_checks(document: ReportDocument, reveals: bool, issues: List[Issue]) 
     level = 'error' if reveals else 'warning'
     action = 'exports include them as written' if reveals else 'exports mask them under the redaction policy'
 
-    issues.append(Issue(level, 'secrets', f'{total} credential(s) found in the report; {action}', details={'count': total, 'sections': found}))
+    issues.append(Issue(level, 'secrets', f'{"A credential is" if total == 1 else f"{total} credentials are"} in the report; {action}', details={'count': total, 'sections': found}))
 
 
 def validate(document: ReportDocument, spec: TemplateSpec, open_comments: int = 0, reveals: bool = False) -> Validation:

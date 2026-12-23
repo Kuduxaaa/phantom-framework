@@ -1,17 +1,18 @@
 <script setup lang="ts">
 /**
- * Folders section of the notes sidebar: All notes, Unfiled, and the
- * folder tree. A new folder is named in place; notes and folders are
- * moved by dragging them onto a folder (or onto Unfiled for the top
- * level). A folder is never moved into its own subtree.
+ * The folders that hold notes, over the list: All notes, Unfiled and the
+ * tree. With none in use there is nothing here. New folders start from
+ * the list's ⋯ menu and are named in place; notes and folders are moved
+ * by dragging them onto a folder (or onto Unfiled for the top level). A
+ * folder is never moved into its own subtree. Folders without a note,
+ * which Files may still use, show when the menu asks for them.
  */
 
 import { computed, nextTick, ref } from 'vue'
-import PIcon from '@/components/atoms/PIcon.vue'
 import { useNoteFoldersStore } from '@/stores/noteFolders'
 import { useNotesStore, type FolderFilter } from '@/stores/notes'
 import { useUiStore } from '@/stores/ui'
-import { subtreeIds, visibleFolders } from '@/utils/notes/folders'
+import { subtreeIds, visibleFolders, withNotes } from '@/utils/notes/folders'
 import PNoteFolderRow from './PNoteFolderRow.vue'
 
 const notes = useNotesStore()
@@ -22,7 +23,11 @@ const creating = ref<number | null | undefined>(undefined)
 const draft = ref<string>('')
 const input = ref<HTMLInputElement | null>(null)
 
-const rows = computed(() => visibleFolders(folders.tree, folders.collapsed))
+const showEmpty = defineModel<boolean>('empty', { required: true })
+const kept = ref<Set<number>>(new Set())
+
+const filled = computed(() => withNotes(folders.tree, kept.value))
+const rows = computed(() => visibleFolders(showEmpty.value ? folders.tree : filled.value, folders.collapsed))
 
 async function startCreate(parentId: number | null): Promise<void> {
   creating.value = parentId
@@ -43,7 +48,11 @@ async function create(): Promise<void> {
   draft.value = ''
 
   if (name) {
-    await folders.create(name, parent)
+    const made = await folders.create(name, parent)
+
+    if (made) {
+      kept.value = new Set([...kept.value, made.id])
+    }
   }
 }
 
@@ -69,17 +78,15 @@ function onUnfiledDrop(event: DragEvent): void {
     void drop(payload, null)
   }
 }
+
+defineExpose({ create: () => startCreate(null) })
 </script>
 
 <template>
-  <section class="p-note-folders" aria-label="Folders">
-    <div class="p-note-folders__head">
-      <span>Folders</span>
-      <button type="button" aria-label="New folder" title="New folder" @click="startCreate(null)"><PIcon name="plus" :size="13" /></button>
-    </div>
-
-    <button type="button" class="p-note-folders__fixed p-nav-row" :class="{ 'is-active': notes.filter.folder === 'all' }" @click="select('all')">All notes</button>
+  <section v-if="rows.length || creating !== undefined || notes.filter.folder !== 'all'" class="p-note-folders" aria-label="Folders">
+    <button v-if="rows.length || notes.filter.folder !== 'all'" type="button" class="p-note-folders__fixed p-nav-row" :class="{ 'is-active': notes.filter.folder === 'all' }" @click="select('all')">All notes</button>
     <button
+      v-if="rows.length"
       type="button"
       class="p-note-folders__fixed p-nav-row"
       :class="{ 'is-active': notes.filter.folder === 'unfiled' }"
@@ -139,37 +146,9 @@ function onUnfiledDrop(event: DragEvent): void {
   gap: 1px;
 }
 
-.p-note-folders__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 6px 4px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--fg-faint);
-}
-
-.p-note-folders__head button {
-  width: 24px;
-  height: 24px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 5px;
-  color: var(--fg-faint);
-}
-
-.p-note-folders__head button:hover {
-  color: var(--fg);
-  background: var(--hover);
-}
-
 .p-note-folders__fixed {
   height: 30px;
-  padding: 0 10px 0 26px;
+  padding: 0 10px;
   border-radius: var(--r-2);
   text-align: left;
   font-size: 13px;

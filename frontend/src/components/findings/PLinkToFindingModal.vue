@@ -76,7 +76,7 @@ async function link(finding: Finding): Promise<void> {
 </script>
 
 <template>
-  <PComposer :open="open" :title="title" icon="finding" :description="label || 'The finding keeps these requests as evidence; Report Studio uses them first.'" @update:open="(value) => emit('update:open', value)">
+  <PComposer :open="open" :title="title" :description="label || 'The finding keeps these requests as evidence; Report Studio uses them first.'" @update:open="(value) => emit('update:open', value)">
     <div class="p-link-finding">
       <input ref="field" v-model="query" type="search" placeholder="Search findings by title or URL" aria-label="Search findings" />
       <input v-model="note" type="text" maxlength="200" placeholder="Note (optional): what this request shows" aria-label="Note" />
@@ -110,7 +110,6 @@ async function link(finding: Finding): Promise<void> {
   border-radius: var(--r-2);
   outline: none;
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   font: inherit;
   font-size: 13px;
   color: var(--fg);

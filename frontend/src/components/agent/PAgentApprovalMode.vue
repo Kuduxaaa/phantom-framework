@@ -1,0 +1,79 @@
+<script setup lang="ts">
+/**
+ * The approvals entry of the composer's + menu: whether a provider
+ * conversation asks before it changes anything: the
+ * default asks for each call; Bypass runs what the agent is granted at
+ * once, scans and attacks included. Scope, engagement limits and the
+ * emergency stop hold either way. It is kept per conversation; a new one
+ * starts by asking.
+ */
+
+import { computed } from 'vue'
+import PIcon from '@/components/atoms/PIcon.vue'
+import { DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from '@/components/ui/dropdown-menu'
+import { t } from '@/i18n'
+import { useAgentConversationsStore } from '@/stores/agentConversations'
+
+const conversations = useAgentConversationsStore()
+
+const bypass = computed<boolean>(() => (conversations.active ? conversations.active.bypass_approvals === true : conversations.draftBypass))
+
+const MODES = [
+  { key: 'ask',    on: false },
+  { key: 'bypass', on: true },
+] as const
+
+function choose(on: boolean): void {
+  if (conversations.active) {
+    void conversations.update(conversations.active.id, { bypass_approvals: on })
+  } else {
+    conversations.draftBypass = on
+  }
+}
+</script>
+
+<template>
+  <DropdownMenuSub>
+    <DropdownMenuSubTrigger>
+      <PIcon name="shield" :size="14" />
+      {{ t('agent.mode.title') }}
+      <span class="p-mode__now">{{ t(bypass ? 'agent.mode.bypass' : 'agent.mode.ask') }}</span>
+    </DropdownMenuSubTrigger>
+    <DropdownMenuSubContent class="w-72">
+      <DropdownMenuItem v-for="mode in MODES" :key="mode.key" @select="choose(mode.on)">
+        <span class="p-mode__text">
+          <strong>{{ t(`agent.mode.${mode.key}`) }}</strong>
+          <span>{{ t(`agent.mode.${mode.key}Hint`) }}</span>
+        </span>
+        <PIcon v-if="mode.on === bypass" name="check" :size="14" />
+      </DropdownMenuItem>
+    </DropdownMenuSubContent>
+  </DropdownMenuSub>
+</template>
+
+<style scoped>
+.p-mode__now {
+  margin-left: auto;
+  font-weight: 400;
+  color: var(--fg-faint);
+}
+
+.p-mode__text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.p-mode__text strong {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.p-mode__text span {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--fg-faint);
+}
+</style>

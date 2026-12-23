@@ -48,16 +48,14 @@ const model = defineModel<T>({ required: true })
   gap: 2px;
   padding: 2px;
   border-radius: var(--r-2);
-  background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line-soft);
+  background: transparent;
 }
 
 .p-segmented button {
   height: 26px;
   padding: 0 10px;
   border-radius: 6px;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 13px;
   color: var(--fg-subtle);
   transition:
     color var(--dur-fast) var(--ease),
@@ -71,8 +69,7 @@ const model = defineModel<T>({ required: true })
 
 .p-segmented button.is-on {
   color: var(--fg);
-  background: var(--surface-3);
-  box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--active);
 }
 
 .p-segmented button:disabled {

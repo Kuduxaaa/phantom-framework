@@ -8,7 +8,9 @@ that starts a scan or an Intruder attack is refused with
 notification. The user approves or denies it in Settings > Privacy. An
 approval lets the same agent token start the same operation against the
 same host in the same vault once, within `USE_WITHIN` of approving; a
-pending request lapses after `PENDING_FOR`. The user's own actions never
+pending request lapses after `PENDING_FOR`. A call the user already
+approved in the agent's conversation, or one from a conversation that
+runs without asking, does not ask a second time. The user's own actions never
 ask, and only the user can decide a request or change the setting.
 """
 
@@ -65,7 +67,7 @@ async def gate(session_factory: async_sessionmaker[AsyncSession], bus: Any, defa
 
     principal = current_principal()
 
-    if principal is None or not principal.is_agent or operation not in OPERATIONS:
+    if principal is None or not principal.is_agent or principal.cleared or operation not in OPERATIONS:
         return
 
     host = (host or '').lower()[:255]

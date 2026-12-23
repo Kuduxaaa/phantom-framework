@@ -63,7 +63,7 @@ function save(reveal: boolean): void {
 <style scoped>
 .p-download__label {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-faint);
 }
 

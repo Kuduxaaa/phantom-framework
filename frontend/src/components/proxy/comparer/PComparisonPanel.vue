@@ -87,7 +87,6 @@ async function submit(): Promise<void> {
     v-model:open="open"
     :title="heading"
     description="A saved comparison keeps the two requests by reference and how they are compared. It is listed under Comparisons in the sidebar and can be linked from notes."
-    icon="layers"
   >
     <section class="p-composer-section">
       <div class="p-composer-section__head">
@@ -157,7 +156,7 @@ async function submit(): Promise<void> {
   border-radius: 6px;
   background: var(--surface-3);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--fg-muted);
 }
 

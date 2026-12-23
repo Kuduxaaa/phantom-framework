@@ -74,7 +74,7 @@ const BLOCK: Action[] = [
   padding: 0 7px;
   border-radius: var(--r-2);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-muted);
   transition:
     color var(--dur-fast) var(--ease),
@@ -86,7 +86,7 @@ const BLOCK: Action[] = [
   background: var(--hover);
 }
 
-.p-format .is-bold { font-weight: 800; }
+.p-format .is-bold { font-weight: 500; }
 .p-format .is-italic { font-style: italic; font-family: Georgia, serif; }
 .p-format .is-strike { text-decoration: line-through; }
 .p-format .is-code,

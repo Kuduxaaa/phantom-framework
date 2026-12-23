@@ -13,7 +13,6 @@ import { onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
 import PAgentPageHead from '@/components/agent/PAgentPageHead.vue'
-import PAgentSidebar from '@/components/agent/PAgentSidebar.vue'
 import PAgentWorkspace from '@/components/agent/PAgentWorkspace.vue'
 import { useAgentConversationsStore } from '@/stores/agentConversations'
 
@@ -33,8 +32,6 @@ watch(() => route.query.conversation, openFromRoute)
 </script>
 
 <template>
-  <PAgentSidebar />
-
   <PMainPanel>
     <div class="p-agent-page">
       <PAgentPageHead />

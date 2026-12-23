@@ -77,7 +77,7 @@ defineProps<Props>()
 .p-parts__file {
   font-family: var(--font-mono);
   font-size: 12px;
-  color: var(--accent);
+  color: var(--fg);
 }
 
 .p-parts__spacer {

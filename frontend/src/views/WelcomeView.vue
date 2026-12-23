@@ -172,11 +172,9 @@ useKeybinding('Escape', (event) => {
 }
 
 .p-welcome__eyebrow {
-  font-weight: 600;
-  font-size: 11px;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-  color: var(--accent);
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--fg);
 }
 
 .p-welcome__title {

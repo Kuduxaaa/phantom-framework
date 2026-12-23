@@ -31,7 +31,7 @@
 
 .p-share__head strong {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 
@@ -56,9 +56,7 @@
 }
 
 .p-share__facts dt {
-  font-size: 11px;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
+  font-size: 12px;
   color: var(--fg-faint);
   padding-top: 2px;
 }

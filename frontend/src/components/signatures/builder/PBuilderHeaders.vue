@@ -62,7 +62,6 @@ function remove(index: number): void {
   border-radius: var(--r-2);
   outline: none;
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line-soft);
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--fg);
@@ -71,7 +70,7 @@ function remove(index: number): void {
 .p-bheaders input:focus {
   box-shadow:
     inset 0 0 0 1px var(--focus),
-    0 0 0 3px var(--accent-soft);
+    0 0 0 3px var(--fill-2);
 }
 
 .p-bheaders__row button {

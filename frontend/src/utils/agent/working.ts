@@ -10,7 +10,7 @@
  * done without a reply): nothing is coming.
  */
 
-import type { Message } from '@/api/bridgeTypes'
+import type { Message, Task } from '@/api/bridgeTypes'
 import { shortDuration } from '@/i18n/format'
 import { isOpenTask } from './activity'
 import type { TimelineRow } from './timeline'
@@ -58,6 +58,24 @@ export function workingState(rows: TimelineRow[], online: boolean): Working | nu
   }
 
   return STEPS.has(message.type) ? { since: message.created_at } : null
+}
+
+/**
+ * Whether a task is only the bookkeeping of one reply (a provider turn)
+ * with nothing of its own to show: no plan, result text or references.
+ */
+export function isPlainReply(task: Task): boolean {
+  return task.action === 'reply' && !task.progress?.plan?.length && !task.result_text && !task.result_refs.length
+}
+
+/**
+ * The rows worth showing: a plain reply's task is left out while it runs
+ * or waits for an approval (the Working line, the text and the approval
+ * card say so) and once it is done. Paused, failed and cancelled ones
+ * stay.
+ */
+export function visibleRows(rows: TimelineRow[]): TimelineRow[] {
+  return rows.filter((row) => row.kind !== 'task' || !isPlainReply(row.task) || !['running', 'awaiting_approval', 'completed'].includes(row.task.state))
 }
 
 /**

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * The first vault step: the New vault fields (`PVaultFormFields`), with
- * the scope rules folded away until asked for. Once the vault exists the
+ * The target step: the domain to test (`PVaultFormFields`), with
+ * the scope rules folded away until asked for. Once saved the
  * step shows it instead of the form; the footer creates it or skips.
  */
 
@@ -24,7 +24,7 @@ const scope = ref<boolean>(false)
 
 <template>
   <div v-if="created" class="p-welcome-vault__made" role="status">
-    <span class="p-welcome-vault__icon"><PIcon name="vault" :size="16" /></span>
+    <span class="p-welcome-vault__icon"><PIcon name="target" :size="16" /></span>
     <div>
       <strong>{{ t('welcome.vault.created', { name: created.name }) }}</strong>
       <span class="p-welcome-vault__domain">{{ created.target_domain }}</span>
@@ -93,7 +93,7 @@ const scope = ref<boolean>(false)
 
 .p-welcome-vault__made strong {
   font-size: var(--t-lg);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 
@@ -118,6 +118,6 @@ const scope = ref<boolean>(false)
   height: 32px;
   border-radius: var(--r-2);
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--fg);
 }
 </style>

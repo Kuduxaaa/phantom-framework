@@ -22,11 +22,11 @@ const menus = {
   },
 
   vault: {
-    openActive: 'Open (active vault)',
-    switchTo:   'Switch to this vault',
+    openActive: 'Open (active workspace)',
+    switchTo:   'Switch here',
     domain:     'Copy program domain',
     program:    'Open program page',
-    delete:     'Delete vault…',
+    delete:     'Delete workspace…',
   },
 
   conversation: {
@@ -74,7 +74,7 @@ const menus = {
 
   payloads: {
     dupSame:      'Next to this one',
-    dupVault:     'Into this vault',
+    dupVault:     'Inhere',
     dupGlobal:    'Into the global library',
     deleteColl:   'Delete collection…',
     edit:         'Edit',
@@ -116,7 +116,7 @@ const menus = {
     refresh:  'Refresh scope',
     watch:    'Watch',
     unwatch:  'Stop watching',
-    vault:    'Open its vault',
+    vault:    'Open its workspace',
     provider: 'Open on the platform',
     copy:     'Copy program link',
     review:   'Review the change',
@@ -229,7 +229,7 @@ const menus = {
 
   skill: {
     customize:   'Customize (copy to my library)',
-    copyToVault: 'Copy to this vault',
+    copyToVault: 'Copy here',
     enable:      'Turn on',
     disable:     'Turn off',
     export:      'Export SKILL.md',

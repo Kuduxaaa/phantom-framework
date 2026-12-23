@@ -2,20 +2,19 @@
 /**
  * Top of a signature: name, severity, version, author and origin, the
  * active switch, and duplicate, delete (custom only, confirmed in place)
- * and new. Below, a quiet row of figures: executions, matches, success
- * rate, requests and matchers.
+ * and new, with one line of where it comes from and what it did.
  */
 
 import { computed } from 'vue'
+import PMoreMenu from '@/components/molecules/PMoreMenu.vue'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import PButton from '@/components/atoms/PButton.vue'
-import PIcon from '@/components/atoms/PIcon.vue'
 import PToggle from '@/components/atoms/PToggle.vue'
 import type { SignatureTemplate } from '@/types'
-import type { SignatureSummary } from '@/utils/signatureSummary'
+import { counted } from '@/utils/scanView'
 
 interface Props {
   template:    SignatureTemplate
-  summary:     SignatureSummary | null
   isUser:      boolean
   successRate: string
   toggling:    boolean
@@ -32,30 +31,31 @@ const emit = defineEmits<{
   toggle:    [enabled: boolean]
   duplicate: []
   remove:    []
-  create:    []
 }>()
 
-const figures = computed(() => [
-  { label: 'Executions', value: props.template.execution_count.toLocaleString() },
-  { label: 'Matched',    value: props.template.success_count.toLocaleString() },
-  { label: 'Success',    value: `${props.successRate}%` },
-  { label: 'Requests',   value: String(props.summary?.requests.length ?? '—') },
-  { label: 'Matchers',   value: String(props.summary?.requests.reduce((sum, request) => sum + request.matchers.length, 0) ?? '—') },
-])
+/**
+ * Where it comes from and what it did so far, in one quiet line.
+ */
+const facts = computed<string>(() => {
+  const { author, version, execution_count: runs, success_count: matched } = props.template
+
+  return [
+    props.isUser ? 'Custom' : 'Built in',
+    author ? `by ${author}` : '',
+    `v${version}`,
+    runs ? `${counted(runs, 'run')}, ${matched ? `matched ${matched.toLocaleString()} (${props.successRate}%)` : 'never matched'}` : 'never run',
+  ].filter(Boolean).join(' · ')
+})
 </script>
 
 <template>
   <header class="p-sig-hero">
     <div class="p-sig-hero__top">
       <div class="p-sig-hero__text">
-        <span class="p-sig-hero__eyebrow">{{ template.category || 'custom' }} · {{ template.signature_id }}</span>
         <h1>{{ template.name }}</h1>
-        <p>
+        <p :title="template.signature_id">
           <span class="p-sig-hero__sev" :style="{ '--sev': `var(--sev-${template.severity})` }">{{ template.severity }}</span>
-          <span class="p-sig-hero__mono">v{{ template.version }}</span>
-          <template v-if="template.author"><span class="p-sig-hero__dot" /><span>by {{ template.author }}</span></template>
-          <span class="p-sig-hero__dot" />
-          <span>{{ isUser ? 'Custom' : 'Built-in · read-only' }}</span>
+          {{ facts }}
         </p>
       </div>
 
@@ -71,25 +71,14 @@ const figures = computed(() => [
             <PToggle :model-value="template.is_active" :disabled="toggling" aria-label="Signature active" @update:model-value="(value: boolean) => emit('toggle', value)" />
             <span>{{ template.is_active ? 'Active' : 'Off' }}</span>
           </label>
-          <PButton v-if="isUser" variant="ghost" @click="confirming = true">Delete</PButton>
-          <PButton variant="ghost" :disabled="duplicating || !canCopy" @click="emit('duplicate')">
-            <template #icon><PIcon name="copy" :size="12" /></template>
-            Duplicate
-          </PButton>
-          <PButton variant="primary" @click="emit('create')">
-            <template #icon><PIcon name="plus" :size="12" /></template>
-            New
-          </PButton>
+          <PMoreMenu v-if="isUser || canCopy">
+            <DropdownMenuItem :disabled="duplicating || !canCopy" @select="emit('duplicate')">Duplicate</DropdownMenuItem>
+            <DropdownMenuItem v-if="isUser" @select="confirming = true">Delete signature…</DropdownMenuItem>
+          </PMoreMenu>
         </div>
       </Transition>
     </div>
 
-    <dl class="p-sig-hero__figures">
-      <div v-for="figure in figures" :key="figure.label">
-        <dt>{{ figure.label }}</dt>
-        <dd>{{ figure.value }}</dd>
-      </div>
-    </dl>
   </header>
 </template>
 
@@ -97,12 +86,12 @@ const figures = computed(() => [
 .p-sig-hero {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 12px;
 }
 
 .p-sig-hero__top {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 24px;
   flex-wrap: wrap;
@@ -112,19 +101,11 @@ const figures = computed(() => [
   min-width: 0;
 }
 
-.p-sig-hero__eyebrow {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--fg-faint);
-}
-
 .p-sig-hero h1 {
-  margin: 4px 0 0;
+  margin: 0;
   font-family: var(--font-display);
-  font-size: 28px;
-  font-weight: 700;
+  font-size: 24px;
+  font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1.15;
 }
@@ -135,7 +116,7 @@ const figures = computed(() => [
   flex-wrap: wrap;
   gap: 10px;
   margin: 8px 0 0;
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--fg-subtle);
 }
 
@@ -143,9 +124,9 @@ const figures = computed(() => [
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-weight: 600;
+  font-weight: 500;
   text-transform: capitalize;
-  color: var(--sev);
+  color: var(--fg);
 }
 
 .p-sig-hero__sev::before {
@@ -154,18 +135,6 @@ const figures = computed(() => [
   height: 7px;
   border-radius: 50%;
   background: var(--sev);
-}
-
-.p-sig-hero__mono {
-  font-family: var(--font-mono);
-  font-size: 12px;
-}
-
-.p-sig-hero__dot {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: var(--fg-faint);
 }
 
 .p-sig-hero__actions {
@@ -196,37 +165,9 @@ const figures = computed(() => [
   padding: 0 12px;
   border-radius: var(--r-2);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--on-solid);
   background: var(--danger-solid);
-}
-
-.p-sig-hero__figures {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 4px;
-  margin: 0;
-}
-
-.p-sig-hero__figures div {
-  padding: 4px 16px 4px 0;
-}
-
-.p-sig-hero__figures dt {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--fg-faint);
-}
-
-.p-sig-hero__figures dd {
-  margin: 4px 0 0;
-  font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--fg);
 }
 
 .p-sig-hero-swap-enter-active,
@@ -240,12 +181,5 @@ const figures = computed(() => [
 .p-sig-hero-swap-leave-to {
   opacity: 0;
   transform: translateX(6px);
-}
-
-@media (max-width: 639.98px) {
-  .p-sig-hero__figures {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    row-gap: 14px;
-  }
 }
 </style>

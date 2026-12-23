@@ -6,21 +6,18 @@
  */
 
 .tok-method {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--m-other);
 }
 
 .tok-method-get {
-  color: var(--m-get);
+  color: var(--fg-subtle);
 }
 
-.tok-method-post {
-  color: var(--m-post);
-}
-
+.tok-method-post,
 .tok-method-put,
 .tok-method-patch {
-  color: var(--m-put);
+  color: var(--m-post);
 }
 
 .tok-method-delete {
@@ -37,15 +34,13 @@
 }
 
 .tok-status {
-  font-weight: 600;
+  font-weight: 500;
 }
 
-.tok-status-2 {
-  color: var(--ok);
-}
-
+.tok-status-2,
 .tok-status-3 {
-  color: var(--fg-muted);
+  font-weight: 400;
+  color: var(--fg-subtle);
 }
 
 .tok-status-4 {

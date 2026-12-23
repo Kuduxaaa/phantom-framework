@@ -1,23 +1,30 @@
 <script setup lang="ts">
 /**
- * Configures the selected step: its id (renaming rewires the steps that
- * read from it), its parameters as the node declares them (choices for
- * enumerations, numbers within their bounds, text), how often it retries,
- * and where each input comes from. States plainly what the step does,
- * whether it changes data and whether it stops for your approval.
+ * The settings of a step, opened in place under its title: the
+ * parameters the step declares (choices, numbers within their bounds,
+ * text) and, when there is more than one possibility, which earlier step
+ * it reads from. How often it retries and its id sit under Advanced;
+ * renaming rewires the steps that read from it.
  */
 
 import { computed } from 'vue'
-import type { NodeSpec, ParamSchema, WorkflowProblem, WorkflowStep } from '@/api/workflowTypes'
+import PSelect from '@/components/atoms/PSelect.vue'
+import type { NodeSpec, ParamSchema, WorkflowStep } from '@/api/workflowTypes'
+import { useTargetsStore } from '@/stores/targets'
+import { sources, type Nodes } from '@/utils/workflowGraph'
 
 const props = defineProps<{
-  step:     WorkflowStep
-  spec:     NodeSpec | undefined
-  steps:    WorkflowStep[]
-  problems: WorkflowProblem[]
+  step:  WorkflowStep
+  spec:  NodeSpec | undefined
+  steps: WorkflowStep[]
+  nodes: Nodes
 }>()
 
 const emit = defineEmits<{ 'update:steps': [steps: WorkflowStep[]] }>()
+
+const RETRIES = [0, 1, 2, 3].map((count) => ({ value: String(count), label: count === 0 ? 'No retry' : `${count} ${count === 1 ? 'time' : 'times'}` }))
+
+const targets = useTargetsStore()
 
 interface Field {
   name:     string
@@ -65,7 +72,32 @@ const fields = computed<Field[]>(() => Object.entries(props.spec?.params.propert
   return { name, label, kind: 'text', options: [], required }
 }))
 
-const mine = computed<WorkflowProblem[]>(() => props.problems.filter((item) => item.step === props.step.id))
+const inputs = computed(() => (props.spec?.inputs ?? []).map((port) => {
+  const found = sources(props.steps, props.nodes, props.step.id, port.name)
+  const none = port.optional || !props.step.inputs?.[port.name] ? [{ value: '', label: port.optional ? 'Nothing' : 'Choose a step' }] : []
+
+  return { name: port.name, optional: port.optional, count: found.length, options: [...none, ...found] }
+}).filter((port) => port.count > 1 || (port.optional && port.count)))
+
+const quiet = computed<boolean>(() => !fields.value.length && !inputs.value.length)
+
+function choices(field: Field): { value: string; label: string }[] {
+  const options = field.options.map((option) => ({ value: option, label: option.replace(/_/g, ' ') }))
+
+  return value(field.name) === undefined ? [{ value: '', label: 'Choose' }, ...options] : options
+}
+
+function connect(input: string, source: string): void {
+  const next = { ...(props.step.inputs ?? {}) }
+
+  if (source) {
+    next[input] = source
+  } else {
+    delete next[input]
+  }
+
+  patch({ inputs: next })
+}
 
 function value(name: string): unknown {
   const params = props.step.params ?? {}
@@ -116,26 +148,10 @@ function rename(next: string): void {
 </script>
 
 <template>
-  <aside class="p-wfi" :aria-label="`Configure ${spec?.title ?? step.kind}`">
-    <header>
-      <h3>{{ spec?.title ?? step.kind }}</h3>
-      <p>{{ spec?.description }}</p>
-      <p class="p-wfi__facts">
-        <span v-if="spec?.writes">Changes data · skipped in a dry run</span>
-        <span v-else>Reads only</span>
-        <span v-if="spec?.risk === 'approval'" class="is-warn">Stops for your approval</span>
-        <span v-if="spec?.attended" class="is-warn">Only in runs you start</span>
-      </p>
-    </header>
-
-    <label class="p-wfi__field">
-      <span>Step id</span>
-      <input :value="step.id" spellcheck="false" maxlength="32" @change="rename(($event.target as HTMLInputElement).value)">
-    </label>
-
+  <div class="p-wfi">
     <template v-for="field in fields" :key="field.name">
       <div v-if="field.kind === 'choices'" class="p-wfi__field" role="group" :aria-label="field.label">
-        <span>{{ field.label }} <small>(none = all)</small></span>
+        <span>{{ field.label }}</span>
         <div class="p-wfi__chips">
           <button v-for="option in field.options" :key="option" type="button" :aria-pressed="((value(field.name) as string[] | undefined) ?? []).includes(option)" @click="toggle(field.name, option)">{{ option.replace(/_/g, ' ') }}</button>
         </div>
@@ -143,171 +159,165 @@ function rename(next: string): void {
 
       <label v-else-if="field.kind === 'choice'" class="p-wfi__field">
         <span>{{ field.label }}</span>
-        <select :value="value(field.name) as string" @change="setParam(field.name, ($event.target as HTMLSelectElement).value)">
-          <option v-for="option in field.options" :key="option" :value="option">{{ option.replace(/_/g, ' ') }}</option>
-        </select>
-      </label>
-
-      <label v-else-if="field.kind === 'number'" class="p-wfi__field">
-        <span>{{ field.label }}</span>
-        <input type="number" :min="field.min" :max="field.max" :value="value(field.name) as number" @change="setParam(field.name, Number(($event.target as HTMLInputElement).value))">
+        <PSelect :model-value="String(value(field.name) ?? '')" :options="choices(field)" :label="field.label" size="sm" @update:model-value="(next) => setParam(field.name, next)" />
       </label>
 
       <label v-else class="p-wfi__field">
-        <span>{{ field.label }}<small v-if="field.required"> required</small></span>
-        <input :value="(value(field.name) as string | undefined) ?? ''" spellcheck="false" @change="setParam(field.name, ($event.target as HTMLInputElement).value)">
+        <span>{{ field.label }}</span>
+        <input v-if="field.kind === 'number'" type="number" class="is-short" :min="field.min" :max="field.max" :value="value(field.name) as number" @change="setParam(field.name, Number(($event.target as HTMLInputElement).value))">
+        <input
+          v-else
+          :value="(value(field.name) as string | undefined) ?? ''"
+          :placeholder="field.required ? 'Required' : 'Optional'"
+          :list="step.kind === 'scan.start' && field.name === 'target' ? 'p-wfi-targets' : undefined"
+          spellcheck="false"
+          @change="setParam(field.name, ($event.target as HTMLInputElement).value)"
+        >
       </label>
     </template>
 
-    <label class="p-wfi__field">
-      <span>Retries</span>
-      <select :value="String(step.retries ?? 0)" @change="patch({ retries: Number(($event.target as HTMLSelectElement).value) })">
-        <option v-for="count in [0, 1, 2, 3]" :key="count" :value="String(count)">{{ count === 0 ? 'No retry' : `${count} ${count === 1 ? 'retry' : 'retries'}` }}</option>
-      </select>
+    <datalist v-if="step.kind === 'scan.start'" id="p-wfi-targets">
+      <option v-for="target in targets.items" :key="target.id" :value="target.identifier" />
+    </datalist>
+
+    <label v-for="port in inputs" :key="port.name" class="p-wfi__field">
+      <span>Uses</span>
+      <PSelect :model-value="step.inputs?.[port.name] ?? ''" :options="port.options" label="Reads from" size="sm" @update:model-value="(next) => connect(port.name, next)" />
     </label>
 
-    <dl v-if="spec?.inputs.length" class="p-wfi__inputs">
-      <template v-for="port in spec.inputs" :key="port.name">
-        <dt>{{ port.name }} <i>{{ port.type }}</i></dt>
-        <dd>{{ step.inputs?.[port.name] ?? (port.optional ? 'not connected (optional)' : 'not connected') }}</dd>
-      </template>
-    </dl>
+    <p v-if="quiet" class="p-wfi__quiet">Nothing to set.</p>
 
-    <ul v-if="mine.length" class="p-wfi__problems" aria-label="Problems of this step">
-      <li v-for="(item, index) in mine" :key="index">{{ item.message }}</li>
-    </ul>
-  </aside>
+    <details class="p-wfi__more">
+      <summary>Advanced</summary>
+
+      <label class="p-wfi__field">
+        <span>If it fails, retry</span>
+        <PSelect :model-value="String(step.retries ?? 0)" :options="RETRIES" label="Retries" size="sm" @update:model-value="(next) => patch({ retries: Number(next) })" />
+      </label>
+
+      <label class="p-wfi__field">
+        <span>Step id</span>
+        <input class="is-mono" :value="step.id" spellcheck="false" maxlength="32" @change="rename(($event.target as HTMLInputElement).value)">
+      </label>
+    </details>
+  </div>
 </template>
 
 <style scoped>
 .p-wfi {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  width: 280px;
-  flex: none;
-  padding: 16px;
-  border-radius: var(--r-3);
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line);
-  overflow: auto;
-}
-
-.p-wfi h3 {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.p-wfi header p {
-  margin: 4px 0 0;
-  font-size: 12.5px;
-  line-height: 1.5;
-  color: var(--fg-muted);
-}
-
-.p-wfi__facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.p-wfi__facts span {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--surface-1);
-  font-size: 11px;
-}
-
-.p-wfi__facts .is-warn {
-  background: color-mix(in srgb, var(--warning, #d9a441) 16%, transparent);
-  color: var(--fg);
+  gap: 12px;
 }
 
 .p-wfi__field {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  font-size: 12px;
-  color: var(--fg-muted);
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--fg-subtle);
 }
 
-.p-wfi__field small {
-  color: var(--fg-faint);
+.p-wfi__field > span:first-child::first-letter {
+  text-transform: uppercase;
 }
 
-.p-wfi__field input,
-.p-wfi__field select {
+.p-wfi__field[role='group'] {
+  align-items: baseline;
+}
+
+.p-wfi__field input {
+  width: 100%;
+  max-width: 340px;
   height: 30px;
-  padding: 0 9px;
+  padding: 0 10px;
   border: 0;
   border-radius: var(--r-2);
-  background: var(--surface-1);
-  box-shadow: inset 0 0 0 1px var(--line);
+  outline: none;
+  background: var(--surface-3);
   font: inherit;
-  font-size: 12.5px;
   color: var(--fg);
 }
 
-.p-wfi__field input:focus-visible,
-.p-wfi__field select:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -1px;
+.p-wfi__field input.is-short {
+  max-width: 96px;
+}
+
+.p-wfi__field input.is-mono {
+  max-width: 200px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.p-wfi__field input::placeholder {
+  color: var(--fg-faint);
+}
+
+.p-wfi__field input:focus-visible {
+  box-shadow: 0 0 0 1px var(--focus);
+}
+
+.p-wfi__field :deep(.p-select) {
+  justify-self: start;
 }
 
 .p-wfi__chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 4px;
 }
 
 .p-wfi__chips button {
-  padding: 3px 9px;
+  height: 26px;
+  padding: 0 10px;
   border-radius: 999px;
-  background: var(--surface-1);
-  box-shadow: inset 0 0 0 1px var(--line);
-  font-size: 11.5px;
+  background: var(--surface-3);
+  font-size: 12.5px;
   color: var(--fg-muted);
+  transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+}
+
+.p-wfi__chips button:hover {
+  color: var(--fg);
 }
 
 .p-wfi__chips button[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-  box-shadow: inset 0 0 0 1px var(--accent);
-  color: var(--fg);
+  background: var(--fg);
+  color: var(--bg);
 }
 
-.p-wfi__inputs {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 4px 10px;
+.p-wfi__chips button:focus-visible,
+.p-wfi__more summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.p-wfi__quiet {
   margin: 0;
-  font-size: 12px;
-}
-
-.p-wfi__inputs dt {
-  color: var(--fg-muted);
-}
-
-.p-wfi__inputs i {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-style: normal;
+  font-size: 13px;
   color: var(--fg-faint);
 }
 
-.p-wfi__inputs dd {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  color: var(--fg);
+.p-wfi__more summary {
+  width: fit-content;
+  font-size: 12.5px;
+  color: var(--fg-faint);
+  cursor: pointer;
 }
 
-.p-wfi__problems {
-  margin: 0;
-  padding: 8px 10px 8px 24px;
-  border-radius: var(--r-2);
-  background: color-mix(in srgb, var(--danger, #d4655a) 12%, transparent);
-  font-size: 12px;
-  color: var(--fg);
+.p-wfi__more summary:hover {
+  color: var(--fg-muted);
+}
+
+.p-wfi__more .p-wfi__field {
+  margin-top: 12px;
+}
+
+@media (max-width: 639.98px) {
+  .p-wfi__field {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
 }
 </style>

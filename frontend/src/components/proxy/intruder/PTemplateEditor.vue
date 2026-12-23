@@ -105,14 +105,13 @@ defineExpose({ mark })
   min-height: 240px;
   border-radius: var(--r-3);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   transition: box-shadow var(--dur-fast) var(--ease);
 }
 
 .p-template:focus-within:not(.is-readonly) {
   box-shadow:
     inset 0 0 0 1px var(--focus),
-    0 0 0 3px var(--accent-soft);
+    0 0 0 3px var(--fill-2);
 }
 
 .p-template__code {
@@ -158,7 +157,7 @@ defineExpose({ mark })
 
 .is-marker {
   color: var(--accent);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .is-value {

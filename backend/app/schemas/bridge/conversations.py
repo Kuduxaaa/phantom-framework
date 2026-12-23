@@ -42,16 +42,18 @@ class ConversationCreate(BridgeBody):
     `share_context` defaults to on for the user's conversations and off
     for those an agent opens. With a provider agent, `model` overrides
     the provider's default and `confirm_sharing` records that the user
-    saw and confirmed what will be shared.
+    saw and confirmed what will be shared, and `bypass_approvals` (the
+    user's choice only) runs its calls without asking.
     """
 
-    vault_id:        int = Field(ge=1)
-    title:           Optional[str] = Field(default=None, max_length=MAX_TITLE)
-    agent_id:        Optional[str] = Field(default=None, max_length=24)
-    provider_id:     Optional[str] = Field(default=None, max_length=64)
-    share_context:   Optional[bool] = None
-    model:           Optional[str] = Field(default=None, pattern=MODEL_PATTERN)
-    confirm_sharing: bool = False
+    vault_id:         int = Field(ge=1)
+    title:            Optional[str] = Field(default=None, max_length=MAX_TITLE)
+    agent_id:         Optional[str] = Field(default=None, max_length=24)
+    provider_id:      Optional[str] = Field(default=None, max_length=64)
+    share_context:    Optional[bool] = None
+    model:            Optional[str] = Field(default=None, pattern=MODEL_PATTERN)
+    confirm_sharing:  bool = False
+    bypass_approvals: bool = False
 
 
 class ConversationUpdate(BridgeBody):
@@ -59,13 +61,14 @@ class ConversationUpdate(BridgeBody):
     Changes to a conversation (user only); omitted fields keep their value.
     """
 
-    title:           Optional[str] = Field(default=None, min_length=1, max_length=MAX_TITLE)
-    pinned:          Optional[bool] = None
-    archived:        Optional[bool] = None
-    share_context:   Optional[bool] = None
-    model:           Optional[str] = Field(default=None, pattern=MODEL_PATTERN)
-    confirm_sharing: Optional[bool] = None
-    allowed_tools:   Optional[List[str]] = Field(default=None, max_length=300)
+    title:            Optional[str] = Field(default=None, min_length=1, max_length=MAX_TITLE)
+    pinned:           Optional[bool] = None
+    archived:         Optional[bool] = None
+    share_context:    Optional[bool] = None
+    model:            Optional[str] = Field(default=None, pattern=MODEL_PATTERN)
+    confirm_sharing:  Optional[bool] = None
+    allowed_tools:    Optional[List[str]] = Field(default=None, max_length=300)
+    bypass_approvals: Optional[bool] = None
 
 
 class ConversationRead(BaseModel):
@@ -84,6 +87,7 @@ class ConversationRead(BaseModel):
     model:                Optional[str] = None
     sharing_confirmed_at: Instant = None
     allowed_tools:        Optional[List[str]] = None
+    bypass_approvals:     bool = False
     created_by:           Participant
     created_at:           Instant
     updated_at:           Instant

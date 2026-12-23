@@ -15,7 +15,6 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { defineComponent, h, ref } from 'vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
 import PAccessSignIn from '@/components/access/PAccessSignIn.vue'
-import PHistoryPresets from '@/components/proxy/history/PHistoryPresets.vue'
 import PRepeaterFields from '@/components/proxy/repeater/PRepeaterFields.vue'
 import PSessionProfileForm from '@/components/vaults/PSessionProfileForm.vue'
 import PFindingCvss from '@/components/findings/PFindingCvss.vue'
@@ -24,14 +23,11 @@ import type { AssetDetail } from '@/api/assetTypes'
 import type { Finding } from '@/types'
 import PSequencerReport from '@/components/proxy/sequencer/PSequencerReport.vue'
 import type { SequencerReport } from '@/api/types'
-import PScopeSnapshot from '@/components/programs/PScopeSnapshot.vue'
 import PFindingAssignee from '@/components/findings/PFindingAssignee.vue'
-import type { ScopeSnapshot } from '@/api/bountyTypes'
 import PFormField from '@/components/atoms/PFormField.vue'
 import PInput from '@/components/atoms/PInput.vue'
 import PSelect from '@/components/atoms/PSelect.vue'
-import PChannelList from '@/components/shell/PChannelList.vue'
-import PVaultRail from '@/components/shell/PVaultRail.vue'
+import PSidebar from '@/components/shell/PSidebar.vue'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import PSortHeader from '@/components/table/PSortHeader.vue'
 import PTableStatus from '@/components/table/PTableStatus.vue'
@@ -92,10 +88,6 @@ describe('accessibility (axe)', () => {
     expect(await violations(Host)).toEqual([])
   })
 
-  it('the history presets trigger is a named button', async () => {
-    expect(await violations(PHistoryPresets, { search: 'type:json', methods: new Set(), statuses: new Set() })).toEqual([])
-  })
-
   it('the test account form labels every field', async () => {
     expect(await violations(PSessionProfileForm)).toEqual([])
   })
@@ -127,16 +119,6 @@ describe('accessibility (axe)', () => {
     expect(await violations(Host)).toEqual([])
   })
 
-  it('a scope snapshot with its differences reads as lists', async () => {
-    const snapshot = {
-      id: 2, program_id: 1, checksum: 'a'.repeat(64), widened: true, adopted_at: null, fetched_at: '2026-12-01T10:00:00Z',
-      items: [{ provider_id: '1', asset_type: 'URL', identifier: 'api.acme.test', in_scope: true, bounty: null, instruction: 'Own account only', max_severity: 'high', updated_at: null }],
-      diff: { added: [{ provider_id: '1', asset_type: 'URL', identifier: 'api.acme.test', in_scope: true, bounty: null, instruction: null, max_severity: null, updated_at: null }], removed: [], changed: [], widened: true },
-    } as ScopeSnapshot
-
-    expect(await violations(PScopeSnapshot, { snapshot })).toEqual([])
-  })
-
   it('the assignee field is labelled', async () => {
     expect(await violations(PFindingAssignee, { value: 'Nino', names: ['Nino', 'Giorgi'] })).toEqual([])
   })
@@ -150,7 +132,7 @@ describe('accessibility (axe)', () => {
     expect(await violations(Host)).toEqual([])
   })
 
-  it('the vault column and the channel list name every control', async () => {
+  it('the sidebar names every control', async () => {
     const pending = vi.spyOn(globalThis, 'fetch').mockImplementation(() => new Promise<Response>(() => undefined))
 
     onTestFinished(() => pending.mockRestore())
@@ -165,7 +147,7 @@ describe('accessibility (axe)', () => {
     vaults.items = [vault]
     vaults.activeId = 1
 
-    const Shell = defineComponent(() => () => h(TooltipProvider, null, () => h('div', [h(PVaultRail), h(PChannelList)])))
+    const Shell = defineComponent(() => () => h(TooltipProvider, null, () => h('div', [h(PSidebar)])))
     const wrapper = mount(Shell, { attachTo: document.body, global: { plugins: [router] } })
 
     mounted.push(wrapper)
@@ -174,7 +156,7 @@ describe('accessibility (axe)', () => {
     const result = await axe.run(wrapper.element as Element, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } })
 
     expect(result.violations.map((item) => item.id)).toEqual([])
-    expect(wrapper.find('[aria-current="true"]').attributes('aria-label')).toBe('Acme Corp')
+    expect(wrapper.find('[aria-current="page"]').text()).toContain('Proxy')
   })
 
   it('a data table has sortable headers and named states', async () => {

@@ -4,12 +4,13 @@
  * annotations History has for captured requests.
  *
  * A tag chip opens the tag's page, everything that carries it; its
- * tooltip says how many objects in the vault do. The note is plain
- * Markdown that saves itself shortly after typing stops, up to 4,000
+ * tooltip says how many objects in the vault do. The note field
+ * shows once there is a note or one is started; it is plain Markdown that
+ * saves itself shortly after typing stops, up to 4,000
  * characters.
  */
 
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PObjectNote from './PObjectNote.vue'
@@ -38,10 +39,21 @@ const draftId = computed<number | null>(() => (loaded.value ? props.objectId : n
 const storedNote = computed<string | null>(() => state.value.note)
 const { draft, state: noteState, edit } = useNoteDraft(draftId, storedNote, props.kind)
 
+const root = ref<HTMLElement | null>(null)
+const writing = ref<boolean>(false)
 const tagsOpen = ref<boolean>(false)
 
 const tags = computed<Tag[]>(() => state.value.tag_ids.map((tagId) => annotations.tagById.get(tagId)).filter((tag): tag is Tag => tag !== undefined))
 const target = computed(() => [{ id: props.objectId, tag_ids: state.value.tag_ids }])
+
+/**
+ * Show the note field and write in it.
+ */
+async function write(): Promise<void> {
+  writing.value = true
+  await nextTick()
+  root.value?.querySelector('textarea')?.focus()
+}
 
 function openTag(event: Event, tag: Tag): void {
   if ((event.target as HTMLElement).closest('button')) {
@@ -53,7 +65,7 @@ function openTag(event: Event, tag: Tag): void {
 </script>
 
 <template>
-  <section class="p-objannot" :class="{ 'is-loading': !loaded }">
+  <section ref="root" class="p-objannot" :class="{ 'is-loading': !loaded }">
     <div class="p-objannot__row">
       <button
         type="button"
@@ -74,7 +86,7 @@ function openTag(event: Event, tag: Tag): void {
           role="link"
           tabindex="0"
           class="p-objannot__chip"
-          :title="`${tag.count.toLocaleString()} tagged in this vault · everything with this tag`"
+          :title="`${tag.count.toLocaleString()} tagged here · everything with this tag`"
           @click="openTag($event, tag)"
           @keydown.enter="openTag($event, tag)"
         >
@@ -84,13 +96,18 @@ function openTag(event: Event, tag: Tag): void {
 
       <PTagPopover v-model:open="tagsOpen" :targets="target" :kind="kind" @changed="apply">
         <button type="button" class="p-objannot__add" :disabled="!loaded">
-          <PIcon name="tag" :size="12" />
+          <PIcon name="tag" :size="13" />
           {{ tags.length ? '' : 'Tag' }}
         </button>
       </PTagPopover>
+
+      <button v-if="!draft && !writing" type="button" class="p-objannot__add" :disabled="!loaded" @click="write">
+        <PIcon name="note" :size="13" />
+        Note
+      </button>
     </div>
 
-    <PObjectNote :draft="draft" :state="noteState" :disabled="!loaded" @edit="edit" />
+    <PObjectNote v-if="draft || writing" :draft="draft" :state="noteState" :disabled="!loaded" @edit="edit" />
   </section>
 </template>
 
@@ -167,12 +184,11 @@ function openTag(event: Event, tag: Tag): void {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 24px;
-  padding: 0 9px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  color: var(--fg-faint);
-  box-shadow: inset 0 0 0 1px var(--line);
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--r-2);
+  font-size: 13px;
+  color: var(--fg-subtle);
   transition:
     color var(--dur-fast) var(--ease),
     box-shadow var(--dur-fast) var(--ease),
@@ -183,7 +199,6 @@ function openTag(event: Event, tag: Tag): void {
 .p-objannot__add[data-state='open'] {
   color: var(--fg);
   background: var(--hover);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 
 .p-objannot-tag-enter-from,

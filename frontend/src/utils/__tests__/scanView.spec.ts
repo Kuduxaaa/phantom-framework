@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { engineSummary, findingCounts, formatDuration, stagePercent } from '../scanView'
+import { engineSteps, findingCounts, formatDuration, stagePercent } from '../scanView'
 
 describe('formatDuration', () => {
   it('scales units', () => {
@@ -31,11 +31,12 @@ describe('stagePercent', () => {
   })
 })
 
-describe('engineSummary', () => {
-  it('lists what each engine did', () => {
-    const parts = engineSummary({ crawler: { pages_crawled: 3, endpoints: 7, parameters: 4, forms: 1 }, signature: { signatures: 26, matched: 0 } })
-
-    expect(parts.map((part) => part.label)).toEqual(['Pages crawled', 'Injection points', 'Parameters', 'Signatures run', 'Matched'])
-    expect(parts[2]!.value).toBe('4 · 1 forms')
+describe('engineSteps', () => {
+  it('says what each engine did and leaves out zeros', () => {
+    expect(engineSteps({ crawler: { pages_crawled: 3, endpoints: 7, parameters: 4, forms: 1 }, signature: { signatures: 26, matched: 0 } })).toEqual([
+      { title: 'Crawled 3 pages', detail: '7 places to inject, 4 parameters, 1 form' },
+      { title: 'Ran 26 signatures', detail: 'None matched' },
+    ])
+    expect(engineSteps({ crawler: { pages_crawled: 1 } })).toEqual([{ title: 'Crawled 1 page', detail: '' }])
   })
 })

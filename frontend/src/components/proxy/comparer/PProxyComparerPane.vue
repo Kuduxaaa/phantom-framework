@@ -135,7 +135,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
       <PEmptyTorii
         v-else
         title="Pick two requests"
-        hint="In History, right-click a request and choose Compare, then do the same with a second one. The diff appears here and is kept with the vault."
+        hint="In History, right-click a request and choose Compare, then do the same with a second one. The diff appears here and is kept with your research."
       />
     </div>
 

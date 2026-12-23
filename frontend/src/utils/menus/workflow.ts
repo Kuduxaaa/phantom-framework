@@ -1,7 +1,7 @@
 /**
  * Menus of the Workflows page: a workflow row (open, run, dry run,
- * turn on or off, delete), a step card on the canvas (configure,
- * disconnect its inputs, delete) and a run (approve, cancel, resume).
+ * turn on or off, delete), a step (configure, move up or down,
+ * delete) and a run (approve, cancel, resume).
  */
 
 import type { Workflow, WorkflowRun } from '@/api/workflowTypes'
@@ -16,18 +16,22 @@ export function workflowMenu(workflow: Workflow): MenuItem<WorkflowAction>[] {
     [{ id: 'open', label: 'Open', icon: 'external', shortcut: '↵' }],
     [
       runnable && workflow.enabled && { id: 'run', label: 'Run now', icon: 'play' },
-      runnable && { id: 'dry', label: 'Dry run', icon: 'eye' },
+      runnable && { id: 'dry', label: 'Try it, change nothing', icon: 'eye' },
       { id: 'toggle', label: workflow.enabled ? 'Turn off' : 'Turn on', icon: workflow.enabled ? 'pause' : 'check' },
     ],
     [{ id: 'delete', label: 'Delete', icon: 'trash', danger: true, shortcut: 'Del' }],
   )
 }
 
-export type StepAction = 'configure' | 'disconnect' | 'delete'
+export type StepAction = 'configure' | 'up' | 'down' | 'delete'
 
-export function stepMenu(): MenuItem<StepAction>[] {
+export function stepMenu(index: number, count: number): MenuItem<StepAction>[] {
   return grouped<StepAction>(
-    [{ id: 'configure', label: 'Configure', icon: 'settings', shortcut: '↵' }, { id: 'disconnect', label: 'Disconnect inputs', icon: 'close' }],
+    [{ id: 'configure', label: 'Configure', icon: 'settings', shortcut: '↵' }],
+    [
+      index > 0 && { id: 'up', label: 'Move up', icon: 'arrow-up', shortcut: 'Alt+↑' },
+      index < count - 1 && { id: 'down', label: 'Move down', icon: 'arrow-down', shortcut: 'Alt+↓' },
+    ],
     [{ id: 'delete', label: 'Delete step', icon: 'trash', danger: true, shortcut: 'Del' }],
   )
 }

@@ -1,19 +1,20 @@
 <script setup lang="ts">
 /**
- * The overview of the active vault, the hub that connects its scope,
- * targets, findings, captured traffic and payloads. Every figure comes
- * from the backend. Other vaults are reached from the vault column, not
- * listed here.
+ * The overview of the research. Overview says where it stands and what
+ * to look at first; Scope holds what may be tested; Rules the limits,
+ * sessions and data policy; Summary the risk figures for a status
+ * update. Every figure comes from the backend.
  */
 
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
-import PVaultActivity from '@/components/vaults/PVaultActivity.vue'
+import PTargetTabs, { type TargetTab } from '@/components/targets/PTargetTabs.vue'
+import PVaultFigures from '@/components/vaults/PVaultFigures.vue'
+import PVaultFirst from '@/components/vaults/PVaultFirst.vue'
 import PVaultHero from '@/components/vaults/PVaultHero.vue'
-import PVaultPulse from '@/components/vaults/PVaultPulse.vue'
 import PVaultScope from '@/components/vaults/PVaultScope.vue'
 import PVaultEngagement from '@/components/vaults/PVaultEngagement.vue'
 import PVaultExecutive from '@/components/vaults/PVaultExecutive.vue'
@@ -27,19 +28,19 @@ import { useVaultsStore } from '@/stores/vaults'
 const vaults = useVaultsStore()
 const ui = useUiStore()
 
+type VaultTab = 'overview' | 'scope' | 'rules' | 'summary'
+
+const TABS: TargetTab<VaultTab>[] = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'scope',    label: 'Scope' },
+  { id: 'rules',    label: 'Rules' },
+  { id: 'summary',  label: 'Summary' },
+]
+
+const tab = ref<VaultTab>('overview')
+
 const activeId = computed<number | null>(() => vaults.activeId)
 
-/**
- * Build the sample lab vault to explore Phantom with.
- */
-async function sample(): Promise<void> {
-  try {
-    await vaults.createSample()
-    ui.notify('Sample lab created: start with its note')
-  } catch (error) {
-    ui.fail(error)
-  }
-}
 const pulse = useVaultPulse(activeId)
 </script>
 
@@ -49,49 +50,26 @@ const pulse = useVaultPulse(activeId)
       <div v-if="vaults.active" :key="vaults.active.id" class="p-vault">
         <PVaultHero :vault="vaults.active" />
 
-        <PVaultPulse
-          :vault="vaults.active"
-          :requests="pulse.requests.value"
-          :hosts="pulse.hosts.value.length"
-          :collections="pulse.collections.value"
-        />
+        <PTargetTabs v-model="tab" :tabs="TABS" />
 
-        <div class="p-vault__grid">
-          <div class="p-vault__main">
-            <div class="p-vault__card">
-              <PVaultScope :vault="vaults.active" />
-            </div>
-
-            <div class="p-vault__card">
-              <PVaultEngagement :vault-id="vaults.active.id" />
-            </div>
-
-            <div class="p-vault__card">
-              <PVaultSessions :vault-id="vaults.active.id" />
-            </div>
-
-            <div class="p-vault__card">
-              <PVaultDataPolicy :vault-id="vaults.active.id" />
-            </div>
-          </div>
-
-          <div class="p-vault__side">
-            <div class="p-vault__card">
-              <PVaultExecutive :vault-id="vaults.active.id" />
-            </div>
-
-            <div class="p-vault__card">
-              <PVaultTraffic :hosts="pulse.topHosts.value" :loading="pulse.loading.value" />
-            </div>
-
-            <div class="p-vault__card">
-              <PVaultActivity />
-            </div>
-          </div>
+        <div v-if="tab === 'overview'" class="p-vault__body">
+          <PVaultFigures :vault="vaults.active" :requests="pulse.requests.value" :hosts="pulse.hosts.value.length" />
+          <PVaultFirst />
+          <PVaultTraffic v-if="pulse.topHosts.value.length > 1" :hosts="pulse.topHosts.value" :loading="pulse.loading.value" />
         </div>
+
+        <PVaultScope v-else-if="tab === 'scope'" :vault="vaults.active" />
+
+        <div v-else-if="tab === 'rules'" class="p-vault__body">
+          <PVaultEngagement :vault-id="vaults.active.id" />
+          <PVaultSessions :vault-id="vaults.active.id" />
+          <PVaultDataPolicy :vault-id="vaults.active.id" />
+        </div>
+
+        <PVaultExecutive v-else :vault-id="vaults.active.id" />
       </div>
 
-      <PEmptyTorii v-else-if="vaults.error" title="Cannot load vaults" :hint="vaults.error">
+      <PEmptyTorii v-else-if="vaults.error" title="Cannot load your research" :hint="vaults.error">
         <template #action>
           <PButton variant="secondary" @click="vaults.load()">
             <template #icon><PIcon name="refresh" :size="12" /></template>
@@ -102,19 +80,13 @@ const pulse = useVaultPulse(activeId)
 
       <PEmptyTorii
         v-else-if="vaults.loaded && !vaults.items.length"
-        title="No vaults yet"
-        hint="A vault holds one program: its scope, targets, captured traffic, payloads and findings."
+        title="Nothing here yet"
+        hint="Set up the place your targets, traffic and findings go."
       >
         <template #action>
-          <PButton variant="accent" @click="ui.open('vault')">
-            <template #icon><PIcon name="plus" :size="12" /></template>
-            New vault
-          </PButton>
-          <PButton variant="ghost" @click="sample">Explore a sample vault</PButton>
+          <PButton variant="primary" @click="vaults.createEmpty().catch(ui.fail)">Start</PButton>
         </template>
       </PEmptyTorii>
-
-      <PEmptyTorii v-else-if="vaults.loaded" title="No vault selected" hint="Choose a program from the list to begin." />
     </Transition>
   </PMainPanel>
 </template>
@@ -126,43 +98,21 @@ const pulse = useVaultPulse(activeId)
   overflow: auto;
   display: flex;
   flex-direction: column;
-  gap: 28px;
-  padding: 36px 40px 64px;
+  gap: 24px;
+  padding: 40px 48px 64px;
 }
 
 .p-vault > * {
   width: 100%;
-  max-width: 1180px;
-  margin: 0 auto;
+  max-width: 860px;
+  margin-inline: auto;
 }
 
-.p-vault__grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
-}
-
-.p-vault__main {
+.p-vault__body {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 36px;
   min-width: 0;
-}
-
-.p-vault__side {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.p-vault__card {
-  padding: 20px 22px;
-  border-radius: var(--r-4);
-  background: var(--surface-2);
-  box-shadow:
-    inset 0 0 0 1px var(--line),
-    inset 0 1px 0 var(--sheen);
 }
 
 .p-vault-swap-enter-active,
@@ -181,20 +131,10 @@ const pulse = useVaultPulse(activeId)
   opacity: 0;
 }
 
-@media (max-width: 1000px) {
-  .p-vault__grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 @media (max-width: 639.98px) {
   .p-vault {
     gap: 16px;
     padding: 16px 12px 40px;
-  }
-
-  .p-vault__card {
-    padding: 16px 14px;
   }
 }
 </style>

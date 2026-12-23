@@ -411,8 +411,8 @@ function time(value: string): string {
 .p-oob__method {
   font-family: var(--font-mono);
   font-size: 11px;
-  font-weight: 600;
-  color: var(--accent);
+  font-weight: 500;
+  color: var(--fg);
 }
 
 .p-oob__from,

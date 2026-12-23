@@ -2,7 +2,8 @@
 /**
  * The finding inspector: a resizable panel docked to the right of the
  * page it is opened from (Findings, Targets). It renders nothing while
- * no finding is inspected; Escape closes it.
+ * no finding is inspected; Escape closes it. With `fill` it takes the
+ * whole page instead.
  *
  * Tabs: overview (triage, annotations, description, source),
  * evidence, fix and timeline. Changes go straight to the findings store,
@@ -26,6 +27,14 @@ import PFindingOverview from './PFindingOverview.vue'
 import PFindingTimeline from './PFindingTimeline.vue'
 
 type InspectorTab = 'overview' | 'evidence' | 'fix' | 'timeline'
+
+interface Props {
+  fill?: boolean
+}
+
+withDefaults(defineProps<Props>(), {
+  fill: false,
+})
 
 const panel = useResizable('finding-inspector', { initial: 540, min: 400, max: 900 })
 const state = useFindingInspector()
@@ -55,11 +64,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
     <aside
       v-if="state.finding.value"
       class="p-finding-panel"
-      :class="{ 'is-dragging': panel.dragging.value }"
+      :class="{ 'is-dragging': panel.dragging.value, 'is-fill': fill }"
       :style="{ width: `${panel.width.value}px` }"
       aria-label="Finding"
     >
-      <PResizeHandle :panel="panel" edge="start" label="Resize finding inspector" />
+      <PResizeHandle v-if="!fill" :panel="panel" edge="start" label="Resize finding inspector" />
 
       <header class="p-finding-panel__head">
         <div class="p-finding-panel__badges">
@@ -136,6 +145,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   transition: width 320ms var(--ease-out);
 }
 
+.p-finding-panel.is-fill {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 .p-finding-panel.is-dragging {
   transition: none;
 }
@@ -181,7 +195,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   margin: 0;
   font-family: var(--font-display);
   font-size: 20px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.015em;
   line-height: 1.25;
   text-wrap: balance;

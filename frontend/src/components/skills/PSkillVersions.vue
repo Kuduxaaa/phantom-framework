@@ -3,7 +3,8 @@
  * The versions of a skill, newest first, with who saved each one. Picking
  * an older version shows what changed between it and the current one (the
  * changed fields and a unified diff of their SKILL.md texts); an owned
- * skill can restore it, which saves it again as a new version.
+ * skill can restore it, which saves it again as a new version. A skill
+ * with a single version just says so.
  */
 
 import { computed, ref, watch } from 'vue'
@@ -94,7 +95,12 @@ watch(() => `${props.skill.scope}:${props.skill.id}:${props.skill.number}`, () =
 </script>
 
 <template>
-  <div class="p-skill-ver">
+  <p v-if="versions.length === 1" class="p-skill-ver__single">
+    {{ t('skills.versions.single', { version: versions[0]!.version }) }}
+    <template v-if="versions[0]!.created_at">{{ when(versions[0]!.created_at) }}.</template>
+  </p>
+
+  <div v-else-if="versions.length" class="p-skill-ver">
     <ol class="p-skill-ver__list">
       <li v-for="version in versions" :key="version.number">
         <button
@@ -105,7 +111,6 @@ watch(() => `${props.skill.scope}:${props.skill.id}:${props.skill.number}`, () =
         >
           <span class="p-skill-ver__head">
             <span class="p-skill-ver__mono">v{{ version.version }}</span>
-            <span class="p-skill-ver__num">#{{ version.number }}</span>
             <span v-if="version.current" class="p-skill-ver__current">{{ t('skills.versions.current') }}</span>
           </span>
           <span class="p-skill-ver__meta">
@@ -119,8 +124,7 @@ watch(() => `${props.skill.scope}:${props.skill.id}:${props.skill.number}`, () =
     </ol>
 
     <section class="p-skill-ver__diff">
-      <p v-if="versions.length === 1" class="p-skill-ver__quiet">{{ t('skills.versions.only') }}</p>
-      <p v-else-if="!diff" class="p-skill-ver__quiet">{{ t('skills.versions.pick') }}</p>
+      <p v-if="!diff" class="p-skill-ver__quiet">{{ t('skills.versions.pick') }}</p>
 
       <template v-else>
         <header>
@@ -142,6 +146,12 @@ watch(() => `${props.skill.scope}:${props.skill.id}:${props.skill.number}`, () =
 </template>
 
 <style scoped>
+.p-skill-ver__single {
+  margin: 0;
+  font-size: 14px;
+  color: var(--fg-subtle);
+}
+
 .p-skill-ver {
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr);
@@ -179,7 +189,7 @@ watch(() => `${props.skill.scope}:${props.skill.id}:${props.skill.number}`, () =
 }
 
 .p-skill-ver__list button.is-picked {
-  background: var(--accent-soft);
+  background: var(--active);
 }
 
 .p-skill-ver__list button.is-current {
@@ -195,22 +205,14 @@ watch(() => `${props.skill.scope}:${props.skill.id}:${props.skill.number}`, () =
 .p-skill-ver__mono {
   font-family: var(--font-mono);
   font-size: 12.5px;
-  font-weight: 600;
-}
-
-.p-skill-ver__num {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--fg-faint);
+  font-weight: 500;
 }
 
 .p-skill-ver__current {
   margin-left: auto;
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--accent);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--fg);
 }
 
 .p-skill-ver__meta {
@@ -221,9 +223,8 @@ watch(() => `${props.skill.scope}:${props.skill.id}:${props.skill.number}`, () =
 
 .p-skill-ver__diff {
   min-width: 0;
-  border-radius: var(--r-4);
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line);
+  border-radius: var(--r-3);
+  background: var(--bg-sunken);
   overflow: hidden;
 }
 
@@ -239,7 +240,7 @@ watch(() => `${props.skill.scope}:${props.skill.id}:${props.skill.number}`, () =
 .p-skill-ver__diff h3 {
   margin: 0;
   font-size: 13.5px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .p-skill-ver__diff header p {

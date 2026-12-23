@@ -37,7 +37,7 @@ const shown = computed(() => {
   <PComposer
     :open="open"
     title="Tags"
-    :description="`Tags of ${vaults.active?.name ?? 'this vault'}. Click a name to rename it, the dot to change its colour.`"
+    :description="`Click a name to rename it, the dot to change its colour.`"
     @update:open="(value: boolean) => emit('update:open', value)"
   >
     <input v-if="annotations.tags.length > 6" v-model="filter" class="p-tagman__filter" placeholder="Filter tags" spellcheck="false" aria-label="Filter tags" />
@@ -64,7 +64,6 @@ const shown = computed(() => {
   border-radius: var(--r-3);
   outline: none;
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   font-size: 13px;
   color: var(--fg);
 }
@@ -72,7 +71,7 @@ const shown = computed(() => {
 .p-tagman__filter:focus {
   box-shadow:
     inset 0 0 0 1px var(--focus),
-    0 0 0 3px var(--accent-soft);
+    0 0 0 3px var(--fill-2);
 }
 
 .p-tagman__list {

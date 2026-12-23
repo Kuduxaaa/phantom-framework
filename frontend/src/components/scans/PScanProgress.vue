@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * Where a scan stands: overall progress, each engine stage, findings by
- * severity, what the engines did once finished, refused out-of-scope
- * hosts, and why it failed.
+ * severity while it runs; afterwards only what went wrong, refused
+ * out-of-scope hosts and why it failed.
  */
 
 import { computed } from 'vue'
@@ -27,8 +27,10 @@ const tone = computed<string>(() => {
     return 'var(--fg-faint)'
   }
 
-  return props.state.isFinished.value ? 'var(--ok)' : 'var(--accent)'
+  return props.state.isFinished.value ? 'var(--ok)' : 'var(--fg)'
 })
+
+const severities = computed(() => MATCH_SEVERITIES.filter((severity) => props.state.counts.value[severity]))
 
 const label = computed<string>(() => {
   if (props.scan.status === 'QUEUED') {
@@ -44,8 +46,8 @@ const label = computed<string>(() => {
 </script>
 
 <template>
-  <section class="p-scan-progress">
-    <div class="p-scan-progress__top">
+  <section v-if="!state.isFinished.value || scan.error_message || state.blockedHosts.value.length" class="p-scan-progress">
+    <div v-if="!state.isFinished.value" class="p-scan-progress__top">
       <div class="p-scan-progress__overall">
         <span class="p-scan-progress__label">{{ label }}</span>
         <div class="p-scan-progress__bar" :class="{ 'is-live': state.isLive.value }">
@@ -53,8 +55,8 @@ const label = computed<string>(() => {
         </div>
       </div>
 
-      <div class="p-scan-progress__counts">
-        <span v-for="sev in MATCH_SEVERITIES" :key="sev" :class="{ 'is-zero': !state.counts.value[sev] }">
+      <div v-if="severities.length" class="p-scan-progress__counts">
+        <span v-for="sev in severities" :key="sev">
           <i :style="{ background: `var(--sev-${sev})` }" />
           <b>{{ state.counts.value[sev] }}</b> {{ sev }}
         </span>
@@ -62,13 +64,6 @@ const label = computed<string>(() => {
     </div>
 
     <PScanStages v-if="state.stages.value.length && !state.isFinished.value" :stages="state.stages.value" />
-
-    <dl v-if="state.isFinished.value && state.summary.value.length" class="p-scan-progress__summary">
-      <div v-for="part in state.summary.value" :key="part.label">
-        <dt>{{ part.label }}</dt>
-        <dd>{{ part.value }}</dd>
-      </div>
-    </dl>
 
     <p v-if="state.blockedHosts.value.length" class="p-scan-progress__note is-warn">
       Refused {{ state.blockedHosts.value.length }} out-of-scope {{ state.blockedHosts.value.length === 1 ? 'host' : 'hosts' }}:
@@ -104,7 +99,7 @@ const label = computed<string>(() => {
 
 .p-scan-progress__label {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 
@@ -142,10 +137,6 @@ const label = computed<string>(() => {
   gap: 6px;
 }
 
-.p-scan-progress__counts span.is-zero {
-  opacity: 0.45;
-}
-
 .p-scan-progress__counts i {
   width: 6px;
   height: 6px;
@@ -155,29 +146,6 @@ const label = computed<string>(() => {
 .p-scan-progress__counts b {
   font-family: var(--font-mono);
   font-weight: 500;
-  color: var(--fg);
-}
-
-.p-scan-progress__summary {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 4px 24px;
-  margin: 0;
-}
-
-.p-scan-progress__summary dt {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--fg-faint);
-}
-
-.p-scan-progress__summary dd {
-  margin: 4px 0 0;
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 600;
   color: var(--fg);
 }
 

@@ -91,7 +91,7 @@ const hint = computed<string>(() => (description.value ? t('agent.refs.openWith'
 }
 
 .p-chip__open:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 
@@ -130,7 +130,7 @@ const hint = computed<string>(() => (description.value ? t('agent.refs.openWith'
 }
 
 .p-chip__remove:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 </style>

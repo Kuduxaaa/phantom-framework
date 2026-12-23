@@ -3,7 +3,7 @@ import type { ReportIssue, ReportSection, ReportSummary, ReportValidation } from
 import { brandingProblems, cleanFields, isAccentColor, metaProblems, missingMeta } from '../reports/details'
 import { filenameFrom, reportExportUrl, snapshotExportUrl } from '../reports/exportUrl'
 import { findingNumbers, findingReview, stepsMarkdown } from '../reports/finding'
-import { groupReports, matchesReport } from '../reports/grouping'
+import { matchesReport, recentReports } from '../reports/grouping'
 import { dropIndex, moveBy, moveTo, sameOrder } from '../reports/sections'
 import { issuesBySection, issueTarget, missingFields, refusalErrors, sectionLevel } from '../reports/validation'
 
@@ -28,7 +28,7 @@ function section(id: number, position: number, kind: ReportSection['kind'], incl
   }
 }
 
-describe('groupReports', () => {
+describe('recentReports', () => {
   const list = [
     summary(1, 'final', '2026-11-01T10:00:00Z'),
     summary(2, 'draft', '2026-11-02T10:00:00Z', { title: 'Acme web', meta: { client: 'Acme', program: null, tester: null, start_date: null, end_date: null, version: '1.0' } }),
@@ -36,19 +36,15 @@ describe('groupReports', () => {
     summary(4, 'in_review', '2026-11-04T10:00:00Z'),
   ]
 
-  it('groups by status in review order, newest change first', () => {
-    const groups = groupReports(list)
-
-    expect(groups.map((group) => group.status)).toEqual(['draft', 'in_review', 'final'])
-    expect(groups[0]!.items.map((item) => item.id)).toEqual([3, 2])
-    expect(groups.map((group) => group.label)).toEqual(['Draft', 'In review', 'Final'])
+  it('lists the newest change first', () => {
+    expect(recentReports(list).map((item) => item.id)).toEqual([4, 3, 2, 1])
   })
 
-  it('searches every word over title, template and details, dropping empty groups', () => {
-    expect(groupReports(list, 'acme').map((group) => group.items.map((item) => item.id))).toEqual([[2]])
+  it('searches every word over title, template and details', () => {
+    expect(recentReports(list, 'acme').map((item) => item.id)).toEqual([2])
     expect(matchesReport(list[1]!, 'bounty acme')).toBe(true)
     expect(matchesReport(list[1]!, 'pentest')).toBe(false)
-    expect(groupReports(list, 'nothing-like-this')).toEqual([])
+    expect(recentReports(list, 'nothing-like-this')).toEqual([])
   })
 })
 

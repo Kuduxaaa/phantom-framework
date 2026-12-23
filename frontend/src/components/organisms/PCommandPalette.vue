@@ -190,8 +190,9 @@ async function onKeydown(event: KeyboardEvent): Promise<void> {
 .p-palette__search {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 54px;
+  gap: 12px;
+  height: 56px;
+  flex-shrink: 0;
   padding: 0 18px;
   border-bottom: 1px solid var(--line);
   color: var(--fg-subtle);
@@ -199,6 +200,9 @@ async function onKeydown(event: KeyboardEvent): Promise<void> {
 
 .p-palette__input {
   flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
   border: 0;
   background: transparent;
   outline: none;
@@ -209,6 +213,7 @@ async function onKeydown(event: KeyboardEvent): Promise<void> {
 .p-palette__results {
   overflow-y: auto;
   flex: 1;
+  min-height: 0;
   padding: 6px 0;
 }
 
@@ -221,6 +226,7 @@ async function onKeydown(event: KeyboardEvent): Promise<void> {
 
 .p-palette__footer {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 14px;
   padding: 8px 16px;

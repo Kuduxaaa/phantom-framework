@@ -53,7 +53,7 @@ watch(() => props.text.length, async () => {
     <button type="button" class="p-think__toggle" :aria-expanded="open" :aria-controls="regionId" @click="chosen = !open">
       <span class="p-tools__dot" aria-hidden="true" />
       <span>{{ label }}</span>
-      <PIcon class="p-tools__chev" name="chevron-down" :size="12" />
+      <PIcon class="p-tools__chev" name="chevron-right" :size="12" />
     </button>
 
     <div v-show="open" :id="regionId" ref="body" class="p-think__body">{{ maskText(text) }}</div>

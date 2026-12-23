@@ -1,0 +1,55 @@
+/*
+ * One quiet line of facts under a page title: "8 findings · 2 scans".
+ * Figures that lead somewhere are buttons.
+ */
+
+.p-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 0;
+  margin: 0;
+  font-size: 13px;
+  color: var(--fg-subtle);
+}
+
+.p-facts > *:not(:last-child)::after {
+  content: '·';
+  margin: 0 9px;
+  color: var(--fg-faint);
+}
+
+.p-facts > * {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.p-facts b {
+  margin-right: 0.35em;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+}
+
+.p-facts button {
+  color: inherit;
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.p-facts button:hover {
+  color: var(--fg);
+}
+
+.p-facts button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.p-facts i {
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+}

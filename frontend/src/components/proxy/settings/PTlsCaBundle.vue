@@ -56,7 +56,7 @@ async function apply(): Promise<void> {
 
 .p-tls-ca__label {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-muted);
 }
 
@@ -65,7 +65,6 @@ async function apply(): Promise<void> {
   height: 38px;
   border-radius: var(--r-3);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   overflow: hidden;
   transition: box-shadow var(--dur-fast) var(--ease);
 }
@@ -73,7 +72,7 @@ async function apply(): Promise<void> {
 .p-tls-ca__row:focus-within {
   box-shadow:
     inset 0 0 0 1px var(--focus),
-    0 0 0 3px var(--accent-soft);
+    0 0 0 3px var(--fill-2);
 }
 
 .p-tls-ca__row input {
@@ -95,7 +94,7 @@ async function apply(): Promise<void> {
 .p-tls-ca__row button {
   padding: 0 16px;
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
   box-shadow: inset 1px 0 0 var(--line);
   transition: background-color var(--dur-fast) var(--ease);

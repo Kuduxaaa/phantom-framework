@@ -1,5 +1,5 @@
 /**
- * What a row of the channel list shows at its end, so a module's state
+ * What a module row of the sidebar shows at its end, so a module's state
  * reads without opening it: a live dot while the proxy captures into
  * this vault or a scan runs, and how many targets and findings the
  * vault holds (findings marked hot while any is critical or high).

@@ -119,7 +119,6 @@ async function run(action: RevisionAction, row: SectionRevision): Promise<void> 
   <PComposer
     :open="open"
     title="Section history"
-    icon="clock"
     :description="chosen ? `${chosen.title} · written by ${chosen.actor}` : `Earlier versions of “${section.title}”. Restoring keeps the current text as a version too.`"
     @update:open="(value) => emit('update:open', value)"
   >

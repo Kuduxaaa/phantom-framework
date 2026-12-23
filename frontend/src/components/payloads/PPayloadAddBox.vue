@@ -55,8 +55,8 @@ async function add(): Promise<void> {
       @keydown.meta.enter.prevent="add"
     />
 
-    <div class="p-payadd__row">
-      <label class="p-payadd__single">
+    <div v-if="text" class="p-payadd__row">
+      <label v-if="text.includes('\n')" class="p-payadd__single">
         <input v-model="single" type="checkbox" />
         Keep as one value
       </label>
@@ -74,15 +74,15 @@ async function add(): Promise<void> {
   gap: 8px;
   padding: 10px 12px;
   border-radius: var(--r-3);
-  background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--field-line);
   transition: box-shadow var(--dur-fast) var(--ease);
 }
 
 .p-payadd:focus-within {
   box-shadow:
     inset 0 0 0 1px var(--focus),
-    0 0 0 3px var(--accent-soft);
+    0 0 0 3px var(--fill-2);
 }
 
 .p-payadd textarea {
@@ -91,7 +91,7 @@ async function add(): Promise<void> {
   resize: none;
   background: transparent;
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.6;
   color: var(--fg);
 }
@@ -120,7 +120,7 @@ async function add(): Promise<void> {
 }
 
 .p-payadd__single input {
-  accent-color: var(--accent);
+  accent-color: var(--fg);
 }
 
 .p-payadd__count {
@@ -133,7 +133,7 @@ async function add(): Promise<void> {
   padding: 0 14px;
   border-radius: 7px;
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--bg);
   background: var(--fg);
   transition: opacity var(--dur-fast) var(--ease);

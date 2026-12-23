@@ -90,10 +90,8 @@ function shown(values: string[], key: string): string[] {
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 
@@ -120,7 +118,6 @@ function shown(values: string[], key: string): string[] {
   padding: 10px 12px;
   border-radius: var(--r-3);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line-soft);
 }
 
 .p-sig-checks__meta {
@@ -131,7 +128,7 @@ function shown(values: string[], key: string): string[] {
 }
 
 .p-sig-checks__meta b {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 
@@ -150,7 +147,7 @@ function shown(values: string[], key: string): string[] {
 
 .p-sig-checks li button {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-subtle);
 }
 

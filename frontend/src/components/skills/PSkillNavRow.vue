@@ -86,9 +86,6 @@ function keep(): void {
           @click="emit('select', skill.id)"
           @keydown="onKey"
         >
-          <template #leading>
-            <span class="p-skill-row__mark" :class="`is-${skill.scope}`" :title="t(`skills.scope.${skill.scope}`)" />
-          </template>
           <template v-if="!skill.enabled || skill.flag_count" #trailing>
             <span v-if="skill.flag_count" class="p-skill-row__flag" :title="t('skills.overview.flags')">!</span>
             <span v-if="!skill.enabled" class="p-skill-row__off">{{ t('skills.side.off') }}</span>
@@ -102,28 +99,9 @@ function keep(): void {
 </template>
 
 <style scoped>
-.p-skill-row__mark {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 2px;
-  box-shadow: inset 0 0 0 1.5px var(--fg-faint);
-}
-
-.p-skill-row__mark.is-global {
-  background: var(--accent);
-  box-shadow: none;
-}
-
-.p-skill-row__mark.is-vault {
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: none;
-}
-
 .p-skill-row__off {
   font-size: 10.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-faint);
 }
 
@@ -135,7 +113,7 @@ function keep(): void {
   margin-right: 4px;
   border-radius: 50%;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--warn);
   background: transparent;
   box-shadow: inset 0 0 0 1.5px var(--warn);

@@ -35,7 +35,7 @@ function onInput(event: Event): void {
       :maxlength="NOTE_LIMIT"
       :disabled="disabled"
       rows="2"
-      placeholder="Your notes: hypotheses, what you tried, what to check next. Markdown is fine."
+      placeholder="Quick note: what you tried, what to check next"
       spellcheck="true"
       aria-label="Note"
       @input="onInput"
@@ -63,7 +63,6 @@ function onInput(event: Event): void {
   outline: none;
   resize: none;
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   font-family: var(--font-sans);
   font-size: 13px;
   line-height: 1.6;
@@ -74,7 +73,7 @@ function onInput(event: Event): void {
 .p-objannot__note textarea:focus {
   box-shadow:
     inset 0 0 0 1px var(--focus),
-    0 0 0 3px var(--accent-soft);
+    0 0 0 3px var(--fill-2);
 }
 
 .p-objannot__note textarea::placeholder {

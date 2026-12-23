@@ -127,7 +127,7 @@ function settleFocus(event: Event): void {
 
 .p-object-menu__check {
   margin-left: auto;
-  color: var(--accent);
+  color: var(--fg);
 }
 
 .p-object-menu__danger,

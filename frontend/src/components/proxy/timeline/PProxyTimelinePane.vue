@@ -24,7 +24,7 @@ const { view, selection, extent, windowRange, focus, buckets, stats, hosts, zoom
 
 <template>
   <div v-if="!proxy.items.length" class="p-timeline__empty">
-    <PEmptyTorii title="No traffic to chart" hint="The timeline fills in as the proxy captures requests for this vault." />
+    <PEmptyTorii title="No traffic to chart" hint="The timeline fills in as the proxy captures requests here." />
   </div>
 
   <div v-else class="p-timeline">

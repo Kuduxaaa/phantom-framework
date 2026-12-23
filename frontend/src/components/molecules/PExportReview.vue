@@ -60,7 +60,7 @@ function confirm(): void {
 </script>
 
 <template>
-  <PComposer :open="open" title="Review export" icon="shield" :description="description" @update:open="(value) => emit('update:open', value)">
+  <PComposer :open="open" title="Review export" :description="description" @update:open="(value) => emit('update:open', value)">
     <div v-if="review" class="p-export-review">
       <p class="p-export-review__lead">
         <strong>{{ review.findings.toLocaleString() }} {{ noun(review.findings) }}</strong>

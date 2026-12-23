@@ -142,7 +142,7 @@ function edit(index: number, field: string, value: string | boolean): void {
   padding: 0 10px;
   border-radius: 999px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-subtle);
   box-shadow: inset 0 0 0 1px dashed var(--line);
   outline: 1px dashed var(--line-strong);

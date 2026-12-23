@@ -1,5 +1,12 @@
 # Bug bounty programs
 
+::: warning Not in the interface
+The Programs page has been removed from the interface. The tables, the
+REST routes and the agent tools described here still exist, and what you
+stored stays in the database, but nothing in the interface opens them.
+Set your scope by hand on the [Overview](./vaults.md).
+:::
+
 The Programs page (**G B**) connects your researcher account on a bug
 bounty platform and lists the programs that account can see. You can
 read a program's rules and scope, follow how the scope changes, and

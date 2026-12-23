@@ -178,7 +178,7 @@ export const useProxyStore = defineStore('proxy', () => {
 
   function requireVault(): number {
     if (vaults.activeId === null) {
-      throw new Error('Open a vault first')
+      throw new Error('The workspace is not ready yet')
     }
 
     return vaults.activeId

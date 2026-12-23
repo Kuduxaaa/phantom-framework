@@ -1,4 +1,5 @@
 .p-outline-row {
+  width: 100%;
   position: relative;
   display: flex;
   align-items: center;
@@ -8,22 +9,6 @@
 
 .p-outline-row:hover {
   background: var(--hover);
-}
-
-.p-outline-row.is-active,
-.p-outline-row.is-active:hover {
-  background: var(--selected);
-}
-
-.p-outline-row.is-active::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 8px;
-  bottom: 8px;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--accent);
 }
 
 .p-outline-row.is-excluded .p-outline-row__title {
@@ -38,7 +23,7 @@
 
 .p-outline-row__grip {
   position: absolute;
-  left: -2px;
+  left: 0;
   display: inline-flex;
   color: var(--fg-faint);
   opacity: 0;
@@ -66,15 +51,6 @@
   box-shadow: inset 0 0 0 1px var(--focus);
 }
 
-.p-outline-row__kind {
-  flex-shrink: 0;
-  color: var(--fg-faint);
-}
-
-.p-outline-row.is-active .p-outline-row__kind {
-  color: var(--fg-muted);
-}
-
 .p-outline-row__text {
   flex: 1;
   min-width: 0;
@@ -88,8 +64,8 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   font-size: 13px;
-  font-weight: 500;
-  color: var(--fg-muted);
+  font-weight: 400;
+  color: var(--fg-subtle);
 }
 
 .p-outline-row.is-active .p-outline-row__title {
@@ -107,9 +83,9 @@
 
 .p-outline-row__dot {
   flex-shrink: 0;
-  width: 6px;
-  height: 6px;
-  border-radius: 2px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
 }
 
 .p-outline-row__dot.is-error {
@@ -129,37 +105,6 @@
   color: var(--warn);
 }
 
-.p-outline-row__tools {
-  display: none;
-  align-items: center;
-  padding-right: 4px;
-}
-
-.p-outline-row:hover .p-outline-row__tools,
-.p-outline-row:focus-within .p-outline-row__tools {
-  display: inline-flex;
-}
-
-.p-outline-row.is-excluded .p-outline-row__tools {
-  display: inline-flex;
-}
-
-.p-outline-row__tools button {
-  width: 22px;
-  height: 22px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 5px;
-  color: var(--fg-faint);
-}
-
-.p-outline-row__tools button:hover {
-  color: var(--fg);
-  background: var(--active);
-}
-
-.p-outline-row__tools button:focus-visible,
 .p-outline-row__ask button:focus-visible {
   outline: none;
   box-shadow: inset 0 0 0 1px var(--focus);
@@ -176,7 +121,7 @@
   padding: 0 7px;
   border-radius: 5px;
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-subtle);
 }
 
@@ -186,6 +131,6 @@
 }
 
 .p-outline-row__ask button.is-danger {
-  color: var(--accent-text);
+  color: var(--on-solid);
   background: var(--danger-solid);
 }

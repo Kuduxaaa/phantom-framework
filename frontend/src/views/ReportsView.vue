@@ -1,47 +1,68 @@
 <script setup lang="ts">
 /**
- * Report Studio: reports built from the vault's own research. The
- * sidebar lists them by status; the sheet shows the open report, or the
- * template gallery when none is open. `?report=` opens a report.
+ * Reports: the list of reports and the templates that start one, or the
+ * open report as one document. The address carries which one is open
+ * (`?report=`), so the browser's Back returns to the list. Edits are
+ * saved before a report closes.
  */
 
-import { onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
 import PReportNew from '@/components/reports/PReportNew.vue'
 import PReportStudio from '@/components/reports/PReportStudio.vue'
-import PReportsEmpty from '@/components/reports/PReportsEmpty.vue'
-import PReportsSidebar from '@/components/reports/PReportsSidebar.vue'
+import PReportsHome from '@/components/reports/PReportsHome.vue'
 import type { ReportTemplateName } from '@/api/reportTypes'
 import { useFindingsStore } from '@/stores/findings'
 import { useContextPart } from '@/composables/useWorkspaceContext'
 import { titledItem } from '@/utils/agent/contextParts'
 import { maskText } from '@/utils/secrets'
 import { useReportsStore } from '@/stores/reports'
+import { useVaultsStore } from '@/stores/vaults'
 
 const route = useRoute()
 const router = useRouter()
 const reports = useReportsStore()
 const findings = useFindingsStore()
+const vaults = useVaultsStore()
 
 const creating = ref<boolean>(false)
+const startTemplate = ref<ReportTemplateName | null>(null)
+const studio = ref<InstanceType<typeof PReportStudio> | null>(null)
 
 useContextPart('reports', () => (reports.active
   ? { page: 'reports/editor', open: [{ kind: 'report', id: reports.active.id }], state: { title: maskText(reports.active.title), status: reports.active.status, audience: reports.active.audience } }
   : { visible: { items: reports.reports.slice(0, 50).map((item) => titledItem('report', item.id, item.title, { status: item.status })), total: reports.reports.length } }))
-const startTemplate = ref<ReportTemplateName | null>(null)
 
-function openFromRoute(): void {
+/**
+ * The report the address names, or null for the list.
+ */
+function requested(): number | null {
   const id = Number(route.query.report)
 
-  if (Number.isInteger(id) && id > 0 && reports.active?.id !== id) {
-    void reports.open(id)
+  return Number.isInteger(id) && id > 0 ? id : null
+}
+
+async function openFromRoute(): Promise<void> {
+  const id = requested()
+
+  if (vaults.activeId === null || route.name !== 'reports' || (reports.active?.id ?? null) === id) {
+    return
   }
+
+  await studio.value?.flush().catch(() => undefined)
+  await reports.open(id)
 }
 
 function start(template: ReportTemplateName | null): void {
   startTemplate.value = template
   creating.value = true
+}
+
+function show(id: number | null): void {
+  const { report: _report, section: _section, ...query } = route.query
+
+  void router.push({ query: id === null ? query : { ...query, report: String(id) } })
 }
 
 onMounted(() => {
@@ -52,31 +73,31 @@ onMounted(() => {
     void findings.load().catch(() => undefined)
   }
 
-  openFromRoute()
+  void openFromRoute()
 })
 
-watch(() => route.query.report, openFromRoute)
+watch([() => route.query.report, () => vaults.activeId], () => void openFromRoute())
 
-watch(() => reports.active?.id, (id) => {
-  const current = route.query.report ? Number(route.query.report) : undefined
-
-  if (id !== current) {
-    const { report: _report, ...query } = route.query
-
-    void router.replace({ query: id === undefined ? query : { ...query, report: String(id) } })
+watch(() => reports.active?.id ?? null, (id) => {
+  if (id !== requested() && !reports.opening) {
+    show(id)
   }
 })
+
+onBeforeRouteLeave(async () => {
+  await studio.value?.flush().catch(() => undefined)
+})
+
+onUnmounted(() => void reports.open(null))
 </script>
 
 <template>
-  <PReportsSidebar @new="start(null)" />
-
   <PMainPanel>
-    <PReportStudio v-if="reports.active" :key="reports.active.id" :report="reports.active" />
+    <PReportStudio v-if="reports.active" ref="studio" :key="reports.active.id" :report="reports.active" @close="show(null)" />
 
     <div v-else-if="reports.opening" class="p-reports-wait" aria-busy="true">Opening report…</div>
 
-    <PReportsEmpty v-else @start="start" />
+    <PReportsHome v-else @start="start" @open="show" />
   </PMainPanel>
 
   <PReportNew v-model:open="creating" :template="startTemplate" />

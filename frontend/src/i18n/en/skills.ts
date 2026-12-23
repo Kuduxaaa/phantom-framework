@@ -11,7 +11,6 @@ const skills = {
     new:     'New skill',
     import:  'Import SKILL.md',
     search:  'Name, id or summary…',
-    footer:  '{shown} of {total} · {on} on',
     none:    'No skills yet.',
     noMatch: 'No skill matches.',
     off:     'Off',
@@ -21,19 +20,19 @@ const skills = {
     all:     'All',
     builtin: 'Built-in',
     global:  'Mine',
-    vault:   'Vault',
+    vault:   'Only here',
   },
 
   scope: {
     builtin: 'Built-in · read-only',
     global:  'Your library',
-    vault:   'This vault',
+    vault:   'Your workspace',
   },
 
   scopeWord: {
     builtin: 'built-in',
     global:  'library',
-    vault:   'vault',
+    vault:   'workspace',
   },
 
   hero: {
@@ -42,13 +41,12 @@ const skills = {
     on:           'On',
     off:          'Off',
     toggle:       'Skill on',
-    inVault:      'in this vault',
+    inVault:      'here',
     offInLibrary: 'Off in your library',
     customize:    'Customize',
-    copyToVault:  'Copy to vault',
+    copyToVault:  'Copy to workspace',
     export:       'Export',
     delete:       'Delete',
-    new:          'New',
     confirm:      'Delete this skill and all its versions? Conversations keep what they used.',
     keep:         'Keep',
     confirmYes:   'Delete skill',
@@ -135,7 +133,7 @@ const skills = {
     hint:     'Write the skill as a SKILL.md: YAML front matter, then the method in Markdown. It is checked as you type.',
     where:    'Save to',
     global:   'My library',
-    vault:    'This vault',
+    vault:    'Your workspace',
     submit:   'Create skill',
     creating: 'Creating…',
     cancel:   'Cancel',
@@ -152,7 +150,7 @@ const skills = {
     pick:         'Pick an older version to see what changed since.',
     restore:      'Restore this version',
     restoring:    'Restoring…',
-    only:         'This is the only version so far.',
+    single:       'Version {version} is the only one so far, from',
   },
 
   empty: {

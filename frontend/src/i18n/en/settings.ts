@@ -6,7 +6,7 @@
 
 const settings = {
   title:  'Settings',
-  footer: 'Saved on the backend',
+  back:   'Back to app',
   nav:    'Settings sections',
 
   groups: {
@@ -122,7 +122,7 @@ const settings = {
 
   intruder: {
     title:       'Agents and Intruder',
-    text:        'Agents can build Intruder attacks over MCP. Decide whether they may also send them; agent attacks are capped at {requests} requests and {rate} per second, inside the vault scope.',
+    text:        'Agents can build Intruder attacks over MCP. Decide whether they may also send them; agent attacks are capped at {requests} requests and {rate} per second, inside your scope.',
     label:       'What agents may do with Intruder',
     allowed:     'Run attacks',
     allowedText: 'Agents create, estimate, start, pause and cancel attacks within the agent quotas.',
@@ -216,9 +216,9 @@ const settings = {
     events:       'Events',
     format:       'Format',
     formatHint:   'Chat formats post one line per event, credentials masked; Phantom JSON carries the full signed payload.',
-    vaults:       'Vaults',
-    allVaults:    'Every vault',
-    someVaults:   'Only these vaults',
+    vaults:       'Workspaces',
+    allVaults:    'Every workspace',
+    someVaults:   'Only these workspaces',
     local:        'This is a receiver on this machine or my network: Phantom may connect to it',
     create:       'Create webhook',
     cancel:       'Cancel',
@@ -253,13 +253,13 @@ const settings = {
 
   environments: {
     title:    'Execution environments',
-    lead:     'Run scans from another network, such as a client lab, with a worker you approve for chosen vaults and networks.',
-    text:     'A worker checks every request against the vault scope, the networks you list and the vault engagement rules, and reports back here. Its token is shown once.',
+    lead:     'Run scans from another network, such as a client lab, with a worker you approve for chosen workspaces and networks.',
+    text:     'A worker checks every request against your scope, the networks you list and your engagement rules, and reports back here. Its token is shown once.',
     add:      'Approve environment',
     name:     'Name',
     networks: 'Networks it may reach',
     networksHint: 'CIDR ranges or addresses, one per line',
-    vaults:   'Vaults it may scan',
+    vaults:   'Workspaces it may scan',
     approve:  'Approve and show token',
     save:     'Save',
     cancel:   'Cancel',
@@ -282,7 +282,7 @@ const settings = {
   },
   usage: {
     title:    'Usage',
-    text:     'What each vault holds and did in the period: captured traffic, files, findings, scans, requests sent to targets and model tokens. Bodies are stored once for all vaults.',
+    text:     'What each workspace holds and did in the period: captured traffic, files, findings, scans, requests sent to targets and model tokens. Bodies are stored once for all workspaces.',
     period:   'Period',
     days:     'Last {days} days',
     flows:    'Exchanges',
@@ -294,9 +294,9 @@ const settings = {
     sent:     'Requests sent',
     tokens:   'Model tokens',
     cost:     'Estimated cost',
-    vault:    'Vault',
-    empty:    'No vaults yet.',
-    open:     'Open vault',
+    vault:    'Workspace',
+    empty:    'No workspaces yet.',
+    open:     'Open workspace',
   },
   trackers: {
     title:     'Issue trackers',
@@ -354,7 +354,7 @@ const settings = {
 
   setup: {
     title:  'First-run setup',
-    text:   'Walk through language, theme, a vault and an agent connection again. Nothing you already have is changed.',
+    text:   'Walk through language, theme, a workspace and an agent connection again. Nothing you already have is changed.',
     action: 'Run setup again',
   },
 }

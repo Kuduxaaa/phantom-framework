@@ -34,12 +34,16 @@ defineEmits<{ 'update:modelValue': [value: string] }>()
 .p-search-input {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 8px;
-  height: 26px;
-  background: var(--surface);
-  border: 1px solid var(--line);
+  gap: 7px;
+  padding: 0 10px;
+  height: 30px;
+  background: var(--bg-sunken);
   border-radius: var(--r-2);
+  transition: box-shadow var(--dur-fast) var(--ease);
+}
+
+.p-search-input:focus-within {
+  box-shadow: inset 0 0 0 1px var(--focus);
 }
 
 .p-search-input__icon {

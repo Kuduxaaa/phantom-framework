@@ -89,6 +89,6 @@ function triggers(item: WorkflowVersion): string {
 .p-wfv em {
   font-size: 11px;
   font-style: normal;
-  color: var(--accent-text, var(--fg));
+  color: var(--fg);
 }
 </style>

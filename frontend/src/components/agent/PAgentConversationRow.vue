@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
- * One conversation in the Agent sidebar on a single line: the title and
+ * One conversation in the sidebar on a single line: the title and
  * a short faint time of the last activity ("4h"; the agent and full
- * time in the row's title), a lock when sharing is paused; right-click (or Shift+F10) to open it, rename it in place (also F2),
+ * time in the row's title), a red dot instead while it waits for an approval, a lock when sharing
+ * is paused; right-click (or Shift+F10) to open it, rename it in place (also F2),
  * pin it, pause or resume context sharing, and archive or restore it
  * (`conversationMenu`).
  */
@@ -16,15 +17,21 @@ import type { Conversation } from '@/api/bridgeTypes'
 import { t } from '@/i18n'
 import { useAgentConversationsStore } from '@/stores/agentConversations'
 import { useAgentRosterStore } from '@/stores/agentRoster'
-import { shortAgo } from '@/utils/agent/replies'
 import { relative } from '@/utils/connections/expiry'
 import { conversationMenu, type ConversationAction } from '@/utils/menus/conversation'
 
 interface Props {
   conversation: Conversation
+  current?:     boolean
+  waiting?:     boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  current: true,
+  waiting: false,
+})
+
+const emit = defineEmits<{ open: [] }>()
 
 const conversations = useAgentConversationsStore()
 const roster = useAgentRosterStore()
@@ -35,7 +42,6 @@ const field = ref<HTMLInputElement | null>(null)
 
 const agent = computed(() => roster.byId(props.conversation.agent_id))
 const sub = computed<string>(() => [agent.value?.display_name ?? t('agent.conversation.agentRemoved'), props.conversation.last_message_at ? relative(props.conversation.last_message_at) : t('agent.conversation.noMessages')].join(' · '))
-const ago = computed<string>(() => shortAgo(props.conversation.last_message_at))
 
 async function rename(): Promise<void> {
   name.value = props.conversation.title
@@ -45,11 +51,16 @@ async function rename(): Promise<void> {
   field.value?.select()
 }
 
+function open(): void {
+  conversations.select(props.conversation.id)
+  emit('open')
+}
+
 function run(action: ConversationAction): void {
   const conversation = props.conversation
 
   switch (action) {
-    case 'open':    conversations.select(conversation.id); break
+    case 'open':    open(); break
     case 'rename':  void rename(); break
     case 'pin':     void conversations.update(conversation.id, { pinned: !conversation.pinned }); break
     case 'share':   void conversations.update(conversation.id, { share_context: !conversation.share_context }); break
@@ -90,10 +101,10 @@ function commit(): void {
 
   <ContextMenu v-else :modal="false">
     <ContextMenuTrigger as-child>
-      <PNavRow :label="conversation.title" :title="sub" :active="conversations.activeId === conversation.id" @click="conversations.select(conversation.id)" @keydown="onKey">
-        <template v-if="ago || !conversation.share_context" #trailing>
+      <PNavRow :label="conversation.title" :title="sub" :active="current && conversations.activeId === conversation.id" class="p-convs__item" @click="open" @keydown="onKey">
+        <template v-if="waiting || !conversation.share_context" #trailing>
           <PIcon v-if="!conversation.share_context" name="lock" :size="11" :title="t('agent.conversation.sharingPaused')" />
-          <span v-if="ago" class="p-conv-row__time">{{ ago }}</span>
+          <span v-if="waiting" class="p-conv-row__waiting"><span class="sr-only">{{ t('agent.approval.needed') }}</span></span>
         </template>
       </PNavRow>
     </ContextMenuTrigger>
@@ -103,6 +114,14 @@ function commit(): void {
 </template>
 
 <style scoped>
+.p-conv-row__waiting {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
 .p-conv-rename {
   width: 100%;
   height: 30px;

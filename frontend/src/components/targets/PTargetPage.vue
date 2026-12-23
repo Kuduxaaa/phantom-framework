@@ -1,26 +1,20 @@
 <script setup lang="ts">
 /**
- * One target's page: hero, pulse row, section tabs, and the active
- * section (overview, assets, findings, scans, notes).
- *
- * The overview and the notes section carry the target's research
- * annotations: bookmark, tags and an autosaved note.
+ * One target on one page: its name and actions, a description, its
+ * findings, scans and notes, and beside them its properties (status,
+ * type, what scans detected) with the bookmark, tags and quick note.
  */
 
 import { computed, ref, toRef, watch } from 'vue'
-import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PObjectAnnotations from '@/components/annotations/PObjectAnnotations.vue'
+import PFindingLines from '@/components/findings/PFindingLines.vue'
 import PObjectNotes from '@/components/notes/PObjectNotes.vue'
-import PTargetDetails from './PTargetDetails.vue'
-import PTargetFindings from './PTargetFindings.vue'
-import PTargetHero from './PTargetHero.vue'
-import PTargetPulse from './PTargetPulse.vue'
-import PTargetScans from './PTargetScans.vue'
-import PTargetTabs, { type TargetTab } from './PTargetTabs.vue'
+import PScanLines from '@/components/scans/PScanLines.vue'
+import PTargetActions from './PTargetActions.vue'
+import PTargetDescription from './PTargetDescription.vue'
+import PTargetProperties from './PTargetProperties.vue'
 import { useTargetDetail } from '@/composables/useTargetDetail'
 import type { Target } from '@/types'
-
-type TabId = 'overview' | 'assets' | 'findings' | 'scans' | 'notes'
 
 interface Props {
   target: Target
@@ -28,145 +22,139 @@ interface Props {
 
 const props = defineProps<Props>()
 
+const LIMIT = 8
+
 const detail = useTargetDetail(toRef(props, 'target'))
 
-const tab = ref<TabId>('overview')
+const all = ref<boolean>(false)
 
 watch(() => props.target.id, () => {
-  tab.value = 'overview'
+  all.value = false
 })
 
-const tabs = computed<TargetTab<TabId>[]>(() => [
-  { id: 'overview', label: 'Overview' },
-  { id: 'assets',   label: 'Assets' },
-  { id: 'findings', label: 'Findings', count: detail.targetFindings.value.length },
-  { id: 'scans',    label: 'Scans',    count: detail.targetScans.value.length },
-  { id: 'notes',    label: 'Notes' },
-])
+const findings = computed(() => (all.value ? detail.targetFindings.value : detail.targetFindings.value.slice(0, LIMIT)))
 </script>
 
 <template>
-  <div class="p-target p-page">
-    <div class="p-page__head">
-      <PTargetHero
-        :target="target"
-        :can-open="Boolean(detail.openUrl.value)"
-        :scanned="detail.targetScans.value.length > 0"
-        @open="detail.openInBrowser"
-        @rescan="detail.rescan"
-        @scan="detail.runScan"
-      />
+  <div class="p-target">
+    <div class="p-target__inner">
+      <header class="p-target__head">
+        <h1 :title="target.identifier">{{ target.identifier }}</h1>
+        <PTargetActions
+          :target="target"
+          :can-open="Boolean(detail.openUrl.value)"
+          :scanned="detail.targetScans.value.length > 0"
+          @open="detail.openInBrowser"
+          @rescan="detail.rescan"
+          @scan="detail.runScan"
+        />
+      </header>
 
-      <PTargetPulse :target="target" :scans="detail.targetScans.value.length" :mix="detail.mix.value" @tab="(id) => (tab = id)" />
+      <div class="p-target__main">
+        <PTargetDescription :target="target" />
 
-      <PTargetTabs v-model="tab" :tabs="tabs" />
-    </div>
+        <section class="p-block">
+          <header class="p-block__head">
+            <h2>Findings <span v-if="detail.targetFindings.value.length">{{ detail.targetFindings.value.length }}</span></h2>
+          </header>
+          <p v-if="!findings.length" class="p-block__empty">Nothing found here yet.</p>
+          <template v-else>
+            <PFindingLines :findings="findings" @open="detail.inspectFinding" />
+            <button v-if="findings.length < detail.targetFindings.value.length" type="button" class="p-block__more" @click="all = true">Show all {{ detail.targetFindings.value.length }}</button>
+          </template>
+        </section>
 
-    <div class="p-page__body">
-      <Transition name="p-target-swap" mode="out-in">
-        <div v-if="tab === 'overview'" key="overview" class="p-target__grid">
-          <div class="p-target__column">
-            <div class="p-target__card" data-region="target-annotations">
-              <h2 class="p-target__label">Bookmark, tags and note</h2>
-              <PObjectAnnotations kind="target" :object-id="target.id" />
-            </div>
+        <section class="p-block">
+          <header class="p-block__head"><h2>Scans</h2></header>
+          <p v-if="!detail.targetScans.value.length" class="p-block__empty">Not scanned yet.</p>
+          <PScanLines v-else :scans="detail.targetScans.value" in-target @open="detail.openScan" />
+        </section>
 
-            <div class="p-target__card">
-              <PObjectNotes kind="target" :id="target.id" :label="target.identifier" />
-            </div>
+        <PObjectNotes class="p-target__notes" kind="target" :id="target.id" :label="target.identifier" />
+      </div>
 
-            <div class="p-target__card">
-              <PTargetDetails :target="target" />
-            </div>
-          </div>
-
-          <div class="p-target__card">
-            <h2 class="p-target__label">Latest findings</h2>
-            <PTargetFindings
-              :findings="detail.targetFindings.value"
-              :limit="6"
-              @inspect="detail.inspectFinding"
-              @all="tab = 'findings'"
-            />
-          </div>
-        </div>
-
-        <div v-else-if="tab === 'findings'" key="findings" class="p-target__card">
-          <PTargetFindings :findings="detail.targetFindings.value" @inspect="detail.inspectFinding" />
-        </div>
-
-        <div v-else-if="tab === 'scans'" key="scans" class="p-target__card">
-          <PTargetScans :scans="detail.targetScans.value" @open="detail.openScan" @scan="detail.runScan" />
-        </div>
-
-        <div v-else-if="tab === 'assets'" key="assets" class="p-target__card">
-          <PEmptyTorii title="No asset inventory yet" hint="Asset inventory is not built yet; it is on the roadmap." />
-        </div>
-
-        <div v-else key="notes" class="p-target__card" data-region="target-notes">
-          <h2 class="p-target__label">Bookmark, tags and note</h2>
-          <PObjectAnnotations kind="target" :object-id="target.id" />
-          <PObjectNotes class="p-target__notes" kind="target" :id="target.id" :label="target.identifier" />
-        </div>
-      </Transition>
+      <aside class="p-target__side" aria-label="Properties">
+        <PTargetProperties :target="target" />
+        <PObjectAnnotations kind="target" :object-id="target.id" />
+      </aside>
     </div>
   </div>
 </template>
 
 <style scoped>
-.p-target__grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-  gap: 16px;
-  align-items: start;
+.p-target {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  container-type: inline-size;
 }
 
-.p-target__column {
+.p-target__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 248px;
+  gap: 28px 56px;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 40px 48px 64px;
+}
+
+.p-target__head {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.p-target__head h1 {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.p-target__main {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 36px;
+  min-width: 0;
 }
 
-.p-target__card {
-  padding: 20px 22px;
-  border-radius: var(--r-4);
-  background: var(--surface-2);
-  box-shadow:
-    inset 0 0 0 1px var(--line),
-    inset 0 1px 0 var(--sheen);
+.p-target__side {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
 }
 
-.p-target__label {
-  margin: 0 0 8px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--fg-faint);
-}
-
-.p-target-swap-enter-active,
-.p-target-swap-leave-active {
-  transition:
-    opacity var(--dur) var(--ease),
-    transform var(--dur-slow) var(--ease-out);
-}
-
-.p-target-swap-enter-from {
-  opacity: 0;
-  transform: translateY(4px);
-}
-
-.p-target-swap-leave-to {
-  opacity: 0;
-}
-
-@media (max-width: 1100px) {
-  .p-target__grid {
+@container (max-width: 859.98px) {
+  .p-target__inner {
     grid-template-columns: minmax(0, 1fr);
+    padding: 28px 24px 48px;
+  }
+
+  .p-target__side {
+    grid-row: 2;
   }
 }
-.p-target__notes {
-  margin-top: 20px;
+
+@media (max-width: 639.98px) {
+  .p-target__inner {
+    padding: 18px 16px 40px;
+  }
+
+  .p-target__head {
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  .p-target__main {
+    gap: 28px;
+  }
 }
 </style>

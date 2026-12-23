@@ -51,7 +51,7 @@ export const useNotesStore = defineStore('notes', () => {
 
   function vaultId(): number {
     if (vaults.activeId === null) {
-      throw new Error('Choose a vault first')
+      throw new Error('The workspace is not ready yet')
     }
 
     return vaults.activeId

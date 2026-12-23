@@ -94,8 +94,8 @@ function optionalNumber(value: string): number | null {
   min-width: 28px;
   font-family: var(--font-mono);
   font-size: 11.5px;
-  font-weight: 600;
-  color: var(--accent);
+  font-weight: 500;
+  color: var(--fg);
 }
 
 .p-rules__input.is-short {

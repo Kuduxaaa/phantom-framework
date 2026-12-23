@@ -128,6 +128,7 @@ export const useFilesStore = defineStore('files', () => {
   function show(next: FilePlace): void {
     place.value = next
     selected.value = new Set()
+    void open(null)
   }
 
   function toggle(id: number, extend = false): void {

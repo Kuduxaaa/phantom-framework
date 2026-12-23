@@ -1,24 +1,24 @@
 <script setup lang="ts">
 /**
- * One asset in detail: its value and type, the review decision (accept,
- * ignore, back to discovered), its bookmark, tags and note, its custom
- * fields, scope,
- * confidence and when it was first
- * and last seen; which sources saw it and how often; its attributes;
- * its relations to other assets, findings and targets; its latest
- * observations; its history; and the scope items of the vault's bug bounty
- * program that name its host. Discovery never grants testing
- * permission: scope is shown, not changed, here. Drag its left edge to
- * resize it; the width is remembered as an interface preference. An
- * observation opens the record that made it (the request in Proxy
- * history, the scan, finding or target).
+ * One asset in detail, only what there is to say: its value, scope and how
+ * often it was seen; Accept or Ignore while it is new; bookmark, tags and
+ * note; the attributes its name does not already carry; what it is
+ * related to; and the records it was seen in, which open (the request in
+ * Proxy history, the scan, finding or target). Ownership and the user's
+ * own fields appear once set, or from the ⋯ menu. Discovery never grants
+ * testing permission: scope is shown, not changed, here. Drag its left
+ * edge to resize it.
  */
 
+import { computed, ref, watch } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PResizeHandle from '@/components/atoms/PResizeHandle.vue'
+import { useObjectMenu } from '@/composables/useObjectMenu'
 import { useResizable } from '@/composables/useResizable'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PObjectAnnotations from '@/components/annotations/PObjectAnnotations.vue'
+import PMoreMenu from '@/components/molecules/PMoreMenu.vue'
+import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import PAssetFields from './PAssetFields.vue'
 import PAssetOwnership from './PAssetOwnership.vue'
 import type { AssetDetail, AssetObservation, AssetOwnership, AssetReview } from '@/api/assetTypes'
@@ -33,7 +33,7 @@ interface Props {
   asset: AssetDetail
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 
 const panel = useResizable('asset-inspector', { initial: 400, min: 320, max: 860 })
 
@@ -49,6 +49,14 @@ const scans = useScansStore()
 const findings = useFindingsStore()
 const targets = useTargetsStore()
 const ui = useUiStore()
+const menu = useObjectMenu()
+
+const SOURCES: Record<string, string> = {
+  proxy_flow: 'Request',
+  scan:       'Scan',
+  finding:    'Finding',
+  target:     'Target',
+}
 
 const OPENABLE = ['proxy_flow', 'scan', 'finding', 'target']
 
@@ -58,10 +66,6 @@ const OPENABLE = ['proxy_flow', 'scan', 'finding', 'target']
  */
 function openable(item: AssetObservation): boolean {
   return item.source_id !== null && item.exists !== false && OPENABLE.includes(item.source_kind)
-}
-
-function sourceLabel(item: AssetObservation): string {
-  return item.source_kind === 'proxy_flow' ? `flow #${item.source_id}` : `#${item.source_id}`
 }
 
 /**
@@ -85,9 +89,48 @@ function openSource(item: AssetObservation): void {
   }
 }
 
+/**
+ * One line per observation: how it was seen, without raw JSON.
+ */
 function detailText(details: Record<string, unknown>): string {
-  return Object.entries(details).slice(0, 4).map(([key, value]) => `${key}: ${typeof value === 'object' ? JSON.stringify(value) : String(value)}`).join(' · ')
+  return Object.values(details).filter((value) => typeof value !== 'object' && value !== '').slice(0, 3).join(' · ')
 }
+
+const words = (name: string): string => name.replace(/_/g, ' ')
+
+const editingFields = ref<boolean>(false)
+const editingOwner = ref<boolean>(false)
+
+watch(() => props.asset.id, () => {
+  editingFields.value = false
+  editingOwner.value = false
+})
+
+/**
+ * Scope, the review decision and how sure Phantom is, when it is not.
+ */
+const standing = computed<string>(() => [
+  { in: 'In scope', out: 'Out of scope', unknown: 'Scope unknown' }[props.asset.scope],
+  props.asset.review === 'accepted' ? 'Accepted' : props.asset.review === 'ignored' ? 'Ignored' : '',
+  props.asset.confidence < 0.8 ? `${Math.round(props.asset.confidence * 100)}% sure` : '',
+].filter(Boolean).join(' · '))
+
+const seen = computed<string>(() => {
+  const { observation_count: count, first_seen_at: first, last_seen_at: last } = props.asset
+
+  return count > 1 ? `Seen ${count.toLocaleString()} times, first ${fmtRel(new Date(first))}, last ${fmtRel(new Date(last))}` : `Seen once, ${fmtRel(new Date(last))}`
+})
+
+/**
+ * The attributes the asset's own name does not already say.
+ */
+const details = computed<{ name: string; value: string }[]>(() => Object.entries(props.asset.attributes)
+  .map(([name, value]) => ({
+    name:  words(name),
+    value: Array.isArray(value) ? value.map((item) => (typeof item === 'object' ? JSON.stringify(item) : String(item))).join(', ') : value !== null && typeof value === 'object' ? JSON.stringify(value) : String(value ?? ''),
+  }))
+  .filter((item) => item.value !== '' && item.value !== '{}' && !props.asset.value.includes(item.value))
+  .filter((item) => !(item.name === 'port' && ['80', '443'].includes(item.value))))
 </script>
 
 <template>
@@ -100,99 +143,76 @@ function detailText(details: Record<string, unknown>): string {
   >
     <PResizeHandle :panel="panel" edge="start" label="Resize asset inspector" />
     <div class="p-asset-inspector">
-    <header>
-      <div>
-        <small>{{ asset.type.replace('_', ' ') }}</small>
+      <header>
+        <small>{{ words(asset.type) }}</small>
+        <PMoreMenu label="Asset actions">
+          <DropdownMenuItem @select="menu.copy(asset.value, 'Copied')"><PIcon name="copy" :size="14" />Copy</DropdownMenuItem>
+          <DropdownMenuItem v-if="asset.review !== 'discovered'" @select="emit('review', 'discovered')"><PIcon name="undo" :size="14" />Undo {{ asset.review === 'accepted' ? 'accept' : 'ignore' }}</DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem @select="editingOwner = true"><PIcon name="shield" :size="14" />Record who owns it…</DropdownMenuItem>
+          <DropdownMenuItem @select="editingFields = true"><PIcon name="plus" :size="14" />Add your own field…</DropdownMenuItem>
+        </PMoreMenu>
+        <button type="button" class="p-asset-inspector__close" aria-label="Close" @click="emit('close')"><PIcon name="close" :size="14" /></button>
+      </header>
+
+      <div class="p-asset-inspector__what">
         <h2>{{ asset.value }}</h2>
+        <p :class="`is-${asset.scope}`">{{ standing }}</p>
+        <p>{{ seen }}</p>
       </div>
-      <button type="button" class="p-asset-inspector__close" aria-label="Close" @click="emit('close')"><PIcon name="close" :size="14" /></button>
-    </header>
 
-    <div class="p-asset-inspector__review" role="group" aria-label="Review">
-      <PButton :variant="asset.review === 'accepted' ? 'accent' : 'ghost'" size="sm" @click="emit('review', 'accepted')">Accept</PButton>
-      <PButton :variant="asset.review === 'ignored' ? 'accent' : 'ghost'" size="sm" @click="emit('review', 'ignored')">Ignore</PButton>
-      <PButton v-if="asset.review !== 'discovered'" variant="ghost" size="sm" @click="emit('review', 'discovered')">Back to discovered</PButton>
-    </div>
+      <div v-if="asset.review === 'discovered'" class="p-asset-inspector__review" role="group" aria-label="Review">
+        <PButton variant="secondary" @click="emit('review', 'accepted')">Accept</PButton>
+        <PButton variant="ghost" @click="emit('review', 'ignored')">Ignore</PButton>
+      </div>
 
-    <PObjectAnnotations kind="asset" :object-id="asset.id" />
+      <PObjectAnnotations :key="asset.id" kind="asset" :object-id="asset.id" />
 
-    <dl class="p-asset-inspector__facts">
-      <div><dt>Scope</dt><dd>{{ asset.scope === 'in' ? 'In scope' : asset.scope === 'out' ? 'Out of scope' : 'Unknown' }}</dd></div>
-      <div><dt>Confidence</dt><dd>{{ Math.round(asset.confidence * 100) }}%</dd></div>
-      <div><dt>First seen</dt><dd>{{ fmtRel(new Date(asset.first_seen_at)) }}</dd></div>
-      <div><dt>Last seen</dt><dd>{{ fmtRel(new Date(asset.last_seen_at)) }}</dd></div>
-      <div><dt>Observations</dt><dd>{{ asset.observation_count }}</dd></div>
-      <div><dt>Findings</dt><dd>{{ asset.finding_count }}</dd></div>
-    </dl>
+      <section v-if="details.length">
+        <h3>Details</h3>
+        <dl class="p-asset-inspector__attrs">
+          <div v-for="item in details" :key="item.name"><dt>{{ item.name }}</dt><dd>{{ item.value }}</dd></div>
+        </dl>
+      </section>
 
-    <PAssetFields :fields="asset.custom_fields" @save="(value) => emit('fields', value)" />
+      <PAssetFields v-if="editingFields || Object.keys(asset.custom_fields).length" :fields="asset.custom_fields" @save="(value) => { emit('fields', value); editingFields = false }" />
 
-    <PAssetOwnership
-      :ownership="{ ownership: asset.ownership ?? 'unverified', ownership_method: asset.ownership_method ?? null, ownership_note: asset.ownership_note ?? null, ownership_at: asset.ownership_at ?? null }"
-      @save="(value) => emit('ownership', value)"
-    />
+      <PAssetOwnership
+        v-if="editingOwner || (asset.ownership ?? 'unverified') !== 'unverified'"
+        :ownership="{ ownership: asset.ownership ?? 'unverified', ownership_method: asset.ownership_method ?? null, ownership_note: asset.ownership_note ?? null, ownership_at: asset.ownership_at ?? null }"
+        @save="(value) => { emit('ownership', value); editingOwner = false }"
+      />
 
-    <section v-if="Object.keys(asset.sources).length">
-      <h3>Seen by</h3>
-      <ul class="p-asset-inspector__list">
-        <li v-for="(source, name) in asset.sources" :key="name">
-          <span>{{ String(name).replace('_', ' ') }}</span>
-          <small>{{ source.count }}× · {{ Math.round(source.confidence * 100) }}%{{ source.last_seen ? ` · ${fmtRel(new Date(source.last_seen))}` : '' }}</small>
-        </li>
-      </ul>
-    </section>
+      <section v-if="asset.relations.length">
+        <h3>Related</h3>
+        <ul class="p-asset-inspector__list">
+          <li v-for="relation in asset.relations" :key="relation.id">
+            <span :class="{ 'is-missing': relation.peer.missing }">{{ relation.peer.label }}</span>
+            <small>{{ relation.direction === 'in' ? `${words(relation.relation)} this` : words(relation.relation) }}</small>
+          </li>
+        </ul>
+      </section>
 
-    <section v-if="Object.keys(asset.attributes).length">
-      <h3>Attributes</h3>
-      <dl class="p-asset-inspector__attrs">
-        <div v-for="(value, key) in asset.attributes" :key="key"><dt>{{ key }}</dt><dd>{{ typeof value === 'object' ? JSON.stringify(value) : value }}</dd></div>
-      </dl>
-    </section>
+      <section v-if="asset.observations.length">
+        <h3>Seen in</h3>
+        <ul class="p-asset-inspector__list">
+          <li v-for="item in asset.observations" :key="item.id">
+            <button v-if="openable(item)" type="button" :title="detailText(item.details) || undefined" @click="openSource(item)">{{ SOURCES[item.source_kind] ?? words(item.source_kind) }} {{ item.source_id }}</button>
+            <span v-else :class="{ 'is-missing': item.exists === false }">{{ SOURCES[item.source_kind] ?? words(item.source_kind) }} {{ item.source_ref }}</span>
+            <small>{{ fmtRel(new Date(item.observed_at)) }}</small>
+          </li>
+        </ul>
+      </section>
 
-    <section v-if="asset.relations.length">
-      <h3>Relations</h3>
-      <ul class="p-asset-inspector__list">
-        <li v-for="relation in asset.relations" :key="relation.id">
-          <span>{{ relation.relation.replace('_', ' ') }} {{ relation.direction === 'in' ? '←' : '→' }} <strong :class="{ 'is-missing': relation.peer.missing }">{{ relation.peer.label }}</strong></span>
-          <small>{{ relation.peer.type ?? relation.peer.kind }} · {{ Math.round(relation.confidence * 100) }}%</small>
-        </li>
-      </ul>
-    </section>
-
-    <section v-if="asset.program_scope?.length">
-      <h3>Program scope</h3>
-      <ul class="p-asset-inspector__list">
-        <li v-for="item in asset.program_scope" :key="`${item.program_id}:${item.identifier}`">
-          <span><code>{{ item.identifier }}</code> <em :class="item.in_scope ? 'is-in' : 'is-out'">{{ item.in_scope ? 'in scope' : 'out of scope' }}</em></span>
-          <small>{{ item.program }} · {{ item.asset_type.toLowerCase() }}{{ item.bounty === null ? '' : item.bounty ? ' · bounty' : ' · no bounty' }}{{ item.max_severity ? ` · up to ${item.max_severity}` : '' }}</small>
-          <small v-if="item.instruction">{{ item.instruction }}</small>
-        </li>
-      </ul>
-    </section>
-
-    <section v-if="asset.observations.length">
-      <h3>Latest observations</h3>
-      <ul class="p-asset-inspector__list">
-        <li v-for="item in asset.observations" :key="item.id">
-          <button v-if="openable(item)" type="button" class="p-asset-inspector__source" :title="`Open ${sourceLabel(item)}`" @click="openSource(item)">
-            {{ item.source_kind.replace('_', ' ') }} <code>{{ sourceLabel(item) }}</code>
-            <PIcon name="chevron-right" :size="11" />
-          </button>
-          <span v-else>{{ item.source_kind.replace('_', ' ') }} <code>{{ item.source_ref }}</code><em v-if="item.exists === false"> (gone)</em></span>
-          <small>{{ fmtRel(new Date(item.observed_at)) }}{{ Object.keys(item.details).length ? ` · ${detailText(item.details)}` : '' }}</small>
-        </li>
-      </ul>
-    </section>
-
-    <section v-if="asset.history.length">
-      <h3>History</h3>
-      <ul class="p-asset-inspector__list">
-        <li v-for="event in asset.history" :key="event.id">
-          <span>{{ event.kind.replace('_', ' ') }} <small>by {{ event.actor }}</small></span>
-          <small>{{ event.created_at ? fmtRel(new Date(event.created_at)) : '' }}{{ Object.keys(event.details).length ? ` · ${detailText(event.details)}` : '' }}</small>
-        </li>
-      </ul>
-    </section>
+      <details v-if="asset.history.length > 1" class="p-asset-inspector__past">
+        <summary>History</summary>
+        <ul class="p-asset-inspector__list">
+          <li v-for="event in asset.history" :key="event.id">
+            <span>{{ words(event.kind) }}</span>
+            <small>{{ event.actor }}{{ event.created_at ? `, ${fmtRel(new Date(event.created_at))}` : '' }}</small>
+          </li>
+        </ul>
+      </details>
     </div>
   </aside>
 </template>

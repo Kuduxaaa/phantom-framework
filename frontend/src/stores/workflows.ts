@@ -62,7 +62,7 @@ export const useWorkflowsStore = defineStore('workflows', () => {
         items.value = listed
 
         if (!listed.some((item) => item.id === activeId.value)) {
-          await open(listed[0]?.id ?? null)
+          await open(null)
         }
       }
     } finally {

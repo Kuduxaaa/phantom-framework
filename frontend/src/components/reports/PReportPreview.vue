@@ -3,14 +3,13 @@
  * The report as its HTML page renders, in the chosen view. The page is
  * shown in a sandboxed frame that allows nothing (no script, no
  * navigation, no same origin), on top of the page's own no-script
- * policy. It renders as written; exports apply the redaction policy.
- * It follows changes to the report.
+ * policy. It renders as written and follows changes to the report;
+ * exports apply the redaction policy.
  */
 
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { reportsApi } from '@/api/resources'
 import type { Report, ReportRender, ReportView } from '@/api/reportTypes'
-import { formatBytes } from '@/utils/format'
 
 interface Props {
   report: Report
@@ -61,12 +60,6 @@ onBeforeUnmount(() => window.clearTimeout(timer))
 
 <template>
   <section class="p-preview" aria-label="Preview">
-    <div class="p-preview__bar">
-      <span>{{ view === 'executive' ? 'Executive view' : 'Technical view' }} · as written; exports mask credentials by policy</span>
-      <span v-if="rendered" class="p-preview__sum" :title="`SHA-256 ${rendered.checksum}`">{{ formatBytes(rendered.size) }} · {{ rendered.checksum.slice(0, 8) }}</span>
-      <button type="button" :disabled="loading" @click="load">{{ loading ? 'Rendering…' : 'Refresh' }}</button>
-    </div>
-
     <p v-if="error" class="p-preview__error" role="alert">{{ error }}</p>
 
     <div class="p-preview__stage" :aria-busy="loading">
@@ -83,38 +76,6 @@ onBeforeUnmount(() => window.clearTimeout(timer))
   flex-direction: column;
 }
 
-.p-preview__bar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 20px;
-  font-size: 12px;
-  color: var(--fg-faint);
-  box-shadow: inset 0 -1px 0 var(--line-soft);
-}
-
-.p-preview__bar > span:first-child {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.p-preview__sum {
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-}
-
-.p-preview__bar button {
-  font-weight: 600;
-  color: var(--fg-subtle);
-}
-
-.p-preview__bar button:hover:not(:disabled) {
-  color: var(--fg);
-}
-
 .p-preview__error {
   margin: 12px 20px 0;
   font-size: 12.5px;
@@ -125,8 +86,7 @@ onBeforeUnmount(() => window.clearTimeout(timer))
   flex: 1;
   min-height: 0;
   display: flex;
-  padding: 20px;
-  background: var(--bg-sunken);
+  padding: 8px 20px 20px;
 }
 
 .p-preview__frame {

@@ -97,7 +97,7 @@ const covered = computed<string | null>(() => (props.host && tls.settings ? cove
   padding: 0 12px;
   border-radius: var(--r-2);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
   box-shadow: inset 0 0 0 1px var(--line-strong);
   transition: background-color var(--dur-fast) var(--ease);

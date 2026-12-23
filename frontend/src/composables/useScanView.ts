@@ -10,10 +10,14 @@ import { useScansStore } from '@/stores/scans'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
 import type { ScanRecord, ScanStatus } from '@/types'
-import { engineSummary, findingCounts, formatDuration, stagePercent, type StageProgress } from '@/utils/scanView'
+import { engineSteps, findingCounts, formatDuration, stagePercent, type StageProgress } from '@/utils/scanView'
 import { fmtRel } from '@/utils/time'
 
 export const LIVE: ScanStatus[] = ['QUEUED', 'RUNNING']
+
+function outcome(status: ScanStatus): string {
+  return status.charAt(0) + status.slice(1).toLowerCase()
+}
 
 export function useScanView() {
   const scans = useScansStore()
@@ -38,7 +42,7 @@ export function useScanView() {
   )
 
   const percent = computed<number>(() => (isFinished.value ? 100 : stagePercent(stages.value)))
-  const summary = computed(() => engineSummary(scan.value?.summary ?? {}))
+  const steps = computed(() => engineSteps(scan.value?.summary ?? {}))
 
   const blockedHosts = computed<string[]>(() => {
     const hosts = scan.value?.summary?.blocked_hosts
@@ -57,13 +61,13 @@ export function useScanView() {
       return `Queued ${fmtRel(current.created_at)}`
     }
 
-    const started = `Started ${current.started_at.toLocaleTimeString('en-GB', { hour12: false })}`
-
     if (isLive.value) {
-      return `${started} · ${formatDuration((now.value - current.started_at.getTime()) / 1000)} elapsed`
+      return `${formatDuration((now.value - current.started_at.getTime()) / 1000)} so far`
     }
 
-    return current.duration_seconds !== null ? `${started} · took ${formatDuration(current.duration_seconds)}` : started
+    const ended = `${outcome(current.status)} ${fmtRel(current.completed_at ?? current.started_at)}`
+
+    return current.duration_seconds !== null ? `${ended}, took ${formatDuration(current.duration_seconds)}` : ended
   })
 
   async function run(action: () => Promise<unknown>, message: string): Promise<void> {
@@ -133,7 +137,7 @@ export function useScanView() {
   onBeforeUnmount(() => window.clearInterval(ticker))
 
   return {
-    scan, isLive, isPaused, isFinished, lines, counts, stages, percent, summary, blockedHosts, timing,
+    scan, isLive, isPaused, isFinished, lines, counts, stages, percent, steps, blockedHosts, timing,
     busy, confirmingDelete, cancel, pause, resume, remove, rerun, newScan,
   }
 }

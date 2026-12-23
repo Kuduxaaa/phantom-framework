@@ -13,6 +13,8 @@
   min-width: 232px;
   max-width: min(360px, calc(100vw - 24px));
   padding: 6px;
+  border: 0;
+  outline: none;
   border-radius: 12px;
   background: var(--floating);
   box-shadow: var(--shadow-menu);
@@ -32,7 +34,8 @@
   font-weight: 500;
   line-height: 1.35;
   letter-spacing: -0.003em;
-  color: var(--fg-muted);
+  outline: none;
+  color: var(--fg);
   transition:
     background-color 90ms var(--ease),
     color 90ms var(--ease);
@@ -99,10 +102,8 @@
 
 :is([data-slot='context-menu-label'], [data-slot='dropdown-menu-label']) {
   padding: 8px 10px 5px;
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 
@@ -110,6 +111,18 @@
   height: 1px;
   margin: 6px 4px;
   background: var(--fill-2);
+}
+
+/*
+ * A choice: its text lines up with the other rows and a check on the
+ * right marks what is chosen.
+ */
+:is([data-slot='context-menu-checkbox-item'], [data-slot='dropdown-menu-checkbox-item'], [data-slot='context-menu-radio-item'], [data-slot='dropdown-menu-radio-item']) {
+  padding-right: 36px;
+}
+
+:is([data-slot='context-menu-checkbox-item'], [data-slot='dropdown-menu-checkbox-item'], [data-slot='context-menu-radio-item'], [data-slot='dropdown-menu-radio-item'])[data-state='checked'] {
+  color: var(--fg);
 }
 
 @media (prefers-reduced-motion: reduce) {

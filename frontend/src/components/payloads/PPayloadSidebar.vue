@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /**
- * Payload library sidebar: search, inline creation of a collection (in
- * this vault or the global library), and the collections grouped by
- * owner with their item counts. Archived collections appear on request.
+ * Payload library sidebar: search, creating a list in place, and the
+ * lists by name with their item counts. Archived collections appear on request.
  * Each row has a right-click menu (`PPayloadNavRow`).
  */
 
 import { computed, ref } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import PSearchInput from '@/components/atoms/PSearchInput.vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import PPayloadCreateForm from './PPayloadCreateForm.vue'
 import PPayloadNavRow from './PPayloadNavRow.vue'
@@ -29,16 +29,7 @@ function matches(collection: PayloadCollection): boolean {
   return [collection.name, collection.category ?? '', ...collection.tags].some((value) => value.toLowerCase().includes(query))
 }
 
-const groups = computed(() => [
-  { label: 'This vault', items: store.own.filter(matches) },
-  { label: 'Global', items: store.global.filter(matches) },
-])
-
-const footer = computed<string>(() => {
-  const count = store.collections.length
-
-  return `${count} ${count === 1 ? 'collection' : 'collections'}`
-})
+const shown = computed<PayloadCollection[]>(() => [...store.own, ...store.global].filter(matches).sort((a, b) => a.name.localeCompare(b.name)))
 
 function startCreate(): void {
   creating.value = true
@@ -46,7 +37,7 @@ function startCreate(): void {
 </script>
 
 <template>
-  <PSecondaryNav title="Payloads" :footer="footer">
+  <PSecondaryNav title="Payloads">
     <template #action>
       <button type="button" class="p-payside__add" aria-label="New collection" title="New collection" @click="startCreate">
         <PIcon name="plus" :size="14" />
@@ -54,10 +45,7 @@ function startCreate(): void {
     </template>
 
     <div class="p-payside">
-      <label class="p-payside__search">
-        <PIcon name="search" :size="13" />
-        <input v-model="search" type="search" placeholder="Filter collections" aria-label="Filter collections" />
-      </label>
+      <PSearchInput v-model="search" placeholder="Filter lists" />
 
       <PPayloadCreateForm v-if="creating" @close="creating = false" />
 
@@ -68,13 +56,10 @@ function startCreate(): void {
       <p v-else-if="store.error" class="p-payside__error">{{ store.error }}</p>
 
       <template v-else>
-        <section v-for="group in groups" :key="group.label" class="p-payside__group">
-          <h3>{{ group.label }}</h3>
-
-          <PPayloadNavRow v-for="collection in group.items" :key="collection.id" :collection="collection" :active="store.activeId === collection.id" />
-
-          <p v-if="!group.items.length" class="p-payside__empty">{{ search ? 'No match' : 'None yet' }}</p>
+        <section v-if="shown.length" class="p-payside__group" aria-label="Lists">
+          <PPayloadNavRow v-for="collection in shown" :key="collection.id" :collection="collection" :active="store.activeId === collection.id" />
         </section>
+        <p v-if="!shown.length" class="p-payside__empty">{{ search ? 'Nothing matches' : 'No lists yet' }}</p>
       </template>
 
       <label class="p-payside__archived">
@@ -109,28 +94,6 @@ function startCreate(): void {
   background: var(--hover);
 }
 
-.p-payside__search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 32px;
-  padding: 0 10px;
-  border-radius: var(--r-2);
-  background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
-  color: var(--fg-faint);
-}
-
-.p-payside__search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  font-size: 12.5px;
-  color: var(--fg);
-}
-
 .p-payside__group {
   display: flex;
   flex-direction: column;
@@ -140,10 +103,8 @@ function startCreate(): void {
 .p-payside__group h3 {
   margin: 0 0 4px;
   padding: 0 8px;
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 
@@ -180,6 +141,6 @@ function startCreate(): void {
 }
 
 .p-payside__archived input {
-  accent-color: var(--accent);
+  accent-color: var(--fg);
 }
 </style>

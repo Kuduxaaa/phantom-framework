@@ -24,13 +24,6 @@ const props = withDefaults(defineProps<Props>(), {
 const lower = computed<string>(() => String(props.level).toLowerCase())
 const shown = computed<string>(() => enumLabel(String(props.level)).toLowerCase())
 
-const pillStyle = computed(() => ({
-  background: `var(--sev-${lower.value}-bg)`,
-  color: `var(--sev-${lower.value})`,
-  borderColor: `var(--sev-${lower.value}-bd)`,
-  height: props.size === 'lg' ? '22px' : '20px',
-}))
-
 const dotColor = computed<string>(() => `var(--sev-${lower.value})`)
 </script>
 
@@ -39,8 +32,8 @@ const dotColor = computed<string>(() => `var(--sev-${lower.value})`)
     <span class="p-severity-dot__mark" :style="{ background: dotColor }" />
     {{ shown }}
   </span>
-  <span v-else class="pill p-severity-badge" :style="pillStyle">
-    <span class="pill-dot" :style="{ background: dotColor }" />
+  <span v-else class="p-severity-badge" :class="{ 'is-lg': size === 'lg' }">
+    <span class="p-severity-badge__dot" :style="{ background: dotColor }" />
     {{ shown }}
   </span>
 </template>
@@ -49,22 +42,39 @@ const dotColor = computed<string>(() => `var(--sev-${lower.value})`)
 .p-severity-dot {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 11px;
+  gap: 8px;
+  font-size: 13px;
   color: var(--fg-muted);
   font-variant-numeric: tabular-nums;
   text-transform: capitalize;
-  font-weight: 500;
 }
 
 .p-severity-dot__mark {
   width: 7px;
   height: 7px;
-  border-radius: 2px;
+  border-radius: 50%;
   flex-shrink: 0;
 }
 
 .p-severity-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  white-space: nowrap;
   text-transform: capitalize;
+  color: var(--fg-muted);
+}
+
+.p-severity-badge.is-lg {
+  font-size: 13.5px;
+  color: var(--fg);
+}
+
+.p-severity-badge__dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
 }
 </style>

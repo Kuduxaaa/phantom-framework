@@ -89,7 +89,7 @@ function copy(): void {
     <PEmptyTorii
       v-else
       title="Intruder"
-      hint="Send a request here from History, the request panel or Repeater, mark where payloads go, and compare the responses. Every request stays inside the vault scope and its rate limits."
+      hint="Send a request here from History, the request panel or Repeater, mark where payloads go, and compare the responses. Every request stays inside your scope and its rate limits."
     >
       <template #action>
         <PButton variant="accent" @click="blank"><template #icon><PIcon name="plus" :size="12" /></template>Blank attack</PButton>

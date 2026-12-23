@@ -36,7 +36,7 @@ export const useIntruderStore = defineStore('intruder', () => {
 
   function requireVault(): number {
     if (vaultId.value === null) {
-      throw new Error('Choose a vault first')
+      throw new Error('The workspace is not ready yet')
     }
 
     return vaultId.value

@@ -102,10 +102,8 @@ onBeforeUnmount(() => window.clearInterval(ticker))
 }
 
 .p-wssum__figures dt {
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 

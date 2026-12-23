@@ -125,6 +125,22 @@ export function approvalChange(reason: string | null): { args: string | null; te
 }
 
 /**
+ * A call's arguments on one line: `title: Checklist · tags: [2]`. Lists
+ * and objects show only their size. Null when there is nothing to show.
+ */
+export function argumentLine(args: string | null): string | null {
+  if (!args) return null
+
+  try {
+    const size = (value: unknown) => (Array.isArray(value) ? `[${value.length}]` : value !== null && typeof value === 'object' ? '{…}' : String(value))
+
+    return Object.entries(JSON.parse(args) as Record<string, unknown>).map(([key, value]) => `${key}: ${size(value)}`).join(' · ').replace(/\s+/g, ' ') || null
+  } catch {
+    return args
+  }
+}
+
+/**
  * The scope an approved call would act in, in one line: the vault's name
  * and its in-scope and out-of-scope patterns (the first few, then how
  * many more). Empty scope says so: nothing is authorised.

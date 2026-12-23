@@ -156,7 +156,7 @@ async function copy(text: string, what: string): Promise<void> {
 
 .p-token-result__once strong {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 
@@ -218,7 +218,7 @@ async function copy(text: string, what: string): Promise<void> {
 
 .p-token-result__config strong {
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .p-token-result__config span {

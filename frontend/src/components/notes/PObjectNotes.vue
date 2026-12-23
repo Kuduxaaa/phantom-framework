@@ -3,8 +3,8 @@
  * Notes that mention a research object (its backlinks), shown on the
  * object's own page, with "New note about this", which opens a note that
  * already links to it. Follows note changes live. `compact` (narrow
- * panels) shows only a quiet "New note" line while no note mentions the
- * object.
+ * panels) shows nothing while no note mentions the object; `create` is
+ * exposed for a menu that offers the note instead.
  */
 
 import { onBeforeUnmount, ref, watch } from 'vue'
@@ -77,6 +77,8 @@ const stopDeleted = realtime.on('note.deleted', later)
 
 watch(() => [props.kind, props.id, vaults.activeId], () => void load(), { immediate: true })
 
+defineExpose({ create })
+
 onBeforeUnmount(() => {
   stopUpdated()
   stopDeleted()
@@ -85,14 +87,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <button v-if="compact && !items.length" type="button" class="p-object-notes__quiet" @click="create">
-    <PIcon name="note" :size="12" /> New note about this
-  </button>
-
-  <section v-else class="p-object-notes" :class="{ 'is-compact': compact }" aria-label="Notes">
+  <section v-if="!compact || items.length" class="p-object-notes" :class="{ 'is-compact': compact }" aria-label="Notes">
     <header>
       <span>Notes</span>
-      <button type="button" @click="create"><PIcon name="plus" :size="12" /> New note about this</button>
+      <button type="button" @click="create"><PIcon name="plus" :size="13" /> New note</button>
     </header>
 
     <p v-if="loaded && !items.length" class="p-object-notes__empty">No note mentions this yet.</p>
@@ -109,23 +107,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.p-object-notes__quiet {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  align-self: flex-start;
-  height: 24px;
-  padding: 0 8px;
-  border-radius: var(--r-1);
-  font-size: 12px;
-  color: var(--fg-faint);
-}
-
-.p-object-notes__quiet:hover {
-  color: var(--fg);
-  background: var(--hover);
-}
-
 .p-object-notes.is-compact {
   padding: 0 4px;
 }
@@ -135,11 +116,9 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 8px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--fg-faint);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--fg);
 }
 
 .p-object-notes header button {
@@ -192,7 +171,7 @@ onBeforeUnmount(() => {
 
 .p-object-notes strong {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 

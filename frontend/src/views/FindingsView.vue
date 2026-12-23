@@ -2,7 +2,8 @@
 /**
  * Findings: severity and status filters in the sidebar, the vault's
  * findings (most severe first) with search, and the inspector docked on
- * the right. Ctrl/Shift+click selects findings for bulk status or
+ * the right; below `wide` an open finding takes the room of the filters.
+ * Ctrl/Shift+click selects findings for bulk status or
  * severity changes. Export downloads the findings currently shown as JSON.
  */
 
@@ -26,6 +27,8 @@ import PFindingsTable from '@/components/findings/PFindingsTable.vue'
 import PFilterGroup from '@/components/molecules/PFilterGroup.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
+import { useAgentPanel } from '@/composables/usePanels'
+import { useViewport } from '@/composables/useViewport'
 import { useContextPart } from '@/composables/useWorkspaceContext'
 import { useFindingsStore } from '@/stores/findings'
 import { useTargetsStore } from '@/stores/targets'
@@ -37,6 +40,8 @@ import { searchFindings } from '@/utils/findingView'
 import { ALL, assigneeCounts, assigneeNames, assigneeOptions, matchesAssignee } from '@/utils/findingAssignees'
 import { titledItem } from '@/utils/agent/contextParts'
 
+const { narrow, wide } = useViewport()
+
 const SEV_OPTIONS = ['all', 'critical', 'high', 'medium', 'low', 'info'] as const
 
 const STATUS_OPTIONS = ['all', 'suspected', 'new', 'reopened', 'triaging', 'validated', 'reported', 'accepted', 'resolved', 'duplicate', 'false_positive', 'wont_fix'] as const
@@ -45,6 +50,14 @@ const findings = useFindingsStore()
 const targets = useTargetsStore()
 const vaults = useVaultsStore()
 const ui = useUiStore()
+
+const agentPanel = useAgentPanel()
+
+/**
+ * No room for the list, the finding and the agent side by side: the
+ * finding takes the list's place until it is closed.
+ */
+const crowded = computed<boolean>(() => !wide.value && !narrow.value && Boolean(findings.inspectedId) && !agentPanel.collapsed.value)
 
 const picked = ref<SelectionState>(emptySelection())
 const duplicateGroups = ref<DuplicateGroup[]>([])
@@ -137,7 +150,7 @@ function record(): void {
 </script>
 
 <template>
-  <PSecondaryNav title="Filters" :footer="`${filtered.length} of ${findings.items.length} findings`">
+  <PSecondaryNav v-if="wide || narrow || !findings.inspectedId" title="Filters" :footer="`${filtered.length} of ${findings.items.length} findings`">
     <PFilterGroup v-model="sev" label="Severity" :options="SEV_OPTIONS" :counts="sevCounts">
       <template #option="{ value }">
         <span v-if="value === 'all'">All</span>
@@ -154,12 +167,12 @@ function record(): void {
     </PFilterGroup>
   </PSecondaryNav>
 
-  <PMainPanel>
+  <PMainPanel v-show="!crowded">
     <div class="p-findings p-page">
-      <div class="p-page__head p-page__head--rule">
+      <div class="p-page__head">
         <PFindingsHeader
           v-model:query="query"
-          :vault-name="vaults.active?.name ?? 'No vault'"
+          :vault-name="vaults.active?.name ?? 'No workspace'"
           :all="findings.items"
           :shown="filtered.length"
           :can-record="Boolean(vaults.active)"
@@ -190,7 +203,7 @@ function record(): void {
           empty-title="No findings yet"
           :empty-hint="targets.items.length
             ? 'Findings appear here as scans match signatures, or record one by hand.'
-            : 'Add a target to this vault, then scan it or record a finding by hand.'"
+            : 'Add a target here, then scan it or record a finding by hand.'"
           @retry="findings.load().catch(() => undefined)"
         >
           <template #action>
@@ -225,7 +238,7 @@ function record(): void {
     </div>
   </PMainPanel>
 
-  <PFindingInspector />
+  <PFindingInspector :fill="crowded" />
   <PFindingImport v-model:open="importOpen" :run="transfer.importText" @done="(created) => { ui.notify(`Imported ${created} ${created === 1 ? 'finding' : 'findings'}`); findings.load() }" />
   <PFindingDuplicates v-model:open="duplicatesOpen" :groups="duplicateGroups" @changed="loadDuplicates" />
 </template>
@@ -237,12 +250,7 @@ function record(): void {
 }
 
 .p-findings__card {
-  border-radius: var(--r-4);
-  background: var(--surface-2);
-  box-shadow:
-    inset 0 0 0 1px var(--line),
-    inset 0 1px 0 var(--sheen);
-  overflow: clip;
+  margin: 0 -10px;
 }
 
 </style>

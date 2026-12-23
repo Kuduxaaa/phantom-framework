@@ -52,7 +52,7 @@ defineProps<Props>()
 .p-scan-progress__stage-bar span {
   display: block;
   height: 100%;
-  background: color-mix(in srgb, var(--accent) 70%, transparent);
+  background: var(--fg-muted);
   transition: width var(--dur-slow) var(--ease-out);
 }
 

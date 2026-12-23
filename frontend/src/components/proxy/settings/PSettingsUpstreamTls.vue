@@ -79,7 +79,7 @@ onMounted(() => {
   padding: 0 10px;
   border-radius: 999px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ok);
   background: color-mix(in srgb, var(--ok) 12%, transparent);
 }
@@ -98,7 +98,7 @@ onMounted(() => {
 }
 
 .p-tls__error button {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 

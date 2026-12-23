@@ -123,7 +123,7 @@ watch(open, (value) => value && load(), { immediate: true })
 </script>
 
 <template>
-  <PComposer v-model:open="open" title="Report for the platform" :description="draft?.program_name ? `For ${draft.program_name} on ${draft.provider}. Phantom never sends it; you submit it there.` : 'No program is linked to this vault; the report is prepared without a scope check.'" icon="report" size="lg">
+  <PComposer v-model:open="open" title="Report for the platform" :description="draft?.program_name ? `For ${draft.program_name} on ${draft.provider}. Phantom never sends it; you submit it there.` : 'No program is linked here; the report is prepared without a scope check.'" size="lg">
     <template v-if="draft">
       <section class="p-composer-section" aria-label="Readiness">
         <div class="p-draft__state" :class="draft.status === 'handed_off' ? 'is-handed' : draft.ready ? 'is-ready' : 'is-open'" role="status">
@@ -235,10 +235,8 @@ watch(open, (value) => value && load(), { immediate: true })
   flex-direction: column;
   gap: 4px;
   margin-top: 10px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 
@@ -254,7 +252,6 @@ watch(open, (value) => value && load(), { immediate: true })
   border-radius: var(--r-1);
   outline: none;
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   font: inherit;
   font-size: 13px;
   font-weight: 400;
@@ -285,7 +282,6 @@ watch(open, (value) => value && load(), { immediate: true })
   padding: 14px 16px;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line-soft);
 }
 
 .p-draft__link {

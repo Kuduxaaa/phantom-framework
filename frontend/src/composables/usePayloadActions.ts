@@ -21,7 +21,7 @@ import { useUiStore } from '@/stores/ui'
 
 const TARGET_LABELS: Record<DuplicateTarget, string> = {
   same:   'next to the original',
-  vault:  'into this vault',
+  vault:  'here',
   global: 'into the global library',
 }
 

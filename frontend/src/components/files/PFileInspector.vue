@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
- * What is known about the open file: type as read from its bytes, size,
- * SHA-256 (verified against the stored content on request), where it
- * came from and who wrote it, the findings and reports it is evidence
- * for, and its revisions. A past revision is made current again as a new
- * revision, after a confirmation in place.
+ * What is known about the open file: type, size, folder and last change,
+ * the findings and reports it is evidence for, and its revisions once
+ * there is more than one. Where it came from, who wrote it and its
+ * SHA-256 (verified against the stored content on request) sit under
+ * More. A past revision is made current again as a new revision, after a
+ * confirmation in place.
  */
 
 import { computed, ref, watch } from 'vue'
@@ -28,6 +29,8 @@ interface Props {
 
 const props = defineProps<Props>()
 
+const emit = defineEmits<{ close: [] }>()
+
 const files = useFilesStore()
 const folders = useNoteFoldersStore()
 const ui = useUiStore()
@@ -41,15 +44,25 @@ const verified = ref<FileVerify | null>(null)
 const checking = ref<boolean>(false)
 const restoring = ref<number | null>(null)
 
-const facts = computed<{ label: string; value: string; mono?: boolean }[]>(() => [
-  { label: t('files.inspector.type'), value: `${t(`files.kind.${props.file.kind}`)} · ${props.file.mime}` },
-  { label: t('files.inspector.size'), value: `${formatBytes(props.file.size)} (${props.file.size.toLocaleString()} B)` },
+interface Fact {
+  label: string
+  value: string
+  mono?: boolean
+}
+
+const facts = computed<Fact[]>(() => [
+  { label: t('files.inspector.type'), value: t(`files.kind.${props.file.kind}`) },
+  { label: t('files.inspector.size'), value: formatBytes(props.file.size) },
   { label: t('files.inspector.folder'), value: folderPath(folders.folders, props.file.folder_id) || t('files.place.unfiled') },
-  { label: t('files.inspector.source'), value: [source(props.file.source), props.file.origin].filter(Boolean).join(' · ') },
+  { label: t('files.inspector.updated'), value: when(props.file.updated_at) },
+])
+
+const more = computed<Fact[]>(() => [
+  { label: t('files.inspector.source'), value: [source(props.file.source), props.file.origin === props.file.name ? null : props.file.origin].filter(Boolean).join(' · ') },
   { label: t('files.inspector.creator'), value: who(props.file.creator, props.file.creator_agent_id) },
   { label: t('files.inspector.lastWriter'), value: who(props.file.actor, props.file.agent_id) },
   { label: t('files.inspector.created'), value: when(props.file.created_at) },
-  { label: t('files.inspector.updated'), value: when(props.file.updated_at) },
+  { label: 'MIME', value: props.file.mime, mono: true },
   { label: t('files.inspector.id'), value: `file:${props.file.id}`, mono: true },
 ])
 
@@ -113,7 +126,10 @@ watch(() => [props.file.id, props.file.revision], () => {
 <template>
   <aside class="p-file-inspector" :aria-label="t('files.inspector.label')">
     <section>
-      <h3>{{ t('files.inspector.details') }}</h3>
+      <h3>
+        {{ t('files.inspector.details') }}
+        <button type="button" :aria-label="t('files.inspector.close')" :title="t('files.inspector.close')" @click="emit('close')"><PIcon name="close" :size="14" /></button>
+      </h3>
       <dl>
         <template v-for="fact in facts" :key="fact.label">
           <dt>{{ fact.label }}</dt>
@@ -127,22 +143,9 @@ watch(() => [props.file.id, props.file.revision], () => {
       </p>
     </section>
 
-    <section>
-      <h3>{{ t('files.inspector.checksum') }}</h3>
-      <code class="p-file-inspector__hash">{{ file.sha256 }}</code>
-      <div class="p-file-inspector__verify">
-        <PButton variant="secondary" size="sm" :disabled="checking" @click="verify">
-          {{ checking ? t('files.inspector.verifying') : t('files.inspector.verify') }}
-        </PButton>
-        <span v-if="verified" :class="verified.ok ? 'is-ok' : 'is-bad'" role="status">
-          {{ verified.ok ? t('files.inspector.intact') : t('files.inspector.mismatch') }}
-        </span>
-      </div>
-    </section>
-
     <PFileAttachTo :file="file" />
 
-    <section>
+    <section v-if="revisions.length > 1">
       <h3>{{ t('files.inspector.revisions') }} <span>{{ revisions.length }}</span></h3>
       <ol class="p-file-inspector__revisions">
         <li v-for="item in revisions" :key="item.id" :class="{ 'is-current': item.current }">
@@ -166,6 +169,28 @@ watch(() => [props.file.id, props.file.revision], () => {
         </li>
       </ol>
     </section>
+
+    <details class="p-file-inspector__more">
+      <summary>{{ t('files.inspector.more') }}</summary>
+
+      <dl>
+        <template v-for="fact in more" :key="fact.label">
+          <dt>{{ fact.label }}</dt>
+          <dd :class="{ 'is-mono': fact.mono }">{{ fact.value }}</dd>
+        </template>
+      </dl>
+
+      <h3>{{ t('files.inspector.checksum') }}</h3>
+      <code class="p-file-inspector__hash">{{ file.sha256 }}</code>
+      <div class="p-file-inspector__verify">
+        <PButton variant="secondary" size="sm" :disabled="checking" @click="verify">
+          {{ checking ? t('files.inspector.verifying') : t('files.inspector.verify') }}
+        </PButton>
+        <span v-if="verified" :class="verified.ok ? 'is-ok' : 'is-bad'" role="status">
+          {{ verified.ok ? t('files.inspector.intact') : t('files.inspector.mismatch') }}
+        </span>
+      </div>
+    </details>
   </aside>
 </template>
 

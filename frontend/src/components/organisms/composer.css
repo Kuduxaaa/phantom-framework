@@ -1,109 +1,90 @@
-.p-composer-shade {
+.p-dialog-shade {
   position: fixed;
   inset: 0;
   z-index: 79;
   background: var(--scrim-soft);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
   cursor: default;
 }
 
-.p-composer {
+.p-dialog {
   position: fixed;
-  top: 10px;
-  right: 10px;
-  bottom: 10px;
+  top: 50%;
+  left: 50%;
   z-index: 80;
   display: flex;
   flex-direction: column;
-  max-width: calc(100vw - 96px);
+  width: min(520px, calc(100vw - 48px));
+  max-height: min(820px, calc(100vh - 64px));
   background: var(--floating);
-  border-radius: var(--r-4);
+  border-radius: 16px;
   box-shadow: var(--shadow-panel);
   outline: none;
   overflow: hidden;
-  transition: width 320ms var(--ease-out);
+  transform: translate(-50%, -50%);
 }
 
-.p-composer.is-dragging {
-  transition: none;
+.p-dialog.is-lg {
+  width: min(820px, calc(100vw - 48px));
 }
 
-.p-composer[data-state='open'] {
-  animation: p-composer-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
+.p-dialog[data-state='open'] {
+  animation: p-dialog-in 180ms var(--ease-out);
 }
 
-.p-composer[data-state='closed'] {
-  animation: p-composer-out 170ms cubic-bezier(0.4, 0, 1, 1) forwards;
+.p-dialog[data-state='closed'] {
+  animation: p-dialog-out 110ms var(--ease) forwards;
 }
 
-.p-composer__head {
+.p-dialog__head {
   display: flex;
   align-items: flex-start;
-  gap: 16px;
-  padding: 30px 26px 24px 36px;
-  box-shadow: inset 0 -1px 0 var(--line-soft);
+  gap: 14px;
+  padding: 22px 16px 4px 24px;
 }
 
-.p-composer__icon {
+.p-dialog__icon {
   flex-shrink: 0;
-  width: 40px;
-  height: 40px;
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--r-3);
-  color: var(--fg);
-  background: var(--surface-3);
-  box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 var(--sheen-strong);
-}
-
-.p-composer__icon.is-custom {
   overflow: hidden;
-  background: none;
-  box-shadow: none;
+  border-radius: var(--r-3);
 }
 
-.p-composer__head-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: -2px;
-}
-
-.p-composer__head-text {
+.p-dialog__text {
   flex: 1;
   min-width: 0;
-  padding-top: 1px;
 }
 
-.p-composer__title {
+.p-dialog__title {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 650;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
   color: var(--fg);
 }
 
-.p-composer__description {
-  max-width: 560px;
-  margin: 7px 0 0;
-  font-size: 13.5px;
-  line-height: 1.6;
+.p-dialog__description {
+  margin: 5px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
   color: var(--fg-subtle);
   text-wrap: pretty;
 }
 
-.p-composer__close {
+.p-dialog__aside {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.p-dialog__close {
   flex-shrink: 0;
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-top: -2px;
+  margin-top: -4px;
   border-radius: var(--r-2);
   color: var(--fg-faint);
   transition:
@@ -111,106 +92,93 @@
     background-color var(--dur-fast) var(--ease);
 }
 
-.p-composer__close:hover {
+.p-dialog__close:hover {
   color: var(--fg);
   background: var(--hover);
 }
 
-.p-composer__body {
-  flex: 1;
+.p-dialog__close:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.p-dialog__body {
+  --bg-sunken: var(--field);
+
+  flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  padding: 28px 36px 36px;
+  gap: 18px;
+  padding: 18px 24px 24px;
   overflow-y: auto;
   container-type: inline-size;
-  scrollbar-gutter: stable;
 }
 
-.p-composer__footer {
+.p-dialog__footer {
   display: flex;
+  justify-content: flex-end;
   align-items: center;
-  gap: 12px;
-  padding: 14px 20px 14px 36px;
-  background: color-mix(in srgb, var(--surface-2) 55%, var(--floating));
-  box-shadow: inset 0 1px 0 var(--line);
-}
-
-.p-composer__hint {
-  flex: 1;
-  font-size: 12px;
-  color: var(--fg-faint);
-}
-
-.p-composer__hint kbd {
-  font-family: var(--font-sans);
-  font-size: 10.5px;
-  padding: 1px 6px;
-  margin-right: 5px;
-  border-radius: 5px;
-  background: var(--fill-2);
-  box-shadow: inset 0 0 0 1px var(--line);
-  color: var(--fg-subtle);
-}
-
-.p-composer__actions {
-  display: flex;
   gap: 8px;
+  padding: 0 24px 22px;
 }
 
-.p-composer-shade-enter-active,
-.p-composer-shade-leave-active {
-  transition: opacity 220ms var(--ease);
+.p-dialog-shade-enter-active,
+.p-dialog-shade-leave-active {
+  transition: opacity 160ms var(--ease);
 }
 
-.p-composer-shade-enter-from,
-.p-composer-shade-leave-to {
+.p-dialog-shade-enter-from,
+.p-dialog-shade-leave-to {
   opacity: 0;
 }
 
-@keyframes p-composer-in {
+@keyframes p-dialog-in {
   from {
-    transform: translateX(calc(100% + 24px));
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 8px)) scale(0.985);
   }
 }
 
-@keyframes p-composer-out {
+@keyframes p-dialog-out {
   to {
-    transform: translateX(calc(100% + 24px));
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.985);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .p-composer[data-state='open'],
-  .p-composer[data-state='closed'] {
+  .p-dialog[data-state='open'],
+  .p-dialog[data-state='closed'] {
     animation-duration: 1ms;
   }
 }
 
 @media (max-width: 639.98px) {
-  .p-composer {
-    top: 0;
-    right: 0;
+  .p-dialog,
+  .p-dialog.is-lg {
+    top: auto;
     bottom: 0;
-    width: 100vw !important;
-    max-width: none;
-    border-radius: 0;
+    width: 100vw;
+    max-height: calc(100vh - 32px);
+    border-radius: 16px 16px 0 0;
+    transform: translate(-50%, 0);
   }
 
-  .p-composer__head {
-    padding: 20px 14px 16px 20px;
+  .p-dialog[data-state='open'],
+  .p-dialog[data-state='closed'] {
+    animation-name: none;
   }
 
-  .p-composer__body {
-    padding: 20px 20px 28px;
+  .p-dialog__head {
+    padding: 18px 10px 4px 18px;
   }
 
-  .p-composer__footer {
-    padding: 12px 14px 12px 20px;
+  .p-dialog__body {
+    padding: 16px 18px 20px;
   }
 
-  .p-composer__hint {
-    display: none;
+  .p-dialog__footer {
+    padding: 0 18px calc(18px + env(safe-area-inset-bottom));
   }
 }

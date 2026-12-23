@@ -1,0 +1,121 @@
+/**
+ * Phantom Framework — Plain lists on detail pages.
+ *
+ * `.p-block` is a titled part of a page: a heading, an optional quiet
+ * action on the right, and rows under it. Rows (`.p-line`) are one line
+ * each, text on the page's own left edge, with the hover surface
+ * reaching a little past it on both sides.
+ */
+
+.p-block__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+  margin-bottom: 6px;
+}
+
+.p-block__head h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.p-block__head h2 span {
+  margin-left: 6px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-faint);
+}
+
+.p-block__head > :is(button, a) {
+  font-size: 13px;
+  color: var(--fg-subtle);
+  text-decoration: none;
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.p-block__head > :is(button, a):hover {
+  color: var(--fg);
+}
+
+.p-block__empty {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--fg-faint);
+}
+
+.p-block__more {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--fg-subtle);
+}
+
+.p-block__more:hover {
+  color: var(--fg);
+}
+
+.p-lines {
+  margin: 0 -12px;
+  padding: 0;
+  list-style: none;
+}
+
+.p-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--r-3);
+  font-size: 14px;
+  text-align: left;
+  color: var(--fg);
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+button.p-line:hover {
+  background: var(--hover);
+}
+
+.p-line:focus-visible {
+  outline-offset: -2px;
+}
+
+.p-line > svg {
+  flex-shrink: 0;
+  color: var(--fg-faint);
+}
+
+.p-line__dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--fg-faint);
+}
+
+.p-line__text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.p-line__meta {
+  flex-shrink: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-faint);
+}
+
+@media (max-width: 639.98px) {
+  .p-line__meta.is-extra {
+    display: none;
+  }
+}

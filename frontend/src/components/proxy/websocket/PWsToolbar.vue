@@ -116,14 +116,13 @@ function toggle(opcode: FrameOpcode): void {
   padding: 0 10px;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line-soft);
   color: var(--fg-faint);
 }
 
 .p-wstools__search:focus-within {
   box-shadow:
     inset 0 0 0 1px var(--focus),
-    0 0 0 3px var(--accent-soft);
+    0 0 0 3px var(--fill-2);
 }
 
 .p-wstools__search input {

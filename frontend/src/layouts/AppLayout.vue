@@ -1,8 +1,7 @@
 <script setup lang="ts">
 /**
- * Top-level application chrome: the vault column and channel list
- * (Discord-like: vaults on the edge, the active vault's modules or Home's
- * shared modules beside them), routed page (sidebar and workspace sheet), global command palette, dialogs and toasts.
+ * Top-level application chrome: one sidebar (`PSidebar`), the page's
+ * own list when it has one, the routed page on its sheet, global command palette, dialogs and toasts.
  *
  * Connects the realtime channel, publishes this window's workspace
  * context, carries out what agents ask this window to show
@@ -12,7 +11,7 @@
  * every page but the Agent page, which shows the same conversation);
  * it tells the panels which page hosts the agent panel, so the sidebar
  * only yields to a panel that is on screen (`usePanels`).
- * In a narrow window the vault column and channel list become one
+ * In a narrow window the sidebar becomes a
  * drawer (`useNavDrawer`), opened from the page's top bar or Ctrl/Cmd+B
  * and closed by its backdrop, Escape or going to another page.
  * Escape closes the palette, the drawer or the finding inspector. A "Skip to content"
@@ -25,12 +24,9 @@ import { realtime } from '@/api/realtime'
 import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import PChannelList from '@/components/shell/PChannelList.vue'
-import PVaultRail from '@/components/shell/PVaultRail.vue'
+import PSidebar from '@/components/shell/PSidebar.vue'
 import PCommandPalette from '@/components/organisms/PCommandPalette.vue'
 import PToastStack from '@/components/organisms/PToastStack.vue'
-import PNewVaultModal from '@/components/organisms/PNewVaultModal.vue'
-import PVaultAppearanceModal from '@/components/organisms/PVaultAppearanceModal.vue'
 import PNewTargetModal from '@/components/organisms/PNewTargetModal.vue'
 import PNewScanModal from '@/components/organisms/PNewScanModal.vue'
 import PNewFindingModal from '@/components/organisms/PNewFindingModal.vue'
@@ -166,7 +162,7 @@ function closeDialog(open: boolean): void {
 const exportReviews = useExportReviewStore()
 
 /**
- * Move focus past the vault column and channel list to the page, without
+ * Move focus past the sidebar to the page, without
  * touching the URL.
  */
 function skipToContent(): void {
@@ -199,12 +195,12 @@ function skipToContent(): void {
               :class="{ 'is-drawer': narrow, 'is-open': narrow && drawer.open.value }"
               :inert="narrow && !drawer.open.value"
             >
-              <PVaultRail />
-              <PChannelList />
+              <PSidebar />
             </div>
             <Transition name="p-app-scrim">
               <div v-if="narrow && drawer.open.value" class="p-app__scrim" aria-hidden="true" @click="drawer.close()" />
             </Transition>
+            <div v-if="!narrow" id="p-page-list" class="p-app__list" />
             <RouterView v-slot="{ Component }">
               <component :is="Component" :key="vaults.activeId ?? 0" />
             </RouterView>
@@ -214,8 +210,6 @@ function skipToContent(): void {
 
         <PCommandPalette />
 
-        <PNewVaultModal v-if="ui.dialog?.name === 'vault'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
-        <PVaultAppearanceModal v-if="ui.dialog?.name === 'vaultAppearance'" :open="true" :vault-id="ui.dialog.props.vaultId as number" @update:open="closeDialog" />
         <PNewTargetModal v-if="ui.dialog?.name === 'target'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
         <PNewScanModal v-if="ui.dialog?.name === 'scan'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
         <PNewFindingModal v-if="ui.dialog?.name === 'finding'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
@@ -255,8 +249,6 @@ function skipToContent(): void {
 }
 
 .p-app__body {
-  --shell-nav: 304px;
-
   flex: 1;
   display: flex;
   min-height: 0;
@@ -310,6 +302,40 @@ function skipToContent(): void {
   transform: none;
   visibility: visible;
   transition: transform 280ms var(--ease-out);
+}
+
+.p-app__list {
+  flex-shrink: 0;
+  width: 240px;
+  margin: 10px 0 10px 10px;
+  padding: 0 10px 10px;
+  overflow: hidden auto;
+  border-radius: var(--r-4) 0 0 var(--r-4);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--edge);
+}
+
+.p-app__list:has(> .p-page-rail) {
+  width: 48px !important;
+  padding: 0;
+}
+
+.p-app__list:empty {
+  display: none;
+}
+
+.p-app__list:not(:empty) + :deep(.p-sheet) {
+  margin-left: 0;
+  box-shadow: 0 0 0 1px var(--edge);
+  animation: none;
+  border-radius: 0 var(--r-4) var(--r-4) 0;
+}
+
+@media (max-width: 1366px) {
+  .p-app__list {
+    width: 220px;
+    margin: 8px 0 8px 8px;
+  }
 }
 
 .p-app__scrim {

@@ -1,13 +1,14 @@
 <script setup lang="ts">
 /**
- * A text file, with line numbers and optional wrapping. An editable file
- * is edited in place: Ctrl+S saves a new revision against the version
+ * A text file, wrapped or with line numbers. An editable file is
+ * edited in place: Ctrl+S, or leaving the file, saves a new revision against the version
  * that was loaded, so a save after someone else's (another window, an
  * agent) is refused and offers to load theirs. A file too long to load
  * at once is shown read-only, with its size.
  */
 
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useLocalStorage } from '@vueuse/core'
 import PButton from '@/components/atoms/PButton.vue'
 import { ApiError } from '@/api/http'
 import { filesApi } from '@/api/resources'
@@ -27,10 +28,12 @@ const ui = useUiStore()
 
 const loaded = ref<FileText | null>(null)
 const draft = ref<string>('')
-const wrap = ref<boolean>(false)
+const wrap = useLocalStorage<boolean>('phantom.files.wrap', true)
 const saving = ref<boolean>(false)
 const conflict = ref<boolean>(false)
 const gutter = ref<HTMLElement | null>(null)
+
+let left = false
 
 const editable = computed<boolean>(() => props.file.editable && !!loaded.value && !loaded.value.truncated && props.file.state !== 'trashed')
 const dirty = computed<boolean>(() => !!loaded.value && draft.value !== loaded.value.text)
@@ -61,7 +64,7 @@ async function save(): Promise<void> {
     files.replace(file)
     ui.notify(t('files.text.saved', { revision: file.revision }))
   } catch (error) {
-    if (error instanceof ApiError && error.status === 409) {
+    if (error instanceof ApiError && error.status === 409 && !left) {
       conflict.value = true
     } else {
       ui.fail(error)
@@ -102,37 +105,19 @@ watch(() => props.file.version, (version) => {
   }
 })
 
+onBeforeUnmount(() => {
+  left = true
+
+  if (!conflict.value) {
+    void save()
+  }
+})
+
 defineExpose({ dirty })
 </script>
 
 <template>
   <div class="p-file-text">
-    <div class="p-file-text__bar">
-      <span v-if="loaded" class="p-file-text__meta">
-        {{ tn('files.text.lines', lines) }}
-        <template v-if="loaded.truncated"> · {{ t('files.text.truncated') }}</template>
-        <template v-else-if="!editable"> · {{ t('files.text.readOnly') }}</template>
-      </span>
-
-      <span v-if="conflict" class="p-file-text__conflict" role="alert">
-        {{ t('files.text.conflict') }}
-        <PButton variant="secondary" size="sm" @click="load">{{ t('files.text.loadTheirs') }}</PButton>
-      </span>
-
-      <span class="p-file-text__tools">
-        <label class="p-file-text__wrap">
-          <input v-model="wrap" type="checkbox" />
-          {{ t('files.text.wrap') }}
-        </label>
-        <template v-if="editable">
-          <PButton v-if="dirty" variant="ghost" size="sm" @click="draft = loaded!.text">{{ t('files.text.revert') }}</PButton>
-          <PButton variant="primary" size="sm" :disabled="!dirty || saving" @click="save">
-            {{ saving ? t('files.text.saving') : t('files.text.save') }}
-          </PButton>
-        </template>
-      </span>
-    </div>
-
     <div v-if="loaded" class="p-file-text__body" :class="{ 'is-wrap': wrap }">
       <div v-if="!wrap" ref="gutter" class="p-file-text__gutter" aria-hidden="true">
         <span v-for="line in lines" :key="line">{{ line }}</span>
@@ -149,6 +134,23 @@ defineExpose({ dirty })
       />
     </div>
 
+    <div v-if="loaded" class="p-file-text__foot">
+      <span>
+        {{ tn('files.text.lines', lines) }}<template v-if="loaded.truncated"> · {{ t('files.text.truncated') }}</template><template v-else-if="!editable"> · {{ t('files.text.readOnly') }}</template>
+      </span>
+      <button type="button" :aria-pressed="wrap" @click="wrap = !wrap">{{ wrap ? t('files.text.noWrap') : t('files.text.wrap') }}</button>
+
+      <span v-if="conflict" class="p-file-text__conflict" role="alert">
+        {{ t('files.text.conflict') }}
+        <PButton variant="secondary" size="sm" @click="load">{{ t('files.text.loadTheirs') }}</PButton>
+      </span>
+
+      <span v-if="editable && (dirty || saving)" class="p-file-text__tools">
+        <PButton variant="ghost" size="sm" @click="draft = loaded!.text">{{ t('files.text.revert') }}</PButton>
+        <PButton variant="primary" size="sm" :disabled="saving" @click="save">{{ saving ? t('files.text.saving') : t('files.text.save') }}</PButton>
+      </span>
+    </div>
+
     <div v-else class="p-file-text__loading phantom-skeleton" role="status" aria-busy="true" />
   </div>
 </template>
@@ -161,14 +163,22 @@ defineExpose({ dirty })
   min-height: 0;
 }
 
-.p-file-text__bar {
+.p-file-text__foot {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 36px;
-  padding: 0 4px 8px;
-  font-size: 12px;
+  gap: 16px;
+  min-height: 40px;
+  padding-top: 8px;
+  font-size: 13px;
   color: var(--fg-faint);
+}
+
+.p-file-text__foot button:not([class]) {
+  color: var(--fg-subtle);
+}
+
+.p-file-text__foot button:not([class]):hover {
+  color: var(--fg);
 }
 
 .p-file-text__conflict {
@@ -185,20 +195,12 @@ defineExpose({ dirty })
   margin-left: auto;
 }
 
-.p-file-text__wrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--fg-muted);
-}
-
 .p-file-text__body {
   display: flex;
   flex: 1;
   min-height: 0;
   border-radius: var(--r-3);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   overflow: hidden;
 }
 
@@ -206,28 +208,27 @@ defineExpose({ dirty })
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  padding: 12px 10px 12px 14px;
+  padding: 16px 0 16px 18px;
   overflow: hidden;
   font-family: var(--font-mono);
-  font-size: 12.5px;
-  line-height: 1.6;
+  font-size: 13px;
+  line-height: 1.65;
   text-align: right;
   color: var(--fg-faint);
   user-select: none;
-  border-right: 1px solid var(--line);
 }
 
 .p-file-text__area {
   flex: 1;
   min-width: 0;
-  padding: 12px 14px;
+  padding: 16px 20px;
   border: 0;
   outline: none;
   resize: none;
   background: transparent;
   font-family: var(--font-mono);
-  font-size: 12.5px;
-  line-height: 1.6;
+  font-size: 13px;
+  line-height: 1.65;
   color: var(--fg);
   tab-size: 2;
   white-space: pre;

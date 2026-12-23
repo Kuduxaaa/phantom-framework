@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * Targets view: secondary nav with search and status filter, the active
- * target's page, and the finding inspector. Each target row has a
+ * Targets view: secondary nav with search and, once targets differ in
+ * status, a filter by it; the active target's page, and the finding
+ * inspector. Each target row has a
  * right-click menu (`PTargetNavRow`).
  */
 import { computed, ref } from 'vue'
@@ -29,7 +30,7 @@ const ui = useUiStore()
 const search = ref<string>('')
 const filter = ref<FilterKey>('all')
 
-const FILTERS: FilterKey[] = ['all', 'active', 'vulnerable', 'archived']
+const FILTERS = computed<FilterKey[]>(() => ['all', ...(['active', 'vulnerable', 'archived'] as const).filter((key) => targets.items.some((item) => item.status.toLowerCase() === key))])
 
 const filtered = computed(() => {
   const query = search.value.trim().toLowerCase()
@@ -46,17 +47,17 @@ const filtered = computed(() => {
 <template>
   <PSecondaryNav
     title="Targets"
-    :footer="`${filtered.length} of ${targets.items.length} targets`"
+    :footer="filtered.length < targets.items.length ? `${filtered.length} of ${targets.items.length} targets` : undefined"
   >
     <template #action>
-      <PIconButton tooltip="Add target" shortcut="N" @click="ui.open(vaults.active ? 'target' : 'vault')">
+      <PIconButton tooltip="Add target" shortcut="N" @click="ui.open('target')">
         <PIcon name="plus" :size="14" />
       </PIconButton>
     </template>
 
     <div class="p-targets__filters">
       <PSearchInput v-model="search" placeholder="Filter targets…" />
-      <div class="p-targets__chips">
+      <div v-if="FILTERS.length > 2" class="p-targets__chips">
         <PFilterChip
           v-for="f in FILTERS"
           :key="f"
@@ -74,11 +75,11 @@ const filtered = computed(() => {
       <PTargetPage v-if="targets.active" :key="targets.active.id" :target="targets.active" />
       <PEmptyTorii as="h1"
         v-else-if="!vaults.active"
-        title="No vault open"
-        hint="Targets live inside a vault. Create or pick one first."
+        title="Nothing here yet"
+        hint="Set up a target in Overview first."
       />
       <PEmptyTorii as="h1"
-        v-else-if="!targets.loading && !targets.items.length"
+        v-else-if="targets.ready && !targets.items.length"
         title="No targets yet"
         :hint="`Add a host, URL, or wildcard inside the scope of ${vaults.active.name}.`"
       >
@@ -90,7 +91,7 @@ const filtered = computed(() => {
         </template>
       </PEmptyTorii>
       <PEmptyTorii as="h1"
-        v-else-if="!targets.loading"
+        v-else-if="targets.ready"
         title="Select a target"
         hint="Pick one from the list to see its scans and findings."
       />
@@ -157,7 +158,7 @@ const filtered = computed(() => {
 
 .p-targets__chips {
   display: flex;
-  gap: 4px;
+  gap: 0;
   flex-wrap: wrap;
 }
 </style>

@@ -114,8 +114,8 @@ function patchSource(field: string, value: string | number): void {
 .p-set__label {
   font-family: var(--font-mono);
   font-size: 12px;
-  font-weight: 600;
-  color: var(--accent);
+  font-weight: 500;
+  color: var(--fg);
 }
 
 .p-set__count {
@@ -133,7 +133,6 @@ function patchSource(field: string, value: string | number): void {
   resize: vertical;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   font-family: var(--font-mono);
   font-size: 12px;
   line-height: 1.6;
@@ -162,7 +161,6 @@ function patchSource(field: string, value: string | number): void {
   outline: none;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--fg);

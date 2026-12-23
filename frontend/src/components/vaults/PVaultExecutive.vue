@@ -2,8 +2,8 @@
 /**
  * The vault's executive summary on its overview: the weighted risk of
  * open findings with the count per severity, what is overdue or under an
- * accepted risk, remediation progress, coverage, and the twelve-week
- * trend of findings opened and resolved, with the Markdown summary to
+ * accepted risk, remediation progress, coverage, and, once
+ * three weeks have any, the twelve-week trend of findings opened and resolved, with the Markdown summary to
  * download for a status update (`docs/guides/executive-summary.md`).
  */
 
@@ -34,6 +34,7 @@ watch(() => props.vaultId, async (vaultId) => {
 }, { immediate: true })
 
 const peak = computed<number>(() => (summary.value ? peakOf(summary.value.trend) : 1))
+const trending = computed<boolean>(() => (summary.value?.trend.filter((week) => week.opened || week.resolved).length ?? 0) >= 3)
 const openTotal = computed<number>(() => (summary.value ? Object.values(summary.value.risk.open).reduce((sum, count) => sum + count, 0) : 0))
 </script>
 
@@ -54,7 +55,7 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
       </div>
 
       <ul class="p-exec__severities">
-        <li v-for="severity in SEVERITY_ORDER" :key="severity" :data-severity="severity" :data-zero="!summary.risk.open[severity]">
+        <li v-for="severity in SEVERITY_ORDER.filter((key) => summary?.risk.open[key])" :key="severity" :data-severity="severity">
           <span>{{ summary.risk.open[severity] ?? 0 }}</span>{{ severity }}
         </li>
       </ul>
@@ -62,13 +63,13 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
       <dl class="p-exec__facts">
         <div><dt>Overdue</dt><dd :data-alert="summary.risk.overdue > 0">{{ summary.risk.overdue }}</dd></div>
         <div><dt>Risk accepted</dt><dd>{{ summary.risk.accepted }}</dd></div>
-        <div><dt>Resolved</dt><dd>{{ summary.remediation.percent !== null ? `${summary.remediation.percent}%` : '—' }}</dd></div>
-        <div><dt>Median to fix</dt><dd>{{ summary.remediation.median_days !== null ? `${summary.remediation.median_days} d` : '—' }}</dd></div>
+        <div v-if="summary.remediation.percent !== null"><dt>Resolved</dt><dd>{{ summary.remediation.percent }}%</dd></div>
+        <div v-if="summary.remediation.median_days !== null"><dt>Median to fix</dt><dd>{{ summary.remediation.median_days }} d</dd></div>
         <div><dt>Tested in 30 d</dt><dd>{{ summary.coverage.tested_recent }} / {{ summary.coverage.targets }}</dd></div>
         <div><dt>Never tested</dt><dd :data-alert="summary.coverage.never_tested > 0">{{ summary.coverage.never_tested }}</dd></div>
       </dl>
 
-      <figure class="p-exec__trend" aria-label="Findings opened and resolved per week, last 12 weeks">
+      <figure v-if="trending" class="p-exec__trend" aria-label="Findings opened and resolved per week, last 12 weeks">
         <div class="p-exec__bars">
           <div v-for="week in summary.trend" :key="week.week" class="p-exec__week" :title="`Week of ${week.week}: ${week.opened} opened, ${week.resolved} resolved`">
             <span class="is-opened" :style="{ height: `${(week.opened / peak) * 100}%` }" />
@@ -91,16 +92,14 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
 
 .p-exec h2 {
   margin: 0;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--fg-faint);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--fg);
 }
 
 .p-exec header a {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-subtle);
   text-decoration: none;
 }
@@ -127,8 +126,8 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
 }
 
 .p-exec__score strong {
-  font-size: 32px;
-  font-weight: 600;
+  font-size: 40px;
+  font-weight: 500;
   line-height: 1;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -147,37 +146,33 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
   margin: 10px 0 14px;
   padding: 0;
   list-style: none;
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--fg-muted);
 }
 
 .p-exec__severities li span {
   margin-right: 4px;
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--fg);
-}
-
-.p-exec__severities li[data-zero='true'] {
-  opacity: 0.5;
 }
 
 .p-exec__facts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px 14px;
-  margin: 0 0 14px;
+  gap: 22px 14px;
+  margin: 28px 0;
 }
 
 .p-exec__facts dt {
-  font-size: 11px;
+  font-size: 12.5px;
   color: var(--fg-faint);
 }
 
 .p-exec__facts dd {
-  margin: 2px 0 0;
-  font-size: 14px;
-  font-weight: 600;
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--fg);
 }
@@ -224,7 +219,7 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
   align-items: center;
   gap: 6px;
   margin-top: 6px;
-  font-size: 11px;
+  font-size: 12.5px;
   color: var(--fg-faint);
 }
 

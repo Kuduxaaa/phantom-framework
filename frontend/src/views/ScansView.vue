@@ -1,17 +1,17 @@
 <script setup lang="ts">
 /**
- * Scans: the vault's scan history, and the active scan's progress and
- * live log. Everything comes from the scans store, which merges the API
+ * Scans: the vault's scan history, and the active scan: progress and
+ * live log while it runs, what it found and did once it is over. Everything comes from the scans store, which merges the API
  * backfill with realtime events. Each history row has a right-click
  * menu (`PScanRowMenu`).
  */
 
-import { computed, onMounted, ref, watch } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import PIconButton from '@/components/atoms/PIconButton.vue'
 import PRunningPulse from '@/components/atoms/PRunningPulse.vue'
-import type { IconName } from '@/components/icons/icon-paths'
 import PNavRow from '@/components/molecules/PNavRow.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
@@ -20,20 +20,15 @@ import PScanSchedules from '@/components/scans/PScanSchedules.vue'
 import PScanRetention from '@/components/scans/PScanRetention.vue'
 import PScanLog from '@/components/scans/PScanLog.vue'
 import PScanProgress from '@/components/scans/PScanProgress.vue'
+import PScanResult from '@/components/scans/PScanResult.vue'
 import PScanRowMenu from '@/components/scans/PScanRowMenu.vue'
 import { LIVE, useScanView } from '@/composables/useScanView'
 import { useScansStore } from '@/stores/scans'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
-import type { ScanRecord, ScanStatus } from '@/types'
-import { fmtRel } from '@/utils/time'
-
-const STATUS_ICON: Partial<Record<ScanStatus, IconName>> = {
-  COMPLETED: 'check',
-  FAILED:    'close',
-  CANCELLED: 'stop',
-  PAUSED:    'pause',
-}
+import type { ScanRecord } from '@/types'
+import { shortAge } from '@/utils/shortAge'
+import { SCAN_ICON, outcomeText } from '@/utils/scanView'
 
 const scans = useScansStore()
 const targets = useTargetsStore()
@@ -41,24 +36,20 @@ const ui = useUiStore()
 
 const state = useScanView()
 
-const footer = computed<string>(() => `${scans.running.length} active · ${scans.items.length} total`)
-
+/**
+ * The second line of a scan in the history: progress while it runs, else
+ * how it ended.
+ */
 function historySub(item: ScanRecord): string {
   if (item.status === 'RUNNING') {
     const progress = Object.values(scans.progress[item.id] ?? {})
     const done = progress.reduce((sum, stage) => sum + stage.done, 0)
     const total = progress.reduce((sum, stage) => sum + stage.total, 0)
 
-    return total ? `Running ${done}/${total}` : 'Running'
+    return total ? `Running, ${Math.round((done / total) * 100)}%` : 'Running'
   }
 
-  if (item.status === 'QUEUED') {
-    return `Queued · ${fmtRel(item.created_at)}`
-  }
-
-  const findings = item.findings_count ? ` · ${item.findings_count} found` : ''
-
-  return `${item.status.charAt(0)}${item.status.slice(1).toLowerCase()} · ${fmtRel(item.completed_at ?? item.created_at)}${findings}`
+  return outcomeText(item)
 }
 
 function select(id: number): void {
@@ -82,28 +73,43 @@ onMounted(() => {
 })
 
 const scheduleVersion = ref<number>(0)
+
+/**
+ * A finished scan shows what it found; the log opens on request, and by
+ * itself when the scan failed.
+ */
+const showLog = ref<boolean>(false)
+
+watch(() => [state.scan.value?.id, state.scan.value?.status] as const, ([, status]) => {
+  showLog.value = status === 'FAILED'
+}, { immediate: true })
 </script>
 
 <template>
-  <PSecondaryNav title="Scan history" :footer="footer">
+  <PSecondaryNav title="Scans">
+    <template #action>
+      <PIconButton tooltip="New scan" @click="ui.open(targets.items.length ? 'scan' : 'target')"><PIcon name="plus" :size="14" /></PIconButton>
+    </template>
+
     <PScanRowMenu v-for="item in scans.items" :key="item.id" v-slot="{ onKey }" :scan="item" :height="44" @open="select(item.id)">
       <PNavRow
         :active="item.id === scans.activeId"
-        :label="`${item.target_identifier || 'target'} · #${item.id}`"
+        :label="item.target_identifier || 'Target'"
         :sub="historySub(item)"
         @click="select(item.id)"
         @keydown="onKey"
       >
         <template #leading>
           <PRunningPulse v-if="LIVE.includes(item.status)" :paused="item.status === 'QUEUED'" />
-          <PIcon v-else :name="STATUS_ICON[item.status] ?? 'dot'" :size="12" />
+          <PIcon v-else :name="SCAN_ICON[item.status] ?? 'dot'" :size="14" />
         </template>
+        <template #trailing>{{ shortAge(item.completed_at ?? item.created_at) }}</template>
       </PNavRow>
     </PScanRowMenu>
 
     <PScanSchedules :version="scheduleVersion" />
 
-    <PScanRetention class="p-scans__retention" />
+    <PScanRetention v-if="scans.items.length" class="p-scans__retention" />
   </PSecondaryNav>
 
   <PMainPanel>
@@ -111,11 +117,21 @@ const scheduleVersion = ref<number>(0)
       <div v-if="state.scan.value" :key="state.scan.value.id" class="p-scan">
         <PScanHero :scan="state.scan.value" :state="state" @scheduled="scheduleVersion += 1" />
 
-        <div class="p-scan__card">
-          <PScanProgress :scan="state.scan.value" :state="state" />
-        </div>
+        <PScanProgress :scan="state.scan.value" :state="state" />
 
-        <PScanLog :lines="state.lines.value" :live="state.isLive.value" :scan-id="state.scan.value.id" />
+        <template v-if="state.isFinished.value">
+          <PScanResult :scan="state.scan.value" :steps="state.steps.value" />
+
+          <section class="p-scan__log">
+            <button type="button" class="p-scan__toggle" :aria-expanded="showLog" @click="showLog = !showLog">
+              <PIcon name="chevron-right" :size="12" />
+              Log <span>{{ state.lines.value.length }}</span>
+            </button>
+            <PScanLog v-if="showLog" :lines="state.lines.value" :live="false" :scan-id="state.scan.value.id" />
+          </section>
+        </template>
+
+        <PScanLog v-else :lines="state.lines.value" :live="state.isLive.value" :scan-id="state.scan.value.id" />
       </div>
 
       <PEmptyTorii as="h1"
@@ -123,7 +139,7 @@ const scheduleVersion = ref<number>(0)
         title="No scans yet"
         :hint="targets.items.length
           ? 'Crawl a target and run signatures against what it finds. Output streams here live.'
-          : 'Scans run against targets. Add one to this vault to get started.'"
+          : 'Scans run against targets. Add one here to get started.'"
       >
         <template #action>
           <PButton v-if="targets.items.length" variant="accent" @click="ui.open('scan')">
@@ -148,23 +164,38 @@ const scheduleVersion = ref<number>(0)
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 32px 40px 28px;
+  gap: 32px;
+  overflow: auto;
+  padding: 40px 48px 48px;
 }
 
 .p-scan > * {
   width: 100%;
-  max-width: 1180px;
+  max-width: 860px;
   margin: 0 auto;
 }
 
-.p-scan__card {
-  padding: 20px 22px;
-  border-radius: var(--r-4);
-  background: var(--surface-2);
-  box-shadow:
-    inset 0 0 0 1px var(--line),
-    inset 0 1px 0 var(--sheen);
+.p-scan__toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.p-scan__toggle span {
+  font-weight: 400;
+  color: var(--fg-faint);
+}
+
+.p-scan__toggle svg {
+  color: var(--fg-faint);
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.p-scan__toggle[aria-expanded='true'] svg {
+  transform: rotate(90deg);
 }
 
 .p-scan-swap-enter-active,

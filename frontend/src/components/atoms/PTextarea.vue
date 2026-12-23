@@ -41,18 +41,17 @@ const fieldLabel = useFieldLabel()
   width: 100%;
   resize: vertical;
   min-height: 60px;
-  background: var(--bg-sunken);
+  background: var(--field);
   color: var(--fg);
-  border: 1px solid transparent;
-  box-shadow: inset 0 0 0 1px var(--line);
-  border-radius: var(--r-3);
+  border: 1px solid var(--field-line);
+  border-radius: var(--r-2);
   padding: 10px 12px;
   font-size: var(--t-md);
   line-height: 1.55;
   outline: none;
   transition:
     background-color var(--dur-fast) var(--ease),
-    box-shadow var(--dur-fast) var(--ease);
+    border-color var(--dur-fast) var(--ease);
 }
 
 .p-textarea.is-mono {
@@ -66,13 +65,13 @@ const fieldLabel = useFieldLabel()
 }
 
 .p-textarea:hover {
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  border-color: var(--line-strong);
 }
 
 .p-textarea:focus {
   box-shadow:
-    inset 0 0 0 1px var(--focus),
-    0 0 0 3px var(--accent-soft);
+    0 0 0 1px var(--focus);
+  border-color: var(--focus);
 }
 
 .p-textarea:disabled {

@@ -79,7 +79,7 @@ const canSave = computed<boolean>(() => Boolean(comparer.left || comparer.right 
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 
@@ -90,7 +90,7 @@ const canSave = computed<boolean>(() => Boolean(comparer.left || comparer.right 
 
 .p-cmp-head__pin {
   flex-shrink: 0;
-  color: var(--accent);
+  color: var(--fg);
 }
 
 .p-cmp-head__note {

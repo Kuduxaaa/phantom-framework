@@ -101,7 +101,7 @@ async function run(action: ScheduleAction, row: ScanSchedule): Promise<void> {
   margin: 0 0 6px;
   padding: 0 8px;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.04em;
   color: var(--fg-faint);
 }

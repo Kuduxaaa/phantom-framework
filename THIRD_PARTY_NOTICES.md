@@ -59,9 +59,11 @@ themselves. The full OFL text for each family ships with them:
 
 | Font | Package | Copyright | Upstream |
 |---|---|---|---|
-| Syne | `@fontsource/syne` 5.3.0 | Copyright 2019 The Syne Project Authors | https://gitlab.com/bonjour-monde/fonderie/syne-typeface |
-| Plus Jakarta Sans | `@fontsource/plus-jakarta-sans` 5.3.0 | Copyright 2020 The Plus Jakarta Sans Project Authors | https://github.com/tokotype/PlusJakartaSans |
-| IBM Plex Mono | `@fontsource/ibm-plex-mono` 5.3.0 | Copyright 2017 IBM Corp. "IBM Plex" is a trademark of IBM Corp. | https://github.com/IBM/plex |
+| Geist | `@fontsource/geist` 5.3.1 (web UI) | Copyright 2024 The Geist Project Authors | https://github.com/vercel/geist-font |
+| Geist Mono | `@fontsource/geist-mono` 5.3.1 (web UI) | Copyright 2024 The Geist Project Authors | https://github.com/vercel/geist-font |
+| Syne | docs site, from `@fontsource/syne` 5.3.0 | Copyright 2019 The Syne Project Authors | https://gitlab.com/bonjour-monde/fonderie/syne-typeface |
+| Plus Jakarta Sans | docs site, from `@fontsource/plus-jakarta-sans` 5.3.0 | Copyright 2020 The Plus Jakarta Sans Project Authors | https://github.com/tokotype/PlusJakartaSans |
+| IBM Plex Mono | docs site, from `@fontsource/ibm-plex-mono` 5.3.0 | Copyright 2017 IBM Corp. "IBM Plex" is a trademark of IBM Corp. | https://github.com/IBM/plex |
 
 Fontsource packaging: https://github.com/fontsource/font-files (packaging
 under MIT; font files under OFL-1.1). Official OFL text:
@@ -331,9 +333,8 @@ and `memorystream` (MIT per its LICENSE file).
 | @floating-ui/dom | 1.8.0 | MIT | atomiks | https://github.com/floating-ui/floating-ui |
 | @floating-ui/utils | 0.2.12 | MIT | atomiks | https://github.com/floating-ui/floating-ui |
 | @floating-ui/vue | 2.0.1 | MIT | lozinsky | https://github.com/floating-ui/floating-ui |
-| @fontsource/ibm-plex-mono | 5.3.0 | OFL-1.1 | Google Inc. | https://github.com/fontsource/font-files |
-| @fontsource/plus-jakarta-sans | 5.3.0 | OFL-1.1 | Google Inc. | https://github.com/fontsource/font-files |
-| @fontsource/syne | 5.3.0 | OFL-1.1 | Google Inc. | https://github.com/fontsource/font-files |
+| @fontsource/geist | 5.3.1 | OFL-1.1 | Google Inc. | https://github.com/fontsource/font-files |
+| @fontsource/geist-mono | 5.3.1 | OFL-1.1 | Google Inc. | https://github.com/fontsource/font-files |
 | @internationalized/date | 3.12.4 | Apache-2.0 | (see package LICENSE) | https://github.com/adobe/react-spectrum/tree/main/packages/@internationalized/date |
 | @internationalized/number | 3.6.9 | Apache-2.0 | (see package LICENSE) | https://github.com/adobe/react-spectrum |
 | @jridgewell/gen-mapping | 0.3.13 | MIT | Justin Ridgewell | https://github.com/jridgewell/sourcemaps |

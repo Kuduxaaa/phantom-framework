@@ -66,8 +66,8 @@ async function anyway(): Promise<void> {
   <DropdownMenu @update:open="opened">
     <DropdownMenuTrigger as-child>
       <button type="button" class="p-report-export" :disabled="exporter.busy.value" :aria-busy="exporter.busy.value">
-        <PIcon name="download" :size="13" />
         Export
+        <PIcon name="chevron-down" :size="13" />
       </button>
     </DropdownMenuTrigger>
 
@@ -109,25 +109,29 @@ async function anyway(): Promise<void> {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 28px;
-  padding: 0 10px;
+  height: 32px;
+  margin-left: 6px;
+  padding: 0 10px 0 14px;
   border-radius: var(--r-2);
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--fg-muted);
-  transition:
-    color var(--dur-fast) var(--ease),
-    background-color var(--dur-fast) var(--ease);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--bg);
+  background: var(--fg);
+  transition: opacity var(--dur-fast) var(--ease);
 }
 
 .p-report-export:hover:not(:disabled) {
-  color: var(--fg);
-  background: var(--hover);
+  opacity: 0.9;
+}
+
+.p-report-export:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .p-report-export__label {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-faint);
 }
 

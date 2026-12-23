@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * The page's top bar in a narrow window, where the vault column and the
- * channel list are folded into a drawer: the menu button opens that
- * drawer, the middle names the page and the vault (or Home) it belongs
- * to, and the two buttons on the right open search and the agent panel.
+ * The page's top bar in a narrow window, where the sidebar
+ * is folded into a drawer: the menu button opens that
+ * drawer, the middle names the page and the vault it belongs to (or that
+ * every vault shares it), and the two buttons on the right open search and the agent panel.
  */
 
 import { computed } from 'vue'
@@ -13,14 +13,12 @@ import { useAgentPanel } from '@/composables/usePanels'
 import { useShellPlace } from '@/composables/useShellPlace'
 import { t } from '@/i18n'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
 import { PRIMARY, SETTINGS } from '@/utils/navItems'
 
 const drawer = useNavDrawer()
 const agentPanel = useAgentPanel()
 const place = useShellPlace()
 const ui = useUiStore()
-const vaults = useVaultsStore()
 
 const page = computed<string>(() => {
   const item = [...PRIMARY, SETTINGS].find((nav) => nav.id === place.view.value)
@@ -28,7 +26,6 @@ const page = computed<string>(() => {
   return item?.id === 'vaults' ? t('shell.channels.overview') : (item?.label ?? '')
 })
 
-const where = computed<string>(() => (place.home.value ? t('shell.channels.home') : (vaults.active?.name ?? t('shell.vaults.none'))))
 </script>
 
 <template>
@@ -46,7 +43,6 @@ const where = computed<string>(() => (place.home.value ? t('shell.channels.home'
 
     <div class="p-topbar__place">
       <span class="p-topbar__page">{{ page }}</span>
-      <span class="p-topbar__vault">{{ where }}</span>
     </div>
 
     <button type="button" class="p-topbar__button" :aria-label="t('shell.rail.palette')" @click="ui.openPalette()">
@@ -112,17 +108,10 @@ const where = computed<string>(() => (place.home.value ? t('shell.channels.home'
 .p-topbar__page {
   overflow: hidden;
   font-size: var(--t-md);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.p-topbar__vault {
-  overflow: hidden;
-  font-size: var(--t-xs);
-  color: var(--fg-faint);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 </style>

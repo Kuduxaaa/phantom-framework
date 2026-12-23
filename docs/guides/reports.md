@@ -257,74 +257,63 @@ characters per detail.
 
 ## Interface
 
-Rail entry **Reports** (`G R`, also in the command palette); `?report=<id>`
+**Reports** under **More** (`G R`, also in the command palette); `?report=<id>`
 opens a report. Code: `views/ReportsView.vue`, `components/reports/`,
 `stores/reports.ts` (list, open report, sections), `stores/reportReview.ts`
 (comments, validation, snapshots), pure helpers in `utils/reports/`
 (tested in `reports.spec.ts`).
 
-- **Sidebar.** Reports grouped Draft, In review, Final (newest change
-  first), each with its template, finding count, open comments, a lock
-  when final, "Agent" when an agent wrote last, and the relative time
-  (exact on hover). Search matches every word over title, template,
-  client, program, tester and organisation. "+" starts a new report.
-  Right click a report (or Shift+F10): Open, Rename in place (F2; not
-  when final), the status move that needs no validation (Submit for
-  review, Back to draft, Reopen as draft; Finalize stays in the header),
-  Export technical view (Markdown, HTML, PDF), Attach to conversation,
-  and Delete (Del), confirmed in the row.
-- **Empty page.** What Report Studio does and the templates as cards
-  (sections in order, required ones marked, excluded ones faded, the
-  details each needs); a card starts a report from it.
-- **New report.** A docked panel in two steps. Step one: the templates
-  as a radio group (arrows move, Enter or double click continues). Step
-  two: the findings, most severe first, with search, a chip per severity
-  that selects or clears all of it, and "Select shown"; false positives
-  and duplicates are flagged as blocking. **Evidence** on a chosen
-  finding lists the requests linked to it, all picked at first: unpick
-  the ones the report should leave out. Then the title (the
-  template's when empty), the details with the template's required ones
-  first (version `1.0` by default; dates checked, end after start),
-  automatic evidence, and notes to embed. Create opens the report.
-- **Header.** Title in place (Enter or leaving saves, Escape reverts),
-  template, status with the next move (Submit for review; Back to draft
-  or Finalize; Reopen), Edit / Preview, Technical / Executive (saved as
-  the report's default view; executive fades the sections it leaves
-  out), validation at a glance (errors, warnings or Ready; click checks
-  again and opens the panel), Export, Snapshots, More (details,
-  comments, delete with a confirmation naming what goes), side panel.
+- **Home.** Every report, newest change first, with its status, what
+  is left to finish and the relative time, then **Start another**: the
+  templates. Right click a report (or Shift+F10): Open, Rename in place
+  (F2; not when final), the status move that needs no validation, Export
+  technical view (Markdown, HTML, PDF), Attach to conversation, and
+  Delete (Del), confirmed in the row. An open report is a page of its
+  own, so Back returns here.
+- **New report.** A dialog in two steps. Step one: the templates, each
+  with what it is for and the sections it starts with (arrows move,
+  Enter or double click continues). Step two: the findings, most severe
+  first, with search, a chip per severity that selects or clears all of
+  it, and "Select shown"; false positives and duplicates are flagged as
+  blocking. **Evidence** on a chosen finding lists the requests linked to
+  it, all picked at first: unpick the ones the report should leave out.
+  Then the title (the template's when empty), the details with the
+  template's required ones first (version `1.0` by default; dates
+  checked, end after start), automatic evidence, and notes to embed.
+- **Header.** Back to Reports, the status with its next moves (submit
+  for review, back to draft, finalize, reopen), how many things are left
+  to finish (opens the validation panel), Preview (technical or
+  executive), ⋯ (details, comments, snapshots, delete) and Export. The
+  title is written in place on the page.
 - **Finalize.** Always confirmed: it locks the report and stores a
   snapshot. With blocking errors the dialog lists them (each leads to
   its fix) and offers Fix first; "Finalize anyway…" needs a second,
   explicit click before it forces.
-- **Outline.** Sections in order with kind icon, `F-01` numbers for
-  included finding sections, a red or amber dot from validation and open
-  comments. Drag a row (a line shows where it lands) or press Alt+Up/Down
-  on it to reorder (shown at once, undone if refused); Up/Down move
-  between rows. Each row includes or excludes its section and deletes it
-  in place (Delete key too; Enter deletes, Escape keeps). "+" adds a
-  section of any kind, or a finding not yet in the report, after the
-  selected one and opens it. Right click a section (or Shift+F10): Open,
+- **Contents.** The sections in order beside the document; the one in
+  view is marked, and a dot says validation has something for it. Click
+  one to go to it. Drag a row or press Alt+Up/Down to reorder (shown at
+  once, undone if refused). "+" adds a section of any kind, or a finding
+  not yet in the report. Right click a section (or Shift+F10): Open,
   Attach to conversation, Include or Exclude, Refresh from the finding
   (finding sections), Move up or down, Delete; a final report offers
   only Open and Attach.
-- **Section.** The focus of the page: kind, title and body. The body is
+- **Document.** Every section on one page, written in place. The body is
   the notes' live Markdown editor (`[[` link suggestions, `/` blocks,
-  selection toolbar); edits save 0.7 s after typing stops (only changed
-  fields), Ctrl/Cmd+S saves at once, and text changed elsewhere is
-  adopted only while nothing is unsaved. The section's own validation
-  issues sit above the text. Generated sections say what follows the
-  text; an embedded note links to Notes.
-- **Finding card.** Read live: severity, status, CVSS as stored, CWE /
+  selection toolbar), and an empty section shows the template's guidance
+  in grey; edits save 0.7 s after typing stops (only changed fields),
+  Ctrl/Cmd+S saves at once, and text changed elsewhere is adopted only
+  while nothing is unsaved. A section's own validation issues sit under
+  its title. Generated sections say what follows the text; an embedded
+  note links to Notes.
+- **Finding.** Read live: severity, status, CVSS as stored, CWE /
   CVE, asset, description, then steps to reproduce (a raw request or
   curl as code, as the report renders it) and remediation on demand,
   and the evidence requests (method, host, path, status; each opens in
   History; deleted ones marked). Refresh takes the title from the
   finding and adds newly linked requests. Rejected and unconfirmed
   findings are called out; a deleted finding shows as missing.
-- **Final reports** show a banner (locked since when, comments still
-  allowed, Reopen as draft) and every section read-only in the safe
-  reading view.
+- **Final reports** say since when they are locked, still take comments,
+  can be reopened as a draft, and show every section read-only.
 - **Side panel.** Validation: a verdict, then errors and warnings naming
   their section; clicking goes to the section, the details, the
   comments, or adds a missing section. Comments: on the open section,

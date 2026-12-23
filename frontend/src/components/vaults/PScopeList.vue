@@ -167,9 +167,9 @@ function onKey(event: KeyboardEvent, entry: ScopeEntry): void {
       <kbd v-if="draft.trim() && !invalid">↵</kbd>
     </form>
 
-    <p class="p-scope-list__hint">{{ hint || ' ' }}</p>
+    <p v-if="hint" class="p-scope-list__hint">{{ hint }}</p>
 
-    <button type="button" class="p-scope-list__more" :aria-expanded="showDetails" @click="showDetails = !showDetails">
+    <button v-if="draft.trim() || showDetails" type="button" class="p-scope-list__more" :aria-expanded="showDetails" @click="showDetails = !showDetails">
       {{ showDetails ? t('vaults.scope.hideDetails') : t('vaults.scope.details') }}
     </button>
     <PScopeEntryForm v-if="showDetails" v-model="details" />

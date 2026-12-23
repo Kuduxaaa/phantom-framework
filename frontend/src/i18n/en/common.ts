@@ -67,7 +67,7 @@ const common = {
   messages: {
     somethingWrong: 'Something went wrong',
     copyFailed:     'Could not copy to the clipboard',
-    noVault:        'No vault',
+    noVault:        'No workspace',
     noMatches:      'No matches',
   },
 

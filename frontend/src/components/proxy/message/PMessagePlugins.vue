@@ -168,7 +168,6 @@ async function show(renderer: PluginContribution): Promise<void> {
   max-height: 320px;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .p-msg-plugins__out header {

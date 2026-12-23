@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Message } from '@/api/bridgeTypes'
 import type { TimelineRow } from '@/utils/agent/timeline'
-import { elapsedLabel, workingState } from '@/utils/agent/working'
+import { elapsedLabel, visibleRows, workingState } from '@/utils/agent/working'
 
 function message(id: number, sender: Message['sender']['kind'], type: Message['type'], extra: Partial<Message> = {}): Message {
   return {
@@ -44,6 +44,16 @@ describe('agent working state', () => {
     expect(workingState([...asked, task('cancelled')], true)).toBeNull()
     expect(workingState([...asked, task('failed')], true)).toBeNull()
     expect(workingState([...asked, task('running')], true)).not.toBeNull()
+  })
+
+  it('leaves out the task of a plain reply unless it needs attention', () => {
+    const task = (state: string, extra = {}) => ({ kind: 'task', key: 'task-1', task: { id: 1, action: 'reply', state, progress: null, result_text: null, result_refs: [], ...extra } }) as unknown as TimelineRow
+    const shown = (row: TimelineRow) => visibleRows([row]).length === 1
+
+    expect(['running', 'awaiting_approval', 'completed'].some((state) => shown(task(state)))).toBe(false)
+    expect(['paused', 'failed', 'cancelled'].every((state) => shown(task(state)))).toBe(true)
+    expect(shown(task('running', { action: 'scan' }))).toBe(true)
+    expect(shown(task('completed', { progress: { plan: [{ title: 'Read', state: 'done' }] } }))).toBe(true)
   })
 
   it('formats the elapsed time', () => {

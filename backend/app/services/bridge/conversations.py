@@ -84,6 +84,7 @@ class ConversationService(BridgeAccess):
             share_context        = share,
             model                = payload.model if is_user(principal) else None,
             sharing_confirmed_at = utc_now() if is_user(principal) and payload.confirm_sharing else None,
+            bypass_approvals     = is_user(principal) and payload.bypass_approvals,
             created_by_kind      = 'user' if is_user(principal) else 'agent',
             created_by_agent_id  = None if is_user(principal) else agent_id,
         ))
@@ -157,7 +158,8 @@ class ConversationService(BridgeAccess):
 
     async def update(self, principal: Optional[Principal], conversation_id: int, payload: ConversationUpdate) -> ConversationRead:
         """
-        Rename, pin, archive or restore, or switch context sharing (user only).
+        Rename, pin, archive or restore, switch context sharing or
+        run without asking (user only).
 
         Raises:
             PermissionDeniedError: Called on an agent's behalf.
@@ -189,6 +191,9 @@ class ConversationService(BridgeAccess):
 
         if 'allowed_tools' in fields:
             changes['allowed_tools'] = sorted(set(payload.allowed_tools)) if payload.allowed_tools is not None else None
+
+        if 'bypass_approvals' in fields and payload.bypass_approvals is not None:
+            changes['bypass_approvals'] = payload.bypass_approvals
 
         if not changes:
             return await self.read(conversation)

@@ -48,30 +48,28 @@ const count = computed<number>(() => open.value.length + waiting.value.length)
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
-  height: 22px;
+  height: 28px;
   padding: 0 8px;
   border-radius: var(--r-1);
-  box-shadow: inset 0 0 0 1px var(--line);
-  font-size: 11.5px;
-  font-weight: 500;
+  font-size: 12px;
   color: var(--fg-muted);
   white-space: nowrap;
 }
 
 .p-open-work:hover {
   color: var(--fg);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  background: var(--hover);
 }
 
 .p-open-work:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
 .p-open-work__pop h3 {
   margin: 6px 8px 6px;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-faint);
 }
 

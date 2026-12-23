@@ -6,7 +6,8 @@
  * draggable divider: stacked (`rows`, the request panel beside the
  * table) or side by side (`columns`, the detail below the table). Each
  * card keeps its own viewer toolbar. `ratio` is the request's share and
- * is remembered by the caller.
+ * is remembered by the caller. The `lead` slot (the exchange's tabs) takes
+ * the place of the label when one card is shown.
  */
 
 import { computed } from 'vue'
@@ -52,7 +53,7 @@ function bodyUrl(part: 'request' | 'response'): string | null {
 </script>
 
 <template>
-  <div class="p-detail__stack" :class="[`is-${direction}`, { 'is-split': together }]" :style="tracks">
+  <div class="p-detail__stack" :class="[`is-${direction}`, { 'is-split': together, 'is-flat': $slots.lead }]" :style="tracks">
     <section v-if="showRequest" class="p-detail__card">
       <PMessageView
         label="Request"
@@ -61,7 +62,9 @@ function bodyUrl(part: 'request' | 'response'): string | null {
         :download-url="bodyUrl('request')"
         :flow-id="flow.id"
         part="request"
-      />
+      >
+        <template v-if="$slots.lead" #lead><slot name="lead" /></template>
+      </PMessageView>
     </section>
 
     <PSplitDivider
@@ -88,7 +91,9 @@ function bodyUrl(part: 'request' | 'response'): string | null {
         :mime="flow.mime_type"
         :download-url="bodyUrl('response')"
         empty-text="No response was recorded"
-      />
+      >
+        <template v-if="$slots.lead" #lead><slot name="lead" /></template>
+      </PMessageView>
     </section>
   </div>
 </template>
@@ -113,12 +118,20 @@ function bodyUrl(part: 'request' | 'response'): string | null {
   flex-direction: column;
   border-radius: var(--r-3);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   overflow: hidden;
 }
 
+.p-detail__stack.is-flat {
+  padding: 0;
+}
+
+.is-flat .p-detail__card {
+  border-radius: 0;
+  background: transparent;
+}
+
 @media (max-width: 1366px) {
-  .p-detail__stack {
+  .p-detail__stack:not(.is-flat) {
     padding: 0 8px 8px;
   }
 }

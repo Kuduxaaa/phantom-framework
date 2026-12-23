@@ -22,7 +22,7 @@ defineExpose({ focus })
 <template>
   <label class="p-history__search">
     <PIcon name="search" :size="14" />
-    <input ref="input" v-model="search" type="search" autocomplete="off" spellcheck="false" placeholder="Search host or path, type:, body:, since:" aria-label="Search history: words in the host or path, type:, body:, since:, until:" @keydown.esc="search = ''" />
+    <input ref="input" title="Words in the host or path, or type:, body:, since:, until:" v-model="search" type="search" autocomplete="off" spellcheck="false" placeholder="Search" aria-label="Search history: words in the host or path, type:, body:, since:, until:" @keydown.esc="search = ''" />
     <kbd v-if="!search">/</kbd>
   </label>
 </template>
@@ -32,14 +32,13 @@ defineExpose({ focus })
   display: flex;
   align-items: center;
   gap: 8px;
-  flex: 0 1 380px;
-  min-width: 140px;
-  height: 34px;
+  flex: 0 1 320px;
+  min-width: 180px;
+  height: 32px;
   padding: 0 8px 0 12px;
   margin-right: 6px;
   border-radius: var(--r-3);
   background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line);
   color: var(--fg-faint);
   transition: box-shadow var(--dur-fast) var(--ease);
 }
@@ -47,7 +46,7 @@ defineExpose({ focus })
 .p-history__search:focus-within {
   box-shadow:
     inset 0 0 0 1px var(--focus),
-    0 0 0 3px var(--accent-soft);
+    0 0 0 3px var(--fill-2);
 }
 
 .p-history__search input {

@@ -11,7 +11,6 @@
 import PIcon from '@/components/atoms/PIcon.vue'
 import { useComparerStore } from '@/stores/comparer'
 import { flowLabel } from '@/utils/comparer'
-import { sideLabel } from '@/utils/comparerOptions'
 import { maskUrl } from '@/utils/secrets'
 
 const comparer = useComparerStore()
@@ -78,7 +77,7 @@ const comparer = useComparerStore()
   border-radius: 6px;
   background: var(--surface-3);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--fg-muted);
 }
 

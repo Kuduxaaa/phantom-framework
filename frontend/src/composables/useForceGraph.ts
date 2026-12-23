@@ -188,7 +188,7 @@ export function useForceGraph<P extends ForcePoint>({ canvas, view, active, open
 
     context.globalAlpha = 1
     context.setTransform(ratio, 0, 0, ratio, 0, 0)
-    context.font = '500 11.5px "Plus Jakarta Sans", system-ui, sans-serif'
+    context.font = '500 11.5px Geist, system-ui, sans-serif'
     context.textAlign = 'center'
 
     for (const point of current.points) {

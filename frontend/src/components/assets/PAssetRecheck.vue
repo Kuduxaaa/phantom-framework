@@ -143,7 +143,7 @@ onMounted(() => attempt(() => assetsApi.recheck(props.vaultId)))
       </li>
     </ul>
 
-    <p class="p-recheck__note">Each run checks this vault's scope, excluded networks, engagement rules and the emergency stop again, host by host. What it finds arrives as discovered assets for you to review.</p>
+    <p class="p-recheck__note">Each run checks your scope, excluded networks, engagement rules and the emergency stop again, host by host. What it finds arrives as discovered assets for you to review.</p>
   </section>
 </template>
 

@@ -7,6 +7,7 @@
  * row content (e.g., severity dot + label).
  */
 
+import { computed } from 'vue'
 import { t } from '@/i18n'
 
 interface Props {
@@ -16,7 +17,9 @@ interface Props {
   counts?: Record<string, number>
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
+
+const shown = computed<string[]>(() => props.options.filter((option) => !props.counts || option === 'all' || option === props.modelValue || props.counts[option]))
 
 defineEmits<{ 'update:modelValue': [value: string] }>()
 
@@ -38,7 +41,7 @@ function capitalize(s: string): string {
   <div class="p-filter-group">
     <div class="label p-filter-group__label">{{ label }}</div>
     <button
-      v-for="opt in options"
+      v-for="opt in shown"
       :key="opt"
       type="button"
       class="p-filter-group__option"
@@ -61,11 +64,10 @@ function capitalize(s: string): string {
 <style scoped>
 .p-filter-group {
   margin-bottom: 16px;
-  padding: 4px;
 }
 
 .p-filter-group__label {
-  padding: 0 6px 6px;
+  padding: 0 8px 6px;
 }
 
 .p-filter-group__option {
@@ -73,9 +75,10 @@ function capitalize(s: string): string {
   align-items: center;
   justify-content: space-between;
   width: 100%;
+  min-height: 30px;
   padding: 4px 8px;
   border-radius: var(--r-2);
-  color: var(--fg);
+  color: var(--fg-muted);
   text-align: left;
   background: transparent;
 }
@@ -85,15 +88,16 @@ function capitalize(s: string): string {
 }
 
 .p-filter-group__option.is-active {
+  color: var(--fg);
   background: var(--active);
 }
 
 .p-filter-group__option-content {
-  font-size: var(--t-sm);
+  font-size: 13px;
 }
 
 .p-filter-group__count {
-  font-size: var(--t-xs);
-  color: var(--fg-subtle);
+  font-size: 12px;
+  color: var(--fg-faint);
 }
 </style>

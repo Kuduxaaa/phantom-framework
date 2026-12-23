@@ -54,7 +54,7 @@ watch(days, load)
 
 function open(row: VaultUsage): void {
   vaults.setActive(row.vault_id)
-  void router.push('/')
+  void router.push('/overview')
 }
 </script>
 
@@ -132,10 +132,8 @@ function open(row: VaultUsage): void {
 
 .p-usage__totals dt {
   color: var(--fg-muted);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
 }
 
 .p-usage__totals dd {

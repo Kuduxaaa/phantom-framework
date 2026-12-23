@@ -43,27 +43,23 @@ BOUNTY = (
             'PATCH /bounty/views/{view_id}',
             'DELETE /bounty/views/{view_id}',
         ),
-        gui    = (
-            'bountyApi.accounts', 'bountyApi.connect', 'bountyApi.updateAccount', 'bountyApi.check', 'bountyApi.sync', 'bountyApi.disconnect',
-            'bountyApi.programs', 'bountyApi.directory', 'bountyApi.program', 'bountyApi.updateProgram', 'bountyApi.snapshots', 'bountyApi.refresh', 'bountyApi.adopt', 'bountyApi.createVault', 'bountyApi.inbox', 'bountyApi.markSeen', 'bountyApi.syncReports', 'bountyApi.reports', 'bountyApi.linkReport',
-            'bountyApi.activity', 'bountyApi.hacktivity', 'bountyApi.earnings', 'bountyApi.dashboard', 'bountyApi.overview', 'bountyApi.analytics', 'bountyApi.createEngagement', 'bountyApi.updateEngagement', 'bountyApi.runs', 'bountyApi.policyHistory', 'bountyApi.views', 'bountyApi.createView', 'bountyApi.updateView', 'bountyApi.deleteView',
-        ),
+        gui    = (),
         tests  = ('test_bounty_programs.py', 'test_bounty_hackerone.py', 'test_bounty_schedule.py', 'test_bounty_reports.py', 'test_bounty_directory.py', 'test_bounty_research.py', 'test_bounty_runs.py', 'test_bounty_authorization.py', 'test_bounty_bugcrowd.py', 'test_bounty_manual.py', 'test_bounty_insights.py', 'test_bounty_weaknesses.py', 'test_bounty_activity.py', 'test_bounty_smoke.py'),
         policy = 'User only; refused for agents and MCP; read-only provider calls; tokens encrypted and never returned',
         notes  = (
             ('mcp', 'deliberately absent: account credentials, scope adoption and vault creation are decisions for the user'),
-            ('gui', 'Programs page: accounts with status and check, directory with filters (asset type, scope changes) and saved views, program detail with your notes, policy and its earlier versions, scope snapshots and differences, adopt and create vault with confirmation'),
+            ('gui', 'not in the interface: the Programs page was removed; the routes remain for the user'),
         ),
     ),
     Capability(
         name   = 'Program pictures',
         rest   = ('GET /bounty/programs/{program_id}/picture',),
-        gui    = ('link:programPicture:/bounty/programs/{}/picture',),
+        gui    = (),
         tests  = ('test_bounty_pictures.py',),
         policy = 'User only; downloaded from the platform once over HTTPS only, recognised from their bytes and limited to 256 KB; a failed download is retried after a week',
         notes  = (
             ('mcp', 'not exposed: a picture is only how a program looks in the interface'),
-            ('gui', 'Programs page: the picture before each program name and in the program header, initials when there is none'),
+            ('gui', 'not in the interface: the Programs page was removed'),
         ),
     ),
     Capability(

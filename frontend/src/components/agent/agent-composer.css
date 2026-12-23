@@ -1,24 +1,17 @@
 /*
- * The agent composer: one rounded field aligned to the thread's text
- * (the same 740px measure and 28px inset), a single line tall at rest
- * and growing with the draft. + on the left, the agent and Send on the
- * right of the same row (they stay on the last line as it grows, and
- * drop to a second row before the writing room gets too narrow);
- * vermillion only for Send. A faint hint under it on the page. In the
- * panel the field sits on the sheet's bottom edge with a 12px inset and
- * the agent shows as its monogram when room is short.
- *
- * The field holds only what a message needs: + for a mention, Skills
- * and the agent as icons (their names in the tooltip and menus), and
- * Send. The page header already names the agent.
+ * The agent composer: one rounded field on the thread's 680px measure.
+ * One line shares its row with + on the left and the model's name with
+ * Send on the right; a longer draft (`is-tall`) sits above them.
+ * Send is the text colour once there is something to send. A faint hint
+ * sits under the field on the page.
  */
 
 .p-composer-wrap {
   flex-shrink: 0;
   width: 100%;
-  max-width: 740px;
+  max-width: 728px;
   margin: 0 auto;
-  padding: 0 28px 12px;
+  padding: 0 24px 16px;
 }
 
 .p-composer-wrap.is-compact {
@@ -30,14 +23,33 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 7px 7px 7px 6px;
-  border-radius: var(--r-4);
+  padding: 8px;
+  border-radius: 28px;
   background: var(--surface-2);
   box-shadow:
     inset 0 0 0 1px var(--line),
     0 10px 30px -14px var(--shade-6);
   container-type: inline-size;
   transition: box-shadow var(--dur-fast) var(--ease);
+}
+
+.p-composer.is-over {
+  box-shadow: inset 0 0 0 1px var(--focus);
+}
+
+.p-composer__uploading {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  max-width: 260px;
+  padding: 0 10px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--surface-2);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg-faint);
 }
 
 .p-composer:focus-within {
@@ -62,13 +74,12 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 4px 4px 0 6px;
+  padding: 4px 4px 0 8px;
 }
 
 .p-composer__row {
   display: flex;
   align-items: flex-end;
-  flex-wrap: wrap;
   gap: 4px;
   min-width: 0;
 }
@@ -80,14 +91,24 @@
   padding: 4px 4px 4px 2px;
 }
 
+.p-composer.is-tall .p-composer__row {
+  flex-wrap: wrap;
+}
+
+.p-composer.is-tall .p-composer__editor {
+  order: -1;
+  flex: 1 0 100%;
+  padding: 6px 10px 2px;
+}
+
 .p-composer__plus {
   flex-shrink: 0;
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--r-2);
+  border-radius: var(--r-full);
   color: var(--fg-subtle);
   transition:
     color var(--dur-fast) var(--ease),
@@ -109,28 +130,28 @@
 
 .p-composer__plus:focus-visible,
 .p-composer__send:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
 .p-composer__send {
   flex-shrink: 0;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   margin-left: 2px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: var(--r-full);
-  background: var(--accent-solid);
-  color: var(--accent-text);
+  background: var(--fg);
+  color: var(--bg);
   transition:
     background-color var(--dur-fast) var(--ease),
     opacity var(--dur-fast) var(--ease);
 }
 
 .p-composer__send:hover:not(:disabled) {
-  background: var(--accent-solid-hover);
+  background: color-mix(in srgb, var(--fg) 86%, var(--bg));
 }
 
 .p-composer__send:active:not(:disabled) {
@@ -180,19 +201,16 @@
   color: var(--fg-faint);
 }
 
-.p-composer .p-picker__name,
-.p-composer .p-picker > svg {
-  display: none;
-}
-
-@container (max-width: 420px) {
-  .p-composer .p-picker__name {
-    display: none;
-  }
-
-  .p-composer .p-composer__tools .p-model {
-    max-width: 120px;
-  }
+.p-composer__bypass {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
 }
 
 .p-composer__editor .cm-placeholder {
@@ -209,8 +227,7 @@
   }
 
   .p-composer {
-    border-radius: 14px;
-    padding: 8px;
+    border-radius: 24px;
   }
 
   .p-composer__hint {
@@ -225,18 +242,4 @@
 .p-composer__editor .cm-line {
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.p-composer .p-composer__tools .p-model {
-  max-width: 150px;
-}
-
-.p-composer .p-model > svg {
-  display: none;
-}
-
-@media (max-width: 639.98px) {
-  .p-composer .p-composer__tools .p-model {
-    max-width: 96px;
-  }
 }

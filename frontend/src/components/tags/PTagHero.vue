@@ -121,10 +121,8 @@ async function deleteTag(): Promise<void> {
 
 .p-tag-hero__eyebrow,
 .p-tag-hero__figures dt {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 
@@ -161,8 +159,8 @@ async function deleteTag(): Promise<void> {
 .p-tag-hero__name,
 .p-tag-hero__input {
   font-family: var(--font-display);
-  font-size: 28px;
-  font-weight: 700;
+  font-size: 22px;
+  font-weight: 500;
   letter-spacing: -0.02em;
   color: inherit;
 }
@@ -210,8 +208,8 @@ async function deleteTag(): Promise<void> {
 .p-tag-hero__figures dd {
   margin: 4px 0 0;
   font-family: var(--font-display);
-  font-size: 26px;
-  font-weight: 600;
+  font-size: 20px;
+  font-weight: 500;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }

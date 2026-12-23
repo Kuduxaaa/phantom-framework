@@ -10,7 +10,8 @@ import { computed } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import type { Finding } from '@/types'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import PMoreMenu from '@/components/molecules/PMoreMenu.vue'
+import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import type { FindingExportFormat } from '@/utils/findingExport'
 import { findingTotals } from '@/utils/findingView'
 
@@ -57,8 +58,8 @@ const mix = computed(() =>
   <header class="p-findings-head">
     <div class="p-findings-head__top">
       <div>
-        <span class="p-findings-head__eyebrow">{{ vaultName }}</span>
         <h1>Findings</h1>
+        <p>{{ [`${totals.open} open`, totals.validated && `${totals.validated} validated`, totals.reported && `${totals.reported} reported`].filter(Boolean).join(' · ') }}</p>
       </div>
 
       <div class="p-findings-head__actions">
@@ -66,24 +67,15 @@ const mix = computed(() =>
           <template #icon><PIcon name="layers" :size="12" /></template>
           {{ duplicates }} possible {{ duplicates === 1 ? 'duplicate group' : 'duplicate groups' }}
         </PButton>
-        <PButton variant="ghost" :disabled="!canRecord" @click="emit('import')">
-          <template #icon><PIcon name="download" :size="12" /></template>
-          Import
-        </PButton>
-        <DropdownMenu @update:open="(open: boolean) => open && emit('menu')">
-          <DropdownMenuTrigger as-child>
-            <PButton variant="ghost" :disabled="!shown || exporting">
-              <template #icon><PIcon name="external" :size="12" /></template>
-              Export {{ shown }}
-            </PButton>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" class="w-56">
-            <DropdownMenuItem v-for="item in FORMATS" :key="item.format" @select="emit('export', item.format, false)">{{ item.label }}, secrets masked</DropdownMenuItem>
-            <template v-if="canReveal">
-              <DropdownMenuItem v-for="item in FORMATS" :key="`r-${item.format}`" @select="emit('export', item.format, true)">{{ item.label }} as recorded</DropdownMenuItem>
-            </template>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <PMoreMenu label="Import and export" @open="emit('menu')">
+          <DropdownMenuItem :disabled="!canRecord" @select="emit('import')">Import findings…</DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel>Export {{ shown }} shown</DropdownMenuLabel>
+          <DropdownMenuItem v-for="item in FORMATS" :key="item.format" :disabled="!shown || exporting" @select="emit('export', item.format, false)">{{ item.label }}, secrets masked</DropdownMenuItem>
+          <template v-if="canReveal">
+            <DropdownMenuItem v-for="item in FORMATS" :key="`r-${item.format}`" :disabled="!shown || exporting" @select="emit('export', item.format, true)">{{ item.label }} as recorded</DropdownMenuItem>
+          </template>
+        </PMoreMenu>
         <PButton variant="primary" :disabled="!canRecord" @click="emit('record')">
           <template #icon><PIcon name="plus" :size="12" /></template>
           Record finding
@@ -91,23 +83,10 @@ const mix = computed(() =>
       </div>
     </div>
 
-    <div class="p-findings-head__pulse">
-      <div class="p-findings-head__figure">
-        <span>Total</span>
-        <b>{{ all.length }}</b>
-        <span v-if="mix.length" class="p-findings-head__mix">
-          <i v-for="part in mix" :key="part.sev" :style="{ flexGrow: part.count, background: `var(--sev-${part.sev})` }" />
-        </span>
-      </div>
-      <div class="p-findings-head__figure"><span>Open</span><b>{{ totals.open }}</b></div>
-      <div class="p-findings-head__figure"><span>Validated</span><b>{{ totals.validated }}</b></div>
-      <div class="p-findings-head__figure"><span>Reported</span><b>{{ totals.reported }}</b></div>
-
-      <label class="p-findings-head__search">
-        <PIcon name="search" :size="13" />
-        <input v-model="query" type="search" placeholder="Search title, URL, CWE, signature" aria-label="Search findings" />
-      </label>
-    </div>
+    <label class="p-findings-head__search">
+      <PIcon name="search" :size="13" />
+      <input v-model="query" type="search" placeholder="Search title, URL, CWE, signature" aria-label="Search findings" />
+    </label>
   </header>
 </template>
 
@@ -126,83 +105,36 @@ const mix = computed(() =>
   flex-wrap: wrap;
 }
 
-.p-findings-head__eyebrow {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--fg-faint);
-}
-
 .p-findings-head h1 {
-  margin: 4px 0 0;
+  margin: 0;
   font-family: var(--font-display);
-  font-size: 30px;
-  font-weight: 700;
-  letter-spacing: -0.025em;
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
   line-height: 1.1;
 }
 
 .p-findings-head__actions {
   display: flex;
+  align-items: center;
   gap: 8px;
 }
 
-.p-findings-head__pulse {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px 36px;
-  flex-wrap: wrap;
-}
-
-.p-findings-head__figure {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 64px;
-}
-
-.p-findings-head__figure span:first-child {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--fg-faint);
-}
-
-.p-findings-head__figure b {
-  font-family: var(--font-display);
-  font-size: 26px;
-  font-weight: 600;
-  line-height: 1.15;
-  font-variant-numeric: tabular-nums;
-}
-
-.p-findings-head__mix {
-  display: flex;
-  gap: 2px;
-  width: 120px;
-  height: 4px;
-  margin-top: 4px;
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.p-findings-head__mix i {
-  min-width: 4px;
+.p-findings-head p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--fg-subtle);
 }
 
 .p-findings-head__search {
   display: flex;
   align-items: center;
   gap: 8px;
-  width: 300px;
-  height: 34px;
-  margin-left: auto;
+  width: 100%;
+  height: 36px;
   padding: 0 12px;
   border-radius: var(--r-3);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   color: var(--fg-faint);
   transition: box-shadow var(--dur-fast) var(--ease);
 }
@@ -210,7 +142,7 @@ const mix = computed(() =>
 .p-findings-head__search:focus-within {
   box-shadow:
     inset 0 0 0 1px var(--focus),
-    0 0 0 3px var(--accent-soft);
+    0 0 0 3px var(--fill-2);
 }
 
 .p-findings-head__search input {
@@ -225,26 +157,5 @@ const mix = computed(() =>
 
 .p-findings-head__search input::placeholder {
   color: var(--fg-faint);
-}
-
-@media (max-width: 639.98px) {
-  .p-findings-head__search {
-    width: 100%;
-  }
-
-  .p-findings-head__pulse {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-    width: 100%;
-  }
-
-  .p-findings-head__figure {
-    min-width: 0;
-  }
-
-  .p-findings-head__pulse > .p-findings-head__search {
-    grid-column: 1 / -1;
-  }
 }
 </style>

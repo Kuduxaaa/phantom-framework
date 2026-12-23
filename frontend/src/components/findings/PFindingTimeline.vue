@@ -102,7 +102,7 @@ const events = computed(() => [...findingTimeline(props.finding), ...changes.val
 
 .p-finding-timeline strong {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 

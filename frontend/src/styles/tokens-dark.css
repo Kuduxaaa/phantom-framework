@@ -1,35 +1,39 @@
 /**
  * Phantom Framework — colour tokens, Kuro (dark) theme.
  *
- * Pure black ground, one vermillion accent taken from the torii mark, warm
- * neutral text. Navigation sits on the ground; the workspace is a raised
- * sheet. Also the default when <html> carries no `data-theme`; any
- * element with `data-theme` repaints its subtree (the Settings previews).
- * Syntax, diff, tag and graph colours live in tokens-dark-code.css.
+ * Neutral near-black ground with the workspace as one raised sheet, and
+ * neutral text. Vermillion, taken from the torii mark, is kept for the
+ * mark itself and for what needs the user; ordinary actions and
+ * selections are neutral. Also the default when <html> carries no
+ * `data-theme`; any element with `data-theme` repaints its subtree (the
+ * Settings previews). Syntax, diff, tag and graph colours live in
+ * tokens-dark-code.css.
  */
 
 :root,
 [data-theme='dark'] {
-  --bg:          #000000;
-  --bg-elev:     #0d0d0d;
-  --bg-sunken:   #080808;
-  --surface:     #0d0d0d;
-  --surface-2:   #161616;
-  --surface-3:   #1c1c1c;
-  --theme-color: #000000;
+  --bg:          #090909;
+  --bg-elev:     #090909;
+  --bg-sunken:   #181818;
+  --field:       rgba(255, 255, 255, 0.065);
+  --field-line:  rgba(255, 255, 255, 0.1);
+  --surface:     #111111;
+  --surface-2:   #191919;
+  --surface-3:   #202020;
+  --theme-color: #090909;
 
-  --line:        rgba(255, 255, 255, 0.07);
+  --line:        rgba(255, 255, 255, 0.08);
   --line-soft:   rgba(255, 255, 255, 0.04);
-  --line-strong: rgba(255, 255, 255, 0.12);
+  --line-strong: rgba(255, 255, 255, 0.15);
   --edge:        rgba(255, 255, 255, 0.09);
 
   --fg:        #ededed;
   --fg-muted:  #a3a3a3;
-  --fg-subtle: #969696;
-  --fg-faint:  #858585;
+  --fg-subtle: #9b9b9b;
+  --fg-faint:  #8c8c8c;
 
-  --accent:             #f0553a;
-  --accent-hover:       #ff6b4f;
+  --accent:             #f0644b;
+  --accent-hover:       #ff7d66;
   --accent-soft:        rgba(240, 85, 58, 0.13);
   --accent-strong:      rgba(240, 85, 58, 0.24);
   --accent-text:        #ffffff;
@@ -61,15 +65,15 @@
   --err-strong: #ffb3a6;
   --star:       #e6b450;
 
-  --selection:         rgba(240, 85, 58, 0.28);
+  --selection:         rgba(255, 255, 255, 0.18);
   --agent-mark:        rgba(240, 85, 58, 0.2);
   --agent-mark-flash:  rgba(240, 85, 58, 0.46);
   --agent-mark-edge:   rgba(240, 85, 58, 0.38);
-  --hover:             rgba(255, 255, 255, 0.04);
-  --active:            rgba(255, 255, 255, 0.07);
-  --selected:          rgba(255, 255, 255, 0.06);
+  --hover:             rgba(255, 255, 255, 0.05);
+  --active:            rgba(255, 255, 255, 0.085);
+  --selected:          rgba(255, 255, 255, 0.085);
 
-  --focus: rgba(240, 85, 58, 0.8);
+  --focus: rgba(255, 255, 255, 0.55);
 
   --m-get:    #86c79a;
   --m-post:   #e4a957;
@@ -104,9 +108,9 @@
   --overlay-blur: blur(14px) saturate(120%);
   --scrim:        rgba(0, 0, 0, 0.45);
   --scrim-soft:   rgba(0, 0, 0, 0.35);
-  --toast-bg:     rgba(22, 22, 22, 0.86);
+  --toast-bg:     rgba(25, 25, 25, 0.94);
   --bar-glass:    rgba(24, 24, 24, 0.9);
-  --floating:     #121212;
+  --floating:     #191919;
   --shadow-floating:
     0 0 0 1px rgba(255, 255, 255, 0.1),
     inset 0 1px 0 rgba(255, 255, 255, 0.05),

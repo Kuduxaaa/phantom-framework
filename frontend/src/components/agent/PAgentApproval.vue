@@ -1,18 +1,19 @@
 <script setup lang="ts">
 /**
- * An approval request, compact: the operation in plain words with its
- * tool name, what it would change (the call's arguments, masked), what
- * it touches, the grant it relies on and the vault scope it would act
- * in, with Approve as the primary
- * action and Deny beside it while it waits (only the user decides).
- * Decided and expired requests stay as a quiet one-line record.
+ * An approval request. While it waits it is one short row: the
+ * operation in plain words, what it is called with, and Approve, Deny
+ * and Always allow (which also stops asking in this conversation).
+ * Details unfolds the arguments, what it touches, the grant it relies
+ * on, the vault scope it would act in and when it lapses. Only the user
+ * decides. Decided and expired requests stay as a quiet line.
  */
 
 import { computed, ref } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
+import PIcon from '@/components/atoms/PIcon.vue'
 import type { Approval } from '@/api/bridgeTypes'
 import { t } from '@/i18n'
-import { approvalCard, approvalChange, scopeSummary } from '@/utils/agent/approvals'
+import { approvalCard, approvalChange, argumentLine, scopeSummary } from '@/utils/agent/approvals'
 import { useVaultsStore } from '@/stores/vaults'
 import { pretty, toolLabel } from '@/utils/agent/tools'
 import { maskText } from '@/utils/secrets'
@@ -22,13 +23,17 @@ import './agent-work.css'
 interface Props {
   approval: Approval | undefined
   fallback: string
+  always?:  boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  always: false,
+})
 
-const emit = defineEmits<{ decide: [decision: 'approve' | 'deny'] }>()
+const emit = defineEmits<{ decide: [decision: 'approve' | 'deny']; always: [] }>()
 
 const busy = ref<boolean>(false)
+const open = ref<boolean>(false)
 const vaults = useVaultsStore()
 
 const scope = computed<string | null>(() => scopeSummary(vaults.items.find((vault) => vault.id === props.approval?.vault_id)))
@@ -37,26 +42,44 @@ const card = computed(() => (props.approval ? approvalCard(props.approval) : nul
 const change = computed(() => approvalChange(card.value?.reason ?? null))
 const title = computed<string>(() => (card.value ? toolLabel(card.value.operation) : ''))
 
+const summary = computed<string>(() => argumentLine(change.value.args) ?? change.value.text ?? card.value?.operation ?? '')
+
 function decide(decision: 'approve' | 'deny'): void {
-  busy.value = true
+  hold()
   emit('decide', decision)
+}
+
+function allowAlways(): void {
+  hold()
+  emit('always')
+}
+
+/**
+ * Ignore further clicks while the decision is on its way.
+ */
+function hold(): void {
+  busy.value = true
   window.setTimeout(() => (busy.value = false), 1200)
 }
 </script>
 
 <template>
-  <section v-if="card" class="p-turn p-approval" :class="{ 'is-pending': card.actionable }" role="group" :aria-label="t('agent.approval.aria', { title })">
-    <div class="p-approval__head">
-      <span class="p-approval__eyebrow">{{ card.actionable ? t('agent.approval.needed') : card.stateLabel }}</span>
-      <span v-if="card.expires" class="p-approval__expires">{{ card.expires }}</span>
+  <section v-if="card?.actionable" class="p-turn p-approval is-pending" role="group" :aria-label="t('agent.approval.aria', { title })">
+    <div class="p-approval__line">
+      <button type="button" class="p-approval__what" :aria-expanded="open" :title="t(open ? 'agent.approval.less' : 'agent.approval.details')" @click="open = !open">
+        <strong>{{ maskText(title) }}</strong>
+        <span class="p-approval__summary">{{ maskText(summary) }}</span>
+        <PIcon :name="open ? 'chevron-up' : 'chevron-down'" :size="13" />
+      </button>
+
+      <span class="p-approval__actions">
+        <PButton variant="ghost" size="sm" :disabled="busy" @click="decide('deny')">{{ t('agent.approval.deny') }}</PButton>
+        <PButton v-if="always" variant="ghost" size="sm" :disabled="busy" :title="t('agent.approval.alwaysHint')" @click="allowAlways">{{ t('agent.approval.always') }}</PButton>
+        <PButton variant="accent" size="sm" :disabled="busy" @click="decide('approve')">{{ t('agent.approval.approve') }}</PButton>
+      </span>
     </div>
 
-    <p class="p-approval__operation">
-      <span>{{ maskText(title) }}</span>
-      <code>{{ maskText(card.operation) }}</code>
-    </p>
-
-    <template v-if="card.actionable">
+    <div v-if="open" class="p-approval__details">
       <pre v-if="change.args" class="p-approval__change" :aria-label="t('agent.approval.changes')">{{ maskText(pretty(change.args)) }}</pre>
       <p v-else-if="change.text" class="p-approval__reason">{{ maskText(change.text) }}</p>
 
@@ -67,7 +90,7 @@ function decide(decision: 'approve' | 'deny'): void {
         </template>
         <template v-if="card.grant">
           <dt>{{ t('agent.approval.grant') }}</dt>
-          <dd>{{ card.grant }}</dd>
+          <dd>{{ card.grant }} <code>{{ card.operation }}</code></dd>
         </template>
         <template v-if="scope">
           <dt>{{ t('agent.approval.scope') }}</dt>
@@ -78,16 +101,18 @@ function decide(decision: 'approve' | 'deny'): void {
           <dd>{{ maskText(card.note) }}</dd>
         </template>
       </dl>
+      <p v-if="card.expires" class="p-approval__expires">{{ card.expires }}</p>
+    </div>
+  </section>
 
-      <div class="p-approval__actions">
-        <PButton variant="accent" size="sm" :disabled="busy" @click="decide('approve')">{{ t('agent.approval.approve') }}</PButton>
-        <PButton variant="ghost" size="sm" :disabled="busy" @click="decide('deny')">{{ t('agent.approval.deny') }}</PButton>
-      </div>
-    </template>
+  <section v-else-if="card" class="p-turn p-approval" role="group" :aria-label="t('agent.approval.aria', { title })">
+    <span class="p-approval__state">{{ card.stateLabel }}</span>
+    <span class="p-approval__done">{{ maskText(title) }}</span>
+    <code>{{ maskText(card.operation) }}</code>
   </section>
 
   <section v-else class="p-turn p-approval" role="group" :aria-label="t('agent.approval.request')">
-    <div class="p-approval__head"><span class="p-approval__eyebrow">{{ t('agent.approval.request') }}</span></div>
-    <p class="p-approval__reason">{{ maskText(fallback) }}</p>
+    <span class="p-approval__state">{{ t('agent.approval.request') }}</span>
+    <span class="p-approval__done">{{ maskText(fallback) }}</span>
   </section>
 </template>

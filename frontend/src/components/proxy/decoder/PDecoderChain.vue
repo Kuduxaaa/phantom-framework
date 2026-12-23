@@ -64,10 +64,8 @@ const { results, last, suggestions, inputBytes } = useDecoderChain()
 }
 
 .p-dchain__input label {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 
@@ -79,7 +77,6 @@ const { results, last, suggestions, inputBytes } = useDecoderChain()
   outline: none;
   resize: vertical;
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   font-family: var(--font-mono);
   font-size: 12.5px;
   line-height: 1.6;
@@ -90,7 +87,7 @@ const { results, last, suggestions, inputBytes } = useDecoderChain()
 .p-dchain__input textarea:focus {
   box-shadow:
     inset 0 0 0 1px var(--focus),
-    0 0 0 3px var(--accent-soft);
+    0 0 0 3px var(--fill-2);
 }
 
 .p-dchain__input textarea::placeholder {

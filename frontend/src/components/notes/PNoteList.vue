@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * The notes matching the search and filters, pinned ones as their own
- * group, in the chosen order. Up and down arrows move between notes
+ * The notes matching the search and filters: the pinned ones, then the
+ * rest by when they were edited. Up and down arrows move between notes
  * (Home and End jump), Enter opens; each row has its menu, rename and
  * delete in place. While a search runs the previous results stay, so the
  * list never flashes empty; an empty result says why and how to undo it.
@@ -11,20 +11,28 @@ import { computed, nextTick, ref } from 'vue'
 import type { NoteSummary } from '@/api/notesTypes'
 import { useNoteListView } from '@/composables/useNoteListView'
 import { useNotesStore } from '@/stores/notes'
+import { ageGroups } from '@/utils/notes/listView'
 import PNoteRow from './PNoteRow.vue'
 
 const notes = useNotesStore()
-const { groups, ordered, activeFilters, clearFilters } = useNoteListView()
+const { groups, ordered, sort, activeFilters, clearFilters } = useNoteListView()
 
 const list = ref<HTMLElement | null>(null)
 const renaming = ref<number | null>(null)
 const confirming = ref<number | null>(null)
 
 const query = computed<string>(() => notes.filter.search.trim())
-const sections = computed(() => [
-  { key: 'pinned', label: 'Pinned', items: groups.value.pinned },
-  { key: 'rest',   label: notes.filter.archived ? 'Archived' : groups.value.pinned.length ? 'Notes' : '', items: groups.value.rest },
-].filter((section) => section.items.length))
+/**
+ * Pinned notes, then the rest by when they were edited; one plain list
+ * while searching, in the archive or in another order.
+ */
+const sections = computed(() => {
+  const { pinned, rest } = groups.value
+  const flat = Boolean(query.value) || notes.filter.archived || sort.value !== 'updated'
+  const others = flat ? [{ label: notes.filter.archived ? 'Archived' : pinned.length ? 'Notes' : '', items: rest }] : ageGroups(rest)
+
+  return [{ label: 'Pinned', items: pinned }, ...others].filter((section) => section.items.length)
+})
 
 function rows(): HTMLElement[] {
   return [...(list.value?.querySelectorAll<HTMLElement>('[data-note-row]') ?? [])]
@@ -95,10 +103,9 @@ defineExpose({ focusFirst: () => focusAt(0) })
       <span v-else>{{ notes.filter.archived ? 'Nothing archived.' : 'No notes here yet.' }}</span>
     </div>
 
-    <template v-for="section in sections" :key="section.key">
+    <template v-for="section in sections" :key="section.label">
       <div v-if="section.label" class="p-note-list__head">
-        <span>{{ section.label }}</span>
-        <em>{{ section.items.length }}</em>
+        {{ section.label }}
       </div>
 
       <TransitionGroup tag="div" name="p-note-list-row" class="p-note-list__rows">
@@ -138,20 +145,10 @@ defineExpose({ focusFirst: () => focusAt(0) })
 }
 
 .p-note-list__head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  padding: 14px 6px 4px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  padding: 18px 10px 6px;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
-}
-
-.p-note-list__head em {
-  font-style: normal;
-  font-family: var(--font-mono);
 }
 
 .p-note-list__loading {
@@ -183,7 +180,7 @@ defineExpose({ focusFirst: () => focusAt(0) })
 .p-note-list__empty button,
 .p-note-list__more {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-muted);
 }
 

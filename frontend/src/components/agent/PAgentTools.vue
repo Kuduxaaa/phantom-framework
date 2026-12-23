@@ -45,7 +45,7 @@ const regionId = computed<string>(() => `p-tools-${props.messages[0]?.id ?? 0}`)
         <span class="p-tools__dot" aria-hidden="true" />
         <span class="p-tools__text">{{ maskText(summary.text) }}</span>
         <span v-if="total && !summary.running" class="p-tools__total">{{ total }}</span>
-        <PIcon class="p-tools__chev" name="chevron-down" :size="12" />
+        <PIcon class="p-tools__chev" name="chevron-right" :size="12" />
       </button>
 
       <div v-show="open" :id="regionId" class="p-tools__list" role="list">

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * Overview of a finding: triage (severity, status and assignee, saved on
- * change),
- * research annotations (bookmark, tags and an autosaved note), the
- * description (editable in place), where it was found and what detected it.
+ * Overview of a finding, most read first: the description (editable in
+ * place) and where it is, triage (severity, status and assignee, saved on
+ * change), bookmark, tags and notes, then what the severity rests on,
+ * what detected it and the report for a platform.
  */
 
 import PCodeBlock from '@/components/atoms/PCodeBlock.vue'
@@ -53,6 +53,28 @@ async function split(): Promise<void> {
       <button type="button" class="p-finding-overview__split" :disabled="state.busy.value" @click="split">Split out</button>
     </p>
 
+    <section>
+      <h3>Description</h3>
+      <PEditableProse
+        :value="finding.description"
+        empty="No description recorded."
+        placeholder="What is the issue, where, and what can an attacker do with it?"
+        label="Description"
+        :save="(value) => state.patch({ description: value }, 'Description saved')"
+      />
+    </section>
+
+    <section v-if="finding.affected_url || finding.affected_parameter">
+      <h3>Where</h3>
+      <PCodeBlock v-if="finding.affected_url">{{ maskUrl(finding.affected_url) }}</PCodeBlock>
+      <p v-if="finding.affected_parameter" class="p-finding-overview__param">
+        Parameter <code>{{ finding.affected_parameter }}</code>
+      </p>
+      <p v-if="recordedScope(finding)" class="p-finding-overview__param" :class="{ 'is-out': finding.scope_in === false }" :title="scopeRulesTitle(finding)">
+        {{ recordedScope(finding) }}
+      </p>
+    </section>
+
     <section class="p-finding-overview__triage">
       <label>
         <span>Severity</span>
@@ -85,6 +107,14 @@ async function split(): Promise<void> {
       </label>
     </section>
 
+    <section class="p-finding-overview__annotations" data-region="finding-annotations">
+      <PObjectAnnotations kind="finding" :object-id="finding.id" />
+    </section>
+
+    <section>
+      <PObjectNotes kind="finding" :id="finding.id" :label="finding.title" />
+    </section>
+
     <section>
       <h3>Why this severity</h3>
       <PEditableProse
@@ -96,8 +126,6 @@ async function split(): Promise<void> {
       />
     </section>
 
-    <PFindingPlatformReport :key="finding.id" :finding="finding" />
-
     <PFindingCvss
       :finding="finding"
       :busy="state.busy.value"
@@ -106,36 +134,6 @@ async function split(): Promise<void> {
     />
 
     <PFindingCve v-if="finding.cve_id" :finding-id="finding.id" :cve="finding.cve_id" />
-
-    <section class="p-finding-overview__annotations" data-region="finding-annotations">
-      <PObjectAnnotations kind="finding" :object-id="finding.id" />
-    </section>
-
-    <section>
-      <PObjectNotes kind="finding" :id="finding.id" :label="finding.title" />
-    </section>
-
-    <section>
-      <h3>Description</h3>
-      <PEditableProse
-        :value="finding.description"
-        empty="No description recorded."
-        placeholder="What is the issue, where, and what can an attacker do with it?"
-        label="Description"
-        :save="(value) => state.patch({ description: value }, 'Description saved')"
-      />
-    </section>
-
-    <section v-if="finding.affected_url || finding.affected_parameter">
-      <h3>Where</h3>
-      <PCodeBlock v-if="finding.affected_url">{{ maskUrl(finding.affected_url) }}</PCodeBlock>
-      <p v-if="finding.affected_parameter" class="p-finding-overview__param">
-        Parameter <code>{{ finding.affected_parameter }}</code>
-      </p>
-      <p v-if="recordedScope(finding)" class="p-finding-overview__param" :class="{ 'is-out': finding.scope_in === false }" :title="scopeRulesTitle(finding)">
-        {{ recordedScope(finding) }}
-      </p>
-    </section>
 
     <section>
       <h3>Detected by</h3>
@@ -147,6 +145,8 @@ async function split(): Promise<void> {
         <button v-if="finding.signature_pk !== null" type="button" @click="state.viewSignature">Signature <PIcon name="arrow-right" :size="10" /></button>
       </div>
     </section>
+
+    <PFindingPlatformReport :key="finding.id" :finding="finding" />
   </div>
 </template>
 
@@ -154,15 +154,13 @@ async function split(): Promise<void> {
 .p-finding-overview {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 26px;
 }
 
 .p-finding-overview h3 {
   margin: 0 0 8px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 
@@ -193,7 +191,7 @@ async function split(): Promise<void> {
   border: 0;
   background: transparent;
   font: inherit;
-  color: var(--accent);
+  color: var(--fg);
   cursor: pointer;
 }
 
@@ -230,10 +228,7 @@ async function split(): Promise<void> {
 }
 
 .p-finding-overview__annotations {
-  padding: 14px 16px;
-  border-radius: var(--r-3);
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line);
+  min-width: 0;
 }
 
 .p-finding-overview__param {
@@ -252,10 +247,6 @@ async function split(): Promise<void> {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 12px;
-  border-radius: var(--r-3);
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line);
   color: var(--fg-subtle);
 }
 

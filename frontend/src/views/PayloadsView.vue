@@ -21,11 +21,17 @@ const store = usePayloadsStore()
 
 const importing = ref<boolean>(false)
 
-onMounted(() => {
-  void store.load()
-
+onMounted(async () => {
   if (store.activeId !== null) {
     void store.reloadItems()
+  }
+
+  await store.load()
+
+  const first = store.collections.find((item) => !item.archived)
+
+  if (store.activeId === null && first) {
+    void store.open(first.id)
   }
 })
 </script>
@@ -49,7 +55,7 @@ onMounted(() => {
 
       <div v-else-if="!store.items.length" class="p-payloads__empty">
         <strong>No payloads yet</strong>
-        <span>Type them above, import a list, or select text in any request or response and choose Add to payloads.</span>
+        <span>Type or paste them above, import a file, or select text in a request and choose Add to payloads.</span>
       </div>
 
       <PPayloadList v-else :collection="store.active" />
@@ -60,7 +66,7 @@ onMounted(() => {
     <PEmptyTorii as="h1"
       v-else
       title="Payload library"
-      hint="Reusable lists of test values. Keep them in this vault or in the global library shared by every vault. Pick a collection, or create one with + in the sidebar."
+      hint="Reusable lists of test values for Intruder. Pick a list, or make one with + beside the search."
     />
   </PMainPanel>
 </template>
@@ -78,14 +84,13 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 26px 28px 16px;
-  border-bottom: 1px solid var(--line-soft);
+  padding: 32px 40px 16px;
 }
 
 .p-payloads__loading {
   display: grid;
   gap: 6px;
-  padding: 12px 28px;
+  padding: 12px 40px;
 }
 
 .p-payloads__loading span {
@@ -95,7 +100,7 @@ onMounted(() => {
 
 .p-payloads__error {
   margin: 0;
-  padding: 20px 28px;
+  padding: 20px 40px;
   font-size: 12.5px;
   color: var(--err);
 }
@@ -105,16 +110,15 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   gap: 6px;
-  padding: 40px;
+  padding: 72px 40px;
   text-align: center;
 }
 
 .p-payloads__empty strong {
   font-family: var(--font-display);
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .p-payloads__empty span {

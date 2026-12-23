@@ -34,16 +34,16 @@ export function useProxyTools(repeaterCount: () => number) {
   const intruder = useIntruderStore()
 
   const tools = computed<ToolItem[]>(() => [
-    { id: 'history',   label: 'History',   icon: 'layers' },
+    { id: 'history',   label: 'History',   icon: 'list' },
     { id: 'intercept', label: 'Intercept', icon: 'pause',    count: intercept.held.length, urgent: intercept.held.length > 0 },
     { id: 'repeater',  label: 'Repeater',  icon: 'refresh',  count: repeaterCount() },
     { id: 'intruder',  label: 'Intruder',  icon: 'crosshair', count: intruder.running },
     { id: 'comparer',  label: 'Comparer',  icon: 'layers',   count: Number(Boolean(comparer.left)) + Number(Boolean(comparer.right)) },
     { id: 'decoder',   label: 'Decoder',   icon: 'decoder' },
     { id: 'sequencer', label: 'Sequencer', icon: 'graph' },
-    { id: 'oob',       label: 'OOB',       icon: 'send' },
+    { id: 'oob',       label: 'OOB',       icon: 'external' },
     { id: 'collections', label: 'Collections', icon: 'folder' },
-    { id: 'timeline',  label: 'Timeline',  icon: 'scan' },
+    { id: 'timeline',  label: 'Timeline',  icon: 'clock' },
     { id: 'settings',  label: 'Settings',  icon: 'settings' },
   ])
 

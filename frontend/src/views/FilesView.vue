@@ -72,11 +72,16 @@ async function create(): Promise<void> {
   }
 }
 
+/**
+ * Show what the address names: a file, or the list, so the browser's
+ * Back returns from a file to where it was opened from.
+ */
 function openLinked(): void {
   const id = Number(route.query.file)
+  const next = Number.isInteger(id) && id > 0 ? id : null
 
-  if (Number.isInteger(id) && id > 0 && vaults.activeId !== null && id !== files.activeId) {
-    void files.open(id)
+  if (route.name === 'files' && vaults.activeId !== null && next !== files.activeId) {
+    void files.open(next)
   }
 }
 
@@ -91,16 +96,16 @@ watch([() => route.query.file, () => vaults.activeId], openLinked)
 watch(() => files.activeId, (id) => {
   const current = route.query.file ? Number(route.query.file) : null
 
-  if (id !== current) {
+  if (id !== current && route.name === 'files') {
     const { file: _file, ...query } = route.query
 
-    void router.replace({ query: id === null ? query : { ...query, file: String(id) } })
+    void router.push({ query: id === null ? query : { ...query, file: String(id) } })
   }
 })
 </script>
 
 <template>
-  <PFileSidebar @upload="upload" @create="startCreate" />
+  <PFileSidebar />
 
   <PMainPanel>
     <input ref="picker" type="file" multiple hidden @change="picked" />
@@ -133,11 +138,10 @@ watch(() => files.activeId, (id) => {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 16px 32px 0;
+  margin: 16px 40px 0;
   padding: 10px 12px;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   font-size: 12.5px;
   color: var(--fg-muted);
 }

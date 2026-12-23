@@ -109,7 +109,6 @@ function go(target: IssueTarget): void {
   padding: 4px;
   border-radius: var(--r-3);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line-soft);
 }
 
 .p-confirm__actions {

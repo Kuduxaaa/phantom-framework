@@ -2,7 +2,7 @@
 /**
  * The files of the place shown: where you are (a folder path or a
  * place), sort and list or grid view, then the files. Column headers
- * sort; a selection of several files gets a bar with bulk actions (move
+ * sort; selected files get a bar with bulk actions (move
  * is a drag onto a folder). Files dropped from the computer upload into
  * the folder shown. Arrow keys move between files, Ctrl+A selects all,
  * Escape clears the selection; in the trash, Empty trash asks first.
@@ -14,7 +14,6 @@ import PSortHeader from '@/components/table/PSortHeader.vue'
 import PTableStatus from '@/components/table/PTableStatus.vue'
 import { nextSort } from '@/utils/tableSort'
 import PIcon from '@/components/atoms/PIcon.vue'
-import PSegmented from '@/components/atoms/PSegmented.vue'
 import type { FileSort, VaultFile } from '@/api/fileTypes'
 import type { MessageKey } from '@/i18n'
 import { t, tn } from '@/i18n'
@@ -51,12 +50,11 @@ const where = computed<string>(() => (typeof files.place === 'number'
 const trash = computed<boolean>(() => files.place === 'trash')
 const archived = computed<boolean>(() => files.place === 'archived')
 const canAdd = computed<boolean>(() => !trash.value && !archived.value && files.place !== 'recent')
-const several = computed<VaultFile[]>(() => (files.selected.size > 1 ? files.selection : []))
+const several = computed<VaultFile[]>(() => (files.selection))
 
-const viewOptions = computed(() => [
-  { value: 'list' as const, label: t('files.view.list') },
-  { value: 'grid' as const, label: t('files.view.grid') },
-])
+const viewNext = computed(() => (files.view === 'list'
+  ? { value: 'grid' as const, label: t('files.view.grid') }
+  : { value: 'list' as const, label: t('files.view.list') }))
 
 function sortBy(id: FileSort): void {
   const next = nextSort({ key: files.sort, order: files.order }, id, id === 'name' || id === 'kind' ? 'asc' : 'desc')
@@ -65,7 +63,7 @@ function sortBy(id: FileSort): void {
   files.order = next.order
 }
 
-function pick(file: VaultFile, mode: 'one' | 'add' | 'range'): void {
+function pick(file: VaultFile, mode: 'add' | 'range'): void {
   const index = files.items.findIndex((item) => item.id === file.id)
 
   if (mode === 'range' && anchor !== null) {
@@ -77,7 +75,12 @@ function pick(file: VaultFile, mode: 'one' | 'add' | 'range'): void {
   }
 
   anchor = index
-  files.toggle(file.id, mode === 'add')
+  files.toggle(file.id, true)
+}
+
+function openFile(id: number): void {
+  files.selected = new Set()
+  void files.open(id)
 }
 
 function focusRow(index: number): void {
@@ -108,10 +111,8 @@ function onKey(event: KeyboardEvent): void {
 
       if (next) {
         if (event.shiftKey) {
+          anchor ??= at
           pick(next, 'range')
-        } else {
-          anchor = files.items.indexOf(next)
-          files.toggle(next.id)
         }
       }
     }
@@ -157,7 +158,6 @@ function ids(): number[] {
     <header class="p-file-browser__head">
       <div class="p-file-browser__where">
         <h1>{{ where }}</h1>
-        <span>{{ tn('files.browser.count', files.total) }}</span>
       </div>
 
       <div class="p-file-browser__tools">
@@ -173,18 +173,12 @@ function ids(): number[] {
           </PButton>
         </template>
 
-        <template v-if="canAdd">
-          <PButton variant="secondary" size="sm" @click="emit('create')">
-            <template #icon><PIcon name="plus" :size="12" /></template>
-            {{ t('files.side.newFile') }}
-          </PButton>
-          <PButton variant="secondary" size="sm" @click="emit('upload')">
-            <template #icon><PIcon name="upload" :size="12" /></template>
-            {{ t('files.side.upload') }}
-          </PButton>
-        </template>
+        <button type="button" class="p-file-browser__view" :aria-label="viewNext.label" :title="viewNext.label" @click="files.view = viewNext.value"><PIcon :name="viewNext.value" :size="15" /></button>
 
-        <PSegmented v-model="files.view" :options="viewOptions" :label="t('files.view.label')" />
+        <template v-if="canAdd">
+          <PButton variant="ghost" size="md" @click="emit('create')">{{ t('files.side.newFile') }}</PButton>
+          <PButton variant="primary" size="md" @click="emit('upload')">{{ t('files.side.upload') }}</PButton>
+        </template>
       </div>
     </header>
 
@@ -234,7 +228,7 @@ function ids(): number[] {
         :selected="files.selected.has(file.id)"
         :tile="files.view === 'grid'"
         @pick="(mode) => pick(file, mode)"
-        @open="files.open(file.id)"
+        @open="openFile(file.id)"
       />
     </div>
 

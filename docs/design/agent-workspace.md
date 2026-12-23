@@ -16,29 +16,28 @@ iterating in Repeater, writing a note, triaging a finding. They want to ask
 for api.example.com into a note", or approve a step an agent wants to take,
 without leaving the page.
 
-## Agent page (`/agent`, rail item "Agent", G A)
+## Agent page (`/agent`, `/` opens it, G A)
 
-Two columns: the sidebar and the open conversation. There is no third
-column; what the agent sees and its open work live in the header.
+The open conversation fills the sheet; the app's one sidebar lists the
+vault's conversations on every page.
 
-- **Sidebar**: New conversation and search on top; conversations in
-  collapsible groups (Pinned, Recent, Archived on demand) as single-line
-  rows with a short trailing time ("4h"; the agent and full time in the
-  row's tooltip, a lock when sharing is paused); the connected agents as a
-  compact folded group at the end (status beside each name, protocol
-  limits in the tooltip, a click starts a conversation with that agent).
+- **Sidebar**: New conversation on top; the conversations, pinned first,
+  as single-line rows with a short trailing time (a red dot instead while
+  one waits for an approval, a lock when sharing is paused), a filter
+  behind the search icon, Archived on demand.
+- **Start**: a new conversation has no header, only the mark, "What
+  should we test?" and the composer in the middle of the sheet.
 - **Header**: the conversation title on the left (renamed in place from
-  ⋯), then one faint "Sees" line of what the agent sees of this window.
-  On the right only quiet controls: "N open" when tasks run or approvals
-  wait (a popover lists them; the task rows and approval cards stay
-  inline in the thread), the agent as a status chip (dot and name), the
-  labelled Sharing and Navigate chips the panel uses, and ⋯ with Rename,
-  Pin and Archive.
-- **Conversation**: one centred reading measure (740 px) shared by the
+  ⋯), then one faint "Sees" line. On the right "N open" when tasks run or
+  approvals wait, the labelled Sharing and Navigate chips the panel uses,
+  and ⋯ with Rename, Pin and Archive. The composer names the agent.
+- **Approvals** that wait sit right over the composer; a decided one
+  joins the thread as a short record.
+- **Conversation**: one centred reading measure (680 px) shared by the
   thread and the composer, not chat bubbles. User messages are soft
   filled surfaces at the end of the column (no outline, 16 px corner, at
   most three quarters of the width). Agent replies read as plain text
-  under a quiet name label (no monogram: a conversation has one agent),
+  without a label (the composer names the one agent of a conversation),
   1.65 line height, spaced paragraphs, bold at 600; inline code on a faint
   tint; code blocks (the note renderer and code block components, with
   Copy) scroll horizontally inside their own box on the page and wrap in
@@ -149,8 +148,7 @@ the stores `agentConversations`, `agentMessages`, `agentWork`,
   (sessionStorage); the panel's width and open state are remembered.
 - **New conversations are drafts** until their first message, which
   creates the conversation (title from the message) and moves the draft.
-  The agent is chosen in the composer's picker or by clicking an agent in
-  the sidebar; an existing conversation shows its agent.
+  The agent is chosen in the composer's picker; an existing conversation shows its agent.
 - **Messages**: history by `seq` (`after_seq`), merged by id where the more
   advanced copy wins; a live `seq` past the next expected one, or a
   reconnect, fetches what was missed. Streams are assembled from

@@ -56,7 +56,8 @@ const model = defineModel<T>({ required: true })
 .p-choices {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
+  margin: 0 -12px;
 }
 
 .p-choice {
@@ -64,10 +65,8 @@ const model = defineModel<T>({ required: true })
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 12px 14px;
+  padding: 10px 12px;
   border-radius: var(--r-3);
-  background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   cursor: pointer;
   transition:
     box-shadow var(--dur-fast) var(--ease),
@@ -75,18 +74,17 @@ const model = defineModel<T>({ required: true })
 }
 
 .p-choice:hover {
-  background: color-mix(in srgb, var(--hover) 60%, var(--bg-sunken));
+  background: var(--hover);
 }
 
 .p-choice:focus-within {
   box-shadow:
     inset 0 0 0 1px var(--focus),
-    0 0 0 3px var(--accent-soft);
+    0 0 0 3px var(--fill-2);
 }
 
 .p-choice.is-on {
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-  background: var(--surface-3);
+  background: var(--fill-1);
 }
 
 .p-choice__dot {
@@ -105,13 +103,13 @@ const model = defineModel<T>({ required: true })
   position: absolute;
   inset: 4px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--fg);
   transform: scale(0);
   transition: transform var(--dur) var(--ease-out);
 }
 
 .p-choice.is-on .p-choice__dot {
-  box-shadow: inset 0 0 0 1.5px var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--fg);
 }
 
 .p-choice.is-on .p-choice__dot::after {
@@ -138,23 +136,20 @@ const model = defineModel<T>({ required: true })
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 
 .p-choice__text em {
-  padding: 1px 7px;
-  border-radius: 999px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-style: normal;
-  font-weight: 600;
-  color: color-mix(in srgb, var(--ok) 72%, var(--fg));
-  background: color-mix(in srgb, var(--ok) 12%, transparent);
+  font-weight: 400;
+  color: var(--fg-faint);
 }
 
 .p-choice__text > span {
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.5;
-  color: var(--fg-faint);
+  color: var(--fg-subtle);
 }
 </style>

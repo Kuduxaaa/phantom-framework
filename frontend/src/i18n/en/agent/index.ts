@@ -5,12 +5,14 @@
 
 import composer from './composer'
 import page from './page'
+import tasks from './tasks'
 import thread from './thread'
 import tools from './tools'
 
 const agent = {
   ...page,
   ...composer,
+  ...tasks,
   ...thread,
   ...tools,
 }

@@ -38,7 +38,7 @@
 
 .p-history__none button {
   font-size: 12.5px;
-  color: var(--accent);
+  color: var(--fg);
 }
 
 .p-history__spinner {

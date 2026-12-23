@@ -3,11 +3,13 @@
  * sending the first message of a conversation is the confirmation (the
  * conversation records it); a message attaching sensitive references
  * (captured traffic, WebSocket frames, Repeater sends, files) needs its
- * own approval. References are sent as ids only, never content.
+ * own approval, unless the user uploaded the file into the conversation.
+ * References are sent as ids only, never content.
  */
 
 import type { AgentRead } from '@/api/connectionsTypes'
 import type { BridgeRef, Conversation } from '@/api/bridgeTypes'
+import { refKey, type AttachedRef } from './refs'
 
 export const SENSITIVE_KINDS = ['flow', 'ws_session', 'ws_frame', 'repeater_send', 'file']
 
@@ -23,6 +25,16 @@ export function isProviderAgent(agent: AgentRead | undefined | null): boolean {
  */
 export function sensitiveRefs(refs: BridgeRef[]): BridgeRef[] {
   return refs.filter((ref) => SENSITIVE_KINDS.includes(ref.kind))
+}
+
+/**
+ * Whether every sensitive reference is a file uploaded into this message.
+ */
+export function onlyUploads(refs: BridgeRef[], attached: AttachedRef[]): boolean {
+  const uploads = new Set(attached.filter((ref) => ref.uploaded).map(refKey))
+  const sensitive = sensitiveRefs(refs)
+
+  return sensitive.length > 0 && sensitive.every((ref) => uploads.has(refKey(ref)))
 }
 
 /**

@@ -21,7 +21,6 @@
   border: 0;
   border-radius: var(--r-1);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   color: var(--fg);
   font-size: 12.5px;
   outline: none;
@@ -158,7 +157,7 @@
 }
 
 .p-login__result li.is-error {
-  box-shadow: inset 2px 0 0 var(--err);
+  color: var(--err);
 }
 
 .p-login__result li em {
@@ -192,9 +191,9 @@
   justify-content: center;
   border-radius: 50%;
   background: var(--accent-soft);
-  color: var(--accent-text);
+  color: var(--fg);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .p-login-step__head .p-login-step__name {
@@ -247,10 +246,8 @@
 
 .p-login-step__field > span,
 .p-login-step__label {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 

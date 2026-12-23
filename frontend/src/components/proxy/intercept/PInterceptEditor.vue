@@ -154,7 +154,6 @@ const draft = defineModel<string>({ required: true })
   margin: 0 12px 12px;
   border-radius: var(--r-3);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   overflow: hidden;
 }
 

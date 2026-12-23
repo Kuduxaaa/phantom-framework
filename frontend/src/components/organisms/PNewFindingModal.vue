@@ -143,7 +143,7 @@ async function submit(): Promise<void> {
       <PFormField
         label="Target"
         required
-        :hint="targets.items.length ? undefined : 'Add a target to this vault first.'"
+        :hint="targets.items.length ? undefined : 'Add a target here first.'"
       >
         <PSelect v-model="targetId" :options="targetOptions" :disabled="!targets.items.length" />
       </PFormField>

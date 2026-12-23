@@ -68,7 +68,6 @@ function set<K extends keyof EntryDetails>(key: K, value: EntryDetails[K]): void
   padding: 10px;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .p-entry-form label {

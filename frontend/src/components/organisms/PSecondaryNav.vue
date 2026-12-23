@@ -1,16 +1,22 @@
 <script setup lang="ts">
 /**
- * A page's own list (scan history, workflows, notes, findings...), shown
- * as the last section of the channel list (`PChannelList`) below the
- * vault's modules, the way a channel category sits under a server's
- * other categories. The page keeps owning its content: it is rendered
- * here and teleported into the channel list, under the page's title
- * with an optional `action` slot (usually a "+" button) and footer text.
- * Up and Down move between its rows.
+ * A page's own list (scan history, workflows, notes, filters...), shown
+ * as a column at the start of the workspace sheet, so the sidebar stays
+ * the same on every page. The page keeps owning its content: it is
+ * rendered here and teleported into the column (`#p-page-list` in
+ * `AppLayout`), or into the navigation drawer (`#p-drawer-list`) in a
+ * narrow window, under the page's title with an optional `action` slot
+ * (usually a "+" button) and footer text. Up and Down move between its
+ * rows. The column folds to a narrow strip (`usePageList`) that shows the
+ * page's `rail` slot, if it has one, so the page keeps its room.
  */
 
 import { ref } from 'vue'
 import { useArrowNavigation } from '@/composables/useArrowNavigation'
+import PIcon from '@/components/atoms/PIcon.vue'
+import { t } from '@/i18n'
+import { usePageList } from '@/composables/usePageList'
+import { useViewport } from '@/composables/useViewport'
 
 interface Props {
   title:   string
@@ -19,14 +25,23 @@ interface Props {
 
 defineProps<Props>()
 
+const { narrow } = useViewport()
+
+const { folded, toggle } = usePageList()
+
 const root = ref<HTMLElement | null>(null)
 
 useArrowNavigation(root, 'button.p-nav-row, button.p-proxy-nav__item')
 </script>
 
 <template>
-  <Teleport defer to="#p-channel-page">
-    <section ref="root" class="p-page-list" :aria-label="title">
+  <Teleport defer :to="narrow ? '#p-drawer-list' : '#p-page-list'">
+    <div v-if="folded && !narrow" class="p-page-rail">
+      <button type="button" class="p-page-fold" :aria-label="t('shell.list.show', { title })" :title="t('shell.list.show', { title })" @click="toggle"><PIcon name="chevron-right" :size="14" /></button>
+      <slot name="rail" />
+    </div>
+
+    <section v-show="!folded || narrow" ref="root" class="p-page-list" :aria-label="title">
       <header class="p-page-list__head">
         <span>{{ title }}</span>
         <slot name="action" />
@@ -36,16 +51,59 @@ useArrowNavigation(root, 'button.p-nav-row, button.p-proxy-nav__item')
         <slot />
       </div>
 
-      <footer v-if="footer" class="p-page-list__foot">{{ footer }}</footer>
+      <footer v-if="footer || !narrow" class="p-page-list__foot">
+        <span>{{ footer }}</span>
+        <button v-if="!narrow" type="button" class="p-page-fold is-quiet" :aria-label="t('shell.list.hide')" :title="t('shell.list.hide')" @click="toggle"><PIcon name="chevron-left" :size="14" /></button>
+      </footer>
     </section>
   </Teleport>
 </template>
 
 <style scoped>
-.p-page-list {
+.p-page-rail {
   display: flex;
   flex-direction: column;
-  min-height: 0;
+  align-items: center;
+  gap: 2px;
+  padding-top: 12px;
+}
+
+.p-page-fold {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-2);
+  color: var(--fg-faint);
+  transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease);
+}
+
+.p-page-fold:hover {
+  color: var(--fg);
+  background: var(--hover);
+}
+
+.p-page-fold.is-quiet {
+  opacity: 0;
+}
+
+.p-page-list:hover .p-page-fold.is-quiet,
+.p-page-fold.is-quiet:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .p-page-fold.is-quiet {
+    opacity: 1;
+  }
+}
+
+.p-page-list {
+  background: inherit;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
 }
 
 .p-page-list__head {
@@ -55,24 +113,36 @@ useArrowNavigation(root, 'button.p-nav-row, button.p-proxy-nav__item')
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 30px;
-  padding: 0 8px;
-  background: var(--bg-elev);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-  color: var(--fg-faint);
+  flex-shrink: 0;
+  height: 48px;
+  margin: 0 -9px 4px -10px;
+  padding: 4px 18px 0;
+  background: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.p-page-list__head > span {
+  flex: 1;
 }
 
 .p-page-list__body {
+  flex: 1;
   min-height: 0;
 }
 
 .p-page-list__foot {
-  margin-top: 8px;
-  padding: 8px 8px 0;
-  border-top: 1px solid var(--line-soft);
+  position: sticky;
+  bottom: -10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  margin: 8px -9px -10px -10px;
+  padding: 0 10px 4px 18px;
+  background: inherit;
   font-size: var(--t-xs);
   color: var(--fg-faint);
 }

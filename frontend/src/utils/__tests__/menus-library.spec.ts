@@ -6,7 +6,6 @@ import { collectionMenu, exportOf, payloadItemMenu, PAYLOAD_EXPORTS } from '../m
 import { signatureCopy, signatureMenu } from '../menus/signature'
 import { tagMenu, tagObjectMenu } from '../menus/tags'
 import { menuIds } from '../menus/types'
-import { vaultMenu } from '../menus/vault'
 
 function signature(over: Partial<SignatureTemplate> = {}): SignatureTemplate {
   return { id: 'sqli', pk: 3, signature_id: 'sqli', name: 'SQLi', source: 'builtin', is_active: true, ...over } as SignatureTemplate
@@ -66,15 +65,5 @@ describe('tag menus', () => {
   it('has nothing for an object that is gone', () => {
     expect(tagObjectMenu(false)).toEqual([])
     expect(menuIds(tagObjectMenu(true))).toEqual(['open', 'link', 'attach'])
-  })
-})
-
-describe('vault menu', () => {
-  it('opens the program page only when there is one', () => {
-    const vault = { id: 2, name: 'Acme', target_domain: 'acme.test' } as Vault
-
-    expect(menuIds(vaultMenu(vault, false))).toEqual(['open', 'rename', 'domain', 'attach', 'delete'])
-    expect(menuIds(vaultMenu({ ...vault, program_url: 'https://h1.test/acme' }, true))).toContain('program')
-    expect(vaultMenu(vault, true)[0]?.disabled).toBe(true)
   })
 })

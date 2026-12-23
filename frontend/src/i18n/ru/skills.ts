@@ -11,7 +11,6 @@ const skills: SkillsMessages = {
     new:     'Новый навык',
     import:  'Импорт SKILL.md',
     search:  'Название, id или описание…',
-    footer:  '{shown} из {total} · включено {on}',
     none:    'Навыков пока нет.',
     noMatch: 'Ничего не найдено.',
     off:     'Выкл.',
@@ -21,19 +20,19 @@ const skills: SkillsMessages = {
     all:     'Все',
     builtin: 'Встроенные',
     global:  'Мои',
-    vault:   'Хранилище',
+    vault:   'Только здесь',
   },
 
   scope: {
     builtin: 'Встроенный · только чтение',
     global:  'Ваша библиотека',
-    vault:   'Это хранилище',
+    vault:   'Это пространство',
   },
 
   scopeWord: {
     builtin: 'встроенный',
     global:  'библиотечный',
-    vault:   'навык хранилища',
+    vault:   'навык пространства',
   },
 
   hero: {
@@ -42,13 +41,12 @@ const skills: SkillsMessages = {
     on:           'Вкл.',
     off:          'Выкл.',
     toggle:       'Навык включён',
-    inVault:      'в этом хранилище',
+    inVault:      'в этом пространстве',
     offInLibrary: 'Выключен в вашей библиотеке',
     customize:    'Настроить',
-    copyToVault:  'Копия в хранилище',
+    copyToVault:  'Копия в пространстве',
     export:       'Экспорт',
     delete:       'Удалить',
-    new:          'Новый',
     confirm:      'Удалить навык со всеми версиями? В разговорах останется то, что они уже использовали.',
     keep:         'Оставить',
     confirmYes:   'Удалить навык',
@@ -135,7 +133,7 @@ const skills: SkillsMessages = {
     hint:     'Опишите навык в формате SKILL.md: сначала YAML-заголовок, затем методика в Markdown. Текст проверяется по ходу ввода.',
     where:    'Сохранить в',
     global:   'Мою библиотеку',
-    vault:    'Это хранилище',
+    vault:    'Это пространство',
     submit:   'Создать навык',
     creating: 'Создание…',
     cancel:   'Отмена',
@@ -152,7 +150,7 @@ const skills: SkillsMessages = {
     pick:         'Выберите более старую версию, чтобы увидеть, что изменилось с тех пор.',
     restore:      'Восстановить эту версию',
     restoring:    'Восстановление…',
-    only:         'Пока это единственная версия.',
+    single:       'Пока есть только версия {version}, от',
   },
 
   empty: {

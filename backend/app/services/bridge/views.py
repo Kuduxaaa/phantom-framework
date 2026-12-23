@@ -39,6 +39,7 @@ def conversation_read(conversation: AgentConversation, public: Dict[int, str]) -
         model                = conversation.model,
         sharing_confirmed_at = conversation.sharing_confirmed_at,
         allowed_tools        = conversation.allowed_tools,
+        bypass_approvals     = bool(conversation.bypass_approvals),
         created_by           = participant(conversation.created_by_kind, conversation.created_by_agent_id, public),
         created_at           = conversation.created_at,
         updated_at           = conversation.updated_at,

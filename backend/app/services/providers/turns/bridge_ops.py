@@ -70,6 +70,17 @@ class TurnBridge:
 
             return [row for row in rows if row.type in TURN_TYPES]
 
+    async def bypasses(self, conversation_id: int) -> bool:
+        """
+        Whether the user lets the conversation run without asking, read
+        fresh so switching it takes effect on the next call.
+        """
+
+        async with self.services() as bridge:
+            conversation = await bridge.messages.conversations.get(conversation_id)
+
+            return conversation is not None and bool(conversation.bypass_approvals)
+
     async def fail_messages(self, rows: List[AgentMessage], reason: str) -> None:
         """
         Fail user messages a turn could not take.

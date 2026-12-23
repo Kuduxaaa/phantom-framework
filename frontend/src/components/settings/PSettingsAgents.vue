@@ -78,7 +78,7 @@ const allowReveal = computed<boolean>({
 
 .p-agents__reveal strong {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .p-agents__reveal span {

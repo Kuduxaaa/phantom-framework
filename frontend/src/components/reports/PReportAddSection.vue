@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * "Add section" menu of the outline: every section kind with what it
- * holds, and a Finding submenu listing the vault's findings that the
+ * "Add section" menu of the contents and the end of the document: every section kind with what it
+ * holds, and a Finding submenu listing the findings that the
  * report does not include yet, most severe first.
  */
 
@@ -9,7 +9,7 @@ import { computed } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PSeverityBadge from '@/components/atoms/PSeverityBadge.vue'
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent,
   DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import type { Report, SectionKind } from '@/api/reportTypes'
@@ -18,6 +18,7 @@ import { ADDABLE_KINDS, SECTION_KINDS } from '@/utils/reports/kinds'
 
 interface Props {
   report: Report
+  wide?:  boolean
 }
 
 const props = defineProps<Props>()
@@ -38,14 +39,13 @@ const available = computed(() => {
 <template>
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
-      <button type="button" class="p-add-section" aria-label="Add section" title="Add section">
+      <button type="button" class="p-add-section" :class="{ 'is-wide': wide }" aria-label="Add section" title="Add section">
         <PIcon name="plus" :size="14" />
+        <span v-if="wide">Add a section</span>
       </button>
     </DropdownMenuTrigger>
 
     <DropdownMenuContent align="end" :side-offset="6" class="w-72" @close-auto-focus.prevent>
-      <DropdownMenuLabel class="p-add-section__label">Add after the selected section</DropdownMenuLabel>
-
       <DropdownMenuSub>
         <DropdownMenuSubTrigger class="p-add-section__item">
           <PIcon name="bug" :size="14" />
@@ -56,7 +56,7 @@ const available = computed(() => {
             <PSeverityBadge :level="finding.severity" variant="dot" />
             <span>{{ finding.title }}</span>
           </DropdownMenuItem>
-          <p v-if="!available.length" class="p-add-section__none">No other findings in this vault.</p>
+          <p v-if="!available.length" class="p-add-section__none">No other findings here.</p>
         </DropdownMenuSubContent>
       </DropdownMenuSub>
 
@@ -118,5 +118,15 @@ const available = computed(() => {
   padding: 8px;
   font-size: 12px;
   color: var(--fg-faint);
+}
+
+.p-add-section.is-wide {
+  align-self: flex-start;
+  width: auto;
+  height: 32px;
+  gap: 8px;
+  margin-left: -10px;
+  padding: 0 12px 0 10px;
+  font-size: 14px;
 }
 </style>

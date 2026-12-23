@@ -8,7 +8,7 @@ import { peakOf } from '@/utils/executive'
 const summary: ExecutiveSummary = {
   vault_id: 4, vault: 'Acme', generated_at: '2026-12-13T10:00:00Z',
   risk: { open: { critical: 1, high: 2, medium: 0, low: 3, info: 0 }, score: 25, overdue: 2, accepted: 1 },
-  trend: Array.from({ length: 12 }, (_, index) => ({ week: `2026-09-${String(index + 1).padStart(2, '0')}`, opened: index === 11 ? 4 : 0, resolved: index === 11 ? 2 : 0 })),
+  trend: Array.from({ length: 12 }, (_, index) => ({ week: `2026-09-${String(index + 1).padStart(2, '0')}`, opened: index > 8 ? 4 : 0, resolved: index === 11 ? 2 : 0 })),
   remediation: { resolved: 5, open: 6, percent: 45.5, median_days: 12 },
   coverage: { targets: 8, tested_recent: 3, never_tested: 2, scans_recent: 4, assets: 40 },
   scope: { included: 3, excluded: 1 },
@@ -31,6 +31,20 @@ describe('executive summary card', () => {
     expect(wrapper.findAll('.p-exec__week')).toHaveLength(12)
     expect(wrapper.find('dd[data-alert="true"]').text()).toBe('2')
     expect(wrapper.find('header a').attributes('href')).toContain('/vaults/4/executive-summary/export')
+  })
+
+  it('leaves the trend out until three weeks have something to show', async () => {
+    const trend = summary.trend
+
+    summary.trend = trend.map((week, index) => (index === 11 ? week : { ...week, opened: 0, resolved: 0 }))
+
+    const wrapper = mount(PVaultExecutive, { props: { vaultId: 4 } })
+
+    await flushPromises()
+    summary.trend = trend
+
+    expect(wrapper.find('.p-exec__trend').exists()).toBe(false)
+    expect(wrapper.find('.p-exec__score strong').text()).toBe('25')
   })
 
   it('scales the trend to its tallest week, never below one', () => {

@@ -58,8 +58,13 @@ const LABELS: Partial<Record<BridgeRefKind, MessageKey>> = {
 
 const KINDS = new Set<string>([...Object.keys(LABELS), 'note_folder', 'repeater_send', 'tag', 'view', 'conversation', 'message'])
 
+/**
+ * A reference in the composer. `uploaded` marks a file the user put into
+ * the conversation from the computer: doing that is the choice to share it.
+ */
 export interface AttachedRef extends BridgeRef {
-  label?: string
+  label?:    string
+  uploaded?: boolean
 }
 
 /**

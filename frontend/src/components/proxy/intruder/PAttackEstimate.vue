@@ -61,7 +61,7 @@ defineProps<Props>()
 .p-attack-estimate__line strong {
   font-family: var(--font-display);
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .p-attack-estimate__line span {

@@ -98,7 +98,7 @@ function act(action: RepositoryAction, row: TemplateRepository): void {
 </script>
 
 <template>
-  <PComposer :open="open" title="Template repositories" icon="download" size="lg" description="Pinned HTTPS bundles of YAML signatures. Updates wait for your review." @update:open="(value) => emit('update:open', value)">
+  <PComposer :open="open" title="Template repositories" size="lg" description="Pinned HTTPS bundles of YAML signatures. Updates wait for your review." @update:open="(value) => emit('update:open', value)">
     <div class="p-repos">
       <form class="p-repos__add" @submit.prevent="add">
         <input v-model="name" type="text" placeholder="Name" aria-label="Repository name" maxlength="120" required />

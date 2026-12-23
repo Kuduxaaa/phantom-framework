@@ -133,10 +133,8 @@ defineExpose({ scrollToRow })
   background: var(--bg);
   border-bottom: 1px solid var(--line);
   font-family: var(--font-sans);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 
@@ -196,7 +194,7 @@ defineExpose({ scrollToRow })
 }
 
 .p-bytes__row.is-diff {
-  box-shadow: inset 2px 0 0 var(--warn);
+  background: var(--hover);
 }
 
 .p-bytes__hex .is-diff,

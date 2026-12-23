@@ -141,7 +141,7 @@ defineExpose({ open, openRaw, count })
         <span v-for="line in 6" :key="line" class="phantom-skeleton" :style="{ width: `${80 - line * 8}%` }" aria-hidden="true" />
       </div>
 
-      <PEmptyTorii v-else title="Nothing to repeat" hint="Right-click a request in History and choose Send to Repeater, or write one from scratch. Tabs are kept with the vault.">
+      <PEmptyTorii v-else title="Nothing to repeat" hint="Right-click a request in History and choose Send to Repeater, or write one from scratch. Tabs are kept with your research.">
         <template #action>
           <PButton variant="secondary" @click="tabs.newTab()">
             <template #icon><PIcon name="plus" :size="12" /></template>
@@ -204,7 +204,6 @@ defineExpose({ open, openRaw, count })
   flex-direction: column;
   border-radius: var(--r-3);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   overflow: hidden;
 }
 

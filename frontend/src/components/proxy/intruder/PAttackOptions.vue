@@ -120,10 +120,8 @@ function setFlag(key: keyof Pick<AttackOptions, 'follow_redirects' | 'update_con
 
 .p-attack-options h3 {
   margin: 0;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 
@@ -148,7 +146,6 @@ function setFlag(key: keyof Pick<AttackOptions, 'follow_redirects' | 'update_con
   outline: none;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   font-family: var(--font-mono);
   font-size: 12.5px;
   color: var(--fg);
@@ -188,7 +185,6 @@ function setFlag(key: keyof Pick<AttackOptions, 'follow_redirects' | 'update_con
   border: 0;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   font-size: 12.5px;
   color: var(--fg);
 }

@@ -47,7 +47,7 @@ const ATTACKS: Record<string, string> = {
       <li v-for="path in allPaths ? request.paths : request.paths.slice(0, PATHS)" :key="path"><code>{{ path }}</code></li>
     </ul>
     <button v-if="request.paths.length > PATHS" type="button" class="p-sig-request__more" @click="allPaths = !allPaths">
-      {{ allPaths ? 'Show fewer paths' : `${request.paths.length - PATHS} more paths` }}
+      {{ allPaths ? 'Show fewer paths' : `${request.paths.length - PATHS} more ${request.paths.length - PATHS === 1 ? 'path' : 'paths'}` }}
     </button>
 
     <dl v-if="request.headers.length || request.body" class="p-sig-request__sends">
@@ -88,13 +88,10 @@ const ATTACKS: Record<string, string> = {
 }
 
 .p-sig-request__method {
-  padding: 2px 8px;
-  border-radius: var(--r-1);
   font-family: var(--font-mono);
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--method-get, var(--ok));
-  background: color-mix(in srgb, var(--ok) 12%, transparent);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg);
 }
 
 .p-sig-request__index,
@@ -128,7 +125,7 @@ const ATTACKS: Record<string, string> = {
   align-self: flex-start;
   margin-top: -8px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-subtle);
 }
 
@@ -171,7 +168,7 @@ const ATTACKS: Record<string, string> = {
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 500;
-  color: var(--accent);
+  color: var(--fg);
 }
 
 .p-sig-request__set span {

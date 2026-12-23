@@ -56,7 +56,7 @@ defineEmits<{ click: [] }>()
   min-height: 30px;
   border-radius: var(--r-2);
   background: transparent;
-  color: var(--fg);
+  color: var(--fg-muted);
   text-align: left;
   transition:
     background var(--dur-fast) var(--ease),
@@ -67,19 +67,13 @@ defineEmits<{ click: [] }>()
   background: var(--hover);
 }
 
+.p-nav-row:hover,
 .p-nav-row.is-active {
-  background: var(--selected);
+  color: var(--fg);
 }
 
-.p-nav-row.is-active::before {
-  content: '';
-  position: absolute;
-  left: -2px;
-  top: 8px;
-  bottom: 8px;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--accent);
+.p-nav-row.is-active {
+  background: var(--selected);
 }
 
 .p-nav-row.is-active:hover {
@@ -99,9 +93,8 @@ defineEmits<{ click: [] }>()
 
 .p-nav-row__label {
   display: block;
-  font-size: var(--t-sm);
-  font-weight: 500;
-  color: var(--fg);
+  font-size: 13px;
+  color: inherit;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -109,8 +102,8 @@ defineEmits<{ click: [] }>()
 
 .p-nav-row__sub {
   display: block;
-  font-size: var(--t-xs);
-  color: var(--fg-subtle);
+  font-size: 12px;
+  color: var(--fg-faint);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -118,7 +111,7 @@ defineEmits<{ click: [] }>()
 
 .p-nav-row__trailing {
   flex-shrink: 0;
-  color: var(--fg-subtle);
-  font-size: var(--t-xs);
+  color: var(--fg-faint);
+  font-size: 12px;
 }
 </style>

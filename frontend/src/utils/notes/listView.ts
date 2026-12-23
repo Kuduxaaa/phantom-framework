@@ -8,7 +8,7 @@
  * never reveal a hidden credential.
  */
 
-import type { Note, NoteInput, NoteSummary } from '@/api/notesTypes'
+import type { Note, NoteInput, NoteSummary, NoteTemplateName } from '@/api/notesTypes'
 
 export type NoteSort = 'updated' | 'created' | 'title' | 'tasks'
 
@@ -17,6 +17,14 @@ export const NOTE_SORTS: { value: NoteSort; label: string }[] = [
   { value: 'created', label: 'Created' },
   { value: 'title',   label: 'Title A–Z' },
   { value: 'tasks',   label: 'Open tasks' },
+]
+
+export const NOTE_TEMPLATES: { value: NoteTemplateName; label: string }[] = [
+  { value: 'journal',    label: 'Journal' },
+  { value: 'hypothesis', label: 'Hypothesis' },
+  { value: 'checklist',  label: 'Checklist' },
+  { value: 'timeline',   label: 'Timeline' },
+  { value: 'finding',    label: 'Finding write-up' },
 ]
 
 export interface ClientFilter {
@@ -69,6 +77,36 @@ export function sortNotes(notes: NoteSummary[], sort: NoteSort): NoteSummary[] {
  */
 export function groupNotes(notes: NoteSummary[]): { pinned: NoteSummary[]; rest: NoteSummary[] } {
   return { pinned: notes.filter((note) => note.pinned), rest: notes.filter((note) => !note.pinned) }
+}
+
+export interface NoteGroup {
+  label: string
+  items: NoteSummary[]
+}
+
+const DAY_MS = 86_400_000
+
+/**
+ * Notes by when they were last edited, counted in calendar days: Today,
+ * Yesterday, the last 7 and 30 days, then Older. Empty groups are left
+ * out and the given order is kept.
+ */
+export function ageGroups(notes: NoteSummary[], now: Date = new Date()): NoteGroup[] {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+  const limits: [string, number][] = [
+    ['Today',            today],
+    ['Yesterday',        today - DAY_MS],
+    ['Previous 7 days',  today - 7 * DAY_MS],
+    ['Previous 30 days', today - 30 * DAY_MS],
+    ['Older',            -Infinity],
+  ]
+  const groups = limits.map(([label]) => ({ label, items: [] as NoteSummary[] }))
+
+  for (const note of notes) {
+    groups[limits.findIndex(([, from]) => time(note.updated_at) >= from)]!.items.push(note)
+  }
+
+  return groups.filter((group) => group.items.length)
 }
 
 /**

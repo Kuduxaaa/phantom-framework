@@ -21,7 +21,7 @@
 .p-conn-head h2 {
   margin: 0;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: var(--tracking-tight);
 }
 
@@ -89,7 +89,7 @@
 
 .p-conn-empty strong {
   font-size: 13.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 

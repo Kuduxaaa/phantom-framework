@@ -66,10 +66,7 @@ const emit = defineEmits<{
   display: flex;
   flex-direction: column;
   border-radius: var(--r-4);
-  background: var(--surface-2);
-  box-shadow:
-    inset 0 0 0 1px var(--line),
-    inset 0 1px 0 var(--sheen);
+  box-shadow: inset 0 0 0 1px var(--line);
   overflow: hidden;
 }
 

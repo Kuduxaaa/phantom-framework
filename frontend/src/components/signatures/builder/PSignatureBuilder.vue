@@ -179,7 +179,7 @@ const commit = (): void => props.builder.commit()
 
 .p-sig-builder__notice button {
   margin-left: 8px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
   text-decoration: underline;
   text-underline-offset: 3px;

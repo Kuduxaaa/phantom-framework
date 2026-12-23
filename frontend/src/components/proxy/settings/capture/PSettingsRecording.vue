@@ -49,7 +49,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
       <PSettingRow
         v-model="inScopeOnly"
         title="In-scope hosts only"
-        text="Skip hosts outside the capture vault's scope. Intercepted and replayed requests are always recorded."
+        text="Skip hosts outside your scope. Intercepted and replayed requests are always recorded."
         :disabled="capture.saving"
       />
 
@@ -97,7 +97,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
 .p-recording__more {
   align-self: flex-start;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-subtle);
   transition: color var(--dur-fast) var(--ease);
 }
@@ -138,7 +138,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
 }
 
 .p-recording__error button {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 

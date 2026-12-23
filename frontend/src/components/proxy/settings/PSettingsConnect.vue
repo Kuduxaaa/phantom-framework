@@ -24,8 +24,8 @@ const address = computed<string>(() => (proxy.status ? `${proxy.status.host}:${p
 const steps = computed(() => [
   {
     done:  proxy.capturingHere,
-    title: 'Capture into this vault',
-    text:  proxy.capturingHere ? `Traffic is recorded into ${vaults.active?.name ?? 'this vault'}.` : 'Start the proxy so traffic is recorded here.',
+    title: 'Capture here',
+    text:  proxy.capturingHere ? 'Traffic is being recorded.' : 'Start the proxy to record traffic.',
   },
   {
     done:  null,
@@ -108,7 +108,6 @@ async function toggleCapture(): Promise<void> {
   padding: 14px 14px 14px 18px;
   border-radius: var(--r-3);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .p-settings-connect__address > div {
@@ -118,10 +117,8 @@ async function toggleCapture(): Promise<void> {
 }
 
 .p-settings-connect__caption {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 
@@ -175,7 +172,7 @@ async function toggleCapture(): Promise<void> {
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px var(--line-strong);
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-subtle);
   transition:
     background-color var(--dur) var(--ease),

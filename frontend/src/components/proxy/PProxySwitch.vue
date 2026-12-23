@@ -2,8 +2,8 @@
 /**
  * Pill switch in the proxy header (capture, intercept).
  *
- * A status dot, the state in the default slot and the action on the
- * right. `on` lights the dot with a ping; `other` marks it as running
+ * A status dot and the state in the default slot; the action it takes is
+ * the tooltip and shows on hover. `on` lights the dot; `other` marks it as running
  * somewhere else.
  */
 
@@ -43,16 +43,19 @@ const emit = defineEmits<{ toggle: [] }>()
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
   height: 30px;
-  padding: 0 4px 0 12px;
-  border-radius: var(--r-full);
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line);
-  font-size: 12.5px;
+  padding: 0 10px;
+  border-radius: var(--r-2);
+  white-space: nowrap;
+  font-size: 13px;
   color: var(--fg-muted);
-  transition:
-    background-color var(--dur) var(--ease),
-    box-shadow var(--dur) var(--ease);
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.p-proxy-head__capture:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--fg);
 }
 
 .p-proxy-head__capture:disabled {
@@ -61,8 +64,6 @@ const emit = defineEmits<{ toggle: [] }>()
 }
 
 .p-proxy-head__capture.is-on {
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px var(--accent-strong);
   color: var(--fg);
 }
 
@@ -79,39 +80,16 @@ const emit = defineEmits<{ toggle: [] }>()
 }
 
 .is-on .p-proxy-head__dot {
-  background: var(--accent);
-}
-
-.is-on .p-proxy-head__dot::after {
-  content: '';
-  position: absolute;
-  inset: -4px;
-  border-radius: 50%;
-  border: 1px solid var(--accent);
-  animation: p-proxy-ping 2.4s var(--ease-out) infinite;
+  background: var(--ok);
 }
 
 .p-proxy-head__action {
-  height: 22px;
-  display: inline-flex;
-  align-items: center;
-  padding: 0 9px;
-  border-radius: var(--r-full);
-  background: var(--active);
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--fg);
+  display: none;
+  color: var(--fg-faint);
 }
 
-@keyframes p-proxy-ping {
-  0% {
-    transform: scale(0.6);
-    opacity: 0.7;
-  }
-
-  100% {
-    transform: scale(1.7);
-    opacity: 0;
-  }
+.p-proxy-head__capture:hover .p-proxy-head__action,
+.p-proxy-head__capture:focus-visible .p-proxy-head__action {
+  display: inline;
 }
 </style>

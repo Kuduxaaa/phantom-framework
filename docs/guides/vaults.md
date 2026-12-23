@@ -2,12 +2,12 @@
 
 A vault is the research context everything else in Phantom belongs to:
 one bug bounty program, one client engagement or one lab. This guide
-explains how to create a vault, write scope rules that the backend can
+explains the workspace, how to write scope rules that the backend can
 enforce, and manage the targets you test inside it.
 
 ## Vaults
 
-Create a vault on the **Vaults** page, or with `POST /api/v1/vaults`.
+A vault is created with `POST /api/v1/vaults`.
 
 | Field | Notes |
 |---|---|
@@ -17,29 +17,18 @@ Create a vault on the **Vaults** page, or with `POST /api/v1/vaults`.
 | `program_url` | Optional link to the program or engagement brief |
 | `scope_rules` | `{"in": [...], "out": [...]}`, up to 500 patterns each |
 
-The active vault is the context of the whole interface. The proxy
-captures into it, and History, Repeater, Intruder, notes, findings and
-reports all show that vault's objects. Each vault reports its number of
-targets, findings by severity, active scans and last activity.
+The interface works in one vault, your workspace: Phantom creates it by
+itself, and the proxy, notes, findings and reports all use it. There is
+no vault to choose or name. Its **Overview** page holds the scope, the
+engagement rules and a summary. More vaults can still be made through
+the API, for a script or an agent that needs separate ones.
 
-Every vault is a tile in the column on the left edge of the window: its
-initials, a dot in its platform's colour, and a pulse while a scan runs
-in it. Click a tile to switch to that vault. Beside the column, the
-channel list shows the active vault's modules in two groups: **Research**
-(Overview, Proxy, Targets, Scans, Assets) and **Document** (Findings,
-Notes, Files, Reports). The torii at the top of the column opens
-**Home**, the modules every vault shares: Programs, Signatures, Skills,
-Payloads and the agent. Switching between Home and a vault returns to
-the page you had open on that side. The proxy's state sits at the foot
-of the channel list; click it to start capture into the active vault,
-stop it, or move it here. Right-click a tile (or Shift+F10) to switch
-to the vault, open its overview, copy its domain, open its program page
-or attach it to the agent conversation; "+" under the tiles creates a
-vault.
-
-Right-click a vault in the list (or Shift+F10) to switch to it, rename it
-in place (F2), copy its domain, open its program page, attach it to the
-agent conversation, or delete it after a confirmation in the row.
+The sidebar has **New conversation**, **Proxy** and **Findings**.
+**More** lists the other pages: Overview, Targets, Scans, Assets,
+Workflows, Notes, Files and Reports, then Signatures, Skills and
+Payloads. Your conversations follow; a red dot marks one that waits for
+your approval. The proxy's state sits at the foot of the sidebar; click
+it to start or stop capture. Ctrl+B folds the sidebar.
 
 Deleting a vault deletes everything it owns: targets, scans, findings,
 captured traffic, notes, annotations, payload collections of the vault,
@@ -49,20 +38,6 @@ collections are shared by every vault and are not affected.
 Vaults are isolated from each other. An id of another vault answers
 exactly like an id that does not exist, in REST, in MCP and in note or
 report references.
-
-### Appearance
-
-Each vault is a tile in the vault column on the left: its picture, or
-its initials on its colour, or on a neutral tile. Choose a colour and
-upload a photo when you create the vault, or later with **Change
-appearance** in the tile's menu. A photo is cropped square and scaled
-down before it is sent; Phantom accepts PNG, JPEG, WebP and GIF up to
-256 KB and recognises the type from the file itself. A vault created
-from a program takes the program's picture when the platform gives one,
-and **Use the program's picture** takes it again later; Phantom
-downloads it once over HTTPS and serves it itself, so the interface
-never loads anything from the platform. A pulsing dot on a tile means
-a scan is running in that vault.
 
 ## Scope rules
 

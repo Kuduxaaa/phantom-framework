@@ -37,9 +37,9 @@ export const SECTIONS: SectionEntry[] = [
   { key: 'appearance', get label() { return t('settings.sections.appearance') }, get sub() { return t('settings.sections.appearanceSub') }, icon: 'sun',   group: 'General' },
   { key: 'diagnostics', get label() { return t('settings.sections.diagnostics') }, get sub() { return t('settings.sections.diagnosticsSub') }, icon: 'cpu', group: 'General' },
   { key: 'plugins',    get label() { return t('settings.sections.plugins') },    get sub() { return t('settings.sections.pluginsSub') },    icon: 'plug',  group: 'General' },
-  { key: 'webhooks',   get label() { return t('settings.sections.webhooks') },   get sub() { return t('settings.sections.webhooksSub') },   icon: 'send',  group: 'General' },
+  { key: 'webhooks',   get label() { return t('settings.sections.webhooks') },   get sub() { return t('settings.sections.webhooksSub') },   icon: 'external', group: 'General' },
   { key: 'scans',      get label() { return t('settings.sections.scans') },      get sub() { return t('settings.sections.scansSub') },      icon: 'scan',  group: 'General' },
-  { key: 'environments', get label() { return t('settings.sections.environments') }, get sub() { return t('settings.sections.environmentsSub') }, icon: 'scan', group: 'General' },
+  { key: 'environments', get label() { return t('settings.sections.environments') }, get sub() { return t('settings.sections.environmentsSub') }, icon: 'layers', group: 'General' },
   { key: 'ai',         get label() { return t('settings.sections.ai') },         get sub() { return t('settings.sections.aiSub') },         icon: 'agent', group: 'AI' },
 ]
 

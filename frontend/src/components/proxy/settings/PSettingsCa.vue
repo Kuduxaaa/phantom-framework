@@ -108,7 +108,7 @@ async function regenerate(): Promise<void> {
   border-radius: var(--r-3);
   background: var(--fg);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--bg);
   transition:
     transform var(--dur-fast) var(--ease-out),

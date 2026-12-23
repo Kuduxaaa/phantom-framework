@@ -83,7 +83,6 @@ async function restored(): Promise<void> {
           <PSignatureHero
             v-model:confirming="confirmingDelete"
             :template="templates.active"
-            :summary="summary"
             :is-user="isUser"
             :success-rate="successRate"
             :toggling="toggling"
@@ -93,7 +92,6 @@ async function restored(): Promise<void> {
             @toggle="setEnabled"
             @duplicate="duplicate"
             @remove="remove"
-            @create="ui.open('signature')"
           />
 
           <PTargetTabs v-model="tab" :tabs="tabs" />

@@ -19,7 +19,7 @@ import { useCaptureStore } from '@/stores/capture'
 import { flowCount, formatSize, hasLimit, retentionError } from '@/utils/captureLimits'
 import { fmtRel } from '@/utils/time'
 
-const TEXT = 'Keep history from growing without bound. Limits apply to each vault separately, oldest first; bookmarked, tagged or noted flows are kept unless you include them.'
+const TEXT = 'Keep history from growing without bound. The oldest requests go first; bookmarked, tagged or noted flows are kept unless you include them.'
 
 const capture = useCaptureStore()
 
@@ -66,7 +66,7 @@ async function save(): Promise<void> {
       <PSettingRow
         v-model="draft.enabled"
         title="Clean up automatically"
-        text="Apply the limits to every vault on a schedule."
+        text="Apply the limits on a schedule."
         :disabled="capture.saving"
       >
         <label v-if="draft.enabled" class="p-retention__interval">

@@ -60,7 +60,6 @@ onMounted(async () => {
   padding: 12px 14px;
   border-radius: var(--r-3);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   cursor: pointer;
 }
 
@@ -74,7 +73,7 @@ onMounted(async () => {
 
 .p-protocols__text strong {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 

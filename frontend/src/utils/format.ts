@@ -2,14 +2,14 @@
  * Formatting helpers for raw values shown in the UI.
  */
 
-import { formatBytesCompact } from '@/i18n/format'
+import { formatBytes as spaced } from '@/i18n/format'
 import type { HttpMethod } from '@/types'
 
 /**
- * Render a byte count as a compact human-readable string ("523B", "12.3K", "4.2M").
+ * Render a byte count as a human-readable string ("523 B", "12.3 KB", "4.2 MB").
  */
 export function formatBytes(bytes: number): string {
-  return formatBytesCompact(bytes)
+  return spaced(bytes)
 }
 
 /**

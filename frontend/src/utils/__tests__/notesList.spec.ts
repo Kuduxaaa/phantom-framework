@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Note, NoteSummary } from '@/api/notesTypes'
 import { maskText } from '../secrets'
-import { duplicateInput, filterNotes, groupNotes, highlight, resultLine, searchWords, sortNotes } from '../notes/listView'
+import { ageGroups, duplicateInput, filterNotes, groupNotes, highlight, resultLine, searchWords, sortNotes } from '../notes/listView'
 
 function note(id: number, extra: Partial<NoteSummary> = {}): NoteSummary {
   return {
@@ -36,6 +36,21 @@ describe('sortNotes', () => {
 
     expect(grouped.pinned.map((item) => item.id)).toEqual([2])
     expect(grouped.rest.map((item) => item.id)).toEqual([1, 3])
+  })
+})
+
+describe('ageGroups', () => {
+  it('groups by the last edit and leaves out empty groups', () => {
+    const now = new Date(2026, 10, 20, 12)
+    const at = (day: number): string => new Date(2026, 10, day, 9).toISOString()
+    const groups = ageGroups([note(1, { updated_at: at(20) }), note(2, { updated_at: at(19) }), note(3, { updated_at: at(15) }), note(4, { updated_at: '2025-01-01T00:00:00Z' })], now)
+
+    expect(groups.map((group) => [group.label, group.items.map((item) => item.id)])).toEqual([
+      ['Today', [1]],
+      ['Yesterday', [2]],
+      ['Previous 7 days', [3]],
+      ['Older', [4]],
+    ])
   })
 })
 

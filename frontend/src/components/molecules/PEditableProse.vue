@@ -116,7 +116,7 @@ function onKey(event: KeyboardEvent): void {
   padding: 0 8px;
   border-radius: var(--r-1);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-subtle);
   opacity: 0;
   transition:
@@ -147,7 +147,7 @@ function onKey(event: KeyboardEvent): void {
   background: var(--bg-sunken);
   box-shadow:
     inset 0 0 0 1px var(--focus),
-    0 0 0 3px var(--accent-soft);
+    0 0 0 3px var(--fill-2);
   font: inherit;
   font-size: 13px;
   line-height: 1.6;
@@ -173,7 +173,7 @@ function onKey(event: KeyboardEvent): void {
   padding: 0 12px;
   border-radius: var(--r-2);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-muted);
   transition: background-color var(--dur-fast) var(--ease);
 }

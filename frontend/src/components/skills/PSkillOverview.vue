@@ -63,7 +63,6 @@ const sections = computed(() => props.skill.section_bodies.map((section) => ({ .
         <ol>
           <li v-for="item in skill.checklist" :key="item.id">
             <span>{{ item.check }}</span>
-            <code>{{ item.id }}</code>
           </li>
         </ol>
       </section>
@@ -113,11 +112,9 @@ const sections = computed(() => props.skill.section_bodies.map((section) => ({ .
 
 .p-skill-ov h2 {
   margin: 0 0 10px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--fg-faint);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--fg);
 }
 
 .p-skill-ov__flags {
@@ -180,7 +177,7 @@ const sections = computed(() => props.skill.section_bodies.map((section) => ({ .
 .p-skill-ov__checklist li {
   counter-increment: check;
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto;
+  grid-template-columns: 28px minmax(0, 1fr);
   align-items: baseline;
   gap: 10px;
   padding: 9px 0;
@@ -191,15 +188,9 @@ const sections = computed(() => props.skill.section_bodies.map((section) => ({ .
 }
 
 .p-skill-ov__checklist li::before {
-  content: counter(check, decimal-leading-zero);
+  content: counter(check);
   font-family: var(--font-mono);
   font-size: 11.5px;
-  color: var(--fg-faint);
-}
-
-.p-skill-ov__checklist code {
-  font-family: var(--font-mono);
-  font-size: 11px;
   color: var(--fg-faint);
 }
 
@@ -208,6 +199,11 @@ const sections = computed(() => props.skill.section_bodies.map((section) => ({ .
   font-size: 14px;
   line-height: 1.65;
   color: var(--fg);
+}
+
+.p-skill-ov__core :deep(.p-md__p),
+.p-skill-ov__section-body :deep(.p-md__p) {
+  white-space: normal;
 }
 
 .p-skill-ov__sections details {
@@ -221,7 +217,7 @@ const sections = computed(() => props.skill.section_bodies.map((section) => ({ .
   gap: 12px;
   padding: 11px 0;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
   cursor: pointer;
   list-style: none;

@@ -1,0 +1,233 @@
+/*
+ * The step list: numbers in a column joined by a hairline, the step's
+ * title and what it is set to beside them. Only the open step gets a
+ * background. The + between steps and the row's menu show on hover and
+ * on focus.
+ */
+
+.p-wfs {
+  --mark: 24px;
+
+  margin: 0 -12px;
+}
+
+.p-wfs__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.p-wfs__item {
+  position: relative;
+  padding-bottom: 6px;
+  border-radius: var(--r-3);
+}
+
+.p-wfs__item::before {
+  content: '';
+  position: absolute;
+  top: 44px;
+  bottom: -10px;
+  left: 24px;
+  width: 1px;
+  background: var(--line);
+}
+
+.p-wfs__item.is-dragged {
+  opacity: 0.4;
+}
+
+.p-wfs__item.is-target .p-wfs__row {
+  background: var(--active);
+}
+
+.p-wfs__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: var(--r-3);
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.p-wfs__row:hover {
+  background: var(--hover);
+}
+
+.p-wfs__hit {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 4px 10px 12px;
+  border-radius: var(--r-3);
+  text-align: left;
+}
+
+.p-wfs__hit:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.p-wfs__mark {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  width: var(--mark);
+  height: var(--mark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--surface-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-muted);
+}
+
+.p-wfs__mark.is-succeeded,
+.p-wfs__mark.is-approved {
+  color: var(--ok);
+}
+
+.p-wfs__mark.is-failed {
+  color: var(--err);
+}
+
+.p-wfs__mark.is-awaiting_approval {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.p-wfs__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.p-wfs__text strong {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--fg);
+}
+
+.p-wfs__text span {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--fg-subtle);
+}
+
+.p-wfs__text .is-problem {
+  color: var(--err);
+}
+
+.p-wfs__hit small {
+  font-size: 12px;
+  color: var(--fg-faint);
+}
+
+.p-wfs__more {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  margin-right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-2);
+  color: var(--fg-faint);
+  opacity: 0;
+}
+
+.p-wfs__row:hover .p-wfs__more,
+.p-wfs__more:focus-visible,
+.p-wfs__more[data-state='open'] {
+  opacity: 1;
+}
+
+.p-wfs__more:hover {
+  color: var(--fg);
+}
+
+.p-wfs__settings {
+  padding: 8px 12px 18px 50px;
+}
+
+.p-wfs__between {
+  position: absolute;
+  bottom: -6px;
+  left: 15px;
+  z-index: 2;
+  width: 19px;
+  height: 19px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--surface-3);
+  color: var(--fg-muted);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+
+.p-wfs__between::after {
+  content: '';
+  position: absolute;
+  inset: -4px -12px;
+}
+
+.p-wfs__between:hover,
+.p-wfs__between:focus-visible,
+.p-wfs__between[data-state='open'] {
+  opacity: 1;
+  color: var(--fg);
+}
+
+.p-wfs__add {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: var(--r-3);
+  font-size: 14px;
+  color: var(--fg-subtle);
+  transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+}
+
+.p-wfs__add span {
+  width: var(--mark);
+  height: var(--mark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.p-wfs__add:hover,
+.p-wfs__add[data-state='open'] {
+  color: var(--fg);
+  background: var(--hover);
+}
+
+.p-wfs__add:focus-visible,
+.p-wfs__more:focus-visible,
+.p-wfs__between:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+@media (hover: none) {
+  .p-wfs__more,
+  .p-wfs__between {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .p-wfs__settings {
+    padding-left: 12px;
+  }
+}

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 /**
- * Inline form in the payload sidebar that creates a collection in this
- * vault or in the global library and opens it. Escape or an empty name
+ * Inline form in the payload sidebar that creates a list and opens it. Escape or an empty name
  * closes it.
  */
 
@@ -15,7 +14,6 @@ const store = usePayloadsStore()
 const actions = usePayloadActions()
 
 const name = ref<string>('')
-const global = ref<boolean>(false)
 const input = ref<HTMLInputElement | null>(null)
 
 onMounted(() => input.value?.focus())
@@ -32,7 +30,7 @@ async function create(): Promise<void> {
     return cancel()
   }
 
-  const created = await actions.create({ name: value }, global.value)
+  const created = await actions.create({ name: value }, false)
 
   if (created) {
     cancel()
@@ -45,8 +43,6 @@ async function create(): Promise<void> {
   <form class="p-payside__create" @submit.prevent="create" @keydown.esc="cancel">
     <input ref="input" v-model="name" type="text" placeholder="Collection name" aria-label="Collection name" maxlength="120" />
     <div class="p-payside__create-row">
-      <button type="button" class="p-payside__scope" :class="{ 'is-on': !global }" @click="global = false">This vault</button>
-      <button type="button" class="p-payside__scope" :class="{ 'is-on': global }" @click="global = true">Global</button>
       <span class="p-payside__spacer" />
       <button type="submit" class="p-payside__create-go" :disabled="!name.trim()">Create</button>
     </div>
@@ -109,7 +105,7 @@ async function create(): Promise<void> {
   padding: 0 10px;
   border-radius: 6px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--bg);
   background: var(--fg);
 }

@@ -1,24 +1,25 @@
 <script setup lang="ts">
 /**
- * Top of the open report: the title written in place (Enter or leaving
- * the field saves, Escape reverts), template and review status with the
- * next move, Edit / Preview, the Technical / Executive view, validation
- * at a glance, export, snapshots, drafting with the agent (a review-first
- * request in the composer), delete, and the side panel toggle.
+ * The bar over an open report: back to the list, the status with its
+ * next move, how much is left to finish (opens the side panel), Preview
+ * with its Technical / Executive view, and Export. Writing with the
+ * agent, details, comments, files, saved versions and delete are in the
+ * ⋯ menu. The title is written in the document itself.
  */
 
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import PMoreMenu from '@/components/molecules/PMoreMenu.vue'
+import { DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut } from '@/components/ui/dropdown-menu'
 import type { Report, ReportView } from '@/api/reportTypes'
 import { useAttachToAgent } from '@/composables/useAttachToAgent'
 import { useReportReviewStore } from '@/stores/reportReview'
 import { useReportsStore } from '@/stores/reports'
 import { useUiStore } from '@/stores/ui'
 import { draftReportDraft } from '@/utils/agent/researchTasks'
-import { TEMPLATE_LABELS, VIEW_OPTIONS, type PanelTab } from '@/utils/reports/kinds'
+import { VIEW_OPTIONS, type PanelTab } from '@/utils/reports/kinds'
 import type { IssueTarget } from '@/utils/reports/validation'
 import PReportConfirm from './PReportConfirm.vue'
 import PReportExport from './PReportExport.vue'
@@ -37,54 +38,36 @@ const agent = useAttachToAgent()
 
 const mode = defineModel<'edit' | 'preview'>('mode', { required: true })
 
-const emit = defineEmits<{ view: [view: ReportView]; panel: [tab: PanelTab | null]; snapshots: []; go: [target: IssueTarget] }>()
+const emit = defineEmits<{ view: [view: ReportView]; panel: [tab: PanelTab | null]; snapshots: []; close: []; go: [target: IssueTarget] }>()
 
 const reports = useReportsStore()
 const review = useReportReviewStore()
 const ui = useUiStore()
 
-const title = ref<string>(props.report.title)
 const deleting = ref<boolean>(false)
 
-const MODES = [{ value: 'edit' as const, label: 'Edit' }, { value: 'preview' as const, label: 'Preview' }]
-
+/**
+ * How much is left before the report can go out.
+ */
 const check = computed(() => {
   const result = review.validation
 
   if (!result) {
-    return { tone: 'idle', label: review.validating ? 'Checking…' : 'Validate' }
+    return { tone: 'idle', label: review.validating ? 'Checking…' : 'Check' }
   }
 
-  if (result.errors.length) {
-    return { tone: 'error', label: `${result.errors.length} ${result.errors.length === 1 ? 'error' : 'errors'}` }
-  }
+  const left = result.errors.length + result.warnings.length
 
-  return result.warnings.length ? { tone: 'warning', label: `${result.warnings.length} ${result.warnings.length === 1 ? 'warning' : 'warnings'}` } : { tone: 'ok', label: 'Ready' }
+  return left ? { tone: result.errors.length ? 'error' : 'warning', label: `${left} to finish` } : { tone: 'ok', label: 'Ready' }
 })
 
-watch(() => props.report.title, (next) => (title.value = next))
-
-function saveTitle(): void {
-  const next = title.value.trim()
-
-  if (!next || next === props.report.title || props.report.locked) {
-    title.value = props.report.title
+function validate(): void {
+  if (props.panel) {
+    emit('panel', null)
 
     return
   }
 
-  reports.update({ title: next }).catch((failure) => {
-    title.value = props.report.title
-    ui.fail(failure)
-  })
-}
-
-function revert(event: KeyboardEvent): void {
-  title.value = props.report.title
-  ;(event.target as HTMLInputElement).blur()
-}
-
-function validate(): void {
   void review.validate()
   emit('panel', 'validation')
 }
@@ -103,56 +86,32 @@ async function remove(): Promise<void> {
 
 <template>
   <header class="p-report-head">
-    <div class="p-report-head__id">
-      <input
-        v-model="title"
-        class="p-report-head__title"
-        type="text"
-        maxlength="200"
-        aria-label="Report title"
-        :readonly="report.locked"
-        @keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
-        @keydown.esc.prevent="revert"
-        @blur="saveTitle"
-      />
-      <span class="p-report-head__template">{{ TEMPLATE_LABELS[report.template] }}</span>
-      <PReportStatus :report="report" :flush="flush" @go="(target) => emit('go', target)" />
-    </div>
+    <button type="button" class="p-report-head__back" @click="emit('close')"><PIcon name="chevron-left" :size="15" />Reports</button>
 
-    <div class="p-report-head__tools">
-      <PSegmented v-model="mode" :options="MODES" label="Edit or preview" />
-      <PSegmented :model-value="view" :options="VIEW_OPTIONS" label="View" @update:model-value="(next) => emit('view', next)" />
+    <PReportStatus :report="report" :flush="flush" @go="(target) => emit('go', target)" />
 
-      <button type="button" class="p-report-head__check" :class="`is-${check.tone}`" :aria-busy="review.validating" title="Validate the report" @click="validate">
-        <span class="p-report-head__mark" />
-        {{ check.label }}
-      </button>
+    <span class="p-report-head__space" />
 
-      <PReportExport :report="report" :view="view" :flush="flush" @go="(target) => emit('go', target)" />
+    <PSegmented v-if="mode === 'preview'" :model-value="view" :options="VIEW_OPTIONS" label="View" @update:model-value="(next) => emit('view', next)" />
 
-      <button type="button" class="p-report-head__icon" :aria-label="`Snapshots (${report.snapshot_count})`" title="Snapshots" @click="emit('snapshots')">
-        <PIcon name="clock" :size="14" />
-        <span v-if="report.snapshot_count">{{ report.snapshot_count }}</span>
-      </button>
+    <button v-else type="button" class="p-report-head__check" :class="`is-${check.tone}`" :aria-busy="review.validating" :aria-pressed="panel" title="What is still missing" @click="validate">
+      <span class="p-report-head__mark" />
+      {{ check.label }}
+    </button>
 
-      <DropdownMenu>
-        <DropdownMenuTrigger as-child>
-          <button type="button" class="p-report-head__icon" aria-label="More actions" title="More">
-            <PIcon name="more" :size="14" />
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" :side-offset="6" class="w-52">
-          <DropdownMenuItem @select="agent.start(draftReportDraft(report))">Draft with agent</DropdownMenuItem>
-          <DropdownMenuItem @select="emit('panel', 'details')">Details and branding</DropdownMenuItem>
-          <DropdownMenuItem @select="emit('panel', 'comments')">Comments</DropdownMenuItem>
-          <DropdownMenuItem variant="destructive" @select="deleting = true">Delete report…</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+    <button type="button" class="p-report-head__mode" :aria-pressed="mode === 'preview'" @click="mode = mode === 'edit' ? 'preview' : 'edit'">{{ mode === 'edit' ? 'Preview' : 'Back to editing' }}</button>
 
-      <button type="button" class="p-report-head__icon" :class="{ 'is-on': panel }" :aria-pressed="panel" aria-label="Side panel" title="Validation, comments, details" @click="emit('panel', panel ? null : 'validation')">
-        <PIcon name="inspector" :size="14" />
-      </button>
-    </div>
+    <PMoreMenu label="Report actions">
+      <DropdownMenuItem @select="agent.start(draftReportDraft(report))"><PIcon name="agent" :size="14" />Write it with the agent</DropdownMenuItem>
+      <DropdownMenuItem @select="emit('panel', 'details')"><PIcon name="edit" :size="14" />Details and branding</DropdownMenuItem>
+      <DropdownMenuItem @select="emit('panel', 'comments')"><PIcon name="comment" :size="14" />Comments</DropdownMenuItem>
+      <DropdownMenuItem @select="emit('panel', 'files')"><PIcon name="file" :size="14" />Attached files</DropdownMenuItem>
+      <DropdownMenuItem @select="emit('snapshots')"><PIcon name="clock" :size="14" />Saved versions<DropdownMenuShortcut v-if="report.snapshot_count">{{ report.snapshot_count }}</DropdownMenuShortcut></DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem variant="destructive" @select="deleting = true"><PIcon name="trash" :size="14" />Delete…</DropdownMenuItem>
+    </PMoreMenu>
+
+    <PReportExport :report="report" :view="view" :flush="flush" @go="(target) => emit('go', target)" />
 
     <PReportConfirm
       v-model:open="deleting"

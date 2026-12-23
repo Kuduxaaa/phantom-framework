@@ -102,7 +102,7 @@ function onKey(event: KeyboardEvent): void {
             class="p-rules__not"
             :class="{ 'is-on': rule.in_scope_only }"
             :aria-pressed="rule.in_scope_only"
-            title="Only for hosts in the vault scope"
+            title="Only for hosts in your scope"
             @click="rule.in_scope_only = !rule.in_scope_only"
           >
             in scope
@@ -164,10 +164,8 @@ function onKey(event: KeyboardEvent): void {
 }
 
 .p-replace__field > span {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 

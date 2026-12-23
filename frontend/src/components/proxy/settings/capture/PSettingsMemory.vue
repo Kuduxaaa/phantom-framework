@@ -98,7 +98,7 @@ async function restoreDefaults(): Promise<void> {
 
 .p-memory__fields span {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-muted);
 }
 

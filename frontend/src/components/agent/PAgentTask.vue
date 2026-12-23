@@ -38,7 +38,7 @@ const percent = computed<number | null>(() => (typeof props.task.progress?.perce
   <div class="p-turn p-task" role="status" :aria-label="t('agent.task.aria', { action: task.action, line: taskLine(task) })">
     <div class="p-task__row">
       <PIcon :name="open ? 'clock' : task.state === 'completed' ? 'check' : 'close'" :size="12" />
-      <span class="p-task__action">{{ maskText(task.action) }}</span>
+      <span v-if="task.action !== 'reply'" class="p-task__action">{{ maskText(task.action) }}</span>
       <span class="p-task__state" :class="{ 'is-failed': task.state === 'failed' }">{{ maskText(taskLine(task)) }}</span>
 
       <span v-if="open" class="p-task__controls">

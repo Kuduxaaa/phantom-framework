@@ -23,11 +23,11 @@ const menus: MenusMessages = {
   },
 
   vault: {
-    openActive: 'Открыто (активное хранилище)',
-    switchTo:   'Переключиться на это хранилище',
+    openActive: 'Открыто (активное пространство)',
+    switchTo:   'Переключиться на это пространство',
     domain:     'Копировать домен программы',
     program:    'Открыть страницу программы',
-    delete:     'Удалить хранилище…',
+    delete:     'Удалить пространство…',
   },
 
   conversation: {
@@ -75,7 +75,7 @@ const menus: MenusMessages = {
 
   payloads: {
     dupSame:      'Рядом с этой',
-    dupVault:     'В это хранилище',
+    dupVault:     'В это пространство',
     dupGlobal:    'В глобальную библиотеку',
     deleteColl:   'Удалить коллекцию…',
     edit:         'Изменить',
@@ -117,7 +117,7 @@ const menus: MenusMessages = {
     refresh:  'Обновить скоуп',
     watch:    'Следить',
     unwatch:  'Не следить',
-    vault:    'Открыть его хранилище',
+    vault:    'Открыть его пространство',
     provider: 'Открыть на платформе',
     copy:     'Копировать ссылку на программу',
     review:   'Посмотреть изменение',
@@ -230,7 +230,7 @@ const menus: MenusMessages = {
 
   skill: {
     customize:   'Настроить (копия в мою библиотеку)',
-    copyToVault: 'Копировать в это хранилище',
+    copyToVault: 'Копировать в это пространство',
     enable:      'Включить',
     disable:     'Выключить',
     export:      'Экспорт SKILL.md',

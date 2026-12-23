@@ -54,10 +54,7 @@ const waiting = computed<boolean>(() => !props.result || (!props.result.output &
 .p-dstep {
   padding: 12px 14px 14px;
   border-radius: var(--r-3);
-  background: var(--surface-2);
-  box-shadow:
-    inset 0 0 0 1px var(--line),
-    inset 0 1px 0 var(--sheen);
+  box-shadow: inset 0 0 0 1px var(--line);
   animation: p-dstep-in var(--dur) var(--ease-out);
   transition: opacity var(--dur) var(--ease);
 }
@@ -92,7 +89,7 @@ const waiting = computed<boolean>(() => !props.result || (!props.result.output &
 
 .p-dstep__label {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 

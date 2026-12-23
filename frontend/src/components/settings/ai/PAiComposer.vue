@@ -98,7 +98,7 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <PComposer v-model:open="open" :title="text.title" :description="text.description" :icon="kind === 'standard' ? 'cpu' : kind === 'bridge' ? 'plug' : 'agent'" size="lg">
+  <PComposer v-model:open="open" :title="text.title" :description="text.description" size="lg">
     <PConnTokenResult v-if="sheet?.mode === 'issued'" :issued="sheet.issued" :rotated="sheet.rotated" :client="sheet.client" />
 
     <PAiKinds v-else-if="kind === 'choose'" :heading="t('ai.kinds.choose')" @add="(next) => (kind = next)" />

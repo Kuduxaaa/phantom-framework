@@ -89,7 +89,7 @@ async function copy(): Promise<void> {
   padding: 1px 6px;
   border-radius: 999px;
   font-size: 10.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--sev-medium);
   background: color-mix(in srgb, var(--sev-medium) 12%, transparent);
 }

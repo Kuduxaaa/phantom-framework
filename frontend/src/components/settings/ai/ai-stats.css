@@ -63,8 +63,8 @@
 .p-ai-stat__value {
   margin-top: 12px;
   font-family: var(--font-display);
-  font-size: 26px;
-  font-weight: 700;
+  font-size: 20px;
+  font-weight: 500;
   line-height: 1;
   letter-spacing: var(--tracking-tighter);
   color: var(--fg);
@@ -115,7 +115,7 @@
 
 .p-ai-stat.is-attn i {
   background: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--fill-2);
 }
 
 .p-ai-status.is-warn i {

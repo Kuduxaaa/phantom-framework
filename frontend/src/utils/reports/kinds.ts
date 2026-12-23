@@ -53,8 +53,6 @@ export const STATUS_LABELS: Record<ReportStatus, string> = {
   final:     'Final',
 }
 
-export const STATUS_ORDER: ReportStatus[] = ['draft', 'in_review', 'final']
-
 export const TEMPLATE_LABELS: Record<ReportTemplateName, string> = {
   bug_bounty: 'Bug bounty',
   pentest:    'Pentest',

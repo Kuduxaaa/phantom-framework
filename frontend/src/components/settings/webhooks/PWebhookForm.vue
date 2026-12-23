@@ -183,7 +183,7 @@ async function submit(): Promise<void> {
 .p-webhook-form__set legend {
   margin-bottom: 6px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-muted);
 }
 

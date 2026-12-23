@@ -31,14 +31,14 @@ const grants = {
   },
 
   resources: {
-    vault_meta:      { label: 'Vaults',          hint: 'Create and delete vaults, change scope; targets, scans' },
+    vault_meta:      { label: 'Workspaces',          hint: 'Create and delete workspaces, change scope; targets, scans' },
     http_evidence:   { label: 'HTTP evidence',   hint: 'Proxy history, bodies, WebSocket frames, HAR; delete clears and prunes' },
     notes:           { label: 'Notes',           hint: 'Research notes, folders, revisions' },
-    files:           { label: 'Files',           hint: 'Vault files: upload, read, edit, revisions, trash' },
+    files:           { label: 'Files',           hint: 'Workspace files: upload, read, edit, revisions, trash' },
     skills:          { label: 'Skills',          hint: 'Research methods agents can read; only you create or change them' },
     findings:        { label: 'Findings',        hint: 'Findings and their evidence' },
-    payloads:        { label: 'Payloads',        hint: "The vault's payload collections" },
-    payloads_global: { label: 'Global payloads', hint: 'The library shared by every vault' },
+    payloads:        { label: 'Payloads',        hint: "The workspace's payload collections" },
+    payloads_global: { label: 'Global payloads', hint: 'The library shared by every workspace' },
     reports:         { label: 'Reports',         hint: 'Drafting, comments; update finalises or reopens, export makes the file' },
     workspace:       { label: 'Workspace',       hint: 'Tags, bookmarks, views, Repeater tabs, comparisons, assets' },
     sensitive:       { label: 'Sensitive data',  hint: 'Unmasked secrets, when your redaction policy allows' },
@@ -48,9 +48,9 @@ const grants = {
 
   cells: {
     bridgeExecute:      'Control the interface (open, highlight, navigate)',
-    vaultMetaCreate:    'Create vaults',
-    vaultMetaUpdate:    'Change vaults and their scope',
-    vaultMetaDelete:    'Delete vaults',
+    vaultMetaCreate:    'Create workspaces',
+    vaultMetaUpdate:    'Change workspaces and their scope',
+    vaultMetaDelete:    'Delete workspaces',
     httpEvidenceDelete: 'Delete, clear and prune history',
     reportsUpdate:      'Write reports, finalise and reopen them',
     reportsExport:      'Export reports',
@@ -64,7 +64,7 @@ const grants = {
 
     read_only: {
       label:       'Read only',
-      description: 'Reads research data in every vault; changes nothing.',
+      description: 'Reads research data in every workspace; changes nothing.',
     },
 
     research_assistant: {
@@ -79,7 +79,7 @@ const grants = {
 
     full_access: {
       label:       'Full access',
-      description: 'Everything: active testing, unmasked secrets, vault and scope changes, deleting history, finalising and exporting reports.',
+      description: 'Everything: active testing, unmasked secrets, workspace and scope changes, deleting history, finalising and exporting reports.',
     },
   },
 

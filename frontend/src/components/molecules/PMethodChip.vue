@@ -42,7 +42,7 @@ const color = computed<string>(() => methodColor(props.method))
 <style scoped>
 .p-method-chip {
   font-family: var(--font-mono);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .p-method-chip--inline {

@@ -20,9 +20,7 @@
 }
 
 .p-prov-stat span {
-  font-size: 11px;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
+  font-size: 12px;
   color: var(--fg-faint);
 }
 

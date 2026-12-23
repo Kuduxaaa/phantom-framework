@@ -5,7 +5,10 @@ the provider principal with audit rows, writes waiting for approval
 (approve, deny, allowed without asking, destructive calls), the vault
 forced to the conversation's, scope changes following the grants, and the
 interface control tools (`bridge.execute`) offered only when granted,
-asking unless allowed, always acting through their own conversation.
+asking unless allowed, always acting through their own conversation. A
+bypassed conversation asks nothing, and a scan approved in the
+conversation is not asked for a second time. Long work runs past many
+rounds; the round backstop and a repeated call end the turn.
 """
 
 import json
@@ -16,6 +19,7 @@ from app.core.agents.permissions import Action, Resource
 from app.core.agents.presets import FULL_ACCESS, RESEARCH_ASSISTANT
 from app.mcp.enforcement import Requirement
 from app.services.providers.policy import needs_approval, offered
+from tests.annotations_support import target
 from tests.provider_support import (
     BRIDGE,
     approvals,
@@ -321,3 +325,114 @@ def test_only_interface_control_is_offered_of_the_bridge_tools():
     assert not any(offered(Requirement(Resource.BRIDGE, action)) for action in (Action.READ, Action.CREATE, Action.UPDATE, Action.DELETE))
     assert not offered(Requirement(Resource.BRIDGE, Action.EXECUTE, 'none'))
     assert needs_approval(ui, False, False, []) and not needs_approval(ui, False, False, ['bridge.execute'])
+
+
+def test_a_bypassed_conversation_runs_without_asking(client):
+    install(client, [call('note_create', title='Bypassed'), final(), call('note_create', title='Asked'), final()])
+    vault_id = vault_of(client)
+    provider = create_provider(client)
+
+    set_grants(client, provider['id'], preset='research_assistant')
+
+    chat = conversation(client, vault_id, provider, bypass_approvals=True)
+
+    assert chat['bypass_approvals'] is True
+
+    send(client, chat['id'], 'write a note')
+    wait_for(lambda: task_done(client, vault_id))
+
+    assert approvals(client, vault_id) == [] and notes_of(client, vault_id) == ['Bypassed']
+
+    changed = client.patch(f'{BRIDGE}/conversations/{chat["id"]}', json={'bypass_approvals': False})
+
+    assert changed.status_code == 200 and changed.json()['bypass_approvals'] is False
+
+    send(client, chat['id'], 'another')
+    wait_for(lambda: [row for row in approvals(client, vault_id) if row['state'] == 'pending'])
+
+    assert notes_of(client, vault_id) == ['Bypassed']
+
+
+def test_bypass_does_not_widen_the_grants(client):
+    adapter = install(client, [call('note_create', title='Nope'), final()])
+    vault_id = vault_of(client)
+    chat = conversation(client, vault_id, create_provider(client), bypass_approvals=True)
+
+    send(client, chat['id'], 'write a note')
+    wait_for(lambda: task_done(client, vault_id))
+
+    assert 'not_offered' in adapter.requests[1].messages[-1].text and notes_of(client, vault_id) == []
+
+
+def test_a_scan_approved_in_the_conversation_does_not_ask_twice(client, vault):
+    vault_id = vault['id']
+    target_id = target(client, vault_id, '127.0.0.1')['id']
+    provider = create_provider(client)
+
+    client.put('/api/v1/agent-approvals/mode', json={'mode': 'ask'})
+    set_grants(client, provider['id'], grants=FULL_ACCESS.to_json())
+
+    for bypass in (False, True):
+        adapter = install(client, [call('scan_start', target_id=target_id), final()])
+        chat = conversation(client, vault_id, provider, bypass_approvals=bypass)
+
+        send(client, chat['id'], 'scan it')
+
+        if not bypass:
+            pending = wait_for(lambda: [row for row in approvals(client, vault_id) if row['state'] == 'pending'])
+            client.post(f'{BRIDGE}/approvals/{pending[0]["id"]}', json={'decision': 'approve'})
+
+        wait_for(lambda: len(adapter.requests) == 2)
+
+        assert 'approval_required' not in adapter.requests[1].messages[-1].text
+        assert '"status":"queued"' in adapter.requests[1].messages[-1].text, adapter.requests[1].messages[-1].text
+
+        wait_for(lambda: task_done(client, vault_id))
+
+    assert client.get('/api/v1/agent-approvals').json() == []
+
+
+def errors_of(client, conversation_id: int) -> list:
+    """
+    Error messages of a conversation.
+    """
+
+    return [row['content'] for row in messages(client, conversation_id) if row['type'] == 'error']
+
+
+def test_long_work_runs_past_many_rounds(client):
+    adapter = install(client, [call('note_list', limit=number + 1) for number in range(20)] + [final('All read.')])
+    vault_id = vault_of(client)
+    chat = conversation(client, vault_id, create_provider(client))
+
+    send(client, chat['id'], 'read everything')
+    done = wait_for(lambda: task_done(client, vault_id))
+
+    assert done['state'] == 'completed' and len(adapter.requests) == 21
+    assert errors_of(client, chat['id']) == []
+
+
+def test_the_round_backstop_pauses_the_turn(client, monkeypatch):
+    monkeypatch.setattr('app.services.providers.turns.turn.MAX_ROUNDS', 3)
+
+    adapter = install(client, [call('note_list', limit=number + 1) for number in range(5)])
+    vault_id = vault_of(client)
+    chat = conversation(client, vault_id, create_provider(client))
+
+    send(client, chat['id'], 'read everything')
+    wait_for(lambda: task_done(client, vault_id))
+
+    assert len(adapter.requests) == 3
+    assert errors_of(client, chat['id']) == ['Paused after 3 rounds of function calls. Send "continue" to go on.']
+
+
+def test_the_same_call_over_and_over_stops_the_turn(client):
+    adapter = install(client, [call('vault_get') for _ in range(9)])
+    vault_id = vault_of(client)
+    chat = conversation(client, vault_id, create_provider(client))
+
+    send(client, chat['id'], 'describe the vault')
+    wait_for(lambda: task_done(client, vault_id))
+
+    assert len(adapter.requests) == 5
+    assert errors_of(client, chat['id']) == ['Stopped: the model asked for the same call 5 times in a row.']

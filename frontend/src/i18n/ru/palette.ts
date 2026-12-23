@@ -17,12 +17,11 @@ const palette: PaletteMessages = {
   groups: {
     navigate: 'Переход',
     actions:  'Действия',
-    vaults:   'Хранилища',
     jump:     'Перейти к',
   },
 
   go: {
-    vaults:     'Открыть хранилища',
+    vaults:     'Открыть обзор',
     targets:    'Открыть цели',
     findings:   'Открыть находки',
     scans:      'Открыть сканирования',
@@ -39,8 +38,6 @@ const palette: PaletteMessages = {
   },
 
   actions: {
-    newVault:      'Создать хранилище…',
-    sampleVault:   'Создать учебное хранилище',
     newSignature:  'Создать сигнатуру…',
     newTarget:     'Добавить цель…',
     newScan:       'Запустить сканирование…',
@@ -50,7 +47,6 @@ const palette: PaletteMessages = {
     detailBeside:  'История: детали запроса справа от таблицы',
     detailBelow:   'История: детали запроса под таблицей',
     historyLayout: 'Раскладка истории прокси',
-    switchVault:   'Переключиться на {name}',
   },
 
   jump: {

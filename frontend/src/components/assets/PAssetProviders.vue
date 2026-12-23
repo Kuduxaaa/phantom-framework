@@ -83,7 +83,7 @@ async function lookup(): Promise<void> {
       <PButton size="sm" variant="ghost" @click="emit('cancel')">Close</PButton>
     </form>
 
-    <p class="p-providers__note">Only domains in this vault's scope can be looked up. Results are discovered assets for you to review; a listing in a third-party record is not permission to test.</p>
+    <p class="p-providers__note">Only domains in your scope can be looked up. Results are discovered assets for you to review; a listing in a third-party record is not permission to test.</p>
   </section>
 </template>
 

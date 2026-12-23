@@ -35,10 +35,7 @@ defineProps<Props>()
 .p-tag-section {
   padding: 18px 14px 12px;
   border-radius: var(--r-4);
-  background: var(--surface-2);
-  box-shadow:
-    inset 0 0 0 1px var(--line),
-    inset 0 1px 0 var(--sheen);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .p-tag-section header {
@@ -50,10 +47,8 @@ defineProps<Props>()
 
 .p-tag-section h2 {
   margin: 0;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 

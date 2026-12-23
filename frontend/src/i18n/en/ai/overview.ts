@@ -7,7 +7,7 @@
 const overview = {
   module: {
     title:         'AI & Agents',
-    lead:          'Models Phantom talks to and agents that connect to Phantom, what they may do, and what they did. Applies to every vault.',
+    lead:          'Models Phantom talks to and agents that connect to Phantom, what they may do, and what they did. Applies to every workspace.',
     add:           'Add connection',
     loadFailed:    'Could not load AI connections: {error}',
     retry:         'Retry',
@@ -16,7 +16,7 @@ const overview = {
 
   overview: {
     devTitle:      'Development mode: MCP needs no token',
-    devText:       'The backend runs with {env}, so every MCP request acts with every grant on every vault. Unset it and restart the backend to require tokens.',
+    devText:       'The backend runs with {env}, so every MCP request acts with every grant on every workspace. Unset it and restart the backend to require tokens.',
     needsYou:      'Needs you',
     nextSteps:     'Next steps',
     setUp:         '{done} of {total} set up',
@@ -68,7 +68,7 @@ const overview = {
 
   rules: {
     title:         'Never allowed, whatever the grants',
-    text:          'So an agent can never widen its own access or reach outside this workstation. Everything else follows the grants: Full access includes changing a vault\'s scope, creating and deleting vaults, deleting history, unmasked secrets, and finalising and exporting reports.',
+    text:          'So an agent can never widen its own access or reach outside this workstation. Everything else follows the grants: Full access includes changing a workspace\'s scope, creating and deleting workspaces, deleting history, unmasked secrets, and finalising and exporting reports.',
   },
 
   activity: {

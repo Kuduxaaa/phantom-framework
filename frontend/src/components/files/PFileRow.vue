@@ -2,8 +2,9 @@
 /**
  * One file in the explorer, as a list row or a grid tile: type icon,
  * name (renamed in place with F2 or the menu), bookmark, quarantine and
- * agent marks, then type, size and when it changed. Click selects
- * (Ctrl or Cmd adds, Shift extends), double click or Enter opens, Delete
+ * agent marks, then type, size and when it changed. Click or Enter
+ * opens; the box in place of the icon, or Ctrl, Cmd or Shift with a
+ * click, selects. Delete
  * moves to the trash (in the trash it asks, in the row, to delete for
  * good). It drags onto a folder to move, with the rest of the selection.
  * The right-click menu holds every action (`utils/menus/file.ts`).
@@ -34,7 +35,7 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const emit = defineEmits<{
-  pick:  [mode: 'one' | 'add' | 'range']
+  pick:  [mode: 'add' | 'range']
   open:  []
 }>()
 
@@ -92,7 +93,11 @@ function run(action: FileAction): void {
 }
 
 function onClick(event: MouseEvent): void {
-  emit('pick', event.shiftKey ? 'range' : event.ctrlKey || event.metaKey ? 'add' : 'one')
+  if (event.shiftKey || event.ctrlKey || event.metaKey) {
+    emit('pick', event.shiftKey ? 'range' : 'add')
+  } else {
+    emit('open')
+  }
 }
 
 function onKey(event: KeyboardEvent): void {
@@ -140,7 +145,10 @@ function keep(): void {
           :aria-selected="selected"
         >
           <span class="p-file-row__icon" :class="`is-${file.kind}`">
-            <PIcon :name="kindIcon(file.kind)" :size="tile ? 26 : 15" />
+            <PIcon :name="kindIcon(file.kind)" :size="tile ? 26 : 15" class="p-file-row__type" />
+            <button type="button" class="p-file-row__box" role="checkbox" tabindex="-1" :aria-checked="selected" :aria-label="t('files.row.select', { name: file.name })" @click.stop="emit('pick', $event.shiftKey ? 'range' : 'add')">
+              <PIcon v-if="selected" name="check" :size="11" />
+            </button>
           </span>
 
           <input
@@ -162,7 +170,6 @@ function keep(): void {
             draggable="true"
             :title="file.name"
             @click="onClick"
-            @dblclick="emit('open')"
             @keydown="onKey"
             @dragstart="onDrag"
           >

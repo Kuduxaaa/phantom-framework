@@ -13,7 +13,7 @@
 .p-finding-pick__head h3 {
   margin: 0;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 
@@ -73,7 +73,7 @@
 .p-finding-pick__all {
   margin-left: auto;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-subtle);
 }
 
@@ -91,7 +91,6 @@
   overflow-y: auto;
   border-radius: var(--r-3);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line-soft);
   list-style: none;
 }
 
@@ -115,7 +114,7 @@
 
 .p-finding-pick__row input {
   margin-top: 2px;
-  accent-color: var(--accent);
+  accent-color: var(--fg);
 }
 
 .p-finding-pick__row:focus-within {

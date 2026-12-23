@@ -150,7 +150,6 @@ watch(() => skills.activeId, () => {
             @vault="actions.copyToVault(skill!)"
             @export="actions.exportSkill(skill!)"
             @remove="remove"
-            @create="create"
           />
 
           <PTargetTabs v-model="tab" :tabs="tabs" />
@@ -198,18 +197,16 @@ watch(() => skills.activeId, () => {
 
 <style scoped>
 .p-skill__new span {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 
 .p-skill__new h1 {
   margin: 4px 0 0;
   font-family: var(--font-display);
-  font-size: 28px;
-  font-weight: 700;
+  font-size: 22px;
+  font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1.15;
 }

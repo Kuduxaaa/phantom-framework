@@ -22,9 +22,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 0 8px;
-  min-height: 30px;
-  justify-content: center;
+  padding: 8px 10px;
   border-radius: inherit;
   text-align: left;
 }
@@ -34,81 +32,28 @@
   box-shadow: inset 0 0 0 1px var(--focus);
 }
 
-.p-note-row__title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--fg-muted);
-}
-
-.p-note-row.is-active .p-note-row__title,
-.p-note-row:hover .p-note-row__title {
-  color: var(--fg);
-}
-
-.p-note-row__title > span {
-  flex: 1;
-  min-width: 0;
+.p-note-row__title,
+.p-note-row__sub {
+  max-width: 100%;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.p-note-row__icon {
-  flex-shrink: 0;
+.p-note-row__title {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.p-note-row__sub {
+  font-size: 12.5px;
   color: var(--fg-faint);
 }
 
-.p-note-row__icon.is-pinned {
-  color: var(--accent);
-}
-
-.p-note-row__time,
-.p-note-row__tasks {
-  flex-shrink: 0;
-  font-size: 11px;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-  color: var(--fg-faint);
-}
-
-.p-note-row__tasks {
-  padding: 0 5px;
-  border-radius: var(--r-full);
-  background: var(--fill-2);
-  line-height: 16px;
-}
-
-.p-note-row__badge {
-  flex-shrink: 0;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: var(--surface-3);
-  box-shadow: inset 0 0 0 1px var(--line);
-  font-size: 10px;
-  font-style: normal;
-  font-weight: 600;
-  line-height: 16px;
-  letter-spacing: 0.02em;
+.p-note-row__sub time {
+  margin-right: 6px;
   color: var(--fg-subtle);
-}
-
-.p-note-row__excerpt {
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  padding: 0 0 6px 21px;
-  font-size: 11.5px;
-  line-height: 1.45;
-  color: var(--fg-subtle);
-}
-
-.p-note-row.is-active .p-note-row__excerpt {
-  color: var(--fg-muted);
 }
 
 .p-note-row__rename {
@@ -119,9 +64,9 @@
   border-radius: var(--r-2);
   outline: none;
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--focus), 0 0 0 3px var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--focus), 0 0 0 3px var(--fill-2);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 
@@ -144,7 +89,7 @@
   padding: 0 9px;
   border-radius: 5px;
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-muted);
 }
 

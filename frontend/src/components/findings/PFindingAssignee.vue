@@ -69,7 +69,6 @@ function reset(event: KeyboardEvent): void {
   border-radius: var(--r-2);
   outline: none;
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   font: inherit;
   font-size: 12.5px;
   color: var(--fg);

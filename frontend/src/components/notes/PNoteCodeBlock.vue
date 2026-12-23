@@ -69,7 +69,6 @@ async function copy(): Promise<void> {
   margin: 0.9em 0;
   border-radius: var(--r-3);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line-soft);
   overflow: hidden;
 }
 
@@ -94,7 +93,7 @@ async function copy(): Promise<void> {
   border-radius: var(--r-1);
   font-family: var(--font-sans);
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-subtle);
   opacity: 0;
   transition:

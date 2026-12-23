@@ -31,7 +31,7 @@ withDefaults(defineProps<Props>(), {
   border-radius: 6px;
   font-family: var(--font-mono);
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.04em;
 }
 

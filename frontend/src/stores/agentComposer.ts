@@ -4,6 +4,8 @@
  * page and the panel and survives navigation. "Attach to conversation"
  * from any module adds a reference chip (or a quoted selection) to the
  * draft of the open conversation and asks the composer for focus.
+ * `focusSeen` is the last request a composer answered, so one that opens
+ * because of the request takes the focus too.
  * Drafts are kept for the tab's life (sessionStorage), so a reload keeps
  * them too.
  */
@@ -25,6 +27,7 @@ const QUOTE_LIMIT = 4_000
 export const useAgentComposerStore = defineStore('agentComposer', () => {
   const drafts = useSessionStorage<Record<string, Draft>>('phantom.agent.drafts', {})
   const focusTick = ref<number>(0)
+  const focusSeen = ref<number>(0)
 
   const conversations = useAgentConversationsStore()
 
@@ -43,10 +46,12 @@ export const useAgentComposerStore = defineStore('agentComposer', () => {
   }
 
   /**
-   * Attach references to the open draft.
+   * Attach references to a draft, the open one by default.
    */
-  function attach(refs: AttachedRef[]): void {
-    write({ ...draft.value, refs: dedupeRefs([...draft.value.refs, ...refs]) })
+  function attach(refs: AttachedRef[], at: string = key.value): void {
+    const target = drafts.value[at] ?? { text: '', refs: [] }
+
+    write({ ...target, refs: dedupeRefs([...target.refs, ...refs]) }, at)
     focusTick.value += 1
   }
 
@@ -89,5 +94,5 @@ export const useAgentComposerStore = defineStore('agentComposer', () => {
     }
   }
 
-  return { drafts, draft, key, focusTick, setText, attach, quote, detach, clear, adopt }
+  return { drafts, draft, key, focusTick, focusSeen, setText, attach, quote, detach, clear, adopt }
 })

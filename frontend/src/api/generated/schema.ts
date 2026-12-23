@@ -876,6 +876,7 @@ export interface ConversationCreate {
   share_context?: boolean | null
   model?: string | null
   confirm_sharing?: boolean
+  bypass_approvals?: boolean
 }
 
 export interface ConversationPage {
@@ -895,6 +896,7 @@ export interface ConversationRead {
   model?: string | null
   sharing_confirmed_at?: string | null
   allowed_tools?: string[] | null
+  bypass_approvals?: boolean
   created_by: Participant
   created_at: string | null
   updated_at: string | null
@@ -911,6 +913,7 @@ export interface ConversationUpdate {
   model?: string | null
   confirm_sharing?: boolean | null
   allowed_tools?: string[] | null
+  bypass_approvals?: boolean | null
 }
 
 export interface CookieInput {

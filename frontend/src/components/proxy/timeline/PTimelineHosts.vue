@@ -41,7 +41,7 @@ defineProps<Props>()
 .p-timeline-hosts__title {
   font-family: var(--font-display);
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .p-timeline-hosts__list {

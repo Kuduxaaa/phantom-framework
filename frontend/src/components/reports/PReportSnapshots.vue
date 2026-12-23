@@ -87,7 +87,7 @@ function when(value: string | null): string {
 </script>
 
 <template>
-  <PComposer :open="open" title="Snapshots" icon="layers" size="lg" :description="reading ? `Snapshot ${reading.number} · ${reading.label ?? (reading.reason === 'final' ? 'Finalised' : 'Manual')}` : 'Frozen versions of this report. Each keeps the rendered document and its SHA-256.'" @update:open="(value) => emit('update:open', value)">
+  <PComposer :open="open" title="Snapshots" size="lg" :description="reading ? `Snapshot ${reading.number} · ${reading.label ?? (reading.reason === 'final' ? 'Finalised' : 'Manual')}` : 'Frozen versions of this report. Each keeps the rendered document and its SHA-256.'" @update:open="(value) => emit('update:open', value)">
     <template v-if="reading">
       <button type="button" class="p-snaps__back" @click="reading = null">← All snapshots</button>
       <p class="p-snaps__sum">{{ when(reading.created_at) }} · {{ formatBytes(reading.size) }} · <code :title="reading.checksum">{{ reading.checksum.slice(0, 16) }}</code></p>

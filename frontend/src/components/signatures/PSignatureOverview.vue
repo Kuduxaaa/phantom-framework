@@ -102,12 +102,12 @@ function host(url: string): string {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 20px 22px;
-  border-radius: var(--r-4);
-  background: var(--surface-2);
-  box-shadow:
-    inset 0 0 0 1px var(--line),
-    inset 0 1px 0 var(--sheen);
+  padding: 4px 0 28px;
+}
+
+.p-sig-overview__card + .p-sig-overview__card {
+  padding-top: 24px;
+  box-shadow: inset 0 1px 0 var(--line-soft);
 }
 
 .p-sig-overview__card h2 {
@@ -115,11 +115,9 @@ function host(url: string): string {
   align-items: baseline;
   justify-content: space-between;
   margin: 0;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--fg-faint);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--fg);
 }
 
 .p-sig-overview__card h2 span {
@@ -157,8 +155,7 @@ function host(url: string): string {
   font-family: var(--font-mono);
   font-size: 11.5px;
   color: var(--fg-muted);
-  background: var(--surface-3);
-  box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--fill-1);
 }
 
 .p-sig-overview__refs a {
@@ -193,7 +190,7 @@ function host(url: string): string {
 
 .p-sig-overview__unread button {
   margin-left: 6px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-muted);
 }
 </style>

@@ -22,7 +22,6 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import PSplitDivider from '@/components/atoms/PSplitDivider.vue'
-import PDetailLayoutSwitch from '@/components/proxy/PDetailLayoutSwitch.vue'
 import PFlowDeleteConfirm from './PFlowDeleteConfirm.vue'
 import PFlowTable from './PFlowTable.vue'
 import PHistoryBulkBar from './PHistoryBulkBar.vue'
@@ -163,6 +162,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   <div v-else ref="pane" class="p-history">
     <PHistoryToolbar
       ref="toolbar"
+      v-model:layout="layout.chosen.value"
+      :forced="effective.forced"
       v-model:search="search"
       v-model:methods="methods"
       v-model:statuses="statuses"
@@ -179,11 +180,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       @clear-host="emit('update:host', null)"
       @clear="clearFilters"
       @saved="(id: number) => emit('update:scope', `view:${id}`)"
-    >
-      <template #layout>
-        <PDetailLayoutSwitch v-model="layout.chosen.value" :effective="effective" />
-      </template>
-    </PHistoryToolbar>
+    />
 
     <div class="p-history__body" :class="{ 'is-bottom': below }" :style="rows">
       <div v-if="!filtered.length && history.loading" class="p-history__none">

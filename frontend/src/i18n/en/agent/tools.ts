@@ -64,7 +64,7 @@ const tools = {
     nouns: {
       flow:    { target: 'request', of: 'request', many: 'requests' },
       flows:   { target: 'requests', of: 'requests', many: 'requests' },
-      vault:   { target: 'vault', of: 'vault', many: 'vaults' },
+      vault:   { target: 'workspace', of: 'workspace', many: 'workspaces' },
       note:    { target: 'note', of: 'note', many: 'notes' },
       asset:   { target: 'asset', of: 'asset', many: 'assets' },
       finding: { target: 'finding', of: 'finding', many: 'findings' },

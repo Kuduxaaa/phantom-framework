@@ -3,14 +3,16 @@ One function call of a turn: record it in the conversation, ask for the
 user's approval when the policy says so (the task waits in
 `awaiting_approval`), run it through the registry under the provider
 principal, record the result and hand it back to the model marked as
-untrusted data. A denied call answers the model with `denied`; an
+untrusted data. A conversation the user lets run without asking
+(`bypass_approvals`) skips the question; grants, scope, engagement rules
+and budgets hold either way. A denied call answers the model with `denied`; an
 expired approval, or a task cancelled meanwhile, ends the turn.
 """
 
 import asyncio
 import json
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Dict, Iterable, List, Optional
 
 from app.agents.providers.types import ToolCall
@@ -147,7 +149,12 @@ async def run_call(context: CallContext, call: ToolCall) -> str:
 
         return await record(context, call.name, outcome)
 
-    if capability.asks(context.auto_approve):
+    principal = context.principal
+
+    if await context.bridge.bypasses(context.conversation):
+        principal = replace(principal, cleared=True)
+
+    elif capability.asks(context.auto_approve):
         approval_id = await context.bridge.ask(
             context.principal,
             context.task_id,
@@ -167,7 +174,9 @@ async def run_call(context: CallContext, call: ToolCall) -> str:
 
             return await record(context, call.name, outcome)
 
-    outcome = await context.tools.call(context.principal, capability, arguments, context.vault_id, context.conversation)
+        principal = replace(principal, cleared=True)
+
+    outcome = await context.tools.call(principal, capability, arguments, context.vault_id, context.conversation)
 
     return await record(context, call.name, outcome)
 

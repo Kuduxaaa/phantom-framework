@@ -88,8 +88,7 @@ onBeforeUnmount(() => stops.forEach((stop) => stop()))
 <template>
   <section class="p-vault-scope">
     <header>
-      <h2>{{ t('vaults.scope.title') }}</h2>
-      <p>{{ t('vaults.scope.lead') }}</p>
+      <h2 :title="t('vaults.scope.lead')">{{ t('vaults.scope.title') }}</h2>
     </header>
 
     <div class="p-vault-scope__lists">
@@ -129,17 +128,9 @@ onBeforeUnmount(() => stops.forEach((stop) => stop()))
 
 .p-vault-scope h2 {
   margin: 0;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--fg-faint);
-}
-
-.p-vault-scope header p {
-  margin: 0;
-  font-size: 12px;
-  color: var(--fg-faint);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--fg);
 }
 
 .p-vault-scope__lists {

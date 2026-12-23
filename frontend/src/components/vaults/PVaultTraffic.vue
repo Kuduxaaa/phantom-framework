@@ -36,7 +36,7 @@ function open(host: string): void {
     </div>
 
     <p v-else-if="!hosts.length" class="p-vault-traffic__empty">
-      Nothing captured yet. Start the proxy from the rail and browse the target.
+      Nothing captured yet. Start the proxy in the sidebar and browse the target.
     </p>
 
     <ol v-else class="p-vault-traffic__hosts">
@@ -62,16 +62,14 @@ function open(host: string): void {
 
 .p-vault-traffic h2 {
   margin: 0;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--fg-faint);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--fg);
 }
 
 .p-vault-traffic header button {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-subtle);
   transition: color var(--dur-fast) var(--ease);
 }

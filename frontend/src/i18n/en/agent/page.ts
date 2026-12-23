@@ -39,15 +39,11 @@ const page = {
     agents:          'Agents',
     nothingMatches:  'Nothing matches.',
     allPinned:       'Everything here is pinned.',
-    noneYet:         'None yet in this vault.',
+    noneYet:         'None yet here.',
     nothingArchived: 'Nothing archived.',
     newWith:         'New conversation with {name} · {status} · {limits}',
     connect:         'Connect an agent in Settings',
     footer:          '{count} conversation | {count} conversations',
-  },
-
-  head: {
-    agentTitle: '{name} · {status} · {limits}',
   },
 
   status: {
@@ -84,12 +80,11 @@ const page = {
   },
 
   start: {
-    ask:            'Ask {name}',
-    title:          'New conversation',
-    theModel:       'the model',
-    providerLocal:  'Phantom calls {model} on your machine or network.',
-    providerRemote: 'Phantom calls {model} over the internet.',
-    providerNote:   'Before the first message you see exactly what it receives; anything beyond reading waits for your approval.',
+    question:       'What should we test?',
+    providerLocal:  'Runs on your machine or network.',
+    providerRemote: 'Runs over the internet.',
+    providerNote:   'Actions wait for your approval.',
+    providerBypass: 'Actions run without asking.',
     connected:      'Connected now.',
     queued:         'Not connected: your messages wait in the queue and send when it connects.',
     limits:         '{limits}.',
@@ -98,14 +93,14 @@ const page = {
   },
 
   empty: {
-    title:        'No agent works in this vault yet',
+    title:        'No agent works here yet',
     body:         'An agent talks with you here, sees what you are looking at by reference and acts through the same services you use, within the grants you give it.',
     connect:      'Connect an external agent',
     connectBody:  'Create a token with the Bridge grants in Settings → Connections, then point your agent (Claude Code, Codex, your own client) at Phantom.',
     createToken:  'Create a token',
     provider:     'Add a model provider',
-    providerBody: 'Talking to a model directly from Phantom comes in a later phase.',
-    readMore:     'Read more',
+    providerBody: 'Phantom talks to the model you choose itself: a hosted one with your API key, or one running on your machine.',
+    addProvider:  'Add a provider',
   },
 
   share: {
@@ -133,8 +128,8 @@ const page = {
     aria:     'Evidence: {count} objects, {missing} cited but not found',
     count:    'Evidence · {count}',
     title:    'Evidence',
-    lead:     'Everything this conversation rests on: what the replies cite, checked against the vault, and what you attached.',
-    missing:  'cited, not in this vault',
+    lead:     'Everything this conversation rests on: what the replies cite, checked against the workspace, and what you attached.',
+    missing:  'cited, not here',
     cited:    'cited {count}×',
     attached: 'attached by you',
   },
@@ -151,8 +146,8 @@ const page = {
     showPanel:       'Show agent panel',
     hidePanel:       'Hide agent panel',
     newConversation: 'New conversation',
-    newSub:          'With the agent working in this vault',
-    summarise:       'Summarise this vault’s research with the agent',
+    newSub:          'With the agent working here',
+    summarise:       'Summarise your workspace’s research with the agent',
     summariseSub:    'Findings, coverage, open questions, next steps, with evidence',
     attachSelected:  'Attach {count} selected to conversation | Attach {count} selected to conversation',
     attachOpen:      'Attach what is open to conversation',
@@ -162,7 +157,7 @@ const page = {
 
   toasts: {
     connectFirst:   'Connect an agent first: Settings → Connections',
-    filesLater:     'Attaching files arrives with Vault Files. Attach research objects from their menus for now.',
+    filesUnread:    'Saved to Files. The agent reads text files only, so it will not see what is inside it. | Saved to Files. The agent reads text files only, so it will not see what is inside them.',
     cannotOpen:     '{what} cannot be opened from a conversation yet',
     couldNotSend:   'Could not send',
     couldNotLoad:   'Could not load agents',

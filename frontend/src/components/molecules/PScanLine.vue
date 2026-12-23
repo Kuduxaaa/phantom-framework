@@ -3,9 +3,8 @@
  * Single line in the live scan terminal — timestamp, level, body.
  *
  * Accepts backend log lines (`ts` in epoch seconds) as well as preformatted
- * lines. Finding lines carry their severity as a `[high]` prefix; that
- * severity drives the level label and the subtle severity-tinted leading
- * gradient, so matches stand out without "hacker glow".
+ * lines. Finding lines carry their severity as a `[high]` prefix, which
+ * colours only the level label.
  */
 import { computed } from 'vue'
 import type { ScanLineLevel } from '@/types'
@@ -46,14 +45,14 @@ const severity = computed<LineSeverity | null>(() => {
   return match ? (match[1]!.toLowerCase() as LineSeverity) : 'info'
 })
 
-const isMatch = computed<boolean>(() => severity.value !== null)
+const isMatch = computed<boolean>(() => severity.value !== null && props.line.level !== 'info')
 
 const label = computed<string>(() => {
-  if (severity.value) {
+  if (severity.value && props.line.level !== 'info') {
     return severity.value
   }
 
-  return props.line.level === 'info' ? '·' : props.line.level
+  return props.line.level === 'info' ? '' : props.line.level
 })
 
 const body = computed<string>(() =>
@@ -69,6 +68,10 @@ const timestamp = computed<string>(() => {
 })
 
 const levelColor = computed<string>(() => {
+  if (props.line.level === 'info') {
+    return 'var(--fg-faint)'
+  }
+
   if (severity.value) {
     return `var(--sev-${severity.value})`
   }
@@ -83,18 +86,10 @@ const levelColor = computed<string>(() => {
 
   return 'var(--fg-muted)'
 })
-
-const rowBackground = computed<string>(() => {
-  if (!severity.value) {
-    return 'transparent'
-  }
-
-  return `linear-gradient(90deg, var(--sev-${severity.value}-bg), transparent 240px)`
-})
 </script>
 
 <template>
-  <div class="p-scan-line" :style="{ background: rowBackground }">
+  <div class="p-scan-line">
     <span class="p-scan-line__ts">{{ timestamp }}</span>
 
     <span class="p-scan-line__level" :style="{ color: levelColor }">
@@ -111,8 +106,8 @@ const rowBackground = computed<string>(() => {
 <style scoped>
 .p-scan-line {
   display: grid;
-  grid-template-columns: 90px 60px 1fr;
-  padding: 1px 20px;
+  grid-template-columns: 76px 60px 1fr;
+  padding: 3px 0;
   align-items: baseline;
 }
 
@@ -122,10 +117,8 @@ const rowBackground = computed<string>(() => {
 }
 
 .p-scan-line__level {
-  font-size: 9px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
+  font-size: 12px;
+  font-weight: 400;
 }
 
 .p-scan-line__text {
@@ -138,7 +131,7 @@ const rowBackground = computed<string>(() => {
 }
 
 .p-scan-line__text.is-error {
-  color: var(--err);
+  color: var(--fg);
 }
 
 @media (max-width: 639.98px) {

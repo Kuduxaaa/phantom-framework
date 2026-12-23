@@ -8,9 +8,9 @@
  */
 
 :root {
-  --font-sans: 'Plus Jakarta Sans', 'Onest', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Syne', 'Unbounded', 'Plus Jakarta Sans', 'Onest', ui-sans-serif, sans-serif;
-  --font-mono: 'IBM Plex Mono', 'IBM Plex Mono Cyrillic', ui-monospace, Menlo, Consolas, monospace;
+  --font-sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Geist', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, Menlo, Consolas, monospace;
   --font-serif: var(--font-sans);
 
   --t-xs: 11px;
@@ -27,7 +27,7 @@
   --lh-normal: 1.5;
   --lh-loose: 1.7;
 
-  --tracking-label: 0.08em;
+  --tracking-label: 0;
   --tracking-tight: -0.01em;
   --tracking-tighter: -0.02em;
 

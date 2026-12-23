@@ -72,7 +72,7 @@ export function useHarImport() {
     try {
       const result = await proxyApi.importHar(vaultId, file.value, { in_scope_only: inScopeOnly.value, preview: 0, ...through() })
 
-      ui.notify(`Imported ${result.imported.toLocaleString()} ${result.imported === 1 ? 'request' : 'requests'} into ${vaults.active?.name ?? 'the vault'}`)
+      ui.notify(`Imported ${result.imported.toLocaleString()} ${result.imported === 1 ? 'request' : 'requests'}`)
 
       return true
     } catch (failure) {

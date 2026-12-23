@@ -20,7 +20,7 @@ function row(item: Message): TimelineRow {
 
 describe('tool names and targets', () => {
   it('names tools in words', () => {
-    expect(toolLabel('vault_get')).toBe('Read vault')
+    expect(toolLabel('vault_get')).toBe('Read workspace')
     expect(toolLabel('note_list')).toBe('List notes')
     expect(toolLabel('flow_search')).toBe('Search requests')
     expect(toolLabel('finding_create')).toBe('Create finding')
@@ -57,7 +57,7 @@ describe('tool steps', () => {
       message(5, 'tool_result', 'flow_get → denied\n{"error":{}}'),
     ], false)
 
-    expect(steps.map((step) => [step.label, step.target, step.status])).toEqual([['Read vault', '', 'ok'], ['Read request', 'request #812', 'denied']])
+    expect(steps.map((step) => [step.label, step.target, step.status])).toEqual([['Read workspace', '', 'ok'], ['Read request', 'request #812', 'denied']])
     expect(steps[0]!.durationMs).toBe(2000)
     expect(steps[1]!.result).toBe('{"error":{}}')
   })
@@ -119,6 +119,6 @@ describe('approvals inside a tool group', () => {
     const items = turns[0]!.items
 
     expect(items.map((item) => item.kind)).toEqual(['tools', 'message'])
-    expect(items[0]!.kind === 'tools' && toolSteps(items[0]!.messages, false).map((step) => [step.label, step.status])).toEqual([['Update vault', 'ok'], ['Decision', 'ok']])
+    expect(items[0]!.kind === 'tools' && toolSteps(items[0]!.messages, false).map((step) => [step.label, step.status])).toEqual([['Update workspace', 'ok'], ['Decision', 'ok']])
   })
 })

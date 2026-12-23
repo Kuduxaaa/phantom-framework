@@ -119,7 +119,7 @@ function onKeydown(event: KeyboardEvent): void {
   left: 3px;
   width: 2px;
   border-radius: 2px;
-  background: var(--accent);
+  background: var(--focus);
   opacity: 0;
   transform: scaleY(0.6);
   transition:

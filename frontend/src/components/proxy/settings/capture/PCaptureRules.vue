@@ -88,7 +88,7 @@ async function save(): Promise<void> {
   align-items: baseline;
   justify-content: space-between;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-muted);
 }
 

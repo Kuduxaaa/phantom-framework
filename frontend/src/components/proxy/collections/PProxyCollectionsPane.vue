@@ -45,7 +45,7 @@ const canSave = computed<boolean>(() => detail.value !== null && repeater.active
 
 function vault(): number {
   if (vaults.activeId === null) {
-    throw new Error('No active vault')
+    throw new Error('The workspace is not ready yet')
   }
 
   return vaults.activeId

@@ -96,14 +96,14 @@ function state(entry: LedgerEntry): string {
 }
 
 .p-evidence-panel:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
 .p-evidence-panel__pop h3 {
   margin: 6px 8px 2px;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-faint);
 }
 

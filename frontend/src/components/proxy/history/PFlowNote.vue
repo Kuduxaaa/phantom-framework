@@ -73,7 +73,6 @@ defineExpose({ focus: () => field.value?.focus() })
   outline: none;
   resize: none;
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   font-family: var(--font-sans);
   font-size: 12.5px;
   line-height: 1.55;
@@ -84,7 +83,7 @@ defineExpose({ focus: () => field.value?.focus() })
 .p-annot__note textarea:focus {
   box-shadow:
     inset 0 0 0 1px var(--focus),
-    0 0 0 3px var(--accent-soft);
+    0 0 0 3px var(--fill-2);
 }
 
 .p-annot__note textarea::placeholder {

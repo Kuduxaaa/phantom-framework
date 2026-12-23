@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
- * One report in the sidebar: title (search words highlighted), template,
- * finding count, open comments, a lock when final, and the last change
- * (the exact time on hover). Click or Enter opens it. Right click (or
- * Shift+F10) opens its menu (`utils/menus/report.ts`); F2 renames in
- * place and Delete asks to delete it in the row.
+ * One report in the list: title (search words highlighted), what kind it
+ * is, how many findings and open comments, its status once it left the
+ * draft, and the last change (the exact time on hover). Click or Enter
+ * opens it. Right click (or Shift+F10) opens its menu
+ * (`utils/menus/report.ts`); F2 renames in place and Delete asks to
+ * delete it in the row.
  */
 
 import { computed, nextTick, ref } from 'vue'
@@ -19,8 +20,8 @@ import { useObjectMenu } from '@/composables/useObjectMenu'
 import { useReportRowActions } from '@/composables/useReportRowActions'
 import { reportMenu, type ReportAction } from '@/utils/menus/report'
 import { onMenuKey } from '@/utils/menuKey'
-import { TEMPLATE_LABELS } from '@/utils/reports/kinds'
-import { fmtRel } from '@/utils/time'
+import { STATUS_LABELS, TEMPLATE_LABELS } from '@/utils/reports/kinds'
+import { shortAge } from '@/utils/shortAge'
 
 interface Props {
   report: ReportSummary
@@ -43,7 +44,11 @@ const field = ref<HTMLInputElement | null>(null)
 const row = ref<HTMLButtonElement | null>(null)
 
 const changed = computed<string>(() => props.report.updated_at ?? props.report.created_at ?? '')
-const findings = computed<string>(() => `${props.report.finding_count} ${props.report.finding_count === 1 ? 'finding' : 'findings'}`)
+const about = computed<string>(() => [
+  TEMPLATE_LABELS[props.report.template],
+  props.report.finding_count === 1 ? '1 finding' : `${props.report.finding_count} findings`,
+  props.report.open_comments ? `${props.report.open_comments} open ${props.report.open_comments === 1 ? 'comment' : 'comments'}` : '',
+].filter(Boolean).join(' · '))
 const items = computed(() => reportMenu(props.report))
 
 function refocus(): void {
@@ -125,7 +130,7 @@ function onKey(event: KeyboardEvent): void {
 </script>
 
 <template>
-  <PRowConfirm v-if="confirming" :message="`Delete ${report.title} with its sections and snapshots?`" :busy="busy" :height="50" @keep="keep" @confirm="remove" />
+  <PRowConfirm v-if="confirming" :message="`Delete ${report.title} with its sections and snapshots?`" :busy="busy" :height="60" @keep="keep" @confirm="remove" />
 
   <input
     v-else-if="renaming"
@@ -144,27 +149,18 @@ function onKey(event: KeyboardEvent): void {
       <button
         ref="row"
         type="button"
-        class="p-nav-row p-report-row"
+        class="p-report-row"
         :class="{ 'is-active': active }"
         :aria-current="active ? 'true' : undefined"
         @click="emit('open')"
         @keydown="onKey"
       >
-        <span class="p-report-row__title">
-          <PIcon v-if="report.locked" name="lock" :size="11" />
-          <span><PHighlightText :text="report.title" :query="query" /></span>
-          <em v-if="report.actor === 'agent'" class="p-report-row__badge" title="Last changed by an AI agent">Agent</em>
+        <span class="p-report-row__title"><PHighlightText :text="report.title" :query="query" /></span>
+        <span class="p-report-row__meta">{{ about }}</span>
+        <span v-if="report.status !== 'draft'" class="p-report-row__status" :class="`is-${report.status}`">
+          <PIcon v-if="report.locked" name="lock" :size="12" />{{ STATUS_LABELS[report.status] }}
         </span>
-
-        <span class="p-report-row__meta">
-          <span>{{ TEMPLATE_LABELS[report.template] }}</span>
-          <span aria-hidden="true">·</span>
-          <span>{{ findings }}</span>
-          <span v-if="report.open_comments" class="p-report-row__comments" :title="`${report.open_comments} open comments`">
-            <PIcon name="comment" :size="11" />{{ report.open_comments }}
-          </span>
-          <time v-if="changed" :datetime="changed" :title="new Date(changed).toLocaleString()">{{ fmtRel(new Date(changed)) }}</time>
-        </span>
+        <time v-if="changed" :datetime="changed" :title="new Date(changed).toLocaleString()">{{ shortAge(new Date(changed)) }}</time>
       </button>
     </ContextMenuTrigger>
 

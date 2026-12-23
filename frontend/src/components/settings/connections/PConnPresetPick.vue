@@ -80,7 +80,7 @@ button.p-presets__item:hover:not(:disabled) {
   align-items: center;
   gap: 8px;
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 

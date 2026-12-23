@@ -16,12 +16,11 @@ const palette = {
   groups: {
     navigate: 'Navigate',
     actions:  'Actions',
-    vaults:   'Vaults',
     jump:     'Jump to',
   },
 
   go: {
-    vaults:     'Go to Vaults',
+    vaults:     'Go to Overview',
     targets:    'Go to Targets',
     findings:   'Go to Findings',
     scans:      'Go to Scans',
@@ -38,8 +37,6 @@ const palette = {
   },
 
   actions: {
-    newVault:      'Create vault…',
-    sampleVault:   'Create the sample lab vault',
     newSignature:  'Create new signature…',
     newTarget:     'Add new target…',
     newScan:       'Run new scan…',
@@ -49,7 +46,6 @@ const palette = {
     detailBeside:  'History: show request detail beside the table',
     detailBelow:   'History: show request detail below the table',
     historyLayout: 'Proxy history layout',
-    switchVault:   'Switch to {name}',
   },
 
   jump: {

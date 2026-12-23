@@ -1,12 +1,16 @@
 /**
- * Items of the primary navigation rail: the modules of the active vault,
- * those shared across vaults, the planned ones, and Settings, each with its icon, route and "G then key" shortcut.
+ * Items of the sidebar: the research modules, the libraries and Settings, each with its icon, route and "G then key" shortcut.
  * Labels are read in the interface language when shown.
  */
 
 import type { IconName } from '@/components/icons/icon-paths'
 import { type MessageKey, t } from '@/i18n'
 import type { ViewKey } from '@/types'
+
+/**
+ * The overview, with scope and rules; `/` opens the agent.
+ */
+export const OVERVIEW_PATH = '/overview'
 
 export interface NavItem {
   id:       ViewKey
@@ -24,11 +28,10 @@ function item(id: ViewKey, icon: IconName, key: MessageKey, path: string, shortc
 }
 
 /**
- * Work inside the active vault: everything here reads and writes that
- * vault's research.
+ * The research itself.
  */
 export const WORKSPACE: NavItem[] = [
-  item('vaults',     'vault',     'shell.nav.vaults',     '/',           'G V'),
+  item('vaults',     'vault',     'shell.nav.vaults',     OVERVIEW_PATH, 'G V'),
   item('proxy',      'proxy',     'shell.nav.proxy',      '/proxy',      'G P'),
   item('targets',    'target',    'shell.nav.targets',    '/targets',    'G T'),
   item('scans',      'scan',      'shell.nav.scans',      '/scans',      'G S'),
@@ -41,11 +44,10 @@ export const WORKSPACE: NavItem[] = [
 ]
 
 /**
- * Shared across vaults: bug bounty programs, the signature, skill and
- * payload libraries, and the agent.
+ * What the research draws on: the signature, skill and payload libraries,
+ * and the agent.
  */
 export const LIBRARY: NavItem[] = [
-  item('programs',   'shield',    'shell.nav.programs',   '/programs',   'G B'),
   item('signatures', 'signature', 'shell.nav.signatures', '/signatures', 'G I'),
   item('skills',     'skill',     'shell.nav.skills',     '/skills',     'G K'),
   item('payloads',   'payload',   'shell.nav.payloads',   '/payloads',   'G L'),
@@ -57,35 +59,39 @@ export const PRIMARY: NavItem[] = [...WORKSPACE, ...LIBRARY]
 export const SETTINGS: NavItem = item('settings', 'settings', 'shell.nav.settings', '/settings', 'G ,')
 
 export interface NavSection {
-  key:   'research' | 'document' | 'library' | 'assist'
+  key:   'vault' | 'shared'
   items: NavItem[]
 }
 
-const byId = (id: ViewKey): NavItem => PRIMARY.find((nav) => nav.id === id) as NavItem
+const pick = (...ids: ViewKey[]): NavItem[] => ids.map((id) => PRIMARY.find((nav) => nav.id === id) as NavItem)
 
 /**
- * The channel list of a vault: its overview and the modules that
- * capture and probe (research), then those that record what was found
- * (document).
+ * The modules always in the sidebar, beside the agent's conversations:
+ * captured traffic with its tools, and findings.
  */
-export const VAULT_SECTIONS: NavSection[] = [
-  { key: 'research', items: [byId('vaults'), byId('proxy'), byId('targets'), byId('scans'), byId('assets'), byId('workflows')] },
-  { key: 'document', items: [byId('findings'), byId('notes'), byId('files'), byId('reports')] },
+export const MAIN: NavItem[] = pick('proxy', 'findings')
+
+/**
+ * The modules behind "More": the rest of the research, then the libraries.
+ */
+export const MORE_SECTIONS: NavSection[] = [
+  { key: 'vault',  items: pick('vaults', 'targets', 'scans', 'assets', 'workflows', 'notes', 'files', 'reports') },
+  { key: 'shared', items: pick('signatures', 'skills', 'payloads') },
 ]
 
 /**
- * The channel list of Home: the libraries shared by every vault, the
- * agent.
+ * The module a path belongs to; the overview is the `vaults` view.
  */
-export const HOME_SECTIONS: NavSection[] = [
-  { key: 'library', items: [byId('programs'), byId('signatures'), byId('skills'), byId('payloads')] },
-  { key: 'assist',  items: [byId('agent')] },
-]
+export function viewOfPath(path: string): string {
+  const segment = path.split('/')[1] ?? ''
+
+  return segment === '' || path.startsWith(OVERVIEW_PATH) ? 'vaults' : segment
+}
 
 /**
- * Whether a route's first segment belongs to Home (shared across
- * vaults) rather than to the active vault.
+ * Whether a route's first segment is a library or Settings rather than
+ * part of the research.
  */
-export function isHomeView(id: string): boolean {
-  return id === SETTINGS.id || HOME_SECTIONS.some((section) => section.items.some((nav) => nav.id === id))
+export function isSharedView(id: string): boolean {
+  return id === SETTINGS.id || MORE_SECTIONS.some((section) => section.key === 'shared' && section.items.some((nav) => nav.id === id))
 }

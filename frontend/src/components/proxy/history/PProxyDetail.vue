@@ -2,14 +2,14 @@
 /**
  * Detail of the selected exchange.
  *
- * A compact summary sits on top, with the request's bookmark, tags and
- * note under it. Below them the request and the response are kept
+ * A compact summary sits on top, with the request's tags and note
+ * under it when it has any. Below them the request and the response are kept
  * clearly apart. Beside the table (`layout` right) they show one at a
  * time behind a segmented switch, or stacked in Split layout with a
  * draggable divider. Below the table (`layout` bottom) they sit side by
  * side, each with its own toolbar, and fall back to the switch when the
- * detail is narrower than 900px; the switch then only appears when
- * there are Cookies or Messages to switch to. Cookies sent and set get their own view
+ * detail is narrower than 900px; the switch then only appears for
+ * a session, or to come back from Cookies. Cookies sent and set get their own view
  * when there are any, and a WebSocket session gets Messages (opened by
  * default for a session). The chosen view, Split and both ratios are
  * remembered as interface preferences. An agent's highlight in the
@@ -59,6 +59,8 @@ const split = useLocalStorage<boolean>('phantom.detail.split', false)
 const ratio = useLocalStorage<number>('phantom.detail.ratio', 0.45)
 
 const root = ref<HTMLElement | null>(null)
+const notes = ref<InstanceType<typeof PObjectNotes> | null>(null)
+const noteAsked = ref<number>(0)
 const { width } = useElementSize(root)
 
 const below = computed<boolean>(() => props.layout === 'bottom')
@@ -87,6 +89,13 @@ const paired = computed<boolean>(() => (below.value ? columns.value : split.valu
 const together = computed<boolean>(() => paired.value && activeView.value !== 'cookies' && activeView.value !== 'messages')
 const showRequest = computed<boolean>(() => activeView.value === 'request' || together.value)
 const showResponse = computed<boolean>(() => activeView.value === 'response' || together.value)
+
+/**
+ * Whether the parts take turns, so their tabs are needed. The tabs lead
+ * the message's own toolbar; views without one get them on a row.
+ */
+const alone = computed<boolean>(() => !together.value || messages.value !== null)
+const tabs = computed(() => ({ active: activeView.value, status: props.request.status, cookies: cookies.value.length, messages: messages.value }))
 
 const pairRatio = computed<number>({
   get: () => (columns.value ? prefs.messageRatio.value : ratio.value),
@@ -122,25 +131,25 @@ watch(() => control.mark, (mark) => {
 
 <template>
   <aside ref="root" class="p-detail" :class="{ 'is-below': below }">
-    <PProxyDetailHeader :request="request" :flow="flow" :inline="below" @repeat="(send: boolean) => emit('repeat', send)" />
+    <PProxyDetailHeader
+      :request="request"
+      :flow="flow"
+      v-model:split="split"
+      :cookies="cookies.length"
+      :inline="columns"
+      :splittable="!below"
+      @repeat="(send: boolean) => emit('repeat', send)"
+      @cookies="view = 'cookies'"
+      @tags="tagsOpen = true"
+      @note="noteAsked += 1"
+      @new-note="notes?.create()"
+    />
 
-    <div class="p-detail__bar">
-      <PProxyDetailSwitch
-        v-if="!(columns && !cookies.length && messages === null)"
-        v-model:view="view"
-        v-model:split="split"
-        :active="activeView"
-        :together="together"
-        :splittable="!below"
-        :status="request.status"
-        :cookies="cookies.length"
-        :messages="messages"
-      />
+    <PProxyDetailSwitch v-if="alone && (activeView === 'cookies' || activeView === 'messages' || !flow || flow.error)" v-model:view="view" v-bind="tabs" class="p-detail__tabs" />
 
-      <PFlowAnnotations v-model:tags-open="tagsOpen" :request="request" :note="flow?.note" :loaded="Boolean(flow)" :note-focus="noteFocus" />
+    <PFlowAnnotations v-model:tags-open="tagsOpen" :request="request" :note="flow?.note" :loaded="Boolean(flow)" :note-focus="noteFocus + noteAsked" />
 
-      <PObjectNotes class="p-detail__notes" kind="flow" :id="request.id" :label="`${request.method} ${request.host}${request.path}`" compact />
-    </div>
+    <PObjectNotes :id="request.id" ref="notes" class="p-detail__notes" kind="flow" :label="`${request.method} ${request.host}${request.path}`" compact />
 
     <div v-if="!flow" class="p-detail__loading" role="status" aria-busy="true" aria-label="Loading">
       <div v-for="line in 7" :key="line" class="phantom-skeleton p-detail__bone" :style="{ width: `${92 - line * 8}%` }" aria-hidden="true" />
@@ -157,7 +166,9 @@ watch(() => control.mark, (mark) => {
       :show-request="showRequest"
       :show-response="showResponse"
       :direction="columns ? 'columns' : 'rows'"
-    />
+    >
+      <template v-if="alone && !together" #lead><PProxyDetailSwitch v-model:view="view" v-bind="tabs" /></template>
+    </PProxyDetailMessages>
   </aside>
 </template>
 
@@ -180,39 +191,12 @@ watch(() => control.mark, (mark) => {
   height: 12px;
 }
 
-.p-detail__bar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  padding: 0 14px 10px 18px;
-}
-
-.p-detail__bar :deep(.p-detail__switch) {
-  padding: 0;
-  margin-right: auto;
-}
-
-.p-detail__bar :deep(.p-annot) {
-  flex: 0 1 auto;
-  padding: 0;
-}
-
-.p-detail__bar :deep(.p-annot:has(textarea)) {
-  flex: 1 1 100%;
-  order: 3;
-}
-
 .p-detail__notes {
-  margin: 0;
+  padding: 0 18px 10px !important;
 }
-
-.p-detail__bar:has(textarea) .p-detail__notes {
-  order: 5;
-}
-
-.p-detail__bar :deep(.p-object-notes:not(.p-object-notes__quiet)) {
-  flex: 1 1 100%;
-  order: 4;
+.p-detail__tabs {
+  height: 36px;
+  flex-shrink: 0;
+  padding: 0 18px;
 }
 </style>

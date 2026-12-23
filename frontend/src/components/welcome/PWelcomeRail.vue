@@ -105,7 +105,7 @@ const note = computed<string | null>(() => {
 
 .p-welcome-rail__brand strong {
   font-size: var(--t-lg);
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: var(--tracking-tight);
   color: var(--fg);
 }
@@ -151,7 +151,7 @@ button.p-welcome-rail__step:hover:not(:disabled) {
   background: var(--surface);
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--fg);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .p-welcome-rail__dot {
@@ -171,13 +171,13 @@ button.p-welcome-rail__step:hover:not(:disabled) {
 .is-done .p-welcome-rail__dot {
   background: var(--accent-soft);
   box-shadow: inset 0 0 0 1px var(--accent-strong);
-  color: var(--accent);
+  color: var(--fg);
 }
 
 .is-current .p-welcome-rail__dot {
-  background: var(--accent-solid);
+  background: var(--fg);
   box-shadow: none;
-  color: var(--on-solid);
+  color: var(--bg);
 }
 
 .p-welcome-rail__foot {
@@ -190,9 +190,7 @@ button.p-welcome-rail__step:hover:not(:disabled) {
 .p-welcome-rail__count {
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
-  font-size: 11px;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
+  font-size: 12px;
   color: var(--fg-faint);
 }
 

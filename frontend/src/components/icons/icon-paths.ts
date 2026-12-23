@@ -15,6 +15,7 @@
 
 export type IconName =
   | 'vault'
+  | 'compose'
   | 'folder'
   | 'folder-open'
   | 'file'
@@ -42,7 +43,10 @@ export type IconName =
   | 'chevron-up'
   | 'chevrons-up-down'
   | 'arrow-right'
+  | 'chevron-left'
+  | 'edit'
   | 'arrow-up'
+  | 'arrow-down'
   | 'play'
   | 'pause'
   | 'stop'
@@ -104,6 +108,7 @@ export const ICON_PATHS: Record<IconName, string> = {
   grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/>',
   list: '<path d="M9 6.5h11"/><path d="M9 12h11"/><path d="M9 17.5h11"/><path d="M4.5 6.5h.5"/><path d="M4.5 12h.5"/><path d="M4.5 17.5h.5"/>',
   note: '<path d="M5 4h11l4 4v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M16 4v4h4"/><path d="M8 13h8"/><path d="M8 17h5"/>',
+  compose: '<path d="M11 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-5"/><path d="M18.4 3.6a1.8 1.8 0 0 1 2.5 2.5L12.5 14.500 9 15l.5-3.500z"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   plus: '<path d="M12 5v14"/><path d="M5 12h14"/>',
   filter: '<path d="M3 5h18l-7 8v6l-4 2v-8z"/>',
@@ -115,8 +120,11 @@ export const ICON_PATHS: Record<IconName, string> = {
   'chevron-down': '<path d="m6 9 6 6 6-6"/>',
   'chevron-up': '<path d="M6 15l6-6 6 6"/>',
   'chevrons-up-down': '<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',
+  'chevron-left': '<path d="m15 6-6 6 6 6"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>',
   'arrow-right': '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
   'arrow-up':    '<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>',
+  'arrow-down':  '<path d="M12 5v14"/><path d="m5 12 7 7 7-7"/>',
   play: '<path d="M6 4l14 8-14 8z"/>',
   pause: '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>',
   stop: '<rect x="5" y="5" width="14" height="14"/>',

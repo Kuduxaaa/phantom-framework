@@ -74,7 +74,7 @@ const preview = computed<string>(() => maskText(framePreview(props.frame)))
 .p-wsrow__dir {
   font-family: var(--font-mono);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   text-align: center;
 }
 

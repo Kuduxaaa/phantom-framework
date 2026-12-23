@@ -58,7 +58,7 @@ void load(true)
 
       <DropdownMenuItem v-for="item in shown" :key="item.id" @select="model = item.id">
         <span class="p-collection-pick__name">{{ item.name }}</span>
-        <span class="p-collection-pick__meta">{{ item.scope === 'global' ? 'Global' : 'Vault' }} · {{ item.item_count.toLocaleString() }}</span>
+        <span class="p-collection-pick__meta">{{ item.item_count.toLocaleString() }}</span>
       </DropdownMenuItem>
 
       <p v-if="!shown.length" class="p-collection-pick__empty">No collections. Create one in Payloads.</p>
@@ -76,7 +76,6 @@ void load(true)
   padding: 0 10px;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   font-size: 12.5px;
   color: var(--fg);
 }

@@ -53,7 +53,7 @@ watch(state.tag, (tag) => {
 
     <PTagNavRow v-for="tag in sorted" :key="tag.id" :tag="tag" :active="tag.id === tagId" />
 
-    <p v-if="!annotations.tags.length" class="p-tag-view__none">No tags in this vault yet. Press T on a request in History to add one.</p>
+    <p v-if="!annotations.tags.length" class="p-tag-view__none">No tags here yet. Press T on a request in History to add one.</p>
   </PSecondaryNav>
 
   <PMainPanel>
@@ -82,7 +82,7 @@ watch(state.tag, (tag) => {
       <PEmptyTorii
         v-else
         title="Tag not found"
-        hint="It may have been deleted, or it belongs to another vault. Pick one from the list."
+        hint="It may have been deleted, Pick one from the list."
       />
     </Transition>
   </PMainPanel>

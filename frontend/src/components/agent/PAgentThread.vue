@@ -1,14 +1,15 @@
 <script setup lang="ts">
 /**
  * The open conversation as turns (`utils/agent/turns.ts`): the user's
- * messages as soft surfaces, each agent turn under one quiet label with
+ * messages as soft surfaces, each agent turn plain on the sheet with
  * its reasoning, grouped tool steps, tasks, approvals and text in a
  * tight rhythm, Copy and Quote under a completed reply (`replies.ts`),
  * a wider gap between turns, and a Working turn at the end while the
  * agent is busy (`utils/agent/working.ts`). It follows the
  * newest text while the reader is at the bottom (streams, cards that
  * grow, expanded rows included) and leaves the scroll alone when they
- * scrolled up. A polite live region announces completed replies.
+ * scrolled up. An approval that still waits is shown over the composer
+ * (`PAgentWorkspace`) and joins the thread once decided. A polite live region announces completed replies.
  */
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -22,7 +23,7 @@ import { messageShape } from '@/utils/agent/activity'
 import { latestAgentTurn, turnReply, type Reply } from '@/utils/agent/replies'
 import { displayText } from '@/utils/agent/stream'
 import { threadTurns } from '@/utils/agent/turns'
-import { workingState } from '@/utils/agent/working'
+import { isPlainReply, visibleRows, workingState } from '@/utils/agent/working'
 import { maskText } from '@/utils/secrets'
 import PAgentApproval from './PAgentApproval.vue'
 import PAgentPendingTurn from './PAgentPendingTurn.vue'
@@ -31,7 +32,6 @@ import PAgentReplyActions from './PAgentReplyActions.vue'
 import PAgentTask from './PAgentTask.vue'
 import PAgentTools from './PAgentTools.vue'
 import PAgentTurn from './PAgentTurn.vue'
-import PAgentTurnHead from './PAgentTurnHead.vue'
 import PAgentWorking from './PAgentWorking.vue'
 import './agent-thread.css'
 
@@ -57,25 +57,15 @@ const scroller = ref<HTMLElement | null>(null)
 const column = ref<HTMLElement | null>(null)
 const pinned = ref<boolean>(true)
 
-const turns = computed(() => threadTurns(props.rows))
 const working = computed(() => workingState(props.rows, props.online))
+const turns = computed(() => threadTurns(visibleRows(props.rows)))
+const replying = computed<number | null>(() => props.rows.flatMap((row) => (row.kind === 'task' && row.task.state === 'running' && isPlainReply(row.task) ? [row.task.id] : []))[0] ?? null)
 const latest = computed<string | null>(() => latestAgentTurn(turns.value))
 const replies = computed(() => new Map<string, Reply | null>(turns.value.map((turn) => [turn.key, turn.speaker === 'agent' ? turnReply(turn.items, (message) => maskText(text(message))) : null])))
 const streamed = computed<number>(() => props.rows.reduce((sum, row) => sum + (row.kind === 'message' ? messages.streams[row.message.id]?.text.length ?? 0 : 0), 0))
 
 function text(message: Message): string {
   return displayText(message.content, message.streaming, messages.streams[message.id])
-}
-
-/**
- * Decide the approval behind a request message.
- */
-function decide(messageId: number, decision: 'approve' | 'deny'): void {
-  const approval = work.approvalFor(messageId)
-
-  if (approval) {
-    void work.decide(approval.id, decision)
-  }
 }
 
 function onScroll(): void {
@@ -121,7 +111,7 @@ defineExpose({ follow })
       <slot v-if="!rows.length && !loading" name="empty" />
 
       <section v-for="turn in turns" :key="turn.key" class="p-tturn" :class="`p-tturn--${turn.speaker}`">
-        <PAgentTurnHead v-if="turn.speaker === 'agent'" :name="agentName" :at="turn.at" />
+        <h2 v-if="turn.speaker === 'agent'" class="sr-only">{{ agentName }}</h2>
 
         <template v-for="item in turn.items" :key="item.key">
           <PAgentPendingTurn
@@ -142,11 +132,12 @@ defineExpose({ follow })
           />
 
           <PAgentApproval
-            v-else-if="messageShape(item.message) === 'approval'"
+            v-else-if="messageShape(item.message) === 'approval' && work.approvalFor(item.message.id)?.state !== 'pending'"
             :approval="work.approvalFor(item.message.id)"
             :fallback="item.message.content"
-            @decide="(decision) => decide(item.message.id, decision)"
           />
+
+          <template v-else-if="messageShape(item.message) === 'approval'" />
 
           <PAgentReasoning v-else-if="messageShape(item.message) === 'reasoning'" :message="item.message" :text="text(item.message)" />
 
@@ -164,10 +155,11 @@ defineExpose({ follow })
           v-if="replies.get(turn.key)?.done"
           :markdown="replies.get(turn.key)!.markdown"
           :latest="turn.key === latest && !working"
+          :at="turn.at"
         />
       </section>
 
-      <PAgentWorking v-if="working" :working="working" :name="agentName" :external="external" />
+      <PAgentWorking v-if="working" :working="working" :name="agentName" :external="external" :pausable="replying !== null" @pause="replying !== null && work.pause(replying)" />
     </div>
 
     <p class="sr-only" aria-live="polite">{{ messages.announcement }}</p>

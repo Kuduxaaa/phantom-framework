@@ -114,7 +114,7 @@ async function save(): Promise<void> {
 
 .p-saveview label {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-muted);
 }
 
@@ -125,7 +125,6 @@ async function save(): Promise<void> {
   border-radius: var(--r-2);
   outline: none;
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   font-size: 13px;
   color: var(--fg);
   transition: box-shadow var(--dur-fast) var(--ease);
@@ -134,7 +133,7 @@ async function save(): Promise<void> {
 .p-saveview input:focus {
   box-shadow:
     inset 0 0 0 1px var(--focus),
-    0 0 0 3px var(--accent-soft);
+    0 0 0 3px var(--fill-2);
 }
 
 .p-saveview__actions {
@@ -151,7 +150,7 @@ async function save(): Promise<void> {
   padding: 0 12px;
   border-radius: var(--r-2);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--bg);
   background: var(--fg);
   transition: opacity var(--dur-fast) var(--ease);

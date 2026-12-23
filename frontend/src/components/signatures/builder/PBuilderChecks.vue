@@ -124,7 +124,7 @@ function replaceAt(key: 'matchers' | 'extractors', item: DocMap, next: DocMap | 
 
 .p-bchecks__label {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-muted);
 }
 

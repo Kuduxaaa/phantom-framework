@@ -112,10 +112,8 @@ function saveNote(send: SendSummary, value: string): void {
 }
 
 .p-sends__label {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 
@@ -205,7 +203,7 @@ function saveNote(send: SendSummary, value: string): void {
 .p-sends__more {
   align-self: flex-start;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-subtle);
 }
 </style>

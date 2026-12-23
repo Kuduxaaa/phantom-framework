@@ -93,7 +93,6 @@ defineExpose({ focus })
   height: 32px;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   color: var(--fg-faint);
   animation: p-find-in var(--dur) var(--ease-out);
 }
@@ -101,7 +100,7 @@ defineExpose({ focus })
 .p-find:focus-within {
   box-shadow:
     inset 0 0 0 1px var(--focus),
-    0 0 0 3px var(--accent-soft);
+    0 0 0 3px var(--fill-2);
 }
 
 .p-find input {

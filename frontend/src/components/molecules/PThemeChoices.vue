@@ -92,7 +92,7 @@ const { preference, setTheme } = useTheme()
 
 .p-theme__choice.is-on {
   background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1.5px var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--fg);
 }
 
 .p-theme__preview {
@@ -129,7 +129,7 @@ const { preference, setTheme } = useTheme()
 }
 
 .p-theme__rail i:first-child {
-  background: var(--accent);
+  background: var(--fg);
   opacity: 1;
 }
 
@@ -170,7 +170,7 @@ const { preference, setTheme } = useTheme()
   height: 10px;
   margin-top: 2px;
   border-radius: 3px;
-  background: var(--accent-solid);
+  background: var(--fg);
 }
 
 .p-theme.is-large .p-theme__preview {
@@ -186,7 +186,7 @@ const { preference, setTheme } = useTheme()
 
 .p-theme__label strong {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 

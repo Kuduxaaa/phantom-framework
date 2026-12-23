@@ -33,7 +33,7 @@ const sourceTitle = computed<string>(() => {
   const source = props.item.source
 
   if (source.kind === 'flow') {
-    return `From flow #${source.flow_id}${source.part ? ` (${source.part.replace('_', ' ')})` : ''}${source.vault_id ? ` in vault ${source.vault_id}` : ''}`
+    return `From flow #${source.flow_id}${source.part ? ` (${source.part.replace('_', ' ')})` : ''}`
   }
 
   return source.ref ? `${SOURCE_LABELS[source.kind]}: ${source.ref}` : SOURCE_LABELS[source.kind] ?? source.kind
@@ -90,7 +90,7 @@ defineExpose({ edit })
     <span v-else class="p-payrow__value" :class="{ 'is-padded': padded, 'is-empty': !item.value }">{{ item.value ? shown : 'empty' }}</span>
 
     <span class="p-payrow__size">{{ item.size.toLocaleString() }} B</span>
-    <span class="p-payrow__source" :class="`is-${item.source.kind}`" :title="sourceTitle">{{ SOURCE_LABELS[item.source.kind] }}</span>
+    <span v-if="item.source.kind !== 'manual'" class="p-payrow__source" :class="`is-${item.source.kind}`" :title="sourceTitle">{{ SOURCE_LABELS[item.source.kind] }}</span>
   </div>
 </template>
 
@@ -178,6 +178,6 @@ defineExpose({ edit })
 }
 
 .p-payrow__source.is-flow {
-  color: var(--accent);
+  color: var(--fg);
 }
 </style>

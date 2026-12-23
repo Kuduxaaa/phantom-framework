@@ -19,7 +19,7 @@ TEMPLATES: List[Dict[str, Any]] = [
         'key': 'triage-digest',
         'name': 'Daily triage digest',
         'description': 'Every day, count the findings still new or in triage and notify you with the breakdown.',
-        'requires': ['Findings in the vault'],
+        'requires': ['Some findings'],
         'triggers': [{'kind': 'schedule', 'every_minutes': 1440}],
         'steps': [
             {'id': 'open', 'kind': 'findings.select', 'params': {'statuses': ['new', 'triaging']}},
@@ -31,7 +31,7 @@ TEMPLATES: List[Dict[str, Any]] = [
         'key': 'scan-follow-up',
         'name': 'Follow up a finished scan',
         'description': 'When a scan finishes, mark new high and critical findings for triage and tell you how many there are.',
-        'requires': ['Scans in the vault'],
+        'requires': ['A scan'],
         'triggers': [{'kind': 'event', 'event': 'scan.completed'}],
         'steps': [
             {'id': 'new', 'kind': 'findings.select', 'params': {'statuses': ['new']}},
@@ -54,21 +54,10 @@ TEMPLATES: List[Dict[str, Any]] = [
         ],
     },
     {
-        'key': 'scope-watch',
-        'name': 'Watch the program scope',
-        'description': "Twice a day, read the linked program's scope; a narrowing change applies at once, a widening one waits for you.",
-        'requires': ['A bug bounty program linked to the vault'],
-        'triggers': [{'kind': 'schedule', 'every_minutes': 720}],
-        'steps': [
-            {'id': 'refresh', 'kind': 'program.refresh', 'retries': 2},
-            {'id': 'tell', 'kind': 'notify', 'params': {'title': 'Program scope read'}, 'inputs': {'text': 'refresh.text'}},
-        ],
-    },
-    {
         'key': 'scan-on-request',
         'name': 'Scan and summarize',
         'description': 'Start a scan of a target you name (after you approve the step), then summarize the new findings.',
-        'requires': ['A target in the vault scope'],
+        'requires': ['A target in scope'],
         'triggers': [{'kind': 'manual'}],
         'steps': [
             {'id': 'scan', 'kind': 'scan.start', 'params': {'target': 'example.com'}},

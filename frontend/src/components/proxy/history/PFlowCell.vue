@@ -198,43 +198,28 @@ function statusClass(entry: ProxyEntry): string {
 }
 
 .p-flows__method {
-  display: inline-flex;
-  align-items: center;
-  height: 20px;
-  padding: 0 7px;
-  border-radius: 6px;
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  color: var(--m-other);
-  background: var(--fill-1);
+  font-size: 12px;
+  color: var(--fg-subtle);
 }
 
-.p-flows__method.tok-method-get {
-  color: var(--m-get);
-  background: color-mix(in srgb, var(--m-get) 10%, transparent);
-}
-
-.p-flows__method.tok-method-post {
-  color: var(--m-post);
-  background: color-mix(in srgb, var(--m-post) 10%, transparent);
-}
-
+.p-flows__method.tok-method-post,
 .p-flows__method.tok-method-put,
 .p-flows__method.tok-method-patch {
-  color: var(--m-put);
-  background: color-mix(in srgb, var(--m-put) 10%, transparent);
+  color: var(--m-post);
 }
 
 .p-flows__method.tok-method-delete {
   color: var(--m-delete);
-  background: color-mix(in srgb, var(--m-delete) 10%, transparent);
 }
 
 .p-flows__method.p-flows__ws {
   color: var(--sev-info);
-  background: color-mix(in srgb, var(--sev-info) 12%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sev-info) 25%, transparent);
+}
+
+.p-flows__mono.tok-status-2,
+.p-flows__mono.tok-status-3 {
+  font-weight: 400;
+  color: var(--fg-subtle);
 }
 </style>

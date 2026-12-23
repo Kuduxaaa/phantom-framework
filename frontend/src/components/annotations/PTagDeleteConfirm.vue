@@ -45,7 +45,7 @@ const emit = defineEmits<{
   padding: 0 10px;
   border-radius: var(--r-1);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-muted);
 }
 

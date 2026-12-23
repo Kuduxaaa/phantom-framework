@@ -41,6 +41,7 @@ class AgentConversation(BaseModel):
     model = Column(String(128), nullable=True)
     sharing_confirmed_at = Column(DateTime(timezone=True), nullable=True)
     allowed_tools = Column(JSON, nullable=True)
+    bypass_approvals = Column(Boolean, nullable=False, default=False, server_default=false())
 
     created_by_kind = Column(String(8), nullable=False, default='user', server_default='user')
     created_by_agent_id = Column(Integer, ForeignKey('agents.id', ondelete='SET NULL'), nullable=True)

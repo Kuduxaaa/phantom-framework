@@ -266,7 +266,7 @@ const preview = computed<string>(() => {
   align-items: baseline;
   justify-content: space-between;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-muted);
 }
 
@@ -364,10 +364,8 @@ const preview = computed<string>(() => {
 }
 
 .p-mr__pane > span {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 
@@ -379,7 +377,6 @@ const preview = computed<string>(() => {
   border: 0;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   font-family: var(--font-mono);
   font-size: 12px;
   line-height: 1.55;

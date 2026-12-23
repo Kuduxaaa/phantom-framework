@@ -136,7 +136,7 @@ async function run(action: SignatureRevisionAction, row: SignatureRevision): Pro
 .p-sig-history__row strong {
   width: 56px;
   font-family: var(--font-mono);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .p-sig-history__row span {

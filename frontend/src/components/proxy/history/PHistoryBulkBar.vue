@@ -102,7 +102,7 @@ async function bookmark(): Promise<void> {
 }
 
 .p-bulk__count b {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 

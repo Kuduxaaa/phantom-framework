@@ -8,7 +8,9 @@ messages in a provider conversation are answered.
 2. A Bridge task tracks the turn (`reply`, sensitive: never resumed
    silently after a restart); Stop cancels it and the stream at once.
 3. Each round checks the token budgets, streams the answer, records the
-   usage and runs the function calls; up to `MAX_ROUNDS` rounds.
+   usage and runs the function calls. Long work is normal, so
+   `MAX_ROUNDS` is only a backstop; a model that asks for exactly the
+   same calls `MAX_REPEATS` rounds in a row is stuck and stops sooner.
 4. A failure ends the turn with an error message naming the code; the
    task fails with it.
 """
@@ -37,7 +39,9 @@ from app.services.providers.turns.rounds import RoundStream, run_round
 from app.services.providers.usage_service import UsageService
 
 
-MAX_ROUNDS = 8
+MAX_ROUNDS = 100
+
+MAX_REPEATS = 5
 
 FAILURE_TEXT = {
     'auth':             'The provider refused the credential. Check it in Settings → Connections → AI providers.',
@@ -192,6 +196,9 @@ class Turn:
             offered      = offered_map(capabilities),
         )
 
+        previous: Optional[List[tuple]] = None
+        repeats = 0
+
         for round_number in range(MAX_ROUNDS):
             try:
                 async with self.deps.session_factory() as session:
@@ -227,6 +234,15 @@ class Turn:
 
                 return
 
+            asked = [(call.name, call.arguments) for call in got.calls]
+            repeats = repeats + 1 if asked == previous else 1
+            previous = asked
+
+            if repeats >= MAX_REPEATS:
+                await self.pause(conversation.id, task_id, lease_id, f'Stopped: the model asked for the same call {MAX_REPEATS} times in a row.')
+
+                return
+
             messages.append(ChatMessage('assistant', got.text, tuple(got.calls)))
 
             for call in got.calls:
@@ -235,5 +251,12 @@ class Turn:
 
             await self.bridge.progress(self.principal, task_id, lease_id, f'Round {round_number + 2}')
 
-        await self.bridge.post(conversation.id, MessageType.ERROR, f'Stopped after {MAX_ROUNDS} rounds of function calls.', task_id)
-        await self.bridge.complete(self.principal, task_id, lease_id, 'Stopped after the round limit')
+        await self.pause(conversation.id, task_id, lease_id, f'Paused after {MAX_ROUNDS} rounds of function calls. Send "continue" to go on.')
+
+    async def pause(self, conversation_id: int, task_id: int, lease_id: str, text: str) -> None:
+        """
+        End the turn early and say why; the conversation stays open.
+        """
+
+        await self.bridge.post(conversation_id, MessageType.ERROR, text, task_id)
+        await self.bridge.complete(self.principal, task_id, lease_id, text)

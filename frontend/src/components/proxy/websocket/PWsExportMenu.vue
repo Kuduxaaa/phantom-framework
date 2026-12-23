@@ -120,7 +120,7 @@ async function run(reveal: boolean): Promise<void> {
 
 .p-wsexport__label {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-faint);
 }
 

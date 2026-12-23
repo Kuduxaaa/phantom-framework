@@ -31,7 +31,7 @@
   background: transparent;
   font-family: var(--font-display);
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--fg);
 }
@@ -53,14 +53,14 @@
   padding: 1px 8px;
   border-radius: 999px;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   text-transform: capitalize;
   color: var(--fg-muted);
   background: var(--surface-3);
 }
 
 .p-attack-head__status.is-running {
-  color: var(--accent);
+  color: var(--fg);
   background: var(--accent-soft);
 }
 
@@ -107,7 +107,7 @@
   padding: 0 12px;
   border-radius: var(--r-2);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--on-solid);
   background: var(--danger-solid);
 }
@@ -124,7 +124,7 @@
 .p-attack-head__pulse b {
   font-family: var(--font-display);
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--fg);
 }

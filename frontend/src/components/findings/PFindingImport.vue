@@ -96,8 +96,7 @@ async function check(dryRun: boolean): Promise<void> {
   <PComposer
     :open="open"
     title="Import findings"
-    icon="download"
-    description="SARIF from other scanners, or a JSON or CSV export. Preview first; rows already in this vault are not created again."
+    description="SARIF from other scanners, or a JSON or CSV export. Preview first; rows already here are not created again."
     @update:open="(value) => emit('update:open', value)"
   >
     <div class="p-finding-import">
@@ -182,7 +181,6 @@ async function check(dryRun: boolean): Promise<void> {
   border-radius: var(--r-1);
   outline: none;
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--fg);

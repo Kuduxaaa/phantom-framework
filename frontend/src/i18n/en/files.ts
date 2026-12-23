@@ -19,6 +19,7 @@ const files = {
   side: {
     search:     'Search file names',
     places:     'Places',
+    other:      'Other places',
     folders:    'Folders',
     newFolder:  'New folder',
     folderName: 'Folder name',
@@ -87,6 +88,7 @@ const files = {
   },
 
   row: {
+    select: 'Select {name}',
     rename:          'File name',
     purgeConfirm:    'Delete for good? Its revisions go too.',
     quarantined:     'Quarantined',
@@ -98,14 +100,18 @@ const files = {
   },
 
   open: {
+    read:   'Read',
+    source: 'Edit source',
     more: 'More actions',
+    ask:  'Ask the agent',
   },
 
   text: {
     lines:      '{count} line | {count} lines',
     truncated:  'too long to edit here; download it to see all of it',
     readOnly:   'read-only',
-    wrap:       'Wrap',
+    wrap:       'Wrap lines',
+    noWrap:     'Do not wrap',
     save:       'Save',
     saving:     'Saving…',
     revert:     'Revert',
@@ -122,8 +128,10 @@ const files = {
   },
 
   inspector: {
+    close:      'Close details',
     label:      'File details',
     details:    'Details',
+    more:       'More',
     type:       'Type',
     size:       'Size',
     folder:     'Folder',
@@ -154,12 +162,12 @@ const files = {
 
   empty: {
     title:       'No files here yet',
-    hint:        'Upload files or drop them here. Evidence, exports, scripts and documents all belong in the vault.',
+    hint:        'Upload files or drop them here: evidence, exports, scripts, documents. Anything you send in the chat is kept here too.',
     noMatch:     'No file names match',
     trash:       'The trash is empty',
     archived:    'Nothing is archived',
-    noVault:     'Choose a vault',
-    noVaultHint: 'Files belong to a vault. Open one to see its files.',
+    noVault:     'Nothing here yet',
+    noVaultHint: 'Set up a target first.',
   },
 
   attached: {
@@ -186,7 +194,7 @@ const files = {
   },
 
   errors: {
-    noVault: 'Choose a vault first',
+    noVault: 'The workspace is not ready yet',
   },
 
   done: {

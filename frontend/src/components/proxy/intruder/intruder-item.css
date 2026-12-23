@@ -31,7 +31,7 @@
 
 .p-intruder-item__dot.is-running {
   background: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--fill-2);
   animation: p-intruder-pulse 1.4s var(--ease) infinite;
 }
 

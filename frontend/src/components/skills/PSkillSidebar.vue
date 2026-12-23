@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * The skill library: search by name, id or summary, a filter by where a
- * skill lives (built-in, the user's own, the open vault's) with counts,
- * and the matching skills grouped by category. New and Import sit in the
+ * skill lives (built-in, the user's own, the open vault's),
+ * and the matching skills, grouped by category when groups hold several. New and Import sit in the
  * header; an imported SKILL.md goes to the user's library.
  */
 
@@ -31,17 +31,7 @@ const query = ref<string>('')
 const filter = ref<Filter>('all')
 const picker = ref<HTMLInputElement | null>(null)
 
-const filters = computed<Filter[]>(() => (skills.library === null ? ['all', 'builtin', 'global'] : ['all', 'builtin', 'global', 'vault']))
-
-const counts = computed<Record<Filter, number>>(() => {
-  const found: Record<Filter, number> = { all: skills.items.length, builtin: 0, global: 0, vault: 0 }
-
-  for (const item of skills.items) {
-    found[item.scope]++
-  }
-
-  return found
-})
+const filters = computed<Filter[]>(() => (skills.items.some((item) => item.scope === 'vault') ? ['all', 'builtin', 'global', 'vault'] : ['all', 'builtin', 'global']))
 
 const matching = computed<SkillSummary[]>(() => {
   const needle = query.value.trim().toLowerCase()
@@ -58,14 +48,14 @@ const groups = computed(() => {
     found.set(item.category, [...(found.get(item.category) ?? []), item])
   }
 
-  return [...found.entries()].map(([category, items]) => ({ category, label: skills.label(category), items }))
-})
+  const entries = [...found.entries()]
 
-const footer = computed<string>(() => t('skills.side.footer', {
-  shown: matching.value.length,
-  total: skills.items.length,
-  on:    skills.items.filter((item) => item.enabled).length,
-}))
+  if (entries.length > matching.value.length / 3) {
+    return [{ category: 'all', label: '', items: matching.value }]
+  }
+
+  return entries.map(([category, items]) => ({ category, label: skills.label(category), items }))
+})
 
 function picked(event: Event): void {
   const input = event.target as HTMLInputElement
@@ -80,7 +70,7 @@ function picked(event: Event): void {
 </script>
 
 <template>
-  <PSecondaryNav :title="t('skills.title')" :footer="footer">
+  <PSecondaryNav :title="t('skills.title')">
     <template #action>
       <PIconButton :tooltip="t('skills.side.import')" @click="picker?.click()">
         <PIcon name="upload" :size="14" />
@@ -96,7 +86,6 @@ function picked(event: Event): void {
       <div class="p-skill-side__chips">
         <PFilterChip v-for="item in filters" :key="item" :active="filter === item" @click="filter = item">
           {{ t(`skills.filter.${item}`) }}
-          <span class="p-skill-side__count">{{ counts[item] }}</span>
         </PFilterChip>
       </div>
     </div>
@@ -110,9 +99,8 @@ function picked(event: Event): void {
     </p>
 
     <section v-for="group in groups" :key="group.category" class="p-skill-side__group">
-      <h3>
-        <span>{{ group.label }}</span>
-        <span>{{ group.items.length }}</span>
+      <h3 v-if="group.label">
+        {{ group.label }}
       </h3>
 
       <PSkillNavRow
@@ -138,13 +126,6 @@ function picked(event: Event): void {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-}
-
-.p-skill-side__count {
-  margin-left: 4px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  color: var(--fg-faint);
 }
 
 .p-skill-side__loading {
@@ -175,15 +156,8 @@ function picked(event: Event): void {
   gap: 8px;
   margin: 0;
   padding: 8px 8px 4px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
-}
-
-.p-skill-side__group h3 span:last-child {
-  font-family: var(--font-mono);
-  letter-spacing: 0;
 }
 </style>

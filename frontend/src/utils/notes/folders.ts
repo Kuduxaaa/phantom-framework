@@ -34,6 +34,16 @@ export function folderTree(folders: NoteFolder[]): FolderNode[] {
 }
 
 /**
+ * The tree without the branches that hold no note, keeping the folders
+ * named in `kept` and the way to them.
+ */
+export function withNotes(tree: FolderNode[], kept: Set<number> = new Set()): FolderNode[] {
+  return tree
+    .map((node) => ({ ...node, children: withNotes(node.children, kept) }))
+    .filter((node) => node.folder.note_count > 0 || node.children.length > 0 || kept.has(node.folder.id))
+}
+
+/**
  * The tree flattened in display order, leaving out the children of
  * collapsed folders.
  */

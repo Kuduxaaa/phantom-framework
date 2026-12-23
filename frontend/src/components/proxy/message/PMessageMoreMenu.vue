@@ -1,9 +1,7 @@
 <script setup lang="ts">
 /**
- * The ⋯ menu of a narrow message viewer toolbar: the secondary tools
- * (line numbers, fold all, unfold all, download) that sit in the toolbar
- * itself when the viewer is wide enough. Rendered only when one of them
- * applies.
+ * The ⋯ menu of the message viewer toolbar: line wrapping, line numbers,
+ * fold and unfold all, download.
  */
 
 import PIcon from '@/components/atoms/PIcon.vue'
@@ -12,6 +10,7 @@ import {
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
@@ -21,6 +20,7 @@ import {
 import PMessageDownloadItems from './PMessageDownloadItems.vue'
 
 interface Props {
+  facts:       string
   foldable:    boolean
   numbered:    boolean
   downloadUrl: string | null
@@ -30,23 +30,26 @@ defineProps<Props>()
 
 const emit = defineEmits<{ foldAll: []; unfoldAll: [] }>()
 
+const wrap = defineModel<boolean>('wrap', { required: true })
 const numbers = defineModel<boolean>('numbers', { required: true })
 </script>
 
 <template>
-  <DropdownMenu v-if="foldable || numbered || downloadUrl">
+  <DropdownMenu>
     <DropdownMenuTrigger as-child>
       <button type="button" class="p-message__tool" aria-label="More viewer options" title="More">
         <PIcon name="more" :size="13" />
       </button>
     </DropdownMenuTrigger>
 
-    <DropdownMenuContent align="end" :side-offset="6" class="w-52">
+    <DropdownMenuContent align="end" :side-offset="6" class="w-60">
+      <DropdownMenuLabel v-if="facts">{{ facts }}</DropdownMenuLabel>
+      <DropdownMenuCheckboxItem :model-value="wrap" @select.prevent="wrap = !wrap">Wrap long lines</DropdownMenuCheckboxItem>
       <DropdownMenuCheckboxItem v-if="numbered" :model-value="numbers" @select.prevent="numbers = !numbers">
         Line numbers
       </DropdownMenuCheckboxItem>
 
-      <DropdownMenuSeparator v-if="numbered && foldable" class="bg-hair" />
+      <DropdownMenuSeparator v-if="foldable" class="bg-hair" />
 
       <template v-if="foldable">
         <DropdownMenuItem @select="emit('foldAll')">
@@ -60,7 +63,7 @@ const numbers = defineModel<boolean>('numbers', { required: true })
       </template>
 
       <template v-if="downloadUrl">
-        <DropdownMenuSeparator v-if="numbered || foldable" class="bg-hair" />
+        <DropdownMenuSeparator class="bg-hair" />
 
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>

@@ -229,7 +229,7 @@ async function run(action: LinkedRequestAction, row: FindingRequestItem): Promis
   min-width: 44px;
   font-family: var(--font-mono);
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-muted);
 }
 

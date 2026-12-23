@@ -1,8 +1,8 @@
 /*
  * Tasks and approval cards in a conversation. A task is one quiet mono
  * line with a thin bar while it runs. Approvals are the one place a
- * conversation raises its voice: compact, a vermillion edge while
- * pending, what would change in a small mono block, Approve first;
+ * conversation raises its voice: compact, over the composer with a
+ * vermillion dot while pending, what would change in a small mono block, Approve first;
  * decided requests shrink to a one-line record.
  */
 
@@ -23,7 +23,7 @@
 
 .p-task__action {
   color: var(--fg-subtle);
-  font-weight: 600;
+  font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -120,86 +120,110 @@
 
 .p-approval {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-width: 560px;
-  padding: 12px 14px;
-  border-radius: var(--r-3);
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line-soft);
-}
-
-.p-approval:not(.is-pending) {
-  gap: 4px;
-  padding: 8px 12px;
-  background: transparent;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  font-size: 13px;
+  color: var(--fg-muted);
 }
 
 .p-approval.is-pending {
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent),
-    inset 3px 0 0 var(--accent);
+  display: block;
+  padding: 10px 10px 10px 14px;
+  border-radius: var(--r-4);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 
-.p-approval__head {
+.p-approval code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--fg-faint);
+}
+
+.p-approval__state {
+  color: var(--fg-faint);
+}
+
+.p-approval__line {
   display: flex;
   align-items: center;
-  gap: 8px;
-}
-
-.p-approval__eyebrow {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-  color: var(--fg-faint);
-}
-
-.p-approval.is-pending .p-approval__eyebrow {
-  color: var(--accent-text);
-}
-
-.p-approval__expires {
-  margin-left: auto;
-  font-family: var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  font-size: 11px;
-  color: var(--fg-faint);
-}
-
-.p-approval__operation {
-  display: flex;
-  align-items: baseline;
+  gap: 8px 12px;
   flex-wrap: wrap;
-  gap: 4px 10px;
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.4;
+}
+
+.p-approval__what {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: 3px 9px;
+  border-radius: var(--r-2);
+  text-align: left;
+  color: var(--fg-faint);
+}
+
+.p-approval__what::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.p-approval__what:hover {
   color: var(--fg);
 }
 
-.p-approval__operation code {
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--fg-faint);
+.p-approval__what > svg {
+  flex-shrink: 0;
 }
 
-.p-approval:not(.is-pending) .p-approval__operation {
-  font-size: 13px;
+.p-approval__what strong {
+  flex-shrink: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 500;
-  color: var(--fg-muted);
+  color: var(--fg);
+}
+
+.p-approval__summary {
+  grid-row: 2;
+  grid-column: 2 / -1;
+  min-width: 0;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 12.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  color: var(--fg-subtle);
+}
+
+.p-approval__actions {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.p-approval__details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 8px 8px;
 }
 
 .p-approval__change {
   margin: 0;
-  max-height: 160px;
+  max-height: 140px;
   overflow: auto;
   padding: 8px 10px;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line-soft);
   font-family: var(--font-mono);
   font-size: 11.5px;
   line-height: 1.55;
@@ -210,9 +234,7 @@
 
 .p-approval__reason {
   margin: 0;
-  font-size: 13px;
   line-height: 1.55;
-  color: var(--fg-muted);
 }
 
 .p-approval__facts {
@@ -223,7 +245,10 @@
   font-size: 12px;
 }
 
-.p-approval__facts dt {
+.p-approval__facts dt,
+.p-approval__expires {
+  margin: 0;
+  font-size: 12px;
   color: var(--fg-faint);
 }
 
@@ -233,10 +258,4 @@
   flex-wrap: wrap;
   gap: 6px;
   color: var(--fg-muted);
-}
-
-.p-approval__actions {
-  display: flex;
-  gap: 6px;
-  margin-top: 2px;
 }

@@ -13,14 +13,14 @@ const welcome = {
   steps: {
     language: 'Language',
     theme:    'Theme',
-    vault:    'First vault',
+    vault:    'Target',
     agent:    'Connect an agent',
     done:     'Ready',
   },
 
   mode: {
-    preview: 'Preview. Setup is not marked as finished; a vault or token is created only when you confirm it.',
-    again:   'Running setup again. Your vaults, notes and connections stay as they are.',
+    preview: 'Preview. Setup is not marked as finished; a workspace or token is created only when you confirm it.',
+    again:   'Running setup again. Your workspaces, notes and connections stay as they are.',
   },
 
   language: {
@@ -34,14 +34,14 @@ const welcome = {
   },
 
   vault: {
-    title:        'Create your first vault',
-    lead:         'A vault holds one program: its scope, targets, captured traffic, findings, notes and reports. Everything you do in Phantom happens inside one.',
-    leadOptional: 'You already have vaults, so this step is optional. Fill in a program to add one more, or skip it.',
+    title:        'What will you test?',
+    lead:         'A domain you have permission to test. It becomes the first thing in scope; add or change it any time in Overview.',
+    leadOptional: 'You already have research here, so this step is optional. Skip it, or add a separate place for another domain.',
     scopeShow:    'Add scope rules now',
     scopeHide:    'Leave scope rules for later',
-    scopeHint:    'Without rules, the target domain and its subdomains are in scope.',
-    created:      'Vault {name} is ready',
-    createdText:  'It is now the active vault. Scope, targets and the proxy are on its pages.',
+    scopeHint:    'Without rules, the domain and its subdomains are in scope.',
+    created:      '{name} is ready',
+    createdText:  'It is in scope. Change the rules any time in Overview.',
   },
 
   agent: {
@@ -58,10 +58,10 @@ const welcome = {
     lead:          'Here is what you set up. All of it can be changed later in Settings.',
     language:      'Language',
     theme:         'Theme',
-    vault:         'Vault',
+    vault:         'Target',
     agent:         'Agent',
     vaultNone:     'None yet',
-    vaultExisting: '{count} existing vault | {count} existing vaults',
+    vaultExisting: 'Your research is still here | Your research is still here',
     agentLater:    'Later, in Settings → AI & Agents',
     agentToken:    '{name} · {client}',
     previewNote:   'Preview: Open Phantom does not mark setup as finished.',
@@ -69,7 +69,7 @@ const welcome = {
   },
 
   actions: {
-    createVault: 'Create vault',
+    createVault: 'Continue',
     skipVault:   'Skip',
     later:       'Later',
     createToken: 'Create token',

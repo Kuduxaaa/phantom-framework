@@ -222,12 +222,12 @@ async function remove(item: Tracker): Promise<void> {
 }
 
 .p-trackers__item:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
 .p-trackers__item strong {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 

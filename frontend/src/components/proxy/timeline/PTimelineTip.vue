@@ -44,7 +44,7 @@ defineProps<Props>()
 
 .p-timeline-tip b {
   color: var(--fg);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .p-timeline-tip .is-err {

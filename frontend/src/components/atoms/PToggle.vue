@@ -48,7 +48,7 @@ defineEmits<{ 'update:modelValue': [value: boolean] }>()
 }
 
 .p-toggle.is-on {
-  background: var(--accent);
+  background: var(--fg);
   justify-content: flex-end;
 }
 

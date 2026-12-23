@@ -7,6 +7,27 @@ migrations by itself; see the [release process](./releases.md).
 
 ## Unreleased (since `edfb9b9`, 28 November 2026)
 
+### Interface
+
+- One workspace: there is no vault to choose or create any more, and the
+  Programs page is gone. The API still knows both
+  ([Workspace](../guides/vaults.md)).
+- One sidebar for everything: New conversation, Proxy and Findings, the
+  other pages behind More, and your conversations on every page.
+- Workflows say what they are for: ready-made ones to start from, and
+  each reads as when it starts, what it does and what it did
+  ([Workflows](../guides/workflows.md)).
+- Reports are written on one continuous page beside their contents, and
+  Notes lists by date with a quieter editor.
+- Files opens Markdown as a page, and Back returns to the list
+  ([Files](../files/index.md)). Files sent in a conversation appear there.
+- Overview, Targets, Scans, Assets and the proxy history are redrawn with
+  more room and fewer boxes.
+- Phantom opens on the agent; the overview moved from `/` to
+  `/overview`. A new conversation starts from one question in the middle
+  of the page, and an approval waits right over the composer.
+- Neutral dark and light themes set in Geist; red is for what needs you.
+
 ### Distribution
 
 - Phantom is local-first and is no longer deployed to a server: the

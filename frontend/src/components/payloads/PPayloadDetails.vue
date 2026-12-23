@@ -76,6 +76,17 @@ function removeTag(value: string): void {
 
 <template>
   <div class="p-paydetails" :class="{ 'is-readonly': collection.archived }">
+    <label class="p-paydetails__field is-wide">
+      <input
+        v-model="description"
+        aria-label="Description"
+        placeholder="Add a description: what this list is for, where it came from"
+        :disabled="collection.archived"
+        @change="saveDescription"
+        @keydown.enter="($event.target as HTMLInputElement).blur()"
+      />
+    </label>
+
     <label class="p-paydetails__field">
       <span>Category</span>
       <input
@@ -111,25 +122,14 @@ function removeTag(value: string): void {
         />
       </div>
     </div>
-
-    <label class="p-paydetails__field is-wide">
-      <span>Description</span>
-      <input
-        v-model="description"
-        placeholder="What this list is for, where it came from"
-        :disabled="collection.archived"
-        @change="saveDescription"
-        @keydown.enter="($event.target as HTMLInputElement).blur()"
-      />
-    </label>
   </div>
 </template>
 
 <style scoped>
 .p-paydetails {
   display: grid;
-  grid-template-columns: minmax(140px, 200px) minmax(0, 1fr);
-  gap: 8px 16px;
+  grid-template-columns: minmax(140px, 220px) minmax(0, 1fr);
+  gap: 4px 16px;
 }
 
 .p-paydetails__field {
@@ -146,8 +146,7 @@ function removeTag(value: string): void {
 
 .p-paydetails__field > span {
   flex-shrink: 0;
-  width: 74px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--fg-faint);
 }
 
@@ -161,12 +160,13 @@ function removeTag(value: string): void {
   flex: 1;
   min-width: 0;
   height: 28px;
+  margin-left: -8px;
   padding: 0 8px;
   border: 0;
   border-radius: 6px;
   outline: none;
   background: transparent;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--fg);
   transition: background-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
 }

@@ -61,7 +61,7 @@ async function runCleanup(): Promise<void> {
 <template>
   <div class="p-cleanup">
     <div class="p-cleanup__bar">
-      <span class="p-cleanup__hint">{{ usable ? 'Applies the limits above to this vault now.' : 'Turn on a limit to preview a cleanup.' }}</span>
+      <span class="p-cleanup__hint">{{ usable ? 'Applies the limits above now.' : 'Turn on a limit to preview a cleanup.' }}</span>
       <PButton variant="ghost" :disabled="!usable || busy" @click="runPreview">Preview cleanup</PButton>
     </div>
 
@@ -119,7 +119,6 @@ async function runCleanup(): Promise<void> {
   padding: 12px 14px;
   border-radius: var(--r-3);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line-soft);
 }
 
 .p-cleanup__result p {
@@ -162,7 +161,7 @@ async function runCleanup(): Promise<void> {
   padding: 0 12px;
   border-radius: var(--r-2);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--on-solid);
   background: var(--danger-solid);
 }

@@ -87,14 +87,13 @@ function remove(index: number): void {
   height: 30px;
   border-radius: var(--r-2);
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line-soft);
   transition: box-shadow var(--dur-fast) var(--ease);
 }
 
 .p-bvalues__row:focus-within {
   box-shadow:
     inset 0 0 0 1px var(--focus),
-    0 0 0 3px var(--accent-soft);
+    0 0 0 3px var(--fill-2);
 }
 
 .p-bvalues__index {

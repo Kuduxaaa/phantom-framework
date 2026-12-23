@@ -20,7 +20,7 @@ import { useAgentWorkStore } from '@/stores/agentWork'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 import { messageRefs } from '@/utils/agent/refs'
-import { confirmReason, isProviderAgent, sensitiveRefs } from '@/utils/agent/sharing'
+import { confirmReason, isProviderAgent, onlyUploads, sensitiveRefs } from '@/utils/agent/sharing'
 import { timeline, titleFrom, type TimelineRow } from '@/utils/agent/timeline'
 
 export function useAgentSession() {
@@ -69,7 +69,8 @@ export function useAgentSession() {
 
   /**
    * For a model provider: show what will be shared and wait for the
-   * user (the first message, or sensitive references attached).
+   * user when sensitive references are attached. Files uploaded into
+   * the message were shared by uploading them.
    *
    * Returns:
    *   Whether to send, and whether sensitive references were approved.
@@ -80,6 +81,10 @@ export function useAgentSession() {
 
     if (!provider || !isProviderAgent(agent.value) || reason === null || vaults.activeId === null) {
       return { send: true, sensitive: false }
+    }
+
+    if (onlyUploads(refs, composer.draft.refs)) {
+      return { send: true, sensitive: true }
     }
 
     try {
@@ -131,10 +136,11 @@ export function useAgentSession() {
       }
 
       try {
-        const extra = isProviderAgent(agent.value) ? { confirm_sharing: true, model: conversations.draftModel } : {}
+        const extra = isProviderAgent(agent.value) ? { confirm_sharing: true, model: conversations.draftModel, bypass_approvals: conversations.draftBypass } : {}
         const created = await conversations.create(conversations.agentId, titleFrom(text), extra)
 
         conversations.draftModel = null
+        conversations.draftBypass = false
 
         composer.adopt(created.id)
         messages.byConversation[created.id] = []

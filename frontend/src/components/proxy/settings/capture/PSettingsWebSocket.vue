@@ -95,7 +95,7 @@ async function restoreDefaults(): Promise<void> {
 
 .p-wsset__fields span {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-muted);
 }
 
@@ -106,7 +106,6 @@ async function restoreDefaults(): Promise<void> {
   border-radius: var(--r-3);
   outline: none;
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   font-family: var(--font-mono);
   font-size: 13px;
   color: var(--fg);
@@ -115,7 +114,7 @@ async function restoreDefaults(): Promise<void> {
 .p-wsset__fields input:focus {
   box-shadow:
     inset 0 0 0 1px var(--focus),
-    0 0 0 3px var(--accent-soft);
+    0 0 0 3px var(--fill-2);
 }
 
 .p-wsset__fields small {

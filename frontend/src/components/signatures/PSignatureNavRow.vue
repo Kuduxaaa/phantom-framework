@@ -151,7 +151,7 @@ function keep(): void {
 
 .p-sig-row__off {
   font-size: 10.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-faint);
 }
 

@@ -22,7 +22,7 @@ import { fmtRel } from '@/utils/time'
 const emit = defineEmits<{ focus: [run: WorkflowRun | null] }>()
 
 const LABEL: Record<WorkflowRun['status'], string> = {
-  queued: 'Queued', running: 'Running', awaiting_approval: 'Waits for you', succeeded: 'Succeeded', failed: 'Failed', cancelled: 'Cancelled',
+  queued: 'Queued', running: 'Running', awaiting_approval: 'Waits for you', succeeded: 'Done', failed: 'Failed', cancelled: 'Cancelled',
 }
 
 const store = useWorkflowsStore()
@@ -57,17 +57,19 @@ async function act(action: RunAction, run: WorkflowRun): Promise<void> {
       <li v-for="run in store.runs" :key="run.id">
         <ContextMenu :modal="false">
           <ContextMenuTrigger as-child>
-            <button type="button" class="p-wfr__row" :aria-pressed="chosen?.id === run.id" :data-status="run.status" @click="chosenId = run.id" @keydown="onMenuKey">
+            <button type="button" class="p-wfr__row" :aria-expanded="chosen?.id === run.id" :title="`Run ${run.id}, version ${run.version}`" :data-status="run.status" @click="chosenId = run.id" @keydown="onMenuKey">
               <span class="p-wfr__dot" aria-hidden="true" />
-              <strong>{{ LABEL[run.status] }}{{ run.dry_run ? ' · dry run' : '' }}</strong>
-              <small>#{{ run.id }} · v{{ run.version }} · {{ run.trigger }} · {{ fmtRel(new Date(run.created_at)) }}</small>
+              <strong>{{ LABEL[run.status] }}</strong>
+              <small v-if="run.dry_run">Only tried</small>
+              <small v-else-if="run.trigger !== 'manual'">{{ run.trigger === 'schedule' ? 'On schedule' : 'After an event' }}</small>
+              <time>{{ fmtRel(new Date(run.created_at)) }}</time>
             </button>
           </ContextMenuTrigger>
           <PObjectMenu :items="runMenu(run)" :label="`Run #${run.id}`" @pick="(action: RunAction) => act(action, run)" />
         </ContextMenu>
       </li>
     </ul>
-    <p v-else class="p-wfr__empty">No runs yet. Run it, or try a dry run first: it changes nothing.</p>
+    <p v-else class="p-wfr__empty">It has not run yet. Try it to see what it would do; nothing is changed.</p>
 
     <div v-if="chosen" class="p-wfr__detail">
       <div class="p-wfr__actions">
@@ -80,8 +82,7 @@ async function act(action: RunAction, run: WorkflowRun): Promise<void> {
       <ol class="p-wfr__log" aria-label="Run log">
         <li v-for="(entry, index) in chosen.log" :key="index" :data-level="entry.level">
           <time>{{ new Date(entry.at).toLocaleTimeString() }}</time>
-          <code v-if="entry.step">{{ entry.step }}</code>
-          <span>{{ entry.message }}</span>
+          <span :title="entry.step ?? undefined">{{ entry.message }}</span>
         </li>
       </ol>
     </div>
@@ -89,76 +90,89 @@ async function act(action: RunAction, run: WorkflowRun): Promise<void> {
 </template>
 
 <style scoped>
-.p-wfr {
-  display: grid;
-  grid-template-columns: 260px 1fr;
-  gap: 14px;
-  min-height: 0;
-}
-
 .p-wfr__list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   max-height: 260px;
-  margin: 0;
+  margin: 0 -12px;
   padding: 0;
   overflow: auto;
   list-style: none;
 }
 
 .p-wfr__row {
-  display: grid;
-  grid-template-columns: 10px 1fr;
-  gap: 2px 8px;
-  align-items: center;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
   width: 100%;
-  padding: 7px 10px;
+  padding: 8px 12px;
   border-radius: var(--r-2);
+  font-size: 13px;
   text-align: left;
 }
 
-.p-wfr__row:hover,
-.p-wfr__row[aria-pressed='true'] {
-  background: var(--surface-2);
+.p-wfr__row:hover {
+  background: var(--hover);
+}
+
+.p-wfr__row[aria-expanded='true'] {
+  background: var(--active);
+}
+
+.p-wfr__row:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
 }
 
 .p-wfr__row strong {
-  font-size: 12.5px;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--fg);
 }
 
-.p-wfr__row small {
-  grid-column: 2;
-  font-size: 11px;
+.p-wfr__row small,
+.p-wfr__row time {
+  font-size: 12.5px;
   color: var(--fg-faint);
 }
 
+.p-wfr__row time {
+  margin-left: auto;
+}
+
 .p-wfr__dot {
-  width: 7px;
-  height: 7px;
+  align-self: center;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--fg-faint);
 }
 
-[data-status='succeeded'] .p-wfr__dot { background: var(--success, #6fa86a); }
-[data-status='failed'] .p-wfr__dot { background: var(--danger, #d4655a); }
-[data-status='awaiting_approval'] .p-wfr__dot { background: var(--warning, #d9a441); }
-[data-status='running'] .p-wfr__dot { background: var(--accent); }
+[data-status='succeeded'] .p-wfr__dot {
+  background: var(--ok);
+}
+
+[data-status='failed'] .p-wfr__dot {
+  background: var(--err);
+}
+
+[data-status='awaiting_approval'] .p-wfr__dot,
+[data-status='running'] .p-wfr__dot {
+  background: var(--fg);
+}
 
 .p-wfr__empty {
-  grid-column: 1 / -1;
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--fg-faint);
 }
 
 .p-wfr__detail {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
+  margin-top: 12px;
 }
 
 .p-wfr__actions {
@@ -167,50 +181,38 @@ async function act(action: RunAction, run: WorkflowRun): Promise<void> {
   gap: 8px;
 }
 
+.p-wfr__actions:empty {
+  display: none;
+}
+
 .p-wfr__error {
-  font-size: 12px;
-  color: var(--danger-text, var(--fg));
+  font-size: 13px;
+  color: var(--err);
 }
 
 .p-wfr__log {
   max-height: 220px;
   margin: 0;
-  padding: 10px 12px;
+  padding: 0;
   overflow: auto;
-  border-radius: var(--r-2);
-  background: var(--surface-1);
-  box-shadow: inset 0 0 0 1px var(--line);
-  font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12.5px;
   list-style: none;
 }
 
 .p-wfr__log li {
-  display: flex;
-  gap: 8px;
-  line-height: 1.7;
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 12px;
+  line-height: 1.8;
   color: var(--fg-muted);
 }
 
 .p-wfr__log time {
+  font-variant-numeric: tabular-nums;
   color: var(--fg-faint);
 }
 
-.p-wfr__log code {
-  color: var(--accent-text, var(--fg));
-}
-
 .p-wfr__log [data-level='error'] span {
-  color: var(--danger-text, var(--fg));
-}
-
-.p-wfr__log [data-level='warning'] span {
-  color: var(--warning-text, var(--fg));
-}
-
-@media (max-width: 899.98px) {
-  .p-wfr {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  color: var(--err);
 }
 </style>

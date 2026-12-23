@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Where the report is in review, and the next move: Submit for review
+ * The report's status as a menu holding its next move: Send to review
  * (draft), Finalize or Back to draft (in review), Reopen (final).
  *
  * Finalizing validates first and always confirms: it locks the report
@@ -10,6 +10,8 @@
 
 import { computed, ref } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
+import PIcon from '@/components/atoms/PIcon.vue'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { ApiError } from '@/api/http'
 import type { Report, ReportIssue, ReportStatus } from '@/api/reportTypes'
 import { useReportReviewStore } from '@/stores/reportReview'
@@ -31,6 +33,12 @@ const emit = defineEmits<{ go: [target: IssueTarget] }>()
 const reports = useReportsStore()
 const review = useReportReviewStore()
 const ui = useUiStore()
+
+const HINTS: Record<ReportStatus, string> = {
+  draft:     'Still being written.',
+  in_review: 'Being read before it goes out. Finalize locks it and keeps this exact version.',
+  final:     'Locked. It can be read, exported and commented on.',
+}
 
 const busy = ref<boolean>(false)
 const confirming = ref<boolean>(false)
@@ -78,19 +86,24 @@ async function finalize(): Promise<void> {
 
 <template>
   <div class="p-report-status">
-    <span class="p-report-status__pill" :class="`is-${report.status}`">
-      <span class="p-report-status__dot" />
-      {{ STATUS_LABELS[report.status] }}
-    </span>
-
-    <PButton v-if="report.status === 'draft'" variant="secondary" :disabled="busy" @click="move('in_review')">Submit for review</PButton>
-
-    <template v-else-if="report.status === 'in_review'">
-      <PButton variant="ghost" :disabled="busy" @click="move('draft')">Back to draft</PButton>
-      <PButton variant="primary" :disabled="busy" @click="finalize">Finalize…</PButton>
-    </template>
-
-    <PButton v-else variant="secondary" :disabled="busy" @click="move('draft')">Reopen</PButton>
+    <DropdownMenu>
+      <DropdownMenuTrigger as-child>
+        <button type="button" class="p-report-status__pick" :class="`is-${report.status}`" :disabled="busy">
+          <PIcon v-if="report.locked" name="lock" :size="12" />
+          {{ STATUS_LABELS[report.status] }}
+          <PIcon name="chevron-down" :size="12" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" :side-offset="6" class="w-72">
+        <DropdownMenuItem v-if="report.status === 'draft'" @select="move('in_review')">Send to review</DropdownMenuItem>
+        <template v-if="report.status === 'in_review'">
+          <DropdownMenuItem @select="finalize">Finalize…</DropdownMenuItem>
+          <DropdownMenuItem @select="move('draft')">Back to draft</DropdownMenuItem>
+        </template>
+        <DropdownMenuItem v-if="report.status === 'final'" @select="move('draft')">Reopen as a draft</DropdownMenuItem>
+        <p class="p-report-status__hint">{{ HINTS[report.status] }}</p>
+      </DropdownMenuContent>
+    </DropdownMenu>
 
     <PReportConfirm
       v-model:open="confirming"
@@ -126,40 +139,38 @@ async function finalize(): Promise<void> {
   gap: 6px;
 }
 
-.p-report-status__pill {
+.p-report-status__pick {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 22px;
-  padding: 0 9px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--fg-muted);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--r-2);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg);
 }
 
-.p-report-status__dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 2px;
-  background: var(--fg-faint);
+.p-report-status__pick:hover,
+.p-report-status__pick[data-state='open'] {
+  background: var(--hover);
 }
 
-.p-report-status__pill.is-in_review {
-  color: var(--warn);
+.p-report-status__pick:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
 }
 
-.p-report-status__pill.is-in_review .p-report-status__dot {
-  background: var(--warn);
+.p-report-status__pick :deep(svg) {
+  color: var(--fg-faint);
 }
 
-.p-report-status__pill.is-final {
-  color: var(--ok);
-}
-
-.p-report-status__pill.is-final .p-report-status__dot {
-  background: var(--ok);
+.p-report-status__hint {
+  margin: 0;
+  padding: 6px 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--fg-faint);
 }
 
 .p-report-status__danger {

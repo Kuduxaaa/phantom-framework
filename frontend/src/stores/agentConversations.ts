@@ -64,6 +64,7 @@ export const useAgentConversationsStore = defineStore('agentConversations', () =
   const activeId = ref<number | null>(null)
   const draftAgentId = ref<string | null>(null)
   const draftModel = ref<string | null>(null)
+  const draftBypass = ref<boolean>(false)
 
   const vaults = useVaultsStore()
   const roster = useAgentRosterStore()
@@ -148,7 +149,7 @@ export const useAgentConversationsStore = defineStore('agentConversations', () =
    * Create a conversation with an agent; the user's conversations share
    * the workspace context unless paused.
    */
-  async function create(agent: string | null, title: string, extra: Pick<ConversationCreate, 'model' | 'confirm_sharing'> = {}): Promise<Conversation> {
+  async function create(agent: string | null, title: string, extra: Pick<ConversationCreate, 'model' | 'confirm_sharing' | 'bypass_approvals'> = {}): Promise<Conversation> {
     const conversation = await bridgeApi.createConversation({ vault_id: vaults.activeId!, agent_id: agent, title: title.slice(0, 200) || undefined, ...extra })
 
     upsert(conversation)
@@ -158,7 +159,8 @@ export const useAgentConversationsStore = defineStore('agentConversations', () =
   }
 
   /**
-   * Change a conversation (rename, pin, archive, context sharing).
+   * Change a conversation (rename, pin, archive, context sharing,
+   * running without approvals).
    */
   async function update(id: number, input: ConversationUpdate): Promise<void> {
     try {
@@ -180,6 +182,7 @@ export const useAgentConversationsStore = defineStore('agentConversations', () =
    */
   function startNew(agent: string | null = null): void {
     activeId.value = null
+    draftBypass.value = false
     draftAgentId.value = agent ?? draftAgentId.value
   }
 
@@ -212,6 +215,7 @@ export const useAgentConversationsStore = defineStore('agentConversations', () =
     items.value = []
     archived.value = []
     activeId.value = null
+    draftBypass.value = false
     loaded.value = false
 
     if (reload) {
@@ -220,7 +224,7 @@ export const useAgentConversationsStore = defineStore('agentConversations', () =
   })
 
   return {
-    items, archived, search, loading, loaded, activeId, draftAgentId, draftModel, active, pinned, recent, agentId,
+    items, archived, search, loading, loaded, activeId, draftAgentId, draftModel, draftBypass, active, pinned, recent, agentId,
     load, loadArchived, create, update, select, startNew, touch, upsert,
   }
 })

@@ -203,7 +203,7 @@ async function act(action: WebhookAction, hook: Webhook): Promise<void> {
 }
 
 .p-webhooks__row:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -215,7 +215,7 @@ async function act(action: WebhookAction, hook: Webhook): Promise<void> {
 
 .p-webhooks__row strong {
   font-size: 13.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 

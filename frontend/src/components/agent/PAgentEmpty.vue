@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /**
- * No agent can work in this vault yet: the two ways there will be, said
- * plainly. An external agent connects today with a token; model
- * providers arrive in a later phase and are not faked here.
+ * No agent works in this vault yet: the two ways to get one, said
+ * plainly. Phantom talks to a model itself through a provider, or an
+ * external agent connects with a token.
  */
 
 import { useRouter } from 'vue-router'
 import PButton from '@/components/atoms/PButton.vue'
-import PIcon from '@/components/atoms/PIcon.vue'
+import PToriiMark from '@/components/atoms/PToriiMark.vue'
 import { t } from '@/i18n'
 
 interface Props {
@@ -23,22 +23,22 @@ const router = useRouter()
 
 <template>
   <section class="p-agent-empty" :class="{ 'is-compact': compact }">
-    <PIcon name="agent" :size="compact ? 22 : 28" class="p-agent-empty__icon" />
+    <PToriiMark v-if="!compact" :size="34" class="p-agent-empty__mark" />
     <h2>{{ t('agent.empty.title') }}</h2>
     <p>{{ t('agent.empty.body') }}</p>
 
-    <ol class="p-agent-empty__ways">
+    <ul class="p-agent-empty__ways">
+      <li>
+        <strong>{{ t('agent.empty.provider') }}</strong>
+        <span>{{ t('agent.empty.providerBody') }}</span>
+        <PButton variant="primary" size="sm" @click="router.push({ path: '/settings', query: { section: 'providers' } })">{{ t('agent.empty.addProvider') }}</PButton>
+      </li>
       <li>
         <strong>{{ t('agent.empty.connect') }}</strong>
         <span>{{ t('agent.empty.connectBody') }}</span>
-        <PButton variant="accent" size="sm" @click="router.push({ path: '/settings', query: { section: 'tokens', new: '1' } })">{{ t('agent.empty.createToken') }}</PButton>
+        <PButton variant="secondary" size="sm" @click="router.push({ path: '/settings', query: { section: 'tokens', new: '1' } })">{{ t('agent.empty.createToken') }}</PButton>
       </li>
-      <li class="is-later">
-        <strong>{{ t('agent.empty.provider') }}</strong>
-        <span>{{ t('agent.empty.providerBody') }}</span>
-        <PButton variant="ghost" size="sm" @click="router.push({ path: '/settings', query: { section: 'providers' } })">{{ t('agent.empty.readMore') }}</PButton>
-      </li>
-    </ol>
+    </ul>
   </section>
 </template>
 
@@ -56,20 +56,26 @@ const router = useRouter()
   padding: 0 18px;
 }
 
-.p-agent-empty__icon {
-  color: var(--fg-subtle);
+.p-agent-empty__mark {
+  display: block;
+  margin: 0 auto 18px;
 }
 
 .p-agent-empty h2 {
-  margin: 14px 0 0;
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  margin: 0;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  text-align: center;
   color: var(--fg);
 }
 
+.p-agent-empty:not(.is-compact) > p {
+  text-align: center;
+}
+
 .p-agent-empty.is-compact h2 {
+  text-align: left;
   font-size: 17px;
 }
 
@@ -94,9 +100,8 @@ const router = useRouter()
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  padding: 14px 16px;
+  padding: 16px 18px;
   border-radius: var(--r-3);
-  background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 
@@ -105,14 +110,14 @@ const router = useRouter()
   color: var(--fg);
 }
 
+.p-agent-empty__ways :deep(.p-button) {
+  margin-top: 6px;
+}
+
 .p-agent-empty__ways span {
   font-size: 12.5px;
   line-height: 1.55;
   color: var(--fg-subtle);
-}
-
-.p-agent-empty__ways li.is-later strong {
-  color: var(--fg-muted);
 }
 
 @keyframes p-agent-empty-in {

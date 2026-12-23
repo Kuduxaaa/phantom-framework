@@ -1,11 +1,13 @@
 <script setup lang="ts">
 /**
- * Quiet hours at the foot of the notifications popover: pause for a
+ * Quiet hours in the head of the notifications popover: pause for a
  * while, or keep a daily maintenance window in this browser's time
  * zone. Notifications raised meanwhile are held and appear when it ends.
  */
 
 import { computed, onMounted, ref } from 'vue'
+import PIcon from '@/components/atoms/PIcon.vue'
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { notificationsApi } from '@/api/resources'
 import type { QuietHours } from '@/api/types'
 import { useUiStore } from '@/stores/ui'
@@ -16,7 +18,7 @@ const quiet = ref<QuietHours>({ until: null, daily: null })
 const start = ref<string>('22:00')
 const end = ref<string>('07:00')
 
-const PAUSES = [{ hours: 1, label: '1 h' }, { hours: 8, label: '8 h' }, { hours: 24, label: '24 h' }]
+const PAUSES = [{ hours: 1, label: '1 hour' }, { hours: 8, label: '8 hours' }, { hours: 24, label: '24 hours' }]
 
 onMounted(async () => {
   quiet.value = await notificationsApi.quiet().catch(() => quiet.value)
@@ -29,6 +31,8 @@ const pausedUntil = computed<Date | null>(() => {
 
   return until && until.getTime() > Date.now() ? until : null
 })
+
+const label = computed<string>(() => (pausedUntil.value ? `Paused until ${pausedUntil.value.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Quiet hours'))
 
 async function save(next: QuietHours): Promise<void> {
   try {
@@ -48,79 +52,61 @@ function setDaily(on: boolean): void {
 </script>
 
 <template>
-  <footer class="p-quiet">
-    <div class="p-quiet__row">
-      <span>{{ pausedUntil ? `Paused until ${pausedUntil.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Pause' }}</span>
-      <span class="p-quiet__actions">
-        <button v-if="pausedUntil" type="button" @click="pause(null)">Resume</button>
-        <button v-for="item in PAUSES" v-else :key="item.hours" type="button" @click="pause(item.hours)">{{ item.label }}</button>
-      </span>
-    </div>
-    <div class="p-quiet__row">
-      <label class="p-quiet__check">
-        <input type="checkbox" :checked="quiet.daily !== null" @change="setDaily(($event.target as HTMLInputElement).checked)" />
-        Quiet daily
-      </label>
-      <span class="p-quiet__actions">
-        <input v-model="start" type="time" aria-label="Quiet from" @change="quiet.daily && setDaily(true)" />
+  <DropdownMenu>
+    <DropdownMenuTrigger as-child>
+      <button type="button" class="p-quiet" :class="{ 'is-on': pausedUntil || quiet.daily }" :aria-label="label" :title="label"><PIcon name="moon" :size="15" /></button>
+    </DropdownMenuTrigger>
+    <DropdownMenuContent align="end" class="w-56">
+      <DropdownMenuItem v-if="pausedUntil" @select="pause(null)">Resume now</DropdownMenuItem>
+      <template v-else>
+        <DropdownMenuItem v-for="item in PAUSES" :key="item.hours" @select="pause(item.hours)">Pause for {{ item.label }}</DropdownMenuItem>
+      </template>
+      <DropdownMenuSeparator class="bg-hair" />
+      <DropdownMenuCheckboxItem :model-value="quiet.daily !== null" @select.prevent @update:model-value="(value) => setDaily(value === true)">Quiet every day</DropdownMenuCheckboxItem>
+      <div v-if="quiet.daily" class="p-quiet__times" @keydown.stop>
+        <input v-model="start" type="time" aria-label="Quiet from" @change="setDaily(true)" />
         <span aria-hidden="true">–</span>
-        <input v-model="end" type="time" aria-label="Quiet until" @change="quiet.daily && setDaily(true)" />
-      </span>
-    </div>
-  </footer>
+        <input v-model="end" type="time" aria-label="Quiet until" @change="setDaily(true)" />
+      </div>
+    </DropdownMenuContent>
+  </DropdownMenu>
 </template>
 
 <style scoped>
 .p-quiet {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
-  border-top: 1px solid var(--line);
-  font-size: 12px;
-  color: var(--fg-muted);
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-2);
+  color: var(--fg-faint);
 }
 
-.p-quiet__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+.p-quiet:hover,
+.p-quiet.is-on {
+  color: var(--fg);
 }
 
-.p-quiet__actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.p-quiet button {
-  padding: 2px 7px;
-  border: 0;
-  border-radius: var(--r-1);
-  background: none;
-  color: var(--fg-muted);
-  font: inherit;
-  cursor: pointer;
-}
-
-.p-quiet button:hover {
+.p-quiet:hover {
   background: var(--hover);
-  color: var(--fg);
 }
 
-.p-quiet__check {
-  display: inline-flex;
+.p-quiet__times {
+  display: flex;
   align-items: center;
   gap: 6px;
+  padding: 4px 8px 8px;
+  color: var(--fg-faint);
 }
 
-.p-quiet input[type='time'] {
-  padding: 1px 4px;
-  border: 1px solid var(--line);
+.p-quiet__times input {
+  min-width: 0;
+  flex: 1;
+  height: 28px;
+  padding: 0 6px;
   border-radius: var(--r-1);
-  background: var(--field, transparent);
+  background: var(--surface-3);
   color: var(--fg);
-  font: 11.5px var(--font-mono);
+  font-size: 12px;
 }
 </style>

@@ -1,0 +1,136 @@
+<script setup lang="ts">
+/**
+ * The sidebar while Settings is open: the way back to where the user
+ * was, a filter over the sections, and the sections in their groups.
+ * The proxy's own settings live in the Proxy module; its row goes there.
+ */
+
+import { computed, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import PIcon from '@/components/atoms/PIcon.vue'
+import PSearchInput from '@/components/atoms/PSearchInput.vue'
+import type { IconName } from '@/components/icons/icon-paths'
+import { t } from '@/i18n'
+import { SECTIONS, type SettingsSection, placeOf, queryOf } from '@/utils/settingsSections'
+
+interface Props {
+  back: string
+}
+
+defineProps<Props>()
+
+interface Row {
+  key:   string
+  label: string
+  sub:   string
+  icon:  IconName
+  group: 'General' | 'AI'
+  to:    { path: string; query: Record<string, string> }
+}
+
+const route = useRoute()
+const router = useRouter()
+
+const search = ref<string>('')
+
+const place = computed(() => placeOf(route.query))
+
+const rows = computed<Row[]>(() => [
+  ...SECTIONS.map((item) => ({ key: item.key, label: item.label, sub: item.sub, icon: item.icon, group: item.group, to: { path: '/settings', query: queryOf(item.key as SettingsSection) } })),
+  { key: 'proxy', label: t('settings.sections.proxy'), sub: t('settings.sections.proxySub'), icon: 'proxy', group: 'General', to: { path: '/proxy', query: { tool: 'settings' } } },
+])
+
+const groups = computed(() => {
+  const query = search.value.trim().toLowerCase()
+  const found = rows.value.filter((row) => !query || `${row.label} ${row.sub}`.toLowerCase().includes(query))
+
+  return [
+    { key: 'AI',      label: t('settings.groups.ai'),      rows: found.filter((row) => row.group === 'AI') },
+    { key: 'General', label: t('settings.groups.general'), rows: found.filter((row) => row.group === 'General') },
+  ].filter((group) => group.rows.length)
+})
+</script>
+
+<template>
+  <div class="p-settings-nav">
+    <button type="button" class="p-settings-nav__row is-back" @click="router.push(back)">
+      <PIcon name="arrow-right" :size="16" />
+      {{ t('settings.back') }}
+    </button>
+
+    <PSearchInput v-model="search" class="p-settings-nav__find" :placeholder="t('shell.sidebar.find')" />
+
+    <nav :aria-label="t('settings.nav')">
+      <template v-for="group in groups" :key="group.key">
+        <h2>{{ group.label }}</h2>
+        <RouterLink
+          v-for="row in group.rows"
+          :key="row.key"
+          :to="row.to"
+          class="p-settings-nav__row"
+          :class="{ 'is-active': place.section === row.key }"
+          :aria-current="place.section === row.key ? 'page' : undefined"
+          :title="row.sub"
+        >
+          <PIcon :name="row.icon" :size="16" />
+          <span>{{ row.label }}</span>
+        </RouterLink>
+      </template>
+    </nav>
+  </div>
+</template>
+
+<style scoped>
+.p-settings-nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 8px 16px 10px;
+}
+
+.p-settings-nav__find {
+  margin: 10px 0 4px;
+}
+
+.p-settings-nav h2 {
+  margin: 0;
+  padding: 20px 10px 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg-muted);
+}
+
+.p-settings-nav__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--r-3);
+  font-size: 14px;
+  color: var(--fg);
+}
+
+.p-settings-nav__row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.p-settings-nav__row:hover {
+  background: var(--hover);
+}
+
+.p-settings-nav__row.is-active {
+  background: var(--selected);
+}
+
+.p-settings-nav__row:focus-visible {
+  outline-offset: -2px;
+}
+
+.p-settings-nav__row.is-back svg {
+  transform: rotate(180deg);
+}
+</style>

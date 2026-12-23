@@ -41,7 +41,7 @@ withDefaults(defineProps<Props>(), {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--t-sm);
+  font-size: 13px;
   font-weight: 500;
   border-radius: var(--r-2);
   border: 1px solid transparent;
@@ -58,8 +58,8 @@ withDefaults(defineProps<Props>(), {
 }
 
 .p-button--sm {
-  height: 26px;
-  padding: 0 10px;
+  height: 30px;
+  padding: 0 11px;
 }
 
 .p-button--md {
@@ -74,24 +74,22 @@ withDefaults(defineProps<Props>(), {
 }
 
 .p-button--accent {
-  background: var(--accent-solid);
-  color: var(--accent-text);
-  border-color: var(--accent-solid);
+  background: var(--fg);
+  color: var(--bg);
+  border-color: var(--fg);
 }
 
 .p-button--accent:hover {
-  background: var(--accent-solid-hover);
-  border-color: var(--accent-solid-hover);
+  background: color-mix(in srgb, var(--fg) 86%, var(--bg));
 }
 
 .p-button--secondary {
   background: var(--surface-2);
   color: var(--fg);
-  border-color: var(--line-strong);
+  border-color: transparent;
 }
 
 .p-button--secondary:hover {
-  border-color: var(--edge);
   background: var(--surface-3);
 }
 

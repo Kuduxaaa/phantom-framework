@@ -69,7 +69,7 @@ onMounted(() => keep.value?.focus())
   padding: 0 9px;
   border-radius: var(--r-1);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-muted);
   transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }

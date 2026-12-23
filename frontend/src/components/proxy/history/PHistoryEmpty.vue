@@ -23,7 +23,7 @@ const importing = ref<boolean>(false)
 const setupHint = computed<string>(() => {
   const status = proxy.status
   const address = status ? `${status.host}:${status.port}` : 'the proxy address'
-  const start = proxy.capturingHere ? '' : 'Start capture for this vault, then s'
+  const start = proxy.capturingHere ? '' : 'Start capture here, then s'
 
   return `${start || 'S'}et your browser's HTTP and HTTPS proxy to ${address}. To read HTTPS, install the proxy CA certificate from Proxy settings.`
 })

@@ -26,7 +26,7 @@ import { tagPath } from '@/utils/tagPage'
 
 export interface Command {
   id: string
-  group: 'Navigate' | 'Actions' | 'Vaults' | 'Jump to'
+  group: 'Navigate' | 'Actions' | 'Jump to'
   label: string
   icon: IconName
   kbd?: string
@@ -37,7 +37,6 @@ export interface Command {
 const GROUP_KEYS: Record<Command['group'], MessageKey> = {
   'Navigate': 'palette.groups.navigate',
   'Actions':  'palette.groups.actions',
-  'Vaults':   'palette.groups.vaults',
   'Jump to':  'palette.groups.jump',
 }
 
@@ -79,7 +78,7 @@ export function usePaletteCommands(query: Ref<string>) {
     const hasVault = vaults.activeId !== null
 
     const list: Command[] = [
-      { id: 'go-vaults', group: 'Navigate', label: t('palette.go.vaults'), kbd: 'G V', icon: 'vault', run: nav('/') },
+      { id: 'go-vaults', group: 'Navigate', label: t('palette.go.vaults'), kbd: 'G V', icon: 'grid', run: nav('/overview') },
       { id: 'go-targets', group: 'Navigate', label: t('palette.go.targets'), kbd: 'G T', icon: 'target', run: nav('/targets') },
       { id: 'go-findings', group: 'Navigate', label: t('palette.go.findings'), kbd: 'G F', icon: 'bug', run: nav('/findings') },
       { id: 'go-scans', group: 'Navigate', label: t('palette.go.scans'), kbd: 'G S', icon: 'scan', run: nav('/scans') },
@@ -93,8 +92,6 @@ export function usePaletteCommands(query: Ref<string>) {
       { id: 'go-settings', group: 'Navigate', label: t('palette.go.settings'), kbd: 'G ,', icon: 'settings', run: nav('/settings') },
       { id: 'go-proxy', group: 'Navigate', label: t('palette.go.proxy'), kbd: 'G P', icon: 'proxy', run: nav('/proxy') },
       ...agentCommands.value,
-      { id: 'new-vault', group: 'Actions', label: t('palette.actions.newVault'), icon: 'vault', run: () => ui.open('vault') },
-      { id: 'sample-vault', group: 'Actions', label: t('palette.actions.sampleVault'), icon: 'vault', run: () => vaults.createSample().then(() => ui.notify('Sample lab created: start with its note')).catch(ui.fail) },
       { id: 'new-sig', group: 'Actions', label: t('palette.actions.newSignature'), icon: 'plus', run: () => ui.open('signature') },
       { id: 'shortcuts', group: 'Actions', label: t('shell.shortcuts.title'), kbd: '?', icon: 'command', run: () => ui.open('shortcuts') },
       safety.halted
@@ -130,19 +127,6 @@ export function usePaletteCommands(query: Ref<string>) {
           run:   historyLayout.toggle,
         },
       )
-    }
-
-    for (const vault of vaults.items) {
-      if (vault.id !== vaults.activeId) {
-        list.push({
-          id: `vault-${vault.id}`,
-          group: 'Vaults',
-          label: t('palette.actions.switchVault', { name: vault.name }),
-          sub: vault.target_domain,
-          icon: 'vault',
-          run: () => vaults.setActive(vault.id),
-        })
-      }
     }
 
     if (query.value.trim()) {

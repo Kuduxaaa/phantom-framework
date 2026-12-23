@@ -91,7 +91,7 @@ class SampleVaultService:
         note = await NoteServices(self.session, self.bus).notes.create(vault.id, NoteCreate(
             title = 'Start here: the sample lab',
             body  = (
-                'This vault is **sample data** to explore Phantom; delete it when you are done.\n\n'
+                'This is **sample data** to explore Phantom; delete it when you are done.\n\n'
                 f'- The most severe issue is [[finding:{made[0].id}]]: open it to see its CVSS vector, OWASP and PCI references, and the Fix tab.\n'
                 f'- [[finding:{made[1].id}]] and [[finding:{made[2].id}]] show other severities.\n'
                 '- Report Studio has a draft built from the SQL injection finding: validate it, preview it, export it.\n'

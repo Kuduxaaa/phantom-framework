@@ -13,7 +13,6 @@ import PSelect from '../atoms/PSelect.vue'
 import PButton from '../atoms/PButton.vue'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
 import type { TargetType } from '@/types'
 
 interface Props {
@@ -25,7 +24,6 @@ const props = defineProps<Props>()
 const emit = defineEmits<{ 'update:open': [value: boolean] }>()
 
 const targets = useTargetsStore()
-const vaults = useVaultsStore()
 const ui = useUiStore()
 
 const identifier = ref<string>('')
@@ -42,12 +40,6 @@ const TYPE_OPTIONS = [
   { value: 'CLOUD', label: 'Cloud resource' },
   { value: 'OTHER', label: 'Other' },
 ]
-
-const modalDescription = computed<string>(() =>
-  vaults.active
-    ? `Add a host, endpoint, or asset to scan within ${vaults.active.name}.`
-    : 'Add a host, endpoint, or asset to scan within this vault.',
-)
 
 const canSubmit = computed<boolean>(() => identifier.value.trim() !== '' && !submitting.value)
 
@@ -101,7 +93,7 @@ async function submit(): Promise<void> {
   <PComposer
     :open="open"
     title="New target"
-    :description="modalDescription"
+    description="A site, address or app you are allowed to test."
     @update:open="(v: boolean) => emit('update:open', v)"
   >
     <div class="p-composer-row p-composer-row--wide-first">

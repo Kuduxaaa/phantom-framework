@@ -114,7 +114,7 @@ const hidden = computed<number>(() => (props.foldEnd !== null ? props.foldEnd - 
 
 .p-code-line__fold.is-folded {
   transform: rotate(-90deg);
-  color: var(--accent);
+  color: var(--fg);
 }
 
 .p-code-line__text {

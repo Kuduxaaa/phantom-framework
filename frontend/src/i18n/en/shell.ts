@@ -11,13 +11,12 @@ const shell = {
   nav: {
     label:      'Primary navigation',
     home:       'Phantom home',
-    vaults:     'Vaults',
+    vaults:     'Overview',
     proxy:      'Proxy',
     targets:    'Targets',
     scans:      'Scans',
     findings:   'Findings',
     assets:     'Assets',
-    programs:   'Programs',
     signatures: 'Signatures',
     skills:     'Skills',
     files:      'Files',
@@ -51,7 +50,7 @@ const shell = {
     sidebar:     'Show or hide the sidebar',
     agent:       'Show or hide the agent panel',
     sheet:       'Keyboard shortcuts',
-    escape:      'Close the palette, a menu or the inspector',
+    escape:      'Close what is open, or go back',
     move:        'Move through a list',
     open:        'Open the focused row',
     menu:        "Open the focused row's menu (or the Menu key)",
@@ -69,8 +68,6 @@ const shell = {
   },
 
   rail: {
-    workspace: 'In this vault',
-    library:   'Shared across vaults',
     settingsAttention: 'Settings · {state}',
     showSidebar: 'Show sidebar',
     hideSidebar: 'Hide sidebar',
@@ -79,7 +76,7 @@ const shell = {
     palette:     'Search and commands',
     proxyOff:    'Proxy stopped · click to capture',
     proxyHere:   'Capturing on {address} · click to stop',
-    proxyOther:  'Capturing into another vault · click to capture here',
+    proxyOther:  'Capturing into another workspace · click to capture here',
   },
 
   table: {
@@ -88,39 +85,37 @@ const shell = {
   },
 
   channels: {
-    actionStart: 'click to start capture into this vault',
+    actionStart: 'click to start capture here',
     actionStop: 'click to stop capture',
-    actionMove: 'click to capture into this vault instead',
+    actionMove: 'click to capture here instead',
     overview: 'Overview',
-    home: 'Home',
-    homeSub: 'Shared across vaults',
-    research: 'Research',
-    document: 'Document',
-    library: 'Library',
-    assist: 'Assist',
-    addVault: 'New vault',
-    vaultMenu: 'Vault options',
-    allVaults: 'All vaults',
-    manage: 'Rename or delete in Vaults',
+    manage: 'Rename or delete in Workspaces',
     proxyOn: 'Capturing here',
     live: 'live',
     proxyOffShort: 'Proxy stopped',
     proxyElsewhere: 'Capturing elsewhere',
-    vaults: 'Vaults',
   },
 
+  list: {
+    hide: 'Hide this list',
+    show: 'Show the {title} list',
+  },
   sidebar: {
+    more:          'More',
+    conversations: 'Conversations',
+    appearance:    'Appearance',
+    light:         'Light',
+    dark:          'Dark',
+    system:        'Match the system',
+    shortcuts:     'Keyboard shortcuts',
     label:      'Sidebar',
     find:       'Search',
     dragToShow: 'Drag to show sidebar',
-    resize:     'Resize sidebar',
+    resize:     'Resize the sidebar',
   },
 
   vaults: {
-    none:   'No vault',
-    title:  'Vaults',
-    create: 'New vault',
-    all:    'All vaults',
+    title:  'Switch workspace',
   },
 
   offline: {
@@ -142,29 +137,16 @@ const shell = {
 
   composer: {
     close:  'Close',
-    escape: '{key} to close',
-    resize: 'Resize panel',
   },
 
   newVault: {
-    title:       'New vault',
-    description: 'A vault holds one program: its scope, targets, captured traffic, findings, notes and reports.',
-    program:     'Program',
-    name:        'Program name',
-    platform:    'Platform',
-    custom:      'Custom',
-    domain:      'Target domain',
-    domainHint:  "The program's primary domain.",
-    url:         'Program URL',
-    urlHint:     'Its page on the platform, if any.',
+    domain:      'Domain',
+    domainHint:  'Leave out https:// and any path.',
     scope:       'Scope',
     scopeHint:   'One host, {pattern}, IP or CIDR range per line. Exclusions win. Left empty, the target domain and its subdomains are in scope.',
     inScope:     'In scope',
     outOfScope:  'Out of scope',
-    creating:    'Creating…',
-    create:      'Create vault',
-    created:     'Vault {name} created',
-    failed:      'Cannot create the vault',
+    failed:      'Cannot save the domain',
   },
 
   choice: {

@@ -51,10 +51,8 @@ const duplicate = computed<boolean>(() => new Set(rows.value.map((row) => row.ke
 <style scoped>
 .p-asset-fields h3 {
   margin: 0 0 6px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 
@@ -73,7 +71,6 @@ const duplicate = computed<boolean>(() => new Set(rows.value.map((row) => row.ke
   border-radius: var(--r-1);
   outline: none;
   background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
   font-size: 12px;
   color: var(--fg);
 }

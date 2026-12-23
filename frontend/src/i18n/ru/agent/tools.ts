@@ -1,7 +1,7 @@
 /**
  * Russian: tool activity in plain words. Verbs are nouns of action
  * («Чтение», «Список»), so the object noun takes the genitive: `of` for
- * one («Чтение хранилища»), `many` for several («Список заметок»);
+ * one («Чтение пространства»), `many` for several («Список заметок»);
  * `target` is the nominative («запрос #812»).
  */
 
@@ -65,7 +65,7 @@ const tools: AgentToolsMessages = {
     nouns: {
       flow:    { target: 'запрос', of: 'запроса', many: 'запросов' },
       flows:   { target: 'запросы', of: 'запросов', many: 'запросов' },
-      vault:   { target: 'хранилище', of: 'хранилища', many: 'хранилищ' },
+      vault:   { target: 'пространство', of: 'пространства', many: 'пространств' },
       note:    { target: 'заметка', of: 'заметки', many: 'заметок' },
       asset:   { target: 'актив', of: 'актива', many: 'активов' },
       finding: { target: 'находка', of: 'находки', many: 'находок' },

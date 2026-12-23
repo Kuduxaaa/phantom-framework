@@ -46,12 +46,12 @@
 }
 
 .p-dups__row.is-kept {
-  box-shadow: inset 2px 0 0 var(--accent);
+  background: var(--active);
 }
 
 .p-dups__keep input {
   margin: 0;
-  accent-color: var(--accent);
+  accent-color: var(--fg);
 }
 
 .p-dups__main {
@@ -106,7 +106,7 @@
 }
 
 .p-dups__tag {
-  color: var(--accent);
+  color: var(--fg);
 }
 
 .p-dups__merge {

@@ -19,37 +19,38 @@ its choosing or reach anything else.
 | Summarize | analyze | findings | count, text | e.g. `3 findings: 1 high, 2 medium` |
 | Prepare a report | report | findings | report | a draft from a template, for you to review |
 | Notify me | notify | text (optional) | | an in-app notification |
-| Refresh program scope | ingest | | text | the linked program; a widening waits for you |
 | Start a scan | active | | scan | stops for your approval; only in runs you start |
 
 Each step takes its inputs from outputs of earlier steps, of the same
 type. Steps run top to bottom.
 
-## The canvas
+## The page
 
-Each step is a card with its inputs on the top edge and its outputs on
-the bottom edge. Click an output, then an input of the same type on a
-later step to connect them; inputs that cannot take it are dimmed.
-Click a wire to remove it. Drag a card by its header to move it; moving
-a card above the step it reads from drops that wire, since it would run
-first. Select a card to configure it on the right: its id, its
-parameters, how often it retries (0 to 3). Every card has the same
-actions on right click, and Delete removes the selected one.
+The page lists your workflows, each with a switch and one sentence that
+says when it starts and what it does, then ready-made ones to start
+from. Open one to read it top to bottom: its name, **Starts** (when it
+runs), **Do this** (its steps in order) and **What it did** (its runs).
+The address names the open workflow, so Back returns to the list.
 
-Mistakes are listed above the canvas and marked on the card they
-concern. A workflow with problems can be saved and finished later, but
-it cannot run.
+Click a step to change its settings in place. The + between two steps
+and **Add a step** insert one; drag a step, or use its menu, to move it.
+A new step is connected to the nearest earlier step that gives what it
+takes; **Advanced** changes that, its id and how often it retries
+(0 to 3).
+
+Mistakes show on the step they concern. A workflow with problems can be
+saved and finished later, but it cannot run.
 
 ## Versions
 
 Changes stay a draft until you save them. Saving new steps or triggers
-makes a new version; **Versions** lists them, and restoring one makes it
+makes a new version; **Earlier versions** in the ⋯ menu lists them, and restoring one makes it
 current again as a new version. A run always executes the version it
 was started with.
 
 ## Triggers
 
-- **When you run it.** **Run** starts a run now. **Dry run** goes
+- **When you run it.** **Run now** starts a run. **Try it** (a dry run) goes
   through every step without changing anything: steps that change data
   only report what they would hand on, and approvals are skipped.
 - **On a schedule**, every 15 minutes to every week.
@@ -80,10 +81,9 @@ has two minutes.
 
 ## Templates
 
-**Templates** lists ready-made workflows with the steps they use, where
-they come from and what they need: a daily triage digest, a follow-up
-after a scan, a report of validated findings, a scope watch, and a scan
-followed by a summary. Using one copies it into the vault, turned off.
+**Ready to use** lists ready-made workflows: a daily triage digest, a
+follow-up after a scan, a report of validated findings, and a scan
+followed by a summary. Choosing one copies it, turned off, and opens it.
 
 ## REST
 

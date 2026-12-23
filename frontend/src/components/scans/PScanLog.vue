@@ -31,6 +31,11 @@ const filter = ref<StreamFilter>('all')
 const container = ref<HTMLDivElement | null>(null)
 const stuck = ref<boolean>(true)
 
+/**
+ * Only the levels that have lines are offered.
+ */
+const offered = computed(() => FILTERS.filter((item) => item.value === 'all' || item.value === filter.value || count(item.value) > 0))
+
 const shown = computed<ScanLogLine[]>(() => (filter.value === 'all' ? props.lines : props.lines.filter((line) => line.level === filter.value)))
 
 function count(value: StreamFilter): number {
@@ -71,7 +76,7 @@ watch(() => props.scanId, () => {
     <header>
       <div class="p-scan-log__filters" role="tablist" aria-label="Log level">
         <button
-          v-for="item in FILTERS"
+          v-for="item in offered"
           :key="item.value"
           type="button"
           role="tab"
@@ -99,19 +104,13 @@ watch(() => props.scanId, () => {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  border-radius: var(--r-4);
-  background: var(--surface-2);
-  box-shadow:
-    inset 0 0 0 1px var(--line),
-    inset 0 1px 0 var(--sheen);
   overflow: hidden;
 }
 
 .p-scan-log header {
   display: flex;
   align-items: center;
-  padding: 10px 12px;
-  box-shadow: inset 0 -1px 0 var(--line-soft);
+  padding: 0 0 8px;
 }
 
 .p-scan-log__filters {
@@ -140,8 +139,7 @@ watch(() => props.scanId, () => {
 
 .p-scan-log__filters button.is-on {
   color: var(--fg);
-  background: var(--surface-3);
-  box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--active);
 }
 
 .p-scan-log__filters span {
@@ -172,7 +170,7 @@ watch(() => props.scanId, () => {
   display: inline-block;
   width: 7px;
   height: 14px;
-  background: var(--accent);
+  background: var(--fg-muted);
   animation: p-scan-blink 1s steps(2) infinite;
 }
 

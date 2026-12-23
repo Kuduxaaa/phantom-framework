@@ -13,6 +13,8 @@ import '@/styles/base.css'
 import '@/styles/utilities.css'
 import '@/styles/menus.css'
 import '@/styles/page.css'
+import '@/styles/facts.css'
+import '@/styles/rows.css'
 
 import App from './App.vue'
 import { i18n } from './i18n'
