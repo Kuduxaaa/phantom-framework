@@ -15,6 +15,7 @@ import json
 
 from typing import Any, AsyncIterator, Dict, List
 
+from app.core.exceptions import ProviderFailedError
 from app.agents.providers.base import Adapter, parsed_arguments
 from app.agents.providers.types import (
     ChatMessage,
@@ -158,6 +159,9 @@ class OpenAICompatAdapter(Adapter):
 
         data = await self.get_json('models')
         rows = data.get('data') if isinstance(data, dict) else data
+
+        if not isinstance(rows, list):
+            raise ProviderFailedError('This address answers, but not with a list of models. Check that it is the API address, which usually ends in /v1', 'unavailable')
 
         return sorted(
             (ModelInfo(id=str(row['id']), label=' '.join(str(row.get('name') or row['id']).split()), context_limit=row.get('context_length')) for row in rows or [] if isinstance(row, dict) and row.get('id')),

@@ -11,6 +11,7 @@ import json
 from typing import Callable, List
 
 import httpx
+import pytest
 
 from app.agents.providers import ProviderConfig, adapter_for
 from app.agents.providers.sse import parse_text
@@ -26,6 +27,7 @@ from app.agents.providers.types import (
     UsageEvent,
 )
 from app.core.agents.egress import EgressRule
+from app.core.exceptions import ProviderFailedError
 
 
 KEY = 'sk-test-0123456789abcdef'
@@ -243,3 +245,13 @@ def test_cancel_stops_the_stream():
         return found
 
     assert asyncio.run(run()) == [TextDelta('a'), ErrorEvent('interrupted', 'Stopped')]
+
+
+def test_an_address_that_is_not_a_model_api_fails_the_test():
+    """
+    A server that answers JSON without a model list is not a working
+    provider with zero models.
+    """
+
+    with pytest.raises(ProviderFailedError, match='list of models'):
+        asyncio.run(adapter('openai', lambda _request: httpx.Response(200, json={'status': 'ok'}))[0].list_models())
