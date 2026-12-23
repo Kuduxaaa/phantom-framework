@@ -11,7 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.agents.context import require
 from app.core.agents.permissions import Action, Resource
 from app.core.events import EventBus
-from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundError, ScopeViolationError
+from app.core.exceptions import InvalidValueError, NotFoundError, ScopeViolationError
+from app.core.intruder.request import host_of
 from app.core.scope import extract_host
 from app.core.scope_resolve import resolved_refusal
 from app.models import AnnotationKind, FlowKind, FlowSource, ProxyFlow
@@ -259,8 +260,10 @@ class ProxyService(BaseService):
             The recorded flow.
 
         Raises:
-            ScopeViolationError: If the URL host is out of scope.
-            InvalidValueError: If a header name is not ASCII.
+            ScopeViolationError: If the URL host or the Host header is
+                out of scope.
+            InvalidValueError: If the URL is invalid or a header name is
+                not ASCII.
             EngagementHaltedError: The emergency stop is on.
             EngagementRefusedError: The vault's engagement rules refuse it.
         """
@@ -277,7 +280,12 @@ class ProxyService(BaseService):
             parsed = httpx.URL(url)
 
         except httpx.InvalidURL as error:
-            raise InvalidStateError(f'Invalid URL: {error}') from error
+            raise InvalidValueError(f'Invalid URL: {error}', details={'field': 'url'}) from error
+
+        named = next((value for name, value in payload.headers if name.strip().lower() == 'host' and not vault.scope.covers_host(host_of(value) or value)), None)
+
+        if named is not None:
+            raise ScopeViolationError(named, vault.name)
 
         if await resolved_refusal(vault.scope, extract_host(url)):
             raise ScopeViolationError(extract_host(url) or url, vault.name)

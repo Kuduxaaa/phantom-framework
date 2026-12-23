@@ -5,7 +5,10 @@ Requests go out through pooled httpx clients, one per upstream TLS
 treatment (verified, or insecure for hosts with an exception), so
 connections are reused across requests exactly like a browser would.
 The clients add no headers of their own: what the template says is what
-is sent, plus Host and Content-Length when they are missing.
+is sent, plus a missing Host. A request such a client would refuse or
+repair (a Content-Length that is not the body's, a hand-written chunked
+body, a lower-case method, HTTP/1.0) is written exactly as rendered over
+a connection of its own (`app/core/exact_http.py`).
 
 Upstream certificates follow the saved policy (`proxy.tls`), like
 replay: a verification failure is recorded with the proxy's message and
@@ -24,27 +27,24 @@ import time
 
 from dataclasses import dataclass, field
 from typing import Awaitable, Callable, Dict, List, Optional, Tuple
+from urllib.parse import urlsplit
 
+import h11
 import httpx
 
+from app.core.exact_http import ExactError, ExactRequest, Exchanger, Refused
 from app.core.intruder import OutgoingRequest, RunOptions
 from app.core.intruder.limits import MAX_REDIRECTS
-from app.core.proxy.capture import BodyBuffer, header_pairs
+from app.core.network_errors import network_failure
+from app.core.proxy.capture import BodyBuffer
 from app.core.proxy.capture_budget import MemoryBudget
 from app.core.tls import UpstreamTLSPolicy, tls_failure_message
 from app.core.upstream_proxy import current_upstream
 from app.core.upstream_transport import upstream_transport
-from app.core.wire_url import as_typed, send_as_typed
+from app.core.wire_url import as_typed, raw_pairs, send_as_typed, sendable, wire_target
 
 
 Check = Callable[[str, str], Optional[str]]
-
-
-class Refused(Exception):
-    """
-    Raised from the request hook when a redirect hop is not allowed. The
-    first hop was checked before sending, so the request itself was sent.
-    """
 
 
 @dataclass
@@ -88,6 +88,19 @@ def wire_headers(headers: List[Tuple[str, str]]) -> List[Tuple[bytes, bytes]]:
         encoded.append((name.encode('ascii'), value.encode('utf-8')))
 
     return encoded
+
+
+def needs_exact(request: OutgoingRequest) -> bool:
+    """
+    Whether a pooled client would change or refuse this request.
+    """
+
+    lengths = [value for name, value in request.headers if name.strip().lower() == 'content-length']
+    framed = any(name.strip().lower() == 'transfer-encoding' or name != name.strip() for name, _ in request.headers)
+    honest = lengths == [str(len(request.body))] or (not lengths and not request.body)
+    target = request.target if request.target is not None else '/'
+
+    return framed or not honest or request.version != 'HTTP/1.1' or request.method != request.method.upper() or not target.startswith('/') or '#' in target
 
 
 class Sender:
@@ -159,6 +172,44 @@ class Sender:
         if reason is not None:
             raise Refused(reason)
 
+    async def _exact(self, request: OutgoingRequest, headers: List[Tuple[bytes, bytes]], buffer: BodyBuffer) -> Tuple[int, List[Tuple[str, str]]]:
+        """
+        Write a request as rendered, over a connection of its own.
+
+        Returns:
+            Status and headers of the response; its body is in `buffer`.
+        """
+
+        answer: List[Tuple[int, List[Tuple[str, str]]]] = []
+
+        async def check(host: str, url: str) -> Optional[str]:
+            reason = self._check(host, url)
+
+            return await self._resolved(host) if reason is None and self._resolved is not None else reason
+
+        exchanger = Exchanger(
+            context       = self._tls.context,
+            timeout       = self._options.timeout,
+            head          = lambda status, received: answer.append((status, received)),
+            feed          = buffer.feed,
+            check         = check,
+            max_redirects = MAX_REDIRECTS if self._options.follow_redirects else 0,
+        )
+
+        if request.host_header is None and request.version != 'HTTP/1.0':
+            headers = [(b'Host', urlsplit(request.url).netloc.encode('utf-8')), *headers]
+
+        await exchanger.send(ExactRequest(
+            method  = request.method,
+            url     = request.url,
+            target  = sendable(request.target) if request.target is not None else wire_target(request.url),
+            version = request.version,
+            headers = headers,
+            body    = request.body,
+        ))
+
+        return answer[-1]
+
     async def close(self) -> None:
         """
         Close every pooled client.
@@ -194,9 +245,14 @@ class Sender:
             started = time.monotonic()
 
             try:
+                if needs_exact(request):
+                    status, received = await self._exact(request, headers, buffer)
+
+                    return Exchange(status, received, buffer, elapsed(started), None, attempts)
+
                 async with self.client(request.host).stream(request.method, request.url, headers=headers, content=request.body or None, extensions=as_typed(request.url)) as response:
                     status = response.status_code
-                    received = header_pairs(response.headers.multi_items())
+                    received = raw_pairs(response.headers)
 
                     async for chunk in response.aiter_raw():
                         buffer.feed(chunk)
@@ -208,17 +264,17 @@ class Sender:
 
                 return Exchange(error=str(error), attempts=attempts, duration_ms=elapsed(started))
 
-            except httpx.TransportError as error:
+            except (httpx.TransportError, ExactError, OSError) as error:
                 buffer.release()
                 failure = tls_failure_message(error, request.host)
 
                 if failure is not None or attempts > self._options.retries:
-                    return Exchange(error=failure or f'{error.__class__.__name__}: {error}', attempts=attempts, duration_ms=elapsed(started))
+                    return Exchange(error=failure or network_failure(error, self._options.timeout), attempts=attempts, duration_ms=elapsed(started))
 
-            except (httpx.HTTPError, httpx.InvalidURL) as error:
+            except (httpx.HTTPError, httpx.InvalidURL, h11.ProtocolError) as error:
                 buffer.release()
 
-                return Exchange(error=f'{error.__class__.__name__}: {error}', attempts=attempts, duration_ms=elapsed(started))
+                return Exchange(error=network_failure(error, self._options.timeout), attempts=attempts, duration_ms=elapsed(started))
 
             await self._pace()
 

@@ -4,10 +4,10 @@
  * place with Alt+Left and Alt+Right while focused (the order is saved
  * on the backend); a thin accent line marks where a dragged tab
  * will land. Each tab handles its own rename, duplicate, close and
- * reopen-last-closed from its menu.
+ * reopen-last-closed from its menu. The active tab is kept in sight.
  */
 
-import { ref } from 'vue'
+import { nextTick, ref, watch } from 'vue'
 import PRepeaterTab from './PRepeaterTab.vue'
 import type { TabSummary } from '@/api/repeaterTypes'
 
@@ -34,6 +34,11 @@ const emit = defineEmits<{
 
 const dragging = ref<number | null>(null)
 const over = ref<number | null>(null)
+
+watch(() => [props.activeId, props.tabs.length] as const, async ([id]) => {
+  await nextTick()
+  document.querySelector(`[data-repeater-tab="${id}"]`)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+}, { immediate: true })
 
 function start(event: DragEvent, id: number): void {
   dragging.value = id
@@ -84,6 +89,7 @@ function drop(before: number | null): void {
       v-for="tab in tabs"
       :key="tab.id"
       class="p-repeater__slot"
+      :data-repeater-tab="tab.id"
       :class="{ 'is-dragging': dragging === tab.id, 'is-drop-target': over === tab.id && dragging !== tab.id }"
       :draggable="renamingId !== tab.id"
       @dragstart="start($event, tab.id)"
@@ -117,6 +123,7 @@ function drop(before: number | null): void {
   align-items: center;
   gap: 4px;
   min-width: 0;
+  padding: 2px;
   overflow-x: auto;
   scrollbar-width: none;
 }

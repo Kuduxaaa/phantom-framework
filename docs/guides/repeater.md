@@ -64,10 +64,18 @@ encoding are kept, and only spaces, control characters and non-ASCII
 characters are percent-encoded (`backend/app/core/wire_url.py`).
 Differences from `/replay`:
 
-- No client headers are added (no User-Agent, Accept or Accept-Encoding);
-  only Host when missing and Content-Length for a body.
-- With `update_content_length` (default), Content-Length is replaced by
-  the real body length; otherwise it is sent as written.
+- The request is written to the socket as it is
+  (`backend/app/core/exact_http.py`): method, version, header names,
+  order and duplicates, right or wrong. Only a missing Host is added (not
+  to an HTTP/1.0 request). Each send opens its own connection.
+- With `update_content_length` (default), Content-Length is corrected
+  where it stands, or added to a request with a body; a request with a
+  `Transfer-Encoding` of its own gets none. Without it nothing is touched:
+  a wrong, repeated or missing Content-Length leaves as written, for
+  request smuggling and parser tests.
+- A chunked body typed with plain line ends gets the CRLF its chunks need;
+  one that already holds a CR is not changed.
+- Every Host header, and the target of a `CONNECT`, must be in scope.
 - With `follow_redirects`, up to 5 redirects are followed and each hop
   is checked against the scope (and, for agents, the workstation guard).
   A refused hop ends the send as `failed` with the reason.
@@ -203,6 +211,11 @@ Proxy → Repeater (`frontend/src/components/proxy/repeater/`, state in
   request** makes it the draft, **Back to my draft** returns, and its
   response can be compared with the previous or the latest send that has
   one (Comparer).
+- **Address**: under the request, `https://host:port` shows where it
+  goes; click it to change the scheme, host or port. A Host header that
+  named the old address follows. A full URL in the request line decides
+  the address itself. A new tab starts at the address of the tab in
+  front, else at the first host of the scope.
 - **Settings**: the gear opens the test account to send as, follow
   redirects, update Content-Length, timeout and the tab note.
 - **More** (⋯): **Create finding from the last send…** opens a new

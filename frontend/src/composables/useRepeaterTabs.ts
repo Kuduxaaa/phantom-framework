@@ -12,13 +12,16 @@ import type { FlowDetail } from '@/api/types'
 import type { TabCreate, TabRead, TabSettings } from '@/api/repeaterTypes'
 import { useRepeaterStore } from '@/stores/repeater'
 import { useUiStore } from '@/stores/ui'
+import { useVaultsStore } from '@/stores/vaults'
 import { flowToRaw, moveTab, NEW_REQUEST, nextActive } from '@/utils/repeater'
+import { followHost, newRequest, type TargetInput } from '@/utils/repeaterTarget'
 
 const renamingId = ref<number | null>(null)
 
 export function useRepeaterTabs() {
   const store = useRepeaterStore()
   const ui = useUiStore()
+  const vaults = useVaultsStore()
 
   async function adopt(created: TabRead): Promise<TabRead> {
     store.details = { ...store.details, [created.id]: created }
@@ -38,8 +41,36 @@ export function useRepeaterTabs() {
     }
   }
 
-  function newTab(raw = NEW_REQUEST): Promise<TabRead | null> {
-    return create({ raw })
+  /**
+   * Open a tab with given text, or an empty request to the address of
+   * the tab in front or, without one, of the vault's scope.
+   */
+  function newTab(raw?: string): Promise<TabRead | null> {
+    return create(raw === undefined ? newRequest(store.activeDetail, vaults.active?.scope_rules.in ?? []) ?? { raw: NEW_REQUEST } : { raw })
+  }
+
+  /**
+   * Send a tab somewhere else; a Host header that named the old address
+   * follows.
+   */
+  async function retarget(id: number, target: TargetInput): Promise<void> {
+    const detail = store.details[id]
+
+    if (!detail) {
+      return
+    }
+
+    const raw = followHost(detail, target)
+
+    try {
+      const saved = await repeaterApi.update(store.requireVault(), id, { ...target, raw })
+
+      store.details = { ...store.details, [id]: saved }
+      store.dirty = { ...store.dirty, [id]: false }
+      store.upsert(saved)
+    } catch (error) {
+      ui.fail(error)
+    }
   }
 
   /**
@@ -151,5 +182,5 @@ export function useRepeaterTabs() {
     }
   }
 
-  return { renamingId, newTab, openFlow, create, duplicate, close, reopen, move, startRename, finishRename, patch }
+  return { renamingId, newTab, openFlow, create, duplicate, close, reopen, move, startRename, finishRename, patch, retarget }
 }

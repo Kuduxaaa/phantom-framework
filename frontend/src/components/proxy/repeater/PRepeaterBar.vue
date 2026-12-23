@@ -110,6 +110,22 @@ function errorOf(id: number): string | null {
   flex: 1;
 }
 
+@container repeater (width < 720px) {
+  .p-repeater__bar {
+    flex-wrap: wrap;
+    height: auto;
+    padding-block: 8px;
+  }
+
+  .p-repeater__bar > :deep(.p-repeater__tabs) {
+    flex-basis: 100%;
+  }
+
+  .p-repeater__kbd {
+    display: none;
+  }
+}
+
 .p-repeater__kbd {
   margin-left: 4px;
   padding: 1px 5px;

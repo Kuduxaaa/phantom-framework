@@ -81,8 +81,10 @@ class RepeaterSendService(RepeaterAccess):
         if not vault.scope.allows(request.url):
             raise ScopeViolationError(request.host, vault.name)
 
-        if request.host_header is not None and not vault.scope.covers_host(request.host_header):
-            raise ScopeViolationError(request.host_header, vault.name)
+        outside = next((host for host in request.named_hosts if not vault.scope.covers_host(host)), None)
+
+        if outside is not None:
+            raise ScopeViolationError(outside, vault.name)
 
         if agent:
             refuse_workstation_control(request.url, self.runtime.api_prefix)
@@ -188,6 +190,8 @@ class RepeaterSendService(RepeaterAccess):
             timeout          = int(tab.timeout),
             follow_redirects = bool(tab.follow_redirects),
             exact            = True,
+            target           = request.target,
+            version          = request.version,
             check            = Destinations(vault.scope, agent, self.runtime.api_prefix).check,
         )
 

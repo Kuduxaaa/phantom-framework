@@ -55,7 +55,11 @@ The rendered request is parsed as HTTP/1.x (CRLF or LF line endings,
 body kept byte for byte). With `update_content_length` (default on),
 Content-Length is replaced by the real body length. No client headers
 are added (no User-Agent, Accept or Accept-Encoding): only a Host header
-when the template has none, and Content-Length for a body.
+when the template has none, and Content-Length for a body without a
+`Transfer-Encoding` of its own. With `update_content_length` off the
+framing leaves as written. A request with wrong or hand-written framing,
+a lower-case method or HTTP/1.0 is sent byte for byte over a connection
+of its own; ordinary requests share pooled connections.
 
 **Auto** suggests query values, form fields of
 `application/x-www-form-urlencoded` bodies, JSON scalars (strings

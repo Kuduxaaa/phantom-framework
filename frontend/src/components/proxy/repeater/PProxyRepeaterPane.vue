@@ -157,7 +157,7 @@ defineExpose({ open, openRaw, count })
       <span v-for="line in 6" :key="line" class="phantom-skeleton" :style="{ width: `${80 - line * 8}%` }" aria-hidden="true" />
     </div>
 
-    <div v-else class="p-repeater__split" :style="{ gridTemplateColumns: `minmax(0, ${ratio}fr) 10px minmax(0, ${1 - ratio}fr)` }">
+    <div v-else class="p-repeater__split" :style="{ '--split': `minmax(0, ${ratio}fr) 10px minmax(0, ${1 - ratio}fr)` }">
       <PRepeaterSentCard
         v-if="history.viewing.value"
         class="p-repeater__card"
@@ -171,12 +171,14 @@ defineExpose({ open, openRaw, count })
         v-else
         :key="detail.id"
         class="p-repeater__card"
+        :tab="detail"
         :raw="detail.raw"
         :error="parsed.error"
         :note="detail.note"
         :state="draft.state.value"
         @update:raw="draft.edit"
         @send="sender.send()"
+        @target="tabs.retarget(detail.id, $event)"
       />
 
       <PSplitDivider v-model="ratio" orientation="vertical" :min="0.25" :max="0.75" :reset="0.5" label="Resize request and response" />
@@ -195,6 +197,7 @@ defineExpose({ open, openRaw, count })
 
 <style scoped>
 .p-repeater {
+  container: repeater / inline-size;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -205,7 +208,20 @@ defineExpose({ open, openRaw, count })
   flex: 1;
   min-height: 0;
   display: grid;
+  grid-template-columns: var(--split);
   padding: 0 12px 12px;
+}
+
+@container repeater (width < 720px) {
+  .p-repeater__split {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .p-repeater__split > :deep([role='separator']) {
+    display: none;
+  }
 }
 
 .p-repeater__card {

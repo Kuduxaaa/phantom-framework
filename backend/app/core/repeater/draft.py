@@ -11,10 +11,11 @@ and port. The destination is, in order:
 
 Parsing and Content-Length handling are shared with Intruder
 (`app.core.intruder.request`), so both tools send a raw request the same
-way. The Host header is sent as written.
+way. The Host header is sent as written. The body is kept byte for byte,
+except that a chunked body typed with LF gets the CRLF its chunks need.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Optional
 from urllib.parse import urlsplit
 
@@ -99,6 +100,21 @@ def endpoint_of(draft: Draft, parsed: RawRequest) -> Endpoint:
     return Endpoint(draft.scheme, host, port or fallback)
 
 
+def typed_chunks(parsed: RawRequest) -> RawRequest:
+    """
+    A chunked body typed by hand with the line ends it needs: an editor
+    writes LF, and chunk lines end with CRLF. A body that already holds
+    a CR is sent as it is.
+    """
+
+    chunked = any(name.strip().lower() == 'transfer-encoding' for name, _ in parsed.headers)
+
+    if not chunked or b'\r' in parsed.body:
+        return parsed
+
+    return replace(parsed, body=parsed.body.replace(b'\n', b'\r\n'))
+
+
 def outgoing(draft: Draft, update_length: bool = True) -> OutgoingRequest:
     """
     The request a draft sends.
@@ -117,7 +133,7 @@ def outgoing(draft: Draft, update_length: bool = True) -> OutgoingRequest:
     if not draft.raw.strip():
         raise RequestError('The request is empty')
 
-    parsed = parse_request(draft.raw.encode('utf-8'))
+    parsed = typed_chunks(parse_request(draft.raw.encode('utf-8')))
 
     return build_request(parsed, endpoint_of(draft, parsed), update_length)
 

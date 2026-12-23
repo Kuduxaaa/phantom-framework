@@ -12,7 +12,7 @@ The parsed URL is still what scope checks and redirects work with, and a
 redirect hop is sent as the server's Location says.
 """
 
-from typing import Dict, Tuple
+from typing import Dict, List, Tuple
 
 import httpx
 
@@ -41,7 +41,25 @@ def wire_target(url: str) -> str:
     if not target.startswith('/'):
         target = f'/{target}'
 
+    return sendable(target)
+
+
+def sendable(target: str) -> str:
+    """
+    A request target with only what cannot stand in a request line
+    percent-encoded.
+    """
+
     return ''.join(char if '!' <= char <= '~' else ''.join(f'%{byte:02X}' for byte in char.encode('utf-8', 'replace')) for char in target)
+
+
+def raw_pairs(headers: httpx.Headers) -> List[Tuple[str, str]]:
+    """
+    Response headers in order with the names spelled as the server sent
+    them (httpx gives them in lower case).
+    """
+
+    return [(name.decode('ascii', 'replace'), value.decode(headers.encoding, 'replace')) for name, value in headers.raw]
 
 
 def split_target(url: str) -> Tuple[str, str]:

@@ -2,8 +2,9 @@
 /**
  * Request card of the Repeater: the raw HTTP editor, or the Fields view
  * (method, path, query parameters and headers as rows, written back into
- * the raw text), and a footer with the view switch, the parse hint, the tab's note about a partially loaded body, and whether
- * the draft is saved on the backend. Ctrl/⌘+Enter anywhere in the card
+ * the raw text), and a footer with the view switch, the address it is
+ * sent to, what is wrong with it if anything, the tab's note about a
+ * partially loaded body, and whether the draft is saved on the backend. Ctrl/⌘+Enter anywhere in the card
  * emits `send`.
  */
 
@@ -11,10 +12,14 @@ import { computed, ref } from 'vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
 import PMessageView from '@/components/proxy/message/PMessageView.vue'
 import PRepeaterFields from './PRepeaterFields.vue'
+import PRepeaterTarget from './PRepeaterTarget.vue'
+import type { TabRead } from '@/api/repeaterTypes'
 import type { DraftState } from '@/composables/useRepeaterDraft'
 import { requestLineWarning } from '@/utils/repeater'
+import type { TargetInput } from '@/utils/repeaterTarget'
 
 interface Props {
+  tab:   TabRead
   raw:   string
   error: string | null
   note:  string | null
@@ -26,6 +31,7 @@ const props = defineProps<Props>()
 const emit = defineEmits<{
   'update:raw': [value: string]
   send:         []
+  target:       [value: TargetInput]
 }>()
 
 const STATE_LABEL: Record<DraftState, string> = {
@@ -56,7 +62,8 @@ const model = computed<string>({
 
     <footer class="p-repeater__foot">
       <PSegmented v-model="view" :options="VIEWS" label="Request view" />
-      <span class="p-repeater__hint" :class="{ 'is-err': error, 'is-warn': !error && warning }">{{ error ?? warning ?? note ?? 'Edit the request and press Ctrl ↵ to send' }}</span>
+      <PRepeaterTarget :tab="tab" @change="emit('target', $event)" />
+      <span class="p-repeater__hint" :class="{ 'is-err': error, 'is-warn': !error && warning }" :title="error ?? warning ?? note ?? undefined">{{ error ?? warning ?? note }}</span>
       <span class="p-repeater__save" :class="`is-${state}`">{{ STATE_LABEL[state] }}</span>
     </footer>
   </section>

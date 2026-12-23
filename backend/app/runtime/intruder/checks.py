@@ -110,8 +110,10 @@ class Destinations:
 
         reason = self.check(request.host, request.url, admit=False)
 
-        if reason is None and request.host_header is not None and not self.scope.covers_host(request.host_header):
-            return f'Out of scope: the Host header names {request.host_header}, which is not in the vault scope; the request was not sent'
+        outside = next((host for host in request.named_hosts if not self.scope.covers_host(host)), None)
+
+        if reason is None and outside is not None:
+            return f'Out of scope: the Host header names {outside}, which is not in the vault scope; the request was not sent'
 
         return reason
 

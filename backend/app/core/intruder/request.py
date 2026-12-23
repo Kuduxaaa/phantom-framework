@@ -64,7 +64,7 @@ class RawRequest:
     A parsed request.
 
     Attributes:
-        method: Request method.
+        method: Request method as written.
         target: Request target as written.
         version: Protocol version from the request line.
         headers: Header pairs in order.
@@ -90,6 +90,8 @@ class OutgoingRequest:
         body: Body bytes.
         host: Destination host.
         host_header: Host named by the Host header, if there is one.
+        target: Request target as written, None for an absolute one.
+        version: Protocol version as written.
     """
 
     method:      str
@@ -98,6 +100,23 @@ class OutgoingRequest:
     body:        bytes
     host:        str
     host_header: Optional[str]
+    target:      Optional[str] = None
+    version:     str = 'HTTP/1.1'
+
+    @property
+    def named_hosts(self) -> List[str]:
+        """
+        Every other host the request names, all of which must be in scope:
+        each Host header, and the destination a target such as
+        `CONNECT host:port` asks a server to reach.
+        """
+
+        named = [value for name, value in self.headers if name.strip().lower() == 'host']
+
+        if self.target is not None and (self.method.upper() == 'CONNECT' or ('://' in self.target and not self.target.startswith('/'))):
+            named.append(self.target)
+
+        return [host_of(value) or value for value in named]
 
 
 def split_message(data: bytes) -> Tuple[bytes, bytes]:
@@ -151,7 +170,7 @@ def parse_request(data: bytes) -> RawRequest:
     if len(parts) < 2 or not parts[0] or not parts[1]:
         raise RequestError('The request line must be "METHOD target [version]"')
 
-    method = parts[0].upper()
+    method = parts[0]
     target = ' '.join(parts[1:-1]) if len(parts) > 2 else parts[1]
     version = parts[-1] if len(parts) > 2 else 'HTTP/1.1'
 
@@ -166,7 +185,7 @@ def parse_request(data: bytes) -> RawRequest:
 
         name, separator, value = line.partition(':')
 
-        if not separator or not name.strip() or name != name.strip():
+        if not separator or not name.strip() or name != name.lstrip():
             raise RequestError(f'Invalid header line {line[:80]!r}')
 
         headers.append((name, value.strip(' \t')))
@@ -189,6 +208,33 @@ def header(headers: Headers, name: str) -> Optional[str]:
     return next((value for key, value in headers if key.lower() == name), None)
 
 
+def with_length(raw: RawRequest) -> Headers:
+    """
+    A request's headers with one correct Content-Length: in the place of
+    the first one written, or last. A request with a Transfer-Encoding of
+    its own gets none unless it names one.
+    """
+
+    length = ('Content-Length', str(len(raw.body)))
+    headers: Headers = []
+    placed = False
+
+    for name, value in raw.headers:
+        if name.strip().lower() != 'content-length':
+            headers.append((name, value))
+
+        elif not placed:
+            headers.append(length)
+            placed = True
+
+    framed = any(name.strip().lower() == 'transfer-encoding' for name, _ in raw.headers)
+
+    if not placed and not framed and (raw.body or raw.method.upper() in BODY_METHODS):
+        headers.append(length)
+
+    return headers
+
+
 def build_request(raw: RawRequest, endpoint: Endpoint, update_length: bool = True) -> OutgoingRequest:
     """
     Turn a parsed request into what is sent.
@@ -206,8 +252,9 @@ def build_request(raw: RawRequest, endpoint: Endpoint, update_length: bool = Tru
     """
 
     target = raw.target
+    absolute = target.lower().startswith(('http://', 'https://'))
 
-    if target.lower().startswith(('http://', 'https://')):
+    if absolute:
         url = target
 
         try:
@@ -226,13 +273,9 @@ def build_request(raw: RawRequest, endpoint: Endpoint, update_length: bool = Tru
     headers = list(raw.headers)
 
     if update_length:
-        declared = header(headers, 'content-length') is not None
-        headers = [(name, value) for name, value in headers if name.lower() != 'content-length']
+        headers = with_length(raw)
 
-        if raw.body or declared or raw.method in BODY_METHODS:
-            headers.append(('Content-Length', str(len(raw.body))))
-
-    return OutgoingRequest(raw.method, url, headers, raw.body, host, host_of(header(headers, 'host')))
+    return OutgoingRequest(raw.method, url, headers, raw.body, host, host_of(header(headers, 'host')), None if absolute else target, raw.version)
 
 
 def host_of(value: Optional[str]) -> Optional[str]:
