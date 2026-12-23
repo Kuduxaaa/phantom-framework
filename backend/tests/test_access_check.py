@@ -154,3 +154,46 @@ def test_a_non_leak_row_cannot_become_a_finding(client, vault, app, accounts):
 
     assert response.status_code == 409, response.text
     assert 'leak' in response.json()['error']['message'].lower()
+
+
+def test_recording_a_finding_twice_returns_the_same_finding(client, vault, app, accounts):
+    """
+    A second request to turn the same row into a finding is idempotent:
+    it returns the finding already recorded, and no duplicate is made.
+    """
+
+    captured = capture(client, vault['id'], app, '/api/invoices/1', 'alice-token', {'invoice': 'INV-1001', 'owner': 'alice@example.com', 'amount': 4210.75})
+    check = run_check(client, vault['id'], [captured], owner=owner(accounts, 'alice'), trusted=[owner(accounts, 'root')])
+    row = row_for(check, '/api/invoices/1')
+    route = f"/api/v1/vaults/{vault['id']}/access-checks/{check['id']}/rows/{row['id']}/finding"
+
+    first = client.post(route, json={'account': owner(accounts, 'bob')})
+    second = client.post(route, json={'account': owner(accounts, 'bob')})
+
+    assert first.status_code == 201, first.text
+    assert second.status_code in (200, 201), second.text
+    assert second.json()['finding_id'] == first.json()['finding_id']
+
+    listed = client.get(f"/api/v1/vaults/{vault['id']}/findings").json()
+
+    assert sum(1 for item in listed if item['id'] == first.json()['finding_id']) == 1
+    assert len([item for item in listed if item['title'] == first.json()['title']]) == 1
+
+
+def test_finding_url_keeps_the_target_port(client, vault, app, accounts):
+    """
+    The recorded finding points at the exact endpoint, port included, not
+    at port 80.
+    """
+
+    captured = capture(client, vault['id'], app, '/api/invoices/1', 'alice-token', {'invoice': 'INV-1001', 'owner': 'alice@example.com', 'amount': 4210.75})
+    check = run_check(client, vault['id'], [captured], owner=owner(accounts, 'alice'), trusted=[owner(accounts, 'root')])
+    row = row_for(check, '/api/invoices/1')
+
+    created = client.post(f"/api/v1/vaults/{vault['id']}/access-checks/{check['id']}/rows/{row['id']}/finding", json={'account': owner(accounts, 'bob')})
+
+    assert created.status_code == 201, created.text
+
+    finding = client.get(f"/api/v1/vaults/{vault['id']}/findings/{created.json()['finding_id']}").json()
+
+    assert finding['affected_url'] == f'http://127.0.0.1:{app.port}/api/invoices/1'

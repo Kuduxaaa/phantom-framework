@@ -12,6 +12,8 @@ from typing import Any, Dict, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import EventBus
+from app.core.exceptions import NotFoundError
+from app.models import Vault
 
 
 class BaseService:
@@ -33,6 +35,21 @@ class BaseService:
         """
 
         await self.session.commit()
+
+    async def ensure_vault(self, vault_id: int) -> None:
+        """
+        Raise when the vault does not exist, so a vault sub-resource never
+        answers for a vault that is not there.
+
+        Args:
+            vault_id: Vault the request addresses.
+
+        Raises:
+            NotFoundError: If no vault has this id.
+        """
+
+        if await self.session.get(Vault, vault_id) is None:
+            raise NotFoundError('Vault', vault_id)
 
     async def announce(
         self,

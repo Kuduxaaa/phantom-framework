@@ -35,6 +35,8 @@ class FindingDuplicateService(FindingService):
         groups ordered by their oldest finding.
         """
 
+        await self.ensure_vault(vault_id)
+
         rows = await self.findings.list_for_vault(vault_id, FindingFilter())
         buckets: Dict[DuplicateKey, List[Finding]] = defaultdict(list)
 

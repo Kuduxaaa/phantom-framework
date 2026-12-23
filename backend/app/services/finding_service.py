@@ -171,6 +171,8 @@ class FindingService(BaseService):
             Findings, most severe first.
         """
 
+        await self.ensure_vault(vault_id)
+
         return [self.serialize(f) for f in await self.findings.list_for_vault(vault_id, criteria)]
 
     async def create(self, vault_id: int, payload: FindingCreate) -> FindingRead:

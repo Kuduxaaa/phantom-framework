@@ -148,6 +148,8 @@ class FindingTransferService(FindingService):
 
         user_only('Exporting findings')
 
+        await self.ensure_vault(vault_id)
+
         redact = await self.redacts(reveal)
         rows = [record(finding) for finding in await self.findings.list_for_vault(vault_id, criteria)]
         rows = [masked(row) for row in rows] if redact else rows

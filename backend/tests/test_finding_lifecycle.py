@@ -23,3 +23,14 @@ def test_suspected_and_reopened_are_states(client: TestClient, vault: dict) -> N
 
     assert [row['id'] for row in listed] == [back['id']]
     assert client.patch(f'{url}/{lead["id"]}', json={'status': 'maybe'}).status_code == 422
+
+
+def test_findings_of_an_unknown_vault_are_not_found(client: TestClient) -> None:
+    """
+    Listing, exporting or grouping the findings of a vault that does not
+    exist answers 404, like every other vault sub-resource.
+    """
+
+    assert client.get(f'{vault_url(999999)}/findings').status_code == 404
+    assert client.get(f'{vault_url(999999)}/findings/export', params={'format': 'json'}).status_code == 404
+    assert client.get(f'{vault_url(999999)}/findings/duplicates').status_code == 404

@@ -558,6 +558,16 @@ class AccessService(BaseService):
                 details = {'state': row.state},
             )
 
+        if row.finding_id is not None:
+            try:
+                existing = await FindingService(self.session, self.bus).get(vault_id, row.finding_id)
+
+            except NotFoundError:
+                row.finding_id = None
+
+            else:
+                return AccessFindingRead(finding_id=existing.id, title=existing.title, row=row_read(row))
+
         trusted = (check.options or {}).get('trusted') or []
         account_key = leaked_to(row, trusted, payload.account)
 
@@ -567,12 +577,14 @@ class AccessService(BaseService):
         account = next((item for item in check.accounts if item['key'] == account_key), {'name': account_key, 'role': None})
         title, impact = wording(row, account.get('name', account_key), account.get('role'), account_key == SIGNED_OUT)
         target_id = await self._target_for(vault_id, row.host)
+        default_port = 443 if row.scheme == 'https' else 80
+        netloc = row.host if row.port == default_port else f'{row.host}:{row.port}'
 
         finding = await FindingService(self.session, self.bus).create(vault_id, FindingCreate(
             target_id    = target_id,
             title        = title,
             severity     = 'high',
-            affected_url = f'{row.scheme}://{row.host}{row.path}',
+            affected_url = f'{row.scheme}://{netloc}{row.path}',
             affected_parameter = None,
             description  = impact,
             confidence   = 'firm',
