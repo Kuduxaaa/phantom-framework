@@ -15,6 +15,7 @@ import type { AccessAccount, AccessCell, AccessRow } from '@/api/accessTypes'
 import { useComparerStore } from '@/stores/comparer'
 import { useAccessStore } from '@/stores/access'
 import { useOpenObject } from '@/composables/useOpenObject'
+import { VERDICT_LABEL } from '@/utils/access'
 import { maskUrl } from '@/utils/secrets'
 
 const props = defineProps<{ row: AccessRow; account: AccessAccount }>()
@@ -24,6 +25,8 @@ const emit = defineEmits<{ close: []; compared: [] }>()
 const access = useAccessStore()
 const comparer = useComparerStore()
 const openObject = useOpenObject()
+
+const ALARMS = new Set(['exposed', 'open', 'generic'])
 
 const REASON: Record<string, string> = {
   exact:          'byte-for-byte the same answer',
@@ -47,7 +50,7 @@ const cell = computed<AccessCell>(() => props.row.cells[props.account.key] ?? { 
 const leaked = computed<boolean>(() => {
   const trusted = access.current?.options.trusted.includes(props.account.key)
 
-  return cell.value.verdict === 'same' && props.account.key !== props.row.owner && !trusted
+  return ALARMS.has(props.row.state) && cell.value.verdict === 'same' && props.account.key !== props.row.owner && !trusted
 })
 
 async function openSideBySide(): Promise<void> {
@@ -93,7 +96,7 @@ async function record(): Promise<void> {
     </header>
 
     <dl>
-      <div><dt>Verdict</dt><dd>{{ cell.verdict }}</dd></div>
+      <div><dt>Verdict</dt><dd>{{ VERDICT_LABEL[cell.verdict] }}</dd></div>
       <div><dt>Status</dt><dd>{{ cell.status ?? '—' }}</dd></div>
       <div v-if="cell.similarity !== null"><dt>Agreement</dt><dd>{{ cell.similarity }}%</dd></div>
       <div><dt>Why</dt><dd>{{ REASON[cell.reason ?? ''] ?? cell.reason ?? '—' }}</dd></div>

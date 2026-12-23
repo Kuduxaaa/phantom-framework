@@ -5,11 +5,11 @@
  * matrix — requests down, accounts across — with the rows that reached
  * another account's data first. A cell opens both answers side by side.
  *
- * Checks come from a History selection or filter, a request's menu, or
+ * Without a choice the newest check is shown. Checks come from a History selection or filter, a request's menu, or
  * start empty here with the hint to select some requests.
  */
 
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
@@ -20,7 +20,6 @@ import PAccessMatrix from './PAccessMatrix.vue'
 import PAccessCellSheet from './PAccessCellSheet.vue'
 import type { AccessAccount, AccessRow } from '@/api/accessTypes'
 import { useAccessStore } from '@/stores/access'
-import { ref } from 'vue'
 
 const emit = defineEmits<{ compared: [] }>()
 
@@ -44,6 +43,14 @@ watch(() => access.activeId, (id) => {
 
   if (id !== null && access.current?.id !== id) {
     void access.open(id)
+  }
+}, { immediate: true })
+
+watch(() => [access.checks, access.pending, access.activeId] as const, () => {
+  const newest = access.checks[0]
+
+  if (access.activeId === null && !access.pending && newest) {
+    void access.open(newest.id)
   }
 }, { immediate: true })
 

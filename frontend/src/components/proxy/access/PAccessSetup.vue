@@ -203,10 +203,9 @@ onMounted(reload)
 }
 
 .p-access-setup h3 {
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--fg-subtle);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg);
   margin-bottom: 6px;
 }
 

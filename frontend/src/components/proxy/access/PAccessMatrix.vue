@@ -32,11 +32,11 @@ function cell(row: AccessRow, account: AccessAccount): AccessCell {
 }
 
 function leaked(row: AccessRow, account: AccessAccount): boolean {
-  return didLeak(props.check, row, account)
+  return row.state !== 'public' && row.state !== 'expected' && didLeak(props.check, row, account)
 }
 
 function gotFree(row: AccessRow, account: AccessAccount): boolean {
-  return account.key === 'signed_out' && servedSignedOut(row)
+  return row.state === 'open' && account.key === 'signed_out' && servedSignedOut(row)
 }
 
 function title(row: AccessRow): string {
@@ -144,13 +144,13 @@ function title(row: AccessRow): string {
 .p-access-matrix__req {
   width: 42%;
   min-width: 220px;
+  overflow-wrap: anywhere;
 }
 
 .p-access-matrix__req code {
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--fg);
-  word-break: break-all;
 }
 
 .p-access-matrix__req small {
@@ -172,9 +172,7 @@ function title(row: AccessRow): string {
 
 .p-access-matrix__band td {
   padding: 14px 10px 6px;
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 12px;
   color: var(--fg-subtle);
   box-shadow: none;
 }
@@ -191,6 +189,7 @@ function title(row: AccessRow): string {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  white-space: nowrap;
   padding: 3px 8px;
   border-radius: var(--r-2);
   font-size: 12px;
