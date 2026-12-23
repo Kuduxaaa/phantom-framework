@@ -23,8 +23,8 @@ container images; a commit is the version.
 2. The fix lands on `main` with a test that shows the problem is gone;
    an advisory is published once it is fixed.
 3. CI passes.
-4. A workstation pulls `main` and restarts (`docker compose up --build`
-   rebuilds the local images); migrations run on start.
+4. A workstation gets `main` with `phantom update` and restarts (with
+   Docker, pull and `docker compose up --build`); migrations run on start.
 
 Only the latest commit receives fixes.
 
@@ -43,5 +43,5 @@ commit keeps working. Known gaps are listed in the
 ## Desktop packaging
 
 A desktop installer is not built yet: the service contracts (API, MCP,
-plugin SDK) are still settling, and a workstation runs from Docker
-Compose or the repository today.
+plugin SDK) are still settling, and a workstation is installed from a
+terminal today ([Getting started](../getting-started.md#install)).

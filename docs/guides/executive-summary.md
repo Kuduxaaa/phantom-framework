@@ -1,7 +1,7 @@
 # Executive summary
 
-Every vault's overview has an **Executive summary**: the figures someone
-who reads the outcome needs, computed from the vault's records each time
+The **Summary** tab of the Overview holds the figures someone
+who reads the outcome needs, computed from the workspace's records each time
 you open it. **Download** saves it as a short Markdown status document.
 
 ## What it shows

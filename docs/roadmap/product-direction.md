@@ -2,7 +2,7 @@
 
 Phantom is not a collection of disconnected tools. It is a persistent research workspace where authorized assets, HTTP traffic, test runs, findings, evidence, notes and reports belong to the same engagement. GUI, REST and MCP are clients of a common service layer, with permissions appropriate to each client.
 
-This roadmap is feature-oriented. It does not prescribe a release date, estimate engineering effort or imply that every feature is required for a first public release. Prioritize complete vertical slices over a large number of unfinished screens. Keep the source-available framework useful independently of optional hosted products.
+This roadmap is feature-oriented. It does not prescribe a release date, estimate engineering effort or imply that every feature is required for a first public release. Prioritize complete vertical slices over a large number of unfinished screens. Keep the open-source framework useful independently of optional hosted products.
 
 Phantom is a security research workstation: proxy, scanner and findings in one
 workspace, organised around **vaults** (one vault per program or engagement).

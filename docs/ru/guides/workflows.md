@@ -104,6 +104,16 @@
 
 ## REST
 
-Маршруты перечислены в английской версии раздела
-[Workflows](../../guides/workflows.md); все они только для
-пользователя.
+| Маршрут | Тело | Возвращает |
+|---|---|---|
+| `GET /workflows/nodes` | | шаги и события |
+| `GET /workflows/templates` | | готовые примеры |
+| `POST /workflows/check` | определение | `{problems}` |
+| `GET/POST /vaults/{id}/workflows` | определение | процессы / новый процесс |
+| `POST /vaults/{id}/workflows/from-template/{key}` | | копия, выключенная |
+| `GET/PATCH/DELETE /vaults/{id}/workflows/{wid}` | изменения | процесс |
+| `GET /vaults/{id}/workflows/{wid}/versions` | | версии |
+| `POST /vaults/{id}/workflows/{wid}/versions/{v}/restore` | | процесс |
+| `GET/POST /vaults/{id}/workflows/{wid}/runs` | `{dry_run}` | запуски / новый запуск (`409`, если процесс выключен или содержит ошибки) |
+| `GET /vaults/{id}/workflow-runs/{rid}` | | запуск |
+| `POST /vaults/{id}/workflow-runs/{rid}/approve`, `/cancel`, `/resume` | | запуск |

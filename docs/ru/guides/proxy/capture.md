@@ -137,7 +137,7 @@ Intercept может задержать и отредактировать, и л
 `GET /api/v1/vaults/{vault_id}/flows/stats`: `flows`, `body_bytes`,
 `request_body_bytes`, `response_body_bytes`, `frame_bytes`,
 `websocket_sessions`, `oldest_at`, `newest_at`, `by_source` (`proxy`,
-`replay`, `import`), `annotated`, `skipped_by_filter` и
+`replay`, `import`, `intruder`, `scan`), `annotated`, `skipped_by_filter` и
 `skipped_by_reason` (с момента запуска). `body_bytes` включает байты
 полезной нагрузки фреймов WebSocket, как и лимит хранения `max_body_bytes`:
 фреймы сессии считаются сохранёнными байтами её записи трафика и
@@ -173,20 +173,20 @@ SHA-256, а запись хранит только хэши двух своих 
 | `proxy_capture_get` | Настройки перехвата и счётчики |
 | `proxy_retention_get` | Политика и последний запуск |
 | `flow_stats` | Статистика хранилища |
-| `flow_prune` | Только предпросмотр: `dry_run` по умолчанию true; `dry_run=false` завершается ошибкой `permission_denied` (`details: {setting: "proxy.retention"}`) |
+| `flow_prune` | Только предпросмотр: `dry_run` по умолчанию true |
+| `flow_prune_apply` | Удаляет то, что посчитал предпросмотр; нужно `http_evidence.delete` |
 
 Агенты не могут менять настройки перехвата и политику хранения (для этого
 нет инструментов, а политика в сервисе отклоняет вызовы агентов).
 Повторная отправка или правки в Intercept, адресованные собственному API
 рабочей станции на этой машине (включая `/proxy/retention`,
 `/vaults/{id}/flows/prune` и `/vaults/{id}/flows/delete`), отклоняются —
-так же, как для эндпоинта MCP. Удалять историю таким способом решает
-пользователь, как и в случае с политиками маскирования. `flow_clear` и
-`flow_delete` отклоняются для агентов по той же причине.
+так же, как для эндпоинта MCP. Для `flow_clear` и `flow_delete` тоже
+нужно `http_evidence.delete`.
 
 ## Интерфейс
 
-В разделе Прокси → **Settings** три карточки
+В разделе Прокси → **Settings** для записи есть карточки
 (`frontend/src/components/proxy/settings/capture/`, состояние в
 `stores/capture.ts`, вспомогательные функции в `utils/captureLimits.ts`):
 
@@ -204,7 +204,7 @@ SHA-256, а запись хранит только хэши двух своих 
   бюджет. «Use defaults» отправляет `null` для обоих значений, и настройки
   снова следуют значениям по умолчанию; значения, равные умолчанию, всегда
   отправляются как `null`.
-- **Storage and retention**: статистика активного хранилища (записи по
+- **Storage and retention**: статистика текущего рабочего пространства (записи по
   источникам, сохранённые тела, временной охват, записи с аннотациями),
   политика в виде черновика (каждый лимит включается и выключается
   отдельно, удаление записей с аннотациями, автоматическая очистка и её

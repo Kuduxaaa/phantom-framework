@@ -488,14 +488,15 @@ asset's `links.notes`.
 
 ## Interface
 
-- **Filters** in the sidebar: review (the queue opens on *discovered*),
-  scope and type, each with its count from `/assets/counts`.
-- **Header**: search over values, sort (last or first seen, value,
-  confidence, most observed) and **Sync**, which reads the research
-  recorded since the last sync and says how many assets it added.
-- **Rows**: type, value with its host, review, scope, the sources that
-  saw it, findings and when it was last seen; inactive assets are dimmed.
-  A click opens the inspector; Ctrl/Cmd+click and Shift+click select
+- **Types** in the page's list, each with its count from
+  `/assets/counts`. The filter button next to the search holds review,
+  scope and order.
+- **Discover** looks for more: subdomains, web services, open ports,
+  certificates, WebSockets, addresses and script endpoints. The **⋯** menu
+  holds **Read new research** (reads what was recorded since the last
+  sync and says how many assets it added), Import…, Look up in public
+  records…, Discover on a schedule… and Export.
+- **Rows**: asset, type, seen by, findings and last seen. A click opens the inspector; Ctrl/Cmd+click and Shift+click select
   rows, and Accept or Ignore applies to the whole selection.
 - **Row menu** (right click, or Shift+F10): open, accept, ignore, back to
   discovered (on a selection, for all of it), add a domain, subdomain or
@@ -515,11 +516,10 @@ asset's `links.notes`.
   endpoints). Phantom's type, scope, review, ownership and dates travel
   as `phantom:*` properties; parameters and email addresses stay in JSON
   and CSV.
-- **Inspector**: review buttons, bookmark, tags and note, custom fields
-  (your own key/value notes, saved together, up to 32), scope, confidence, first and last seen,
-  observations and findings counts, sources with counts and confidence,
-  attributes, relations with their peers, the latest observations
-  (deleted sources marked) and history. Scope is shown, never changed
+- **Inspector**: Accept and Ignore, bookmark, tags and note, details,
+  related assets, where it was seen (deleted sources marked) and history.
+  Its **⋯** menu undoes a review, records who owns it and adds your own
+  fields (up to 32). Scope is shown, never changed
   here; it follows the vault's scope.
 - **Graph** (the List / Graph switch): the filtered assets with their
   relations and, optionally, findings and targets, as a force layout.

@@ -79,8 +79,8 @@ only.
 
 The intercepting proxy is an aiohttp server inside the backend. It
 decrypts HTTPS with per-host certificates signed by a local CA, relays
-HTTP/1.x, CONNECT tunnels and WebSocket upgrades, and hands each finished
-exchange to the runtime, which stores it in the active vault in batches,
+HTTP/1.x, HTTP/2 inside CONNECT tunnels and WebSocket upgrades, and hands each finished
+exchange to the runtime, which stores it in the current workspace in batches,
 flags it against the vault's scope and announces it on the event bus.
 Intercept holds messages for a person to edit, forward or drop. Upstream
 certificates are verified by default, for the proxy, replay and scans
@@ -94,7 +94,7 @@ event bus. Each subscriber has a bounded queue, so a slow consumer loses
 its oldest events instead of blocking the proxy or the scan runner.
 
 The interface subscribes over one WebSocket per window, scoped to the
-active vault, and resynchronises after a reconnect. MCP clients that
+current workspace, and resynchronises after a reconnect. MCP clients that
 support resource subscriptions receive change notifications for the
 resources they read ([MCP resources and events](./agents/mcp-realtime.md)).
 The Agent Bridge keeps a durable, ordered event log of its own and
@@ -115,8 +115,8 @@ The [Agent Bridge](./agents/bridge.md) adds what plain MCP does not
 reliably give: persistent conversations, messages with delivery state and
 streaming, tasks with leases and retries, approvals decided by the user,
 and the workspace context (what the user is looking at, filtered per
-agent). Its backend and protocol are implemented; the Agent page in the
-interface and direct model provider integrations are in design.
+agent). The Agent page, the side panel and model providers
+([Model providers](./agents/model-providers.md)) work through it.
 
 ## Interface
 
@@ -127,7 +127,7 @@ interface and direct model provider integrations are in design.
 | `frontend/src/components/` | Atoms, molecules and organisms, plus module folders (proxy, notes, reports, findings and others) and the `ui` primitives |
 | `frontend/src/composables/` | Panels, table preferences, keyboard handling, flow actions |
 | `frontend/src/utils/` | HTTP syntax, diffing, secret masking and other pure helpers, with unit tests |
-| `frontend/src/views/` | One page per area: vaults, targets, proxy, findings, scans, signatures, payloads, notes, reports, settings |
+| `frontend/src/views/` | One page per area: agent, overview, targets, assets, proxy, findings, scans, workflows, notes, reports, files, signatures, skills, payloads, tags, settings |
 
 The interface masks secrets in every view and copy action with the same
 rules the backend applies to exports and agent results; both sides share

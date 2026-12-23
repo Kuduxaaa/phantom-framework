@@ -16,7 +16,7 @@ you control. Set `PHANTOM_OOB_URL` to it and restart, for example
 
 Callbacks arrive at `{PHANTOM_OOB_URL}/api/v1/oob/{token}`. This path
 needs no sign-in: the target's server calls it. Without the variable, the
-OOB tool says how to set it, and scans skip signatures that need a
+**Callbacks** tool says how to set it, and scans skip signatures that need a
 callback (the scan log names them).
 
 ## In scans
@@ -34,7 +34,7 @@ parameters and reports SSRF when the target calls back.
 
 ## By hand
 
-**Proxy › OOB** makes a URL on demand (with an optional label) and copies
+**Proxy › Callbacks** makes a URL on demand (with an optional label) and copies
 it. Put it anywhere a request can carry it: a parameter, a header, a JSON
 field, an XML entity. Choose a URL to see the requests that reached it,
 newest last, with method, path and query, headers, body and the source

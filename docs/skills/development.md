@@ -1,7 +1,7 @@
 # Writing skills
 
-Status: **available** through the API; the editor on the Skills page is
-planned ([Skills Engine](../design/skills-engine.md)).
+Status: **available** on the Skills page (the **SKILL.md** tab) and
+through the API ([Skills Engine](../design/skills-engine.md)).
 
 A good skill reads like advice from an experienced colleague: what to
 check, in what order, what counts as proof, and when to stop.

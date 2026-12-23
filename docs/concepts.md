@@ -5,7 +5,7 @@ We built it for people who test web applications and APIs for a living or
 for bounties: penetration testers, bug bounty hunters, product security
 teams and the AI agents that work alongside them. This page explains the
 ideas the whole product is organised around, and how a research session
-moves from an empty vault to a finished report.
+moves from an empty workspace to a finished report.
 
 If you only want to run Phantom, start with [Getting started](./getting-started.md).
 For how the pieces are built, read [Architecture](./architecture.md).
@@ -20,18 +20,21 @@ is copied by hand, scope is checked in someone's head, and an AI assistant
 sees either nothing or far too much.
 
 Phantom keeps all of it in one place, as connected objects inside one
-vault, and enforces scope and permissions in the backend for every person
+workspace, and enforces scope and permissions in the backend for every person
 and every agent that touches it. [Why Phantom](./why-phantom.md) sets
 these choices against published research on LLM-assisted testing.
 
-## Vault
+## Workspace and vault
 
 A **vault** is one research context: a bug bounty program, a client
 engagement or a lab. Everything Phantom records belongs to exactly one
 vault: traffic, targets, scans, findings, notes, tags, payload
-collections, Repeater tabs, comparisons, assets and reports. Switching
-vaults switches the whole workstation. Deleting a vault deletes what it
-owns.
+collections, Repeater tabs, comparisons, assets and reports. Deleting a
+vault deletes what it owns.
+
+The interface works in one vault and calls it your **workspace**: there
+is nothing to create or choose. The API and the database can hold more
+than one, and these pages say "vault" where they describe them.
 
 Data never leaks between vaults. An object of another vault answers
 exactly like one that does not exist, for the interface, the REST API and
@@ -42,15 +45,15 @@ agents alike.
 Each vault carries **scope rules**: hosts that are in scope and hosts that
 are out of scope. A rule is an exact host (`api.example.com`), a `*.`
 suffix (`*.example.com`, every name below the domain but not the domain
-itself), an IP address or a CIDR range. Exclusions always win over
-inclusions, and patterns that would match more than written (such as
-`*example.com`) are refused when the vault is saved.
+itself), an IP address, a CIDR range or a URL prefix. `host:port` is kept
+as the URL entry it means. Exclusions always win over inclusions, and patterns that would match more than written (such as
+`*example.com`) are refused when the scope is saved.
 
 Scope is enforced by the backend, not by convention. It is checked when a
 target is created, when a scan starts, on replay, on every request a scan
 engine sends and on every agent call. Captured traffic is flagged in or
 out of scope, so the history can highlight or filter it. See
-[Vaults and scope](./guides/vaults.md).
+[Workspace and scope](./guides/vaults.md).
 
 ## Research objects and references
 
@@ -121,11 +124,11 @@ interface, so a person and an agent always see the same vault.
 
 ## A research session, end to end
 
-1. **Create a vault** for the program and write its scope rules. Add the
-   targets you intend to test.
-2. **Capture traffic.** Start the proxy into the vault, trust Phantom's
-   CA in a dedicated browser profile and browse the application. Every
-   exchange lands in the vault's HTTP history, flagged in or out of scope.
+1. **Set the scope.** Name a domain on the first run, or write the rules
+   in Overview. Add the targets you intend to test.
+2. **Capture traffic.** Turn capture on, trust Phantom's CA in a
+   dedicated browser profile and browse the application. Every exchange
+   lands in the HTTP history, flagged in or out of scope.
    Capture filters and retention keep the history focused.
 3. **Investigate.** Filter and annotate the history with tags, bookmarks
    and notes. Hold and edit messages with Intercept. Send variations from
@@ -141,11 +144,10 @@ interface, so a person and an agent always see the same vault.
    evidence. See [Findings](./guides/findings.md).
 6. **Map the attack surface.** [Assets](./guides/assets.md) are derived
    from traffic, targets, scans and findings, with provenance and
-   relations. The backend and agent tools are available today; the
-   interface is in progress.
+   relations.
 7. **Report.** Build a report in [Report Studio](./guides/reports.md)
    from chosen findings and evidence by reference, review it, freeze it
-   and export it as Markdown or a printable HTML page.
+   and export it as Markdown, a printable HTML page or a Word document.
 
 An agent can take part at any step, within the grants and vaults its
 token allows, and with secrets redacted unless the user decided

@@ -37,8 +37,14 @@ migrations by itself; see the [release process](./releases.md).
   Notes lists by date with a quieter editor.
 - Files opens Markdown as a page, and Back returns to the list
   ([Files](../files/index.md)). Files sent in a conversation appear there.
-- Overview, Targets, Scans, Assets and the proxy history are redrawn with
-  more room and fewer boxes.
+- Pin any page from More to the sidebar. Folded, the sidebar now keeps the
+  logo, your conversations and More
+  ([Workspace](../guides/vaults.md)).
+- Targets and Scans show what matters first: numbers, findings, and how a
+  scan was set up. The Library and Targets lists have one filter button.
+- In a narrow window a page's list opens from its name at the top.
+- Overview, Assets and the proxy history are redrawn with more room and
+  fewer boxes.
 - Phantom opens on the agent; the overview moved from `/` to
   `/overview`. A new conversation starts from one question in the middle
   of the page, and an approval waits right over the composer.
@@ -46,6 +52,9 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Distribution
 
+- Install with one line, in PowerShell on Windows or a terminal on Linux,
+  macOS and WSL, then start it with `phantom` and update it with
+  `phantom update` ([Install](../getting-started.md#install)).
 - Phantom is local-first and is no longer deployed to a server: the
   server installer (`deploy/`, the `phantom` command) and the published
   container images are gone. Run it with Docker Compose or `run.py` on
@@ -61,6 +70,19 @@ migrations by itself; see the [release process](./releases.md).
 - Match and replace: rules that rewrite the request or status line,
   headers and bodies of traffic passing through the proxy, with a tester
   ([Match and replace](../guides/proxy/match-replace.md)).
+- Repeater, replay, Intruder and scans send requests exactly as written:
+  `../`, `//` and percent-encoding reach the target unchanged. Relayed
+  responses keep the site's own headers and length.
+- History shows the port of a host when it is not 80 or 443.
+- Create a finding from the last send in Repeater
+  ([Repeater](../guides/repeater.md)).
+- **Run again…** repeats an Intruder attack with the same request, payloads
+  and options ([Intruder](../guides/intruder.md)).
+
+### Scope
+
+- Scope entries accept `host:port`, and the first step accepts a pasted
+  link ([Workspace](../guides/vaults.md)).
 
 ### Security
 
@@ -70,7 +92,19 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Reports
 
+- The printed report is redesigned: a cover with who, when and which
+  version, linked contents, the severities at a glance and a clear start
+  for each finding. Tables leave out columns that would be empty, and the
+  remediation section lists the fixes in the order to make them
+  ([Rendering](../guides/reports.md#rendering)).
+- New reports start with shorter text that says only what is true of any
+  test; the rest is a hint.
 - Export a report as a Word document (.docx), masked like every export.
+- Writing advice is a hint in the editor and never printed, and empty
+  sections are left out of the report.
+- Evidence requests are printed with their raw request and response, bodies
+  cut to 3,000 characters and secrets masked
+  ([Report Studio](../guides/reports.md)).
 
 ### Assets
 
@@ -100,7 +134,7 @@ migrations by itself; see the [release process](./releases.md).
 
 - Callback URLs on Phantom's public address catch blind SSRF, XXE and
   injection: signatures use `{{interactsh-url}}`, a built-in blind SSRF
-  signature, and Proxy › OOB to make URLs by hand
+  signature, and Proxy › Callbacks to make URLs by hand
   ([Out-of-band callbacks](../guides/oob.md)).
 
 ### Upstream proxy
@@ -135,6 +169,9 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Licence
 
+- Phantom is now under the MIT License: free for any use, commercial
+  included. Contributions no longer need a signed agreement
+  ([License](./license.md)).
 - From `c1138dd` the core is source-available under PCL-1.0; versions up
   to that commit stay MIT.
 

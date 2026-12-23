@@ -67,9 +67,14 @@ Phantom загружает набор (только HTTPS, без перенап
 ## REST
 
 Только для пользователя: агенты и запросы с заголовками агентов
-отклоняются. Маршруты: `GET|POST /template-repositories`,
-`POST /template-repositories/{id}/check`, `GET
-/template-repositories/{id}/review`, `POST
-/template-repositories/{id}/approve` (`{sha256}`, `409`, если ожидающий
-дайджест другой), `POST /template-repositories/{id}/discard`, `DELETE
-/template-repositories/{id}`.
+отклоняются.
+
+| Маршрут | Тело | Ответ |
+|---|---|---|
+| `GET /template-repositories` | | `[Repository]` с закреплённой версией и дайджестом, статусом, числом установленных и ожидающим просмотром |
+| `POST /template-repositories` | `{name, url, sha256?}` | `201 Repository` с набором, ожидающим просмотра |
+| `POST /template-repositories/{id}/check` | | `Repository` |
+| `GET /template-repositories/{id}/review` | | `{version, sha256, fetched_at, review}` |
+| `POST /template-repositories/{id}/approve` | `{sha256}` | `Repository` или `409`, если ожидающий дайджест другой |
+| `POST /template-repositories/{id}/discard` | | `Repository` |
+| `DELETE /template-repositories/{id}` | | `204` |

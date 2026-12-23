@@ -1,6 +1,6 @@
 # Phantom Framework
 
-[![License: PCL-1.0 (source-available)](https://img.shields.io/badge/license-PCL--1.0%20source--available-f0553a.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-f0553a.svg)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-async-009688.svg)](https://fastapi.tiangolo.com)
 [![Vue 3](https://img.shields.io/badge/Vue-3-42b883.svg)](https://vuejs.org)
@@ -11,11 +11,10 @@
 Phantom is where a web security engagement lives from the first captured
 request to the final report. It brings an intercepting proxy, a manual
 HTTP workspace, signature scans, research notes, findings and reports into
-one workspace organised around **vaults**: one vault per bug bounty
-program, client engagement or lab. Scope is enforced by the backend for
-every interface, secrets are masked everywhere, and AI agents work in the
-same vault as you through a built-in MCP server, under the grants you give
-them.
+one workspace, built around a conversation with an agent. Scope is
+enforced by the backend for every interface, secrets are masked
+everywhere, and AI agents work on the same data as you, under the grants
+you give them.
 
 It is built for penetration testers, bug bounty hunters and product
 security teams who want their traffic, evidence and notes connected
@@ -35,14 +34,15 @@ tests; what is partial or planned is marked, and the full list is on the
 ## What you can do today
 
 **Set up the engagement**
-- Vaults with in- and out-of-scope rules (exact hosts, `*.` suffixes, IP
-  addresses, CIDR ranges), enforced by the backend on target creation,
-  scan start, replay, every engine request and every agent call.
-- Targets per vault, with tags, bookmarks and notes.
+- In- and out-of-scope rules (exact hosts, `*.` suffixes, IP addresses,
+  CIDR ranges, URL prefixes and `host:port`), enforced by the backend on
+  target creation, scan start, replay, every engine request and every
+  agent call.
+- Targets with tags, bookmarks and notes.
 
 **Capture traffic**
-- Embedded MITM proxy (HTTP/1.1, CONNECT/TLS, WebSocket) capturing into
-  the active vault, with upstream TLS verified by default.
+- Embedded MITM proxy (HTTP/1.1, HTTP/2, CONNECT/TLS, WebSocket) with
+  upstream TLS verified by default.
 - HTTP history with filters, saved views, tags and bookmarks; a shared
   message viewer (Pretty, Raw, Hex, sandboxed Preview) over the original
   bytes; capture filters and retention; HAR import and export.
@@ -50,10 +50,10 @@ tests; what is partial or planned is marked, and the full list is on the
   filter rules and a timeout.
 
 **Investigate**
-- Repeater with persistent tabs and revision history, Intruder attacks
-  with payload collections, Comparer, and an offline Decoder with a token
-  inspector.
-- Signature scans: a crawler and a YAML signature engine with 26 built-in
+- Repeater with persistent tabs and send history, Intruder attacks with
+  payload collections, Comparer, and an offline Decoder with a token
+  inspector. Requests are sent exactly as you write them.
+- Signature scans: a crawler and a YAML signature engine with 27 built-in
   signatures and your own, validated by the backend.
 
 **Document and report**
@@ -61,13 +61,13 @@ tests; what is partial or planned is marked, and the full list is on the
   objects, backlinks, templates and revisions.
 - Findings with triage states, proof of concept and evidence.
 - Report Studio: reports built from findings and evidence by reference,
-  review, frozen snapshots, Markdown and printable HTML export.
-- Vault files: upload, view and edit files of any type (text, Markdown,
+  review, frozen snapshots, Markdown, printable HTML and Word export.
+- Files: upload, view and edit files of any type (text, Markdown,
   images, PDF, hex), with revisions, trash, quarantine of active content
   and checksums. Every note is a Markdown file, and files attach to
   findings and reports as evidence with the revision pinned.
-- Asset Intelligence: typed assets with provenance and relations
-  (backend and agent tools available; interface in progress).
+- Asset Intelligence: an inventory of typed assets with provenance and
+  relations, built from what you capture, scan and import.
 
 **Work with agents**
 - MCP server inside the backend, with tools for what the interface does,
@@ -78,7 +78,7 @@ tests; what is partial or planned is marked, and the full list is on the
   Phantom calls itself, with tasks, approvals, attachments by reference
   and live streaming.
 - Skills: reusable research procedures in `SKILL.md`, a built-in
-  collection and your own, picked per message in the agent composer.
+  collection and your own, loaded by the agent when a task calls for one.
 
 ---
 
@@ -87,17 +87,36 @@ tests; what is partial or planned is marked, and the full list is on the
 Phantom is a local-first workstation: it runs on your own machine and is
 not deployed to a server.
 
+### Install
+
+On Windows, in PowerShell:
+
+```powershell
+irm https://kuduxaaa.github.io/phantom-framework/install.ps1 | iex
+```
+
+On Linux, macOS or WSL:
+
+```bash
+curl -fsSL https://kuduxaaa.github.io/phantom-framework/install.sh | sh
+```
+
+Then type `phantom` and open http://127.0.0.1:5173. `phantom update` gets
+the newest version and keeps your data. What the installer does is in
+[Getting started](docs/getting-started.md#install).
+
 ### Docker
 
 ```bash
 docker compose up --build
 ```
 
-Open http://127.0.0.1:3000, create a vault, start the proxy from the
-**Proxy** page and point a dedicated browser profile at `127.0.0.1:8080`.
+Open http://127.0.0.1:3000, go through the short first run, start capture
+on the **Proxy** page and point a dedicated browser profile at
+`127.0.0.1:8080`.
 Download the interception CA from the proxy settings to inspect HTTPS.
 
-### Local development
+### From the repository
 
 ```bash
 pip install -r backend/requirements.txt
@@ -216,7 +235,7 @@ Contributions are welcome! This project is in early development, and we're build
 - Share detection templates
 - Test on different environments
 
-Contributions require a signed [Contributor License Agreement](CLA.md).
+Contributions are accepted under the [MIT License](LICENSE).
 See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, code style and tests.
 
 Found a vulnerability? Report it privately as described in
@@ -227,29 +246,19 @@ in the [threat model](docs/reference/threat-model.md).
 
 ## License
 
-**Free for individual researchers, licensed for business.**
+Phantom Framework is released under the [MIT License](LICENSE). Use it for
+anything, including commercial work; keep the copyright notice and the
+license text in copies.
 
-Phantom Framework is source-available under the
-[Phantom Community License 1.0](LICENSE) (PCL-1.0). Personal use,
-individual security research, individual bug bounty hunting (including
-rewards), education, academic research and CTFs are free. Use by
-companies and other organizations, paid consulting and penetration
-testing, commercial deployments and integrations need a
-[commercial license](COMMERCIAL_LICENSE.md). There are no license keys,
-no activation and no telemetry. See the [Licensing FAQ](LICENSING_FAQ.md).
-
-Every commit up to and including `c1138dd` (2026-11-28) was released under
-the MIT License and remains available under it. Third-party components and
-the externally authored detection templates keep their own licenses
-([THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
+Third-party components and the externally authored detection templates keep
+their own licenses ([THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
 
 ---
 
 ## Support Phantom
 
-Phantom is free for individual security researchers. If it helps your
-research, donations keep it moving. Send only the asset and network named
-for each address.
+Phantom is free and open source. If it helps your research, donations keep
+it moving. Send only the asset and network named for each address.
 
 | Asset | Network | Address |
 |---|---|---|

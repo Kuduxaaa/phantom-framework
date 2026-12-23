@@ -41,7 +41,9 @@
 
 ## REST
 
-`GET /agent-approvals/mode`, `PUT /agent-approvals/mode` (только
-пользователь), `GET /agent-approvals?status=pending`,
-`POST /agent-approvals/{id}/decision` с `{approve}` (только
-пользователь; `409`, если решение уже принято).
+| Маршрут | Тело | Возвращает |
+|---|---|---|
+| `GET /agent-approvals/mode` | | `{mode}`: `ask` или `allowed` |
+| `PUT /agent-approvals/mode` | `{mode}` | режим (только пользователь) |
+| `GET /agent-approvals?status=pending` | | запросы, сначала новые |
+| `POST /agent-approvals/{id}/decision` | `{approve}` | запрос (только пользователь; `409`, если решение уже принято) |

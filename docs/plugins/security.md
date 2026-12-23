@@ -56,10 +56,10 @@ plugin there reaches only what that container can.
 
 ## Distribution
 
-Phantom has no plugin registry or automatic downloads: you install
-packages you chose. A public catalog with signed packages, publisher
-identity and security reporting is planned for later and will come with
-its own review of dependencies and signing.
+Phantom has no registry of its own and downloads nothing by itself: you
+install packages you chose, from a file or from a
+[catalog](./catalog.md) you added. Packages can be
+[signed](./signing.md) by publishers you trust.
 
 ## Reporting a problem
 

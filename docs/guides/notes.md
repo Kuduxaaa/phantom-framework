@@ -300,7 +300,7 @@ opens a note.
   Title A–Z, Open tasks; kept as a UI preference). Every filter runs on
   the backend; active ones show as removable chips with "Clear all".
 - **Sidebar list.** Pinned notes first, then Today, Yesterday, the
-  previous 7 and 30 days, and older older notes; each row has the title, the
+  previous 7 and 30 days, and older notes; each row has the title, the
   time and the first words. Up/Down, Home and End move between notes, Enter opens.
   Right click (or Shift+F10, or the context-menu key) opens a note's
   menu: Open, Rename (in place, F2; Enter saves, Escape cancels),
@@ -352,8 +352,9 @@ opens a note.
   findings, targets and scans from their lists, payload collections,
   attacks, Repeater tabs and files); Enter or Tab inserts `[[kind:id]]`. In the
   reading view a reference is a chip that opens the object (requests
-  open History on that request); a missing object is struck through and
-  marked missing.
+  open History on that request), and a click on a link in Live opens it
+  too; a missing object is struck through and marked missing. **Show in
+  Files** in the note's ⋯ menu opens the note's file.
 - **Reading view.** Markdown is parsed into a tree and rendered as
   elements and text, never as HTML: raw HTML in a note shows as text,
   and only `http(s)` and `mailto` links become links (new tab,
@@ -389,5 +390,4 @@ opens a note.
 
 Evidence objects as a reference kind
 (`[[evidence:id]]`) once the evidence store exists; report drafting from
-notes; full-text indexes; note templates defined by the user; keyboard
-moves for notes between folders (dragging only today).
+notes; full-text indexes; note templates defined by the user.

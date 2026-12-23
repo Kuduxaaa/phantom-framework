@@ -1,13 +1,22 @@
-# Vaults and scope
+# Workspace and scope
 
-A vault is the research context everything else in Phantom belongs to:
-one bug bounty program, one client engagement or one lab. This guide
-explains the workspace, how to write scope rules that the backend can
-enforce, and manage the targets you test inside it.
+Your workspace holds everything Phantom records. This guide explains the
+workspace, how to write scope rules that the backend can enforce, and how
+to manage the targets you test inside it.
 
-## Vaults
+## The workspace
 
-A vault is created with `POST /api/v1/vaults`.
+The interface works in one workspace. Phantom creates it by itself, and
+the proxy, notes, findings and reports all use it; there is nothing to
+choose or name. Its **Overview** page has four tabs: **Overview** (the
+figures and busiest hosts), **Scope**, **Rules** (engagement rules, test
+accounts and the data policy) and **Summary** (the
+[executive summary](./executive-summary.md)).
+
+The API and the database call a workspace a **vault** and can hold more
+than one, for a script or an agent that needs a separate one. When there
+is more than one, the name at the top of the sidebar becomes a menu to
+switch between them. A vault is created with `POST /api/v1/vaults`.
 
 | Field | Notes |
 |---|---|
@@ -17,11 +26,7 @@ A vault is created with `POST /api/v1/vaults`.
 | `program_url` | Optional link to the program or engagement brief |
 | `scope_rules` | `{"in": [...], "out": [...]}`, up to 500 patterns each |
 
-The interface works in one vault, your workspace: Phantom creates it by
-itself, and the proxy, notes, findings and reports all use it. There is
-no vault to choose or name. Its **Overview** page holds the scope, the
-engagement rules and a summary. More vaults can still be made through
-the API, for a script or an agent that needs separate ones.
+
 
 The sidebar has **New conversation**, **Proxy** and **Findings**.
 **More** lists the other pages: Overview, Targets, Scans, Workflows,
@@ -29,9 +34,17 @@ Notes, Files, Reports and the Library. Two of them are several pages
 under one name, with tabs at the top of their list: Targets holds what
 you **added** and what Phantom **discovered** (your assets), and the
 Library holds Signatures, Skills and Payloads. Each opens on the tab you
-left it on, and every page keeps its own address and shortcut. Your conversations follow; a red dot marks one that waits for
-your approval. The proxy's state sits at the foot of the sidebar; click
-it to start or stop capture. Ctrl+B folds the sidebar.
+left it on, and every page keeps its own address and shortcut. Your
+conversations follow; a red dot marks one that waits for your approval.
+The proxy's state sits at the foot of the sidebar; click it to start or
+stop capture.
+
+Point at a page in **More** and press its pin (or `P`) to keep it in the
+sidebar. Drag the edge between the sidebar and the page to resize it.
+Folded, the sidebar keeps everything as icons, with your conversations
+and **More** as menus; the logo, or a double click on its empty space,
+unfolds it. In a narrow window a page's own list opens from its name at
+the top.
 
 Deleting a vault deletes everything it owns: targets, scans, findings,
 captured traffic, notes, annotations, payload collections of the vault,
@@ -58,14 +71,14 @@ exclusions always win. Matching ignores case, a trailing dot and IPv6
 brackets, and compares internationalised names in their punycode form, so
 an exclusion cannot be bypassed by spelling a host differently.
 
-Patterns that would match more than you wrote are refused when the vault
+Patterns that would match more than you wrote are refused when the scope
 is saved, with a 422 that names the index of the pattern. For example
 `*example.com` is refused because it would also match `evilexample.com`.
 Patterns are stored in canonical form.
 
 ### Scope entries
 
-The **Scope** card keeps every line of a program's scope as an entry,
+The **Scope** tab of Overview keeps every line of a program's scope as an entry,
 exactly as written, with what Phantom understands of it:
 
 | Kind | Example | Authorises |
@@ -83,11 +96,16 @@ recomputed whenever entries change and when a day starts or ends one,
 which is announced as `scope.expired`. Every change to the scope in
 effect bumps the vault's policy version (see Engagement rules).
 
-Leave the kind on **Detect** to read it from the value; choose it to
-record an app id that looks like a host name. URLs are normalized the way
+Type an entry under **In scope** or **Out of scope** and press Enter;
+**Add with details…** opens its kind, eligibility, days and wording.
+Leave the kind on **Detect from the value** to read it from the text;
+choose it to record an app id that looks like a host name. URLs are normalized the way
 servers route them (case of scheme and host, default ports, dot
 segments, repeated slashes), so a prefix cannot be sidestepped by
-spelling. A bare host is never admitted by a URL entry alone: requests
+spelling. `host:port` is kept as the URL entry it means, because only URL
+entries name a port: `app.example.com:8080` becomes
+`http://app.example.com:8080/`, and ports 443 and 8443 become `https`.
+A bare host is never admitted by a URL entry alone: requests
 are checked with their full URL.
 
 When a vault excludes IP addresses or ranges, every request Phantom
@@ -129,8 +147,8 @@ and capture filters can skip out-of-scope traffic entirely
 ### Editing scope from traffic
 
 Every message view has a selection menu. Select a URL or host in a
-request or response, and the menu offers to add that host to the active
-vault's scope, remove it when it is already listed, or exclude it.
+request or response, and the menu offers to add that host to the
+scope, remove it when it is already listed, or exclude it.
 
 Vaults saved by older versions may hold patterns that are no longer
 accepted. They stay conservative: an invalid in-rule matches nothing, so
@@ -160,8 +178,8 @@ bookmark and a note like any other research object
 
 ## Engagement rules
 
-Scope says where testing may go; the **Engagement rules** card on the
-vault page says when and how much. Rules are saved together and each
+Scope says where testing may go; **Engagement rules**, on the **Rules**
+tab of Overview, say when and how much. Rules are saved together and each
 save bumps the vault's policy version:
 
 - **Active testing** on or off. Off refuses every scan, attack, Repeater
@@ -195,10 +213,10 @@ active testing off until you turn it on.
 
 ## Data policy
 
-Each vault can keep its own data longer or shorter than the rest, in
-the **Data policy** card of the vault page:
+Each vault can keep its own data longer or shorter than the rest, under
+**Data policy** on the **Rules** tab of Overview:
 
-- **Keep HTTP history for N days**: requests older than that are
+- **Keep HTTP history for** a number of days: requests older than that are
   removed from this vault, at once when you save and every six hours.
   Annotated requests (tags, bookmarks, notes) and requests linked to
   findings as evidence are never removed. Empty follows the global
@@ -237,7 +255,7 @@ agents cannot call them. See `docs/design/engagement-safety.md`.
 |---|---|---|
 | List, create | `GET`, `POST /api/v1/vaults` | `vault_list`, `vault_create` |
 | Read, update, delete | `GET`, `PATCH`, `DELETE /api/v1/vaults/{vault_id}` | `vault_get`, `vault_update`, `vault_delete` |
-| Scope review | `GET /api/v1/vaults/{vault_id}` (`scope_rules`) | `scope_rules` |
+| Scope entries | `GET`, `POST .../scope/entries`, `PATCH`, `DELETE .../scope/entries/{entry_id}` | `scope_entries`, `scope_exclude`, `scope_entry_remove` |
 | Targets | `GET`, `POST /api/v1/vaults/{vault_id}/targets`, `PATCH`, `DELETE .../targets/{target_id}` | `target_list`, `target_create`, `target_get`, `target_update`, `target_delete` |
 
 Agents need the `vault_meta` grant for these tools, and only see the

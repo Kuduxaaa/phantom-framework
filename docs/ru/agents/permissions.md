@@ -96,21 +96,22 @@ Phantom. Аннотации инструментов (`read_only`, `destructive`
 | Требование | Инструменты и ресурсы |
 |---|---|
 | `vault_meta.read (none)` | `system_info`, `vault_list`, `proxy_status`, `proxy_settings_get`, `proxy_ca_certificate`, `proxy_capture_get`, `proxy_retention_get`, `phantom://vaults`, `phantom://proxy/status` |
-| `vault_meta.read` | `vault_get`, `engagement_get`, `engagement_decisions`, `target_list`, `target_get`, `scan_list`, `scan_get`, `scan_logs`, `phantom://vault/{vault_id}`, `phantom://vault/{vault_id}/scan/{scan_id}`, `phantom://vault/{vault_id}/scope` |
-| `vault_meta.create` / `update` / `delete` | `target_create`; `vault_update` (только сужение скоупа: добавить включение или снять исключение может только пользователь), `target_update`; `vault_delete`, `target_delete`; `vault_create` требует всех хранилищ, и хранилище начинает с выключенным активным тестированием |
-| `http_evidence.read` | `flow_list`, `flow_hosts`, `flow_get`, `flow_body`, `flow_stats`, `flow_prune` (только предпросмотр), `ws_frames_list`, `ws_frame_get`, `repeater_sends_list`, `repeater_send_get`, `phantom://vault/{vault_id}/flows/recent`; хранилище прокси: `intercept_get`, `intercept_list`, `intercept_get_item`, `phantom://intercept/queue` |
-| `http_evidence.create` / `delete` / `export` | `flow_import_har`; `flow_clear`, `flow_delete`, `flow_prune_apply` (все разрушающие); `flow_export_har` |
-| `findings.*` | `finding_list`, `finding_get`, `phantom://vault/{vault_id}/findings` (чтение); `finding_create`; `finding_update`; `finding_delete` |
+| `vault_meta.read` | `vault_get`, `scope_entries`, `engagement_get`, `engagement_decisions`, `target_list`, `target_get`, `scan_list`, `scan_get`, `scan_logs`, `phantom://vault/{vault_id}`, `phantom://vault/{vault_id}/scan/{scan_id}`, `phantom://vault/{vault_id}/scope` |
+| `vault_meta.create` / `update` / `delete` | `target_create`; `vault_update` (только сужение скоупа: добавить включение или снять исключение может только пользователь), `scope_exclude`, `scope_entry_remove`, `target_update`; `vault_delete`, `target_delete`; `vault_create` требует всех хранилищ, и хранилище начинает с выключенным активным тестированием |
+| `http_evidence.read` | `flow_list`, `flow_hosts`, `flow_get`, `flow_body`, `flow_stats`, `flow_prune` (только предпросмотр), `ws_frames_list`, `ws_frame_get`, `repeater_sends_list`, `repeater_send_get`, `collection_list`, `collection_get`, `sequencer_analyze`, `phantom://vault/{vault_id}/flows/recent`; хранилище прокси: `intercept_get`, `intercept_list`, `intercept_get_item`, `phantom://intercept/queue` |
+| `http_evidence.create` / `update` / `delete` / `export` | `flow_import_har`; `collection_create`, `collection_add`; `flow_clear`, `flow_delete`, `flow_prune_apply` (все разрушающие); `flow_export_har` |
+| `findings.*` | `finding_list`, `finding_get`, `finding_history`, `finding_duplicates`, `phantom://vault/{vault_id}/findings` (чтение); `finding_create`; `finding_update`, `finding_batch_update`, `finding_request_link`; `finding_delete` |
 | `notes.*` | `note_list`, `note_get`, `note_backlinks`, `note_graph`, `note_folder_list`, `note_templates` (чтение); `note_create`; `note_update` |
 | `files.*` | read: `file_list`, `file_get`, `file_read`, `file_revisions`, `file_folder_list`, `file_stats`, `file_attachments`; create: `file_create`, `file_folder_create`; update: `file_update`, `file_write`, `file_attach`, `file_detach` (последним двум нужны ещё `findings.update` или `reports.update`); delete: `file_delete` (в корзину). Markdown-файлам, за которыми стоят заметки, нужны ещё `notes.read` / `create` / `update` для чтения, создания, записи и перемещения в корзину. |
 | `payloads.*` | read: `payload_collection_list`, `payload_collection_get`, `payload_categories`, `payload_items_list`, `payload_import_preview`; create: `payload_collection_create`, `payload_collection_duplicate`, `payload_items_append`, `payload_import`; update: `payload_collection_update`, `payload_collection_archive`, `payload_items_update`, `payload_items_normalize`; delete: `payload_collection_delete`, `payload_items_delete`; export: `payload_export` |
-| `reports.*` | read: `report_templates`, `report_list`, `phantom://vault/{vault_id}/reports`, `report_get`, `report_validate`, `report_render`; create: `report_create`, `report_section_add`, `report_comment_add` (отчёт может ссылаться только на то, что токен читает: находкам нужен `findings.read`, встроенным заметкам `notes.read`, запросам-доказательствам `http_evidence.read`; без последнего автоматические доказательства пропускаются); update: `report_section_update`, `report_status` (отправка на проверку, завершение, переоткрытие); export: `report_export` (чтобы оставить секреты в файле, нужны ещё `sensitive.read` и политика экспорта, которая это разрешает) |
+| `reports.*` | read: `report_templates`, `report_list`, `phantom://vault/{vault_id}/reports`, `report_get`, `report_section_revisions`, `report_validate`, `report_render`; create: `report_create`, `report_section_add`, `report_comment_add` (отчёт может ссылаться только на то, что токен читает: находкам нужен `findings.read`, встроенным заметкам `notes.read`, запросам-доказательствам `http_evidence.read`; без последнего автоматические доказательства пропускаются); update: `report_section_update`, `report_status` (отправка на проверку, завершение, переоткрытие); export: `report_export` (чтобы оставить секреты в файле, нужны ещё `sensitive.read` и политика экспорта, которая это разрешает) |
 | `workspace.*` | read: `phantom://vault/{vault_id}/assets`, `session_profile_list`, `tag_list`, `annotation_get`, `view_list`, `repeater_tab_list`, `repeater_tab_get`, `comparison_list`, `comparison_get`, `asset_list`, `asset_search`, `asset_get`, `asset_graph`, `asset_import_preview`, `workflow_list`, `workflow_options`; create: `tag_create`, `view_create`, `repeater_tab_create`, `comparison_create`, `asset_create`, `workflow_create` (всегда выключен); update: `tag_update`, `annotation_set`, `annotation_batch`, `view_update`, `repeater_tab_update`, `asset_sync`, `workflow_update`; delete: `tag_delete`, `view_delete` |
-| `testing.read` | `attack_estimate`, `attack_get`, `attack_results`, `attack_result_get`; без хранилища: `engine_list`, `signature_list`, `signature_get`, `signature_validate`, `intercept_rules_get`, `intercept_rules_test` |
-| `testing.execute` | `flow_replay`, `repeater_send`, `scan_start`, `scan_cancel`, `proxy_start`, `proxy_set_vault`, `attack_start`, `attack_pause`, `attack_cancel`; хранилище прокси: `proxy_stop`, `intercept_update`, `intercept_forward`, `intercept_drop`, `intercept_release_all` |
+| `testing.read` | `attack_estimate`, `attack_get`, `attack_results`, `attack_result_get`; без хранилища: `engine_list`, `signature_list`, `signature_get`, `signature_validate`, `intercept_rules_get`, `intercept_rules_test`, `match_replace_get`, `match_replace_test` |
+| `testing.execute` | `flow_replay`, `repeater_send`, `scan_start`, `scan_pause`, `scan_resume`, `scan_cancel`, `session_profile_check`, `proxy_start`, `proxy_set_vault`, `attack_start`, `attack_pause`, `attack_cancel`; хранилище прокси: `proxy_stop`, `intercept_update`, `intercept_forward`, `intercept_drop`, `intercept_release_all` |
 | `testing.create` / `update` / `delete` | `attack_create`; все хранилища: `signature_create`, `signature_update`, `signature_set_active`, `proxy_settings_update`, `intercept_rules_set`, `signature_delete`; `scan_delete` |
 | `bridge.read (none)` | `bridge_inbox`, `workspace_context_get`, `phantom://bridge/inbox` (сервисы проверяют хранилище каждого диалога) |
 | `bridge.create (none)` / `bridge.update (none)` | `bridge_reply`; `task_claim`, `task_update` |
+| `skills.read` | `skill_list`, `skill_suggest`, `skill_get` |
 | `bridge.execute` | `ui_open`, `ui_highlight`, `ui_select`, `ui_navigate`, плюс право на чтение того, что они показывают ([Управление интерфейсом](ui-control.md)) |
 
 `testing.execute` дополняет, а не заменяет существующие защиты: проверки
@@ -138,7 +139,8 @@ Phantom. Аннотации инструментов (`read_only`, `destructive`
   (агенты их только читают, и навык никогда ничего не выдаёт).
 
 После переработки раздела «ИИ и агенты» следующее — это **права, а не
-жёсткие правила**: изменение скоупа хранилища (`vault_meta.update`),
+жёсткие правила**: сужение скоупа хранилища (`vault_meta.update`;
+расширять его может только пользователь),
 создание и удаление хранилищ (`vault_meta.create` / `delete`), удаление,
 очистка и реальное прореживание перехваченной истории
 (`http_evidence.delete`), завершение и переоткрытие отчёта
@@ -175,7 +177,7 @@ Phantom. Аннотации инструментов (`read_only`, `destructive`
   уровне всей рабочей станции, включая `vault_create`, потому что
   субъект хода держит только хранилище диалога) и `proxy` (хранилище
   работающего прокси). Внутри своего хранилища провайдер с
-  соответствующими правами может менять скоуп или удалить хранилище
+  соответствующими правами может сузить скоуп или удалить хранилище
   (`vault_update`, `vault_delete`).
 - **Разрешено без подтверждения** (`agent_tokens.auto_approve`, хранится
   вместе с правами): список выданных ключей `resource.action`, кроме

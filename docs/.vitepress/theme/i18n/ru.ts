@@ -1,48 +1,30 @@
 import type { KuroStrings } from './en'
 
 /**
- * Russian strings of the Kuro theme. Commands in the quick start console
- * stay as they are; its notes and comment lines are translated, keyed by
- * the English text.
+ * Russian strings of the Kuro theme. Install commands stay as they are.
  */
 export const ru: KuroStrings = {
-  heroEyebrow: 'Рабочая станция для исследований безопасности · Альфа',
-
-  console: {
-    label    : 'Быстрый старт',
-    copy     : 'Копировать',
-    copied   : 'Скопировано',
-    notes    : {
-      Server : 'HTTPS для вашего домена, PostgreSQL, секреты создаются сами',
-      Docker : 'Интерфейс на 127.0.0.1:3000, прокси на 127.0.0.1:8080',
-      Local  : 'API на :8000, интерфейс на :5173, миграции применяются первыми',
-      MCP    : 'Агенты с токеном работают через те же сервисы, что и интерфейс',
-    },
-    comments : {
-      '# on a Linux server, as root'                          : '# на Linux-сервере, от root',
-      '# postgres, backend and nginx frontend, loopback only' : '# postgres, бэкенд и фронтенд на nginx, только loopback',
-      '# python run.py --help lists ports and options'        : '# python run.py --help покажет порты и параметры',
-      '# create a token in Settings → Connections'            : '# создайте токен в Настройки → Подключения',
-      '# Docker: http://127.0.0.1:3000/api/v1/mcp'            : '# Docker: http://127.0.0.1:3000/api/v1/mcp',
+  install: {
+    label  : 'Установка Phantom',
+    system : 'Ваша система',
+    copy   : 'Копировать',
+    copied : 'Скопировано',
+    notes  : {
+      windows : 'В PowerShell. Потом введите phantom, чтобы запустить.',
+      unix    : 'В терминале. Потом введите phantom, чтобы запустить.',
+      docker  : 'В копии репозитория. Откроется на 127.0.0.1:3000.',
     },
   },
 
+  tour: 'Как идёт работа',
+
   pillars: {
-    eyebrow    : 'Рабочая станция',
-    title      : 'Одно хранилище на проект, все инструменты внутри',
-    available  : 'Доступно',
+    title      : 'Всё для проверки в одном месте',
     inProgress : 'В работе',
   },
 
   principles: {
-    eyebrow  : 'Принципы',
-    title    : 'Источник истины — бэкенд',
-    readNext : 'Что читать дальше',
-    next     : [
-      { label: 'Статус и ограничения', link: '/roadmap/status' },
-      { label: 'Журнал проверок',      link: '/roadmap/verification-log' },
-      { label: 'Модели данных',        link: '/reference/models/' },
-    ],
+    title : 'Чего он не сделает у вас за спиной',
   },
 
   pageMd: {

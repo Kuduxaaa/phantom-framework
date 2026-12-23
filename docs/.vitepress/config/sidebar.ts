@@ -22,7 +22,7 @@ export const sidebar: DefaultTheme.Sidebar = [
     text      : 'Capture',
     collapsed : false,
     items     : [
-      { text: 'Vaults and scope',        link: '/en/guides/vaults' },
+      { text: 'Workspace and scope',     link: '/en/guides/vaults' },
       { text: 'Proxy',                   link: '/en/guides/proxy/' },
       { text: 'HTTP history',            link: '/en/guides/proxy/history' },
       { text: 'Protocols and Intercept', link: '/en/guides/proxy/protocols' },

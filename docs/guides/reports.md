@@ -70,15 +70,17 @@ file as it is now, and they count as evidence for `no_evidence`.
 
 | Template | Sections (required in bold) | Required details |
 |---|---|---|
-| `bug_bounty` | **Summary**, **Severity** (findings table), finding sections, **Impact**, Remediation, References | program, version |
-| `pentest` | **Executive summary**, **Scope** (from the vault's scope), **Methodology** (OWASP WSTG, PTES), **Findings overview**, finding sections, **Limitations**, Remediation roadmap, Retest summary (excluded), Appendix | client, tester, start_date, end_date, version |
+| `bug_bounty` | **Summary**, **Severity** (findings table), finding sections, **Impact**, Remediation | program, version |
+| `pentest` | **Executive summary**, **Scope** (from the vault's scope), **Methodology** (OWASP WSTG), **Findings overview**, finding sections, **Limitations**, What to fix first, Retest summary (excluded), Appendix | client, tester, start_date, end_date, version |
 | `executive` | **Summary**, **Risk overview**, Business impact, Recommendations | client, version |
 | `custom` | Summary, Findings | version |
 
-Each starts with written guidance; validation warns while a section
-still holds it. Finding sections add the template's finding starter
-(impact and triager notes for bug bounty, business impact for pentest)
-below the live fields.
+Each section has a **hint**: what to write there, shown in grey while the
+section is empty and never part of the report. Finding sections have one
+too (impact and triager notes for bug bounty, business impact for
+pentest). A few standard sections, such as the scope, methodology and
+limitations of a pentest, start with text of their own, and validation
+warns while it is unchanged.
 
 ## Generation
 
@@ -86,8 +88,8 @@ below the live fields.
 `note_ids` (at most 50), `evidence: [{finding_id, flow_ids}]`,
 `auto_evidence` (default true), `branding`, `meta`:
 
-- template sections in order; the scope section lists the vault's in
-  and out patterns and references the targets of the chosen findings;
+- template sections in order; the scope section lists what is in scope
+  and what is out;
 - one finding section per chosen finding after the findings overview,
   most severe first, titled after the finding;
 - evidence: the chosen requests, then (with `auto_evidence`) requests
@@ -104,12 +106,18 @@ Both formats render the same sections. Finding sections are numbered
 `F-01`, `F-02`... in report order.
 
 - **Technical** view: every included section. **Executive**: summary
-  and findings tables only.
-- `findings` sections add the severity counts and findings table,
-  `retest` a retest table (resolved → Fixed, accepted / won't fix →
+  and findings tables only. A section with nothing in it is not printed.
+- `findings` sections add how many findings of each severity and a table
+  of them (CVSS and state only when a finding has one to show),
+  `remediation` the open findings in the order to fix them, each with the
+  first sentence of its fix, when there are two or more, `retest` a retest table (resolved → Fixed, accepted / won't fix →
   Risk accepted, false positive → Not an issue, else Open), `evidence`
-  every finding's requests, `appendix` a **Sources** table: each
-  finding's Phantom id and evidence request ids (provenance).
+  every finding's requests, `appendix` a **Sources** table: the
+  Phantom id and request ids of findings with evidence (provenance).
+- **Evidence requests** are printed whole: the request and the response
+  with their headers, bodies decoded. Headers are cut to 4,000
+  characters and a body to 3,000, with a line saying how many are left
+  out; a binary body is named by its size and type.
 - References become the text a reader sees (alias, else label, else
   `(removed kind)`); code is left as written.
 - **Markdown** starts with a YAML front matter (title, template, status,
@@ -119,8 +127,12 @@ Both formats render the same sections. Finding sections are numbered
   never passes raw HTML through, and links only `http(s)` and `mailto`
   URLs (`noopener noreferrer nofollow`). The page's
   Content-Security-Policy allows no script, frame, font or remote
-  resource. Branding header and footer, severity colours, print CSS: A4,
-  each finding on a new page, the footer on every page.
+  resource. The page opens with the organisation, title, dates and people
+  as a grid and, from five sections, linked contents; severities are
+  marked with a colour and their name, and each finding starts with what
+  is known about it. Print CSS: A4, each finding on a new page, the footer
+  on every page. The accent colour marks the title; without one it is
+  black.
 - **PDF**: the interface opens the HTML page and uses the browser's
   print dialog. The backend has no PDF engine.
 - **DOCX** (`format=docx`, **Word document** in the export menu): a Word
@@ -145,8 +157,8 @@ Both formats render the same sections. Finding sections are numbered
 | `missing_finding`, `missing_evidence`, `missing_note`, `broken_reference` | error |
 | `rejected_finding` (false positive, duplicate) | error |
 | `unvalidated_finding` (new, triaging), `duplicate_finding`, `no_evidence` | warning |
-| `secrets` (counted per section with the shared detector) | warning; error when the export policy reveals |
-| `starter_text`, `open_comments` | warning |
+| `secrets` (counted per section with the shared detector; evidence requests count only when exports keep secrets, since they are masked otherwise) | warning; error when the export policy reveals |
+| `starter_text` (a section still holds the template's own text), `open_comments` | warning |
 
 ## Review and lifecycle
 
@@ -187,7 +199,7 @@ saves within the same second are not told apart.
 
 ## Export
 
-`GET /export?format=markdown|html&view=&reveal=&force=` validates first
+`GET /export?format=markdown|html|docx&view=&reveal=&force=` validates first
 (`409` with the errors unless `force=true`), then applies the export
 redaction policy exactly as note exports do: `redact` (default) masks
 credentials in every text of the document and refuses `reveal=true`
@@ -206,7 +218,7 @@ Paths are under `/api/v1/vaults/{vault_id}/reports`.
 |---|---|---|
 | `GET` | | `[ReportSummary]` newest change first |
 | `POST` | `ReportCreate` (above) | `201 Report` |
-| `GET /templates` | | `[{name, title, description, audience, required_meta, finding_body, sections}]` |
+| `GET /templates` | | `[{name, title, description, audience, required_meta, finding_hint, sections}]`, each section with its `hint` |
 | `GET /{id}` / `PATCH /{id}` / `DELETE /{id}` | `{title?, audience?, branding?, meta?}` (only sent keys; `null` clears) | `Report` / `204` |
 | `POST /{id}/status` | `{status, force?}` | `Report` |
 | `POST /{id}/sections` | `{kind, title?, body?, included?, finding_id?, note_id?, evidence_flow_ids?, position?}` | `201 Section` |
@@ -239,14 +251,13 @@ comment text); actions `created`, `updated`, `section_created`,
 
 `report_templates`, `report_list`, `report_get`, `report_create`,
 `report_section_add`, `report_section_update` (with `append`),
-`report_section_revisions` (read),
-`report_comment_add`, `report_validate`, `report_render`. Writes record
+`report_section_revisions` (read), `report_comment_add`,
+`report_validate`, `report_render`, `report_status` (review, final,
+reopen; `reports.update`) and `report_export` (`reports.export`). Writes record
 `actor: agent` / `author: agent`; every result goes through the MCP
 redaction policy (`reveal_secrets` where allowed); text holding a
-redaction placeholder is refused. Agents draft and comment; finalising,
-reopening, export, snapshots, reorder, refresh, resolving and delete
-have no tools, and the services refuse finalising, reopening and export
-inside an agent call (`permission_denied`).
+redaction placeholder is refused. Snapshots, reorder, refresh, resolving
+comments and delete have no tools.
 
 ## Limits
 
@@ -258,7 +269,8 @@ characters per detail.
 ## Interface
 
 **Reports** under **More** (`G R`, also in the command palette); `?report=<id>`
-opens a report. Code: `views/ReportsView.vue`, `components/reports/`,
+opens a report, and `?finding=<id>` starts one on that finding (**Write
+report** on a finding does this). Code: `views/ReportsView.vue`, `components/reports/`,
 `stores/reports.ts` (list, open report, sections), `stores/reportReview.ts`
 (comments, validation, snapshots), pure helpers in `utils/reports/`
 (tested in `reports.spec.ts`).
@@ -289,8 +301,10 @@ opens a report. Code: `views/ReportsView.vue`, `components/reports/`,
   snapshot. With blocking errors the dialog lists them (each leads to
   its fix) and offers Fix first; "Finalize anyway…" needs a second,
   explicit click before it forces.
-- **Contents.** The sections in order beside the document; the one in
-  view is marked, and a dot says validation has something for it. Click
+- **Contents.** The sections in order beside the document, findings set
+  in under their overview with a severity colour; the one in view is
+  marked, and a dot says validation has something for it (red when it
+  blocks the export). Click
   one to go to it. Drag a row or press Alt+Up/Down to reorder (shown at
   once, undone if refused). "+" adds a section of any kind, or a finding
   not yet in the report. Right click a section (or Shift+F10): Open,
@@ -299,8 +313,8 @@ opens a report. Code: `views/ReportsView.vue`, `components/reports/`,
   only Open and Attach.
 - **Document.** Every section on one page, written in place. The body is
   the notes' live Markdown editor (`[[` link suggestions, `/` blocks,
-  selection toolbar), and an empty section shows the template's guidance
-  in grey; edits save 0.7 s after typing stops (only changed fields),
+  selection toolbar), and an empty section shows the template's hint in
+  grey; edits save 0.7 s after typing stops (only changed fields),
   Ctrl/Cmd+S saves at once, and text changed elsewhere is adopted only
   while nothing is unsaved. A section's own validation issues sit under
   its title. Generated sections say what follows the text; an embedded
@@ -345,8 +359,6 @@ opens a report. Code: `views/ReportsView.vue`, `components/reports/`,
 
 ## Not yet
 
-Choosing individual evidence requests per finding in the interface
-(the API takes them; the interface adds them automatically and through
-Refresh); "Add to report" from the Findings page; logo images in branding (text branding only);
-evidence objects beyond HTTP requests (screenshots, files) once the
-evidence store exists; external submission.
+Adding a finding to an existing report from the Findings page; logo
+images in branding (text branding only); showing attached images inside
+the report (files are listed by name and checksum); external submission.

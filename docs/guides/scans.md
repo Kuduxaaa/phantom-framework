@@ -76,27 +76,27 @@ A scan keeps every issue its engines report, whether it is new or
 already known (`result_summary.observed`, at most 2,000). When it has
 finished:
 
-- **Compare** sets it against the previous finished scan of the same
-  target. It lists the issues new in this scan, those still present, and
+- **Compare with another scan…** (⋯) sets it against the previous
+  finished scan of the same target. It lists the issues new in this scan, those still present, and
   those no longer observed (fixed, or out of the scan's reach this time;
   retest before closing a finding). Each opens its finding when there is
   one. Scans from before this was kept compare by the findings they
   created (`GET /scans/{id}/compare?other_id=`).
-- **Re-run** queues the same scan again with the same start URL and
+- **Run again** queues the same scan again with the same start URL and
   settings. Scope, the engagement rules and the emergency stop are
   checked again at that moment, so a re-run of a target that left scope
-  is refused (`POST /scans/{id}/rerun`; the row menu has it too).
-  **Run again…** opens the new-scan dialog with the same target and
+  is refused (`POST /scans/{id}/rerun`). In the row menu this is
+  **Re-run with the same settings**, while **Run again…** there opens the new-scan dialog with the same target and
   engines, so you can change the settings.
-- **Diagnostics** downloads one JSON document with the configuration,
+- **Download diagnostics** (⋯) downloads one JSON document with the configuration,
   timings, summary (blocked hosts, TLS failures, counts), the observed
   issues and the stored log, for a bug report or an audit
   (`GET /scans/{id}/diagnostics`).
 
 ## Schedules
 
-**Repeat** on a finished scan schedules the same target, start URL and
-settings every 6, 12 or 24 hours, every 3 days or every week. Schedules
+**Repeat every** in the ⋯ menu of a finished scan schedules the same
+target, start URL and settings every 6, 12 or 24 hours, every 3 days or every week. Schedules
 are listed under the scan history. Every minute, Phantom starts the ones
 that are due. Each run is created exactly like a new scan, so scope, the
 engagement rules and the emergency stop are checked when the run starts.
@@ -118,7 +118,7 @@ A run is never authorised just because the schedule was.
 Finished scans are kept forever unless you choose otherwise. At the foot
 of the scan history, **Kept forever** opens the choices: 30 days, 90
 days or one year after a scan ended. The newest three scans of each
-target always stay, so Compare has something to compare with. Queued,
+target always stay, so there is something to compare with. Queued,
 running and paused scans are never removed. A removed scan's findings
 stay and are detached from it, as when you delete a scan yourself. The
 policy is applied when you change it and every six hours. Changing it

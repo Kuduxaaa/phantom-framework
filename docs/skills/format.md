@@ -41,7 +41,7 @@ config:
 provenance:
   author: Your Name
   origin: user
-  license: LicenseRef-PCL-1.0
+  license: MIT
 checklist:
   - id: reproduce
     check: Does the behaviour reproduce from a clean session?

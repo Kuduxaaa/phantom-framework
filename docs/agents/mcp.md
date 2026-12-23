@@ -139,6 +139,12 @@ read-only, destructive, idempotent, and open-world (sends traffic to targets).
   `scope_in` / `scope_out` lists (each list is replaced as a whole; a list
   you leave out is kept). An agent may only narrow the scope: adding an
   inclusion or lifting an exclusion is refused (`permission_denied`).
+- `scope_entries`: every scope entry as the program wrote it, with
+  whether it applies today. `scope_exclude` adds an exclusion and
+  `scope_entry_remove` removes an inclusion.
+- `session_profile_list`, `session_profile_check`: the
+  [test accounts](../guides/session-profiles.md), without their values,
+  and a check that one is still signed in.
 - `engagement_get`, `engagement_decisions`: the vault's engagement rules
   (active testing, windows, dates, daily budget with today's count,
   whether active work is refused right now) and the gate's recent
@@ -156,7 +162,10 @@ read-only, destructive, idempotent, and open-world (sends traffic to targets).
   `finding_get`.
 - `finding_create`: record a finding manually.
 - `finding_update`: change status, severity, title, description, PoC,
-  remediation or bounty.
+  remediation or bounty. `finding_batch_update` sets one status, severity
+  or assignee on many.
+- `finding_history`, `finding_duplicates` (read), `finding_request_link`
+  (links a request of the history as evidence).
 - `finding_delete`.
 
 ### Scans
@@ -166,7 +175,7 @@ read-only, destructive, idempotent, and open-world (sends traffic to targets).
   the REST `ScanConfig`.
 - `scan_get`: status and live progress.
 - `scan_logs`: the last N log lines.
-- `scan_cancel`, `scan_delete`.
+- `scan_pause`, `scan_resume`, `scan_cancel`, `scan_delete`.
 
 ### Signatures
 - `signature_list` (filters: `search`, `category`, `source`, `active`),
@@ -228,16 +237,27 @@ read-only, destructive, idempotent, and open-world (sends traffic to targets).
   custom fields, applying imports, rebuild, export and deletion are user
   actions. Graph reads never send traffic. Notes and tags on assets go
   through `annotation_set` with kind `asset`.
-- `flow_clear`: delete the vault's history. Refused for agents
-  (`permission_denied`); clearing history is a user decision.
-- `flow_delete`: delete chosen flows. Listed so agents know it exists;
-  every agent call fails with `permission_denied` (flows do not record who
-  created them, so deleting history stays a user decision).
+- `flow_import_har` (with `dry_run`), `flow_export_har`: HAR in and out
+  ([HAR import and export](../guides/proxy/har.md)).
+- `match_replace_get`, `match_replace_test`: read and try the
+  [match and replace](../guides/proxy/match-replace.md) rules.
+- `collection_list`, `collection_get`, `collection_create`,
+  `collection_add`: [request collections](../guides/collections.md).
+- `sequencer_analyze`: how unpredictable a set of tokens is
+  ([Sequencer](../guides/sequencer.md)).
+- `flow_clear` (the whole history), `flow_delete` (chosen flows): need
+  the `http_evidence.delete` grant, which only Full access includes.
 - `proxy_capture_get`, `proxy_retention_get`, `flow_stats`: capture
   settings and counters, the retention policy, a vault's storage
   statistics ([Capture filters, body limits and retention](../guides/proxy/capture.md)).
-- `flow_prune`: preview what retention limits would delete. Agents may
-  only preview: `dry_run: false` fails with `permission_denied`.
+- `flow_prune`: preview what retention limits would delete;
+  `flow_prune_apply` deletes it and needs `http_evidence.delete`.
+
+### Intruder
+- `attack_create`, `attack_estimate`, `attack_start`, `attack_pause`,
+  `attack_cancel`, `attack_get`, `attack_results`, `attack_result_get`:
+  attacks under the agent quota and the user's agent policy
+  ([Intruder](../guides/intruder.md)).
 
 ### Intercept
 - `intercept_get`: the switch, options and held messages.
@@ -306,6 +326,14 @@ Vault-scoped; see `docs/guides/notes.md`. Notes an agent writes record
   a title, body or append carrying a placeholder is refused. Revisions,
   archive, delete, export and folder changes are user actions.
 
+### Reports
+- `report_templates`, `report_list`, `report_get`, `report_create`,
+  `report_section_add`, `report_section_update`,
+  `report_section_revisions`, `report_comment_add`, `report_validate`,
+  `report_render`: drafting ([Report Studio](../guides/reports.md)).
+- `report_status` moves a report through review and makes it final;
+  `report_export` returns the file and needs `reports.export`.
+
 ### Vault files
 Vault-scoped; see [Vault files](../files/index.md). Files an agent writes
 record `actor: agent` with its agent id.
@@ -360,6 +388,11 @@ on/off switches apply.
   token cannot read come back with `visible: false` and no label. Skill
   text is redacted by policy. Creating, editing, enabling and importing
   skills are user actions.
+
+### Interface control
+- `ui_open`, `ui_highlight`, `ui_select`, `ui_navigate`: show something in
+  the user's window; need `bridge.execute`
+  ([Interface control](ui-control.md)).
 
 ### Agent Bridge
 For agents that speak only MCP ([Agent Bridge protocol](bridge-protocol.md)).

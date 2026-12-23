@@ -32,7 +32,7 @@ must not contain `..`. Each `content` is a signature as described in
 
 ## Adding and reviewing
 
-In **Signatures**, the download button opens **Template repositories**.
+In **Signatures**, the download button at the top of the list opens **Template repositories**.
 Give a name and the bundle's HTTPS URL, and optionally the SHA-256 you
 expect. Phantom fetches the bundle (HTTPS only, no redirects) and shows
 what approving it would do:

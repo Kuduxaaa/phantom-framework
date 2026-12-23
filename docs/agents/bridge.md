@@ -1,12 +1,12 @@
 # Agent Bridge
 
-Status: Phase A (identity, tokens, permissions, audit, Settings →
-Connections) is **implemented** (`25b7c50`). Phase B (protocol,
-conversations, messages, tasks, approvals, durable events with SSE and
-polling, MCP inbox tools, the Workspace Context Service backend and a
-reference client) is **implemented, backend only** (`590b515`). Phases
-C (Agent page and side panel) and D (cloud providers and function
-calling) are **design**.
+Status: **implemented**. Phase A is identity, tokens, permissions, audit
+and Settings → AI & Agents. Phase B is the protocol, conversations,
+messages, tasks, approvals, durable events with SSE and polling, MCP
+inbox tools, the Workspace Context Service and a reference client. Phase
+C is the Agent page and the side panel. Phase D is cloud and local model
+providers with function calling. The remote Agent API (mode C below) is
+not built yet.
 
 The Agent Bridge lets people, external agents and model providers work in
 the same vault: talk in persistent conversations, hand over tasks, attach
@@ -21,14 +21,14 @@ separate service or cloud dependency.
 | Authentication (A, implemented) | `api/agent_auth.py`, `mcp/principal.py`, `core/agents/tokens.py`, `services/agents/auth_service.py`, `api/v1/bridge/deps.py` | bearer tokens on MCP and the Bridge API; principal per handler ([Agent authentication](authentication.md)) |
 | Agent registry (A, implemented) | `models/agent.py`, `services/agents/registry_service.py`, `services/agents/status.py` | stable agent identity, declared vs granted capabilities, status |
 | Permissions (A, implemented) | `core/agents/permissions.py`, `presets.py`, `principal.py`, `context.py` (`require()`), `mcp/enforcement.py` | grant sets, presets, the principal context, the per-capability check ([Agent permissions](permissions.md)) |
-| Capability registry (A: MCP only) | `mcp/toolkit.py` (`Toolkit.requirements`, `Toolkit.guarded`) | every MCP tool and resource with schema, annotations and `requires`; the Bridge and providers will dispatch through `guarded` |
+| Capability registry (A) | `mcp/toolkit.py` (`Toolkit.requirements`, `Toolkit.guarded`) | every MCP tool and resource with schema, annotations and `requires`; providers dispatch through `guarded` too |
 | Protocol (B, implemented) | `core/bridge/protocol.py`, `api/v1/bridge/*`, `services/bridge/hello.py` | versions, handshake, routes ([Agent Bridge protocol](bridge-protocol.md), [Agent Bridge routes](bridge-routes.md)) |
 | Conversation service (B) | `services/bridge/conversations.py`, `messages.py`, `delivery.py`, `streaming.py` | conversations and messages, idempotency, gapless order, delivery state, streamed text |
 | Task service (B) | `core/bridge/tasks.py`, `services/bridge/tasks.py`, `task_work.py`, `sweeps.py` | task state machine, leases, retries, deadlines, restart recovery |
 | Approval service (B) | `services/bridge/approvals.py` | human decisions on operations that need them |
 | Event log and streaming (B) | `models/bridge_events.py` (`agent_events`), `services/bridge/events.py`, `event_reads.py`, `runtime/bridge_hub.py`, `api/v1/bridge/events.py` | durable ordered events written with each change, SSE with polling fallback, WebSocket forwarding |
 | Authorization changes (B) | `services/bridge/authorization.py` | revoke, rotate, grant edit, disconnect stop the agent's open work |
-| Workspace Context Service (B backend) | `core/bridge/context_schema.py`, `context_view.py`, `runtime/workspace_context.py`, `services/bridge/context.py` | what the user is looking at, filtered per agent (`design/workspace-context.md`) |
+| Workspace Context Service (B) | `core/bridge/context_schema.py`, `context_view.py`, `runtime/workspace_context.py`, `services/bridge/context.py` | what the user is looking at, filtered per agent (`design/workspace-context.md`) |
 | MCP access (B) | `mcp/tools/bridge.py`, `bridge_tasks.py`, `mcp/resources/bridge.py` | inbox, reply, task claim and update, context, `phantom://bridge/inbox` |
 | Runtime (B) | `runtime/bridge.py`, `runtime/bridge_state.py` | recovery at start, sweep every 5 s, context persistence |
 | Provider adapters | `agents/providers/*` | OpenAI-compatible, Anthropic, Gemini; streaming and tool calls in one internal format ([Cloud and local model providers](model-providers.md)) |
@@ -60,8 +60,8 @@ streams the answer into the conversation and runs approved function calls
 through the capability registry. Providers: OpenAI, Anthropic, DeepSeek,
 Gemini, any OpenAI-compatible endpoint, Ollama and LM Studio.
 
-**C. Remote Agent API.** The versioned Bridge API, for agents running
-elsewhere. **Off by default.** When enabled it is reached only through an
+**C. Remote Agent API (planned).** The versioned Bridge API, for agents running
+elsewhere. It will be off by default and reached only through an
 explicitly configured secure channel (a tunnel or outbound relay the user
 sets up); the proxy listener, the database and the user-facing REST API are
 never exposed through it. Remote MCP needs standard OAuth (audience-bound
@@ -77,15 +77,7 @@ Each agent receives only the part its grants allow, redacted and as
 references, so the user never has to explain what is on screen and seeing
 the page never bypasses permissions.
 
-## Phase B: deferred
-
-- The Agent page and panel and the interface composable that publishes
-  the workspace context: built in Phase C
-  ([Design: Agent workspace](../design/agent-workspace.md)).
-- Providers (Phase D): conversations with `provider_id` exist and the
-  streaming service API is ready; nothing calls a provider yet. Approvals
-  are recorded and decided but do not yet gate MCP tools or function
-  calls.
+## Not yet
 - Rate limits on Bridge sends (the protocol reserves `rate_limited`).
 - References are validated in shape and kind, not checked for existence.
 - Event order relies on SQLite serialising writers; a multi-writer

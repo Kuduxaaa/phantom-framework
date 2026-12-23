@@ -33,7 +33,7 @@ alike.
 
 ## Research tasks
 
-Four ready tasks put a complete request into the agent composer, for you
+Ready tasks put a complete request into the agent composer, for you
 to read, change and send; nothing is sent by itself:
 
 | Task | Where | Attaches | Asks for |
@@ -46,7 +46,7 @@ to read, change and send; nothing is sent by itself:
 | Ask agent, Try it as another user | request panel in the proxy | the request, *Authorization and scope validation* | the same request as a second user and with no session, compared; asks first when it would change data |
 | Explain with agent | History row menu | the request | what it does, what the response says, what matters for testing, what to test next within scope |
 | Draft with agent | Report Studio, More | the report, *Professional reporting* | proposed updates for empty or thin sections, without changing findings or status |
-| Summarise this vault's research | command palette | the vault, *Research memory* | findings by severity and state, coverage, open questions, next steps |
+| Summarise your workspace's research with the agent | command palette | the workspace, *Research memory* | findings by severity and state, coverage, open questions, next steps |
 
 Each asks for citations as `[[kind:id]]`, observation before inference
 and unverified claims marked, so the answer arrives with its evidence

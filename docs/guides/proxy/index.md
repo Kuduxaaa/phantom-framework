@@ -3,7 +3,7 @@
 Phantom's intercepting proxy is the entry point of most research
 sessions. It is a forward HTTP and HTTPS proxy that runs inside the
 backend, decrypts HTTPS with per-host certificates signed by a local CA,
-and records every exchange into the active vault's HTTP history. From
+and records every exchange into the current workspace's HTTP history. From
 there, History, Intercept, Repeater, Intruder, Comparer and agents all
 work from the same captured requests.
 
@@ -18,8 +18,8 @@ Protocol-level behaviour and the full Intercept reference are in
 The backend creates the proxy at startup but does not start the listener
 on its own.
 
-1. Open the **Proxy** page and press **Start**. The proxy listens on
-   `127.0.0.1:8080` by default and captures into the active vault.
+1. Open the **Proxy** page and turn on capture with the switch in the header. The proxy listens on
+   `127.0.0.1:8080` by default and captures into the current workspace.
 2. Download the CA certificate with **Download phantom-ca.pem** in the
    proxy settings, or from `http://127.0.0.1:8000/api/v1/proxy/ca.pem`
    (Docker: `http://127.0.0.1:3000/api/v1/proxy/ca.pem`). With the
@@ -231,8 +231,8 @@ replay and the scan client use it too.
 - **Older CAs.** CAs created by early versions have no Subject Key
   Identifier. Browsers accept them, but strict verifiers (Python 3.13+
   clients, OpenSSL 3 `X509_STRICT`) reject their leaf certificates with
-  "Missing Subject Key Identifier". Delete the CA directory to regenerate
-  it, then import the new `ca.pem`.
+  "Missing Subject Key Identifier". Use **Regenerate CA…** in the proxy
+  settings, then import the new `ca.pem`.
 - **Captured data is sensitive.** History stores cookies, tokens and
   bodies as captured. Views mask secrets, but the database holds them in
   plain form. Clearing a vault's history or deleting the vault removes its

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Default layout with the home page's Kuro sections filled in: the quick
- * start console beside the hero, the pillars and principles below it.
+ * Default layout with the home page's own sections: the hero with the
+ * install line, the tour, the guide to the tools and the principles.
  * Milestone pages get their progress summary above the content; every
  * doc page gets its Markdown actions above the footer. Kuro's own
  * strings follow the page's language, and the language of every page
@@ -12,9 +12,9 @@
 import { onMounted, watch } from 'vue'
 import DefaultTheme from 'vitepress/theme-without-fonts'
 
-import HomeConsole from './components/HomeConsole.vue'
-import HomePillars from './components/HomePillars.vue'
-import HomePrinciples from './components/HomePrinciples.vue'
+import HomeGuide from './components/HomeGuide.vue'
+import HomeHero from './components/HomeHero.vue'
+import HomeTour from './components/HomeTour.vue'
 import PageMarkdown from './components/PageMarkdown.vue'
 import RoadmapMilestoneHeader from './components/roadmap/RoadmapMilestoneHeader.vue'
 import { useNavEscape } from './composables/navEscape'
@@ -23,7 +23,7 @@ import { rememberLanguage } from './i18n/storage'
 
 const { Layout } = DefaultTheme
 
-const { lang, strings } = useKuro()
+const { lang } = useKuro()
 
 useNavEscape()
 
@@ -35,13 +35,6 @@ onMounted(() => {
 
 <template>
   <Layout>
-    <template #home-hero-info-before>
-      <p class="kuro-eyebrow kuro-hero-eyebrow">
-        <span class="kuro-hero-eyebrow__dot" aria-hidden="true" />
-        {{ strings.heroEyebrow }}
-      </p>
-    </template>
-
     <template #doc-before>
       <RoadmapMilestoneHeader />
     </template>
@@ -50,13 +43,10 @@ onMounted(() => {
       <PageMarkdown />
     </template>
 
-    <template #home-hero-image>
-      <HomeConsole />
-    </template>
-
-    <template #home-features-after>
-      <HomePillars />
-      <HomePrinciples />
+    <template #home-hero-before>
+      <HomeHero />
+      <HomeTour />
+      <HomeGuide />
     </template>
   </Layout>
 </template>

@@ -35,8 +35,8 @@ syntax and tag colours added to the text set. Its weakest pairs, all on
 
 - Every control is a native button, link or input, or a reka-ui primitive
   with keyboard support.
-- Arrow keys, Home and End move through the rail and the sidebar lists
-  (vault list, proxy tools, saved views); typing in a field is never
+- Arrow keys, Home and End move through the sidebar and its lists
+  (conversations, proxy tools, saved views); typing in a field is never
   intercepted (`composables/useArrowNavigation.ts`, `utils/rovingFocus.ts`).
 - Escape closes only the innermost layer: popovers, menus and listboxes
   handle it first, then the palette, then the finding inspector.
@@ -47,7 +47,7 @@ syntax and tag colours added to the text set. Its weakest pairs, all on
   Alt+Left and Alt+Right on a focused History column header or Repeater
   tab move it one place; report sections take Alt+Up and Alt+Down.
 - Focus rings use `--focus` everywhere (`:focus-visible`, 2px, offset 2px).
-- Every shortcut is declared once in `utils/shortcuts.ts`; the rail
+- Every shortcut is declared once in `utils/shortcuts.ts`; the sidebar
   tooltips, the palette and the **Keyboard shortcuts** sheet read their
   keys from it. Press `?` outside a text field, or pick Keyboard shortcuts
   in the palette, to see them all with a filter.
@@ -63,8 +63,7 @@ syntax and tag colours added to the text set. Its weakest pairs, all on
   of message is the page's `h1` until something is picked). Pages whose
   title is an editable field (payload collection, tag) carry a visually
   hidden `h1`.
-- A control's name starts with its visible text: a vault tile is named
-  by its initials then the vault's name, and buttons that add a hint do
+- A control's name starts with its visible text: buttons that add a hint do
   so after their visible label.
 - Form fields name their controls: `PFormField` gives its label an id and
   the input, select and textarea atoms inside take it as
@@ -109,7 +108,7 @@ look and get an invisible hit area around them.
   document each time, colour contrast included, returning the rules each
   state breaks (`src/utils/a11ySweep.ts`). It only navigates and opens
   dialogs. The last run: 48 states, no violation.
-- Keyboard only: Tab through each page; arrows in the rail and sidebar;
+- Keyboard only: Tab through each page; arrows in the sidebar;
   open the palette (Ctrl/Cmd+K) and a docked panel, press Escape, and
   check focus returns.
 - Screen reader: NVDA or VoiceOver over History (grid navigation), the

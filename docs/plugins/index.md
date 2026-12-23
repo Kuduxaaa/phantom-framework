@@ -1,6 +1,6 @@
 # Plugins
 
-Status: **available** (SDK 1: report formats, importers, body views;
+Status: **available** (SDK 1: report formats, importers, body views, service adapters;
 Settings › Plugins; four example plugins).
 
 A plugin adds something Phantom does not do itself: a report format your
@@ -15,6 +15,7 @@ own process and hands the plugin only the data that call needs.
 | Report format | report **Export** menu | the report, masked by your export policy | the file |
 | Importer | **Import HAR** › Read as | the file you picked | HAR entries |
 | Body view | under a captured request or response | the body and headers, masked by your export policy | plain text |
+| Service adapter | **Settings › Integrations › Issue trackers** | the reviewed ticket and the tracker's address, never its token | the request Phantom sends |
 
 ## Installing one
 

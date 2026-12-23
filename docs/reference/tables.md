@@ -1,7 +1,7 @@
 # Data tables
 
 Every list of records in Phantom (History, Intruder results, findings,
-assets, programs, files, payloads, WebSocket messages) behaves the same
+assets, files, payloads, WebSocket messages) behaves the same
 way. This page is the standard a new table follows.
 
 ## Long lists are virtualized
@@ -11,7 +11,7 @@ with `@tanstack/vue-virtual`: History, Intruder results, payload items
 and WebSocket messages. Rows have a fixed height, so scrolling stays
 smooth and the scrollbar is exact. Grids built this way announce their
 size (`aria-rowcount`) and each rendered row's place (`aria-rowindex`).
-Lists that are paged by the backend (programs, assets with **Load
+Lists that are paged by the backend (assets with **Load
 more**, files) or short by nature (findings of one vault) render every
 row they hold.
 

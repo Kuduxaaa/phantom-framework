@@ -18,13 +18,15 @@ would take.
 
 - Absolute-form requests are forwarded with an `aiohttp.ClientSession`
   (`auto_decompress=False`, `force_close=True`, so upstream connections are
-  not reused). Origin-form requests fall back to the `Host` header.
+  not reused). Origin-form requests fall back to the `Host` header. The
+  request target is sent as the client wrote it.
 - An absolute `https://` target (`GET https://host/...` without CONNECT)
   is forwarded over TLS and verified like a tunnel's upstream. Before this
   was fixed it was silently sent as plain `http://`.
 - Hop-by-hop headers are removed in both directions. The response is
-  streamed back in 64 KiB chunks; `Content-Length` is dropped and aiohttp
-  re-frames the response for the client.
+  streamed back in 64 KiB chunks with the site's own headers and
+  `Content-Length`; nothing is added. A response that stops midway closes
+  the client's connection, so a cut body is not taken for a whole one.
 - Connect, read and total timeouts from `ProxySettings` apply.
 - The request body is read before it is relayed (rules and intercept may
   change it), up to 256 MiB; a larger plain request gets a 413. Tunnelled
@@ -361,4 +363,5 @@ direction, at least one of them.
 - `POST /api/v1/proxy/intercept/rules/test` evaluates a sample message
   against given or saved rules without saving anything.
 
-Not yet: match-and-replace rules.
+Rules that change messages without holding them are in
+[Match and replace](match-replace.md).

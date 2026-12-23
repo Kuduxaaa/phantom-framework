@@ -1,10 +1,10 @@
 # Notifications
 
-The bell at the foot of the sidebar shows how many notifications are unread. They tell
-you about changes Phantom found while you were looking elsewhere. Open
+The bell at the foot of the sidebar carries a dot while something is
+unread. Notifications tell you about changes Phantom found while you were looking elsewhere. Open
 the bell to see the list. Click a notification to go to its scan,
-finding, program or assets, in the right vault, and to mark it read.
-**Mark all read** clears the count.
+finding or assets, in the right workspace, and to mark it read. The check
+at the top marks all of them read.
 
 ## What raises one
 
@@ -15,8 +15,8 @@ finding, program or assets, in the right vault, and to mark it read.
 - **Scan failed**: a scan ended with an error. Cancelled scans raise
   nothing.
 - **Scope widened** or **Scope changed**: a watched bug bounty program's
-  scope changed when it was refreshed. Widened scope waits for you to
-  adopt it on the Programs page. A narrower scope is applied to the
+  scope changed when it was refreshed. Widened scope waits to be
+  adopted ([Programs](programs.md), API only). A narrower scope is applied to the
   program's vault, and the notification says so.
 - **New assets**: the scheduled asset sync found assets in your recorded
   research that the inventory did not have. Review them in Assets.
@@ -31,8 +31,8 @@ read, the next change starts a new one. Read notifications are kept for
 
 ## Quiet hours
 
-At the foot of the list you can pause notifications for 1, 8 or 24
-hours, or turn on **Quiet daily** with a start and an end time in your
+The moon at the top of the list pauses notifications for 1, 8 or 24
+hours, or turns on **Quiet every day** with a start and an end time in your
 time zone (an end before the start runs past midnight). A notification
 raised meanwhile is held: it is recorded, but not shown or counted until
 the quiet period ends. Changing quiet hours is for you only

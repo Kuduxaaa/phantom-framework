@@ -106,4 +106,4 @@ delete-orphan'`, `passive_deletes=True`).
 | `proxy.intercept` | `PUT /api/v1/proxy/intercept` | Логические `{"requests", "responses", "in_scope_only"}` (сам переключатель не сохраняется) |
 | `proxy.intercept.rules` | `PUT /api/v1/proxy/intercept/rules` | Упорядоченный список правил фильтра перехвата |
 | `proxy.capture` | `PUT /api/v1/proxy/capture` | Фильтр перехвата, правила и лимиты тела ([Фильтры перехвата, лимиты тела и срок хранения](../../guides/proxy/capture.md)) |
-| `proxy.retention` | `PUT /api/v1/proxy/retention` | Политика хранения истории ([Фильтры перехвата, лимиты тела и срок хранения](../../guides/proxy/capture.md#retention-proxyretention)) |
+| `proxy.retention` | `PUT /api/v1/proxy/retention` | Политика хранения истории ([Фильтры перехвата, лимиты тела и срок хранения](../../guides/proxy/capture.md#retention-proxy-retention)) |

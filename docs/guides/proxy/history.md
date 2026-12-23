@@ -2,7 +2,7 @@
 
 Every exchange the proxy captures, every request sent from Repeater or
 replay, every HAR entry imported and every Intruder result saved becomes
-one flow in the vault's HTTP history. This page describes what a flow
+one flow in the workspace's HTTP history. This page describes what a flow
 stores, how bodies are decoded for display, the message viewer shared by
 every module, downloads, deletion and replay.
 
@@ -27,7 +27,7 @@ Each exchange is one `ProxyFlow` row (see [Data models](../../reference/models/t
 - **Metadata.** `mime_type` is the response `Content-Type` without
   parameters. Each flow also stores `duration_ms`, `status_code`, `error`
   (for example a timeout or `Dropped in intercept`), `in_scope`, `source`
-  (`proxy`, `replay`, `import` or `intruder`) and the `intercepted` and
+  (`proxy`, `replay`, `import`, `intruder` or `scan`) and the `intercepted` and
   `edited` flags.
 
 ## Display decoding
@@ -64,9 +64,8 @@ Every request and response view in Phantom uses the same viewer:
 - Long bodies are virtualized: only visible lines are rendered.
 - **Narrow panes:** a viewer narrower than 460 px wraps long lines by
   default; Wrap there is remembered separately from wider viewers, which
-  keep long lines on one row and scroll them inside the pane. When the
-  toolbar would not fit on one row, Wrap and the secrets toggle become
-  icons, and line numbers, fold / unfold and the download move into a
+  keep long lines on one row and scroll them inside the pane.
+- Wrap, line numbers, fold / unfold and the download are in the viewer's
   **⋯** menu.
 
 ## Layout
@@ -75,16 +74,17 @@ The request detail opens **below** the table by default, as in Burp and
 Caido: the table keeps the full width, so paths are not cut short, and the
 right side stays free for the agent panel.
 
-- **Bottom:** the summary row (method, URL, status, timing and the
-  Repeater, Intruder, Replay, cURL, Ask agent and delete actions) spans
-  the width, with bookmark, tags and note under it. Request and Response
+- **Below the table:** the summary row (method, URL, status, timing,
+  bookmark, Intruder, Ask agent and Repeater) spans the width. Its **⋯**
+  menu holds Send again, Copy as cURL, Cookies, Tags…, Comment…, New note
+  about this and Delete…. Request and Response
   sit side by side, each with its own viewer toolbar (modes, find, wrap,
   copy). When the detail is narrower than 900 px they become Request /
-  Response tabs. Cookies and Messages (WebSocket) keep their own tabs.
-- **Right:** the detail opens beside the table as before, one part at a
-  time or both stacked with **Split**.
-- **Switching:** the two icons in the History toolbar, **Alt+L**, or the
-  palette command *History: show request detail beside / below the
+  Response tabs.
+- **Beside the table:** one part at a time, or both stacked with **⋯**,
+  Show request and response together.
+- **Switching:** **Open a request** in the table options menu of the
+  toolbar, **Alt+L**, or the palette command *History: show request detail beside / below the
   table*. The choice is an interface preference kept in the browser.
 - **Dividers:** the divider between table and detail and the one between
   Request and Response can be dragged, moved with the arrow keys when
@@ -92,22 +92,18 @@ right side stays free for the agent panel.
   table, 50 / 50 for the messages). Both are remembered. The table keeps
   at least 120 px and the detail at least 200 px.
 - **Agent panel:** when it is open and the history is narrower than
-  1,100 px, the detail is shown below even if Right was chosen. The
-  choice is kept; the Right icon carries a dot and its tooltip says why.
-- **Sidebar:** while the agent panel is open in a window narrower than
-  1,440 px, the sidebar steps aside so the history keeps its room. The
-  rail button or **Ctrl+B** opens it over the page; it docks again when
-  the panel closes or the window widens. Your sidebar setting is not
-  changed.
+  1,100 px, the detail is shown below even if Beside was chosen. The
+  choice is kept, and the menu says so.
 - **Columns fit the table:** Tags is left out while no listed request
   has a tag. When the table is narrow, Path and Host shrink first, then
   Tags, Source, Captured at and Type are left out; Status, Size and Time
   always stay visible. The saved column layout is not changed, so a
   wider table shows it again.
+- Host shows the port when it is not 80 or 443 (`app.test:8443`).
 - The selected row stays in view when the detail opens, when a divider
   is dragged and when the arrow keys move the selection.
 
-Intruder results offer the same Bottom / Right switch and Alt+L, with a
+Intruder results offer the same choice and Alt+L, with a
 preference of their own. The WebSocket Messages view already lists
 messages above the selected payload and is unchanged.
 
@@ -140,10 +136,10 @@ row).
 ### Row menu
 
 Right click a request (or Shift+F10 on it; on a selection, the menu acts
-on every selected row): send to Repeater (with or without sending),
-Intruder, compare, attach to the agent conversation, **create a finding
+on every selected row): send to Repeater, replay now, send to Intruder,
+compare, explain with the agent, attach to the agent conversation, **create a finding
 from this request** (its target, URL and a `[[flow:id]]` reference
-filled in), scan its host, bookmark, tag, note, copy the URL or cURL
+filled in), **link it to an existing finding**, scan its host, bookmark, tag, note, copy the URL or cURL
 (masked, or with secrets when the export policy allows), export HAR, add
 its host to or remove it from scope, exclude it, show only its host, and
 delete.
@@ -170,24 +166,24 @@ appear when the list reloads.
 
 ### Session labels
 
-The **Session label** field in the Proxy header names the account or
+The session label (Proxy header, **⋯**, **Label this session…**) names the account or
 role the browser is signed in as (`admin`, `guest`, `tenant-b`). Every
 request captured while it is set stores the label; the Source column
 shows it and `label:` finds it, so traffic of two identities can be told
-apart and compared. An empty field stops labelling. The label applies to
+apart and compared. An empty label stops labelling. The label applies to
 what the proxy captures, not to Repeater or Intruder sends, and is kept
 in memory only: after a restart capture starts unlabelled, so traffic is
 never labelled with a sign-in that may no longer hold. Through REST:
 `PUT /api/v1/proxy/session-label` with `{"label": "admin"}` or
 `{"label": null}`; the current label is in `GET /api/v1/proxy/status`.
 
-**Presets**, next to the search field, set common filters in one step:
+**Presets**, in the **Filter** menu next to the search field, set common filters in one step:
 client and server errors, requests that change state (POST, PUT, PATCH,
 DELETE), JSON responses, HTML pages, scripts, captured today, browser
 traffic, and what Repeater or Intruder sent. A preset replaces the
 search, method and status filters with its own, built from the filters
 and operators above, so it runs on the server and can be saved as a
-view; the button names the preset the filters match.
+view.
 
 ## Body download
 
@@ -233,15 +229,16 @@ keeps its template and endpoint). A live WebSocket session whose flow is
 deleted stops recording. One `proxy.flows.deleted {vault_id, ids}` event
 follows a delete that removed something.
 
-Agents cannot delete chosen flows: flows do not record who created them,
-so an agent cannot be limited to its own replays or imports. The MCP tool
-`flow_delete` is listed (destructive) but always fails with
-`permission_denied`, and replay, Intercept edits and agent attacks cannot
+An agent deletes flows only with the `http_evidence.delete` grant, which
+only Full access includes (`flow_delete`, `flow_clear`,
+`flow_prune_apply`). Without it the tools fail with `permission_denied`.
+Replay, Intercept edits and agent attacks cannot
 reach `/flows/delete` or any other path of the workstation's own API.
 
 In the interface, History deletes from the row menu ("Delete", or "Delete
 N selected" on a multi-selection), the bulk bar, the Delete or Backspace
-key on the selection, and the trash button in the request panel. Every
+key on the selection, and **Delete…** in the **⋯** menu of the request.
+**Clear history…** in the Proxy header's **⋯** menu deletes all of it. Every
 path asks first ("Delete 2 requests? Their tags, notes and WebSocket
 messages go with them."): Enter deletes, Esc keeps them. There is no undo.
 The `proxy.flows.deleted` event, from this window or another, removes the
@@ -254,5 +251,6 @@ next row when the open one was deleted, and refreshes the host counts.
 the vault's scope and records it with `source = replay`. Header values are
 sent as UTF-8 bytes exactly as written, so non-ASCII values reach the
 target unchanged. Header names must be ASCII; anything else is refused
-with 422 `invalid_value`. For a persistent workspace of edited requests,
+with 422 `invalid_value`. The path is sent as written too: `../`, `//` and
+percent-encoding are not normalised. For a persistent workspace of edited requests,
 use [Repeater](../repeater.md).

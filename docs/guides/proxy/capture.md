@@ -131,7 +131,7 @@ A real prune that deleted flows emits one `proxy.pruned` event
 `GET /api/v1/vaults/{vault_id}/flows/stats`: `flows`, `body_bytes`,
 `request_body_bytes`, `response_body_bytes`, `frame_bytes`,
 `websocket_sessions`, `oldest_at`, `newest_at`, `by_source` (`proxy`,
-`replay`, `import`), `annotated`, `skipped_by_filter` and
+`replay`, `import`, `intruder`, `scan`), `annotated`, `skipped_by_filter` and
 `skipped_by_reason` (since start). `body_bytes` includes WebSocket frame
 payload bytes, and so does the `max_body_bytes` retention limit: a
 session's frames count as its flow's stored bytes and are pruned with it.
@@ -164,19 +164,19 @@ In the interface: Proxy settings, Storage, **Verify integrity**.
 | `proxy_capture_get` | Capture settings and counters |
 | `proxy_retention_get` | Policy and last run |
 | `flow_stats` | Vault statistics |
-| `flow_prune` | Preview only: `dry_run` defaults to true; `dry_run=false` fails with `permission_denied` (`details: {setting: "proxy.retention"}`) |
+| `flow_prune` | Preview only: `dry_run` defaults to true |
+| `flow_prune_apply` | Deletes what the preview counted; needs `http_evidence.delete` |
 
 Agents cannot change the capture settings or the retention policy (no
 tools; the policy refuses agent calls in the service), and replay or
 intercept edits to the workstation's own API on this machine (which
 includes `/proxy/retention`, `/vaults/{id}/flows/prune` and
-`/vaults/{id}/flows/delete`) are refused, like the MCP endpoint. Deleting history this way stays a
-user decision, as with the redaction policies. `flow_clear` and
-`flow_delete` are refused for agents for the same reason.
+`/vaults/{id}/flows/delete`) are refused, like the MCP endpoint. `flow_clear` and `flow_delete` need
+`http_evidence.delete` as well.
 
 ## Interface
 
-Proxy → Settings has three cards (`frontend/src/components/proxy/settings/capture/`,
+Proxy → Settings has these cards for capture (`frontend/src/components/proxy/settings/capture/`,
 state in `stores/capture.ts`, helpers in `utils/captureLimits.ts`):
 
 - **What gets recorded**: switches for in-scope only and the static
@@ -191,7 +191,7 @@ state in `stores/capture.ts`, helpers in `utils/captureLimits.ts`):
   saving; what is held now and how many bodies the budget cut. "Use
   defaults" sends `null` for both, so the settings follow the defaults
   again; values equal to a default are always sent as `null`.
-- **Storage and retention**: the active vault's statistics (flows by
+- **Storage and retention**: the current workspace's statistics (flows by
   source, stored bodies, span, annotated), the policy on a draft (each
   limit switched on or off, include annotated, automatic cleanup and its
   interval) saved with Save policy, "Preview cleanup" (a dry run with the

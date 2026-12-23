@@ -46,7 +46,7 @@
   margin: 0;
   font-family: var(--k-font-display);
   font-size: 38px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.1;
   letter-spacing: var(--k-tracking-tighter);
   color: var(--k-fg);
@@ -89,7 +89,7 @@
   margin: 0 0 18px;
   font-family: var(--k-font-display);
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: var(--k-tracking-tight);
   color: var(--k-fg);
 }

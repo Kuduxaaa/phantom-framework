@@ -1,7 +1,7 @@
 # Skills
 
 Status: **available in the interface** (registry, REST, read-only MCP, fourteen
-built-in skills, the Skills page, the composer picker, the loaded-skills
+built-in skills, the Skills page, the loaded-skills
 chip in conversations) ([Skills Engine](../design/skills-engine.md)).
 
 Skills are Phantom's research method, written down. Each skill describes
@@ -12,14 +12,14 @@ permissions.
 
 ## What a skill gives you
 
-- **Guidance in context.** Open a finding that is still being triaged and
-  Phantom suggests the validation skill; draft a report and it suggests
-  the reporting skill. Nothing is forced; you choose what to use.
+- **Guidance in context.** Ask about a finding that is still being triaged
+  and the agent is offered the validation skill; draft a report and it is
+  offered the reporting skill.
 - **A checklist with a result.** Skills with checks record which ones
   passed on the object itself, for example on the finding, so the review
   is part of the evidence.
-- **The same method for agents.** When an agent helps you, it sees the
-  skills you selected, loads only what it needs, and acts only through the
+- **The same method for agents.** When an agent helps you, it finds the
+  skills that fit, loads only what it needs, and acts only through the
   capabilities its token allows.
 
 ## Kinds of skills
@@ -33,7 +33,7 @@ permissions.
 ## Using skills
 
 - **Skills page.** Open it from **More › Library › Skills** or with `G`
-  then `K`. The list on the left follows the active vault: that vault's skills, your
+  then `K`. The list on the left follows the current workspace: its skills, your
   own and the built-in ones, by category, with a filter for each kind.
   A skill opens on three tabs:
   - **Overview**: the checklist, the method, the sections an agent loads
@@ -52,13 +52,12 @@ permissions.
   save to your library or to the vault, **Import** (the arrow in the
   library header) reads a `SKILL.md` file into your library, and
   **Export** downloads one. Every row has the same actions on right-click.
-- **In the Agent composer.** The **Skills** button next to the agent
-  name lists the skills that fit what is on screen (on Findings, for
-  example, finding validation and severity assessment) and every skill
-  that is on. A picked skill becomes a chip above the field, like any
-  attached object; click it to open the skill, or remove it. The agent
-  receives only the skill's id with the message and loads the text itself,
-  within its own permissions; nothing is pasted into the prompt.
+- **With the agent.** You do not pick skills in the composer: the agent
+  finds the ones that fit (`skill_suggest`) among those that are on. Ready
+  tasks such as **Ask agent** on a finding attach the right skill as a
+  chip above the field. The agent receives only the skill's id and loads
+  the text itself, within its own permissions; nothing is pasted into the
+  prompt.
 - **In conversations.** Once the agent loads a skill, a small chip in the
   conversation header ("2 skills") says so. It lists each skill with its
   version, the parts the agent read (method, summary, a named section) and

@@ -59,6 +59,9 @@ A send goes through the same exchange as `/replay`
 (`app.runtime.replay`): the upstream TLS policy, UTF-8 header values on
 the wire, the raw response body (content codings kept) up to the capture
 body limit, and a flow recorded in history with `source = replay`.
+The request target goes out exactly as typed: `../`, `//` and unusual
+encoding are kept, and only spaces, control characters and non-ASCII
+characters are percent-encoded (`backend/app/core/wire_url.py`).
 Differences from `/replay`:
 
 - No client headers are added (no User-Agent, Accept or Accept-Encoding);
@@ -197,8 +200,11 @@ Proxy → Repeater (`frontend/src/components/proxy/repeater/`, state in
   outcome and note, its response or the exact request it sent, and
   actions: Restore (the request becomes the draft), compare with the
   previous or the latest send that has a response (Comparer), back.
-- **Settings**: the gear opens follow redirects, update Content-Length,
-  timeout and the tab note.
+- **Settings**: the gear opens the test account to send as, follow
+  redirects, update Content-Length, timeout and the tab note.
+- **More** (⋯): **Create finding from the last send…** opens a new
+  finding with the request and response of the newest send as evidence;
+  **Send to Intruder** opens the draft as a new attack.
 
 Pure helpers (labels, status, order, target resolution) are tested in
 `frontend/src/utils/__tests__/repeater.spec.ts`, the Fields

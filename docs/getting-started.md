@@ -3,8 +3,8 @@
 Phantom is a local-first security research workstation. It brings an
 intercepting proxy, a manual HTTP workspace (Repeater, Intruder, Comparer,
 Decoder), signature scans, research notes, findings and reports into one
-workspace organised around **vaults**: one vault per program or
-engagement, with scope enforced by the backend for every interface. People
+workspace built around a conversation with an agent, with scope enforced
+by the backend for every interface. People
 and AI agents work in the same context, because the web interface, the
 REST API and the built-in MCP server share one service layer.
 
@@ -28,13 +28,57 @@ available, what is backend only and what is still in design; the
 
 | Tool | Version | Needed for |
 |---|---|---|
-| Docker with Compose | recent | the one-command setup |
-| Python | 3.12 or newer | the backend and its tests |
-| Node.js | 20.19+ or 22.12+ | the interface in local development |
+| Git | recent | the installer |
+| Python | 3.12 or newer | the backend |
+| Node.js | 20.19+ or 22.12+ | the interface |
+| Docker with Compose | recent | only for running with Docker |
+
+## Install
+
+On Windows, in PowerShell:
+
+```powershell
+irm https://kuduxaaa.github.io/phantom-framework/install.ps1 | iex
+```
+
+On Linux, macOS or WSL, in a terminal:
+
+```bash
+curl -fsSL https://kuduxaaa.github.io/phantom-framework/install.sh | sh
+```
+
+Then start it:
+
+```bash
+phantom
+```
+
+Open `http://127.0.0.1:5173`. `phantom` takes the options of `run.py`
+([Run from the repository](#run-from-the-repository)).
+
+The installer downloads the repository with Git, makes a Python
+environment of its own and adds the `phantom` command. It needs Git,
+Python and Node.js; on Windows it offers to install what is missing with
+winget, elsewhere it names it. It never asks for administrator rights of
+its own.
+
+| | Windows | Linux, macOS, WSL |
+|---|---|---|
+| Phantom and its database | `%LOCALAPPDATA%\Phantom` | `~/.local/share/phantom` |
+| The command | in that folder, added to your user PATH | `~/.local/bin/phantom` |
+
+`phantom update` gets the newest version and keeps your data. To remove
+Phantom, delete the folder and the command; your research is in that
+folder too, so [back it up](./reference/backup.md) first if you want to
+keep it. `PHANTOM_DIR` chooses another folder before installing.
+
+You can read the scripts before running them:
+[install.ps1](https://kuduxaaa.github.io/phantom-framework/install.ps1) and
+[install.sh](https://kuduxaaa.github.io/phantom-framework/install.sh).
 
 ## Run with Docker
 
-From the repository root:
+From the root of a copy of the repository:
 
 ```bash
 docker compose up --build
@@ -46,9 +90,9 @@ proxy are published, and only on the loopback interface. Ports and the
 database password can be overridden in a `.env` file next to
 `docker-compose.yml`.
 
-## Run locally
+## Run from the repository
 
-Install the backend's dependencies:
+For working on Phantom itself. Install the backend's dependencies:
 
 ```bash
 pip install -r backend/requirements.txt
@@ -79,9 +123,9 @@ set up, it shows a short full-screen setup before anything else:
 
 1. **Make it yours**: a dark or light theme, or the one of your operating
    system, and the language, English or Russian.
-2. **What will you test?** One domain you have permission to test. It
-   comes into scope with its subdomains and becomes your first target;
-   scope rules can be added here or later in Overview. This step is
+2. **What will you test?** One domain you have permission to test, typed
+   or pasted as a link (only its host is kept). It comes into scope with
+   its subdomains and becomes your first target; scope rules can be added here or later in Overview. This step is
    required while the workstation is empty.
 3. **Who should do the work?** Choose a model provider and paste its API
    key, or allow the address of Ollama or LM Studio on this machine.
@@ -110,14 +154,15 @@ data** on the second step of the first run. It fills Phantom with research
 scoped to this machine's lab names only (`lab.localhost`, `127.0.0.1`):
 a target, three findings of different severities, a note that links them
 and a report draft. Start with its note, **Start here**. It is ordinary
-data marked as a sample: delete it from Overview when you are done.
+data marked as a sample: **Delete all research…** in the menu of Overview
+removes it when you are done.
 Nothing is sent anywhere.
 
 ## Your first session
 
 1. Open **Overview** under **More** and write the scope rules: the hosts
-   you are allowed to test, and the ones you are not ([Vaults and scope](./guides/vaults.md)).
-2. Open **Proxy** and press **Start**. Download the CA from the proxy
+   you are allowed to test, and the ones you are not ([Workspace and scope](./guides/vaults.md)).
+2. Open **Proxy** and turn capture on. Download the CA from the proxy
    settings, trust it in a dedicated browser profile, and set that
    browser's proxy to `127.0.0.1:8080` ([Proxy](./guides/proxy/index.md)).
 3. Browse the application. Requests appear in the history as they are
@@ -130,12 +175,12 @@ Nothing is sent anywhere.
 
 The backend serves an MCP endpoint whose tools do what the interface does,
 on the same live workstation: proxy, intercept, history, Repeater,
-Intruder, scans, findings, notes, reports and vaults.
+Intruder, scans, findings, notes, reports and scope.
 
 Every request needs a personal access token. In **Settings → AI &
 Agents**, choose **Add connection** → **Bridge**, pick the client (Claude
-Code is recommended), a grant preset and an expiry; the token reaches
-every vault. The token is shown once. Then register the server
+Code is recommended), a grant preset and an expiry. The token is shown
+once. Then register the server
 with your MCP client; for example, with Claude Code:
 
 ```bash
@@ -199,7 +244,7 @@ trip, the documentation build and the GUI / REST / MCP parity check
 
 ## Where to go next
 
-- [Concepts](./concepts.md): vaults, scope, research objects, evidence
+- [Concepts](./concepts.md): the workspace, scope, research objects, evidence
   and how a session flows end to end.
 - [Architecture](./architecture.md): how the backend, the proxy, realtime
   events and agents fit together.

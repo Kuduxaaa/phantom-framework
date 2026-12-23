@@ -90,21 +90,22 @@ Requirement of every capability (generated from the registry):
 | Requirement | Tools and resources |
 |---|---|
 | `vault_meta.read (none)` | `system_info`, `vault_list`, `proxy_status`, `proxy_settings_get`, `proxy_ca_certificate`, `proxy_capture_get`, `proxy_retention_get`, `phantom://vaults`, `phantom://proxy/status` |
-| `vault_meta.read` | `vault_get`, `engagement_get`, `engagement_decisions`, `target_list`, `target_get`, `scan_list`, `scan_get`, `scan_logs`, `phantom://vault/{vault_id}`, `phantom://vault/{vault_id}/scan/{scan_id}`, `phantom://vault/{vault_id}/scope` |
-| `vault_meta.create` / `update` / `delete` | `target_create`; `vault_update` (narrowing the scope only: adding an inclusion or lifting an exclusion is the user's), `target_update`; `vault_delete`, `target_delete`; `vault_create` needs all vaults, and the vault starts with active testing off |
-| `http_evidence.read` | `flow_list`, `flow_hosts`, `flow_get`, `flow_body`, `flow_stats`, `flow_prune` (preview only), `ws_frames_list`, `ws_frame_get`, `repeater_sends_list`, `repeater_send_get`, `phantom://vault/{vault_id}/flows/recent`; proxy vault: `intercept_get`, `intercept_list`, `intercept_get_item`, `phantom://intercept/queue` |
-| `http_evidence.create` / `delete` / `export` | `flow_import_har`; `flow_clear`, `flow_delete`, `flow_prune_apply` (all destructive); `flow_export_har` |
-| `findings.*` | `finding_list`, `finding_get`, `phantom://vault/{vault_id}/findings` (read); `finding_create`; `finding_update`; `finding_delete` |
+| `vault_meta.read` | `vault_get`, `scope_entries`, `engagement_get`, `engagement_decisions`, `target_list`, `target_get`, `scan_list`, `scan_get`, `scan_logs`, `phantom://vault/{vault_id}`, `phantom://vault/{vault_id}/scan/{scan_id}`, `phantom://vault/{vault_id}/scope` |
+| `vault_meta.create` / `update` / `delete` | `target_create`; `vault_update` (narrowing the scope only: adding an inclusion or lifting an exclusion is the user's), `scope_exclude`, `scope_entry_remove`, `target_update`; `vault_delete`, `target_delete`; `vault_create` needs all vaults, and the vault starts with active testing off |
+| `http_evidence.read` | `flow_list`, `flow_hosts`, `flow_get`, `flow_body`, `flow_stats`, `flow_prune` (preview only), `ws_frames_list`, `ws_frame_get`, `repeater_sends_list`, `repeater_send_get`, `collection_list`, `collection_get`, `sequencer_analyze`, `phantom://vault/{vault_id}/flows/recent`; proxy vault: `intercept_get`, `intercept_list`, `intercept_get_item`, `phantom://intercept/queue` |
+| `http_evidence.create` / `update` / `delete` / `export` | `flow_import_har`; `collection_create`, `collection_add`; `flow_clear`, `flow_delete`, `flow_prune_apply` (all destructive); `flow_export_har` |
+| `findings.*` | `finding_list`, `finding_get`, `finding_history`, `finding_duplicates`, `phantom://vault/{vault_id}/findings` (read); `finding_create`; `finding_update`, `finding_batch_update`, `finding_request_link`; `finding_delete` |
 | `notes.*` | `note_list`, `note_get`, `note_backlinks`, `note_graph`, `note_folder_list`, `note_templates` (read); `note_create`; `note_update` |
 | `files.*` | read: `file_list`, `file_get`, `file_read`, `file_revisions`, `file_folder_list`, `file_stats`, `file_attachments`; create: `file_create`, `file_folder_create`; update: `file_update`, `file_write`, `file_attach`, `file_detach` (these two also need `findings.update` or `reports.update`); delete: `file_delete` (to the trash). Note-backed Markdown files also need `notes.read` / `create` / `update` for reading, creating, writing and trashing them. |
 | `payloads.*` | read: `payload_collection_list`, `payload_collection_get`, `payload_categories`, `payload_items_list`, `payload_import_preview`; create: `payload_collection_create`, `payload_collection_duplicate`, `payload_items_append`, `payload_import`; update: `payload_collection_update`, `payload_collection_archive`, `payload_items_update`, `payload_items_normalize`; delete: `payload_collection_delete`, `payload_items_delete`; export: `payload_export` |
-| `reports.*` | read: `report_templates`, `report_list`, `phantom://vault/{vault_id}/reports`, `report_get`, `report_validate`, `report_render`; create: `report_create`, `report_section_add`, `report_comment_add` (a report can only cite what the token reads: findings need `findings.read`, embedded notes `notes.read`, evidence requests `http_evidence.read`; without the last, automatic evidence is skipped); update: `report_section_update`, `report_status` (submit, finalise, reopen); export: `report_export` (keeping secrets in the file also needs `sensitive.read` and an export policy that allows it) |
+| `reports.*` | read: `report_templates`, `report_list`, `phantom://vault/{vault_id}/reports`, `report_get`, `report_section_revisions`, `report_validate`, `report_render`; create: `report_create`, `report_section_add`, `report_comment_add` (a report can only cite what the token reads: findings need `findings.read`, embedded notes `notes.read`, evidence requests `http_evidence.read`; without the last, automatic evidence is skipped); update: `report_section_update`, `report_status` (submit, finalise, reopen); export: `report_export` (keeping secrets in the file also needs `sensitive.read` and an export policy that allows it) |
 | `workspace.*` | read: `phantom://vault/{vault_id}/assets`, `session_profile_list`, `tag_list`, `annotation_get`, `view_list`, `repeater_tab_list`, `repeater_tab_get`, `comparison_list`, `comparison_get`, `asset_list`, `asset_search`, `asset_get`, `asset_graph`, `asset_import_preview`, `workflow_list`, `workflow_options`; create: `tag_create`, `view_create`, `repeater_tab_create`, `comparison_create`, `asset_create`, `workflow_create` (always turned off); update: `tag_update`, `annotation_set`, `annotation_batch`, `view_update`, `repeater_tab_update`, `asset_sync`, `workflow_update`; delete: `tag_delete`, `view_delete` |
-| `testing.read` | `attack_estimate`, `attack_get`, `attack_results`, `attack_result_get`; no vault: `engine_list`, `signature_list`, `signature_get`, `signature_validate`, `intercept_rules_get`, `intercept_rules_test` |
-| `testing.execute` | `flow_replay`, `repeater_send`, `scan_start`, `scan_cancel`, `proxy_start`, `proxy_set_vault`, `attack_start`, `attack_pause`, `attack_cancel`; proxy vault: `proxy_stop`, `intercept_update`, `intercept_forward`, `intercept_drop`, `intercept_release_all` |
+| `testing.read` | `attack_estimate`, `attack_get`, `attack_results`, `attack_result_get`; no vault: `engine_list`, `signature_list`, `signature_get`, `signature_validate`, `intercept_rules_get`, `intercept_rules_test`, `match_replace_get`, `match_replace_test` |
+| `testing.execute` | `flow_replay`, `repeater_send`, `scan_start`, `scan_pause`, `scan_resume`, `scan_cancel`, `session_profile_check`, `proxy_start`, `proxy_set_vault`, `attack_start`, `attack_pause`, `attack_cancel`; proxy vault: `proxy_stop`, `intercept_update`, `intercept_forward`, `intercept_drop`, `intercept_release_all` |
 | `testing.create` / `update` / `delete` | `attack_create`; all vaults: `signature_create`, `signature_update`, `signature_set_active`, `proxy_settings_update`, `intercept_rules_set`, `signature_delete`; `scan_delete` |
 | `bridge.read (none)` | `bridge_inbox`, `workspace_context_get`, `phantom://bridge/inbox` (the services check each conversation's vault) |
 | `bridge.create (none)` / `bridge.update (none)` | `bridge_reply`; `task_claim`, `task_update` |
+| `skills.read` | `skill_list`, `skill_suggest`, `skill_get` |
 | `bridge.execute` | `ui_open`, `ui_highlight`, `ui_select`, `ui_navigate`, plus the read grant of what they show ([Interface control](ui-control.md)) |
 
 `testing.execute` adds to, never replaces, the existing guards: scope
@@ -131,7 +132,8 @@ user-only routes whatever the grants (also listed by
   (agents only read them, and a skill never grants anything).
 
 Since the AI & Agents redesign these are **grants, not hard rules**:
-changing a vault's scope (`vault_meta.update`), creating and deleting
+narrowing a vault's scope (`vault_meta.update`; widening it stays the
+user's), creating and deleting
 vaults (`vault_meta.create` / `delete`), deleting, clearing and really
 pruning captured history (`http_evidence.delete`), finalising and
 reopening a report (`reports.update`) and exporting one
@@ -162,7 +164,7 @@ token (`purpose = provider`, never issued, refused by authentication).
   workstation information (`none` source). Never `all` (workstation-wide
   changes, `vault_create` included, because a turn's principal holds only
   the conversation's vault) or `proxy` (the live proxy's vault) tools.
-  Within its vault a granted provider may change the scope or delete the
+  Within its vault a granted provider may narrow the scope or delete the
   vault (`vault_update`, `vault_delete`).
 - **Allowed without asking** (`agent_tokens.auto_approve`, stored with
   the grants): a list of granted `resource.action` keys other than

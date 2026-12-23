@@ -32,7 +32,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
     text      : 'Перехват',
     collapsed : false,
     items     : [
-      { text: 'Хранилища и скоуп',     link: '/ru/guides/vaults' },
+      { text: 'Рабочее пространство и скоуп', link: '/ru/guides/vaults' },
       { text: 'Прокси',                link: '/ru/guides/proxy/' },
       { text: 'HTTP-история',          link: '/ru/guides/proxy/history' },
       { text: 'Протоколы и Intercept', link: '/ru/guides/proxy/protocols' },

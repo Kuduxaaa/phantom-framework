@@ -6,13 +6,13 @@
  */
 
 :root {
-  --k-font-sans: 'Plus Jakarta Sans', 'Onest', ui-sans-serif, system-ui, sans-serif;
-  --k-font-display: 'Syne', 'Unbounded', 'Plus Jakarta Sans', 'Onest', ui-sans-serif, sans-serif;
-  --k-font-mono: 'IBM Plex Mono', 'IBM Plex Mono Cyrillic', ui-monospace, Menlo, Consolas, monospace;
+  --k-font-sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
+  --k-font-display: 'Geist', ui-sans-serif, system-ui, sans-serif;
+  --k-font-mono: 'Geist Mono', ui-monospace, Menlo, Consolas, monospace;
 
   --k-tracking-label: 0.08em;
-  --k-tracking-tight: -0.01em;
-  --k-tracking-tighter: -0.02em;
+  --k-tracking-tight: -0.02em;
+  --k-tracking-tighter: -0.035em;
 
   --k-r-1: 6px;
   --k-r-2: 8px;
@@ -25,13 +25,13 @@
   --k-dur-fast: 120ms;
   --k-dur: 180ms;
 
-  --k-bg: #000000;
+  --k-bg: #0a0a0a;
   --k-bg-elev: #0d0d0d;
   --k-bg-sunken: #080808;
   --k-surface: #0d0d0d;
   --k-surface-2: #161616;
   --k-surface-3: #1c1c1c;
-  --k-code-ground: #0a0a0a;
+  --k-code-ground: #121212;
   --k-code-inline: #e6d9cf;
 
   --k-line: rgba(255, 255, 255, 0.07);

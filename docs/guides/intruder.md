@@ -145,6 +145,10 @@ same `problems`).
 
 ## Execution
 
+- A request leaves as the template writes it with its payloads in place:
+  a payload such as `../../etc/passwd` in the path is not resolved or
+  re-encoded.
+
 - Every request is checked before it is sent: the destination host and
   the Host header host must be in the vault scope (re-read with every
   result write). A payload that moves either out of scope gives an error
@@ -271,8 +275,8 @@ Intruder is a Proxy tool next to Repeater (`components/proxy/intruder/`).
 
 - **Entry points:** "Send to Intruder" in the History row menu, the
   Intruder button of the request panel (both create a draft from the
-  flow with `flow_id` and Auto marking) and of Repeater (the tab's raw
-  request, escaped, to the endpoint the tab resolves to). The vault's
+  flow with `flow_id` and Auto marking) and **Send to Intruder** in the
+  Repeater's ⋯ menu (the tab's raw request, escaped, to the endpoint the tab resolves to). The vault's
   attacks are listed in the Proxy sidebar with a status dot and progress;
   "Blank attack" starts one from scratch. Right click an attack in the
   sidebar (or Shift+F10 on it) to open it, rename it in place (F2),
@@ -294,8 +298,9 @@ Intruder is a Proxy tool next to Repeater (`components/proxy/intruder/`).
   says it cannot start. An attack that ran is read-only, with "New draft
   from this".
 - **Run:** Start, Pause, Resume (enabled once requests in flight are
-  written), Cancel and Delete (confirmed in place) in the header, with
-  sent of total, rate, errors and matched over a progress bar, live from
+  written), Cancel and Delete (confirmed in place) in the header, and
+  **Run again…** once an attack has ended: it opens a new draft with the
+  same request, payloads and options. The header also shows sent of total, rate, errors and matched over a progress bar, live from
   `attack.updated`.
 - **Results:** a windowed table (index, payloads, status, length, time,
   matched, error) sorted and filtered on the backend (status codes,

@@ -72,12 +72,12 @@
   --vp-shadow-5: var(--k-shadow-floating);
 
   --vp-nav-height: 60px;
-  --vp-nav-bg-color: rgba(0, 0, 0, 0.72);
+  --vp-nav-bg-color: rgba(10, 10, 10, 0.8);
   --vp-nav-screen-bg-color: var(--k-bg);
   --vp-nav-logo-height: 22px;
   --vp-sidebar-bg-color: var(--k-bg);
   --vp-sidebar-width: 280px;
-  --vp-local-nav-bg-color: rgba(0, 0, 0, 0.85);
+  --vp-local-nav-bg-color: rgba(10, 10, 10, 0.88);
   --vp-backdrop-bg-color: rgba(0, 0, 0, 0.6);
 
   --vp-input-bg-color: var(--k-surface);

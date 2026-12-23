@@ -32,7 +32,8 @@ back at any time.
   sections and snapshots). Notes and reports that referenced them show
   the reference as missing; nothing else changes.
 - **HTTP history** is deleted by the user (selection, filters, clear) or
-  by the retention policy. Agents cannot delete history.
+  by the retention policy. An agent needs the `http_evidence.delete`
+  grant, which only Full access includes.
 - **A vault** is deleted with everything in it: the database rows go
   through `ON DELETE CASCADE`, and its file storage directory is removed
   right after, or on the next start if Phantom was stopped in between.

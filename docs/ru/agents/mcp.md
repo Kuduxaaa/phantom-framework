@@ -143,6 +143,12 @@ open-world (отправляет трафик на цели).
   непереданный список сохраняется). Агент может только сужать скоуп:
   добавление включения или снятие исключения отклоняется
   (`permission_denied`).
+- `scope_entries`: все записи скоупа в формулировке программы, с
+  отметкой, действуют ли они сегодня. `scope_exclude` добавляет
+  исключение, `scope_entry_remove` удаляет включение.
+- `session_profile_list`, `session_profile_check`:
+  [тестовые учётные записи](../guides/session-profiles.md) без их
+  значений и проверка, что вход ещё действует.
 - `engagement_get`, `engagement_decisions`: правила проекта хранилища
   (активное тестирование, окна, даты, дневной лимит со счётом за сегодня,
   отклоняется ли активная работа прямо сейчас) и последние решения шлюза.
@@ -160,7 +166,10 @@ open-world (отправляет трафик на цели).
   `finding_get`.
 - `finding_create`: записать находку вручную.
 - `finding_update`: изменить статус, критичность, заголовок, описание, PoC,
-  рекомендации по устранению или вознаграждение.
+  рекомендации по устранению или вознаграждение. `finding_batch_update`
+  задаёт один статус, критичность или исполнителя многим находкам.
+- `finding_history`, `finding_duplicates` (чтение), `finding_request_link`
+  (привязывает запрос из истории как доказательство).
 - `finding_delete`.
 
 ### Сканирования
@@ -170,7 +179,7 @@ open-world (отправляет трафик на цели).
   в скоупе; `config` — это `ScanConfig` из REST.
 - `scan_get`: статус и текущий прогресс.
 - `scan_logs`: последние N строк журнала.
-- `scan_cancel`, `scan_delete`.
+- `scan_pause`, `scan_resume`, `scan_cancel`, `scan_delete`.
 
 ### Сигнатуры
 - `signature_list` (фильтры: `search`, `category`, `source`, `active`),
@@ -236,18 +245,27 @@ open-world (отправляет трафик на цели).
   применение импорта, перестроение, экспорт и удаление — действия
   пользователя. Чтение графа никогда не отправляет трафик. Заметки и теги
   на активах задаются через `annotation_set` с kind `asset`.
-- `flow_clear`: удалить историю хранилища. Для агентов отклоняется
-  (`permission_denied`); очистка истории — решение пользователя.
-- `flow_delete`: удалить выбранные записи. Указан в списке, чтобы агенты
-  знали о нём; любой вызов агента завершается `permission_denied` (записи
-  не хранят, кто их создал, поэтому удаление истории остаётся решением
-  пользователя).
+- `flow_import_har` (с `dry_run`), `flow_export_har`: импорт и экспорт HAR
+  ([Импорт и экспорт HAR](../guides/proxy/har.md)).
+- `match_replace_get`, `match_replace_test`: прочитать и проверить правила
+  [поиска и замены](../guides/proxy/match-replace.md).
+- `collection_list`, `collection_get`, `collection_create`,
+  `collection_add`: [коллекции запросов](../guides/collections.md).
+- `sequencer_analyze`: насколько непредсказуем набор токенов
+  ([Sequencer](../guides/sequencer.md)).
+- `flow_clear` (вся история), `flow_delete` (выбранные записи): нужно
+  право `http_evidence.delete`, которое есть только в полном доступе.
 - `proxy_capture_get`, `proxy_retention_get`, `flow_stats`: настройки и
   счётчики перехвата, политика хранения, статистика хранения данных
   хранилища ([Фильтры перехвата, лимиты тел и хранение](../guides/proxy/capture.md)).
-- `flow_prune`: предпросмотр того, что удалили бы лимиты хранения. Агентам
-  доступен только предпросмотр: `dry_run: false` завершается
-  `permission_denied`.
+- `flow_prune`: предпросмотр того, что удалили бы лимиты хранения;
+  `flow_prune_apply` удаляет это, нужно `http_evidence.delete`.
+
+### Intruder
+- `attack_create`, `attack_estimate`, `attack_start`, `attack_pause`,
+  `attack_cancel`, `attack_get`, `attack_results`, `attack_result_get`:
+  атаки в пределах квоты для агентов и политики пользователя
+  ([Intruder](../guides/intruder.md)).
 
 ### Intercept
 - `intercept_get`: переключатель, параметры и удержанные сообщения.
@@ -320,6 +338,14 @@ open-world (отправляет трафик на цели).
   заголовок, тело или `append` с заполнителем отклоняются. Ревизии, архив,
   удаление, экспорт и изменения папок — действия пользователя.
 
+### Отчёты
+- `report_templates`, `report_list`, `report_get`, `report_create`,
+  `report_section_add`, `report_section_update`,
+  `report_section_revisions`, `report_comment_add`, `report_validate`,
+  `report_render`: черновики ([Report Studio](../guides/reports.md)).
+- `report_status` проводит отчёт через ревью и делает его финальным;
+  `report_export` возвращает файл, нужно право `reports.export`.
+
 ### Файлы хранилища
 В пределах хранилища; см. [Файлы хранилища](../files/index.md). Файлы,
 записанные агентом, сохраняются с `actor: agent` и id агента.
@@ -377,6 +403,11 @@ open-world (отправляет трафик на цели).
   токен читать не может, возвращаются с `visible: false` и без подписи.
   Текст навыков маскируется по политике. Создание, редактирование,
   включение и импорт навыков — действия пользователя.
+
+### Управление интерфейсом
+- `ui_open`, `ui_highlight`, `ui_select`, `ui_navigate`: показать что-то в
+  окне пользователя; нужно `bridge.execute`
+  ([Управление интерфейсом](ui-control.md)).
 
 ### Agent Bridge
 Для агентов, которые говорят только по MCP ([Протокол Agent Bridge](bridge-protocol.md)).

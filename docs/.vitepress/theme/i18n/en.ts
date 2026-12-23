@@ -1,32 +1,27 @@
 /**
- * The Kuro theme's own strings: home sections, quick start console, page
+ * The Kuro theme's own strings: home sections, install line, page
  * actions, roadmap overview and the language switch. VitePress's built-in
  * strings (outline, doc footer, search) come from the locale config.
  * English is the source; other languages are typed with this shape.
  */
 export interface KuroStrings {
-  heroEyebrow : string
-
-  console: {
-    label    : string
-    copy     : string
-    copied   : string
-    notes    : Record<string, string>
-    comments : Record<string, string>
+  install: {
+    label  : string
+    system : string
+    copy   : string
+    copied : string
+    notes  : Record<'windows' | 'unix' | 'docker', string>
   }
 
+  tour : string
+
   pillars: {
-    eyebrow    : string
     title      : string
-    available  : string
     inProgress : string
   }
 
   principles: {
-    eyebrow  : string
-    title    : string
-    readNext : string
-    next     : { label: string, link: string }[]
+    title : string
   }
 
   pageMd: {
@@ -72,32 +67,27 @@ export interface KuroStrings {
 }
 
 export const en: KuroStrings = {
-  heroEyebrow: 'Security research workstation · Alpha',
-
-  console: {
-    label    : 'Quick start',
-    copy     : 'Copy',
-    copied   : 'Copied',
-    notes    : {},
-    comments : {},
+  install: {
+    label  : 'Install Phantom',
+    system : 'Your system',
+    copy   : 'Copy',
+    copied : 'Copied',
+    notes  : {
+      windows : 'In PowerShell. Then type phantom to start it.',
+      unix    : 'In a terminal. Then type phantom to start it.',
+      docker  : 'In a copy of the repository. Opens on 127.0.0.1:3000.',
+    },
   },
 
+  tour: 'How the work goes',
+
   pillars: {
-    eyebrow    : 'The workstation',
-    title      : 'One vault per engagement, every tool inside it',
-    available  : 'Available',
+    title      : 'Everything a test needs, in one place',
     inProgress : 'In progress',
   },
 
   principles: {
-    eyebrow  : 'Principles',
-    title    : 'The backend is the source of truth',
-    readNext : 'Read next',
-    next     : [
-      { label: 'Status and limitations', link: '/roadmap/status' },
-      { label: 'Verification log',       link: '/roadmap/verification-log' },
-      { label: 'Data models',            link: '/reference/models/' },
-    ],
+    title : 'What it will not do behind your back',
   },
 
   pageMd: {

@@ -2,9 +2,9 @@
 
 A test account is an identity you test as: the headers and cookies a
 signed-in session carries for one role (admin, regular user, another
-tenant). Keep one per role in the vault, and Repeater sends as any of
+tenant). Keep one per role in the workspace, and Repeater sends as any of
 them without pasting tokens into requests. Manage them in the **Test
-accounts** card on the vault page.
+accounts** card on the **Rules** tab of the Overview.
 
 ## What a profile holds
 
@@ -41,7 +41,7 @@ under the engagement rules, recorded in history) and marks the account
 **Working**, **Expired** (the answer was 401 or 403) or **Failing** (any
 other unexpected status, missing text, or a network error), with when it
 was checked. A Repeater send as an account that answers 401 or 403 marks
-it **Expired** too, so a session that timed out shows on the vault page
+it **Expired** too, so a session that timed out shows on the Rules tab
 instead of quietly producing failed requests. Sign in again in the
 browser, copy the new values into the account, and check it.
 
@@ -49,7 +49,7 @@ browser, copy the new values into the account, and check it.
 
 ::: v-pre
 
-An account can sign itself in. Right-click it on the vault page and
+An account can sign itself in. Right-click it on the Rules tab and
 choose **Login recipe…**:
 
 - **Secrets** are the values the recipe refers to by name, written
@@ -116,6 +116,6 @@ A vault holds at most 50 accounts. Header names must be HTTP tokens and
 no value may contain a line break, so an account can never add a header
 of its own or split a request.
 
-## Not yet
+## Scans and attacks
 
 Scans can sign in as an account (**Sign in as** in the new-scan form, `http.session_profile_id`, see [Scans](scans.md)). Intruder attacks can too (**Sign in as** in the attack options, see [Intruder](intruder.md)).

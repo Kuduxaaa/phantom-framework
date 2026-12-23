@@ -176,7 +176,7 @@ The mapping is in [WebSocket sessions](websocket.md#har).
 
 In Proxy > History (`components/proxy/har/`):
 
-- **HAR menu** in the toolbar. Export covers the selected rows when several
+- **Export as HAR** in the table options menu of the toolbar covers the selected rows when several
   are selected (by `ids`), otherwise every request matching the current
   filters (the same query as the table), or the whole history. It offers
   "Secrets masked" always and "As captured" only when the export policy
@@ -187,7 +187,7 @@ In Proxy > History (`components/proxy/har/`):
   downloads through a link.
 - **Row menu**: "Export as HAR" for the row, or for the selection it
   belongs to; "with secrets" when the policy allows it.
-- **Import HAR** (toolbar menu, or the empty history) opens the docked
+- **Import HAR…** (same menu, or the empty history) opens the docked
   panel: drop or choose a file, a dry run shows entries, valid, in scope,
   size, skip reasons, hosts with their scope, truncated bodies, the first
   entries, and a warning for a masked Phantom export. "Only in-scope

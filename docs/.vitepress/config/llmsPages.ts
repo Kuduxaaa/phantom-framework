@@ -22,7 +22,7 @@ function absolute(link: string, siteUrl: string): string {
 }
 
 /**
- * The home page as Markdown, from its frontmatter: hero, pillars with
+ * The home page as Markdown, from its frontmatter: introduction, pillars with
  * their status, and principles.
  *
  * @param frontmatter Parsed frontmatter of docs/index.md or docs/ru/index.md.
@@ -30,7 +30,7 @@ function absolute(link: string, siteUrl: string): string {
  * @param labels      Fixed text in the page's language.
  */
 export function homeMarkdown(frontmatter: Record<string, any>, siteUrl: string, labels: LlmsLabels): string {
-  const hero       = frontmatter.hero ?? {}
+  const hero       = frontmatter.intro ?? {}
   const pillars    = frontmatter.pillars ?? []
   const principles = frontmatter.principles ?? []
 

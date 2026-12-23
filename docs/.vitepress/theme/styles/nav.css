@@ -1,6 +1,6 @@
 /**
  * Top bar: a translucent black sheet with one hairline, the torii mark and
- * a Syne word mark. The appearance switch does not exist (dark only).
+ * a Geist word mark. The appearance switch does not exist (dark only).
  *
  * The blur sits on a pseudo-element, never on .VPNav or .VPLocalNav
  * themselves: a backdrop-filter makes an element the containing block of
@@ -52,7 +52,7 @@
   gap: 10px;
   font-family: var(--k-font-display);
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: var(--k-tracking-tight);
   color: var(--k-fg);
 }

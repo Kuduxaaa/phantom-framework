@@ -222,8 +222,8 @@ Proxy > History (`stores/annotations.ts`, `stores/history.ts`,
   floating bar bookmarks or tags all of them in one batch request, `Esc`
   clears it. A right click on a selected row acts on the whole selection.
 - **Row menu**: Bookmark, Tags (checkable submenu, New tag…), Note….
-- **Request panel**: star, removable tag chips and a Markdown note under
-  the summary; the note saves itself a moment after typing stops and shows
+- **Request panel**: the star in the header, **Tags…** and **Comment…** in
+  its **⋯** menu; the note saves itself a moment after typing stops and shows
   Saving… / Saved.
 - **Filters**: search, method, status, tags, host and the sidebar scope
   all run on the backend (`GET /flows` with keyset pages), so every match
@@ -241,9 +241,8 @@ Proxy > History (`stores/annotations.ts`, `stores/history.ts`,
 Targets and findings (`components/annotations/PObjectAnnotations.vue`,
 `composables/useObjectAnnotation.ts`):
 
-- **Target page**: a "Bookmark, tags and note" card on the overview and
-  in the Notes section. **Finding inspector**: the same block on the
-  overview tab, under triage.
+- **Target page**, **asset inspector** and the **Overview** tab of a
+  finding: bookmark, tags and a note.
 - Star, removable tag chips, the same tag popover as History (search,
   check, create with a colour) and an autosaved Markdown note.
 - A tag chip opens the tag's page (below); its tooltip shows how many
@@ -286,13 +285,13 @@ captured request, a target and a finding read as one line of inquiry.
   Reloads on `annotation.updated` and `tag.updated`. Right-click an
   object to open it, copy its link (`[[kind:id]]`) or attach it to the
   agent conversation.
-- The sidebar lists every tag of the vault with its count. Right-click a
+- The page's list holds every tag of the vault with its count. Right-click a
   tag (or Shift+F10) to open it, show it in History, rename it in place
   (F2), recolour it, or delete it after a confirmation in the row that
   says how many objects carry it.
 
 ## Not yet
 
-Moving payload collection tags ([Payload collections](payloads.md)) onto vault tags, asset
-and scan annotations, tag hierarchies, shared tags and annotation
+Moving payload collection tags ([Payload collections](payloads.md)) onto vault tags, scan
+annotations, tag hierarchies, shared tags and annotation
 history.

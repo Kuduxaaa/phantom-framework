@@ -40,7 +40,7 @@ Active testing on or off, engagement dates, testing windows and a daily
 request budget are checked before every scan, attack, Repeater send and
 replay, and refusals are logged with who asked. **Stop all active work**
 halts everything Phantom sends to targets, for people and agents alike.
-See [Vaults and scope](./guides/vaults.md#where-scope-is-enforced).
+See [Workspace and scope](./guides/vaults.md#where-scope-is-enforced).
 
 ## Assurance belongs in the harness, not the prompt
 

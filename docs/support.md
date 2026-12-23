@@ -5,14 +5,12 @@ description: Donate to Phantom Framework with USDT on Tron, SOL on Solana or ETH
 
 # Support Phantom
 
-Phantom is free for individual security researchers, and we want to keep it
-that way. Donations fund the time that goes into new modules, careful
-reviews of everything that touches captured traffic, and the documentation
-you are reading.
+Phantom is free and open source, and we want to keep it that way.
+Donations fund the time that goes into new modules, careful reviews of
+everything that touches captured traffic, and the documentation you are
+reading.
 
-If Phantom helps your research, any amount is appreciated. Organizations
-that use Phantom commercially need a [commercial license](/en/reference/license)
-instead; a donation does not replace it.
+If Phantom helps your research, any amount is appreciated.
 
 ## Getting help
 

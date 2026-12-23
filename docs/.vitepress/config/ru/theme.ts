@@ -39,7 +39,7 @@ export const ruTheme: DefaultTheme.Config = {
   },
 
   footer: {
-    message  : `Исходный код опубликован под лицензией <a href="${repository}/blob/main/LICENSE">Phantom Community License 1.0</a>. Версии до c1138dd остаются под лицензией MIT.`,
+    message  : `Распространяется по <a href="${repository}/blob/main/LICENSE">лицензии MIT</a>.`,
     copyright: 'In umbris vigemus.',
   },
 

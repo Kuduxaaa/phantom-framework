@@ -1,14 +1,15 @@
 # Программы баг-баунти
 
 ::: warning Нет в интерфейсе
-Страница программ удалена из интерфейса. Таблицы, маршруты REST и
-инструменты агентов, описанные здесь, остались, как и сохранённые
-данные, но из интерфейса они не открываются. Задайте скоуп вручную на
-странице [Overview](./vaults.md).
+Страница программ удалена из интерфейса. Таблицы и маршруты REST,
+описанные здесь, остались, как и сохранённые данные. В интерфейсе остался
+только раздел **Platform report** у находки. Кнопки, названные ниже,
+относятся к удалённой странице; вместо них используйте
+[маршруты](#rest). Задайте скоуп вручную в [обзоре](./vaults.md).
 :::
 
-Страница «Программы» (**G B**) подключает ваш аккаунт исследователя на
-платформе баг-баунти и показывает программы, которые видит этот аккаунт.
+Phantom может подключить ваш аккаунт исследователя на
+платформе баг-баунти и показать программы, которые видит этот аккаунт.
 Можно читать правила и скоуп программы, следить за изменениями скоупа и
 создавать из программы хранилище. Phantom только читает через
 официальный API платформы для исследователей. Он ничего не пишет на
@@ -338,22 +339,34 @@ activity** в меню отчёта читает его историю с пла
 
 Только для пользователя: вызовы агентов и запросы с заголовком
 `Authorization` или заголовками MCP отклоняются, инструментов MCP нет.
-Маршруты: `GET|POST /bounty/accounts`, `PATCH|DELETE
-/bounty/accounts/{id}`, `POST /bounty/accounts/{id}/check|sync`,
-`GET /bounty/programs` (`search`, `submissions`, `bounties`, `watched`,
-`account_id`), `GET /bounty/directory` (то же, плюс `visibility`,
-`listed`, `vault`, `reported`, `flags`, `sort`, `order`, `limit`,
-`asset_type`, `changed_days`, `review`, `offset`; ответ `{items, total}`,
-у каждой программы `asset_types`, `scope_changed_at` и `has_picture`), `GET|PATCH
-/bounty/programs/{id}` (`{watched?, notes?}`), `GET
-/bounty/programs/{id}/picture` (сохранённая картинка или `404`), `GET
-/bounty/programs/{id}/policy-history`, `GET|POST /bounty/views`,
-`PATCH|DELETE /bounty/views/{id}`, `GET /bounty/programs/{id}/dashboard`, `GET /bounty/programs/{id}/hacktivity`, `GET /bounty/accounts/{id}/earnings`, `GET /bounty/reports/{id}/activity`, `GET /bounty/overview`, `GET /bounty/analytics`, `POST /bounty/engagements`, `PATCH /bounty/engagements/{id}`, `GET /bounty/accounts/{id}/runs`, `GET|PATCH /vaults/{vid}/findings/{fid}/report-draft`, `POST /vaults/{vid}/findings/{fid}/report-draft/hand-off` (`{confirm: true}`, только пользователь),
-`GET /bounty/programs/{id}/snapshots`, `POST
-/bounty/programs/{id}/refresh`, `POST
-/bounty/programs/{id}/snapshots/{sid}/adopt`, `POST
-/bounty/programs/{id}/vault` (`{confirm: true, name?}`).
 
-## Пока нет
-
-- Описанного дымового теста на реальном аккаунте.
+| Маршрут | Тело / запрос | Ответ |
+|---|---|---|
+| `GET /bounty/accounts` | | `[Account]` без токенов |
+| `POST /bounty/accounts` | `{provider, label, username, token}` | `201 Account`, или `422` с `details.code` (`auth_failed`, `forbidden`, `unavailable`) |
+| `PATCH /bounty/accounts/{id}` | `{label?, token?}` | `Account` |
+| `POST /bounty/accounts/{id}/check` | | `Account` |
+| `POST /bounty/accounts/{id}/sync` | | `{account, added, updated, unlisted}` |
+| `DELETE /bounty/accounts/{id}` | | `204` |
+| `GET /vaults/{vid}/findings/{fid}/report-draft` / `PATCH` | `{title?, asset?, weakness?, severity?, summary?, steps?, impact?}` | `Draft` с `checks`, `ready`, `markdown`, `submit_url`, `status` |
+| `POST /vaults/{vid}/findings/{fid}/report-draft/hand-off` | `{confirm: true}` (только пользователь) | `Draft` со `status: handed_off` |
+| `GET /bounty/programs/{id}/dashboard` | | версия скоупа и последнее изменение; при наличии хранилища — правила проекта и исследование |
+| `GET /bounty/programs/{id}/hacktivity` | | раскрытые отчёты (HackerOne; `409` для других), не сохраняются |
+| `GET /bounty/accounts/{id}/earnings` | | `{balance, earnings, payouts, currency}` (HackerOne; `409` для других), не сохраняется |
+| `GET /bounty/reports/{id}/activity` | | `{state, severity, activities: [{at, kind, detail}]}` читается с платформы, не сохраняется |
+| `GET /bounty/overview` | | программы с хранилищем: активность, находки, черновики, заметки |
+| `GET /bounty/analytics` | `account_id?` | число отчётов по состоянию и серьёзности, `accepted`, `duplicates`, `earned` и `earned_totals`, как их записали платформы |
+| `POST /bounty/engagements` | `{name, url?, policy?, scope, authorization: {granted_by, reference?, starts_on?, ends_on?, note?}}` | `201 Program` (провайдер `manual`) |
+| `PATCH /bounty/engagements/{id}` | те же поля, все необязательны; `scope` сохраняет новый снимок | `Program` (`409` для программы платформы) |
+| `GET /bounty/accounts/{id}/runs` | `limit` (≤ 200) | `[{kind, program_id, trigger, outcome, counts, error_code, error, drift, started_at, finished_at}]`, сначала новые |
+| `GET /bounty/programs` | `search`, `submissions`, `bounties`, `watched`, `account_id` | `[Program]` |
+| `GET /bounty/directory` | то же, плюс `visibility`, `listed`, `vault`, `reported`, `flags` (можно повторять), `asset_type`, `changed_days` (от 1 до 365), `review`, `sort` (`name`, `started`, `reports`, `earned`, `scope`, `synced`), `order`, `limit` (≤ 200), `offset` | `{items: [Program], total}`; у каждой программы `asset_types`, `scope_changed_at` и `has_picture` |
+| `GET /bounty/programs/{id}` / `PATCH` | `{watched?, notes?}` (пустое `notes` очищает их) | `Program` с `policy`, `raw` и `notes` |
+| `GET /bounty/programs/{id}/picture` | | сохранённая картинка (`404`, если её нет или не удалось скачать) |
+| `GET /bounty/programs/{id}/policy-history` | | `[{id, text, checksum, fetched_at}]`, сначала новые |
+| `GET /bounty/views` / `POST` | `{name, query, pinned?}`; `query` содержит параметры каталога выше | `[View]`, закреплённые первыми / `201 View` (`409`, если имя занято; не больше 50) |
+| `PATCH /bounty/views/{id}` / `DELETE` | `{name?, query?, pinned?}` | `View` / `204` |
+| `GET /bounty/programs/{id}/snapshots` | | `[Snapshot]`, сначала новые |
+| `POST /bounty/programs/{id}/refresh` | | `Snapshot` (последний; новый, только если что-то изменилось) |
+| `POST /bounty/programs/{id}/snapshots/{sid}/adopt` | | `Snapshot` (только последний; нужно связанное хранилище) |
+| `POST /bounty/programs/{id}/vault` | `{confirm: true, name?}` | `201 Program` с `vault_id` |

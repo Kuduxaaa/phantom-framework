@@ -7,12 +7,12 @@ and no published container images. A managed service is not offered.
 | | Workstation |
 |---|---|
 | Who it is for | one researcher on their own machine |
-| How to start | [Getting started](../getting-started.md): Docker Compose, or the backend and interface run locally with `run.py` |
-| Database | SQLite in the data folder (`run.py`), PostgreSQL 16 in a container (Docker Compose) |
-| Address | `http://127.0.0.1:5173` (`run.py`) or `http://127.0.0.1:3000` (Docker), this machine only |
+| How to start | [Getting started](../getting-started.md): the one-line installer, Docker Compose, or `run.py` in a copy of the repository |
+| Database | SQLite in the data folder (`phantom`, `run.py`), PostgreSQL 16 in a container (Docker Compose) |
+| Address | `http://127.0.0.1:5173` (`phantom`, `run.py`) or `http://127.0.0.1:3000` (Docker), this machine only |
 | Sign-in | none on loopback; an [access token](../reference/access.md) when you expose it on purpose |
 | Intercepting proxy | `127.0.0.1:8080` |
-| Updates | pull the repository and restart; migrations run on start |
+| Updates | `phantom update`, or pull the repository and restart; migrations run on start |
 | Backups | `python -m scripts.backup` with SQLite, `pg_dump` with Docker Compose ([Backup](../reference/backup.md)) |
 | Where data lives | your machine; nothing is sent to Phantom's authors |
 

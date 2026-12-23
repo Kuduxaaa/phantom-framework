@@ -12,6 +12,9 @@ findings are created, triaged and connected to the rest of the research.
   `POST /api/v1/vaults/{vault_id}/findings`. You choose the target and
   write the title, severity, description, affected URL and parameter,
   proof of concept, remediation, CVSS score, CWE and CVE.
+- **From a request you are looking at**: a request's menu in History,
+  **Create finding from the last send…** in the Repeater's ⋯ menu, or the
+  Comparer. The request comes with the finding as evidence.
 - **From a scan.** When a signature matches during a [scan](./scans.md),
   the signature engine records a finding with the signature's name,
   severity, description, remediation and CWE, the first matching URL
@@ -158,7 +161,7 @@ set it to `reopened`. Remediation steps are kept in the Fix tab.
 
 ## Import and export
 
-**Export** on the Findings page downloads the findings the severity,
+**Export**, in the ⋯ menu of the Findings page, downloads the findings the severity,
 status, assignee and search filters select (the backend search matches
 title and URL) as JSON, CSV or SARIF 2.1.0, under the export redaction
 policy: `redact` masks credentials in every text (title, description,
@@ -177,7 +180,7 @@ machine and needs an explicit tick before it runs
 (`GET /findings/export/review` with the export filters; nothing is
 exported).
 
-**Import** reads the same formats. Paste or open a file, choose a
+**Import**, in the same menu, reads the same formats. Paste or open a file, choose a
 default target, preview (nothing is saved), then import. Every row needs
 a title and a target: its `target` column (an identifier of this vault),
 else the host of its URL, else the default target; targets are never
@@ -283,11 +286,16 @@ case, `-` the unassigned ones. Every change is in the history.
 The finding inspector on the Findings page has four tabs: **Overview**
 (triage actions, tags and notes, description, origin), **Evidence**,
 **Fix** (remediation) and **Timeline** (when the finding was created,
-updated and reported). Validate and Mark reported are one click; every
-change is saved on the backend and reaches other windows as an event.
+updated and reported). At its foot are the next step and what else you
+can do: **Mark as validated** while the finding is open, then **Write
+report**, which starts a [report](./reports.md) with the finding already
+chosen. ⋯ holds **Re-test…**, **Write report…** before validation, **Mark
+reported** and **Delete finding…**, and **Ask agent** puts a ready task
+into the conversation. Every change is saved on the backend and reaches
+other windows as an event.
 
 The findings list is ordered most severe first, and can be filtered by
-severity, status and target and searched by title and affected URL.
+severity, status and assignee and searched by title and affected URL.
 Right click a finding row (Findings page or a target's findings, or
 Shift+F10 on it) to open it, set its status or severity, re-test it with a
 new scan, copy its link (`[[finding:id]]`) or URL, attach it to the agent

@@ -1,14 +1,16 @@
 # Bug bounty programs
 
 ::: warning Not in the interface
-The Programs page has been removed from the interface. The tables, the
-REST routes and the agent tools described here still exist, and what you
-stored stays in the database, but nothing in the interface opens them.
-Set your scope by hand on the [Overview](./vaults.md).
+The Programs page has been removed from the interface. The tables and the
+REST routes described here still exist, and what you stored stays in the
+database. In the interface only **Platform report** in a finding is left.
+The buttons named below belong to the removed page; use the
+[routes](#rest) instead. Set your scope by hand on the
+[Overview](./vaults.md).
 :::
 
-The Programs page (**G B**) connects your researcher account on a bug
-bounty platform and lists the programs that account can see. You can
+Phantom can connect your researcher account on a bug
+bounty platform and list the programs that account can see. You can
 read a program's rules and scope, follow how the scope changes, and
 create a vault from it. Phantom only reads through the platform's
 official researcher API. It never writes to the platform and never
@@ -360,6 +362,4 @@ are refused, and there are no MCP tools for this.
 | `POST /bounty/programs/{id}/snapshots/{sid}/adopt` | | `Snapshot` (only the latest; needs a linked vault) |
 | `POST /bounty/programs/{id}/vault` | `{confirm: true, name?}` | `201 Program` with `vault_id` |
 
-## Not yet
 
-- A documented smoke test against a real account.

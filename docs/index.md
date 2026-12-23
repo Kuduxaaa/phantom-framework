@@ -3,59 +3,69 @@ layout: home
 title: Phantom Framework
 titleTemplate: ":title · Documentation"
 
-hero:
+intro:
   name: Phantom Framework
-  text: In umbris vigemus.
-  tagline: A local-first security research workstation. Capture traffic, investigate it, keep the evidence and write the report in one vault, with scope enforced for people and AI agents alike.
+  text: Find it. Prove it. Report it.
+  tagline: Phantom is a security workstation with an agent inside. Ask for what you want tested; the proxy, scans, notes, findings and the report share one workspace on your own machine.
   actions:
-    - theme: brand
-      text: Get started
+    - text: Get started
       link: /en/getting-started
-    - theme: alt
-      text: Why Phantom
+    - text: Why Phantom
       link: /en/why-phantom
-    - theme: alt
-      text: Concepts
-      link: /en/concepts
-    - theme: alt
-      text: Architecture
-      link: /en/architecture
+    - text: Connect Claude Code
+      link: /en/agents/mcp
+
+tour:
+  - title: Ask
+    body: Say what to test. It shows every step and asks before it acts.
+    image: /tour/agent.webp
+    alt: A conversation in which the agent explains that one customer can read another customer's invoice
+  - title: Look
+    body: Every request your browser sends, ready to change and send again.
+    image: /tour/proxy.webp
+    alt: The proxy history with methods, hosts, paths and status codes
+  - title: Record
+    body: Findings keep their severity, steps and the requests that prove them.
+    image: /tour/findings.webp
+    alt: The findings list, sorted by severity
+  - title: Report
+    body: A finished document from the findings you choose.
+    image: /tour/report.webp
+    alt: The first page of a penetration test report with its contents
 
 pillars:
-  - title: Proxy suite
+  - title: Proxy
     status: available
     link: /en/guides/proxy/
-    body: An embedded MITM proxy captures into the active vault. History, Intercept with filter rules, Repeater, Intruder, Comparer, Decoder, HAR and WebSocket sessions share one message viewer.
-  - title: Research notebook
+    body: History, Intercept, Repeater, Intruder, Comparer, Decoder and WebSocket sessions around one message viewer.
+  - title: Agent
     status: available
-    link: /en/guides/notes
-    body: Markdown notes per vault with folders, tags, templates and autosaved revisions. References such as [[flow:12]] resolve to live objects and show up as backlinks.
-  - title: Findings and scans
+    link: /en/agents/model-providers
+    body: Your own model key, or a model on this machine. You choose what it may do, from only looking to everything.
+  - title: MCP
     status: available
-    link: /en/guides/findings
-    body: Findings with triage states, proof of concept and evidence, recorded by hand, by agents or by signature scans that stay inside the vault's scope.
-  - title: Report Studio
+    link: /en/agents/mcp
+    body: Claude Code, Codex and other clients use the same tools as the interface, with a token you can limit and revoke.
+  - title: Scans
+    status: available
+    link: /en/guides/scans
+    body: A crawler and signatures that stay inside your scope and say what they could not check.
+  - title: Findings and reports
     status: available
     link: /en/guides/reports
-    body: Reports built from chosen findings and evidence by reference, with ordered sections, review, snapshots and Markdown or printable HTML export. Platform formats and DOCX are planned.
-  - title: Asset Intelligence
-    status: partial
-    note: Backend available, interface in progress
-    link: /en/guides/assets
-    body: Typed assets per vault with canonical keys, observations, provenance and relations, synced from flows, targets, scans and findings, with CSV, JSON and OpenAPI imports.
-  - title: MCP and agents
-    status: partial
-    note: MCP available, Bridge backend only
-    link: /en/agents/mcp
-    body: The backend serves an MCP endpoint whose tools cover what the interface does, behind personal access tokens and per-capability grants. The Agent Bridge backend is in place; its interface is in design.
+    body: Evidence stays attached to the finding. Export to a printable page, Word or Markdown.
+  - title: Notes and files
+    status: available
+    link: /en/guides/notes
+    body: Markdown notes that link to requests, targets and findings, next to the files you collect.
 
 principles:
-  - title: Scope enforced in the backend
-    body: Vault scope is checked on target creation, scan start, replay, every engine request and every agent call.
-  - title: One service layer
-    body: The interface, REST and MCP call the same services. A generated parity matrix keeps them aligned.
-  - title: Local and redacted
-    body: Everything runs on your machine and listens on 127.0.0.1. Secrets are masked in every view, export and agent result.
-  - title: Nothing simulated
-    body: No mock or placeholder behaviour. What the docs describe is backed by tests and commit references.
+  - title: Leave your scope
+    body: Targets, scans, replays and every agent call are checked against the scope in the backend, not in the interface.
+  - title: Send your work away
+    body: Everything runs on your machine and listens on 127.0.0.1. A model gets data only when you attach or allow it.
+  - title: Show your secrets
+    body: Passwords, cookies and tokens are masked in views, exports and what an agent reads, until you ask for them.
+  - title: Pretend
+    body: Nothing in the interface is simulated. When a check could not run, Phantom says so.
 ---

@@ -16,10 +16,10 @@ export function head(base: string): HeadConfig[] {
     ['link', { rel: 'icon', href: `${base}favicon.svg`, type: 'image/svg+xml' }],
     ['link', { rel: 'icon', href: `${base}favicon.ico`, sizes: 'any' }],
     ['link', { rel: 'apple-touch-icon', href: `${base}apple-touch-icon.png` }],
-    ['meta', { name: 'theme-color', content: '#000000' }],
+    ['meta', { name: 'theme-color', content: '#0a0a0a' }],
     ['meta', { name: 'color-scheme', content: 'dark' }],
     ['meta', { property: 'og:site_name', content: 'Phantom Framework' }],
-    preload('plus-jakarta-sans-latin-400-normal.woff2'),
-    preload('syne-latin-700-normal.woff2'),
+    preload('geist-latin-400-normal.woff2'),
+    preload('geist-latin-600-normal.woff2'),
   ]
 }

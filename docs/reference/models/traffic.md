@@ -104,4 +104,4 @@ Keys in use:
 | `proxy.intercept` | `PUT /api/v1/proxy/intercept` | `{"requests", "responses", "in_scope_only"}` booleans (the switch itself is not persisted) |
 | `proxy.intercept.rules` | `PUT /api/v1/proxy/intercept/rules` | Ordered list of intercept filter rules |
 | `proxy.capture` | `PUT /api/v1/proxy/capture` | Capture filter, rules and body limits ([Capture filters, body limits and retention](../../guides/proxy/capture.md)) |
-| `proxy.retention` | `PUT /api/v1/proxy/retention` | History retention policy ([Capture filters, body limits and retention](../../guides/proxy/capture.md#retention-proxyretention)) |
+| `proxy.retention` | `PUT /api/v1/proxy/retention` | History retention policy ([Capture filters, body limits and retention](../../guides/proxy/capture.md#retention-proxy-retention)) |
