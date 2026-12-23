@@ -13,7 +13,7 @@ import asyncio
 import difflib
 import json
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from app.agents.providers.types import ToolCall
@@ -65,6 +65,7 @@ class CallContext:
     provider:     str
     auto_approve: List[str]
     offered:      Dict[str, Capability]
+    denied:       set = field(default_factory=set)
 
 
 def shown(value: Any, mask: bool = True) -> str:
@@ -167,10 +168,17 @@ async def run_call(context: CallContext, call: ToolCall) -> Tuple[str, bool]:
 
     principal = context.principal
 
+    signature = f'{call.name}:{json.dumps(arguments, sort_keys=True, default=str)}'
+
     if await context.bridge.bypasses(context.conversation):
         principal = replace(principal, cleared=True)
 
     elif capability.asks(context.auto_approve):
+        if signature in context.denied:
+            outcome = Outcome(False, json.dumps({'error': {'code': 'denied', 'message': 'You already proposed this exact call and the user denied it. Do not propose it again; continue without it or give your answer.'}}), 'denied')
+
+            return await record(context, call.name, outcome), True
+
         approval_id = await context.bridge.ask(
             context.principal,
             context.task_id,
@@ -186,6 +194,7 @@ async def run_call(context: CallContext, call: ToolCall) -> Tuple[str, bool]:
         await context.bridge.progress(context.principal, context.task_id, context.lease_id, f'{call.name}: {decision}')
 
         if decision == 'denied':
+            context.denied.add(signature)
             outcome = Outcome(False, json.dumps({'error': {'code': 'denied', 'message': 'The user denied this call'}}), 'denied')
 
             return await record(context, call.name, outcome), False

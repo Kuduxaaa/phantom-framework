@@ -1,6 +1,6 @@
 id: errors-and-vulns
 name: Error Messages and Vulnerability Indicators
-version: 1.0
+version: 1.1
 author: GochaOqradze
 severity: medium
 info:
@@ -54,11 +54,6 @@ requests:
           - "root:x"
           - "/bin/bash"
         condition: or
-
-      # XSS reflection
-      - type: word
-        words:
-          - "<xssHere>"
 
       # SQL Errors
       - type: word

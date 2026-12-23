@@ -167,6 +167,26 @@ def test_a_denied_write_answers_the_model_with_denied(client):
     assert '"code": "denied"' in [row for row in messages(client, chat['id']) if row['type'] == 'tool_result'][0]['content']
 
 
+def test_a_re_proposed_denied_call_is_not_asked_again(client):
+    adapter = install(client, [call('note_create', title='Nope'), call('note_create', title='Nope'), final('Understood.')])
+    vault_id = vault_of(client)
+    provider = create_provider(client)
+
+    set_grants(client, provider['id'], grants=RESEARCH_ASSISTANT.to_json())
+
+    chat = conversation(client, vault_id, provider)
+    send(client, chat['id'], 'write a note')
+
+    pending = wait_for(lambda: [row for row in approvals(client, vault_id) if row['state'] == 'pending'])
+    client.post(f'{BRIDGE}/approvals/{pending[0]["id"]}', json={'decision': 'deny'})
+
+    wait_for(lambda: task_done(client, vault_id))
+
+    assert len(approvals(client, vault_id)) == 1, 'the second identical call must be auto-denied, not asked again'
+    assert 'Do not propose it again' in adapter.requests[2].messages[-1].text
+    assert notes_of(client, vault_id) == []
+
+
 def test_allowed_without_asking_skips_the_approval(client):
     install(client, [call('note_create', title='Auto note'), final()])
     vault_id = vault_of(client)
