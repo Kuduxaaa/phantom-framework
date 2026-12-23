@@ -2,7 +2,7 @@
 /**
  * The two kinds of AI connection, as two choices: Standard AI (a model
  * Phantom calls) and Bridge (an external agent that connects to
- * Phantom). Shown on the overview to explain the module, and as the
+ * Phantom). Shown on the empty Connections tab, and as the
  * first step of Add connection. The arrow keys move between the cards;
  * Enter or a click picks one.
  */

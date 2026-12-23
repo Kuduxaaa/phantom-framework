@@ -45,6 +45,7 @@ const time: TimeMessages = {
       b:  '{n} Б',
       kb: '{n} КБ',
       mb: '{n} МБ',
+      gb: '{n} ГБ',
     },
 
     binary: {

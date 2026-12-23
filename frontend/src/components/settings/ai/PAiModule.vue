@@ -2,9 +2,8 @@
 /**
  * Settings → AI & Agents: everything AI in one module. A fixed head
  * (title, the Add connection action, the tabs) over a body that is the
- * only thing that scrolls. Tabs: Overview (state at a glance and what to
- * do next), Connections (model providers and external agents in one
- * list), Access (what each may do, and the rules no grant overrides)
+ * only thing that scrolls. Tabs: Connections (what needs the user, then
+ * model providers and external agents in one list), Access (what each may do, and the rules no grant overrides)
  * and Activity (audit trail and model usage).
  *
  * AI access is global: providers and agents work across every vault.
@@ -26,7 +25,6 @@ import PAiAccess from './PAiAccess.vue'
 import PAiActivity from './PAiActivity.vue'
 import PAiComposer from './PAiComposer.vue'
 import PAiConnections from './PAiConnections.vue'
-import PAiOverview from './PAiOverview.vue'
 import './ai.css'
 
 interface Props {
@@ -102,8 +100,7 @@ watch(() => props.add, (start) => {
       <div v-else-if="!ready" class="phantom-skeleton p-conn-loading" role="status" aria-busy="true" :aria-label="t('ai.module.loading')" />
 
       <template v-else>
-        <PAiOverview v-if="tab === 'overview'" @tab="(next) => emit('tab', next)" />
-        <PAiConnections v-else-if="tab === 'connections'" />
+        <PAiConnections v-if="tab === 'connections'" />
         <PAiAccess v-else-if="tab === 'access'" />
         <PAiActivity v-else />
       </template>

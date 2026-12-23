@@ -20,25 +20,22 @@
 .p-ai-choices {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  margin: 0 -12px;
 }
 
 .p-ai-choice {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 14px 16px;
+  padding: 12px;
   border-radius: var(--r-3);
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line);
   text-align: left;
   color: var(--fg-subtle);
-  transition: box-shadow var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+  transition: background var(--dur-fast) var(--ease);
 }
 
 .p-ai-choice:hover {
-  background: var(--surface-3);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  background: var(--hover);
 }
 
 .p-ai-choice__text {

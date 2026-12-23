@@ -17,7 +17,7 @@ claude --debug --dangerously-load-development-channels server:phantom
 
 | Что вы видите | Причина | Решение |
 |---|---|---|
-| Событие `phantom`: «Phantom MCP is turned off in Settings» | Переключатель MCP выключен; на любой запрос агента приходит `503 mcp_disabled` | «Настройки → ИИ и агенты → Обзор», включите **MCP-сервер**. Канал заметит это сам и сообщит |
+| Событие `phantom`: «Phantom MCP is turned off in Settings» | Переключатель MCP выключен; на любой запрос агента приходит `503 mcp_disabled` | «Настройки → ИИ и агенты → Подключения», включите **MCP-сервер**. Канал заметит это сам и сообщит |
 | Событие `phantom`: «Phantom refused this connection's token» | `401` `token_revoked`, `token_rotated` или `token_expired` | Создайте или перевыпустите токен, затем [зарегистрируйте заново](#rotate-or-revoke) |
 | Событие `phantom` о недостающих правах Bridge | `403 permission_denied` на Bridge | Дайте токену пресет с `bridge.read` и `bridge.create` |
 | Инструменты работают, но сообщения не приходят | Сессия запущена без флага канала, или диалог ведётся с другим агентом | Запустите Claude Code с `--dangerously-load-development-channels server:phantom`; пишите в диалоге с **claude-code** |

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * Diagnostics of the running workstation: the overall state on top, then
- * every component as the backend read it just now (database and its
+ * Diagnostics of the running workstation: the overall state on top, what
+ * is wrong under it, and, folded, every component as the backend read it
+ * just now (database and its
  * migrations, file storage, disk space, scan workers, background tasks,
  * the proxy), with the facts behind each. Check again re-reads them;
  * Copy report puts the whole report on the clipboard for a bug report.
@@ -12,6 +13,7 @@ import { computed, onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import PFold from '@/components/molecules/PFold.vue'
 import type { DiagnosticCheck } from '@/api/types'
 import { t } from '@/i18n'
 import { useDiagnosticsStore } from '@/stores/diagnostics'
@@ -23,6 +25,7 @@ const diagnostics = useDiagnosticsStore()
 const { report, loading, error: failed } = storeToRefs(diagnostics)
 const load = diagnostics.load
 
+const problems = computed<DiagnosticCheck[]>(() => (report.value?.checks ?? []).filter((check) => check.state === 'warn' || check.state === 'fail'))
 const summary = computed<string>(() => (report.value ? t(`settings.diagnostics.state.${report.value.state}`) : ''))
 
 async function copy(): Promise<void> {
@@ -68,8 +71,8 @@ onMounted(load)
 
     <p v-if="failed" class="p-diag__error" role="alert">{{ t('settings.diagnostics.failed', { reason: failed }) }}</p>
 
-    <ul v-if="report" class="p-diag__list">
-      <li v-for="check in report.checks" :key="check.id" class="p-diag__row" :class="`is-${check.state}`">
+    <ul v-if="problems.length" class="p-diag__list">
+      <li v-for="check in problems" :key="check.id" class="p-diag__row" :class="`is-${check.state}`">
         <span class="p-diag__dot" aria-hidden="true" />
         <div class="p-diag__main">
           <div class="p-diag__title">
@@ -81,6 +84,22 @@ onMounted(load)
         </div>
       </li>
     </ul>
+
+    <PFold v-if="report" :title="t('settings.diagnostics.all')" :note="t('settings.diagnostics.passed', { ok: report.checks.length - problems.length, total: report.checks.length })">
+      <ul class="p-diag__list">
+        <li v-for="check in report.checks" :key="check.id" class="p-diag__row" :class="`is-${check.state}`">
+          <span class="p-diag__dot" aria-hidden="true" />
+          <div class="p-diag__main">
+            <div class="p-diag__title">
+              <strong>{{ t(`settings.diagnostics.checks.${check.id}`) }}</strong>
+              <span class="p-diag__badge">{{ t(`settings.diagnostics.badge.${check.state}`) }}</span>
+            </div>
+            <p>{{ check.detail }}</p>
+            <p v-if="facts(check).length" class="p-diag__facts">{{ facts(check).join(' · ') }}</p>
+          </div>
+        </li>
+      </ul>
+    </PFold>
   </section>
 </template>
 

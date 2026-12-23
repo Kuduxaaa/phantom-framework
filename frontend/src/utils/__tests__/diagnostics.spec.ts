@@ -9,6 +9,8 @@ describe('factText', () => {
     expect(factText('bridge_sweeper', true)).toBe('bridge sweeper yes')
     expect(factText('current', 'a7c3e9f1d2b4')).toBe('current a7c3e9f1d2b4')
     expect(factText('head', null)).toBeNull()
+    expect(factText('waiting', { high: 2, low: 0 })).toBe('waiting: high 2, low 0')
+    expect(factText('waiting', {})).toBeNull()
   })
 })
 

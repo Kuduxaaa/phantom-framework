@@ -18,6 +18,9 @@ migrations by itself; see the [release process](./releases.md).
   that does the work, then the conversation opens with a few things to
   ask. Without a model, the Agent page connects one on the spot
   ([First run](../getting-started.md#first-run)).
+- A calmer Settings: it opens on your models and agents, what most people
+  never change is under Advanced, and permissions start from four plain
+  choices with the full table folded under them.
 - Links in a note open what they point to when clicked.
 - A shorter More menu: Targets holds what you added and what Phantom
   discovered (assets), and the Library holds Signatures, Skills and

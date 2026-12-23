@@ -7,8 +7,12 @@
 .p-ai-access {
   display: grid;
   grid-template-columns: minmax(200px, 240px) minmax(0, 1fr);
-  gap: 16px;
+  gap: 32px;
   align-items: start;
+}
+
+.p-ai-access.is-single {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .p-ai-access__list {
@@ -87,12 +91,8 @@
 .p-ai-editor {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
   min-width: 0;
-  padding: 16px;
-  border-radius: var(--r-3);
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .p-ai-editor__head {

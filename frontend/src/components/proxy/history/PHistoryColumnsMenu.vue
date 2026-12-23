@@ -107,7 +107,7 @@ const label = computed<string>(() => harScopeLabel(props.scope, props.filtered))
           <DropdownMenuLabel>{{ label }}</DropdownMenuLabel>
           <DropdownMenuItem @select="exporter.review(false, label)">Secrets masked</DropdownMenuItem>
           <DropdownMenuItem v-if="exporter.canReveal.value" @select="exporter.review(true, label)">As captured</DropdownMenuItem>
-          <DropdownMenuItem v-else @select="router.push('/settings')">Always masked. Change in Settings</DropdownMenuItem>
+          <DropdownMenuItem v-else @select="router.push('/settings?section=privacy')">Always masked. Change in Settings</DropdownMenuItem>
         </DropdownMenuSubContent>
       </DropdownMenuSub>
       <DropdownMenuItem @select="importing = true">Import HAR…</DropdownMenuItem>

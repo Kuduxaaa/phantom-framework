@@ -63,7 +63,7 @@ function waiting(plugin: Plugin): boolean {
 </script>
 
 <template>
-  <PSettingsCard icon="plug" :title="t('settings.plugins.title')" :text="t('settings.plugins.isolation')">
+  <PSettingsCard icon="plug">
     <div class="p-plugins__bar">
       <input ref="picker" type="file" multiple accept=".zip,application/zip,.sig" class="p-plugins__file" :aria-label="t('settings.plugins.choose')" @change="picked" />
       <PButton size="sm" :disabled="store.busy === 'install'" @click="picker?.click()">

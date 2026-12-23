@@ -48,11 +48,8 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-}
-
-.p-mcp-switch.is-off {
-  background: var(--sev-medium-bg);
-  box-shadow: inset 0 0 0 1px var(--sev-medium-bd);
+  padding-top: 20px;
+  box-shadow: inset 0 1px 0 var(--line-soft);
 }
 
 .p-mcp-switch__text {

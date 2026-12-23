@@ -17,7 +17,7 @@ never logged.
 
 | What you see | Cause | Fix |
 |---|---|---|
-| A `phantom` event: "Phantom MCP is turned off in Settings" | The MCP switch is off; every agent request answers `503 mcp_disabled` | Settings → AI & Agents → Overview, turn the MCP server on. The channel notices by itself and says so |
+| A `phantom` event: "Phantom MCP is turned off in Settings" | The MCP switch is off; every agent request answers `503 mcp_disabled` | Settings → AI & Agents → Connections, turn the MCP server on. The channel notices by itself and says so |
 | A `phantom` event: "Phantom refused this connection's token" | `401` `token_revoked`, `token_rotated` or `token_expired` | Create or rotate the token, then [register again](#rotate-or-revoke) |
 | A `phantom` event about missing bridge grants | `403 permission_denied` on the Bridge | Give the token a preset with `bridge.read` and `bridge.create` |
 | Tools work, but no message arrives | The session was started without the channel flag, or the conversation is with another agent | Start Claude Code with `--dangerously-load-development-channels server:phantom`; write in a conversation with **claude-code** |

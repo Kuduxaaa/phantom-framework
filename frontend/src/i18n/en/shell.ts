@@ -150,7 +150,7 @@ const shell = {
 
   newVault: {
     domain:      'Domain',
-    domainHint:  'Leave out https:// and any path.',
+    domainHint:  'A domain or an IP address. Paste a whole link if that is easier; only the host is kept.',
     scope:       'Scope',
     scopeHint:   'One host, {pattern}, IP or CIDR range per line. Exclusions win. Left empty, the target domain and its subdomains are in scope.',
     inScope:     'In scope',

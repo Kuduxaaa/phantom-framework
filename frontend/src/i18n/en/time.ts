@@ -45,6 +45,7 @@ const time = {
       b:  '{n} B',
       kb: '{n} KB',
       mb: '{n} MB',
+      gb: '{n} GB',
     },
 
     binary: {

@@ -8,6 +8,7 @@
  */
 
 import { computed } from 'vue'
+import PFold from '@/components/molecules/PFold.vue'
 import type { PermissionModel } from '@/api/connectionsTypes'
 import type { ProviderForm } from '@/composables/useProviderForm'
 import { t } from '@/i18n'
@@ -39,8 +40,14 @@ const applicable = computed(() => {
     </header>
 
     <PConnPresetPick v-model="form.grants.value" :presets="model.presets" />
-    <PConnGrantMatrix v-model="form.grants.value" :applicable="applicable" />
-  </section>
 
-  <PAiAutoApprove v-model="form.autoApprove.value" :grants="form.grants.value" />
+    <div>
+      <PFold :title="t('ai.autoApprove.title')" :note="t('ai.autoApprove.none')" :open="form.autoApprove.value.length > 0">
+        <PAiAutoApprove v-model="form.autoApprove.value" :grants="form.grants.value" />
+      </PFold>
+      <PFold :title="t('ai.editor.permissions')" :note="t('ai.editor.permissionsNote')">
+        <PConnGrantMatrix v-model="form.grants.value" :applicable="applicable" />
+      </PFold>
+    </div>
+  </section>
 </template>

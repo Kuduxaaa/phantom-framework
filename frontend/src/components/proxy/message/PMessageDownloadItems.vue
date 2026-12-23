@@ -54,7 +54,7 @@ function save(reveal: boolean): void {
 
   <template v-else>
     <DropdownMenuSeparator class="bg-hair" />
-    <DropdownMenuItem class="p-download__hint" @select="router.push('/settings')">
+    <DropdownMenuItem class="p-download__hint" @select="router.push('/settings?section=privacy')">
       Exports always mask secrets. Change in Settings
     </DropdownMenuItem>
   </template>

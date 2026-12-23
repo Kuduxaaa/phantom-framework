@@ -2,7 +2,7 @@
 /**
  * Workstation settings that are not tied to one module, chosen with
  * `?section=` in the sidebar, which lists the sections while this page
- * is open (`PSettingsNav`): Privacy (what leaves the screen of captured secrets),
+ * is open (`PSettingsNav`): AI & Agents by default, Privacy (what leaves the screen of captured secrets),
  * Appearance (theme and language, kept on this device), Diagnostics
  * (the state of every component of the running workstation), Plugins
  * (install, consent, disable, pin, uninstall), Webhooks (signed event
@@ -16,6 +16,7 @@
 
 import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import PFold from '@/components/molecules/PFold.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
 import PSettingsAppearance from '@/components/settings/PSettingsAppearance.vue'
 import PSettingsDiagnostics from '@/components/settings/PSettingsDiagnostics.vue'
@@ -39,7 +40,7 @@ const place = computed(() => placeOf(route.query))
 /**
  * Open a section, or a tab of AI & Agents.
  */
-function go(section: SettingsSection, tab: AiTab = 'overview'): void {
+function go(section: SettingsSection, tab: AiTab = 'connections'): void {
   void router.push({ path: '/settings', query: queryOf(section, tab) })
 }
 
@@ -111,8 +112,11 @@ watch(() => route.query, (query) => {
 
       <div class="p-page__body">
         <PSettingsPlugins />
-        <PPluginPublishers />
-        <PPluginCatalogs />
+
+        <PFold :title="t('settings.plugins.trust')" :note="t('settings.plugins.trustNote')">
+          <PPluginPublishers />
+          <PPluginCatalogs />
+        </PFold>
       </div>
     </div>
 

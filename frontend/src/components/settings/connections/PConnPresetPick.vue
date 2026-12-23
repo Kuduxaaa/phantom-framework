@@ -2,8 +2,8 @@
 /**
  * Preset choice above a grant matrix, bound to the grants with
  * `v-model`: picking a preset replaces the grants, and editing the
- * matrix by hand shows "Custom". Cards sit in an even grid of two or
- * three equal columns; the chosen one carries a filled radio mark.
+ * matrix by hand adds "Custom" to the list; the chosen one carries a
+ * filled radio mark.
  */
 
 import { computed } from 'vue'
@@ -40,79 +40,69 @@ const current = computed<string | null>(() => matchPreset(model.value, props.pre
       <span>{{ presetDescription(preset) }}</span>
     </button>
 
-    <div class="p-presets__item is-custom" :class="{ 'is-on': current === null }" aria-live="polite">
+    <div v-if="current === null" class="p-presets__item is-on" aria-live="polite">
       <strong><i aria-hidden="true" />{{ t('connections.grants.presets.custom') }}</strong>
-      <span>{{ current === null ? t('connections.grants.presets.customOn') : t('connections.grants.presets.customOff') }}</span>
+      <span>{{ t('connections.grants.presets.customOn') }}</span>
     </div>
   </div>
 </template>
 
 <style scoped>
 .p-presets {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(max(180px, calc((100% - 16px) / 3)), 1fr));
-  gap: 8px;
+  display: flex;
+  flex-direction: column;
+  margin: 0 -10px;
 }
 
 .p-presets__item {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 12px;
-  border-radius: var(--r-2);
-  box-shadow: inset 0 0 0 1px var(--line);
+  gap: 3px;
+  padding: 10px;
+  border-radius: var(--r-3);
   text-align: left;
-  transition: box-shadow var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+  transition: background var(--dur-fast) var(--ease);
 }
 
 button.p-presets__item:hover:not(:disabled) {
   background: var(--hover);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 
 .p-presets__item.is-on {
-  background: var(--selected);
-  box-shadow: inset 0 0 0 1px var(--accent-strong);
+  background: var(--fill-1);
 }
 
 .p-presets__item strong {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 12.5px;
+  gap: 10px;
+  font-size: 13.5px;
   font-weight: 500;
   color: var(--fg);
 }
 
 .p-presets__item strong i {
   flex-shrink: 0;
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  box-shadow: inset 0 0 0 1.5px var(--fg-faint);
 }
 
 .p-presets__item.is-on strong i {
-  box-shadow: inset 0 0 0 3.5px var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--fg), inset 0 0 0 3.5px var(--surface);
+  background: var(--fg);
 }
 
 .p-presets__item span {
-  padding-left: 20px;
-  font-size: 11.5px;
-  line-height: 1.45;
-  color: var(--fg-faint);
-}
-
-.p-presets__item.is-custom {
-  box-shadow: inset 0 0 0 1px var(--line-soft);
-}
-
-.p-presets__item.is-custom.is-on {
-  box-shadow: inset 0 0 0 1px var(--accent-strong);
+  padding-left: 24px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--fg-subtle);
 }
 
 .p-presets__item:focus-visible {
   outline: 2px solid var(--focus);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 </style>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * The permissions of one connection, edited in place: preset, matrix
- * and, for a model provider, what runs without asking. Saving applies
+ * The permissions of one connection, edited in place: the preset, then,
+ * folded, what a model provider runs without asking and the matrix. Saving applies
  * to the connection's next call (a Bridge token's open streams close).
  * A Bridge token limited to some vaults before AI access became global
  * says so and can be made global here.
@@ -9,6 +9,7 @@
 
 import { computed, ref, watch } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
+import PFold from '@/components/molecules/PFold.vue'
 import type { Grants, PermissionModel } from '@/api/connectionsTypes'
 import { t, tn } from '@/i18n'
 import { useConnectionsStore } from '@/stores/connections'
@@ -49,6 +50,8 @@ const applicable = computed<Grants>(() => {
 
   return rest
 })
+
+const autoNote = computed<string>(() => (autoApprove.value.length ? t('ai.autoApprove.count', { on: autoApprove.value.length, total: askingGrants(grants.value).length }) : t('ai.autoApprove.none')))
 
 const changed = computed<boolean>(() => !sameGrants(stored.value, grants.value) || [...storedAuto.value].sort().join() !== [...autoApprove.value].sort().join())
 
@@ -114,14 +117,16 @@ async function makeGlobal(): Promise<void> {
     </header>
 
     <div class="p-ai-editor__part">
-      <h4 class="p-ai-label">{{ t('ai.editor.preset') }}</h4>
       <PConnPresetPick v-model="grants" :presets="model.presets" />
     </div>
 
-    <div class="p-ai-editor__part">
-      <h4 class="p-ai-label">{{ t('ai.editor.permissions') }}</h4>
-      <PConnGrantMatrix v-model="grants" :applicable="applicable" />
+    <div class="p-ai-editor__folds">
+      <PFold v-if="row.provider" :title="t('ai.autoApprove.title')" :note="autoNote">
+        <PAiAutoApprove v-model="autoApprove" :grants="grants" />
+      </PFold>
+      <PFold :title="t('ai.editor.permissions')" :note="t('ai.editor.permissionsNote')">
+        <PConnGrantMatrix v-model="grants" :applicable="applicable" />
+      </PFold>
     </div>
-    <PAiAutoApprove v-if="row.provider" v-model="autoApprove" :grants="grants" />
   </section>
 </template>

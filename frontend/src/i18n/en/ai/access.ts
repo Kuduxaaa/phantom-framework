@@ -16,13 +16,15 @@ const access = {
     allowAll:      'Allow every workspace',
     everyProvider: 'Every workspace, including workspaces created later. Approvals appear in the conversation.',
     everyToken:    'Every workspace, including workspaces created later. Changes close its open streams.',
-    preset:        'Preset',
     permissions:   'Permissions',
+    permissionsNote: 'Resource by resource',
     saved:         'Saved {name}',
   },
 
   autoApprove: {
     title:         'Allowed without asking',
+    count:         '{on} of {total}',
+    none:          'Always asks',
     hint:          'Reading never asks. Anything else, deleting included, waits for your Approve or Deny in the conversation unless it is switched on here.',
     selectAll:     'Select all',
     deselectAll:   'Deselect all',

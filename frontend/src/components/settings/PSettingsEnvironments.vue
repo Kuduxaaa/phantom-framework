@@ -133,7 +133,7 @@ function vaultName(id: number): string {
 </script>
 
 <template>
-  <PSettingsCard icon="scan" :title="t('settings.environments.title')" :text="t('settings.environments.text')">
+  <PSettingsCard icon="scan">
     <div v-if="secret" class="p-envs__secret" role="status">
       <strong>{{ t('settings.environments.tokenOnce', { name: secret.name }) }}</strong>
       <code>{{ command }}</code>

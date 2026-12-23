@@ -60,7 +60,6 @@ const grants: ConnectionsMessages['grants'] = {
     label:     'Пресет',
     custom:    'Свой набор',
     customOn:  'Настроено вручную в матрице ниже.',
-    customOff: 'Измените любую ячейку ниже, чтобы настроить вручную.',
 
     read_only: {
       label:       'Только чтение',

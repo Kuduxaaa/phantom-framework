@@ -10,6 +10,7 @@ import { computed } from 'vue'
 import PFormField from '@/components/atoms/PFormField.vue'
 import PInput from '@/components/atoms/PInput.vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
+import PFold from '@/components/molecules/PFold.vue'
 import PToggle from '@/components/atoms/PToggle.vue'
 import type { PermissionModel } from '@/api/connectionsTypes'
 import type { TokenForm } from '@/composables/useTokenForm'
@@ -55,7 +56,9 @@ const hint = computed<string>(() => props.placeholder ?? t('ai.bridgeForm.placeh
     </header>
 
     <PConnPresetPick v-model="form.grants.value" :presets="model.presets" />
-    <PConnGrantMatrix v-model="form.grants.value" :applicable="model.applicable" />
+    <PFold :title="t('ai.editor.permissions')" :note="t('ai.editor.permissionsNote')">
+      <PConnGrantMatrix v-model="form.grants.value" :applicable="model.applicable" />
+    </PFold>
   </section>
 
   <section class="p-composer-section">

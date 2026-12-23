@@ -99,13 +99,13 @@ describe('client snippets', () => {
 })
 
 describe('settings sections', () => {
-  it('reads ?section= and ?tab=, falling back to Privacy', () => {
-    expect(placeOf({})).toEqual({ section: 'privacy', tab: 'overview', add: null })
-    expect(placeOf({ section: 'admin' }).section).toBe('privacy')
+  it('reads ?section= and ?tab=, falling back to AI & Agents', () => {
+    expect(placeOf({})).toEqual({ section: 'ai', tab: 'connections', add: null })
+    expect(placeOf({ section: 'admin' }).section).toBe('ai')
     expect(placeOf({ section: 'ai', tab: 'access' })).toEqual({ section: 'ai', tab: 'access', add: null })
-    expect(placeOf({ section: 'ai', tab: 'nope' }).tab).toBe('overview')
+    expect(placeOf({ section: 'ai', tab: 'nope' }).tab).toBe('connections')
     expect(placeOf({ section: 'ai', new: 'bridge' }).add).toBe('bridge')
-    expect(SECTIONS.map((entry) => entry.key)).toEqual(['privacy', 'appearance', 'diagnostics', 'plugins', 'webhooks', 'scans', 'environments', 'ai'])
+    expect(SECTIONS.map((entry) => entry.key)).toEqual(['ai', 'privacy', 'appearance', 'scans', 'webhooks', 'plugins', 'environments', 'diagnostics'])
     expect(placeOf({ section: 'appearance' }).section).toBe('appearance')
     expect(placeOf({ section: 'environments' }).section).toBe('environments')
     expect(queryOf('appearance')).toEqual({ section: 'appearance' })
@@ -118,6 +118,6 @@ describe('settings sections', () => {
     expect(placeOf({ section: 'permissions' }).tab).toBe('access')
     expect(isLegacy({ section: 'tokens' }) && !isLegacy({ section: 'ai' })).toBe(true)
     expect(queryOf('ai', 'activity')).toEqual({ section: 'ai', tab: 'activity' })
-    expect(queryOf('privacy')).toEqual({})
+    expect(queryOf('privacy')).toEqual({ section: 'privacy' })
   })
 })

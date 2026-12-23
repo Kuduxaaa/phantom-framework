@@ -146,7 +146,11 @@ export function formatBytes(bytes: number): string {
     return t('time.units.size.b', { n: formatNumber(bytes, { useGrouping: false }) })
   }
 
-  return bytes < 1048576
-    ? t('time.units.size.kb', { n: formatFixed(bytes / 1024) })
-    : t('time.units.size.mb', { n: formatFixed(bytes / 1048576) })
+  if (bytes < 1048576) {
+    return t('time.units.size.kb', { n: formatFixed(bytes / 1024) })
+  }
+
+  return bytes < 1073741824
+    ? t('time.units.size.mb', { n: formatFixed(bytes / 1048576) })
+    : t('time.units.size.gb', { n: formatFixed(bytes / 1073741824) })
 }

@@ -90,7 +90,7 @@ async function run(reveal: boolean): Promise<void> {
         As captured
       </DropdownMenuItem>
 
-      <DropdownMenuItem v-else class="p-wsexport__hint" @select="router.push('/settings')">
+      <DropdownMenuItem v-else class="p-wsexport__hint" @select="router.push('/settings?section=privacy')">
         Exports always mask secrets. Change in Settings
       </DropdownMenuItem>
     </DropdownMenuContent>

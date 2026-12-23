@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { AgentRead, Preset, TokenRead } from '@/api/connectionsTypes'
 import type { ModelInfo, Provider } from '@/api/providerTypes'
 import { discoveryBody, preferredModel } from '../connections/discovery'
-import { attentionSteps, setupSteps } from '../connections/nextSteps'
+import { attentionSteps } from '../connections/nextSteps'
 import { draftFrom } from '../connections/providers'
 import { rowMenu } from '../connections/rowMenu'
 import { connectionRows } from '../connections/unified'
@@ -81,42 +81,16 @@ describe('connection row menu', () => {
   })
 })
 
-describe('overview steps', () => {
-  const base = { mcpOn: true, providers: [], tokens: [], bridgeOnline: 0, approvals: 0, waiting: [] }
+describe('what needs the user', () => {
+  it('puts waiting approvals before failing providers', () => {
+    const steps = attentionSteps([provider({ last_test: { at: null, ok: false, code: 'auth', message: 'Bad key' } })], 2)
 
-  it('marks the set-up steps from the real state', () => {
-    expect(setupSteps(base).map((step) => step.done)).toEqual([true, false, false])
-    expect(setupSteps({ ...base, mcpOn: false, providers: [provider()], tokens: [token()], bridgeOnline: 1 }).map((step) => step.done)).toEqual([false, true, true])
+    expect(steps.map((step) => step.label)).toEqual(['Review', 'Test again'])
+    expect(steps[1]).toMatchObject({ text: 'Bad key', targetId: 1 })
   })
 
-  it('keeps the Bridge step open while no agent is connected, even with a token', () => {
-    const [, , bridge] = setupSteps({ ...base, tokens: [token()] })
-
-    expect(bridge).toMatchObject({ done: false, title: 'Connect an external agent', action: 'bridge', label: 'Connect' })
-    expect(bridge!.text).toContain('your token')
-    expect(setupSteps({ ...base, bridgeOnline: 2 })[2]).toMatchObject({ done: true, title: '2 external agents connected', label: 'Add another' })
-  })
-
-  it('counts only enabled providers and sends disabled ones to the list', () => {
-    const [, none] = setupSteps(base)
-    const [, disabled] = setupSteps({ ...base, providers: [provider({ enabled: false })] })
-    const [, ready] = setupSteps({ ...base, providers: [provider(), provider({ id: 2, enabled: false })] })
-
-    expect(none).toMatchObject({ done: false, action: 'standard', label: 'Add model' })
-    expect(disabled).toMatchObject({ done: false, title: 'Enable a model provider', action: 'connections', label: 'Show connections' })
-    expect(ready).toMatchObject({ done: true, title: '1 model provider ready', label: 'Add another' })
-  })
-
-  it('offers the switch that matches the MCP server state', () => {
-    expect(setupSteps(base)[0]).toMatchObject({ done: true, label: 'Turn off' })
-    expect(setupSteps({ ...base, mcpOn: false })[0]).toMatchObject({ done: false, title: 'Turn the MCP server on', label: 'Turn on' })
-  })
-
-  it('puts approvals, failing providers and unused tokens first', () => {
-    const steps = attentionSteps({ ...base, approvals: 2, providers: [provider({ last_test: { at: null, ok: false, code: 'auth', message: 'Bad key' } })], waiting: [token()] })
-
-    expect(steps.map((step) => step.action)).toEqual(['approvals', 'test', 'connections'])
-    expect(steps[1]!.text).toBe('Bad key')
+  it('says nothing while everything works or the provider is off', () => {
+    expect(attentionSteps([provider(), provider({ enabled: false, last_test: { at: null, ok: false, code: 'auth', message: null } })], 0)).toEqual([])
   })
 })
 

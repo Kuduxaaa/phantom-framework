@@ -60,7 +60,6 @@ const grants = {
     label:     'Preset',
     custom:    'Custom',
     customOn:  'Edited by hand in the matrix below.',
-    customOff: 'Change any cell below to customise.',
 
     read_only: {
       label:       'Read only',

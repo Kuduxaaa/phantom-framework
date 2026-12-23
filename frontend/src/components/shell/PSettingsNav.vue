@@ -11,7 +11,7 @@ import PIcon from '@/components/atoms/PIcon.vue'
 import PSearchInput from '@/components/atoms/PSearchInput.vue'
 import type { IconName } from '@/components/icons/icon-paths'
 import { t } from '@/i18n'
-import { SECTIONS, type SettingsSection, placeOf, queryOf } from '@/utils/settingsSections'
+import { SECTIONS, type SettingsGroup, type SettingsSection, placeOf, queryOf } from '@/utils/settingsSections'
 
 interface Props {
   back: string
@@ -24,7 +24,7 @@ interface Row {
   label: string
   sub:   string
   icon:  IconName
-  group: 'General' | 'AI'
+  group: SettingsGroup
   to:    { path: string; query: Record<string, string> }
 }
 
@@ -37,7 +37,7 @@ const place = computed(() => placeOf(route.query))
 
 const rows = computed<Row[]>(() => [
   ...SECTIONS.map((item) => ({ key: item.key, label: item.label, sub: item.sub, icon: item.icon, group: item.group, to: { path: '/settings', query: queryOf(item.key as SettingsSection) } })),
-  { key: 'proxy', label: t('settings.sections.proxy'), sub: t('settings.sections.proxySub'), icon: 'proxy', group: 'General', to: { path: '/proxy', query: { tool: 'settings' } } },
+  { key: 'proxy', label: t('settings.sections.proxy'), sub: t('settings.sections.proxySub'), icon: 'proxy', group: 'general', to: { path: '/proxy', query: { tool: 'settings' } } },
 ])
 
 const groups = computed(() => {
@@ -45,8 +45,8 @@ const groups = computed(() => {
   const found = rows.value.filter((row) => !query || `${row.label} ${row.sub}`.toLowerCase().includes(query))
 
   return [
-    { key: 'AI',      label: t('settings.groups.ai'),      rows: found.filter((row) => row.group === 'AI') },
-    { key: 'General', label: t('settings.groups.general'), rows: found.filter((row) => row.group === 'General') },
+    { key: 'general',  label: t('settings.groups.general'),  rows: found.filter((row) => row.group === 'general') },
+    { key: 'advanced', label: t('settings.groups.advanced'), rows: found.filter((row) => row.group === 'advanced') },
   ].filter((group) => group.rows.length)
 })
 </script>

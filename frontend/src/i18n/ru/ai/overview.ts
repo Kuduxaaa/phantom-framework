@@ -1,5 +1,5 @@
 /**
- * Russian: the AI & Agents head, Overview, rules and Activity.
+ * Russian: the AI & Agents head, what needs the user, rules and Activity.
  */
 
 import type enOverview from '../../en/ai/overview'
@@ -7,40 +7,19 @@ import type enOverview from '../../en/ai/overview'
 const overview: typeof enOverview = {
   module: {
     title:         'ИИ и агенты',
-    lead:          'Модели, к которым обращается Phantom, и агенты, которые подключаются к Phantom: что им разрешено и что они сделали. Действует для всех пространств.',
+    lead:          'Модели и агенты, которые здесь работают, и что каждому разрешено.',
     add:           'Добавить подключение',
     loadFailed:    'Не удалось загрузить подключения ИИ: {error}',
     retry:         'Повторить',
     loading:       'Загрузка',
   },
 
-  overview: {
+  attention: {
     devTitle:      'Режим разработки: MCP работает без токена',
     devText:       'Бэкенд запущен с {env}, поэтому любой MCP-запрос выполняется со всеми правами во всех пространствах. Уберите переменную и перезапустите бэкенд, чтобы требовать токены.',
     needsYou:      'Требует вашего внимания',
-    nextSteps:     'Следующие шаги',
-    setUp:         'Настроено: {done} из {total}',
-    foot:          'Агенты никогда не могут менять токены, права, провайдеров, MCP-сервер или ваши политики приватности, какие бы права им ни выдали.',
-    seeRules:      'Посмотреть правила',
     testOk:        'Подключено, {count} модель | Подключено, {count} модели | Подключено, {count} моделей',
     testFailed:    'Проверка не прошла',
-  },
-
-  stats: {
-    label:         'Состояние вкратце',
-    mcp:           'MCP-сервер',
-    mcpOn:         'Агенты могут подключаться',
-    mcpOff:        'Все агенты отклоняются',
-    agents:        'Внешние агенты',
-    agentsSub:     'в сети · всего известно {known}',
-    providers:     'Провайдеры моделей',
-    providersOk:   'Последнюю проверку прошли: {healthy}',
-    providersNone: 'ни один не включён',
-    approvals:     'Подтверждения',
-    waiting:       'ждут вашего решения',
-    nothing:       'ничего не ждёт',
-    calls:         'Вызовы агентов',
-    callsSub:      'за последние 24 часа',
   },
 
   kinds: {
@@ -58,12 +37,6 @@ const overview: typeof enOverview = {
       examples:    'Claude Code (живой канал) · Codex · любой MCP-клиент',
       action:      'Подключить агента',
     },
-  },
-
-  steps: {
-    done:          ' (готово)',
-    needsYou:      ' (требует внимания)',
-    todo:          ' (нужно сделать)',
   },
 
   rules: {

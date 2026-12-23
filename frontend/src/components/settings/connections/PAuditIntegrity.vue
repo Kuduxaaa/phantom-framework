@@ -69,16 +69,10 @@ onMounted(() => void load())
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 12px;
-  padding: 10px 12px;
-  border-radius: var(--r-2);
-  background: var(--surface-1);
-  box-shadow: inset 0 0 0 1px var(--line);
   color: var(--fg-muted);
 }
 
 .p-audit-integrity[data-ok='false'] {
-  box-shadow: inset 0 0 0 1px var(--danger-text, var(--line-strong));
   color: var(--danger-text, var(--fg));
 }
 

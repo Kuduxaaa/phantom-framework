@@ -52,7 +52,6 @@ function flip(key: string, on: boolean): void {
   <section class="p-composer-section">
     <header class="p-composer-section__head p-ai-split-head">
       <div>
-        <h3 class="p-composer-section__title">{{ t('ai.autoApprove.title') }}</h3>
         <p class="p-composer-section__hint">{{ t('ai.autoApprove.hint') }}</p>
       </div>
 

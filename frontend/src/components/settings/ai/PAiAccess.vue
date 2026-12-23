@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * Access: what each connection may do, in one place. Pick a model
- * provider or a Bridge connection on the left; on the right its preset,
+ * provider or a Bridge connection on the left (only when there is more
+ * than one); on the right its preset,
  * the resource × action matrix and, for a provider, what runs without
  * asking. Below, the rules no grant can override, as the backend lists
  * them. Access is global: every connection works across all vaults.
@@ -49,8 +50,8 @@ function move(step: number): void {
 
 <template>
   <div class="p-ai-section">
-    <div v-if="rows.length" class="p-ai-access">
-      <div class="p-ai-access__list" role="listbox" :aria-label="t('ai.access.list')" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)">
+    <div v-if="rows.length" class="p-ai-access" :class="{ 'is-single': rows.length === 1 }">
+      <div v-if="rows.length > 1" class="p-ai-access__list" role="listbox" :aria-label="t('ai.access.list')" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)">
         <PAiAccessItem
           v-for="row in rows"
           :key="row.key"

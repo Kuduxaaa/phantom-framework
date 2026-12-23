@@ -6,15 +6,13 @@
  * | File | Concern |
  * |---|---|
  * | `ai-overview.css` | Module head, section rhythm, kinds, banner |
- * | `ai-stats.css` | State tiles, status dot |
- * | `ai-steps.css` | Next steps, footnote, rules |
+ * | `ai-steps.css` | What needs the user, rules |
  * | `ai-rows.css` | Connection rows, type badge, status, toolbar |
  * | `ai-access.css` | Access list and permissions editor |
  * | `ai-forms.css` | Composer choices and fields |
  */
 
 @import './ai-overview.css';
-@import './ai-stats.css';
 @import './ai-steps.css';
 @import './ai-rows.css';
 @import './ai-access.css';

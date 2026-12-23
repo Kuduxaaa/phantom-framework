@@ -74,8 +74,6 @@ function flip(resource: string, action: string): void {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  border-radius: var(--r-3);
-  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .p-grants__row {
@@ -83,7 +81,7 @@ function flip(resource: string, action: string): void {
   grid-template-columns: minmax(140px, 1fr) repeat(6, minmax(52px, 64px));
   align-items: center;
   min-height: 44px;
-  padding: 0 8px 0 16px;
+  padding: 0;
   transition: background var(--dur-fast) var(--ease);
 }
 
@@ -93,10 +91,6 @@ function flip(resource: string, action: string): void {
 
 .p-grants__row:not(.p-grants__row--head):hover {
   background: var(--hover);
-}
-
-.p-grants__row:last-child {
-  border-radius: 0 0 var(--r-3) var(--r-3);
 }
 
 .p-grants__row > span:not(.p-grants__resource, .p-grants__lead) {
@@ -111,9 +105,8 @@ function flip(resource: string, action: string): void {
   top: 0;
   z-index: 1;
   min-height: 32px;
-  border-radius: var(--r-3) var(--r-3) 0 0;
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line), inset 0 -1px 0 var(--line);
+  background: var(--surface);
+  box-shadow: inset 0 -1px 0 var(--line);
   font-size: 12px;
   font-weight: 400;
   color: var(--fg-faint);
@@ -138,7 +131,7 @@ function flip(resource: string, action: string): void {
 @container (max-width: 480px) {
   .p-grants__row {
     grid-template-columns: minmax(0, 1fr) repeat(6, 40px);
-    padding: 0 4px 0 12px;
+    padding: 0;
   }
 
   .p-grants__full {

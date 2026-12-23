@@ -1,15 +1,16 @@
 <script setup lang="ts">
 /**
  * One card of the proxy settings page: a title and a short
- * description on top, the card's content in the default slot below.
+ * description on top (none where the page already says it), the card's
+ * content in the default slot below.
  */
 
 import type { IconName } from '@/components/icons/icon-paths'
 
 interface Props {
-  icon?: IconName
-  title: string
-  text:  string
+  icon?:  IconName
+  title?: string
+  text?:  string
 }
 
 defineProps<Props>()
@@ -17,7 +18,7 @@ defineProps<Props>()
 
 <template>
   <section class="p-settings-card">
-    <header class="p-settings-card__head">
+    <header v-if="title" class="p-settings-card__head">
       <div>
         <h2>{{ title }}</h2>
         <p>{{ text }}</p>

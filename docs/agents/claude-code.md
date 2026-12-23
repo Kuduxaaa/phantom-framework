@@ -53,8 +53,8 @@ Troubleshooting, rotation and how the channel works:
 
 ## 1. Turn MCP on
 
-Settings → AI & Agents → Overview (first step) or Connections, **MCP
-server**. It is on by default. Off,
+Settings → AI & Agents → Connections, **MCP server**,
+under the list. It is on by default. Off,
 every agent request (MCP and the Agent Bridge) answers
 `503 mcp_disabled` and open agent streams close; the interface keeps
 working. Agents can never change this switch.

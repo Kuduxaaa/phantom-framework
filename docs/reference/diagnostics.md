@@ -3,6 +3,8 @@
 Settings → Diagnostics shows the state of every part of the running
 workstation, read from it when the page opens or on **Check again**.
 Nothing is cached or guessed: each check asks the component itself.
+Warnings and failures are listed at once; the rest is under **All
+checks**.
 **Copy report** puts the whole report on the clipboard as JSON, ready to
 paste into a bug report.
 

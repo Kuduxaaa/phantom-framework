@@ -10,8 +10,8 @@ const settings = {
   nav:    'Settings sections',
 
   groups: {
-    general: 'General',
-    ai:      'Intelligence',
+    general:  'General',
+    advanced: 'Advanced',
   },
 
   sections: {
@@ -36,7 +36,6 @@ const settings = {
   },
 
   aiTabs: {
-    overview:    'Overview',
     connections: 'Connections',
     access:      'Access',
     activity:    'Activity',
@@ -51,6 +50,8 @@ const settings = {
     copy:     'Copy report',
     copied:   'Diagnostics report copied',
     failed:   'Diagnostics could not be read: {reason}',
+    all:      'All checks',
+    passed:   '{ok} of {total} without problems',
     yes:      'yes',
     no:       'no',
     state: {
@@ -134,12 +135,13 @@ const settings = {
 
   plugins: {
     title:       'Plugins',
-    lead:        'Report formats, importers and body views written by others. A plugin runs in its own process, gets only what you send it, and runs only after you grant what it asks for.',
+    lead:        'Report formats, importers and body views written by others. A plugin runs in its own process without Phantom’s data, keys or settings, and only after you grant what it asks for. It still runs as your user and can reach the network, so install only plugins you trust.',
+    trust:       'Trusted publishers and catalogs',
+    trustNote:   'Signatures, plugin sources',
     install:     'Install plugin',
     installing:  'Installing…',
     choose:      'Plugin package (.zip)',
     empty:       'No plugins yet. Install a package (.zip); the repository has examples in plugins/examples.',
-    isolation:   'Each call runs in a separate Python process with none of Phantom’s data, keys or settings, under a time limit. It still runs as your user and can reach the network, so install only plugins you trust.',
     enable:      'Grant and enable',
     enableAgain: 'Enable again',
     disable:     'Disable',
@@ -253,8 +255,7 @@ const settings = {
 
   environments: {
     title:    'Execution environments',
-    lead:     'Run scans from another network, such as a client lab, with a worker you approve for chosen workspaces and networks.',
-    text:     'A worker checks every request against your scope, the networks you list and your engagement rules, and reports back here. Its token is shown once.',
+    lead:     'Run scans from another network, such as a client lab. A worker you approve checks every request against your scope and the networks you list, and reports back here.',
     add:      'Approve environment',
     name:     'Name',
     networks: 'Networks it may reach',
@@ -354,7 +355,7 @@ const settings = {
 
   setup: {
     title:  'First-run setup',
-    text:   'Walk through language, theme, a workspace and an agent connection again. Nothing you already have is changed.',
+    text:   'Go through the look, the target and the model again. Nothing you already have is changed.',
     action: 'Run setup again',
   },
 }
