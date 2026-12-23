@@ -10,7 +10,7 @@ from fastapi import APIRouter, Query, status
 from app.api.deps import Payloads
 from app.core.payloads.limits import MAX_CATEGORY_LENGTH, MAX_TAG_LENGTH
 from app.repositories import CollectionFilter
-from app.repositories.payload_collection import Archived, Visibility
+from app.repositories.payload_collection import Archived, Builtin, Visibility
 from app.schemas.payloads import CategoryList, CollectionCreate, CollectionDuplicate, CollectionRead, CollectionUpdate
 
 
@@ -32,9 +32,11 @@ def add_routes(router: APIRouter, Scope: Any) -> None:
         category:   Optional[str] = Query(default=None, max_length=MAX_CATEGORY_LENGTH),
         tag:        Optional[str] = Query(default=None, max_length=MAX_TAG_LENGTH),
         archived:   Archived = 'exclude',
+        builtin:    Builtin = 'exclude',
     ) -> List[CollectionRead]:
         """
-        List reachable collections, the vault's own first.
+        List reachable collections, the vault's own first. Built-in starter
+        lists are left out unless `builtin` is `include` or `only`.
         """
 
         criteria = CollectionFilter(
@@ -43,6 +45,7 @@ def add_routes(router: APIRouter, Scope: Any) -> None:
             category   = category,
             tag        = tag,
             archived   = archived,
+            builtin    = builtin,
         )
 
         return await payloads.collections.list(scope, criteria)

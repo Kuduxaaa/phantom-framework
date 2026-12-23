@@ -3,7 +3,8 @@
  * Where the attack goes and what it sends: the endpoint (scheme, host,
  * port), the request template with its positions, and the tools that
  * mark them: Add § (or the `§` key) on the selection, Auto (the
- * backend's suggestions: query, form, JSON and cookie values) and Clear.
+ * backend's suggestions: id-looking path segments and query, form, JSON
+ * and cookie values) and Clear.
  */
 
 import { ref } from 'vue'
@@ -34,7 +35,7 @@ async function auto(): Promise<void> {
     const preview = await intruderApi.positions(intruder.requireVault(), clearMarkers(props.state.draft.template))
 
     if (!preview.suggestions.length) {
-      ui.notify('No query, form, JSON or cookie values to mark')
+      ui.notify('No ids or parameter values to mark')
     } else {
       props.state.draft.template = preview.auto
       ui.notify(`Marked ${preview.suggestions.length} ${preview.suggestions.length === 1 ? 'value' : 'values'}`)
@@ -73,7 +74,7 @@ function setPort(value: string): void {
       <span class="p-attack-template__count">{{ state.positions.value.length }} {{ state.positions.value.length === 1 ? 'position' : 'positions' }}</span>
       <template v-if="state.editable.value">
         <button type="button" title="Mark the selection (§)" @click="editor?.mark()"><PIcon name="plus" :size="12" /> Add §</button>
-        <button type="button" :disabled="suggesting" title="Mark query, form, JSON and cookie values" @click="auto">Auto</button>
+        <button type="button" :disabled="suggesting" title="Mark id-looking path segments and query, form, JSON and cookie values" @click="auto">Auto</button>
         <button type="button" :disabled="!state.positions.value.length" @click="state.draft.template = clearMarkers(state.draft.template)">Clear</button>
       </template>
     </div>

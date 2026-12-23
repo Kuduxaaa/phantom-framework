@@ -57,9 +57,12 @@ Content-Length is replaced by the real body length. No client headers
 are added (no User-Agent, Accept or Accept-Encoding): only a Host header
 when the template has none, and Content-Length for a body.
 
-**Auto** suggests query values, form fields of
+**Auto** suggests path segments that look like an id (a number, a UUID,
+a long hex or token string), keyed by the segment before them (`kind`
+`path`), query values, form fields of
 `application/x-www-form-urlencoded` bodies, JSON scalars (strings
-without quotes, numbers, booleans, null) and cookie values.
+without quotes, numbers, booleans, null) and cookie values. Ordinary
+path words and version segments such as `v1` are left alone.
 
 ## Strategies
 
@@ -120,6 +123,7 @@ is matched with content codings removed.
 | `retries` (network errors) | 0-5 | 1 |
 | `follow_redirects` | up to 5 hops, each checked | off |
 | `update_content_length` | | on |
+| `baseline` | send the Original request first (see below) | on |
 | `auth_failures` | 0 to 1,000 | 20 |
 | `session_profile_id` | a [session account](session-profiles.md) of the vault | none |
 
@@ -175,6 +179,27 @@ same `problems`).
   reason in `error`. Nothing resumes on its own; a resumed attack skips
   results already stored.
 
+## The Original request
+
+With `baseline` on (the default), an attack sends one extra request
+before the variations: the template with every position left at its base
+value, the request a pentester would send by hand. It goes out through
+the same scope check, session account, rate buckets and pacing as the
+rest, so it counts for the engagement and the quotas.
+
+Its result is stored like any other but at index `-1`
+(`BASELINE_INDEX`), so it never takes an index from the variations and
+never appears in the result pages, counts or exports. It is read on its
+own: the page carries it as `original`, and `GET .../results/original`
+returns its full detail. Each variation can be compared against it — the
+interface shows how its status, length and time differ, and the results
+can be sorted by that difference (`sort=distance`).
+
+It is sent only once, at the real start of the attack (`next_index` 0,
+not a resume), and only when at least one position has a base value; a
+template of pure insertion points (`§§`) has no original, and `estimate`
+reports `baseline` false. Pause and resume do not send it again.
+
 ## REST
 
 Paths are below `/api/v1/vaults/{vault_id}`.
@@ -183,13 +208,14 @@ Paths are below `/api/v1/vaults/{vault_id}`.
 |---|---|---|
 | `GET /attacks` | `status` | `[AttackSummary]`, newest first |
 | `POST /attacks` | `AttackCreate` | `201 AttackRead` |
-| `POST /attacks/positions` | `{template}` | `{text, positions, suggestions [{kind, key, start, end, value}], auto}` |
+| `POST /attacks/positions` | `{template}` | `{text, positions, suggestions [{kind, key, start, end, value}], auto}` (`kind` is `path`, `query`, `form`, `json` or `cookie`) |
 | `GET /attacks/{id}` | | `AttackRead` |
 | `PATCH /attacks/{id}` | `name` any time; configuration of a draft only (409) | `AttackRead` |
 | `DELETE /attacks/{id}` | | `204` |
 | `POST /attacks/{id}/estimate` | | `Estimate` |
 | `POST /attacks/{id}/start`, `pause`, `resume`, `cancel` | | `AttackRead` |
-| `GET /attacks/{id}/results` | `after`, `sort` (`index`, `status`, `length`, `time`), `order`, `limit` (1-1000), `status` (repeat; 0 = none), `matched`, `error`, `search` | `{attack_id, items, next_cursor}` |
+| `GET /attacks/{id}/results` | `after`, `sort` (`index`, `status`, `length`, `time`, `distance`), `order`, `limit` (1-1000), `status` (repeat; 0 = none), `matched`, `error`, `search` | `{attack_id, items, next_cursor, original}` (`original` is the [baseline](#the-original-request) summary or null; `distance` sorts by length difference from it) |
+| `GET /attacks/{id}/results/original` | | `ResultDetail` of the baseline, or `404` |
 | `GET /attacks/{id}/results/export` | `format` (`csv`, `jsonl`), the filters, `reveal` | file |
 | `GET /attacks/{id}/results/{index}` | | `ResultDetail` |
 | `POST /attacks/{id}/results/{index}/save` | | `201 FlowDetail` (`source: intruder`) |
@@ -214,15 +240,19 @@ requests in flight or results to write).
 
 `Estimate`: `{total, strategy, positions [{name, base, set, count}],
 sets [{key, kind, count, steps, collection_id, collection_name}],
-warnings, problems, can_start, seconds, quota {max_requests, max_rate,
-agent}}`. Start answers `422` with `details.problems` when there are any,
+baseline, warnings, problems, can_start, seconds, quota {max_requests,
+max_rate, agent}}`. `baseline` is true when the attack will send the
+[Original request](#the-original-request) (it is not added to `total`).
+
+Start answers `422` with `details.problems` when there are any,
 `409` with `details.limit` when the vault runs two attacks, and
 `out_of_scope` when the endpoint host is out of scope.
 
 Result summary: `{index, payloads, method, url, status_code, length,
 duration_ms, matched, error, sent, attempts}`. The detail adds request
 and response headers and bodies (shared `MessageBody`), sizes, flags,
-`mime_type`, `observed_at`.
+`mime_type`, `observed_at`. The baseline uses the same shapes with
+`index` `-1`.
 
 Exports follow the export redaction policy (`redact` by default, `ask`
 needs `reveal=true|false`, `409` without it, `403` for `reveal=true`
@@ -250,7 +280,7 @@ Events never carry payloads, templates or responses.
 | `attack_estimate` | `POST .../estimate` (agent quota) |
 | `attack_start`, `attack_pause`, `attack_cancel` | `.../start`, `pause`, `cancel` |
 | `attack_get` | `GET /attacks/{id}` |
-| `attack_results`, `attack_result_get` | `GET .../results`, `.../results/{index}` |
+| `attack_results`, `attack_result_get` | `GET .../results` (returns `original`; `sort` includes `distance`), `.../results/{index}` |
 
 Agents get the agent quotas whoever created the attack. With
 `intruder.agents = preview`, `attack_start` is refused
@@ -288,10 +318,13 @@ Intruder is a Proxy tool next to Repeater (`components/proxy/intruder/`).
   to mark it; Auto replaces the marks with the backend's suggestions;
   Clear removes them. The strategy is a segmented control with a one-line
   explanation; sniper and battering ram get one shared payload set,
-  pitchfork and cluster bomb one per position. Each set picks a
-  collection (searchable, with counts), an inline list, a number range or
-  empty payloads, plus processing steps as chips (add, edit, reorder,
-  remove). Matchers are written as sentences in the rule style; options
+  pitchfork and cluster bomb one per position. Each set picks its source
+  in plain words — Payload list, Typed values, Numbers or Empty. Payload
+  list groups the vault's own lists first, then the built-in lists by
+  purpose, and offers the one that suits the marked position (an id, a
+  URL, a path) as a one-click choice that is never filled silently. Sets
+  also carry processing steps as chips (add, edit, reorder, remove).
+  Matchers are written as sentences in the rule style; options
   are clamped to the backend ranges. Changes save after a short pause and
   the backend estimate (total, time, warnings, problems, quota) follows
   every save; Start stays disabled with the reasons while the estimate
@@ -305,7 +338,10 @@ Intruder is a Proxy tool next to Repeater (`components/proxy/intruder/`).
 - **Results:** a windowed table (index, payloads, status, length, time,
   matched, error) sorted and filtered on the backend (status codes,
   matched only, errors only, payload search) and reloaded at most once a
-  second on `attack.results`. The selected result shows its request and
+  second on `attack.results`. When the attack sent an
+  [Original request](#the-original-request) it is pinned above the rows,
+  and each row's length and time show how they differ from it; **Most
+  different** sorts by that difference. The selected result shows its request and
   response in the shared message viewer with the payload values marked.
   The row menu opens the result in Repeater, compares it with the base
   request in the Comparer, saves it to history, adds its payloads to a

@@ -186,3 +186,35 @@ def test_exports_follow_ask_and_reveal_modes(client: TestClient, vault: dict) ->
     assert unanswered.status_code == 409
     assert revealed.headers['x-phantom-redacted'] == 'false' and TOKEN in revealed.text and 'sid-1234' in revealed.text
     assert masked.headers['x-phantom-redacted'] == 'true' and TOKEN not in masked.text
+
+
+def test_baseline_row_is_excluded_from_pages_and_sortable_by_distance(client: TestClient, vault: dict) -> None:
+    """
+    A stored baseline (idx -1) is left out of the paged results and
+    returned as `original`; `sort=distance` orders rows by how far their
+    length is from the baseline's.
+    """
+
+    data = rows(6)
+    attack_id = seed_results(client, vault['id'], data + [{
+        'idx':           -1,
+        'status_code':   200,
+        'response_size': 5,
+        'duration_ms':   50,
+        'sent':          True,
+    }])
+
+    base = f"{attacks_url(vault['id'])}/{attack_id}/results"
+    page = client.get(base, params={'limit': 1000}).json()
+
+    assert all(item['index'] >= 0 for item in page['items'])
+    assert page['original'] is not None and page['original']['index'] == -1 and page['original']['length'] == 5
+
+    original = client.get(f'{base}/original')
+
+    assert original.status_code == 200 and original.json()['length'] == 5
+
+    distant = client.get(base, params={'sort': 'distance', 'order': 'desc', 'limit': 1000}).json()
+    gaps = [abs(item['length'] - 5) for item in distant['items']]
+
+    assert gaps == sorted(gaps, reverse=True) and len(gaps) == 6

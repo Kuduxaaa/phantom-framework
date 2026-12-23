@@ -41,6 +41,16 @@ function labelOf(position: string | null | undefined): string {
 function countOf(index: number): number | null {
   return props.state.estimate.value?.sets[index]?.count ?? null
 }
+
+function hintOf(position: string | null | undefined): string {
+  const positions = props.state.positions.value
+
+  if (sharedSet(strategy.value) || !position) {
+    return positions[0]?.base ?? ''
+  }
+
+  return positions.find((item) => item.name === position)?.base ?? ''
+}
 </script>
 
 <template>
@@ -60,6 +70,7 @@ function countOf(index: number): number | null {
       v-model="state.draft.payload_sets[index]!"
       :label="labelOf(set.position)"
       :count="countOf(index)"
+      :hint="hintOf(set.position)"
       :disabled="!state.editable.value"
     />
   </section>

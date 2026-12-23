@@ -78,6 +78,29 @@ migrations by itself; see the [release process](./releases.md).
   ([Repeater](../guides/repeater.md)).
 - **Run again…** repeats an Intruder attack with the same request, payloads
   and options ([Intruder](../guides/intruder.md)).
+- Intruder **Auto** now also marks path segments that look like an id (a
+  number, a UUID, a long hex or token), keyed by the segment before them,
+  so `/users/4815/orders` marks `4815` without touching `users` or `v1`
+  ([Intruder](../guides/intruder.md)).
+- Intruder sends the **Original** request first, the template with its
+  base values, and pins it above the results. Each row shows how its
+  status, length and time differ from it, and **Most different** sorts by
+  the difference. Turn it off in Options
+  ([Intruder](../guides/intruder.md#the-original-request)).
+- Payload sources read in plain words: **Payload list**, **Typed values**,
+  **Numbers** and **Empty**. Choosing a list groups your own lists first,
+  then the built-in lists by purpose, and offers the one that fits the
+  marked position as a one-click choice ([Intruder](../guides/intruder.md)).
+
+### Payloads
+
+- Payloads ships **built-in starter lists** — ids, traversal, SQLi, XSS,
+  SSRF, redirects, command and template injection, headers, usernames,
+  passwords and more — read-only and updated with the app. Make a copy to
+  edit one, or hide the ones you do not want; your own lists are untouched
+  ([Payloads](../guides/payloads.md#built-in-lists)).
+- Search within an open list to find a value fast
+  ([Payloads](../guides/payloads.md)).
 
 ### Scope
 

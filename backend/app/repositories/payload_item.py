@@ -19,6 +19,17 @@ ORDER = (PayloadItem.position, PayloadItem.id)
 CHUNK = 500
 
 
+def like_pattern(text: str) -> str:
+    """
+    A LIKE pattern matching the text literally anywhere, the `%`, `_` and
+    escape character escaped.
+    """
+
+    escaped = text.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+
+    return f'%{escaped}%'
+
+
 def chunks(values: Sequence[Any], size: int = CHUNK) -> Iterable[Sequence[Any]]:
     """
     Split a sequence into slices small enough for one IN clause.
@@ -65,6 +76,7 @@ class PayloadItemRepository(BaseRepository[PayloadItem]):
         collection_id: int,
         after:         Optional[Tuple[int, int]],
         limit:         int,
+        search:        Optional[str] = None,
     ) -> List[PayloadItem]:
         """
         One page of a collection in order.
@@ -73,12 +85,16 @@ class PayloadItemRepository(BaseRepository[PayloadItem]):
             collection_id: Collection primary key.
             after: (position, id) of the last item already seen.
             limit: Page size.
+            search: Case-insensitive substring of the value to match.
 
         Returns:
             Items after the cursor.
         """
 
         query = select(PayloadItem).where(PayloadItem.collection_id == collection_id).order_by(*ORDER).limit(limit)
+
+        if search:
+            query = query.where(func.lower(PayloadItem.value).like(like_pattern(search.lower()), escape='\\'))
 
         if after is not None:
             query = query.where(after_condition(*after))

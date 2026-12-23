@@ -48,8 +48,8 @@ export function stepLabel(step: ProcessingStep): string {
 }
 
 export const SOURCE_KINDS: { value: PayloadSource['kind']; label: string }[] = [
-  { value: 'collection', label: 'Collection' },
-  { value: 'list',       label: 'List' },
+  { value: 'collection', label: 'Payload list' },
+  { value: 'list',       label: 'Typed values' },
   { value: 'numbers',    label: 'Numbers' },
   { value: 'null',       label: 'Empty' },
 ]

@@ -66,6 +66,8 @@ class CollectionRead(BaseModel):
     origin:      CollectionOrigin
     source_ref:  Optional[str] = None
     actor:       PayloadActor
+    builtin:     bool = False
+    read_only:   bool = False
     item_count:  int
     total_bytes: int
     archived:    bool

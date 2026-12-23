@@ -5,7 +5,7 @@
  * already in use; tags are lower-case words added with Enter.
  */
 
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import { payloadsApi } from '@/api/resources'
 import type { PayloadCollection } from '@/api/payloadTypes'
@@ -20,6 +20,8 @@ const props = defineProps<Props>()
 
 const store = usePayloadsStore()
 const actions = usePayloadActions()
+
+const locked = computed<boolean>(() => props.collection.archived || props.collection.read_only)
 
 const category = ref<string>('')
 const description = ref<string>('')
@@ -75,13 +77,13 @@ function removeTag(value: string): void {
 </script>
 
 <template>
-  <div class="p-paydetails" :class="{ 'is-readonly': collection.archived }">
+  <div class="p-paydetails" :class="{ 'is-readonly': locked }">
     <label class="p-paydetails__field is-wide">
       <input
         v-model="description"
         aria-label="Description"
         placeholder="Add a description: what this list is for, where it came from"
-        :disabled="collection.archived"
+        :disabled="locked"
         @change="saveDescription"
         @keydown.enter="($event.target as HTMLInputElement).blur()"
       />
@@ -94,7 +96,7 @@ function removeTag(value: string): void {
         list="p-payload-categories"
         placeholder="xss, sqli, wordlist…"
         spellcheck="false"
-        :disabled="collection.archived"
+        :disabled="locked"
         @change="saveCategory"
         @keydown.enter="($event.target as HTMLInputElement).blur()"
       />
@@ -108,12 +110,12 @@ function removeTag(value: string): void {
       <div class="p-paydetails__tags">
         <span v-for="item in collection.tags" :key="item" class="p-paydetails__tag">
           {{ item }}
-          <button v-if="!collection.archived" type="button" :aria-label="`Remove tag ${item}`" @click="removeTag(item)">
+          <button v-if="!locked" type="button" :aria-label="`Remove tag ${item}`" @click="removeTag(item)">
             <PIcon name="close" :size="10" />
           </button>
         </span>
         <input
-          v-if="!collection.archived"
+          v-if="!locked"
           v-model="tag"
           placeholder="Add tag"
           spellcheck="false"

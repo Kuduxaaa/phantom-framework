@@ -6,13 +6,13 @@
  * the result menu.
  */
 
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import PResultRowMenu from './PResultRowMenu.vue'
 import { useRowWindow } from '@/composables/useRowWindow'
 import type { AttackResult, ResultSort } from '@/api/intruderTypes'
 import type { AttackResultsState } from '@/composables/useAttackResults'
 import type { ResultActions } from '@/composables/useResultActions'
-import { payloadSummary } from '@/utils/intruderResults'
+import { diffLabel, payloadSummary } from '@/utils/intruderResults'
 
 interface Props {
   state:   AttackResultsState
@@ -34,6 +34,8 @@ const COLUMNS: { key: ResultSort | null; label: string }[] = [
 
 const scroller = ref<HTMLElement | null>(null)
 const menuRow = ref<AttackResult | null>(null)
+
+const original = computed<AttackResult | null>(() => props.state.original.value)
 
 const { items, total } = useRowWindow(scroller, () => props.state.rows.value.length, ROW_HEIGHT)
 
@@ -66,6 +68,22 @@ function arrow(key: ResultSort | null): string {
       </span>
     </div>
 
+    <div
+      v-if="original"
+      class="p-results__row p-results__original"
+      :class="{ 'is-active': state.selected.value === original.index }"
+      role="row"
+      :aria-selected="state.selected.value === original.index"
+      @click="state.select(original.index)"
+    >
+      <span role="gridcell" class="is-num">Orig</span>
+      <span role="gridcell" class="is-payload">{{ payloadSummary(original) }}</span>
+      <span role="gridcell" class="is-num" :class="`is-s${String(original.status_code ?? 0).charAt(0)}`">{{ original.status_code || '—' }}</span>
+      <span role="gridcell" class="is-num">{{ original.length.toLocaleString() }}</span>
+      <span role="gridcell" class="is-num">{{ original.duration_ms ?? '—' }}</span>
+      <span role="gridcell" class="is-matched"><i v-for="id in original.matched" :key="id">{{ id }}</i></span>
+    </div>
+
     <PResultRowMenu :row="menuRow" :actions="actions">
       <div class="p-results__area">
         <div ref="scroller" class="p-results__scroll">
@@ -89,9 +107,9 @@ function arrow(key: ResultSort | null): string {
               <template v-if="state.rows.value[item.index]">
                 <span role="gridcell" class="is-num">{{ state.rows.value[item.index]!.index }}</span>
                 <span role="gridcell" class="is-payload">{{ payloadSummary(state.rows.value[item.index]!) }}</span>
-                <span role="gridcell" class="is-num" :class="`is-s${String(state.rows.value[item.index]!.status_code ?? 0).charAt(0)}`">{{ state.rows.value[item.index]!.status_code || '—' }}</span>
-                <span role="gridcell" class="is-num">{{ state.rows.value[item.index]!.length.toLocaleString() }}</span>
-                <span role="gridcell" class="is-num">{{ state.rows.value[item.index]!.duration_ms ?? '—' }}</span>
+                <span role="gridcell" class="is-num" :class="original && state.rows.value[item.index]!.status_code === original.status_code ? 'is-same' : `is-s${String(state.rows.value[item.index]!.status_code ?? 0).charAt(0)}`">{{ state.rows.value[item.index]!.status_code || '—' }}</span>
+                <span role="gridcell" class="is-num">{{ state.rows.value[item.index]!.length.toLocaleString() }}<i v-if="original" class="is-delta">{{ diffLabel(state.rows.value[item.index]!.length, original.length) }}</i></span>
+                <span role="gridcell" class="is-num">{{ state.rows.value[item.index]!.duration_ms ?? '—' }}<i v-if="original" class="is-delta">{{ diffLabel(state.rows.value[item.index]!.duration_ms, original.duration_ms) }}</i></span>
                 <span role="gridcell" class="is-matched">
                   <i v-for="id in state.rows.value[item.index]!.matched" :key="id">{{ id }}</i>
                   <em v-if="state.rows.value[item.index]!.error" :title="state.rows.value[item.index]!.error!">{{ state.rows.value[item.index]!.error }}</em>

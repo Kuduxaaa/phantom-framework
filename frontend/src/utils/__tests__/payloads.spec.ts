@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { csvColumnValue, decodeDelimiter, exportUrl, hasMaskedSecret, nextSelection, toSelection } from '../payloads'
+import { csvColumnValue, decodeDelimiter, exportUrl, groupBuiltins, hasMaskedSecret, looksLikeId, nextSelection, suggestedListRef, toSelection } from '../payloads'
+import type { PayloadCollection } from '@/api/payloadTypes'
 import { placeholder } from '../secrets'
 
 describe('decodeDelimiter', () => {
@@ -66,5 +67,53 @@ describe('csvColumnValue', () => {
     expect(csvColumnValue('3', true)).toBe(2)
     expect(csvColumnValue('payload', true)).toBe('payload')
     expect(csvColumnValue('payload', false)).toBeNull()
+  })
+})
+
+describe('looksLikeId', () => {
+  it.each(['1', '42', '2147483648', '00000000-0000-0000-0000-000000000000', 'ffffffffffffffffffffffff', 'a1b2c3d4e5f6a7b8', 'aB3xY7qP0mN2kL9w'])('accepts %s', (value) => {
+    expect(looksLikeId(value)).toBe(true)
+  })
+
+  it.each(['', 'v1', 'v2024', 'users', 'search', 'report', 'abcdefghijklmnop'])('rejects %s', (value) => {
+    expect(looksLikeId(value)).toBe(false)
+  })
+})
+
+describe('suggestedListRef', () => {
+  it.each([
+    ['4815', 'object-ids'],
+    ['ffffffffffffffffffffffff', 'object-ids'],
+    ['https://example.com/a', 'open-redirect'],
+    ['//evil.example', 'open-redirect'],
+    ['/var/www/page', 'path-traversal'],
+    ['a/b/c', 'path-traversal'],
+  ])('suggests %s -> %s', (base, slug) => {
+    expect(suggestedListRef(base)).toBe(slug)
+  })
+
+  it.each(['', 'alice', 'blue'])('suggests nothing for %j', (base) => {
+    expect(suggestedListRef(base)).toBeNull()
+  })
+})
+
+describe('groupBuiltins', () => {
+  const collection = (over: Partial<PayloadCollection>): PayloadCollection => ({
+    id: 1, uid: 'u', vault_id: null, scope: 'global', name: 'n', description: null, category: null,
+    tags: [], origin: 'manual', source_ref: null, actor: 'user', builtin: false, read_only: false,
+    item_count: 1, total_bytes: 1, archived: false, archived_at: null, created_at: '', updated_at: null,
+    ...over,
+  })
+
+  it('keeps only built-ins, orders groups by purpose and drops empties', () => {
+    const groups = groupBuiltins([
+      collection({ id: 1, builtin: true, read_only: true, category: 'xss', name: 'X' }),
+      collection({ id: 2, builtin: true, read_only: true, category: 'idor', name: 'I' }),
+      collection({ id: 3, builtin: false, category: 'xss', name: 'mine' }),
+      collection({ id: 4, builtin: true, read_only: true, category: 'weird', name: 'W' }),
+    ])
+
+    expect(groups.map((group) => group.label)).toEqual(['Object IDs', 'Cross-site scripting', 'Other'])
+    expect(groups.at(-1)!.items[0]!.name).toBe('W')
   })
 })

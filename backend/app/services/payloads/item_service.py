@@ -67,7 +67,7 @@ class PayloadItemService(PayloadAccess):
 
         return ItemWriter(self.collections, self.items)
 
-    async def page(self, scope: PayloadScope, collection_id: int, cursor: Optional[str], limit: int) -> ItemPage:
+    async def page(self, scope: PayloadScope, collection_id: int, cursor: Optional[str], limit: int, search: Optional[str] = None) -> ItemPage:
         """
         One page of a collection in order.
 
@@ -76,6 +76,7 @@ class PayloadItemService(PayloadAccess):
             collection_id: Collection primary key.
             cursor: `next_cursor` of the previous page, or None.
             limit: Page size.
+            search: Case-insensitive substring of the value to match.
 
         Returns:
             The page.
@@ -84,7 +85,7 @@ class PayloadItemService(PayloadAccess):
         collection = await self.collection(scope, collection_id)
         start = Cursor.decode(cursor) if cursor else None
         after = (start.position, start.id) if start else None
-        rows = await self.items.page(collection.id, after, limit + 1)
+        rows = await self.items.page(collection.id, after, limit + 1, search or None)
         index = start.index if start else 0
         shown = rows[:limit]
         following = None

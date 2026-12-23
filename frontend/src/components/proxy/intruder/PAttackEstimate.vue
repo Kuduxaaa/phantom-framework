@@ -32,6 +32,8 @@ defineProps<Props>()
       <li v-for="warning in state.estimate.value.warnings" :key="warning">{{ warning }}</li>
     </ul>
 
+    <p v-if="state.estimate.value?.baseline" class="p-attack-estimate__note">The original request is sent first, as the "Original" row to compare against.</p>
+
     <p v-if="state.saveState.value === 'error'" class="p-attack-estimate__save">Not saved: {{ state.saveError.value }}</p>
   </section>
 </template>
@@ -73,6 +75,12 @@ defineProps<Props>()
   width: 180px;
   height: 18px;
   border-radius: var(--r-1);
+}
+
+.p-attack-estimate__note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--fg-faint);
 }
 
 .p-attack-estimate__problems,

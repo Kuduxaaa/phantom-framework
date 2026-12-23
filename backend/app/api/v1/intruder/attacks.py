@@ -39,8 +39,9 @@ async def create_attack(vault_id: int, payload: AttackCreate, intruder: Intruder
 @router.post('/positions', response_model=PositionsPreview)
 async def parse_positions(vault_id: int, payload: PositionsRequest, intruder: Intruder) -> PositionsPreview:
     """
-    Parse a marked template: positions, suggested positions (query, form,
-    JSON and cookie values) and the request marked with the suggestions.
+    Parse a marked template: positions, suggested positions (id-looking
+    path segments and query, form, JSON and cookie values) and the request
+    marked with the suggestions.
     """
 
     return await intruder.attacks.positions(vault_id, payload)

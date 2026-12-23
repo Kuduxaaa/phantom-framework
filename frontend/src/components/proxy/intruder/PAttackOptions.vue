@@ -66,7 +66,7 @@ function setNumber(field: NumberField, value: string): void {
   props.state.draft.options = { ...props.state.draft.options, [field.key]: field.key === 'rate' ? clamped : Math.round(clamped) }
 }
 
-function setFlag(key: keyof Pick<AttackOptions, 'follow_redirects' | 'update_content_length'>, value: boolean): void {
+function setFlag(key: keyof Pick<AttackOptions, 'follow_redirects' | 'update_content_length' | 'baseline'>, value: boolean): void {
   props.state.draft.options = { ...props.state.draft.options, [key]: value }
 }
 </script>
@@ -107,6 +107,7 @@ function setFlag(key: keyof Pick<AttackOptions, 'follow_redirects' | 'update_con
     <div class="p-attack-options__flags">
       <label><PToggle :model-value="state.draft.options.follow_redirects" :disabled="!state.editable.value" @update:model-value="(value: boolean) => setFlag('follow_redirects', value)" /> Follow redirects (each hop checked against scope)</label>
       <label><PToggle :model-value="state.draft.options.update_content_length" :disabled="!state.editable.value" @update:model-value="(value: boolean) => setFlag('update_content_length', value)" /> Update Content-Length</label>
+      <label><PToggle :model-value="state.draft.options.baseline !== false" :disabled="!state.editable.value" @update:model-value="(value: boolean) => setFlag('baseline', value)" /> Send the original request first (the "Original" row to compare against)</label>
     </div>
   </section>
 </template>

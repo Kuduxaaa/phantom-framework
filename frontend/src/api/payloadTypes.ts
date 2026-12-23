@@ -23,6 +23,8 @@ export interface PayloadCollection {
   origin:      string
   source_ref:  string | null
   actor:       PayloadActor
+  builtin:     boolean
+  read_only:   boolean
   item_count:  number
   total_bytes: number
   archived:    boolean

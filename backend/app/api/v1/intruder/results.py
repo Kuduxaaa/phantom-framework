@@ -65,10 +65,11 @@ async def list_results(
     search:    Search = None,
 ) -> ResultPage:
     """
-    Page through results sorted by `index`, `status`, `length` or `time`
-    (`order` asc or desc). Filters: repeated `status`, `matched`, `error`
-    and `search` in the payloads. Pass `next_cursor` back as `cursor`
-    (or `after`, its older name).
+    Page through results sorted by `index`, `status`, `length`, `time` or
+    `distance` (how far the response is from the baseline; `order` asc or
+    desc). Filters: repeated `status`, `matched`, `error` and `search` in
+    the payloads. Pass `next_cursor` back as `cursor` (or `after`, its
+    older name).
     """
 
     criteria = result_filter(sort, order, status, matched, error, search, limit)
@@ -118,6 +119,16 @@ async def export_results(
             'X-Phantom-Redacted':     'true' if export.redacted else 'false',
         },
     )
+
+
+@router.get('/original', response_model=ResultDetail)
+async def get_original(vault_id: int, attack_id: int, intruder: Intruder) -> ResultDetail:
+    """
+    The baseline ("Original") request: the template with its base values,
+    sent when the attack started. 404 when the attack has no baseline.
+    """
+
+    return await intruder.results.original(vault_id, attack_id)
 
 
 @router.get('/{index}', response_model=ResultDetail)

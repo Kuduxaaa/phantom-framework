@@ -42,7 +42,7 @@ const ui = useUiStore()
 
 const name = ref<string>('')
 
-const usable = computed(() => store.collections.filter((item) => !item.archived))
+const usable = computed(() => store.collections.filter((item) => !item.archived && !item.read_only))
 const recent = computed(() => actions.recent.value.map((id) => usable.value.find((item) => item.id === id)).filter((item): item is PayloadCollection => Boolean(item)))
 const others = computed(() => usable.value.filter((item) => !actions.recent.value.includes(item.id)))
 

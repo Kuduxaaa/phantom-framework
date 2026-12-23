@@ -118,6 +118,7 @@ class PayloadCollectionService(PayloadAccess):
         collection = await self.collection(scope, collection_id)
 
         self.guard_global(collection, Action.UPDATE)
+        self.guard_builtin(collection)
 
         changes = payload.model_dump(exclude_unset=True)
 
@@ -227,6 +228,7 @@ class PayloadCollectionService(PayloadAccess):
         collection = await self.collection(scope, collection_id)
 
         self.guard_global(collection, Action.DELETE)
+        self.guard_builtin(collection)
 
         result = self.serialize(collection)
 

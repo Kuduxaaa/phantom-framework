@@ -15,10 +15,12 @@ import { SOURCE_KINDS, listValues, sourceOfKind } from '@/utils/intruderSteps'
 interface Props {
   label:     string
   count:     number | null
+  hint?:     string
   disabled?: boolean
 }
 
 withDefaults(defineProps<Props>(), {
+  hint:     '',
   disabled: false,
 })
 
@@ -65,7 +67,7 @@ function patchSource(field: string, value: string | number): void {
       <PSegmented v-model="kind" :options="SOURCE_KINDS" label="Payload source" :disabled="disabled" />
     </div>
 
-    <PCollectionPicker v-if="set.source.kind === 'collection'" v-model="collectionId" :disabled="disabled" />
+    <PCollectionPicker v-if="set.source.kind === 'collection'" v-model="collectionId" :hint="hint" :disabled="disabled" />
 
     <textarea
       v-else-if="set.source.kind === 'list'"

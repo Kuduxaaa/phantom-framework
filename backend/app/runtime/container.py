@@ -31,6 +31,7 @@ from app.runtime.safety import SafetyRuntime
 from app.runtime.scan_runner import ScanRunner
 from app.services.signature_service import SignatureService
 from app.services.notes.backing import backfill_note_files
+from app.services.payloads import sync_builtin_payloads
 from app.services.skills import sync_builtin_skills
 from app.utils.logger import logger
 from app.core.oob import OobStore
@@ -175,6 +176,7 @@ class Container:
             logger.info('Synced %d built-in signatures', count)
 
         await sync_builtin_skills(self.session_factory, self.bus)
+        await sync_builtin_payloads(self.session_factory, self.bus)
         await backfill_note_files(self.session_factory)
         await self.safety.load()
         await self.engagement.start()

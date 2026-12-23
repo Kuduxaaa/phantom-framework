@@ -41,8 +41,8 @@ export function collectionMenu(collection: PayloadCollection, row: boolean): Men
   return grouped<CollectionAction>(
     [
       row && { id: 'open', label: t('menus.common.open'), icon: 'payload', shortcut: '↵' },
-      row && { id: 'rename', label: t('menus.common.rename'), icon: 'decoder', shortcut: 'F2', handoff: true },
-      { id: 'duplicate', label: t('menus.common.duplicate'), icon: 'copy', children: duplicate },
+      row && !collection.read_only && { id: 'rename', label: t('menus.common.rename'), icon: 'decoder', shortcut: 'F2', handoff: true },
+      { id: 'duplicate', label: collection.read_only ? t('menus.payloads.makeCopy') : t('menus.common.duplicate'), icon: 'copy', children: duplicate },
       { id: 'export', label: t('menus.common.export'), icon: 'download', disabled: !collection.item_count, children: PAYLOAD_EXPORTS.map((item) => ({ id: `export:${item.key}` as const, label: item.label })) },
     ],
     [
@@ -50,8 +50,8 @@ export function collectionMenu(collection: PayloadCollection, row: boolean): Men
       { id: 'attach', label: t('menus.common.attach'), icon: 'agent' },
     ],
     [
-      collection.archived ? { id: 'restore', label: t('menus.common.restore'), icon: 'archive' } : { id: 'archive', label: t('menus.common.archive'), icon: 'archive' },
-      { id: 'delete', label: t('menus.payloads.deleteColl'), icon: 'trash', danger: true, shortcut: row ? 'Del' : undefined, handoff: true },
+      collection.archived ? { id: 'restore', label: t('menus.common.restore'), icon: 'archive' } : { id: 'archive', label: collection.read_only ? t('menus.payloads.hide') : t('menus.common.archive'), icon: 'archive' },
+      !collection.read_only && { id: 'delete', label: t('menus.payloads.deleteColl'), icon: 'trash', danger: true, shortcut: row ? 'Del' : undefined, handoff: true },
     ],
   )
 }

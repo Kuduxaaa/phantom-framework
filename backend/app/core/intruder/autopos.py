@@ -2,7 +2,8 @@
 Automatic position suggestions ("Auto" in the editor).
 
 Given a clean request, `suggest` finds the values a researcher usually
-attacks: query parameter values, form field values of an
+attacks: identifier-looking segments of the request path, query
+parameter values, form field values of an
 `application/x-www-form-urlencoded` body, scalar values of a JSON body
 (strings without their quotes, numbers, booleans and null) and cookie
 values. Spans are character offsets into the clean text; an empty value
@@ -20,6 +21,18 @@ from app.core.intruder.limits import MAX_POSITIONS
 
 JSON_TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null|[{}\[\]:,]|\s+')
 
+UUID = re.compile(r'\A[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\Z')
+
+HEX = re.compile(r'\A[0-9a-fA-F]+\Z')
+
+TOKEN = re.compile(r'\A[0-9A-Za-z_-]+\Z')
+
+MIN_TOKEN = 16
+"""
+Fewest characters for a hex, base62 or similar token to read as an id,
+so ordinary path words are left alone.
+"""
+
 
 @dataclass(frozen=True)
 class Suggestion:
@@ -27,8 +40,9 @@ class Suggestion:
     One suggested position.
 
     Attributes:
-        kind: `query`, `form`, `json` or `cookie`.
-        key: Parameter, field or cookie name.
+        kind: `path`, `query`, `form`, `json` or `cookie`.
+        key: The parameter, field or cookie name, or, for a path segment,
+            the segment before it (its collection or resource).
         start: First character of the value in the clean text.
         end: Character after the value.
     """
@@ -37,6 +51,67 @@ class Suggestion:
     key:   str
     start: int
     end:   int
+
+
+def looks_like_id(segment: str) -> bool:
+    """
+    Whether a path segment looks like an object identifier a researcher
+    would attack: a number, a UUID, a long hex or Mongo id, or a long
+    mixed token. Versions like `v1` and ordinary words are not ids.
+
+    Args:
+        segment: One path segment, already percent-decoded is not needed.
+
+    Returns:
+        True when the segment reads as an identifier.
+    """
+
+    if not segment:
+        return False
+
+    if segment.isdigit():
+        return True
+
+    if UUID.match(segment):
+        return True
+
+    if HEX.match(segment) and len(segment) >= MIN_TOKEN:
+        return True
+
+    if len(segment) >= MIN_TOKEN and TOKEN.match(segment) and any(char.isdigit() for char in segment) and any(char.isalpha() for char in segment):
+        return True
+
+    return False
+
+
+def path_ids(target: str, offset: int) -> List[Suggestion]:
+    """
+    Identifier-looking segments of a request target's path.
+
+    Args:
+        target: The request target (path with any query and fragment).
+        offset: Character offset of the target in the request.
+
+    Returns:
+        One suggestion per id segment, keyed by the segment before it.
+    """
+
+    path = target.split('?', 1)[0].split('#', 1)[0]
+    found: List[Suggestion] = []
+    cursor = 0
+    previous = ''
+
+    for part in path.split('/'):
+        start = cursor
+        cursor += len(part) + 1
+
+        if part and looks_like_id(part):
+            found.append(Suggestion('path', previous, offset + start, offset + start + len(part)))
+
+        if part:
+            previous = part
+
+    return found
 
 
 def pairs(text: str, offset: int, separator: str, kind: str) -> List[Suggestion]:
@@ -160,10 +235,13 @@ def suggest(text: str) -> List[Suggestion]:
     found: List[Suggestion] = []
     offset, request_line = lines[0]
     target = request_line.split(' ')[1] if request_line.count(' ') >= 1 else ''
+    target_at = offset + request_line.find(target) if target else offset
     question = target.find('?')
 
+    found.extend(path_ids(target, target_at))
+
     if question >= 0:
-        query_at = offset + request_line.find(target) + question + 1
+        query_at = target_at + question + 1
         query = target[question + 1:].split('#', 1)[0]
         found.extend(pairs(query, query_at, '&', 'query'))
 

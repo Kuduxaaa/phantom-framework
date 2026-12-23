@@ -44,6 +44,7 @@ export interface AttackOptions {
   update_content_length: boolean
   auth_failures?:        number
   session_profile_id?:   number | null
+  baseline?:             boolean
 }
 
 export interface AttackPosition {
@@ -105,7 +106,7 @@ export interface AttackCreate {
 export type AttackUpdate = Omit<AttackCreate, 'flow_id' | 'auto_mark'>
 
 export interface PositionSuggestion {
-  kind:  'query' | 'form' | 'json' | 'cookie'
+  kind:  'path' | 'query' | 'form' | 'json' | 'cookie'
   key:   string
   start: number
   end:   number
@@ -127,6 +128,7 @@ export interface AttackEstimate {
   warnings:  string[]
   problems:  string[]
   can_start: boolean
+  baseline:  boolean
   seconds:   number
   quota:     { max_requests: number; max_rate: number | null; agent: boolean }
 }
@@ -166,10 +168,11 @@ export interface AttackResultDetail extends AttackResult {
 export interface ResultPage {
   attack_id:   number
   items:       AttackResult[]
+  original:    AttackResult | null
   next_cursor: string | null
 }
 
-export type ResultSort = 'index' | 'status' | 'length' | 'time'
+export type ResultSort = 'index' | 'status' | 'length' | 'time' | 'distance'
 
 export interface ResultQuery {
   after?:   string

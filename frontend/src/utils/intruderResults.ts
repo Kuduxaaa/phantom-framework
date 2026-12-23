@@ -51,10 +51,41 @@ export function payloadMarks(result: AttackResult): string[] {
 }
 
 /**
- * Short text of a result's payloads: "§1 admin · §2 7".
+ * Short text of a result's payloads: "§1 admin · §2 7". The baseline row
+ * (a negative index) is the original request, with no payloads.
  */
 export function payloadSummary(result: AttackResult): string {
+  if (result.index < 0) {
+    return 'Original request (base values)'
+  }
+
   return result.payloads.map((payload) => `§${payload.position} ${payload.value || '∅'}`).join(' · ')
+}
+
+/**
+ * How a result refers to itself in prose: the original request for the
+ * baseline, otherwise its request number.
+ */
+export function resultLabel(index: number): string {
+  return index < 0 ? 'the original request' : `request #${index}`
+}
+
+/**
+ * A signed difference against the baseline, or an empty string when there
+ * is nothing to compare or the values are equal.
+ */
+export function diffLabel(value: number | null, base: number | null | undefined): string {
+  if (value === null || base === null || base === undefined) {
+    return ''
+  }
+
+  const delta = value - base
+
+  if (delta === 0) {
+    return ''
+  }
+
+  return delta > 0 ? `+${delta.toLocaleString()}` : `\u2212${Math.abs(delta).toLocaleString()}`
 }
 
 /**
@@ -66,7 +97,7 @@ export function findingPrefill(result: AttackResultDetail, attack: Attack): Reco
   return {
     title:       `Different response from ${attack.name}`,
     affectedUrl: result.url,
-    description: `Intruder attack "${attack.name}", request #${result.index}, answered ${result.status_code ?? 'no status'} with ${result.length} bytes${result.matched.length ? `, matching ${result.matched.join(', ')}` : ''}.\n\nPayloads:\n${payloads}`,
+    description: `Intruder attack "${attack.name}", ${resultLabel(result.index)}, answered ${result.status_code ?? 'no status'} with ${result.length} bytes${result.matched.length ? `, matching ${result.matched.join(', ')}` : ''}.\n\nPayloads:\n${payloads}`,
     poc:         `${result.method} ${result.url}`,
   }
 }

@@ -4,7 +4,7 @@ Intruder as pure logic (`docs/guides/intruder.md`).
 | Module | Concern |
 |---|---|
 | `template` | `§` markers, escaping, positions and rendering |
-| `autopos` | Position suggestions (query, form, JSON, cookie values) |
+| `autopos` | Position suggestions (path ids, query, form, JSON, cookie values) |
 | `request` | Rendered bytes to an HTTP request; destination and Host |
 | `sources` | Payload sources: collection, inline list, numbers, null |
 | `processing` | Ordered processing steps applied to payloads |

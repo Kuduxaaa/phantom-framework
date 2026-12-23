@@ -59,7 +59,7 @@ def register(toolkit: Toolkit) -> None:
         scheme:       Annotated[Optional[Literal['http', 'https']], Field(description='Endpoint scheme (default: the flow\'s).')] = None,
         host:         Annotated[Optional[str], Field(description='Endpoint host; must be in the vault scope to start.', max_length=255)] = None,
         port:         Annotated[Optional[int], Field(ge=1, le=65535, description='Endpoint port.')] = None,
-        auto_mark:    Annotated[bool, Field(description='Mark query, form, JSON and cookie values when the template has no positions.')] = False,
+        auto_mark:    Annotated[bool, Field(description='Mark id-looking path segments and query, form, JSON and cookie values when the template has no positions.')] = False,
         name:         Annotated[Optional[str], Field(description='Attack name (default "METHOD host/path").', max_length=255)] = None,
         strategy:     Annotated[Literal['sniper', 'battering_ram', 'pitchfork', 'cluster_bomb'], Field(description=(
             'sniper: each position in turn; battering_ram: one payload in every position; pitchfork: payload i of '

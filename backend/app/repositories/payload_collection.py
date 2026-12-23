@@ -15,6 +15,8 @@ Visibility = Literal['all', 'vault', 'global']
 
 Archived = Literal['exclude', 'include', 'only']
 
+Builtin = Literal['exclude', 'include', 'only']
+
 
 def like_pattern(text: str) -> str:
     """
@@ -47,6 +49,8 @@ class CollectionFilter:
         tag: Collections carrying this tag.
         archived: Leave archived collections out, include them, or list
             only them.
+        builtin: Leave built-in starter lists out (`exclude`, the
+            default), include them (`include`) or list only them (`only`).
     """
 
     vault_id:   Optional[int] = None
@@ -55,6 +59,7 @@ class CollectionFilter:
     category:   Optional[str] = None
     tag:        Optional[str] = None
     archived:   Archived = 'exclude'
+    builtin:    Builtin = 'exclude'
 
 
 class PayloadCollectionRepository(BaseRepository[PayloadCollection]):
@@ -99,6 +104,12 @@ class PayloadCollectionRepository(BaseRepository[PayloadCollection]):
         elif criteria.archived == 'only':
             query = query.where(PayloadCollection.archived_at.is_not(None))
 
+        if criteria.builtin == 'exclude':
+            query = query.where(PayloadCollection.builtin_key.is_(None))
+
+        elif criteria.builtin == 'only':
+            query = query.where(PayloadCollection.builtin_key.is_not(None))
+
         if criteria.search:
             pattern = like_pattern(criteria.search.lower())
 
@@ -129,7 +140,7 @@ class PayloadCollectionRepository(BaseRepository[PayloadCollection]):
         """
 
         owner = PayloadCollection.vault_id.is_(None) if vault_id is None else PayloadCollection.vault_id == vault_id
-        conditions = [owner, func.lower(PayloadCollection.name) == name.lower()]
+        conditions = [owner, PayloadCollection.builtin_key.is_(None), func.lower(PayloadCollection.name) == name.lower()]
 
         if exclude_id is not None:
             conditions.append(PayloadCollection.id != exclude_id)
@@ -149,7 +160,7 @@ class PayloadCollectionRepository(BaseRepository[PayloadCollection]):
 
         owner = PayloadCollection.vault_id.is_(None) if vault_id is None else PayloadCollection.vault_id == vault_id
 
-        return await self.count(owner)
+        return await self.count(owner, PayloadCollection.builtin_key.is_(None))
 
     async def adjust_totals(self, collection_id: int, items: int, size: int) -> None:
         """

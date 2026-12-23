@@ -71,7 +71,9 @@ class AttackResultService(AttackService):
 
         await self.owned(vault_id, attack_id)
 
-        criteria = replace(criteria, after=parse_cursor(cursor))
+        baseline = await self.results.baseline(attack_id)
+        length = baseline.response_size if baseline is not None else None
+        criteria = replace(criteria, after=parse_cursor(cursor), baseline_length=length)
         rows = await self.results.page(attack_id, criteria)
         more = len(rows) == criteria.limit
         last = rows[-1] if rows else None
@@ -79,8 +81,27 @@ class AttackResultService(AttackService):
         return ResultPage(
             attack_id   = attack_id,
             items       = [result_summary(row) for row in rows],
-            next_cursor = f'{self.results.sort_value(last, criteria.sort)}:{last.idx}' if more and last else None,
+            original    = result_summary(baseline) if baseline is not None else None,
+            next_cursor = f'{self.results.sort_value(last, criteria)}:{last.idx}' if more and last else None,
         )
+
+    async def original(self, vault_id: int, attack_id: int) -> ResultDetail:
+        """
+        The baseline ("Original") result with its request and response.
+
+        Raises:
+            NotFoundError: The attack has no baseline (every position was
+                an empty insertion point, or it predates baselines).
+        """
+
+        await self.owned(vault_id, attack_id)
+
+        baseline = await self.results.baseline(attack_id)
+
+        if baseline is None:
+            raise NotFoundError(f'Baseline of attack {attack_id}', 'original')
+
+        return result_detail(baseline)
 
     async def row(self, vault_id: int, attack_id: int, index: int) -> AttackResult:
         """

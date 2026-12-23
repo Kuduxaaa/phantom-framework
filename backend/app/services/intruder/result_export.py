@@ -147,7 +147,7 @@ class AttackResultExport(AttackResultService):
                 if len(found) < page.limit:
                     return
 
-                page = replace(page, after=(self.results.sort_value(found[-1], page.sort), found[-1].idx))
+                page = replace(page, after=(self.results.sort_value(found[-1], page), found[-1].idx))
 
         async def chunks() -> AsyncIterator[str]:
             """

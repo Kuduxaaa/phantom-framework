@@ -30,6 +30,7 @@ function exportAs(format: 'csv' | 'jsonl', reveal: boolean): void {
 
     <button type="button" class="p-results-bar__toggle" :class="{ 'is-on': state.filters.value.matched }" :aria-pressed="state.filters.value.matched" @click="state.filters.value.matched = !state.filters.value.matched">Matched</button>
     <button type="button" class="p-results-bar__toggle" :class="{ 'is-on': state.filters.value.errors }" :aria-pressed="state.filters.value.errors" @click="state.filters.value.errors = !state.filters.value.errors">Errors</button>
+    <button v-if="state.original.value" type="button" class="p-results-bar__toggle" :class="{ 'is-on': state.sort.value === 'distance' }" :aria-pressed="state.sort.value === 'distance'" title="Sort by how different each response is from the Original" @click="state.sortBy('distance')">Most different</button>
 
     <span class="p-results-bar__count">{{ state.rows.value.length.toLocaleString() }}{{ state.cursor.value ? '+' : '' }} shown</span>
 

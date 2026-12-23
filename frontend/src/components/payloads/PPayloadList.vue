@@ -55,7 +55,7 @@ const virtualizer = useVirtualizer(
 const rows = computed(() => virtualizer.value.getVirtualItems())
 const count = computed<number>(() => (all.value ? props.collection.item_count : selected.value.size))
 
-const menuItems = computed(() => payloadItemMenu(Math.max(count.value, 1), props.collection.archived))
+const menuItems = computed(() => payloadItemMenu(Math.max(count.value, 1), props.collection.archived || props.collection.read_only))
 
 const selection = computed<PayloadSelection>(() => (all.value ? { all: true } : toSelection(selected.value, props.collection.item_count)))
 
@@ -108,7 +108,7 @@ function onKeydown(event: KeyboardEvent): void {
     selected.value = new Set(store.items.map((_item, index) => index))
   } else if (event.key === 'Escape') {
     clear()
-  } else if ((event.key === 'Delete' || event.key === 'Backspace') && count.value && !props.collection.archived) {
+  } else if ((event.key === 'Delete' || event.key === 'Backspace') && count.value && !props.collection.archived && !props.collection.read_only) {
     event.preventDefault()
     void remove()
   }
@@ -184,7 +184,7 @@ async function normalize(options: { trim?: boolean; drop_empty?: boolean; dedupe
                 :item="store.items[row.index]!"
                 :number="store.start + row.index + 1"
                 :selected="all || selected.has(row.index)"
-                :readonly="collection.archived"
+                :readonly="collection.archived || collection.read_only"
                 @select="select(row.index, $event)"
                 @save="(value) => actions.editItem(collection.id, store.items[row.index]!.id, value)"
               />
@@ -200,7 +200,7 @@ async function normalize(options: { trim?: boolean; drop_empty?: boolean; dedupe
 
     <PPayloadBulkBar
       :count="count"
-      :readonly="collection.archived"
+      :readonly="collection.archived || collection.read_only"
       @delete="remove"
       @normalize="normalize"
       @clear="clear"

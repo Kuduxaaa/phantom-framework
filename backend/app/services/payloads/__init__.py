@@ -15,11 +15,13 @@ from app.services.payloads.facade import PayloadServices
 from app.services.payloads.import_service import PayloadImportService
 from app.services.payloads.item_service import PayloadItemService, item_read
 from app.services.payloads.normalize_service import PayloadNormalizeService
+from app.services.payloads.seed import BuiltinPayloadSeeder, sync_builtin_payloads
 
 
 __all__ = [
     'COLLECTION_EVENT',
     'ITEMS_EVENT',
+    'BuiltinPayloadSeeder',
     'Export',
     'PayloadCollectionService',
     'PayloadExportService',
@@ -30,4 +32,5 @@ __all__ = [
     'PayloadServices',
     'current_actor',
     'item_read',
+    'sync_builtin_payloads',
 ]
