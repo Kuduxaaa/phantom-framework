@@ -4,8 +4,8 @@ Target use cases, including scope enforcement on creation.
 
 from typing import List, Optional
 
-from app.core.exceptions import ConflictError, NotFoundError, ScopeViolationError
-from app.core.scope import extract_host
+from app.core.exceptions import ConflictError, InvalidValueError, NotFoundError, ScopeViolationError
+from app.core.scope import extract_host, port_problem
 from app.models import AnnotationKind, Target, TargetStatus, Vault
 from app.repositories import AnnotationRepository, FileAttachmentRepository, TargetRepository, findings_of_target
 from app.schemas.target import TargetCreate, TargetRead, TargetUpdate
@@ -114,8 +114,14 @@ class TargetService(BaseService):
             The normalised host.
 
         Raises:
+            InvalidValueError: If the port is not one.
             ScopeViolationError: If the host is out of scope or empty.
         """
+
+        problem = port_problem(identifier)
+
+        if problem is not None:
+            raise InvalidValueError(problem, details={'field': 'identifier'})
 
         host = extract_host(identifier)
 

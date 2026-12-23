@@ -101,3 +101,17 @@ def test_a_host_keeps_its_port() -> None:
     assert {value: entry['kind'] for value, entry in found.items()} == {'127.0.0.1:8098': 'ip', 'a.test:8443': 'host', '*.a.test:80': 'wildcard', '[::1]:8000': 'ip'}
     assert all(entry['value'] == value for value, entry in found.items())
     assert effective_rules([entry_from({'value': 'a.test:8443'})], date(2026, 12, 1))['in'] == ['a.test:8443']
+
+
+@pytest.mark.parametrize('value', ['*example.com', 'a.*.example.com', '10.0.0.0/99'])
+def test_a_broken_pattern_is_refused_not_kept_as_text(value: str) -> None:
+    """
+    A wildcard or range that matches nothing is an error, unless it is
+    given as `other` on purpose.
+    """
+
+    with pytest.raises(InvalidValueError):
+        entry_from({'value': value})
+
+    assert entry_from({'value': value, 'kind': 'other'}).kind == 'other'
+    assert entry_from({'value': 'Our iOS app'}).kind == 'other'

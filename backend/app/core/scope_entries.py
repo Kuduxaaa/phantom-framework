@@ -31,6 +31,12 @@ from app.core.exceptions import InvalidValueError
 from app.core.scope_patterns import is_valid_scope_pattern, normalize_host, normalize_scope_pattern, split_port
 
 
+PATTERN_LIKE = re.compile(r'^(?:[^\s/]*\*[^\s/]*|[0-9a-fA-F.:]+/[0-9]+)$')
+"""
+A value meant as a wildcard or a range: refused when it is not a valid
+one, unless its kind is given as `other`.
+"""
+
 KINDS = ('host', 'wildcard', 'ip', 'cidr', 'url', 'app', 'other')
 
 NETWORK_KINDS = frozenset({'host', 'wildcard', 'ip', 'cidr'})
@@ -111,6 +117,20 @@ def parse_url(value: str) -> Optional[UrlPrefix]:
     return UrlPrefix(scheme, normalize_host(parts.hostname), port or DEFAULT_PORTS[scheme], normalize_path(parts.path))
 
 
+def pattern_problem(value: str) -> str:
+    """
+    Why a value meant as a host pattern is not one.
+    """
+
+    try:
+        normalize_scope_pattern(value)
+
+    except ValueError as error:
+        return str(error)
+
+    return f'{value!r} is not a scope pattern'
+
+
 def detect_kind(value: str) -> str:
     """
     What an entry is, read from its text.
@@ -182,6 +202,9 @@ def entry_from(data: Mapping[str, Any]) -> ScopeEntry:
         raise InvalidValueError(f'An entry needs a value of at most {MAX_VALUE} characters', details={'field': 'value'})
 
     kind = str(data.get('kind') or detect_kind(raw))
+
+    if kind == 'other' and not data.get('kind') and PATTERN_LIKE.match(raw):
+        raise InvalidValueError(pattern_problem(raw), details={'field': 'value'})
 
     if kind not in KINDS:
         raise InvalidValueError(f'kind is one of {", ".join(KINDS)}', details={'field': 'kind'})

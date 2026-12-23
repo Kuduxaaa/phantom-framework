@@ -17,6 +17,7 @@ never dropped).
 """
 
 import fnmatch
+import ipaddress
 
 from dataclasses import dataclass, field
 from typing import Any, Iterable, List, Mapping, Optional, Tuple
@@ -41,6 +42,10 @@ def extract_host(value: str) -> str:
     """
 
     candidate = value.strip()
+    literal = _ipv6(candidate)
+
+    if literal is not None:
+        return literal
 
     if '://' not in candidate:
         candidate = f'//{candidate}'
@@ -48,6 +53,19 @@ def extract_host(value: str) -> str:
     host = (urlsplit(candidate).hostname or '').rstrip('.').lower()
 
     return _to_ascii(host)
+
+
+def _ipv6(value: str) -> Optional[str]:
+    """
+    A bare IPv6 address, with or without brackets, in its compressed form;
+    None for anything else. Its colons would otherwise read as a port.
+    """
+
+    try:
+        return ipaddress.IPv6Address(value.strip('[]')).compressed
+
+    except ValueError:
+        return None
 
 
 def extract_port(value: str) -> Optional[int]:
@@ -58,6 +76,9 @@ def extract_port(value: str) -> Optional[int]:
 
     candidate = value.strip()
 
+    if _ipv6(candidate) is not None:
+        return None
+
     try:
         parts = urlsplit(candidate if '://' in candidate else f'//{candidate}')
 
@@ -65,6 +86,25 @@ def extract_port(value: str) -> Optional[int]:
 
     except ValueError:
         return None
+
+
+def port_problem(value: str) -> Optional[str]:
+    """
+    Why the port of a URL or `host:port` cannot be one, or None.
+    """
+
+    candidate = value.strip()
+
+    if _ipv6(candidate) is not None:
+        return None
+
+    try:
+        urlsplit(candidate if '://' in candidate else f'//{candidate}').port
+
+    except ValueError:
+        return f'{value.strip()!r} has a port that is not a number from 0 to 65535'
+
+    return None
 
 
 def _to_ascii(host: str) -> str:

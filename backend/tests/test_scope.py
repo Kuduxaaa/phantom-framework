@@ -4,7 +4,7 @@ Scope policy unit tests.
 
 import pytest
 
-from app.core.scope import ScopePolicy, extract_host
+from app.core.scope import ScopePolicy, extract_host, extract_port
 
 
 POLICY = ScopePolicy.from_rules({'in': ['example.com', '*.example.com'], 'out': ['dev.example.com']})
@@ -39,3 +39,16 @@ def test_scope_policy(value: str, allowed: bool) -> None:
     """
 
     assert POLICY.allows(value) is allowed
+
+
+def test_bare_ipv6_addresses_are_hosts() -> None:
+    """
+    The colons of an IPv6 address are not read as a port.
+    """
+
+    policy = ScopePolicy.from_rules({'in': ['2001:db8::/32', '::1']})
+
+    assert extract_host('2001:DB8::5') == '2001:db8::5' and extract_port('2001:db8::5') is None
+    assert extract_host('[::1]') == '::1' and extract_host('http://[::1]:8443/x') == '::1' and extract_port('[::1]:8443') == 8443
+    assert policy.allows('2001:db8::5') and policy.allows('http://[::1]:8080/') and policy.covers_host('[::1]:8080')
+    assert not policy.allows('2001:db9::5')
