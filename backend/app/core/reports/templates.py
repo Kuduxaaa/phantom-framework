@@ -27,13 +27,12 @@ EXECUTIVE = TemplateSpec(
     title         = 'Security assessment summary',
     description   = 'A short report for management: summary, risk overview with severity tables, business impact and recommendations.',
     audience      = ReportView.EXECUTIVE,
-    finding_body  = '',
     required_meta = ('client', 'version'),
     sections      = (
         SectionSpec(
             SectionKind.SUMMARY,
             'Summary',
-            'Describe the overall risk in plain language: what was assessed, what was found, and what should happen next.\n',
+            hint     = 'The overall risk in plain language: what was assessed, what was found, and what should happen next.',
             required = True,
         ),
         SectionSpec(
@@ -42,8 +41,8 @@ EXECUTIVE = TemplateSpec(
             'Findings by severity. Critical and high findings need action before the next release.\n',
             required = True,
         ),
-        SectionSpec(SectionKind.IMPACT, 'Business impact', 'What the most severe findings would mean for customers, revenue and compliance.\n'),
-        SectionSpec(SectionKind.REMEDIATION, 'Recommendations', 'The few changes that reduce risk the most, in order.\n'),
+        SectionSpec(SectionKind.IMPACT, 'Business impact', hint='What the most severe findings would mean for customers, revenue and compliance.'),
+        SectionSpec(SectionKind.REMEDIATION, 'Recommendations', hint='The few changes that reduce risk the most, in order.'),
     ),
 )
 
@@ -52,11 +51,10 @@ CUSTOM = TemplateSpec(
     title         = 'Report',
     description   = 'A blank report with a summary and a findings table; add the sections you need.',
     audience      = ReportView.TECHNICAL,
-    finding_body  = '',
     required_meta = ('version',),
     sections      = (
-        SectionSpec(SectionKind.SUMMARY, 'Summary', ''),
-        SectionSpec(SectionKind.FINDINGS, 'Findings', ''),
+        SectionSpec(SectionKind.SUMMARY, 'Summary'),
+        SectionSpec(SectionKind.FINDINGS, 'Findings'),
     ),
 )
 

@@ -109,6 +109,7 @@ class SectionSpecRead(ReadSchema):
     required: bool
     included: bool
     body:     str
+    hint:     str
 
 
 class TemplateRead(ReadSchema):
@@ -121,5 +122,5 @@ class TemplateRead(ReadSchema):
     description:   str
     audience:      ReportView
     required_meta: List[str]
-    finding_body:  str
+    finding_hint:  str
     sections:      List[SectionSpecRead]

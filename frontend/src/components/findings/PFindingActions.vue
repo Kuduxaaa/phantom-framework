@@ -1,11 +1,12 @@
 <script setup lang="ts">
 /**
  * Footer actions of the finding inspector: ask the agent, and the one
- * next step of the finding (validate it, then mark it reported). Re-test
- * and delete, confirmed in place, are in the ⋯ menu.
+ * next step of the finding: mark it validated, then write its report.
+ * Re-test, mark reported and delete, confirmed in place, are in the ⋯ menu.
  */
 
 import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 import PButton from '@/components/atoms/PButton.vue'
 import PAskAgent from '@/components/agent/PAskAgent.vue'
 import PMoreMenu from '@/components/molecules/PMoreMenu.vue'
@@ -20,8 +21,14 @@ interface Props {
 
 const props = defineProps<Props>()
 
+const router = useRouter()
+
 const validated = computed<boolean>(() => props.finding.status === 'VALIDATED')
 const open = computed<boolean>(() => ['SUSPECTED', 'NEW', 'TRIAGING', 'REOPENED'].includes(props.finding.status))
+
+function write(): void {
+  void router.push({ name: 'reports', query: { finding: String(props.finding.id) } })
+}
 </script>
 
 <template>
@@ -40,13 +47,14 @@ const open = computed<boolean>(() => ['SUSPECTED', 'NEW', 'TRIAGING', 'REOPENED'
 
         <PMoreMenu>
           <DropdownMenuItem @select="state.retest">Re-test…</DropdownMenuItem>
-          <DropdownMenuItem v-if="!validated && finding.status !== 'REPORTED'" @select="state.patch({ status: 'REPORTED' }, 'Finding marked as reported')">Mark reported</DropdownMenuItem>
+          <DropdownMenuItem v-if="!validated" @select="write">Write report…</DropdownMenuItem>
+          <DropdownMenuItem v-if="finding.status !== 'REPORTED'" @select="state.patch({ status: 'REPORTED' }, 'Finding marked as reported')">Mark reported</DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" @select="state.confirmingDelete.value = true">Delete finding…</DropdownMenuItem>
         </PMoreMenu>
 
-        <PButton v-if="validated" variant="primary" :disabled="state.busy.value" @click="state.patch({ status: 'REPORTED' }, 'Finding marked as reported')">Mark reported</PButton>
-        <PButton v-else-if="open" variant="primary" :disabled="state.busy.value" @click="state.patch({ status: 'VALIDATED' }, 'Finding validated')">Validate</PButton>
+        <PButton v-if="validated" variant="primary" :disabled="state.busy.value" @click="write">Write report</PButton>
+        <PButton v-else-if="open" variant="primary" :disabled="state.busy.value" title="Records that you checked it yourself. To send its request again, use Re-test." @click="state.patch({ status: 'VALIDATED' }, 'Finding validated')">Mark as validated</PButton>
       </div>
     </Transition>
   </footer>

@@ -73,6 +73,7 @@ export interface ReportSection {
   title:             string
   body:              string
   included:          boolean
+  hint?:             string
   finding_id:        number | null
   note_id:           number | null
   evidence_flow_ids: number[]
@@ -94,6 +95,7 @@ export interface SectionSpec {
   required: boolean
   included: boolean
   body:     string
+  hint:     string
 }
 
 export interface ReportTemplate {
@@ -102,7 +104,7 @@ export interface ReportTemplate {
   description:   string
   audience:      ReportView
   required_meta: MetaField[]
-  finding_body:  string
+  finding_hint:  string
   sections:      SectionSpec[]
 }
 

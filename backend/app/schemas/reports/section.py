@@ -86,6 +86,7 @@ class SectionRead(ReadSchema):
     title:             str
     body:              str
     included:          bool
+    hint:              str = ''
     finding_id:        Optional[int] = None
     note_id:           Optional[int] = None
     evidence_flow_ids: List[int] = Field(default_factory=list)

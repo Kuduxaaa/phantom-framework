@@ -10,7 +10,7 @@ findings and requests since.
 
 import hashlib
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from typing import Any, Dict, List, Optional
 
 
@@ -45,7 +45,8 @@ class EvidenceData:
     """
     One request of the HTTP history listed as evidence.
 
-    `exists` is False when the request was deleted from history.
+    `exists` is False when the request was deleted from history. `request`
+    and `response` are the messages as text, empty when not loaded.
     """
 
     flow_id:     int
@@ -55,6 +56,8 @@ class EvidenceData:
     status_code: Optional[int] = None
     source:      str = ''
     captured_at: Optional[str] = None
+    request:     str = ''
+    response:    str = ''
 
 
 @dataclass(frozen=True)
@@ -175,6 +178,18 @@ def document_from(data: Dict[str, Any]) -> ReportDocument:
     """
 
     return ReportDocument(**{**data, 'sections': [section_from(item) for item in data.get('sections') or []]})
+
+
+def without_exchanges(document: ReportDocument) -> ReportDocument:
+    """
+    The document with its evidence listed but not shown, for a reader who
+    may read the report and not the HTTP history.
+    """
+
+    return replace(document, sections=[
+        replace(section, evidence=[replace(item, request='', response='') for item in section.evidence])
+        for section in document.sections
+    ])
 
 
 def checksum(text: str) -> str:

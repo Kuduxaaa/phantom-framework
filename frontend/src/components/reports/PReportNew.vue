@@ -3,7 +3,8 @@
  * New report, in two steps: the template (its sections and required
  * details shown), then the findings, title, details, notes to embed and
  * automatic evidence. Creating opens the report. Docked like every
- * creation panel; `template` starts at step two with it chosen.
+ * creation panel; `template` starts at step two with it chosen, `finding`
+ * with that finding picked.
  */
 
 import { watch } from 'vue'
@@ -19,6 +20,7 @@ import PReportTemplatePick from './PReportTemplatePick.vue'
 interface Props {
   open:     boolean
   template: ReportTemplateName | null
+  finding?: number | null
 }
 
 const props = defineProps<Props>()
@@ -31,7 +33,7 @@ const form = useNewReportForm()
 watch(() => props.open, (open) => {
   if (open) {
     void reports.loadTemplates()
-    form.reset(props.template)
+    form.reset(props.template, props.finding)
   }
 })
 

@@ -149,7 +149,7 @@ class ReportRenderService(ReportResolver):
 
         report = await self.owned(vault_id, report_id)
         chosen = view or ReportView(report.audience)
-        content = render(await self.document(report), format, chosen)
+        content = render(self.readable(await self.document(report)), format, chosen)
 
         return RenderRead(format=format, view=chosen, content=content, checksum=checksum(content), size=len(content.encode('utf-8')))
 
@@ -256,7 +256,7 @@ class ReportRenderService(ReportResolver):
                 details = {'errors': [issue.model_dump(mode='json') for issue in validation_read(result).errors], 'confirm': 'force=true'},
             )
 
-        return await self.deliver(document, format, view or ReportView(report.audience), redact, report.title, plugin)
+        return await self.deliver(self.readable(document), format, view or ReportView(report.audience), redact, report.title, plugin)
 
     async def export_snapshot(
         self,
@@ -283,6 +283,6 @@ class ReportRenderService(ReportResolver):
         snapshot = await self.snapshot(report, snapshot_id)
 
         redact = await self.redacts(reveal, vault_id)
-        document = document_from(snapshot.document)
+        document = self.readable(document_from(snapshot.document))
 
         return await self.deliver(document, format, view or ReportView(report.audience), redact, f'{snapshot.title}-v{snapshot.number}', plugin)

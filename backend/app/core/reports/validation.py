@@ -18,7 +18,7 @@ are shown but never block. Each issue names the section it concerns.
 | `missing_note` | error | An embedded note was deleted |
 | `broken_reference` | error | A `[[kind:id]]` names an object that is gone |
 | `secrets` | warning, error when exports reveal | Credentials found in the rendered text |
-| `starter_text` | warning | A section still holds the template's starter text |
+| `starter_text` | warning | A written section still holds the template's text |
 | `open_comments` | warning | Reviewer comments are unresolved |
 """
 
@@ -107,7 +107,7 @@ def section_checks(document: ReportDocument, spec: TemplateSpec, issues: List[Is
     for section in document.sections:
         starter = spec.starter(SectionKind(section.kind)).strip()
 
-        if section.included and starter and section.body.strip() == starter:
+        if section.included and section.kind not in GENERATED and starter and section.body.strip() == starter:
             issues.append(Issue('warning', 'starter_text', f'"{section.title}" still holds the template text', section.id))
 
 
@@ -173,10 +173,12 @@ def reference_checks(document: ReportDocument, issues: List[Issue]) -> None:
 
 def secret_checks(document: ReportDocument, reveals: bool, issues: List[Issue]) -> None:
     """
-    Credentials in the rendered text, counted per section.
+    Credentials in the rendered text, counted per section. The requests
+    shown as evidence nearly always carry a session, so they count only
+    when exports keep them.
     """
 
-    options = RenderOptions(front_matter=False)
+    options = RenderOptions(front_matter=False, exchanges=reveals)
     places = [(None, 'Title and metadata', header(document))]
     places += [(section.id, section.title, render_section(document, section, options)) for section in document.sections if section.included]
     found = []

@@ -17,7 +17,7 @@ from app.core.reports.html_blocks import markdown_to_html
 from app.core.reports.html_inline import escape
 from app.core.reports.html_style import stylesheet
 from app.core.reports.kinds import SectionKind
-from app.core.reports.markdown import RenderOptions, header, render_section, visible
+from app.core.reports.markdown import RenderOptions, blank, header, render_section, visible
 
 
 CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"
@@ -32,6 +32,9 @@ def section_html(document: ReportDocument, options: RenderOptions) -> List[str]:
     first_finding = True
 
     for section in visible(document, options.view):
+        if blank(document, section):
+            continue
+
         css = f'section kind-{section.kind}'
 
         if section.kind == SectionKind.FINDING.value:

@@ -3582,6 +3582,7 @@ export interface SectionSpecRead {
   required: boolean
   included: boolean
   body: string
+  hint: string
 }
 
 export interface SectionUpdate {
@@ -5124,7 +5125,7 @@ export interface app__schemas__reports__report__TemplateRead {
   description: string
   audience: ReportView
   required_meta: string[]
-  finding_body: string
+  finding_hint: string
   sections: SectionSpecRead[]
 }
 
@@ -5177,6 +5178,7 @@ export interface app__schemas__reports__section__SectionRead {
   title: string
   body: string
   included: boolean
+  hint?: string
   finding_id?: number | null
   note_id?: number | null
   evidence_flow_ids?: number[]

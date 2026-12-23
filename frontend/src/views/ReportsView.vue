@@ -28,6 +28,7 @@ const vaults = useVaultsStore()
 
 const creating = ref<boolean>(false)
 const startTemplate = ref<ReportTemplateName | null>(null)
+const startFinding = ref<number | null>(null)
 const studio = ref<InstanceType<typeof PReportStudio> | null>(null)
 
 useContextPart('reports', () => (reports.active
@@ -56,6 +57,30 @@ async function openFromRoute(): Promise<void> {
 
 function start(template: ReportTemplateName | null): void {
   startTemplate.value = template
+  startFinding.value = null
+  creating.value = true
+}
+
+/**
+ * `?finding=` starts a report on that finding, then leaves the address.
+ */
+async function startFromRoute(): Promise<void> {
+  const id = Number(route.query.finding)
+
+  if (route.name !== 'reports' || !Number.isInteger(id) || id <= 0) {
+    return
+  }
+
+  if (!findings.items.some((item) => item.id === id)) {
+    await findings.load().catch(() => undefined)
+  }
+
+  const { finding: _finding, ...query } = route.query
+
+  await router.replace({ query })
+
+  startTemplate.value = 'bug_bounty'
+  startFinding.value = id
   creating.value = true
 }
 
@@ -74,7 +99,10 @@ onMounted(() => {
   }
 
   void openFromRoute()
+  void startFromRoute()
 })
+
+watch(() => route.query.finding, () => void startFromRoute())
 
 watch([() => route.query.report, () => vaults.activeId], () => void openFromRoute())
 
@@ -100,7 +128,7 @@ onUnmounted(() => void reports.open(null))
     <PReportsHome v-else @start="start" @open="show" />
   </PMainPanel>
 
-  <PReportNew v-model:open="creating" :template="startTemplate" />
+  <PReportNew v-model:open="creating" :template="startTemplate" :finding="startFinding" />
 </template>
 
 <style scoped>

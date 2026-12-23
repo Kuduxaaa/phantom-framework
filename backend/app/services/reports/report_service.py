@@ -52,9 +52,9 @@ class ReportService(ReportBuilder):
                 description   = spec.description,
                 audience      = spec.audience,
                 required_meta = list(spec.required_meta),
-                finding_body  = spec.finding_body,
+                finding_hint  = spec.finding_hint,
                 sections      = [
-                    SectionSpecRead(kind=item.kind.value, title=item.title, required=item.required, included=item.included, body=item.body)
+                    SectionSpecRead(kind=item.kind.value, title=item.title, required=item.required, included=item.included, body=item.body, hint=item.hint)
                     for item in spec.sections
                 ],
             )

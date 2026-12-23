@@ -9,56 +9,52 @@ request shows in the next rendering; a snapshot stores the resolved
 document to freeze it.
 """
 
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Dict, List, Optional, Sequence
 
+from app.core.agents.context import current_principal
+from app.core.agents.permissions import Action, Resource
 from app.core.notes.links import distinct_links
-from app.core.reports.document import DocSection, EvidenceData, FileEvidenceData, FindingData, ReportDocument
+from app.core.reports.document import DocSection, EvidenceData, FileEvidenceData, FindingData, ReportDocument, without_exchanges
+from app.core.reports.guidance import written
+from app.core.reports.kinds import SectionKind
 from app.core.reports.limits import MAX_REFERENCES_PER_REPORT
 from app.core.reports.references import collect, label_key
-from app.models import FileAttachment, Finding, Report, ReportSection
+from app.core.reports.templates import template_of
+from app.models import FileAttachment, Finding, ProxyFlow, Report, ReportSection
 from app.repositories.file_attachment import FileAttachmentRepository
 from app.schemas.reports import SectionRead
 from app.services.notes.link_service import NoteLinkService
 from app.services.notes.views import as_utc
 from app.services.reports.access import ReportAccess
+from app.services.reports.exchanges import exchange_text
 from app.services.reports.views import section_read, utcnow
 from app.services.vault_service import VaultService
 
 
-DEFAULT_PORTS = {'http': 80, 'https': 443}
-
 MAX_MATCHES = 20
 
 
-def flow_url(row: Dict[str, Any]) -> str:
+def evidence_of(flow_id: int, flow: Optional[ProxyFlow]) -> EvidenceData:
     """
-    The URL of a stored request, the port only when not the default.
-    """
-
-    port = '' if DEFAULT_PORTS.get(row['scheme']) == row['port'] else f':{row["port"]}'
-    query = f'?{row["query"]}' if row.get('query') else ''
-
-    return f'{row["scheme"]}://{row["host"]}{port}{row["path"]}{query}'
-
-
-def evidence_of(flow_id: int, row: Optional[Dict[str, Any]]) -> EvidenceData:
-    """
-    One evidence request, or a missing marker.
+    One evidence request with its messages, or a missing marker.
     """
 
-    if row is None:
+    if flow is None:
         return EvidenceData(flow_id=flow_id, exists=False)
 
-    source = getattr(row['source'], 'value', row['source']) or 'proxy'
-    captured = as_utc(row['created_at']).isoformat(timespec='seconds') if row.get('created_at') else None
+    source = getattr(flow.source, 'value', flow.source) or 'proxy'
+    captured = as_utc(flow.created_at).isoformat(timespec='seconds') if flow.created_at else None
+    request, response = exchange_text(flow)
 
     return EvidenceData(
         flow_id     = flow_id,
-        method      = row['method'],
-        url         = flow_url(row),
-        status_code = row['status_code'],
+        method      = flow.method,
+        url         = flow.url,
+        status_code = flow.status_code,
         source      = str(source),
         captured_at = captured,
+        request     = request,
+        response    = response,
     )
 
 
@@ -142,7 +138,7 @@ class ReportResolver(ReportAccess):
         vault = await VaultService(self.session, self.bus).get(report.vault_id)
 
         findings = await self.sources.findings(report.vault_id, [row.finding_id for row in rows if row.finding_id is not None])
-        flows = await self.sources.flows(report.vault_id, [flow_id for row in rows for flow_id in row.evidence_flow_ids or []])
+        flows = await self.sources.exchanges(report.vault_id, [flow_id for row in rows for flow_id in row.evidence_flow_ids or []])
         notes = await self.sources.notes(report.vault_id, [row.note_id for row in rows if row.note_id is not None])
         attached = await FileAttachmentRepository(self.session).of_objects(report.vault_id, 'finding', list(findings))
 
@@ -155,7 +151,7 @@ class ReportResolver(ReportAccess):
                 id         = row.id,
                 kind       = row.kind,
                 title      = row.title,
-                body       = row.body,
+                body       = written(row.body),
                 included   = row.included,
                 finding    = finding_data(row.finding_id, findings.get(row.finding_id)) if row.finding_id is not None else None,
                 evidence   = [evidence_of(flow_id, flows.get(flow_id)) for flow_id in row.evidence_flow_ids or []],
@@ -180,6 +176,18 @@ class ReportResolver(ReportAccess):
             generated_at = utcnow().isoformat(timespec='seconds'),
         )
 
+    @staticmethod
+    def readable(document: ReportDocument) -> ReportDocument:
+        """
+        The document as the caller may see it: an agent without
+        `http_evidence.read` gets the evidence listed, not shown.
+        """
+
+        principal = current_principal()
+        allowed = principal is None or principal.allows(Resource.HTTP_EVIDENCE, Action.READ)
+
+        return document if allowed else without_exchanges(document)
+
     async def section_reads(self, report: Report, rows: List[ReportSection]) -> List[SectionRead]:
         """
         Sections with references resolved, live findings and open
@@ -195,6 +203,7 @@ class ReportResolver(ReportAccess):
             if comment.section_id is not None:
                 open_by_section[comment.section_id] = open_by_section.get(comment.section_id, 0) + 1
 
+        spec = template_of(report.template)
         reads = []
 
         for row in rows:
@@ -204,6 +213,6 @@ class ReportResolver(ReportAccess):
             ]
             finding = findings.get(row.finding_id) if row.finding_id is not None else None
 
-            reads.append(section_read(row, finding, links, open_by_section.get(row.id, 0)))
+            reads.append(section_read(row, finding, links, open_by_section.get(row.id, 0), spec.hint(SectionKind(row.kind))))
 
         return reads

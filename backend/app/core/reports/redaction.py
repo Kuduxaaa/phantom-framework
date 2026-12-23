@@ -17,7 +17,7 @@ from app.core.reports.document import ReportDocument, document_from
 TEXT_FIELDS: FrozenSet[str] = frozenset({
     'title', 'body', 'label', 'alias', 'message', 'content', 'markdown', 'description', 'poc', 'remediation',
     'affected_url', 'affected_parameter', 'url', 'target', 'note_title', 'note_body', 'client', 'program', 'tester',
-    'footer', 'org_name', 'name', 'note',
+    'footer', 'org_name', 'name', 'note', 'hint', 'request', 'response',
 })
 
 

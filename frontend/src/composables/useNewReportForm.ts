@@ -69,16 +69,16 @@ export function useNewReportForm() {
   const problems = computed(() => metaProblems(meta))
   const canCreate = computed<boolean>(() => !submitting.value && template.value !== null && !Object.keys(problems.value).length && title.value.length <= 200)
 
-  function reset(start: ReportTemplateName | null): void {
+  function reset(start: ReportTemplateName | null, findingId: number | null = null): void {
     step.value = start ? 2 : 1
     templateName.value = start ?? 'bug_bounty'
-    selected.value = new Set()
+    selected.value = new Set(findingId === null ? [] : [findingId])
     noteIds.value = new Set()
     search.value = ''
     autoEvidence.value = true
     evidence.value = new Map()
     opened.value = new Set()
-    title.value = ''
+    title.value = (findings.items.find((item) => item.id === findingId)?.title ?? '').slice(0, 200)
     Object.assign(meta, emptyMeta())
     error.value = ''
     void loadNotes()

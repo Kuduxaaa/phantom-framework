@@ -120,10 +120,6 @@
   overflow-wrap: anywhere;
 }
 
-.p-section.is-starter .p-section__editor:not(:focus-within) {
-  opacity: 0.55;
-}
-
 .p-section.is-excluded .p-section__title,
 .p-section.is-excluded .p-section__editor,
 .p-section.is-excluded .p-section__read {

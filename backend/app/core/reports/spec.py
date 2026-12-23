@@ -1,6 +1,8 @@
 """
-The shape of a report template: its sections, what each starts with and
-which ones must be written before export.
+The shape of a report template: its sections, what each starts with, what
+to write in it and which ones must be written before export. A body is
+real report text; a hint is advice the editor shows in an empty section
+and is never part of the report.
 """
 
 from dataclasses import dataclass
@@ -23,14 +25,16 @@ class SectionSpec:
     Attributes:
         kind: Section kind.
         title: Heading.
-        body: Markdown starter text.
+        body: Markdown the section starts with.
+        hint: What to write, shown while the section is empty.
         required: Must be included and written before export.
         included: Rendered by default.
     """
 
     kind:     SectionKind
     title:    str
-    body:     str
+    body:     str = ''
+    hint:     str = ''
     required: bool = False
     included: bool = True
 
@@ -49,8 +53,8 @@ class TemplateSpec:
             `findings` section.
         finding_title: Heading of the block of finding sections, empty
             for none.
-        finding_body: Starter text of each finding section.
         required_meta: Metadata fields that must be filled before export.
+        finding_hint: What to write in each finding section.
     """
 
     name:          ReportTemplate
@@ -58,8 +62,8 @@ class TemplateSpec:
     description:   str
     audience:      ReportView
     sections:      Tuple[SectionSpec, ...]
-    finding_body:  str
     required_meta: Tuple[str, ...]
+    finding_hint:  str = ''
 
     def required(self) -> Tuple[SectionKind, ...]:
         """
@@ -73,11 +77,14 @@ class TemplateSpec:
         The starter body of a kind in this template, '' for none.
         """
 
+        return next((spec.body for spec in self.sections if spec.kind == kind), '')
+
+    def hint(self, kind: SectionKind) -> str:
+        """
+        What to write in a section of a kind, '' for none.
+        """
+
         if kind == SectionKind.FINDING:
-            return self.finding_body
+            return self.finding_hint
 
-        for spec in self.sections:
-            if spec.kind == kind:
-                return spec.body
-
-        return ''
+        return next((spec.hint for spec in self.sections if spec.kind == kind), '')

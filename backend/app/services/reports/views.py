@@ -5,6 +5,7 @@ API representations of reports, sections, comments and snapshots.
 from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
+from app.core.reports.guidance import written
 from app.models import Finding, Report, ReportComment, ReportSection, ReportSnapshot
 from app.schemas.notes import NoteLinkRead
 from app.schemas.reports import (
@@ -88,6 +89,7 @@ def section_read(
     finding:       Optional[Finding] = None,
     links:         Optional[List[NoteLinkRead]] = None,
     open_comments: int = 0,
+    hint:          str = '',
 ) -> SectionRead:
     """
     A section with its resolved references and live finding.
@@ -99,8 +101,9 @@ def section_read(
         kind              = section.kind,
         position          = section.position,
         title             = section.title,
-        body              = section.body,
+        body              = written(section.body),
         included          = section.included,
+        hint              = hint,
         finding_id        = section.finding_id,
         note_id           = section.note_id,
         evidence_flow_ids = list(section.evidence_flow_ids or []),

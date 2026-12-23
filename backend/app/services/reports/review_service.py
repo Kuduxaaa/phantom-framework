@@ -16,7 +16,7 @@ from sqlalchemy import select
 from app.core.agents.context import require
 from app.core.agents.permissions import Action, Resource
 from app.core.exceptions import ConflictError, InvalidStateError, InvalidValueError
-from app.core.reports.document import checksum
+from app.core.reports.document import checksum, document_from
 from app.core.reports.kinds import ReportStatus, can_move
 from app.core.reports.limits import MAX_COMMENTS_PER_REPORT, MAX_SNAPSHOTS_PER_REPORT
 from app.core.reports.markdown import RenderOptions, render_markdown
@@ -164,7 +164,7 @@ class ReportReviewService(ReportRenderService):
         await self.commit()
         await self.changed('snapshot_created', report)
 
-        return snapshot_read(snapshot)
+        return self.shown(snapshot)
 
     async def snapshot_list(self, vault_id: int, report_id: int) -> List[SnapshotSummary]:
         """
@@ -180,7 +180,18 @@ class ReportReviewService(ReportRenderService):
         One snapshot with its Markdown.
         """
 
-        return snapshot_read(await self.snapshot(await self.owned(vault_id, report_id), snapshot_id))
+        return self.shown(await self.snapshot(await self.owned(vault_id, report_id), snapshot_id))
+
+    def shown(self, snapshot: ReportSnapshot) -> SnapshotRead:
+        """
+        A snapshot as the caller may see it (`readable`).
+        """
+
+        frozen = document_from(snapshot.document)
+        document = self.readable(frozen)
+        read = snapshot_read(snapshot)
+
+        return read if document is frozen else read.model_copy(update={'markdown': render_markdown(document, RenderOptions())})
 
     async def history(self, vault_id: int, report_id: int) -> List[StatusEventRead]:
         """

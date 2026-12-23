@@ -62,6 +62,20 @@ class ReportSourceRepository:
 
         return {int(row.id): dict(row._mapping) for row in result.all()}
 
+    async def exchanges(self, vault_id: int, ids: Iterable[int]) -> Dict[int, ProxyFlow]:
+        """
+        History flows of a vault by id, with headers and bodies.
+        """
+
+        wanted = sorted(set(ids))
+
+        if not wanted:
+            return {}
+
+        result = await self.session.execute(select(ProxyFlow).where(ProxyFlow.vault_id == vault_id, ProxyFlow.id.in_(wanted)))
+
+        return {flow.id: flow for flow in result.scalars().all()}
+
     async def notes(self, vault_id: int, ids: Iterable[int]) -> Dict[int, Tuple[str, str]]:
         """
         Title and body of notes of a vault by id.

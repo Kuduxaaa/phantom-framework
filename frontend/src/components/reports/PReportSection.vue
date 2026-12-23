@@ -3,7 +3,8 @@
  * One section of the report, written in place in the document: its
  * heading and its text, the notes' live Markdown editor (`[[` links, `/`
  * blocks, selection toolbar), which autosaves; Ctrl/Cmd+S saves at once.
- * Text still from the template is faded until it is changed. A finding
+ * An empty section shows what to write in it; that advice is never part
+ * of the report. A finding
  * section shows its finding live above the text; generated sections say
  * what the report adds after it. Final reports are read-only. Moving,
  * leaving out, earlier versions and delete are in the section's ⋯ menu.
@@ -64,7 +65,6 @@ useReadAgentMark(reading, () => `report_section:${props.section.id}`, () => body
 const number = computed<string | undefined>(() => findingNumbers(props.report.sections).get(props.section.id))
 const links = computed(() => new Map<string, NoteLink>(props.section.links.map((link) => [`${link.kind}:${link.id}`, link])))
 const blocks = computed(() => parseMarkdown(body.value))
-const starter = computed<boolean>(() => Boolean(props.issues?.warnings.some((issue) => issue.code === 'starter_text')) && !dirty.value)
 const issueList = computed(() => [...(props.issues?.errors ?? []), ...(props.issues?.warnings ?? [])].filter((issue) => issue.code !== 'starter_text'))
 const confirming = ref<boolean>(false)
 
@@ -110,7 +110,7 @@ defineExpose({ flush: save })
 </script>
 
 <template>
-  <article class="p-section" :class="{ 'is-excluded': !section.included, 'is-starter': starter }" :aria-label="`Section: ${section.title}`" :data-doc-section="section.id">
+  <article class="p-section" :class="{ 'is-excluded': !section.included }" :aria-label="`Section: ${section.title}`" :data-doc-section="section.id">
     <header class="p-section__head">
       <span v-if="number" class="p-section__number">{{ number }}</span>
       <input v-model="title" class="p-section__title" type="text" maxlength="200" placeholder="Section title" aria-label="Section title" :readonly="locked" />
@@ -149,7 +149,7 @@ defineExpose({ flush: save })
       mode="live"
       :links="section.links"
       :mark-key="`report_section:${section.id}`"
-      :placeholder="section.kind === 'finding' ? 'Add anything else about this finding…' : 'Write here…'"
+      :placeholder="section.hint || 'Write here…'"
       @open="open"
     />
 

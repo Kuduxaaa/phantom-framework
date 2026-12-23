@@ -26,7 +26,8 @@ def test_templates_list_every_template_with_required_sections(client: TestClient
     assert ('summary', True) in pentest and ('scope', True) in pentest and ('methodology', True) in pentest
     assert ('limitations', True) in pentest and ('appendix', False) in pentest and ('retest', False) in pentest
     assert templates['bug_bounty']['required_meta'] == ['program', 'version']
-    assert 'Steps to reproduce' not in templates['bug_bounty']['finding_body'] and 'Impact' in templates['bug_bounty']['finding_body']
+    assert 'attacker' in templates['bug_bounty']['finding_hint'] and templates['bug_bounty']['sections'][0]['body'] == ''
+    assert 'triager' in templates['bug_bounty']['sections'][0]['hint']
     assert templates['executive']['audience'] == 'executive'
 
 

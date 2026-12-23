@@ -40,11 +40,13 @@ class RenderOptions:
         view: Technical (everything) or executive (summary and tables).
         front_matter: Start Markdown with a YAML front matter.
         raw: Keep `[[kind:id]]` references instead of their text.
+        exchanges: Show the evidence requests and responses in full.
     """
 
     view:         ReportView = ReportView.TECHNICAL
     front_matter: bool = True
     raw:          bool = False
+    exchanges:    bool = True
 
 
 def visible(document: ReportDocument, view: ReportView) -> List[DocSection]:
@@ -168,7 +170,7 @@ def render_section(document: ReportDocument, section: DocSection, options: Rende
     """
 
     if section.kind == SectionKind.FINDING.value:
-        return render_finding(section, numbers(document).get(section.id), document.labels, options.raw)
+        return render_finding(section, numbers(document).get(section.id), document.labels, options.raw, options.exchanges)
 
     parts = [f'## {section.title}']
     body = as_text(section.body, document.labels, options.raw).strip()
@@ -188,6 +190,14 @@ def render_section(document: ReportDocument, section: DocSection, options: Rende
     return '\n\n'.join(parts)
 
 
+def blank(document: ReportDocument, section: DocSection) -> bool:
+    """
+    Whether a section would be a heading with nothing under it.
+    """
+
+    return section.kind != SectionKind.FINDING.value and not section.body.strip() and section.note_id is None and not generated(document, section)
+
+
 def render_markdown(document: ReportDocument, options: RenderOptions = RenderOptions()) -> str:
     """
     A whole report as Markdown.
@@ -202,7 +212,7 @@ def render_markdown(document: ReportDocument, options: RenderOptions = RenderOpt
 
     parts = [front_matter(document)] if options.front_matter else []
     parts.append(header(document))
-    sections = visible(document, options.view)
+    sections = [section for section in visible(document, options.view) if not blank(document, section)]
     first_finding = True
 
     for section in sections:

@@ -7,6 +7,7 @@ from typing import List, Optional
 
 from app.core.conflicts import changed_since
 from app.core.exceptions import ConflictError, InvalidValueError
+from app.core.reports.guidance import written
 from app.core.reports.kinds import SectionKind
 from app.core.reports.limits import MAX_EVIDENCE_PER_FINDING, MAX_SECTIONS_PER_REPORT
 from app.core.reports.templates import template_of
@@ -133,7 +134,7 @@ class ReportSectionService(ReportService):
             raise InvalidValueError('Send body or append, not both', details={'field': 'append'})
 
         if append is not None:
-            changes['body'] = appended(section.body, append)
+            changes['body'] = appended(written(section.body), append)
 
         if changes.get('body') is not None:
             self.check_body(changes['body'])
@@ -229,7 +230,7 @@ class ReportSectionService(ReportService):
         existing = await self.sources.flows(vault_id, section.evidence_flow_ids or [])
         kept: List[int] = [flow_id for flow_id in section.evidence_flow_ids or [] if flow_id in existing]
         evidence = (await self.discover(vault_id, finding, kept))[:MAX_EVIDENCE_PER_FINDING]
-        body = section.body or template_of(report.template).finding_body
+        body = written(section.body)
 
         await ReportRevisionService(self.session, self.bus).keep(section, finding.title[:200], body)
         await self.sections.update(section, {'title': finding.title[:200], 'evidence_flow_ids': evidence, 'body': body, 'actor': current_actor()})

@@ -64,8 +64,8 @@ def steps(poc: str, labels: Labels, raw: bool) -> str:
 
 def evidence_line(item: EvidenceData) -> str:
     """
-    One evidence request: method and URL, status, capture time, source and
-    its id in the workstation (provenance).
+    One evidence request: method and URL, status, capture time and source.
+    One that is only listed names its id in the workstation too.
     """
 
     if not item.exists:
@@ -74,7 +74,10 @@ def evidence_line(item: EvidenceData) -> str:
     status = f' → {item.status_code}' if item.status_code is not None else ' → no response'
     captured = f', captured {item.captured_at}' if item.captured_at else ''
 
-    return f'- {code(item.method + " " + item.url)}{status}{captured} ({item.source or "proxy"}, request {item.flow_id})'
+    source = item.source or 'proxy'
+    origin = source if item.request else f'{source}, request {item.flow_id}'
+
+    return f'- {code(item.method + " " + item.url)}{status}{captured} ({origin})'
 
 
 def size_text(size: int) -> str:
@@ -112,6 +115,27 @@ def evidence_list(items: List[EvidenceData]) -> str:
     """
 
     return '\n'.join(evidence_line(item) for item in items)
+
+
+def exchanges(items: List[EvidenceData], poc: str) -> str:
+    """
+    The evidence requests with what was sent and what came back. A request
+    already written out as the steps is not repeated.
+    """
+
+    parts = []
+
+    for item in items:
+        parts.append(evidence_line(item))
+
+        if item.request:
+            same = item.request.split() == poc.split()
+            parts.append('Request: as in the steps to reproduce.' if same else f'Request\n\n{fenced(item.request, "http")}')
+
+        if item.response:
+            parts.append(f'Response\n\n{fenced(item.response, "http")}')
+
+    return '\n\n'.join(parts)
 
 
 def references(finding: FindingData) -> List[str]:
@@ -163,7 +187,7 @@ def facts(finding: FindingData) -> str:
     return '\n\n'.join(lines)
 
 
-def render_finding(section: DocSection, number: Optional[str], labels: Labels, raw: bool) -> str:
+def render_finding(section: DocSection, number: Optional[str], labels: Labels, raw: bool, shown: bool = True) -> str:
     """
     One finding section, heading included.
 
@@ -172,6 +196,7 @@ def render_finding(section: DocSection, number: Optional[str], labels: Labels, r
         number: Its reference (`F-01`), None when excluded from numbering.
         labels: Current labels of referenced objects.
         raw: Keep reference syntax.
+        shown: Write the evidence requests and responses out.
 
     Returns:
         Markdown.
@@ -200,7 +225,7 @@ def render_finding(section: DocSection, number: Optional[str], labels: Labels, r
         parts += ['#### Remediation', as_text(finding.remediation, labels, raw).strip()]
 
     if section.evidence:
-        parts += ['#### Evidence', evidence_list(section.evidence)]
+        parts += ['#### Evidence', exchanges(section.evidence, finding.poc or '') if shown else evidence_list(section.evidence)]
 
     if section.files:
         parts += ['#### Evidence files', '\n'.join(file_line(item) for item in section.files)]

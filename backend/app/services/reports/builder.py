@@ -188,7 +188,7 @@ class ReportBuilder(ReportResolver):
                     rows.append({
                         'kind':              SectionKind.FINDING.value,
                         'title':             finding.title[:200],
-                        'body':              spec.finding_body,
+                        'body':              '',
                         'included':          True,
                         'finding_id':        finding.id,
                         'evidence_flow_ids': evidence,
