@@ -207,7 +207,8 @@ class EngagementRuntime:
 
     async def flush(self) -> None:
         """
-        Write changed counts.
+        Write changed counts; those of a vault deleted meanwhile are
+        dropped.
         """
 
         if not self._dirty:
@@ -217,7 +218,13 @@ class EngagementRuntime:
 
         try:
             async with self._session_factory() as session:
+                existing = set((await session.execute(select(Vault.id).where(Vault.id.in_({vault_id for vault_id, _day in dirty})))).scalars())
+
                 for vault_id, day in dirty:
+                    if vault_id not in existing:
+                        self._counts.pop((vault_id, day), None)
+                        continue
+
                     row = (await session.execute(select(EngagementUsage).where(EngagementUsage.vault_id == vault_id, EngagementUsage.day == day))).scalar_one_or_none()
 
                     if row is None:

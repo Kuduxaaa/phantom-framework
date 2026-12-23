@@ -27,6 +27,7 @@ from datetime import datetime, timezone
 from typing import Any, Callable, Deque, Dict, List, Optional, Set, Tuple
 
 from sqlalchemy import update
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.runtime.fair_queue import FairQueue
@@ -57,6 +58,8 @@ STORED_LOG_LIMIT = 500
 
 MAX_OBSERVED = 2_000
 PROGRESS_INTERVAL = 0.25
+ABANDON_ATTEMPTS = 5
+ABANDON_PAUSE = 0.2
 
 
 @dataclass
@@ -194,7 +197,8 @@ class ScanRunner:
 
     async def cancel(self, scan_id: int) -> bool:
         """
-        Cancel a queued or running scan.
+        Cancel a queued or running scan. A scan marked running that no
+        worker holds any more is ended as well, so it can be deleted.
 
         Args:
             scan_id: Scan primary key.
@@ -220,14 +224,20 @@ class ScanRunner:
         async with self._session_factory() as session:
             scan = await ScanRepository(session).get_with_target(scan_id)
 
-            if scan is None or scan.status != ScanStatus.QUEUED:
+            if scan is None or scan.status not in ACTIVE_STATUSES:
                 return False
 
-            self._cancelled_queued.add(scan_id)
-            scan.cancel()
+            queued = scan.status == ScanStatus.QUEUED
 
-            await session.commit()
-            await self._announce_scan(scan)
+            if queued:
+                self._cancelled_queued.add(scan_id)
+                scan.cancel()
+
+                await session.commit()
+                await self._announce_scan(scan)
+
+        if not queued and scan_id not in self._states:
+            await self._abandon(scan_id, RunState(scan_id=scan_id, vault_id=0, cancel_requested=True))
 
         return True
 
@@ -432,6 +442,10 @@ class ScanRunner:
             if not state.cancel_requested:
                 raise
 
+        except Exception as error:
+            logger.exception('Scan %s ended without saving its result', scan_id)
+            await self._abandon(scan_id, state, f'Phantom could not save the result: {error.__class__.__name__}')
+
         finally:
             self._states.pop(scan_id, None)
 
@@ -607,14 +621,31 @@ class ScanRunner:
         except Exception:
             logger.warning('Could not mark session account %s expired', profile_id, exc_info=True)
 
-    async def _abandon(self, scan_id: int, state: RunState) -> None:
+    async def _abandon(self, scan_id: int, state: RunState, reason: str = 'Interrupted: Phantom stopped') -> None:
         """
-        Make sure a scan interrupted before or during its claim ends in a
-        terminal state.
+        Make sure a scan interrupted before or during its claim, or whose
+        own session failed while it was being saved, ends in a terminal
+        state. The write is tried again when the database is busy.
 
         Args:
             scan_id: Scan primary key.
             state: Run state of the scan.
+            reason: Why it failed, when the user did not cancel it.
+        """
+
+        for attempt in range(ABANDON_ATTEMPTS):
+            try:
+                await self._write_abandoned(scan_id, state, reason)
+
+                return
+
+            except SQLAlchemyError:
+                logger.warning('Could not end scan %s (attempt %d)', scan_id, attempt + 1, exc_info=True)
+                await asyncio.sleep(ABANDON_PAUSE * (attempt + 1))
+
+    async def _write_abandoned(self, scan_id: int, state: RunState, reason: str) -> None:
+        """
+        One try at writing the terminal state of an abandoned scan.
         """
 
         status = ScanStatus.CANCELLED if state.cancel_requested else ScanStatus.FAILED
@@ -626,7 +657,7 @@ class ScanRunner:
                 .values(
                     status        = status,
                     completed_at  = datetime.now(timezone.utc),
-                    error_message = None if state.cancel_requested else 'Interrupted: Phantom stopped',
+                    error_message = None if state.cancel_requested else reason,
                 )
             )
 
