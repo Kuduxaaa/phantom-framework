@@ -1,0 +1,23 @@
+{
+  "name": "Open redirect",
+  "category": "open-redirect",
+  "purpose": "Make a redirect parameter send the user to an external site.",
+  "values": [
+    "https://evil.example",
+    "//evil.example",
+    "///evil.example",
+    "\\\\evil.example",
+    "https:evil.example",
+    "/\\evil.example",
+    "https://evil.example%2f..",
+    "http://localhost@evil.example",
+    "https://example.com.evil.example",
+    "//evil.example/%2f..",
+    "%2f%2fevil.example",
+    "https://evil.example/%00",
+    "javascript:alert(1)",
+    "/%09/evil.example",
+    "/．evil.example",
+    "https://evil.example#@example.com"
+  ]
+}

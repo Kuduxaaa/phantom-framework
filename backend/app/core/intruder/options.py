@@ -12,6 +12,7 @@ Run options of an attack.
 | `update_content_length` | replace Content-Length with the real body length | on |
 | `auth_failures` | 0-1,000 consecutive 401 / 407 / 419 / 440 answers that pause the attack (0: never) | 20 |
 | `session_profile_id` | a session account of the vault every request signs in as | none |
+| `baseline` | send the template with its base values first, as the "Original" row to compare against | on |
 """
 
 from dataclasses import asdict, dataclass
@@ -64,6 +65,7 @@ class RunOptions:
     update_content_length: bool = True
     auth_failures:         int = 20
     session_profile_id:    Optional[int] = None
+    baseline:              bool = True
 
     def to_dict(self) -> Dict[str, Any]:
         """
@@ -114,6 +116,7 @@ def build_options(spec: Mapping[str, Any]) -> RunOptions:
         update_content_length = bool(spec.get('update_content_length', True)),
         auth_failures         = bounded(spec.get('auth_failures', defaults.auth_failures), 'auth_failures', 0, 1000, int),
         session_profile_id    = profile_of(spec.get('session_profile_id')),
+        baseline              = bool(spec.get('baseline', True)),
     )
 
 

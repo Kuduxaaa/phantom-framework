@@ -8,7 +8,97 @@
 
 import { API_BASE } from '@/api/http'
 import { formatBytes } from '@/i18n/format'
-import type { PayloadFormat, PayloadSeparator, PayloadSelection } from '@/api/payloadTypes'
+import type { PayloadCollection, PayloadFormat, PayloadSeparator, PayloadSelection } from '@/api/payloadTypes'
+
+/**
+ * Built-in list categories in the order they are offered, each with a
+ * human label; a category not listed here falls under "Other".
+ */
+export const BUILTIN_GROUPS: { category: string; label: string }[] = [
+  { category: 'idor',          label: 'Object IDs' },
+  { category: 'lfi',           label: 'Path traversal' },
+  { category: 'sqli',          label: 'SQL injection' },
+  { category: 'nosql',         label: 'NoSQL injection' },
+  { category: 'xss',           label: 'Cross-site scripting' },
+  { category: 'ssrf',          label: 'SSRF' },
+  { category: 'open-redirect', label: 'Open redirect' },
+  { category: 'rce',           label: 'Command injection' },
+  { category: 'ssti',          label: 'Template injection' },
+  { category: 'headers',       label: 'Headers' },
+  { category: 'params',        label: 'Parameters' },
+  { category: 'discovery',     label: 'Discovery' },
+  { category: 'auth',          label: 'Auth' },
+  { category: 'usernames',     label: 'Usernames' },
+  { category: 'passwords',     label: 'Passwords' },
+  { category: 'fuzzing',       label: 'Fuzzing' },
+]
+
+/**
+ * Group built-in lists by purpose for the payload-list picker, keeping
+ * the group order of `BUILTIN_GROUPS` and dropping empty groups.
+ */
+export function groupBuiltins(collections: PayloadCollection[]): { label: string; items: PayloadCollection[] }[] {
+  const builtins = collections.filter((item) => item.builtin)
+  const groups = [...BUILTIN_GROUPS, { category: '', label: 'Other' }]
+
+  return groups
+    .map(({ category, label }) => ({
+      label,
+      items: builtins.filter((item) => (BUILTIN_GROUPS.some((group) => group.category === item.category) ? item.category === category : category === '')),
+    }))
+    .filter((group) => group.items.length > 0)
+}
+
+const ID_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const ID_HEX = /^[0-9a-f]+$/i
+const ID_TOKEN = /^[0-9A-Za-z_-]+$/
+
+/**
+ * Whether a value reads as an object identifier (a number, UUID, long
+ * hex / Mongo id or long mixed token), mirroring the backend.
+ */
+export function looksLikeId(value: string): boolean {
+  if (!value) {
+    return false
+  }
+
+  if (/^\d+$/.test(value) || ID_UUID.test(value)) {
+    return true
+  }
+
+  if (ID_HEX.test(value) && value.length >= 16) {
+    return true
+  }
+
+  return value.length >= 16 && ID_TOKEN.test(value) && /\d/.test(value) && /[A-Za-z]/.test(value)
+}
+
+/**
+ * The built-in list (by its `source_ref` slug) that best suits a marked
+ * position's base value, or null when nothing obvious fits. It is only
+ * ever offered as a one-click choice, never filled in on its own.
+ */
+export function suggestedListRef(base: string): string | null {
+  const value = base.trim()
+
+  if (!value) {
+    return null
+  }
+
+  if (looksLikeId(value)) {
+    return 'object-ids'
+  }
+
+  if (/^https?:\/\//i.test(value) || value.startsWith('//')) {
+    return 'open-redirect'
+  }
+
+  if (value.startsWith('/') || value.includes('/')) {
+    return 'path-traversal'
+  }
+
+  return null
+}
 
 export const SEPARATORS: { value: PayloadSeparator; label: string; hint: string }[] = [
   { value: 'newline',   label: 'New line',  hint: '\\n (CRLF accepted)' },

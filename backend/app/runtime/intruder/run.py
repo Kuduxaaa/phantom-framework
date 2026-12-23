@@ -42,6 +42,8 @@ from app.runtime.intruder.rows import Attempted, result_row
 from app.runtime.intruder.sender import Exchange, Sender
 from app.runtime.intruder.setup import RunSetup, load_setup
 from app.runtime.intruder.writer import ResultWriter
+from app.repositories import AttackResultRepository
+from app.repositories.attack_result import BASELINE_INDEX
 from app.utils.logger import logger
 from app.core.exceptions import NotFoundError
 from app.core.intruder.request import OutgoingRequest
@@ -197,6 +199,9 @@ class AttackRun:
         self._issued = setup.start
         writer.start()
 
+        if options.baseline and setup.has_base and setup.start == 0 and self.reason is None:
+            await self._baseline(setup, sender, destinations, pace, profile)
+
         async def work(index: int, resolved: Resolved, attempted: Attempted, refusal: Optional[str]) -> None:
             """
             Send one request and queue its row.
@@ -278,6 +283,45 @@ class AttackRun:
         await writer.close()
         await sender.close()
         await self._finish(setup, writer)
+
+    async def _baseline(self, setup: RunSetup, sender: Sender, destinations: Destinations, pace: Any, profile: Optional[ProfileValues]) -> None:
+        """
+        Send the template with its base values and store it as the
+        baseline ("Original"), pinned above the results. It is checked and
+        paced like any request but counts in no result counter, and it is
+        stored at a negative index so pages, exports and resume ignore it.
+        """
+
+        resolved = Resolved()
+        attempted, refusal = prepare(setup, resolved, destinations)
+        exchange: Optional[Exchange] = None
+
+        try:
+            if refusal is None:
+                await pace()
+                exchange = await sender.send(signed(attempted.request, profile))
+
+            row = result_row(setup.attack['id'], BASELINE_INDEX, resolved, attempted, exchange, refusal, setup.plan.matchers, setup.body_limit)
+            await self._store_baseline(row)
+
+        except Exception:
+            logger.exception('Baseline of attack %d failed', self.attack_id)
+
+        finally:
+            if exchange is not None and exchange.body is not None:
+                exchange.body.release()
+
+    async def _store_baseline(self, row: Dict[str, Any]) -> None:
+        """
+        Replace the stored baseline with a new one.
+        """
+
+        async with self._session_factory() as session:
+            results = AttackResultRepository(session)
+
+            await results.delete_baseline(self.attack_id)
+            await results.insert_many([row])
+            await session.commit()
 
     async def _finish(self, setup: RunSetup, writer: ResultWriter) -> None:
         """

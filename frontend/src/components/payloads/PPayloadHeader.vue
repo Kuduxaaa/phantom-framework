@@ -33,20 +33,21 @@ watch(() => props.collection.name, (value) => {
  * Whose list it is, how much it holds and when it last changed.
  */
 const facts = computed<string>(() => {
-  const { item_count: count, total_bytes: bytes, updated_at: updated, created_at: created, archived, actor } = props.collection
+  const { item_count: count, total_bytes: bytes, updated_at: updated, created_at: created, archived, actor, read_only, builtin } = props.collection
 
   return [
+    builtin ? 'Built-in, read-only' : '',
     archived ? 'Archived' : '',
     count ? `${counted(count, 'payload')}, ${formatSize(bytes)}` : '',
-    count ? `changed ${fmtRel(new Date(updated ?? created))}` : '',
-    actor === 'agent' ? 'made by an agent' : '',
+    count && !builtin ? `changed ${fmtRel(new Date(updated ?? created))}` : '',
+    actor === 'agent' && !read_only ? 'made by an agent' : '',
   ].filter(Boolean).join(' · ')
 })
 
 async function rename(): Promise<void> {
   const value = name.value.trim()
 
-  if (!value || value === props.collection.name) {
+  if (!value || value === props.collection.name || props.collection.read_only) {
     name.value = props.collection.name
 
     return
@@ -69,7 +70,7 @@ async function rename(): Promise<void> {
           aria-label="Collection name"
           spellcheck="false"
           maxlength="120"
-          :disabled="collection.archived"
+          :disabled="collection.archived || collection.read_only"
           @keydown.enter="($event.target as HTMLInputElement).blur()"
           @keydown.esc="name = collection.name; ($event.target as HTMLInputElement).blur()"
           @blur="rename"

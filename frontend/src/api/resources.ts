@@ -364,8 +364,8 @@ export const payloadsApi = {
   archive: (vaultId: number, id: number) => http.post<PayloadCollection>(`/vaults/${vaultId}/payloads/collections/${id}/archive`),
   restore: (vaultId: number, id: number) => http.post<PayloadCollection>(`/vaults/${vaultId}/payloads/collections/${id}/restore`),
   remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/payloads/collections/${id}`),
-  items: (vaultId: number, id: number, cursor: string | null = null, limit = 500) =>
-    http.get<PayloadItemPage>(`/vaults/${vaultId}/payloads/collections/${id}/items`, { cursor, limit }),
+  items: (vaultId: number, id: number, cursor: string | null = null, limit = 500, search: string | null = null) =>
+    http.get<PayloadItemPage>(`/vaults/${vaultId}/payloads/collections/${id}/items`, { cursor, limit, search }),
   append: (vaultId: number, id: number, input: PayloadAppendInput) =>
     http.post<PayloadItemChange>(`/vaults/${vaultId}/payloads/collections/${id}/items`, input),
   editItem: (vaultId: number, id: number, itemId: number, value: string) =>
@@ -433,6 +433,8 @@ export const intruderApi = {
     http.get<ResultPage>(`/vaults/${vaultId}/attacks/${id}/results`, { ...query }),
   result: (vaultId: number, id: number, index: number) =>
     http.get<AttackResultDetail>(`/vaults/${vaultId}/attacks/${id}/results/${index}`),
+  original: (vaultId: number, id: number) =>
+    http.get<AttackResultDetail>(`/vaults/${vaultId}/attacks/${id}/results/original`),
   saveResult: (vaultId: number, id: number, index: number) =>
     http.post<FlowDetail>(`/vaults/${vaultId}/attacks/${id}/results/${index}/save`),
   settings: () => http.get<IntruderSettings>('/settings/intruder'),

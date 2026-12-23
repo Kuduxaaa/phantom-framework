@@ -1,0 +1,29 @@
+{
+  "name": "Object IDs and boundary values",
+  "category": "idor",
+  "purpose": "Swap IDs in a path or parameter to test access to another user's object (IDOR).",
+  "values": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "10",
+    "100",
+    "1000",
+    "-1",
+    "2147483647",
+    "2147483648",
+    "4294967295",
+    "99999999",
+    "000001",
+    "1.0",
+    "1e1",
+    "00000000-0000-0000-0000-000000000000",
+    "11111111-1111-1111-1111-111111111111",
+    "ffffffffffffffffffffffff",
+    "000000000000000000000000",
+    "null",
+    "true",
+    "%00"
+  ]
+}

@@ -39,7 +39,17 @@ function matches(collection: PayloadCollection): boolean {
   return [collection.name, collection.category ?? '', ...collection.tags].some((value) => value.toLowerCase().includes(query))
 }
 
-const shown = computed<PayloadCollection[]>(() => [...store.own, ...store.global].filter(matches).sort((a, b) => a.name.localeCompare(b.name)))
+function sorted(list: PayloadCollection[]): PayloadCollection[] {
+  return list.filter(matches).sort((a, b) => a.name.localeCompare(b.name))
+}
+
+const sections = computed(() => [
+  { key: 'own',     label: 'Your lists', items: sorted(store.own) },
+  { key: 'global',  label: 'Global',     items: sorted(store.global) },
+  { key: 'builtin', label: 'Built-in',   items: sorted(store.builtin) },
+].filter((group) => group.items.length > 0))
+
+const anyShown = computed(() => sections.value.some((group) => group.items.length > 0))
 
 function startCreate(): void {
   creating.value = true
@@ -66,10 +76,11 @@ function startCreate(): void {
       <p v-else-if="store.error" class="p-payside__error">{{ store.error }}</p>
 
       <template v-else>
-        <section v-if="shown.length" class="p-payside__group" aria-label="Lists">
-          <PPayloadNavRow v-for="collection in shown" :key="collection.id" :collection="collection" :active="store.activeId === collection.id" />
+        <section v-for="group in sections" :key="group.key" class="p-payside__group" :aria-label="group.label">
+          <h3>{{ group.label }}</h3>
+          <PPayloadNavRow v-for="collection in group.items" :key="collection.id" :collection="collection" :active="store.activeId === collection.id" />
         </section>
-        <p v-if="!shown.length" class="p-payside__empty">{{ search ? 'Nothing matches' : 'No lists yet' }}</p>
+        <p v-if="!anyShown" class="p-payside__empty">{{ search ? 'Nothing matches' : 'No lists yet' }}</p>
       </template>
     </div>
   </PSecondaryNav>
@@ -103,6 +114,10 @@ function startCreate(): void {
   display: flex;
   flex-direction: column;
   gap: 1px;
+}
+
+.p-payside__group + .p-payside__group {
+  margin-top: 10px;
 }
 
 .p-payside__group h3 {

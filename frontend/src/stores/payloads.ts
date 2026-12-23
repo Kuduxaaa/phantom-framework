@@ -33,11 +33,13 @@ export const usePayloadsStore = defineStore('payloads', () => {
   const nextCursor = ref<string | null>(null)
   const itemsLoading = ref<boolean>(false)
   const itemsError = ref<string | null>(null)
+  const search = ref<string>('')
 
   const vaultId = computed<number | null>(() => vaults.activeId)
   const active = computed<PayloadCollection | null>(() => collections.value.find((item) => item.id === activeId.value) ?? null)
-  const own = computed(() => collections.value.filter((item) => item.scope === 'vault'))
-  const global = computed(() => collections.value.filter((item) => item.scope === 'global'))
+  const own = computed(() => collections.value.filter((item) => item.scope === 'vault' && !item.builtin))
+  const global = computed(() => collections.value.filter((item) => item.scope === 'global' && !item.builtin))
+  const builtin = computed(() => collections.value.filter((item) => item.builtin))
 
   function requireVault(): number {
     if (vaultId.value === null) {
@@ -55,7 +57,7 @@ export const usePayloadsStore = defineStore('payloads', () => {
     loading.value = true
 
     try {
-      collections.value = await payloadsApi.collections(vaultId.value, { archived: showArchived.value ? 'include' : 'exclude' })
+      collections.value = await payloadsApi.collections(vaultId.value, { archived: showArchived.value ? 'include' : 'exclude', builtin: 'include' })
       error.value = null
       loaded.value = true
 
@@ -88,6 +90,7 @@ export const usePayloadsStore = defineStore('payloads', () => {
     items.value = []
     start.value = 0
     nextCursor.value = null
+    search.value = ''
   }
 
   async function open(id: number): Promise<void> {
@@ -121,7 +124,7 @@ export const usePayloadsStore = defineStore('payloads', () => {
       let first = true
 
       while (first || (cursor && loadedItems.length < Math.min(count, RELOAD_LIMIT))) {
-        const page = await payloadsApi.items(vaultId.value, collectionId, cursor, PAGE)
+        const page = await payloadsApi.items(vaultId.value, collectionId, cursor, PAGE, search.value || null)
 
         if (first) {
           start.value = page.start
@@ -152,7 +155,7 @@ export const usePayloadsStore = defineStore('payloads', () => {
     itemsLoading.value = true
 
     try {
-      const page = await payloadsApi.items(vaultId.value, activeId.value, nextCursor.value, PAGE)
+      const page = await payloadsApi.items(vaultId.value, activeId.value, nextCursor.value, PAGE, search.value || null)
 
       items.value = [...items.value, ...page.items]
       nextCursor.value = page.next_cursor
@@ -197,9 +200,22 @@ export const usePayloadsStore = defineStore('payloads', () => {
 
   watch(showArchived, () => void load())
 
+  let searchPending: ReturnType<typeof setTimeout> | null = null
+
+  watch(search, () => {
+    if (searchPending) {
+      clearTimeout(searchPending)
+    }
+
+    searchPending = setTimeout(() => {
+      searchPending = null
+      void reloadItems(PAGE)
+    }, 200)
+  })
+
   return {
-    collections, loading, loaded, error, showArchived,
-    activeId, active, own, global, items, start, nextCursor, itemsLoading, itemsError, vaultId,
+    collections, loading, loaded, error, showArchived, search,
+    activeId, active, own, global, builtin, items, start, nextCursor, itemsLoading, itemsError, vaultId,
     requireVault, load, upsert, open, close, reloadItems, loadMore,
   }
 })

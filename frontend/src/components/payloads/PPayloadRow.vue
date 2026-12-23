@@ -8,6 +8,7 @@
  */
 
 import { computed, nextTick, ref } from 'vue'
+import PIcon from '@/components/atoms/PIcon.vue'
 import type { PayloadItem } from '@/api/payloadTypes'
 import { SOURCE_LABELS } from '@/utils/payloads'
 
@@ -25,6 +26,17 @@ const emit = defineEmits<{ select: [event: MouseEvent]; save: [value: string] }>
 const editing = ref<boolean>(false)
 const draft = ref<string>('')
 const field = ref<HTMLTextAreaElement | null>(null)
+const copied = ref<boolean>(false)
+
+async function copy(): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(props.item.value)
+    copied.value = true
+    window.setTimeout(() => { copied.value = false }, 1200)
+  } catch {
+    copied.value = false
+  }
+}
 
 const shown = computed<string>(() => props.item.value.replace(/\r?\n/g, '↵').replace(/\t/g, '⇥'))
 const padded = computed<boolean>(() => /^\s|\s$/.test(props.item.value))
@@ -88,6 +100,10 @@ defineExpose({ edit })
     />
 
     <span v-else class="p-payrow__value" :class="{ 'is-padded': padded, 'is-empty': !item.value }">{{ item.value ? shown : 'empty' }}</span>
+
+    <button v-if="!editing" type="button" class="p-payrow__copy" :class="{ 'is-done': copied }" :aria-label="`Copy value ${number}`" @click.stop="copy">
+      <PIcon :name="copied ? 'check' : 'copy'" :size="12" />
+    </button>
 
     <span class="p-payrow__size">{{ item.size.toLocaleString() }} B</span>
     <span v-if="item.source.kind !== 'manual'" class="p-payrow__source" :class="`is-${item.source.kind}`" :title="sourceTitle">{{ SOURCE_LABELS[item.source.kind] }}</span>
@@ -159,6 +175,33 @@ defineExpose({ edit })
   background: var(--bg-sunken);
   box-shadow: inset 0 0 0 1px var(--focus);
   white-space: pre;
+}
+
+.p-payrow__copy {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-1);
+  color: var(--fg-faint);
+  opacity: 0;
+  transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease);
+}
+
+.p-payrow:hover .p-payrow__copy,
+.p-payrow__copy.is-done {
+  opacity: 1;
+}
+
+.p-payrow__copy:hover {
+  color: var(--fg);
+  background: var(--hover);
+}
+
+.p-payrow__copy.is-done {
+  color: var(--ok);
 }
 
 .p-payrow__size {

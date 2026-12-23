@@ -24,6 +24,7 @@ export function useAttackResults(attack: Ref<Attack | null>) {
   const ui = useUiStore()
 
   const rows = ref<AttackResult[]>([])
+  const original = ref<AttackResult | null>(null)
   const cursor = ref<string | null>(null)
   const loading = ref<boolean>(false)
   const sort = ref<ResultSort>('index')
@@ -58,6 +59,7 @@ export function useAttackResults(attack: Ref<Attack | null>) {
 
       if (page && mine === generation) {
         rows.value = page.items
+        original.value = page.original
         cursor.value = page.next_cursor
       }
     } catch (error) {
@@ -99,7 +101,9 @@ export function useAttackResults(attack: Ref<Attack | null>) {
     }
 
     try {
-      const result = await intruderApi.result(intruder.requireVault(), attack.value.id, index)
+      const result = index < 0
+        ? await intruderApi.original(intruder.requireVault(), attack.value.id)
+        : await intruderApi.result(intruder.requireVault(), attack.value.id, index)
 
       if (selected.value === index) {
         detail.value = result
@@ -136,6 +140,7 @@ export function useAttackResults(attack: Ref<Attack | null>) {
     selected.value = null
     detail.value = null
     rows.value = []
+    original.value = null
     void reload()
   }, { immediate: true })
 
@@ -149,7 +154,7 @@ export function useAttackResults(attack: Ref<Attack | null>) {
     }
   })
 
-  return { rows, cursor, loading, sort, order, filters, query, selected, detail, reload, more, select, sortBy }
+  return { rows, original, cursor, loading, sort, order, filters, query, selected, detail, reload, more, select, sortBy }
 }
 
 export type AttackResultsState = ReturnType<typeof useAttackResults>

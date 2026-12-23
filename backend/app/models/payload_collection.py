@@ -60,6 +60,13 @@ class PayloadCollection(BaseModel):
     service in the same transaction as every item change, so listings
     never count rows. `tags` is a plain string list until the shared Tag
     model of the research annotations lands (`docs/guides/payloads.md`).
+
+    A built-in collection (`builtin_key` set) is a global starter list
+    shipped with Phantom and synced from its file at startup, the way
+    built-in signatures and skills are. It is read-only: its items and
+    metadata cannot be changed or deleted, only hidden (archived) or
+    copied ("Make a copy"). `builtin_checksum` is the content hash the
+    seeder stores, so an unchanged file re-syncs nothing.
     """
 
     __tablename__ = 'payload_collections'
@@ -75,6 +82,9 @@ class PayloadCollection(BaseModel):
     origin = Column(SaEnum(CollectionOrigin), nullable=False, default=CollectionOrigin.MANUAL)
     source_ref = Column(String(255), nullable=True)
     actor = Column(SaEnum(PayloadActor), nullable=False, default=PayloadActor.USER)
+
+    builtin_key = Column(String(64), nullable=True, unique=True)
+    builtin_checksum = Column(String(64), nullable=True)
 
     item_count = Column(Integer, nullable=False, default=0, server_default='0')
     total_bytes = Column(BigInteger, nullable=False, default=0, server_default='0')

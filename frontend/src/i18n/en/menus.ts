@@ -74,8 +74,10 @@ const menus = {
 
   payloads: {
     dupSame:      'Next to this one',
-    dupVault:     'Inhere',
+    dupVault:     'Into this vault',
     dupGlobal:    'Into the global library',
+    makeCopy:     'Make a copy',
+    hide:         'Hide',
     deleteColl:   'Delete collection…',
     edit:         'Edit',
     copyValue:    'Copy value',

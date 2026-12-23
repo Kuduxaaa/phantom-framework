@@ -239,6 +239,7 @@ class RunOptionsSpec(Exact):
     update_content_length: bool = True
     auth_failures:         int = Field(default=20, ge=0, le=1000)
     session_profile_id:    Optional[int] = Field(default=None, ge=1)
+    baseline:              bool = True
 
 
 MAX_SETS = MAX_POSITIONS + 1

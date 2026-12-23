@@ -9,7 +9,7 @@ The caller checks that the attack belongs to the vault first.
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from sqlalchemy import ColumnElement, and_, func, insert, or_, select
+from sqlalchemy import ColumnElement, and_, delete, func, insert, or_, select
 
 from app.models import AttackResult
 from app.repositories.base import BaseRepository
@@ -22,6 +22,14 @@ SORT_COLUMNS = {
     'time':   AttackResult.duration_ms,
 }
 
+BASELINE_INDEX = -1
+"""
+The `idx` of the baseline ("Original") result: the template with its base
+values, sent when the attack starts and pinned above the results. It is
+kept out of the paged results, exports and counters, which are the
+payloaded requests at indexes 0 and up.
+"""
+
 
 @dataclass
 class ResultFilter:
@@ -29,7 +37,8 @@ class ResultFilter:
     Criteria for listing an attack's results.
 
     Attributes:
-        sort: `index`, `status`, `length` or `time`.
+        sort: `index`, `status`, `length`, `time` or `distance` (how far
+            the response length is from the baseline).
         order: `asc` or `desc`.
         after: Cursor: (sort value, idx) of the last row seen.
         limit: Page size.
@@ -37,16 +46,19 @@ class ResultFilter:
         matched: Only results that matched (True) or did not (False).
         error: Only results with (True) or without (False) an error.
         search: Case-insensitive substring of the payloads.
+        baseline_length: The baseline response length, for the `distance`
+            sort; None sorts everything as distance 0.
     """
 
-    sort:     str = 'index'
-    order:    str = 'asc'
-    after:    Optional[Tuple[int, int]] = None
-    limit:    int = 100
-    statuses: Sequence[int] = ()
-    matched:  Optional[bool] = None
-    error:    Optional[bool] = None
-    search:   Optional[str] = None
+    sort:            str = 'index'
+    order:           str = 'asc'
+    after:           Optional[Tuple[int, int]] = None
+    limit:           int = 100
+    statuses:        Sequence[int] = ()
+    matched:         Optional[bool] = None
+    error:           Optional[bool] = None
+    search:          Optional[str] = None
+    baseline_length: Optional[int] = None
 
 
 def like_pattern(text: str) -> str:
@@ -69,7 +81,7 @@ class AttackResultRepository(BaseRepository[AttackResult]):
         Conditions of a filter, without the cursor.
         """
 
-        found: List[ColumnElement] = [AttackResult.attack_id == attack_id]
+        found: List[ColumnElement] = [AttackResult.attack_id == attack_id, AttackResult.idx >= 0]
 
         if criteria.statuses:
             found.append(AttackResult.status_code.in_(list(criteria.statuses)))
@@ -100,7 +112,7 @@ class AttackResultRepository(BaseRepository[AttackResult]):
             Results after the cursor.
         """
 
-        column = SORT_COLUMNS[criteria.sort]
+        column = self.sort_column(criteria)
         descending = criteria.order == 'desc'
         query = select(AttackResult).where(*self.conditions(attack_id, criteria))
 
@@ -123,12 +135,28 @@ class AttackResultRepository(BaseRepository[AttackResult]):
 
     async def by_index(self, attack_id: int, idx: int) -> Optional[AttackResult]:
         """
-        One result by its request index.
+        One result by its request index (`-1` is the baseline).
         """
 
         found = await self.all(select(AttackResult).where(AttackResult.attack_id == attack_id, AttackResult.idx == idx))
 
         return found[0] if found else None
+
+    async def baseline(self, attack_id: int) -> Optional[AttackResult]:
+        """
+        The baseline ("Original") result, or None when the attack has none.
+        """
+
+        return await self.by_index(attack_id, BASELINE_INDEX)
+
+    async def delete_baseline(self, attack_id: int) -> None:
+        """
+        Remove the baseline result, so a fresh start can store a new one.
+        """
+
+        await self.session.execute(
+            delete(AttackResult).where(AttackResult.attack_id == attack_id, AttackResult.idx == BASELINE_INDEX)
+        )
 
     async def insert_many(self, rows: List[Dict[str, Any]]) -> None:
         """
@@ -153,9 +181,23 @@ class AttackResultRepository(BaseRepository[AttackResult]):
         return [int(row[0]) for row in result.all()]
 
     @staticmethod
-    def sort_value(result: AttackResult, sort: str) -> int:
+    def sort_column(criteria: ResultFilter) -> ColumnElement:
+        """
+        The column or expression a filter sorts on.
+        """
+
+        if criteria.sort == 'distance':
+            return func.abs(AttackResult.response_size - (criteria.baseline_length or 0))
+
+        return SORT_COLUMNS[criteria.sort]
+
+    @staticmethod
+    def sort_value(result: AttackResult, criteria: ResultFilter) -> int:
         """
         A result's value of the sort column, for its cursor.
         """
 
-        return int(getattr(result, SORT_COLUMNS[sort].key) or 0)
+        if criteria.sort == 'distance':
+            return abs((result.response_size or 0) - (criteria.baseline_length or 0))
+
+        return int(getattr(result, SORT_COLUMNS[criteria.sort].key) or 0)

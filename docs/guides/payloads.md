@@ -20,8 +20,9 @@ Design background: `design/intruder-payloads.md`.
 | `name` | Unique per owner, compared case-insensitively. A vault collection and a global collection may share a name. |
 | `description`, `category` | The category is short free text, stored lower-case. Suggested values: `xss sqli ssti ssrf lfi rce xxe open-redirect auth idor headers fuzzing wordlist usernames passwords` (`GET .../categories`). |
 | `tags` | Lower-case strings (`a-z 0-9 . _ : / + -`). For now this is a plain JSON array. It moves to the shared Tag model of `design/research-annotations.md` when that model is built: each tag becomes a vault tag, or a global one for global collections, and the filter `tag=` keeps working. |
-| `origin`, `source_ref` | `manual`, or `duplicate` with the original's `uid`. |
+| `origin`, `source_ref` | `manual`, or `duplicate` with the original's `uid`. For a built-in list, `source_ref` is its slug. |
 | `actor` | `user` (REST and interface) or `agent` (MCP). Set by the backend, never by the client. |
+| `builtin_key`, `builtin_checksum` | Set only on a [built-in list](#built-in-lists): its stable slug (unique) and the content hash the seeder stores. `builtin_key` makes a collection read-only and leaves it out of the default listing. |
 | `item_count`, `total_bytes` | Updated in the same transaction as every item change, so listing collections never counts rows. |
 | `archived_at` | An archived collection is kept, read-only and hidden from default listings. |
 | `created_at`, `updated_at` | Every item change also updates the collection's `updated_at`. |
@@ -45,7 +46,36 @@ duplicates run as single statements (`INSERT ... SELECT`). Exports and
 normalisation read the collection page by page. No request loads a whole
 collection into memory.
 
-Migration: `d8a4f6c2e1b3_payload_collections` (after `b5c8e2f41d07`).
+Migration: `d8a4f6c2e1b3_payload_collections` (after `b5c8e2f41d07`);
+`b3e7f1c9d2a4_builtin_payloads` adds `builtin_key` and `builtin_checksum`.
+
+## Built-in lists
+
+Phantom ships a set of starter lists so Payloads is useful on a new
+install, the way built-in signatures and skills are shipped. Each is a
+JSON file in `backend/app/payloads/builtin/` (`{name, category, purpose,
+values}`); the lists are detection probes only, written from general
+knowledge, nothing destructive. They cover ids, path traversal, SQL
+injection (error, boolean, time), XSS by context, SSRF hosts and cloud
+metadata, open redirects, command and template injection, NoSQL, bypass
+headers, common parameters, API paths, files and backups, content types,
+usernames, weak passwords, JWT secrets and Unicode edge cases.
+
+At startup `sync_builtin_payloads` (`app/services/payloads/seed.py`,
+called from `Container.start`) brings the stored collections in line with
+the files: a new file becomes a global collection marked with its
+`builtin_key`, a changed file (new `builtin_checksum`) replaces that
+collection's items and metadata, an unchanged file does nothing, and a
+removed file deletes its collection (unless it is the last one). The
+user's choice to hide (archive) a built-in is never touched.
+
+A built-in is **read-only**: its items and metadata cannot be changed or
+deleted, only hidden or copied. "Make a copy" duplicates it into the
+vault as an ordinary, editable list. Built-ins are global and carry their
+own `builtin_key`, so they never count against the per-owner collection
+cap and never collide with a user's name. They are left out of the
+default listing; pass `builtin=include` or `builtin=only` to see them
+(the interface's Payloads page and the Intruder list picker do).
 
 ## Limits
 
@@ -99,7 +129,7 @@ body `{"error": {"code", "message", "details"}}`.
 
 | Route | Body / query | Response |
 |---|---|---|
-| `GET /collections` | `visibility=all\|vault\|global` (vault tree), `search`, `category`, `tag`, `archived=exclude\|include\|only` | `[Collection]`, the vault's own first, then by name |
+| `GET /collections` | `visibility=all\|vault\|global` (vault tree), `search`, `category`, `tag`, `archived=exclude\|include\|only`, `builtin=exclude\|include\|only` | `[Collection]`, the vault's own first, then by name. Built-in lists are left out unless `builtin` includes them |
 | `POST /collections` | `{name, description?, category?, tags?}` | `201 Collection` |
 | `GET /categories` | | `{suggested: [..], in_use: [..]}` |
 | `GET /collections/{id}` | | `Collection` |
@@ -113,7 +143,7 @@ body `{"error": {"code", "message", "details"}}`.
 {
   "id": 3, "uid": "69db9b658d394c99b6d1ae56966c9470", "vault_id": 1, "scope": "vault",
   "name": "XSS", "description": null, "category": "xss", "tags": ["reflected"],
-  "origin": "manual", "source_ref": null, "actor": "user",
+  "origin": "manual", "source_ref": null, "actor": "user", "builtin": false, "read_only": false,
   "item_count": 6, "total_bytes": 48, "archived": false, "archived_at": null,
   "created_at": "2026-11-27T07:23:51Z", "updated_at": "2026-11-27T07:24:02Z"
 }
@@ -123,7 +153,7 @@ body `{"error": {"code", "message", "details"}}`.
 
 | Route | Body / query | Response |
 |---|---|---|
-| `GET /collections/{id}/items` | `cursor`, `limit` (1-1000) | `ItemPage` |
+| `GET /collections/{id}/items` | `cursor`, `limit` (1-1000), `search` (case-insensitive substring of the value) | `ItemPage` |
 | `POST /collections/{id}/items` | `{text}` or `{items: [..]}`, `source?`, `before_id?` | `201 ItemChange` |
 | `PATCH /collections/{id}/items` | `{items: [{id, value}]}`, all or nothing | `ItemChange` |
 | `PATCH /collections/{id}/items/{item_id}` | `{value}` | `Item` |
@@ -220,18 +250,25 @@ apply here.
 
 The Payloads page (**More › Library › Payloads**, or `G` then `L`):
 
-- The sidebar lists this vault's collections and the global ones with
-  their counts, filters them, and creates a collection inline (in this
-  vault or in the global library). Archived collections show on request.
-  Right-click a collection (or Shift+F10) for the same actions as its ⋯
-  menu plus Open and Rename (F2, in place): Duplicate, Export, Copy link
+- The sidebar lists this vault's collections, the global ones and the
+  built-in lists, each under its own heading with counts, filters them,
+  and creates a collection inline (in this vault or in the global
+  library). Archived collections show on request. Right-click a
+  collection (or Shift+F10) for the same actions as its ⋯ menu plus Open
+  and Rename (F2, in place): Duplicate, Export, Copy link
   (`[[payloads:id]]`), Attach to conversation, Archive or Restore, and
-  Delete (asked in the row; Delete asks too).
+  Delete (asked in the row; Delete asks too). A built-in list is
+  read-only: its menu offers Make a copy (a duplicate into the vault) and
+  Hide (archive) in place of Rename and Delete.
+- A search box above the open list filters its values; it reads nothing
+  into memory that is not already paged.
 - A collection's header renames it in place and holds category (with the
   backend's suggestions), tags and description. Its actions: Import,
   Export (one per line, comma or tab separated, JSON, CSV), Duplicate
   (next to it, into this vault or into the global library), Archive or
-  Restore, and Delete with an in-place confirmation.
+  Restore, and Delete with an in-place confirmation. For a built-in list
+  the name and details are read-only, Import gives way to a Make a copy
+  button, and the list of values cannot be edited, only copied.
 - Items are a virtualized list with line numbers, sizes and their source
   (captured items name their flow). Click, Ctrl/Cmd+click and
   Shift+click select; Ctrl+A selects the whole collection; Delete
@@ -241,7 +278,8 @@ The Payloads page (**More › Library › Payloads**, or `G` then `L`):
   Right-click a payload (it is selected first unless it already is) to
   edit it, copy it (or the selected values), select all, trim, drop
   empty values, remove duplicates or delete the selection; an archived
-  collection only copies and selects.
+  or built-in collection only copies and selects. Each row has a copy
+  button on hover that copies that one value.
 - Import opens in the docked panel: paste or a file (encoding detected
   by the backend), format, separator (custom delimiters take the escapes
   below), clean-up options, append or replace, and a live preview from

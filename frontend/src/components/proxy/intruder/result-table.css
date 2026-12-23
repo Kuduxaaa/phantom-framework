@@ -85,10 +85,34 @@
   white-space: nowrap;
 }
 
+.p-results__original {
+  position: static;
+  color: var(--fg-muted);
+  background: var(--surface-2);
+  box-shadow: inset 0 -1px 0 var(--line);
+  cursor: default;
+}
+
+.p-results__original .is-payload {
+  color: var(--fg-subtle);
+  font-family: var(--font-sans);
+}
+
 .is-num {
   font-family: var(--font-mono);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
+}
+
+.is-num .is-delta {
+  margin-left: 5px;
+  font-size: 11px;
+  font-style: normal;
+  color: var(--fg-faint);
+}
+
+.is-same {
+  color: var(--fg-faint);
 }
 
 .is-payload {

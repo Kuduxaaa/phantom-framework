@@ -143,6 +143,22 @@ class PayloadAccess(BaseService):
         if collection.vault_id is None:
             require(Resource.PAYLOADS_GLOBAL, action)
 
+    @staticmethod
+    def guard_builtin(collection: PayloadCollection) -> None:
+        """
+        Refuse changing a built-in list, which is read-only: it is shipped
+        with Phantom and updated with it. Make a copy to change its values.
+
+        Raises:
+            InvalidStateError: The collection is a built-in list.
+        """
+
+        if collection.builtin_key is not None:
+            raise InvalidStateError(
+                f'"{collection.name}" is a built-in list and is read-only; make a copy to change it',
+                details = {'collection_id': collection.id, 'builtin': True},
+            )
+
     async def writable(self, scope: PayloadScope, collection_id: int, action: Action = Action.UPDATE) -> PayloadCollection:
         """
         Fetch a collection whose items may change.
@@ -163,6 +179,7 @@ class PayloadAccess(BaseService):
         collection = await self.collection(scope, collection_id)
 
         self.guard_global(collection, action)
+        self.guard_builtin(collection)
 
         if collection.archived_at is not None:
             raise InvalidStateError(
@@ -196,6 +213,8 @@ class PayloadAccess(BaseService):
             origin      = collection.origin,
             source_ref  = collection.source_ref,
             actor       = collection.actor,
+            builtin     = collection.builtin_key is not None,
+            read_only   = collection.builtin_key is not None,
             item_count  = collection.item_count or 0,
             total_bytes = collection.total_bytes or 0,
             archived    = collection.archived_at is not None,

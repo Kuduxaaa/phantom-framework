@@ -1,22 +1,28 @@
 <script setup lang="ts">
 /**
- * Pick a payload collection of the vault or the global library: a
- * searchable dropdown listing names, scope and item counts.
+ * Pick a payload list of the vault or the global library: a searchable
+ * dropdown listing the user's own lists first, then the built-in starter
+ * lists grouped by purpose. When the marked position's base value hints
+ * at a kind of attack, the fitting built-in list is offered as a
+ * one-click suggestion; it is never chosen on its own.
  */
 
 import { computed, ref } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import type { PayloadCollection } from '@/api/payloadTypes'
 import { payloadsApi } from '@/api/resources'
 import { useIntruderStore } from '@/stores/intruder'
+import { groupBuiltins, suggestedListRef } from '@/utils/payloads'
 
 interface Props {
   disabled?: boolean
+  hint?:     string
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   disabled: false,
+  hint:     '',
 })
 
 const model = defineModel<number | null>({ required: true })
@@ -27,15 +33,33 @@ const collections = ref<PayloadCollection[]>([])
 const search = ref<string>('')
 
 const chosen = computed(() => collections.value.find((item) => item.id === model.value) ?? null)
-const shown = computed(() => {
-  const needle = search.value.trim().toLowerCase()
 
-  return needle ? collections.value.filter((item) => item.name.toLowerCase().includes(needle)) : collections.value
+const owned = computed(() => collections.value.filter((item) => !item.builtin))
+const groups = computed(() => groupBuiltins(collections.value))
+
+const suggestion = computed<PayloadCollection | null>(() => {
+  const slug = suggestedListRef(props.hint ?? '')
+
+  return slug ? collections.value.find((item) => item.builtin && item.source_ref === slug && item.id !== model.value) ?? null : null
 })
 
+function matches(item: PayloadCollection): boolean {
+  const needle = search.value.trim().toLowerCase()
+
+  return !needle || item.name.toLowerCase().includes(needle) || (item.description ?? '').toLowerCase().includes(needle)
+}
+
+const ownedShown = computed(() => owned.value.filter(matches))
+const groupsShown = computed(() => groups.value.map((group) => ({ label: group.label, items: group.items.filter(matches) })).filter((group) => group.items.length > 0))
+const empty = computed(() => !ownedShown.value.length && !groupsShown.value.length)
+
+function choose(id: number): void {
+  model.value = id
+}
+
 async function load(open: boolean): Promise<void> {
-  if (open) {
-    collections.value = await payloadsApi.collections(intruder.requireVault(), {}).catch(() => [])
+  if (open && !collections.value.length) {
+    collections.value = await payloadsApi.collections(intruder.requireVault(), { builtin: 'include' }).catch(() => [])
   }
 }
 
@@ -47,21 +71,42 @@ void load(true)
     <DropdownMenuTrigger as-child>
       <button type="button" class="p-collection-pick" :disabled="disabled">
         <PIcon name="payload" :size="13" />
-        <span>{{ chosen ? chosen.name : model ? `Collection #${model}` : 'Choose a collection' }}</span>
+        <span>{{ chosen ? chosen.name : model ? `List #${model}` : 'Choose a payload list' }}</span>
         <b v-if="chosen">{{ chosen.item_count.toLocaleString() }}</b>
         <PIcon name="chevron-down" :size="12" />
       </button>
     </DropdownMenuTrigger>
 
-    <DropdownMenuContent align="start" :side-offset="6" class="w-72">
-      <input v-model="search" class="p-collection-pick__search" placeholder="Search collections" spellcheck="false" @keydown.stop />
+    <DropdownMenuContent align="start" :side-offset="6" class="w-80 max-h-96 overflow-y-auto">
+      <input v-model="search" class="p-collection-pick__search" placeholder="Search lists" spellcheck="false" @keydown.stop />
 
-      <DropdownMenuItem v-for="item in shown" :key="item.id" @select="model = item.id">
-        <span class="p-collection-pick__name">{{ item.name }}</span>
-        <span class="p-collection-pick__meta">{{ item.item_count.toLocaleString() }}</span>
-      </DropdownMenuItem>
+      <template v-if="suggestion">
+        <DropdownMenuLabel class="p-collection-pick__group">Suggested for this position</DropdownMenuLabel>
+        <DropdownMenuItem class="p-collection-pick__suggest" @select="choose(suggestion!.id)">
+          <PIcon name="star" :size="12" />
+          <span class="p-collection-pick__name">{{ suggestion.name }}</span>
+          <span class="p-collection-pick__meta">{{ suggestion.item_count.toLocaleString() }}</span>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+      </template>
 
-      <p v-if="!shown.length" class="p-collection-pick__empty">No collections. Create one in Payloads.</p>
+      <template v-if="ownedShown.length">
+        <DropdownMenuLabel class="p-collection-pick__group">Your lists</DropdownMenuLabel>
+        <DropdownMenuItem v-for="item in ownedShown" :key="item.id" @select="choose(item.id)">
+          <span class="p-collection-pick__name">{{ item.name }}</span>
+          <span class="p-collection-pick__meta">{{ item.item_count.toLocaleString() }}</span>
+        </DropdownMenuItem>
+      </template>
+
+      <template v-for="group in groupsShown" :key="group.label">
+        <DropdownMenuLabel class="p-collection-pick__group">{{ group.label }}</DropdownMenuLabel>
+        <DropdownMenuItem v-for="item in group.items" :key="item.id" @select="choose(item.id)">
+          <span class="p-collection-pick__name">{{ item.name }}</span>
+          <span class="p-collection-pick__meta">{{ item.item_count.toLocaleString() }}</span>
+        </DropdownMenuItem>
+      </template>
+
+      <p v-if="empty" class="p-collection-pick__empty">No lists yet. Create one in Payloads, or pick a built-in list.</p>
     </DropdownMenuContent>
   </DropdownMenu>
 </template>
@@ -124,5 +169,18 @@ void load(true)
   padding: 10px 12px;
   font-size: 12px;
   color: var(--fg-faint);
+}
+
+.p-collection-pick__group {
+  font-size: 10.5px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--fg-faint);
+}
+
+.p-collection-pick__suggest {
+  gap: 6px;
+  color: var(--fg);
 }
 </style>

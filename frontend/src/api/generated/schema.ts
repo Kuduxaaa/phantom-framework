@@ -857,6 +857,8 @@ export interface CollectionRead {
   origin: CollectionOrigin
   source_ref?: string | null
   actor: PayloadActor
+  builtin?: boolean
+  read_only?: boolean
   item_count: number
   total_bytes: number
   archived: boolean
@@ -1312,6 +1314,7 @@ export interface EstimateRead {
   warnings: string[]
   problems: string[]
   can_start: boolean
+  baseline?: boolean
   seconds: number
   quota: QuotaRead
 }
@@ -3436,6 +3439,7 @@ export interface ResultDetail {
 export interface ResultPage {
   attack_id: number
   items: ResultSummary[]
+  original?: ResultSummary | null
   next_cursor?: string | null
 }
 
@@ -3521,6 +3525,7 @@ export interface RunOptionsSpec {
   update_content_length?: boolean
   auth_failures?: number
   session_profile_id?: number | null
+  baseline?: boolean
 }
 
 export interface RunStart {
@@ -4180,7 +4185,7 @@ export interface SuggestRequest {
 }
 
 export interface Suggestion {
-  kind: 'query' | 'form' | 'json' | 'cookie'
+  kind: 'path' | 'query' | 'form' | 'json' | 'cookie'
   key: string
   start: number
   end: number

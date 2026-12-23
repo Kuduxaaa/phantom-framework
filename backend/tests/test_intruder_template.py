@@ -95,6 +95,26 @@ def test_suggestions_cover_query_form_json_and_cookies() -> None:
     ]
 
 
+def test_path_segments_that_look_like_ids_are_suggested() -> None:
+    """
+    Auto-mark suggests id-looking path segments (numbers, UUIDs, long hex
+    and mixed tokens), keyed by the segment before them, and leaves
+    versions and ordinary words alone.
+    """
+
+    from app.core.intruder.autopos import looks_like_id
+
+    text = 'GET /api/v1/users/4815/orders/ffffffffffffffffffffffff?q=1 HTTP/1.1\nHost: a\n\n'
+    found = [(item.kind, item.key, text[item.start:item.end]) for item in suggest(text)]
+
+    assert ('path', 'users', '4815') in found
+    assert ('path', 'orders', 'ffffffffffffffffffffffff') in found
+    assert ('query', 'q', '1') in found
+    assert [value for kind, _key, value in found if kind == 'path'] == ['4815', 'ffffffffffffffffffffffff']
+    assert all(looks_like_id(value) for value in ('123', '00000000-0000-0000-0000-000000000000', 'a1b2c3d4e5f6a7b8', 'aB3xY7qP0mN2kL9w'))
+    assert not any(looks_like_id(value) for value in ('v1', 'users', 'search', 'report', '', 'v2024'))
+
+
 def test_form_bodies_are_suggested_and_other_bodies_are_not() -> None:
     """
     Form fields are suggested; an unparseable JSON or a plain text body

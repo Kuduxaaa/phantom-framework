@@ -510,12 +510,13 @@ CAPABILITIES: Tuple[Capability, ...] = (
         rest   = (
             'GET /vaults/{vault_id}/attacks/{attack_id}/results',
             'GET /vaults/{vault_id}/attacks/{attack_id}/results/export',
+            'GET /vaults/{vault_id}/attacks/{attack_id}/results/original',
             'GET /vaults/{vault_id}/attacks/{attack_id}/results/{index}',
             'POST /vaults/{vault_id}/attacks/{attack_id}/results/{index}/save',
         ),
         mcp    = ('attack_results', 'attack_result_get'),
         gui    = (
-            'intruderApi.results', 'intruderApi.result', 'intruderApi.saveResult',
+            'intruderApi.results', 'intruderApi.result', 'intruderApi.original', 'intruderApi.saveResult',
             'link:intruderQuery:/vaults/{}/attacks/{}/results/export',
         ),
         tests  = ('test_intruder_results.py', 'test_intruder_isolation.py', 'test_mcp_intruder.py'),

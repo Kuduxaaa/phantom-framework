@@ -10,7 +10,7 @@ from app.schemas.common import ReadSchema, UTCDateTime
 from app.schemas.proxy import MessageBody
 
 
-ResultSort = Literal['index', 'status', 'length', 'time']
+ResultSort = Literal['index', 'status', 'length', 'time', 'distance']
 
 SortOrder = Literal['asc', 'desc']
 
@@ -61,6 +61,7 @@ class EstimateRead(ReadSchema):
     warnings:  List[str]
     problems:  List[str]
     can_start: bool
+    baseline:  bool = False
     seconds:   float
     quota:     QuotaRead
 
@@ -96,11 +97,14 @@ class ResultSummary(ReadSchema):
 
 class ResultPage(ReadSchema):
     """
-    One page of results; pass `next_cursor` back as `after`.
+    One page of results; pass `next_cursor` back as `after`. `original` is
+    the baseline row (the template with its base values), pinned above the
+    table; it is None when the attack has none.
     """
 
     attack_id:   int
     items:       List[ResultSummary]
+    original:    Optional[ResultSummary] = None
     next_cursor: Optional[str] = None
 
 

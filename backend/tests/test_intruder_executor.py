@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 
 from app.core.intruder.limits import EVENT_INTERVAL
 from app.core.tls import TLS_FAILURE_PREFIX
-from tests.intruder_support import action, create, finished, results, target_server, template, values
+from tests.intruder_support import action, attacks_url, create, finished, results, target_server, template, values
 from tests.payloads_support import events
 from tests.tls_server import tls_server
 
@@ -295,3 +295,56 @@ def test_repeated_auth_failures_pause_the_attack(client: TestClient, vault: dict
     assert attack['status'] == 'paused', attack
     assert 'session is not accepted' in (attack['error'] or '')
     assert 3 <= len(rows) < 8
+
+
+def test_baseline_original_request_is_sent_first_and_kept_separate(client: TestClient, vault: dict) -> None:
+    """
+    With the baseline option on, the template with its base values is sent
+    first and stored as the "Original" row: it reaches the target, is
+    returned as `original`, is read from `/results/original`, and counts
+    in no result counter nor in the paged results.
+    """
+
+    with target_server() as target:
+        attack = create(
+            client, vault['id'], target=target,
+            template     = template('/echo/§a§'),
+            payload_sets = [values('one', 'twenty-two')],
+            options      = {'rate': 50, 'baseline': True},
+        )
+        action(client, vault['id'], attack['id'], 'start')
+        done = finished(client, vault['id'], attack['id'])
+
+        paths = sorted(target.paths())
+        rows = results(client, vault['id'], attack['id'])
+        page = client.get(f"{attacks_url(vault['id'])}/{attack['id']}/results", params={'limit': 1000}).json()
+        original = client.get(f"{attacks_url(vault['id'])}/{attack['id']}/results/original")
+
+    assert done['status'] == 'completed' and (done['total'], done['sent']) == (2, 2)
+    assert paths == ['/echo/a', '/echo/one', '/echo/twenty-two']
+    assert [row['index'] for row in rows] == [0, 1]
+    assert page['original'] is not None and page['original']['index'] == -1 and page['original']['url'].endswith('/echo/a')
+    assert original.status_code == 200 and original.json()['url'].endswith('/echo/a')
+
+
+def test_baseline_is_left_off_when_positions_have_no_base(client: TestClient, vault: dict) -> None:
+    """
+    An empty insertion point has no base value, so no baseline is sent and
+    there is no "Original" row.
+    """
+
+    with target_server() as target:
+        attack = create(
+            client, vault['id'], target=target,
+            template     = template('/echo/§§'),
+            payload_sets = [values('one', 'two')],
+            options      = {'rate': 50, 'baseline': True},
+        )
+        action(client, vault['id'], attack['id'], 'start')
+        done = finished(client, vault['id'], attack['id'])
+
+        page = client.get(f"{attacks_url(vault['id'])}/{attack['id']}/results", params={'limit': 1000}).json()
+        original = client.get(f"{attacks_url(vault['id'])}/{attack['id']}/results/original")
+
+    assert done['status'] == 'completed' and done['sent'] == 2
+    assert page['original'] is None and original.status_code == 404

@@ -35,7 +35,7 @@ def register(toolkit: Toolkit) -> None:
         vault_id:       VaultId,
         attack_id:      AttackId,
         after:          Annotated[Optional[str], Field(description='Cursor: next_cursor of the previous page.', max_length=64)] = None,
-        sort:           Annotated[ResultSort, Field(description='index, status, length (response body bytes) or time.')] = 'index',
+        sort:           Annotated[ResultSort, Field(description='index, status, length (response body bytes), time, or distance (how far the response is from the baseline).')] = 'index',
         order:          Annotated[SortOrder, Field(description='asc or desc.')] = 'asc',
         limit:          Annotated[int, Field(ge=1, le=MCP_PAGE_MAX, description='Page size.')] = 50,
         status:         Annotated[Optional[List[int]], Field(description='Any of these status codes (0 = no response).', max_length=50)] = None,
@@ -53,8 +53,11 @@ def register(toolkit: Toolkit) -> None:
         (network failure, or why a request was refused and not sent), sent
         and attempts. Pass next_cursor back as after.
 
+        `original` is the baseline row (the template with its base values,
+        sent first), null when the attack has none; compare rows against it.
+
         Returns:
-            {attack_id, items, next_cursor, redacted}.
+            {attack_id, items, original, next_cursor, redacted}.
         """
 
         disclosure = await toolkit.disclosure(reveal_secrets)
@@ -75,6 +78,7 @@ def register(toolkit: Toolkit) -> None:
         return {
             'attack_id':   page.attack_id,
             'items':       [row_result(item.model_dump(mode='json'), disclosure) for item in page.items],
+            'original':    row_result(page.original.model_dump(mode='json'), disclosure) if page.original is not None else None,
             'next_cursor': page.next_cursor,
             **disclosure.marker,
         }

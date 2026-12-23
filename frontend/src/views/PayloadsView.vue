@@ -44,7 +44,17 @@ onMounted(async () => {
       <div class="p-payloads__top">
         <PPayloadHeader :collection="store.active" @import="importing = true" />
         <PPayloadDetails :collection="store.active" />
-        <PPayloadAddBox v-if="!store.active.archived" :collection-id="store.active.id" />
+        <PPayloadAddBox v-if="!store.active.archived && !store.active.read_only" :collection-id="store.active.id" />
+
+        <input
+          v-if="store.active.item_count || store.search"
+          v-model.trim="store.search"
+          class="p-payloads__search"
+          type="search"
+          spellcheck="false"
+          placeholder="Search values in this list"
+          aria-label="Search values in this list"
+        />
       </div>
 
       <div v-if="store.itemsLoading && !store.items.length" class="p-payloads__loading" role="status" aria-busy="true" aria-label="Loading">
@@ -53,9 +63,15 @@ onMounted(async () => {
 
       <p v-else-if="store.itemsError" class="p-payloads__error">{{ store.itemsError }}</p>
 
+      <div v-else-if="!store.items.length && store.search" class="p-payloads__empty">
+        <strong>Nothing matches</strong>
+        <span>No value in this list contains “{{ store.search }}”.</span>
+      </div>
+
       <div v-else-if="!store.items.length" class="p-payloads__empty">
         <strong>No payloads yet</strong>
-        <span>Type or paste them above, import a file, or select text in a request and choose Add to payloads.</span>
+        <span v-if="store.active.read_only">This is a built-in list. Make a copy to add your own values.</span>
+        <span v-else>Type or paste them above, import a file, or select text in a request and choose Add to payloads.</span>
       </div>
 
       <PPayloadList v-else :collection="store.active" />
@@ -85,6 +101,17 @@ onMounted(async () => {
   flex-direction: column;
   gap: 16px;
   padding: 32px 40px 16px;
+}
+
+.p-payloads__search {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  outline: none;
+  border-radius: var(--r-2);
+  background: var(--bg-sunken);
+  font-size: 12.5px;
+  color: var(--fg);
 }
 
 .p-payloads__loading {

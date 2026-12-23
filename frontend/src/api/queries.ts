@@ -45,6 +45,7 @@ export interface PayloadListQuery {
   category?:   string
   tag?:        string
   archived?:   'exclude' | 'include' | 'only'
+  builtin?:    'exclude' | 'include' | 'only'
 }
 
 /**

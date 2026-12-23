@@ -135,10 +135,12 @@ class PositionsRequest(Exact):
 
 class Suggestion(ReadSchema):
     """
-    A suggested position: character offsets into the clean request.
+    A suggested position: character offsets into the clean request. A
+    `path` suggestion is an id-looking path segment, keyed by the segment
+    before it.
     """
 
-    kind:  Literal['query', 'form', 'json', 'cookie']
+    kind:  Literal['path', 'query', 'form', 'json', 'cookie']
     key:   str
     start: int
     end:   int

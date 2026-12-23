@@ -1,0 +1,29 @@
+{
+  "name": "Access-bypass header names",
+  "category": "headers",
+  "purpose": "Spoof the source address or route to reach a restricted path.",
+  "values": [
+    "X-Forwarded-For",
+    "X-Forwarded-Host",
+    "X-Forwarded-Proto",
+    "X-Real-IP",
+    "X-Originating-IP",
+    "X-Remote-IP",
+    "X-Remote-Addr",
+    "X-Client-IP",
+    "X-Host",
+    "X-Original-URL",
+    "X-Rewrite-URL",
+    "X-Override-URL",
+    "X-Forwarded-Server",
+    "Forwarded",
+    "X-Custom-IP-Authorization",
+    "X-Forwarded-Port",
+    "X-HTTP-Method-Override",
+    "X-Forwarded-Scheme",
+    "True-Client-IP",
+    "Client-IP",
+    "X-ProxyUser-Ip",
+    "CF-Connecting-IP"
+  ]
+}

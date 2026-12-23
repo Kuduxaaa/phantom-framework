@@ -141,6 +141,7 @@ def estimate_read(compiled: Compiled, quota: Quota) -> EstimateRead:
         warnings  = result.warnings,
         problems  = result.problems,
         can_start = not result.problems,
+        baseline  = compiled.plan.options.baseline and any(position['base'] for position in result.positions),
         seconds   = result.seconds,
         quota     = {'max_requests': quota.max_requests, 'max_rate': quota.max_rate, 'agent': quota.agent},
     )

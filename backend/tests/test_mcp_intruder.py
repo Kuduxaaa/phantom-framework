@@ -20,7 +20,8 @@ def agent_attack(client: TestClient, vault: dict, target, **fields) -> dict:
     Create an attack through MCP.
     """
 
-    arguments = {'vault_id': vault['id'], 'scheme': 'http', 'host': '127.0.0.1', 'port': target.port, 'options': {'rate': 10}, **fields}
+    options = {'rate': 10, 'baseline': False, **fields.pop('options', {})}
+    arguments = {'vault_id': vault['id'], 'scheme': 'http', 'host': '127.0.0.1', 'port': target.port, 'options': options, **fields}
 
     return tool(client, 'attack_create', **arguments)
 

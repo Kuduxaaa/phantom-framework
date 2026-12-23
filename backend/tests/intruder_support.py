@@ -219,9 +219,14 @@ def values(*items: str, position: Optional[str] = None, processing: Optional[lis
 def create(client: TestClient, vault_id: int, target: Optional[Target] = None, status: int = 201, **fields: Any) -> Dict[str, Any]:
     """
     Create an attack against the target (scheme, host, port filled in).
+
+    The baseline ("Original") request is left off by default, so request
+    counts are exactly the payloaded requests; a test that exercises the
+    baseline passes `options={'baseline': True}`.
     """
 
     body = dict(fields)
+    body['options'] = {'baseline': False, **body.get('options', {})}
 
     if target is not None:
         body.setdefault('scheme', 'http')

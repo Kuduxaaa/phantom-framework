@@ -38,12 +38,14 @@ def add_routes(router: APIRouter, Scope: Any) -> None:
         payloads:      Payloads,
         cursor:        Optional[str] = Query(default=None, max_length=128),
         limit:         int = Query(default=200, ge=1, le=MAX_PAGE_SIZE),
+        search:        Optional[str] = Query(default=None, max_length=255),
     ) -> ItemPage:
         """
         One page of items in order; pass `next_cursor` back as `cursor`.
+        With `search`, only items whose value contains it (ignoring case).
         """
 
-        return await payloads.items.page(scope, collection_id, cursor, limit)
+        return await payloads.items.page(scope, collection_id, cursor, limit, search)
 
     @router.post(base, response_model=ItemChange, status_code=status.HTTP_201_CREATED)
     async def append_items(scope: Scope, collection_id: int, payload: ItemAppend, payloads: Payloads) -> ItemChange:

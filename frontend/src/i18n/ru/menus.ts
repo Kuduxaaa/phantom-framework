@@ -77,6 +77,8 @@ const menus: MenusMessages = {
     dupSame:      'Рядом с этой',
     dupVault:     'В это пространство',
     dupGlobal:    'В глобальную библиотеку',
+    makeCopy:     'Сделать копию',
+    hide:         'Скрыть',
     deleteColl:   'Удалить коллекцию…',
     edit:         'Изменить',
     copyValue:    'Копировать значение',

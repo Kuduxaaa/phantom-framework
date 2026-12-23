@@ -1,0 +1,24 @@
+{
+  "name": "Content-Type values",
+  "category": "headers",
+  "purpose": "Switch the request Content-Type to probe how the body is parsed.",
+  "values": [
+    "application/json",
+    "application/xml",
+    "text/xml",
+    "application/x-www-form-urlencoded",
+    "multipart/form-data",
+    "text/plain",
+    "application/octet-stream",
+    "application/json; charset=utf-8",
+    "application/*+json",
+    "application/ld+json",
+    "application/yaml",
+    "text/html",
+    "application/x-httpd-php",
+    "image/svg+xml",
+    "application/graphql",
+    "application/csp-report",
+    "application/json-patch+json"
+  ]
+}

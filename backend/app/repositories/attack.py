@@ -121,7 +121,7 @@ class AttackRepository(BaseRepository[Attack]):
 
         gap = await self.session.execute(
             select(func.min(AttackResult.idx + 1))
-            .where(AttackResult.attack_id == attack_id)
+            .where(AttackResult.attack_id == attack_id, AttackResult.idx >= 0)
             .where(~exists().where(and_(following.attack_id == attack_id, following.idx == AttackResult.idx + 1)))
         )
 
