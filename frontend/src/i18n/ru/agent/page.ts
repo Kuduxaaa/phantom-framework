@@ -105,6 +105,8 @@ const page: AgentPageMessages = {
     address:   'Адрес',
     apiKey:    'Ключ API',
     paste:     'Вставьте ключ',
+    apiKeyOptional: 'Ключ API (необязательно)',
+    noKey:     'Локальным серверам обычно не нужен',
     allowText: 'Phantom будет обращаться к {target} и больше ни к чему там.',
     allow:     'Разрешить',
     looking:   'Ищем модели…',

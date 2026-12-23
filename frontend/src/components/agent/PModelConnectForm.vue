@@ -15,7 +15,7 @@ import PChoiceList, { type Choice } from '@/components/molecules/PChoiceList.vue
 import type { ModelAccess, ModelConnect } from '@/composables/useModelConnect'
 import { useModelDiscovery } from '@/composables/useModelDiscovery'
 import { t } from '@/i18n'
-import { providerHint } from '@/utils/connections/providers'
+import { providerHint, secretRequired } from '@/utils/connections/providers'
 
 interface Props {
   connect: ModelConnect
@@ -29,6 +29,8 @@ const discovery = useModelDiscovery(form)
 const draft = computed(() => form.draft.value!)
 const local = computed<boolean>(() => draft.value.mode === 'local')
 const custom = computed<boolean>(() => draft.value.kind === 'openai_compatible')
+const needsKey = computed<boolean>(() => secretRequired(form.preset.value, draft.value.baseUrl))
+const insecure = computed<boolean>(() => !local.value && form.endpoint.value?.scheme === 'http')
 const found = computed<boolean>(() => discovery.state.value === 'ok' && discovery.models.value.length > 0)
 const typed = computed<boolean>(() => discovery.state.value === 'failed' || (discovery.state.value === 'ok' && !found.value))
 
@@ -61,16 +63,17 @@ const levels = computed<Choice<ModelAccess>[]>(() => [
       <PInput v-model="draft.baseUrl" type="url" mono placeholder="https://api.example.com/v1" />
     </PFormField>
 
-    <PFormField v-if="!local" :label="t('agent.connect.apiKey')" :hint="hint">
-      <PInput v-model="draft.secret" type="password" mono autofocus :placeholder="t('agent.connect.paste')" />
+    <PFormField v-if="!local || custom" :label="needsKey ? t('agent.connect.apiKey') : t('agent.connect.apiKeyOptional')" :hint="custom ? undefined : hint">
+      <PInput v-model="draft.secret" type="password" mono :autofocus="!custom" :placeholder="needsKey ? t('agent.connect.paste') : t('agent.connect.noKey')" />
     </PFormField>
 
-    <div v-else-if="asking" class="p-model-form__allow">
+    <div v-if="asking" class="p-model-form__allow">
       <p>{{ t('agent.connect.allowText', { target }) }}</p>
       <PButton variant="secondary" @click="allow">{{ t('agent.connect.allow') }}</PButton>
     </div>
 
-    <p v-if="looking" class="p-model-form__note" role="status">{{ t('agent.connect.looking') }}</p>
+    <p v-if="insecure" class="p-model-form__error" role="alert">{{ t('connections.providers.problems.https') }}</p>
+    <p v-else-if="looking" class="p-model-form__note" role="status">{{ t('agent.connect.looking') }}</p>
     <p v-else-if="failure" class="p-model-form__error" role="alert">
       {{ failure }}
       <button type="button" @click="retry">{{ t('common.actions.retry') }}</button>

@@ -14,7 +14,7 @@ import PInput from '@/components/atoms/PInput.vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
 import type { ProviderForm } from '@/composables/useProviderForm'
 import { t } from '@/i18n'
-import { providerHint } from '@/utils/connections/providers'
+import { providerHint, secretRequired } from '@/utils/connections/providers'
 import '../connections.css'
 import './providers.css'
 
@@ -33,7 +33,7 @@ const modes = computed(() => [
 
 const draft = computed(() => props.form.draft.value!)
 const stored = computed(() => props.form.original.value)
-const keyLabel = computed<string>(() => (props.form.preset.value?.needs_secret ? t('connections.providers.form.apiKey') : t('connections.providers.form.apiKeyOptional')))
+const keyLabel = computed<string>(() => (secretRequired(props.form.preset.value, draft.value.baseUrl) ? t('connections.providers.form.apiKey') : t('connections.providers.form.apiKeyOptional')))
 </script>
 
 <template>

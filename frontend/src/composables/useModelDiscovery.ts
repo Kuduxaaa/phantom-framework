@@ -12,7 +12,7 @@ import type { ModelInfo } from '@/api/providerTypes'
 import { providersApi } from '@/api/resources'
 import { t, tn } from '@/i18n'
 import { discoveryBody, preferredModel } from '@/utils/connections/discovery'
-import { failureText } from '@/utils/connections/providers'
+import { failureText, secretRequired } from '@/utils/connections/providers'
 import type { ProviderForm } from './useProviderForm'
 
 const DELAY_MS = 600
@@ -29,7 +29,7 @@ export function useModelDiscovery(form: ProviderForm) {
     ? discoveryBody({
         draft:       form.draft.value,
         confirmed:   form.confirmed.value || !form.needsConfirm.value,
-        needsSecret: Boolean(form.preset.value?.needs_secret),
+        needsSecret: secretRequired(form.preset.value, form.draft.value.baseUrl),
         original:    form.original.value,
       })
     : null))

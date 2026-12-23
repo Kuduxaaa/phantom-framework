@@ -83,6 +83,31 @@ export function endpointOf(url: string): Endpoint | null {
   }
 }
 
+const PRIVATE_HOST = /^(localhost|.*\.localhost|host\.docker\.internal|127\..*|10\..*|192\.168\..*|172\.(1[6-9]|2\d|3[01])\..*|169\.254\..*|::1|f[cd][0-9a-f]{2}:.*)$/i
+
+/**
+ * Where an address is: `local` for this machine, private networks and
+ * bare machine names, else `remote`; null while it is not a full URL.
+ */
+export function modeOf(url: string): ProviderDraft['mode'] | null {
+  const endpoint = endpointOf(url)
+
+  if (!endpoint) {
+    return null
+  }
+
+  return PRIVATE_HOST.test(endpoint.host) || !/[.:]/.test(endpoint.host) ? 'local' : 'remote'
+}
+
+/**
+ * Whether a key must be typed: the provider asks for one and the address
+ * is still its own. A gateway or a local server at another address may
+ * need none.
+ */
+export function secretRequired(preset: ProviderPreset | null | undefined, baseUrl: string): boolean {
+  return Boolean(preset?.needs_secret) && endpointOf(baseUrl)?.host === endpointOf(preset!.base_url)?.host
+}
+
 /**
  * A new provider's fields from its preset.
  */

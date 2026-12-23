@@ -3,7 +3,7 @@ import type { AgentRead } from '@/api/connectionsTypes'
 import type { Conversation } from '@/api/bridgeTypes'
 import type { ProviderPreset } from '@/api/providerTypes'
 import { confirmReason, isProviderAgent, sensitiveRefs } from '../agent/sharing'
-import { askingGrants, draftFrom, draftProblem, endpointOf, formatEstimate, formatTokens, numberOrNull, testLine } from '../connections/providers'
+import { askingGrants, draftFrom, draftProblem, endpointOf, formatEstimate, formatTokens, modeOf, numberOrNull, secretRequired, testLine } from '../connections/providers'
 
 const OLLAMA: ProviderPreset = {
   kind:         'ollama',
@@ -82,5 +82,24 @@ describe('what a provider message shares', () => {
     expect(isProviderAgent({ connection_type: 'provider', provider: { id: 1, kind: 'ollama', model: 'm', mode: 'local' } } as AgentRead)).toBe(true)
     expect(isProviderAgent({ connection_type: 'bridge' } as AgentRead)).toBe(false)
     expect(isProviderAgent(undefined)).toBe(false)
+  })
+})
+
+describe('address and key', () => {
+  it.each([
+    ['http://127.0.0.1:3456/v1', 'local'],
+    ['http://localhost:1234/v1', 'local'],
+    ['http://192.168.1.20:8000/v1', 'local'],
+    ['http://gpu-box:8000/v1', 'local'],
+    ['https://api.example.com/v1', 'remote'],
+    ['https://', null],
+  ])('%s is %s', (url, mode) => {
+    expect(modeOf(url)).toBe(mode)
+  })
+
+  it('asks for a key only at the provider\'s own address', () => {
+    expect(secretRequired(OPENAI, 'https://api.openai.com/v1')).toBe(true)
+    expect(secretRequired(OPENAI, 'http://127.0.0.1:3456/v1')).toBe(false)
+    expect(secretRequired(OLLAMA, 'http://127.0.0.1:11434/v1')).toBe(false)
   })
 })

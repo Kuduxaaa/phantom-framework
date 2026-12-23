@@ -106,6 +106,8 @@ const page = {
     address:   'Address',
     apiKey:    'API key',
     paste:     'Paste the key',
+    apiKeyOptional: 'API key (optional)',
+    noKey:     'Not needed for most local servers',
     allowText: 'Phantom will talk to {target}, and to nothing else there.',
     allow:     'Allow',
     looking:   'Looking for models…',

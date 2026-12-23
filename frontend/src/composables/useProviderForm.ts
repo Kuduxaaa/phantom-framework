@@ -1,6 +1,7 @@
 /**
  * The state of the provider composer: the fields, the local host and
- * port confirmation (reset whenever they change), the credential typed
+ * port confirmation (reset whenever they change; the address itself says
+ * whether it is local), the credential typed
  * this time (sent once, never read back), the grants and the grants
  * allowed without asking, and the payloads the API takes.
  */
@@ -9,7 +10,7 @@ import { computed, ref, watch } from 'vue'
 import type { Grants } from '@/api/connectionsTypes'
 import type { Provider, ProviderCreate, ProviderPreset, ProviderSettings } from '@/api/providerTypes'
 import { t } from '@/i18n'
-import { askingGrants, draftFrom, draftOf, draftProblem, endpointOf, numberOrNull, type ProviderDraft } from '@/utils/connections/providers'
+import { askingGrants, draftFrom, draftOf, draftProblem, endpointOf, modeOf, numberOrNull, secretRequired, type ProviderDraft } from '@/utils/connections/providers'
 
 export function useProviderForm() {
   const draft = ref<ProviderDraft | null>(null)
@@ -29,13 +30,19 @@ export function useProviderForm() {
       return t('ai.flow.chooseProvider')
     }
 
-    return draftProblem(draft.value, confirmed.value || !needsConfirm.value, Boolean(preset.value?.needs_secret), original.value !== null)
+    return draftProblem(draft.value, confirmed.value || !needsConfirm.value, secretRequired(preset.value, draft.value.baseUrl), original.value !== null)
   })
 
   const choices = computed<string[]>(() => askingGrants(grants.value))
 
   watch(target, () => {
     confirmed.value = false
+
+    const mode = draft.value ? modeOf(draft.value.baseUrl) : null
+
+    if (draft.value && mode) {
+      draft.value.mode = mode
+    }
   })
 
   watch(choices, (allowed) => {
