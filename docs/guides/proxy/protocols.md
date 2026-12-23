@@ -19,7 +19,10 @@ would take.
 - Absolute-form requests are forwarded with an `aiohttp.ClientSession`
   (`auto_decompress=False`, `force_close=True`, so upstream connections are
   not reused). Origin-form requests fall back to the `Host` header. The
-  request target is sent as the client wrote it.
+  request target is sent as the client wrote it, HTTP/1.0 stays HTTP/1.0
+  and no header is added; a header repeated in another letter case is sent
+  every time, spelled like the first one. Requests with a method aiohttp
+  does not know are answered with 400; send those from the Repeater.
 - An absolute `https://` target (`GET https://host/...` without CONNECT)
   is forwarded over TLS and verified like a tunnel's upstream. Before this
   was fixed it was silently sent as plain `http://`.

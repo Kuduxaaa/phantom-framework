@@ -42,6 +42,7 @@ class HandlerBase:
         _tls: Returns the current upstream TLS policy.
         _upstream: Returns the upstream proxy for new connections, or None.
         _session: Upstream HTTP session of the plain path.
+        _session_10: The same for clients that speak HTTP/1.0.
         _stopping: Set when the proxy stops; ends open WebSocket relays.
     """
 
@@ -63,6 +64,7 @@ class HandlerBase:
         self._tls: TLSPolicySource = tls or (lambda: DEFAULT_POLICY)
         self._upstream: UpstreamSource = upstream or (lambda: None)
         self._session: Optional[ClientSession] = None
+        self._session_10: Optional[ClientSession] = None
         self._stopping = asyncio.Event()
 
     def _upstream_context(self, host: str, http2: bool = False) -> ssl.SSLContext:

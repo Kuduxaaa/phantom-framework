@@ -34,7 +34,7 @@ import asyncio
 
 from urllib.parse import urlsplit
 
-from aiohttp import web, ClientSession, TCPConnector
+from aiohttp import web, ClientSession, HttpVersion10, TCPConnector
 
 from app.core.proxy.handler.access import refusal
 from app.core.proxy.handler.connect import ConnectMixin, parse_connect_target
@@ -73,7 +73,7 @@ class ProxyHandler(PlainHTTPMixin, ConnectMixin, TunnelMixin, H2TunnelMixin, Web
 
     async def start(self) -> None:
         """
-        Create the upstream HTTP session.
+        Create the upstream HTTP sessions.
 
         The connector itself does not verify; each request passes the SSL
         context chosen by the upstream TLS policy for its host.
@@ -87,6 +87,13 @@ class ProxyHandler(PlainHTTPMixin, ConnectMixin, TunnelMixin, H2TunnelMixin, Web
             auto_decompress = False,
         )
 
+        self._session_10 = ClientSession(
+            connector       = connector,
+            connector_owner = False,
+            auto_decompress = False,
+            version         = HttpVersion10,
+        )
+
     def end_websockets(self) -> None:
         """
         End the open WebSocket relays of the plain path with `1001 Going
@@ -97,11 +104,12 @@ class ProxyHandler(PlainHTTPMixin, ConnectMixin, TunnelMixin, H2TunnelMixin, Web
 
     async def stop(self) -> None:
         """
-        Close the upstream HTTP session.
+        Close the upstream HTTP sessions.
         """
 
-        if self._session:
-            await self._session.close()
+        for session in (self._session_10, self._session):
+            if session:
+                await session.close()
 
     async def handle(self, request: web.BaseRequest) -> web.StreamResponse:
         """

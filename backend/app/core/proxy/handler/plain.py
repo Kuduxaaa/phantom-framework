@@ -24,7 +24,7 @@ from app.core.proxy.framing import reframe_headers
 from app.core.upstream_proxy import UpstreamProxyError
 from app.core.proxy.handler.base import logger
 from app.core.proxy.handler.plain_hold import PlainHoldMixin
-from app.core.proxy.handler.relayed import RelayedResponse, written_url
+from app.core.proxy.handler.relayed import FILLED_IN, RelayedResponse, every_value, written_url
 from app.core.proxy.handler.wire import log_headers
 from app.core.proxy.headers import strip_hop_by_hop
 from app.core.proxy.intercept import DROPPED, Action, RequestMessage
@@ -143,15 +143,18 @@ class PlainHTTPMixin(PlainHoldMixin):
         host = urlsplit(url).hostname or ''
 
         try:
-            upstream = await self._session.request(
+            session = self._session_10 if version == 'HTTP/1.0' else self._session
+
+            upstream = await session.request(
                 **self._via_http(host),
-                method          = method,
-                url             = written_url(url),
-                headers         = headers,
-                data            = body or None,
-                timeout         = timeout,
-                ssl             = self._upstream_context(host),
-                allow_redirects = False,
+                method            = method,
+                url               = written_url(url),
+                headers           = every_value(headers),
+                skip_auto_headers = FILLED_IN,
+                data              = body or None,
+                timeout           = timeout,
+                ssl               = self._upstream_context(host),
+                allow_redirects   = False,
             )
 
         except Exception as error:
