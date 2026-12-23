@@ -139,6 +139,25 @@ export function scanFacts(scan: ScanRecord): Fact[] {
   return facts
 }
 
+/**
+ * Where the requests of a scan went: how many are in the proxy history,
+ * and whether any could not be kept.
+ */
+function historyText(scan: ScanRecord): string {
+  if (!scan.config.http?.record_history) {
+    return ''
+  }
+
+  const summary = scan.summary as { recorded_requests?: number; lost_requests?: number } | null
+  const kept = summary?.recorded_requests
+
+  if (kept === undefined) {
+    return 'Requests go to Proxy'
+  }
+
+  return summary?.lost_requests ? `${counted(kept, 'request')} in Proxy, ${summary.lost_requests} not kept` : `${counted(kept, 'request')} in Proxy`
+}
+
 export interface SetupLine {
   label: string
   value: string
@@ -158,6 +177,6 @@ export function scanSetup(scan: ScanRecord): SetupLine[] {
     { label: 'Signatures', value: scan.engines.includes('signature') ? chosen : '' },
     { label: 'Speed',      value: http?.concurrency ? `${http.concurrency} at a time` : '' },
     { label: 'Signed in',  value: http?.session_profile_id ? 'With a saved session' : '' },
-    { label: 'History',    value: http?.record_history ? 'Requests are in Proxy' : '' },
+    { label: 'History',    value: historyText(scan) },
   ].filter((line) => line.value)
 }

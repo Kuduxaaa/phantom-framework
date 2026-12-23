@@ -30,8 +30,12 @@ const nothing = computed<string>(() => {
     return 'It stopped before it recorded anything.'
   }
 
-  return props.scan.findings_count
-    ? 'Its findings were recorded before or have been deleted.'
+  if (props.scan.findings_count) {
+    return 'Its findings were recorded before or have been deleted.'
+  }
+
+  return !props.scan.engines.includes('signature')
+    ? 'This scan only looked for pages; no signature was run.'
     : 'No signature matched. That says nothing about access control or business logic: look at those by hand, or ask the agent.'
 })
 
