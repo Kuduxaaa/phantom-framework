@@ -196,6 +196,10 @@ watch(() => skills.activeId, () => {
 </template>
 
 <style scoped>
+.p-skill .p-page__body {
+  container-type: inline-size;
+}
+
 .p-skill__new span {
   font-size: 12px;
   font-weight: 400;

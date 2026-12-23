@@ -218,7 +218,7 @@ apply here.
 
 ## Interface
 
-The Payloads page (rail, or `G` then `L`) is the library:
+The Payloads page (**More › Library › Payloads**, or `G` then `L`):
 
 - The sidebar lists this vault's collections and the global ones with
   their counts, filters them, and creates a collection inline (in this

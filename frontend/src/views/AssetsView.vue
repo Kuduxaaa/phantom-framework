@@ -36,6 +36,7 @@ import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import type { AssetQuery, AssetReview, AssetScope, AssetSort, AssetSummary, AssetType, GraphViewState } from '@/api/assetTypes'
 import { useObjectMenu } from '@/composables/useObjectMenu'
 import { useAssetsStore } from '@/stores/assets'
+import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 import { clicked, emptySelection, type SelectionState } from '@/utils/findingSelection'
@@ -86,6 +87,7 @@ const SORTS: { value: AssetSort; label: string }[] = [
 ]
 
 const assets = useAssetsStore()
+const targets = useTargetsStore()
 const vaults = useVaultsStore()
 const ui = useUiStore()
 const menu = useObjectMenu()
@@ -200,16 +202,31 @@ function bulk(decision: AssetReview): Promise<void> {
   })
 }
 
-function targets(asset: AssetSummary): number[] {
+/**
+ * Go to the target an asset already is, or offer to add it as one.
+ */
+function asTarget(asset: AssetSummary): void {
+  const target = targets.named(asset.value)
+
+  if (target) {
+    targets.setActive(target.id)
+    void router.push('/targets')
+  } else {
+    ui.open('target', { identifier: asset.value, type: asset.type === 'ip' ? 'NETWORK' : 'WEB' })
+  }
+}
+
+function chosen(asset: AssetSummary): number[] {
   return picked.value.ids.has(asset.id) ? [...picked.value.ids] : [asset.id]
 }
 
 function run(asset: AssetSummary, action: AssetAction): void {
   switch (action) {
     case 'open':    void attempt(() => assets.open(asset.id)); break
-    case 'accept':  void attempt(() => assets.review(targets(asset), 'accepted')); break
-    case 'ignore':  void attempt(() => assets.review(targets(asset), 'ignored')); break
-    case 'reset':   void attempt(() => assets.review(targets(asset), 'discovered')); break
+    case 'accept':  void attempt(() => assets.review(chosen(asset), 'accepted')); break
+    case 'ignore':  void attempt(() => assets.review(chosen(asset), 'ignored')); break
+    case 'reset':   void attempt(() => assets.review(chosen(asset), 'discovered')); break
+    case 'target':  asTarget(asset); break
     case 'history': void router.push({ path: '/proxy', query: { tool: 'history', host: asset.host ?? undefined } }); break
     case 'copy':    void menu.copy(asset.value, 'Value copied'); break
     case 'delete':  void attempt(() => assets.remove(asset.id)); break

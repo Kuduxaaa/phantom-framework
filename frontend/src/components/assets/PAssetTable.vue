@@ -13,6 +13,7 @@ import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
 import PRowConfirm from '@/components/molecules/PRowConfirm.vue'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import type { AssetSummary } from '@/api/assetTypes'
+import { useTargetsStore } from '@/stores/targets'
 import { onMenuKey } from '@/utils/menuKey'
 import { assetMenu, type AssetAction } from '@/utils/menus/asset'
 import { shortAge } from '@/utils/shortAge'
@@ -31,6 +32,8 @@ const emit = defineEmits<{
   pick:   [asset: AssetSummary, order: number[], shift: boolean]
   action: [asset: AssetSummary, action: AssetAction]
 }>()
+
+const targets = useTargetsStore()
 
 const confirming = ref<number | null>(null)
 
@@ -115,7 +118,7 @@ function sources(asset: AssetSummary): string {
             <span role="gridcell" class="p-asset-table__num p-asset-table__faint">{{ shortAge(new Date(asset.last_seen_at)) }}</span>
           </button>
         </ContextMenuTrigger>
-        <PObjectMenu :items="assetMenu(asset)" :label="asset.value" mono @pick="(action) => run(asset, action)" />
+        <PObjectMenu :items="assetMenu(asset, targets.named(asset.value) !== undefined)" :label="asset.value" mono @pick="(action) => run(asset, action)" />
       </ContextMenu>
     </div>
   </div>

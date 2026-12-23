@@ -159,7 +159,7 @@ watch(() => `${props.skill.scope}:${props.skill.id}:${props.skill.number}`, () =
   align-items: start;
 }
 
-@media (max-width: 1000px) {
+@container (max-width: 760px) {
   .p-skill-ver {
     grid-template-columns: minmax(0, 1fr);
   }

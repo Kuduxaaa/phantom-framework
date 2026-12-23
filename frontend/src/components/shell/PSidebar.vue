@@ -3,8 +3,8 @@
  * The one navigation column of the app. From the top: Phantom's name
  * (`PBrand`) with Search and the fold button, New
  * conversation, the two places used all day (Proxy and Findings), and
- * More, a menu with every other module and the libraries,
- * naming the one that is open. Below come the
+ * More, a menu with every other page, Targets and the Library being
+ * several under one name, naming the one that is open. Below come the
  * conversations (`PConversationList`). The column is the same on every
  * page: a page's own list sits on the sheet (`PSecondaryNav`), except in
  * a narrow window, where the drawer holds it. In Settings the sections
@@ -23,9 +23,10 @@ import { useRoute, useRouter } from 'vue-router'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PResizeHandle from '@/components/atoms/PResizeHandle.vue'
 import PNotifications from '@/components/molecules/PNotifications.vue'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useArrowNavigation } from '@/composables/useArrowNavigation'
+import { useGroupTab } from '@/composables/useGroupTab'
 import { useNavDrawer } from '@/composables/useNavDrawer'
 import { useAgentPanel, useSidebarPanel } from '@/composables/usePanels'
 import { useShellPlace } from '@/composables/useShellPlace'
@@ -39,7 +40,7 @@ import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 import { channelSignals, shortCount } from '@/utils/channelSignals'
-import { MAIN, MORE_SECTIONS, SETTINGS, type NavItem } from '@/utils/navItems'
+import { MAIN, MORE, SETTINGS, holds, type NavGroup, type NavItem } from '@/utils/navItems'
 import { shortcutKeys } from '@/utils/shortcuts'
 import PBrand from './PBrand.vue'
 import PConversationList from './PConversationList.vue'
@@ -56,6 +57,7 @@ const composer = useAgentComposerStore()
 const sidebar = useSidebarPanel()
 const agentPanel = useAgentPanel()
 const place = useShellPlace()
+const { pathOf } = useGroupTab()
 const drawer = useNavDrawer()
 const theme = useTheme()
 const { narrow } = useViewport()
@@ -66,7 +68,7 @@ const drafting = computed<boolean>(() => place.view.value === 'agent' && convers
 const paletteKey = shortcutKeys('palette')
 const sidebarKey = shortcutKeys('sidebar')
 
-const more = computed<NavItem | null>(() => MORE_SECTIONS.flatMap((section) => section.items).find((item) => item.id === place.view.value) ?? null)
+const more = computed<NavItem | NavGroup | null>(() => MORE.find((item) => holds(item, place.view.value)) ?? null)
 
 const signals = computed(() => channelSignals({ stats: vaults.active?.stats, capturing: proxy.capturingHere }))
 
@@ -135,7 +137,7 @@ async function toggleProxy(): Promise<void> {
   }
 }
 
-function label(item: NavItem): string {
+function label(item: NavItem | NavGroup): string {
   return item.id === 'vaults' ? t('shell.channels.overview') : item.label
 }
 
@@ -197,18 +199,15 @@ useArrowNavigation(listRoot, 'a.p-side__row')
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent :side="narrow ? 'bottom' : 'right'" align="start" :side-offset="8" class="w-56">
-            <template v-for="(section, index) in MORE_SECTIONS" :key="section.key">
-              <DropdownMenuSeparator v-if="index" class="bg-hair" />
-              <DropdownMenuItem v-for="item in section.items" :key="item.id" @select="router.push(item.path)">
-                <PIcon :name="item.icon" :size="15" />
-                <span class="p-side__label">{{ label(item) }}</span>
-                <span v-if="signals[item.id]" class="p-side__signal">
-                  <span v-if="signals[item.id]?.live" class="p-side__live"><span class="sr-only">{{ t('shell.channels.live') }}</span></span>
-                  <template v-if="signals[item.id]?.count !== undefined">{{ shortCount(signals[item.id]?.count ?? 0) }}</template>
-                </span>
-                <PIcon v-if="item.id === place.view.value" name="check" :size="14" />
-              </DropdownMenuItem>
-            </template>
+            <DropdownMenuItem v-for="item in MORE" :key="item.id" @select="router.push(pathOf(item))">
+              <PIcon :name="item.icon" :size="15" />
+              <span class="p-side__label">{{ label(item) }}</span>
+              <span v-if="signals[item.id]" class="p-side__signal">
+                <span v-if="signals[item.id]?.live" class="p-side__live"><span class="sr-only">{{ t('shell.channels.live') }}</span></span>
+                <template v-if="signals[item.id]?.count !== undefined">{{ shortCount(signals[item.id]?.count ?? 0) }}</template>
+              </span>
+              <PIcon v-if="holds(item, place.view.value)" name="check" :size="14" />
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
 

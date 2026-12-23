@@ -2,7 +2,8 @@
 /**
  * "New target" modal: adds a host, URL, or wildcard to the active vault.
  *
- * Submits via the targets store and shows backend errors (such as a target
+ * Can open with an `identifier` and `type` filled in, for an asset Phantom
+ * discovered. Submits via the targets store and shows backend errors (such as a target
  * outside the vault scope) inline. Two-way bound via `v-model:open`.
  */
 import { computed, ref, watch } from 'vue'
@@ -16,7 +17,9 @@ import { useUiStore } from '@/stores/ui'
 import type { TargetType } from '@/types'
 
 interface Props {
-  open: boolean
+  open:        boolean
+  identifier?: string
+  type?:       TargetType
 }
 
 const props = defineProps<Props>()
@@ -26,8 +29,8 @@ const emit = defineEmits<{ 'update:open': [value: boolean] }>()
 const targets = useTargetsStore()
 const ui = useUiStore()
 
-const identifier = ref<string>('')
-const targetType = ref<TargetType>('WEB')
+const identifier = ref<string>(props.identifier ?? '')
+const targetType = ref<TargetType>(props.type ?? 'WEB')
 const description = ref<string>('')
 const submitting = ref<boolean>(false)
 const error = ref<string | null>(null)

@@ -247,6 +247,8 @@ const menus: MenusMessages = {
     accept:  'Принять',
     ignore:  'Игнорировать',
     reset:   'Вернуть в обнаруженные',
+    addTarget:  'Добавить как цель…',
+    openTarget: 'Открыть его цель',
     history: 'Показать трафик в History',
     copy:    'Копировать значение',
     delete:  'Удалить актив',

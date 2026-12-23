@@ -1,22 +1,21 @@
 /**
- * Where the shell is: the module on screen, and whether it is shared
- * across vaults (the libraries and Settings) or part of the active one.
+ * Where the shell is: the module on screen and the group it belongs to.
  */
 
 import { computed, type ComputedRef } from 'vue'
 import { useRoute } from 'vue-router'
-import { isSharedView, viewOfPath } from '@/utils/navItems'
+import { groupOf, viewOfPath, type NavGroup } from '@/utils/navItems'
 
 export interface ShellPlace {
-  view:   ComputedRef<string>
-  shared: ComputedRef<boolean>
+  view:  ComputedRef<string>
+  group: ComputedRef<NavGroup | null>
 }
 
 export function useShellPlace(): ShellPlace {
   const route = useRoute()
 
   const view = computed<string>(() => viewOfPath(route.path))
-  const shared = computed<boolean>(() => isSharedView(view.value))
+  const group = computed<NavGroup | null>(() => groupOf(view.value))
 
-  return { view, shared }
+  return { view, group }
 }

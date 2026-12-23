@@ -97,7 +97,7 @@ const sections = computed(() => props.skill.section_bodies.map((section) => ({ .
   align-items: start;
 }
 
-@media (max-width: 1100px) {
+@container (max-width: 760px) {
   .p-skill-ov {
     grid-template-columns: minmax(0, 1fr);
   }

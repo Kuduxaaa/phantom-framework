@@ -70,7 +70,7 @@ withDefaults(defineProps<Props>(), {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr) minmax(0, 0.6fr) minmax(0, 1fr);
 }
 
-@media (max-width: 1280px) {
+@container (max-width: 860px) {
   .p-bcard :deep(.p-bgrid.is-meta) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

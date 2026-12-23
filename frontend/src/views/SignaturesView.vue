@@ -167,6 +167,10 @@ async function restored(): Promise<void> {
 </template>
 
 <style scoped>
+.p-sig .p-page__body {
+  container-type: inline-size;
+}
+
 .p-sig--loading {
   flex: 1;
   display: flex;

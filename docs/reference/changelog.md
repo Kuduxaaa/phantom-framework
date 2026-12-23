@@ -14,6 +14,10 @@ migrations by itself; see the [release process](./releases.md).
   ([Workspace](../guides/vaults.md)).
 - One sidebar for everything: New conversation, Proxy and Findings, the
   other pages behind More, and your conversations on every page.
+- A shorter More menu: Targets holds what you added and what Phantom
+  discovered (assets), and the Library holds Signatures, Skills and
+  Payloads, each as tabs. A discovered host can be added as a target from
+  its menu ([Workspace](../guides/vaults.md)).
 - Workflows say what they are for: ready-made ones to start from, and
   each reads as when it starts, what it does and what it did
   ([Workflows](../guides/workflows.md)).

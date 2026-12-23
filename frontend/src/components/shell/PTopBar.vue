@@ -21,6 +21,10 @@ const place = useShellPlace()
 const ui = useUiStore()
 
 const page = computed<string>(() => {
+  if (place.group.value) {
+    return place.group.value.label
+  }
+
   const item = [...PRIMARY, SETTINGS].find((nav) => nav.id === place.view.value)
 
   return item?.id === 'vaults' ? t('shell.channels.overview') : (item?.label ?? '')

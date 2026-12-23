@@ -7,6 +7,7 @@
 import { useRouter } from 'vue-router'
 import type { NoteLinkKind } from '@/api/notesTypes'
 import { filesApi } from '@/api/resources'
+import { useAssetsStore } from '@/stores/assets'
 import { useFindingsStore } from '@/stores/findings'
 import { useIntruderStore } from '@/stores/intruder'
 import { useNotesStore } from '@/stores/notes'
@@ -22,6 +23,7 @@ import { objectRoute } from '@/utils/notes/objects'
 export function useOpenObject() {
   const router = useRouter()
   const targets = useTargetsStore()
+  const assets = useAssetsStore()
   const findings = useFindingsStore()
   const scans = useScansStore()
   const payloads = usePayloadsStore()
@@ -55,6 +57,7 @@ export function useOpenObject() {
 
     const select: Partial<Record<NoteLinkKind, () => unknown>> = {
       target:   () => targets.setActive(id),
+      asset:    () => assets.open(id),
       finding:  () => findings.inspect(id),
       scan:     () => scans.open(id),
       payloads: () => payloads.open(id),

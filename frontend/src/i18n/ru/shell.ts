@@ -28,6 +28,15 @@ const shell: ShellMessages = {
     planned:    '{label} · в планах',
   },
 
+  group: {
+    added:      'Добавленные',
+    discovered: 'Обнаруженные',
+    library:    'Библиотека',
+    signatures: 'Сигнатуры',
+    skills:     'Навыки',
+    payloads:   'Нагрузки',
+  },
+
   halt: {
     title:    'Экстренная остановка включена',
     since:    'с {time}',

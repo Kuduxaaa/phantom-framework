@@ -9,7 +9,8 @@ researcher imports or types; it never sends traffic. Discovery is kept
 apart from permission: a discovered asset waits in the review queue, and
 its scope state is computed from the vault's scope, never assumed.
 
-The **Assets** page (rail, or `G` then `D`) is the interface; see
+The **Assets** page (**More › Targets › Discovered**, or `G` then `D`)
+is the interface; see
 [Interface](#interface).
 Graph data: [Graph](#graph). Contract for agents: [MCP](#mcp).
 
@@ -497,8 +498,9 @@ asset's `links.notes`.
   A click opens the inspector; Ctrl/Cmd+click and Shift+click select
   rows, and Accept or Ignore applies to the whole selection.
 - **Row menu** (right click, or Shift+F10): open, accept, ignore, back to
-  discovered (on a selection, for all of it), show the host's traffic in
-  History, copy the value, delete (confirmed in the row).
+  discovered (on a selection, for all of it), add a domain, subdomain or
+  IP address as a target (or open the target it already is; scope still
+  decides whether it may be added), show the host's traffic in History, copy the value, delete (confirmed in the row).
 - **Import…** opens a panel: paste or open a CSV, JSON or OpenAPI /
   Swagger file, **Preview** what it names (rows read and valid, assets,
   how many are already known, skipped rows with reasons, the first

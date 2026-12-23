@@ -76,7 +76,6 @@ export function pageRoute(target: string): UiRoute | null {
   if (module === 'proxy') return { path: '/proxy', query: { tool: sub ?? 'history' } }
   if (module === 'settings') return { path: '/settings', query: { section: sub ?? 'overview' } }
   if (target === 'notes/graph') return { path: '/notes', query: { view: 'graph' } }
-  if (target === 'assets') return { path: '/targets', query: {} }
 
   return { path: `/${module}`, query: {} }
 }

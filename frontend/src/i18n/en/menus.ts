@@ -246,6 +246,8 @@ const menus = {
     accept:  'Accept',
     ignore:  'Ignore',
     reset:   'Back to discovered',
+    addTarget:  'Add as a target…',
+    openTarget: 'Open its target',
     history: 'Show its traffic in History',
     copy:    'Copy value',
     delete:  'Delete asset',

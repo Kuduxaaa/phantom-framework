@@ -5,7 +5,8 @@
  * the same on every page. The page keeps owning its content: it is
  * rendered here and teleported into the column (`#p-page-list` in
  * `AppLayout`), or into the navigation drawer (`#p-drawer-list`) in a
- * narrow window, under the page's title with an optional `action` slot
+ * narrow window, under the page's title (or its group's name, with the
+ * group's tabs below: `PGroupTabs`) with an optional `action` slot
  * (usually a "+" button) and footer text. Up and Down move between its
  * rows. The column folds to a narrow strip (`usePageList`) that shows the
  * page's `rail` slot, if it has one, so the page keeps its room.
@@ -14,8 +15,10 @@
 import { ref } from 'vue'
 import { useArrowNavigation } from '@/composables/useArrowNavigation'
 import PIcon from '@/components/atoms/PIcon.vue'
+import PGroupTabs from '@/components/shell/PGroupTabs.vue'
 import { t } from '@/i18n'
 import { usePageList } from '@/composables/usePageList'
+import { useShellPlace } from '@/composables/useShellPlace'
 import { useViewport } from '@/composables/useViewport'
 
 interface Props {
@@ -26,6 +29,7 @@ interface Props {
 defineProps<Props>()
 
 const { narrow } = useViewport()
+const { view, group } = useShellPlace()
 
 const { folded, toggle } = usePageList()
 
@@ -43,11 +47,12 @@ useArrowNavigation(root, 'button.p-nav-row, button.p-proxy-nav__item')
 
     <section v-show="!folded || narrow" ref="root" class="p-page-list" :aria-label="title">
       <header class="p-page-list__head">
-        <span>{{ title }}</span>
+        <span>{{ group?.label ?? title }}</span>
         <slot name="action" />
       </header>
 
       <div class="p-page-list__body">
+        <PGroupTabs v-if="group" :group="group" :view="view" />
         <slot />
       </div>
 

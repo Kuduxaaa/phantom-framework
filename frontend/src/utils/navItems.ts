@@ -58,11 +58,6 @@ export const PRIMARY: NavItem[] = [...WORKSPACE, ...LIBRARY]
 
 export const SETTINGS: NavItem = item('settings', 'settings', 'shell.nav.settings', '/settings', 'G ,')
 
-export interface NavSection {
-  key:   'vault' | 'shared'
-  items: NavItem[]
-}
-
 const pick = (...ids: ViewKey[]): NavItem[] => ids.map((id) => PRIMARY.find((nav) => nav.id === id) as NavItem)
 
 /**
@@ -72,12 +67,64 @@ const pick = (...ids: ViewKey[]): NavItem[] => ids.map((id) => PRIMARY.find((nav
 export const MAIN: NavItem[] = pick('proxy', 'findings')
 
 /**
- * The modules behind "More": the rest of the research, then the libraries.
+ * One tab of a group: the module it opens and its name inside the group.
  */
-export const MORE_SECTIONS: NavSection[] = [
-  { key: 'vault',  items: pick('vaults', 'targets', 'scans', 'assets', 'workflows', 'notes', 'files', 'reports') },
-  { key: 'shared', items: pick('signatures', 'skills', 'payloads') },
-]
+export interface NavTab {
+  id:    ViewKey
+  label: string
+  path:  string
+}
+
+/**
+ * Modules shown as one place: one entry behind "More", with a tab for
+ * each at the top of the page's list (`PGroupTabs`). Every module keeps
+ * its own address and shortcut.
+ */
+export interface NavGroup {
+  id:    'targets' | 'library'
+  icon:  IconName
+  label: string
+  tabs:  [NavTab, ...NavTab[]]
+}
+
+function tab(id: ViewKey, key: MessageKey): NavTab {
+  return { id, get label() { return t(key) }, path: `/${id}` }
+}
+
+const TARGETS: NavGroup = {
+  id:   'targets',
+  icon: 'target',
+  get label() { return t('shell.nav.targets') },
+  tabs: [tab('targets', 'shell.group.added'), tab('assets', 'shell.group.discovered')],
+}
+
+const SHELF: NavGroup = {
+  id:   'library',
+  icon: 'layers',
+  get label() { return t('shell.group.library') },
+  tabs: [tab('signatures', 'shell.group.signatures'), tab('skills', 'shell.group.skills'), tab('payloads', 'shell.group.payloads')],
+}
+
+export const GROUPS: NavGroup[] = [TARGETS, SHELF]
+
+/**
+ * What "More" lists, in order.
+ */
+export const MORE: (NavItem | NavGroup)[] = [...pick('vaults'), TARGETS, ...pick('scans', 'workflows', 'notes', 'files', 'reports'), SHELF]
+
+/**
+ * The group a module belongs to, if any.
+ */
+export function groupOf(view: string): NavGroup | null {
+  return GROUPS.find((group) => group.tabs.some((item) => item.id === view)) ?? null
+}
+
+/**
+ * Whether an entry of "More" holds the module on screen.
+ */
+export function holds(entry: NavItem | NavGroup, view: string): boolean {
+  return 'tabs' in entry ? entry.tabs.some((item) => item.id === view) : entry.id === view
+}
 
 /**
  * The module a path belongs to; the overview is the `vaults` view.
@@ -86,12 +133,4 @@ export function viewOfPath(path: string): string {
   const segment = path.split('/')[1] ?? ''
 
   return segment === '' || path.startsWith(OVERVIEW_PATH) ? 'vaults' : segment
-}
-
-/**
- * Whether a route's first segment is a library or Settings rather than
- * part of the research.
- */
-export function isSharedView(id: string): boolean {
-  return id === SETTINGS.id || MORE_SECTIONS.some((section) => section.key === 'shared' && section.items.some((nav) => nav.id === id))
 }

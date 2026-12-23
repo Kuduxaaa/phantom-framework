@@ -29,6 +29,15 @@ const shell = {
     planned:    '{label} · planned',
   },
 
+  group: {
+    added:      'Added',
+    discovered: 'Discovered',
+    library:    'Library',
+    signatures: 'Signatures',
+    skills:     'Skills',
+    payloads:   'Payloads',
+  },
+
   halt: {
     title:    'Emergency stop is on',
     since:    'since {time}',

@@ -24,9 +24,12 @@ engagement rules and a summary. More vaults can still be made through
 the API, for a script or an agent that needs separate ones.
 
 The sidebar has **New conversation**, **Proxy** and **Findings**.
-**More** lists the other pages: Overview, Targets, Scans, Assets,
-Workflows, Notes, Files and Reports, then Signatures, Skills and
-Payloads. Your conversations follow; a red dot marks one that waits for
+**More** lists the other pages: Overview, Targets, Scans, Workflows,
+Notes, Files, Reports and the Library. Two of them are several pages
+under one name, with tabs at the top of their list: Targets holds what
+you **added** and what Phantom **discovered** (your assets), and the
+Library holds Signatures, Skills and Payloads. Each opens on the tab you
+left it on, and every page keeps its own address and shortcut. Your conversations follow; a red dot marks one that waits for
 your approval. The proxy's state sits at the foot of the sidebar; click
 it to start or stop capture. Ctrl+B folds the sidebar.
 

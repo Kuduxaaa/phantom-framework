@@ -74,6 +74,13 @@ export const useTargetsStore = defineStore('targets', () => {
     return items.value.find((target) => target.id === id)
   }
 
+  /**
+   * The target with this identifier, whatever its letter case.
+   */
+  function named(identifier: string): Target | undefined {
+    return items.value.find((target) => target.identifier.toLowerCase() === identifier.toLowerCase())
+  }
+
   async function create(input: { identifier: string; target_type: TargetType; description?: string | null }): Promise<Target> {
     const vaultId = requireVault()
 
@@ -159,5 +166,5 @@ export const useTargetsStore = defineStore('targets', () => {
 
   watch(() => vaults.activeId, load, { immediate: true })
 
-  return { items, activeId, active, loading, ready, load, setActive, byId, create, update, remove }
+  return { items, activeId, active, loading, ready, load, setActive, byId, named, create, update, remove }
 })

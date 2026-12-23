@@ -150,7 +150,7 @@ const filtered = computed(() => {
 }
 
 .p-targets__filters {
-  padding: 0 4px 8px;
+  padding: 0 0 8px;
   display: flex;
   flex-direction: column;
   gap: 8px;

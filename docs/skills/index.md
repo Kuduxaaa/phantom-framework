@@ -32,8 +32,8 @@ permissions.
 
 ## Using skills
 
-- **Skills page.** Open it from the rail or with `G` then `K`. The
-  library on the left follows the active vault: that vault's skills, your
+- **Skills page.** Open it from **More › Library › Skills** or with `G`
+  then `K`. The list on the left follows the active vault: that vault's skills, your
   own and the built-in ones, by category, with a filter for each kind.
   A skill opens on three tabs:
   - **Overview**: the checklist, the method, the sections an agent loads
