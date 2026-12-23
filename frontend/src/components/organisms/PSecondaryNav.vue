@@ -4,15 +4,15 @@
  * as a column at the start of the workspace sheet, so the sidebar stays
  * the same on every page. The page keeps owning its content: it is
  * rendered here and teleported into the column (`#p-page-list` in
- * `AppLayout`), or into the navigation drawer (`#p-drawer-list`) in a
- * narrow window, under the page's title (or its group's name, with the
+ * `AppLayout`), or in a narrow window into the sheet that unfolds from
+ * the page's name in the top bar (`#p-page-drop`), under the page's title (or its group's name, with the
  * group's tabs below: `PGroupTabs`) with an optional `action` slot
  * (usually a "+" button) and footer text. Up and Down move between its
  * rows. The column folds to a narrow strip (`usePageList`) that shows the
  * page's `rail` slot, if it has one, so the page keeps its room.
  */
 
-import { ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useArrowNavigation } from '@/composables/useArrowNavigation'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PGroupTabs from '@/components/shell/PGroupTabs.vue'
@@ -31,7 +31,16 @@ defineProps<Props>()
 const { narrow } = useViewport()
 const { view, group } = useShellPlace()
 
-const { folded, toggle } = usePageList()
+const { folded, toggle, present, open } = usePageList()
+
+onMounted(() => {
+  present.value += 1
+})
+
+onBeforeUnmount(() => {
+  present.value -= 1
+  open.value = false
+})
 
 const root = ref<HTMLElement | null>(null)
 
@@ -39,7 +48,7 @@ useArrowNavigation(root, 'button.p-nav-row, button.p-proxy-nav__item')
 </script>
 
 <template>
-  <Teleport defer :to="narrow ? '#p-drawer-list' : '#p-page-list'">
+  <Teleport defer :to="narrow ? '#p-page-drop' : '#p-page-list'">
     <div v-if="folded && !narrow" class="p-page-rail">
       <button type="button" class="p-page-fold" :aria-label="t('shell.list.show', { title })" :title="t('shell.list.show', { title })" @click="toggle"><PIcon name="chevron-right" :size="14" /></button>
       <slot name="rail" />

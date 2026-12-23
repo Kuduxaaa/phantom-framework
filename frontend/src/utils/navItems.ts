@@ -127,6 +127,13 @@ export function holds(entry: NavItem | NavGroup, view: string): boolean {
 }
 
 /**
+ * An entry's name in the sidebar and in More.
+ */
+export function labelOf(entry: NavItem | NavGroup): string {
+  return entry.id === 'vaults' ? t('shell.channels.overview') : entry.label
+}
+
+/**
  * The module a path belongs to; the overview is the `vaults` view.
  */
 export function viewOfPath(path: string): string {

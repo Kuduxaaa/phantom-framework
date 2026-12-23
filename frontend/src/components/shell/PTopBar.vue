@@ -1,14 +1,16 @@
 <script setup lang="ts">
 /**
  * The page's top bar in a narrow window, where the sidebar
- * is folded into a drawer: the menu button opens that
- * drawer, the middle names the page and the vault it belongs to (or that
- * every vault shares it), and the two buttons on the right open search and the agent panel.
+ * is folded into a drawer: the menu button opens that drawer, and the
+ * two buttons on the right open search and the agent panel. The middle
+ * names the page; on a page with a list of its own (scans, notes,
+ * filters) the name is a button that unfolds that list below the bar.
  */
 
 import { computed } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import { useNavDrawer } from '@/composables/useNavDrawer'
+import { usePageList } from '@/composables/usePageList'
 import { useAgentPanel } from '@/composables/usePanels'
 import { useShellPlace } from '@/composables/useShellPlace'
 import { t } from '@/i18n'
@@ -19,6 +21,7 @@ const drawer = useNavDrawer()
 const agentPanel = useAgentPanel()
 const place = useShellPlace()
 const ui = useUiStore()
+const { open: listOpen, present } = usePageList()
 
 const page = computed<string>(() => {
   if (place.group.value) {
@@ -45,7 +48,11 @@ const page = computed<string>(() => {
       <PIcon name="sidebar" :size="18" />
     </button>
 
-    <div class="p-topbar__place">
+    <button v-if="present" type="button" class="p-topbar__place is-list" :aria-expanded="listOpen" aria-controls="p-page-drop" :title="t('shell.sidebar.pageList')" @click="listOpen = !listOpen">
+      <span class="p-topbar__page">{{ page }}</span>
+      <PIcon name="chevron-down" :size="14" />
+    </button>
+    <div v-else class="p-topbar__place">
       <span class="p-topbar__page">{{ page }}</span>
     </div>
 
@@ -72,6 +79,8 @@ const page = computed<string>(() => {
   display: flex;
   align-items: center;
   gap: 4px;
+  position: relative;
+  z-index: 1;
   height: 48px;
   padding: 0 6px;
   box-shadow: inset 0 -1px 0 var(--line-soft);
@@ -104,9 +113,25 @@ const page = computed<string>(() => {
   flex: 1;
   min-width: 0;
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
   padding: 0 4px;
   line-height: 1.2;
+}
+
+.p-topbar__place svg {
+  flex-shrink: 0;
+  color: var(--fg-faint);
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.p-topbar__place[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.p-topbar__place:focus-visible {
+  outline-offset: -2px;
 }
 
 .p-topbar__page {

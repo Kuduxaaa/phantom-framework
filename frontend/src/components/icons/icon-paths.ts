@@ -7,7 +7,7 @@
  * Third-party geometry: several icons (for example sun, moon, close,
  * arrow-right, command, settings, upload, download, eye, search and
  * external) follow Lucide paths, some of which Lucide derives from Feather.
- * Those paths remain under their own licenses, not the Phantom Community
+ * Those paths remain under their own licenses, not Phantom's MIT
  * License: Lucide, ISC License, Copyright (c) 2026 Lucide Icons and
  * Contributors; Feather, MIT License, Copyright (c) 2013-present Cole Bemis.
  * Full texts: public/licenses/LICENSE-Lucide.txt and THIRD_PARTY_NOTICES.md.
@@ -58,6 +58,7 @@ export type IconName =
   | 'lock'
   | 'layers'
   | 'more'
+  | 'pin'
   | 'wrap'
   | 'refresh'
   | 'eye'
@@ -135,6 +136,7 @@ export const ICON_PATHS: Record<IconName, string> = {
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/>',
   lock: '<rect x="4" y="11" width="16" height="10" rx="1.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   layers: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 18 9 5 9-5"/>',
+  pin: '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
   more: '<circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="19" cy="12" r="1.2" fill="currentColor"/>',
   wrap: '<path d="M4 6h16"/><path d="M4 12h13a3 3 0 0 1 0 6h-4"/><path d="m15 16-2 2 2 2"/><path d="M4 18h5"/>',
   refresh: '<path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/>',

@@ -3,19 +3,19 @@
  * The one navigation column of the app. From the top: Phantom's name
  * (`PBrand`) with Search and the fold button, New
  * conversation, the two places used all day (Proxy and Findings), and
- * More, a menu with every other page, Targets and the Library being
- * several under one name, naming the one that is open. Below come the
+ * the entries pinned from More, and More itself (`PNavMore`), a menu with
+ * every other page, naming the one that is open. Below come the
  * conversations (`PConversationList`). The column is the same on every
- * page: a page's own list sits on the sheet (`PSecondaryNav`), except in
- * a narrow window, where the drawer holds it. In Settings the sections
+ * page: a page's own list sits on the sheet (`PSecondaryNav`), or behind
+ * the page's name in a narrow window. In Settings the sections
  * take the column over, with a way back (`PSettingsNav`).
  *
  * The footer is the proxy's state, which starts, stops or moves capture
  * into this vault when clicked, then a row that opens the menu with
  * Settings, the theme and the shortcuts, beside notifications and the
  * agent panel. The row is marked while Diagnostics finds a problem.
- * Ctrl+B folds the column to a narrow strip that opens it again; its
- * right edge resizes it. In a narrow window it is the navigation drawer.
+ * Ctrl+B folds the column to a strip of icons (`PSidebarStrip`); the
+ * edge of the sheet beside it resizes it. In a narrow window it is the navigation drawer.
  */
 
 import { computed, onMounted, ref, watch } from 'vue'
@@ -28,6 +28,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useArrowNavigation } from '@/composables/useArrowNavigation'
 import { useGroupTab } from '@/composables/useGroupTab'
 import { useNavDrawer } from '@/composables/useNavDrawer'
+import { useNavPins } from '@/composables/useNavPins'
 import { useAgentPanel, useSidebarPanel } from '@/composables/usePanels'
 import { useShellPlace } from '@/composables/useShellPlace'
 import { useTheme } from '@/composables/useTheme'
@@ -40,11 +41,13 @@ import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 import { channelSignals, shortCount } from '@/utils/channelSignals'
-import { MAIN, MORE, SETTINGS, holds, type NavGroup, type NavItem } from '@/utils/navItems'
+import { MAIN, MORE, SETTINGS, holds, labelOf, type NavGroup, type NavItem } from '@/utils/navItems'
 import { shortcutKeys } from '@/utils/shortcuts'
 import PBrand from './PBrand.vue'
 import PConversationList from './PConversationList.vue'
+import PNavMore from './PNavMore.vue'
 import PSettingsNav from './PSettingsNav.vue'
+import PSidebarStrip from './PSidebarStrip.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -57,6 +60,7 @@ const composer = useAgentComposerStore()
 const sidebar = useSidebarPanel()
 const agentPanel = useAgentPanel()
 const place = useShellPlace()
+const pins = useNavPins()
 const { pathOf } = useGroupTab()
 const drawer = useNavDrawer()
 const theme = useTheme()
@@ -68,7 +72,8 @@ const drafting = computed<boolean>(() => place.view.value === 'agent' && convers
 const paletteKey = shortcutKeys('palette')
 const sidebarKey = shortcutKeys('sidebar')
 
-const more = computed<NavItem | NavGroup | null>(() => MORE.find((item) => holds(item, place.view.value)) ?? null)
+const more = computed<NavItem | NavGroup | null>(() => MORE.find((item) => holds(item, place.view.value) && !pins.isPinned(item.id)) ?? null)
+const entries = computed<(NavItem | NavGroup)[]>(() => [...MAIN, ...pins.pinned.value])
 
 const signals = computed(() => channelSignals({ stats: vaults.active?.stats, capturing: proxy.capturingHere }))
 
@@ -137,10 +142,6 @@ async function toggleProxy(): Promise<void> {
   }
 }
 
-function label(item: NavItem | NavGroup): string {
-  return item.id === 'vaults' ? t('shell.channels.overview') : item.label
-}
-
 onMounted(() => diagnostics.watchHealth())
 
 const listRoot = ref<HTMLElement | null>(null)
@@ -155,12 +156,7 @@ useArrowNavigation(listRoot, 'a.p-side__row')
     :style="narrow ? undefined : { width: folded ? '52px' : `${sidebar.width.value}px` }"
     :aria-label="t('shell.sidebar.label')"
   >
-    <div v-if="folded" class="p-side__strip">
-      <button type="button" class="p-side__tool" :aria-label="t('shell.rail.showSidebar')" :title="`${t('shell.rail.showSidebar')} (${sidebarKey})`" @click="sidebar.toggle()"><PIcon name="sidebar" :size="16" /></button>
-      <button type="button" class="p-side__tool" :aria-label="t('agent.sidebar.newConversation')" :title="t('agent.sidebar.newConversation')" @click="startNew"><PIcon name="compose" :size="16" /></button>
-      <button type="button" class="p-side__tool" :aria-label="t('shell.rail.palette')" :title="`${t('shell.rail.palette')} (${paletteKey})`" @click="ui.openPalette()"><PIcon name="search" :size="16" /></button>
-      <RouterLink v-for="item in MAIN" :key="item.id" :to="item.path" class="p-side__tool" :class="{ 'is-on': place.view.value === item.id }" :aria-label="item.label" :title="item.label"><PIcon :name="item.icon" :size="16" /></RouterLink>
-    </div>
+    <PSidebarStrip v-if="folded" :signals="signals" :proxy="{ state: proxyState, label: proxyHint }" @unfold="sidebar.toggle()" @start="startNew" @proxy="toggleProxy" />
 
     <PSettingsNav v-if="settling && !folded" :back="back" />
 
@@ -180,38 +176,24 @@ useArrowNavigation(listRoot, 'a.p-side__row')
           <PIcon name="compose" :size="16" />
           <span class="p-side__label">{{ t('agent.sidebar.newConversation') }}</span>
         </button>
-        <RouterLink v-for="item in MAIN" :key="item.id" :to="item.path" class="p-side__row" :class="{ 'is-active': place.view.value === item.id }" :aria-current="place.view.value === item.id ? 'page' : undefined">
+        <RouterLink v-for="item in entries" :key="item.id" :to="pathOf(item)" class="p-side__row" :class="{ 'is-active': holds(item, place.view.value) }" :aria-current="holds(item, place.view.value) ? 'page' : undefined">
           <PIcon :name="item.icon" :size="16" />
-          <span class="p-side__label">{{ item.label }}</span>
+          <span class="p-side__label">{{ labelOf(item) }}</span>
           <span v-if="signals[item.id]" class="p-side__signal">
             <span v-if="signals[item.id]?.live" class="p-side__live"><span class="sr-only">{{ t('shell.channels.live') }}</span></span>
             <template v-if="signals[item.id]?.count !== undefined">{{ shortCount(signals[item.id]?.count ?? 0) }}</template>
           </span>
         </RouterLink>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger as-child>
-            <button type="button" class="p-side__row" :class="{ 'is-active': more }">
-              <PIcon name="more" :size="16" />
-              <span class="p-side__label">{{ t('shell.sidebar.more') }}</span>
-              <span v-if="more" class="p-side__signal">{{ label(more) }}</span>
-              <PIcon name="chevron-right" :size="12" class="p-side__chev" />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent :side="narrow ? 'bottom' : 'right'" align="start" :side-offset="8" class="w-56">
-            <DropdownMenuItem v-for="item in MORE" :key="item.id" @select="router.push(pathOf(item))">
-              <PIcon :name="item.icon" :size="15" />
-              <span class="p-side__label">{{ label(item) }}</span>
-              <span v-if="signals[item.id]" class="p-side__signal">
-                <span v-if="signals[item.id]?.live" class="p-side__live"><span class="sr-only">{{ t('shell.channels.live') }}</span></span>
-                <template v-if="signals[item.id]?.count !== undefined">{{ shortCount(signals[item.id]?.count ?? 0) }}</template>
-              </span>
-              <PIcon v-if="holds(item, place.view.value)" name="check" :size="14" />
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <PNavMore :signals="signals" :side="narrow ? 'bottom' : 'right'">
+          <button type="button" class="p-side__row" :class="{ 'is-active': more }">
+            <PIcon name="more" :size="16" />
+            <span class="p-side__label">{{ t('shell.sidebar.more') }}</span>
+            <span v-if="more" class="p-side__signal">{{ labelOf(more) }}</span>
+            <PIcon name="chevron-right" :size="12" class="p-side__chev" />
+          </button>
+        </PNavMore>
 
-        <div v-if="narrow" id="p-drawer-list" class="p-side__page" />
         <PConversationList />
       </nav>
 
@@ -291,20 +273,26 @@ useArrowNavigation(listRoot, 'a.p-side__row')
   transition: none;
 }
 
+.p-side > :deep(.p-resize-handle)::after {
+  top: 28px;
+  bottom: 28px;
+}
+
+.p-side > :deep(.p-resize-handle) {
+  right: -14px;
+}
+
+@media (max-width: 1366px) {
+  .p-side > :deep(.p-resize-handle) {
+    right: -12px;
+  }
+}
+
 .p-side__full {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-}
-
-.p-side__strip {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  width: 52px;
-  padding-top: 14px;
 }
 
 .p-side__head {
@@ -399,14 +387,6 @@ useArrowNavigation(listRoot, 'a.p-side__row')
   flex-shrink: 0;
   border-radius: 50%;
   background: var(--ok);
-}
-
-.p-side__page {
-  background: var(--bg);
-}
-
-.p-side__page:not(:empty) {
-  margin-top: 16px;
 }
 
 .p-side__foot {

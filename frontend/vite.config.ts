@@ -9,7 +9,7 @@ export default defineConfig({
   plugins: [
     vue(),
     tailwindcss(),
-    vueDevTools(),
+    process.env.PHANTOM_DEVTOOLS === '0' ? undefined : vueDevTools(),
   ],
   resolve: {
     alias: {

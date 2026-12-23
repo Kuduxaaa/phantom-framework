@@ -13,7 +13,9 @@
  * only yields to a panel that is on screen (`usePanels`).
  * In a narrow window the sidebar becomes a
  * drawer (`useNavDrawer`), opened from the page's top bar or Ctrl/Cmd+B
- * and closed by its backdrop, Escape or going to another page.
+ * and closed by its backdrop, Escape or going to another page. The
+ * page's own list unfolds from the page's name in that bar instead
+ * (`#p-page-drop`), and folds again once something in it is picked.
  * Escape closes the palette, the drawer or the finding inspector. A "Skip to content"
  * link, the first stop of Tab, moves focus to the page (`#main`).
  */
@@ -44,6 +46,7 @@ import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 import { useKeybinding } from '@/composables/useKeybinding'
+import { usePageList } from '@/composables/usePageList'
 import { useAgentPanel, useSidebarPanel } from '@/composables/usePanels'
 import { useNavDrawer } from '@/composables/useNavDrawer'
 import { useViewport } from '@/composables/useViewport'
@@ -62,8 +65,12 @@ const safety = useSafetyStore()
 const route = useRoute()
 const drawer = useNavDrawer()
 const { narrow } = useViewport()
+const { open: listOpen } = usePageList()
 
-watch(() => route.fullPath, () => drawer.close())
+watch(() => route.fullPath, () => {
+  drawer.close()
+  listOpen.value = false
+})
 watch(narrow, (value) => !value && drawer.close())
 
 const onAgentPage = computed<boolean>(() => route.path === '/agent')
@@ -132,6 +139,12 @@ useKeybinding('Escape', (event) => {
     return
   }
 
+  if (listOpen.value) {
+    listOpen.value = false
+
+    return
+  }
+
   if (drawer.open.value) {
     drawer.close()
 
@@ -156,6 +169,15 @@ onBeforeUnmount(() => realtime.disconnect())
 function closeDialog(open: boolean): void {
   if (!open) {
     ui.close()
+  }
+}
+
+/**
+ * Picking a row of the page's list shows what was picked.
+ */
+function onPagePick(event: MouseEvent): void {
+  if ((event.target as HTMLElement).closest('.p-nav-row, .p-proxy-nav__item')) {
+    listOpen.value = false
   }
 }
 
@@ -201,6 +223,12 @@ function skipToContent(): void {
               <div v-if="narrow && drawer.open.value" class="p-app__scrim" aria-hidden="true" @click="drawer.close()" />
             </Transition>
             <div v-if="!narrow" id="p-page-list" class="p-app__list" />
+            <template v-else>
+              <Transition name="p-app-scrim">
+                <div v-if="listOpen" class="p-app__scrim is-below" aria-hidden="true" @click="listOpen = false" />
+              </Transition>
+              <div id="p-page-drop" class="p-app__drop" :class="{ 'is-open': listOpen }" :inert="!listOpen" @click="onPagePick" />
+            </template>
             <RouterView v-slot="{ Component }">
               <component :is="Component" :key="vaults.activeId ?? 0" />
             </RouterView>
@@ -344,6 +372,48 @@ function skipToContent(): void {
   z-index: 49;
   background: var(--shade-5);
   backdrop-filter: blur(2px);
+}
+
+.p-app__scrim.is-below {
+  top: 48px;
+  z-index: 39;
+}
+
+.p-app__drop {
+  position: fixed;
+  top: 48px;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  max-height: min(70dvh, 560px);
+  overflow: hidden auto;
+  padding: 0 10px 10px;
+  border-radius: 0 0 var(--r-4) var(--r-4);
+  background: var(--surface);
+  box-shadow: 0 1px 0 var(--edge), 0 24px 48px var(--shade-5);
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-8px);
+  transition: opacity 160ms var(--ease), transform 200ms var(--ease-out), visibility 0s linear 200ms;
+}
+
+.p-app__drop.is-open {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition: opacity 160ms var(--ease), transform 200ms var(--ease-out);
+}
+
+@media (min-width: 640px) {
+  .p-app__scrim.is-below,
+  .p-app__drop {
+    top: 56px;
+  }
+
+  .p-app__drop {
+    left: 8px;
+    right: 8px;
+  }
 }
 
 .p-app-scrim-enter-active,

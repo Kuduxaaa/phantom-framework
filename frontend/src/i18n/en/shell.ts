@@ -106,10 +106,16 @@ const shell = {
   },
 
   list: {
+    filter: 'Filter',
+    clear:  'Show everything',
     hide: 'Hide this list',
     show: 'Show the {title} list',
   },
   sidebar: {
+    pin:           'Pin to the sidebar',
+    unpin:         'Unpin from the sidebar',
+    unfoldHint:    'Double-click to show the sidebar',
+    pageList:      'Show the list',
     more:          'More',
     conversations: 'Conversations',
     appearance:    'Appearance',

@@ -104,11 +104,11 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 .p-resize-handle.is-end {
-  right: 0;
+  right: -4px;
 }
 
 .p-resize-handle.is-start {
-  left: 0;
+  left: -4px;
 }
 
 .p-resize-handle::after {

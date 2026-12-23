@@ -570,6 +570,8 @@ def frontend_env(args: argparse.Namespace) -> Dict[str, str]:
 
     Under WSL on a Windows drive (/mnt/...), file changes made from Windows do
     not raise inotify events, so file watching falls back to polling there.
+    Someone who only uses Phantom (`--no-reload`, the installed `phantom`
+    command) does not get the Vue developer tools.
 
     Args:
         args: Parsed command line.
@@ -579,6 +581,9 @@ def frontend_env(args: argparse.Namespace) -> Dict[str, str]:
     """
 
     env = {'PHANTOM_API_URL': f'http://127.0.0.1:{args.backend_port}'}
+
+    if args.no_reload:
+        env['PHANTOM_DEVTOOLS'] = '0'
 
     if on_windows_drive(FRONTEND):
         env['CHOKIDAR_USEPOLLING'] = 'true'

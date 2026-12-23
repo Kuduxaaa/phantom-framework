@@ -105,10 +105,16 @@ const shell: ShellMessages = {
   },
 
   list: {
+    filter: 'Фильтр',
+    clear:  'Показать всё',
     hide: 'Скрыть список',
     show: 'Показать список: {title}',
   },
   sidebar: {
+    pin:           'Закрепить в панели',
+    unpin:         'Открепить от панели',
+    unfoldHint:    'Двойной щелчок открывает панель',
+    pageList:      'Показать список',
     more:          'Ещё',
     conversations: 'Диалоги',
     appearance:    'Оформление',
