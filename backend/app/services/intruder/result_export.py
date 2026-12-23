@@ -129,7 +129,9 @@ class AttackResultExport(AttackResultService):
 
         redact = decision == 'redact'
         positions = [position['name'] for position in attack.positions or []]
-        first = replace(criteria, after=None, limit=EXPORT_PAGE)
+        baseline = await self.results.baseline(attack_id)
+        length = baseline.response_size if baseline is not None else None
+        first = replace(criteria, after=None, limit=EXPORT_PAGE, baseline_length=length)
 
         async def rows() -> AsyncIterator[AttackResult]:
             """

@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access.content import Answer, read_content
 from app.core.access.credentials import carries_credentials, credentials_of, matching_owner
-from app.core.access.judge import row_change, row_facts, row_score, row_state, state_counts
+from app.core.access.judge import ALARMING, row_change, row_facts, row_score, row_state, state_counts
 from app.core.access.limits import MAX_ACCOUNTS, MAX_FLOWS, MAX_ROWS, MAX_RUNNING, MAX_RUNS
 from app.core.access.selection import request_key, skip_reason
 from app.core.agents.context import require
@@ -551,6 +551,12 @@ class AccessService(BaseService):
 
         if row is None or row.check_id != check_id:
             raise NotFoundError('Access row', row_id)
+
+        if row.state not in ALARMING:
+            raise InvalidStateError(
+                'Only a request flagged as a leak (another account read the owner\'s data, or it was served signed out) can become a finding',
+                details = {'state': row.state},
+            )
 
         trusted = (check.options or {}).get('trusted') or []
         account_key = leaked_to(row, trusted, payload.account)

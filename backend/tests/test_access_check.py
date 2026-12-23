@@ -136,3 +136,21 @@ def test_each_request_is_compared_with_its_own_owner(client, vault, app, account
     assert invoice['owner'] == owner(accounts, 'alice') and invoice['cells'][owner(accounts, 'alice')]['verdict'] == 'owner'
     assert admin['owner'] == owner(accounts, 'root') and admin['cells'][owner(accounts, 'root')]['verdict'] == 'owner'
     assert admin['cells'][owner(accounts, 'alice')]['verdict'] == 'same'
+
+
+def test_a_non_leak_row_cannot_become_a_finding(client, vault, app, accounts):
+    """
+    A request nobody improperly reached (only the owner) is refused as a
+    finding, even asked for directly: the UI offers it only for leaks.
+    """
+
+    captured = capture(client, vault['id'], app, '/api/me', 'alice-token', {'id': 2, 'email': 'alice@example.com'})
+    check = run_check(client, vault['id'], [captured], owner=owner(accounts, 'alice'))
+    row = row_for(check, '/api/me')
+
+    assert row['state'] == 'protected'
+
+    response = client.post(f"/api/v1/vaults/{vault['id']}/access-checks/{check['id']}/rows/{row['id']}/finding", json={'account': owner(accounts, 'bob')})
+
+    assert response.status_code == 409, response.text
+    assert 'leak' in response.json()['error']['message'].lower()
