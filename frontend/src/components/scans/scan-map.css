@@ -1,0 +1,340 @@
+.p-scan-map {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 12% 50%, var(--graph-halo), transparent 55%),
+    radial-gradient(circle, var(--line-soft) 1px, transparent 1px) 0 0 / 18px 18px;
+}
+
+.p-scan-map__field {
+  position: relative;
+  transform-origin: 0 0;
+}
+
+.p-scan-map__heads {
+  position: relative;
+  height: 34px;
+  font-size: 11.5px;
+  color: var(--fg-faint);
+}
+
+.p-scan-map__heads span {
+  position: absolute;
+  top: 10px;
+}
+
+.p-scan-map__field > svg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.p-scan-map g {
+  --tone: var(--fg-faint);
+  opacity: 0.45;
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+
+.p-scan-map .is-idea {
+  --tone: var(--sev-info);
+}
+
+.p-scan-map .is-testing {
+  --tone: var(--warn);
+}
+
+.p-scan-map .is-confirmed {
+  --tone: var(--accent);
+}
+
+.p-scan-map .is-settled {
+  --tone: var(--fg-disabled);
+}
+
+.p-scan-map path {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 1.25;
+  transition: d var(--dur-slow) var(--ease-out);
+}
+
+.p-scan-map g.is-page path {
+  stroke: var(--line-strong);
+}
+
+.p-scan-map g.is-settled path {
+  stroke: var(--fg-faint);
+}
+
+.p-scan-map g.is-none path {
+  stroke: var(--line-strong);
+  stroke-dasharray: 2 5;
+}
+
+.p-scan-map g.is-page,
+.p-scan-map g.is-testing,
+.p-scan-map g.is-confirmed,
+.p-scan-map g.is-lit {
+  opacity: 1;
+}
+
+.p-scan-map g.is-lit.is-page path {
+  stroke: var(--fg-subtle);
+}
+
+.p-scan-map g path.p-scan-map__flow,
+.p-scan-map g.is-page path.p-scan-map__flow {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 14 86;
+  animation: p-scan-map-flow 1.5s linear infinite;
+}
+
+.p-scan-map g.is-testing path.p-scan-map__flow {
+  stroke: var(--warn);
+}
+
+.p-scan-map__site,
+.p-scan-map__page,
+.p-scan-map__rest,
+.p-scan-map__idea,
+.p-scan-map__proof {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  transition: transform var(--dur-slow) var(--ease-out), opacity var(--dur-slow) var(--ease-out), border-color var(--dur-slow) var(--ease-out), background-color var(--dur-slow) var(--ease-out);
+  animation: p-scan-map-in 0.45s var(--ease-out);
+}
+
+.p-scan-map .is-dim {
+  opacity: 0.22;
+}
+
+.p-scan-map__site {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
+.p-scan-map__site i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--fg);
+  color: var(--bg);
+  box-shadow: 0 0 0 6px var(--hover);
+}
+
+.p-scan-map__site.is-live i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--fg);
+  border-radius: 50%;
+  animation: p-scan-map-ring 2.6s var(--ease-out) infinite;
+}
+
+.p-scan-map__site span {
+  max-width: 100%;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.p-scan-map__page {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-3);
+  background: var(--surface-2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-align: left;
+  color: var(--fg);
+}
+
+.p-scan-map__page span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.p-scan-map__page small {
+  flex-shrink: 0;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--sev-low);
+}
+
+.p-scan-map__page.is-plain {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--fg-subtle);
+}
+
+.p-scan-map__page:hover,
+.p-scan-map__page.is-picked {
+  border-color: var(--fg-faint);
+  background: var(--surface-3);
+}
+
+.p-scan-map__page.is-at {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.p-scan-map__rest {
+  padding-left: 11px;
+  font-size: 12px;
+  color: var(--fg-faint);
+}
+
+.p-scan-map__rest.is-at {
+  color: var(--accent);
+}
+
+.p-scan-map__idea {
+  height: 60px;
+  display: grid;
+  align-content: center;
+  padding: 0 13px;
+  border: 1px solid color-mix(in srgb, var(--tone) 28%, transparent);
+  border-radius: var(--r-3);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--tone) 13%, var(--surface)), var(--surface) 75%);
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-align: left;
+  color: var(--fg);
+}
+
+.p-scan-map__idea span:first-child {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.p-scan-map__idea:hover {
+  border-color: var(--tone);
+}
+
+.p-scan-map__idea.is-testing {
+  border-color: color-mix(in srgb, var(--tone) 65%, transparent);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--tone) 14%, transparent);
+}
+
+.p-scan-map__idea.is-confirmed {
+  border-color: var(--tone);
+}
+
+.p-scan-map__idea.is-settled {
+  border-color: var(--line);
+  color: var(--fg-subtle);
+}
+
+.p-scan-map__idea.is-short {
+  height: 32px;
+  border-color: transparent;
+  background: none;
+}
+
+.p-scan-map__idea.is-short:hover {
+  background: var(--hover);
+}
+
+.p-scan-map__idea.is-short span:first-child {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  overflow-wrap: normal;
+  word-break: break-all;
+}
+
+.p-scan-map__proof {
+  display: grid;
+  gap: 1px;
+  padding-left: 10px;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.p-scan-map__proof b {
+  font-weight: 500;
+  color: var(--tone);
+}
+
+.p-scan-map__proof.is-idea b,
+.p-scan-map__proof.is-settled b {
+  font-weight: 400;
+  color: var(--fg-subtle);
+}
+
+.p-scan-map__proof small {
+  font-size: 11.5px;
+  color: var(--fg-faint);
+}
+
+.p-scan-map button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.p-scan-map__empty {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  margin: 0;
+  font-size: 13px;
+  color: var(--fg-faint);
+}
+
+@keyframes p-scan-map-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes p-scan-map-flow {
+  from {
+    stroke-dashoffset: 100;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes p-scan-map-ring {
+  from {
+    opacity: 0.5;
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .p-scan-map *,
+  .p-scan-map__site.is-live i::after {
+    animation: none;
+    transition: none;
+  }
+}

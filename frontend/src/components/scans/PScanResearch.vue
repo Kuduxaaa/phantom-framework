@@ -18,7 +18,7 @@ import PRunningPulse from '@/components/atoms/PRunningPulse.vue'
 import PSeverityMark from '@/components/atoms/PSeverityMark.vue'
 import type { ScanResearchState } from '@/composables/useScanResearch'
 import { t } from '@/i18n'
-import { doingNow, hypothesisRows, shownState, stepsOf } from '@/utils/scanResearch'
+import { doingNow, hypothesisRows, shownState, stepsOf, plainRefs } from '@/utils/scanResearch'
 
 interface Props {
   research: ScanResearchState
@@ -51,7 +51,7 @@ async function say(): Promise<void> {
     <header>
       <div v-if="now" class="p-research__now" aria-live="polite">
         <PRunningPulse />
-        <p><strong>{{ now.item?.statement ?? t('scans.research.looking') }}</strong><span v-if="now.step">{{ now.step.why }}</span></p>
+        <p><strong>{{ now.item ? plainRefs(now.item.statement) : t('scans.research.looking') }}</strong><span v-if="now.step">{{ plainRefs(now.step.why) }}</span></p>
       </div>
       <small>{{ usage }}</small>
     </header>
@@ -92,7 +92,7 @@ async function say(): Promise<void> {
             <ul>
               <li v-for="step in stepsOf(data, item.id)" :key="step.id" :class="`is-${step.kind}`">
                 <b>{{ t(`scans.research.step.${step.kind}`) }}</b>
-                <p>{{ step.why }}<code v-if="step.outcome && step.kind !== 'verdict'">{{ step.outcome }}</code></p>
+                <p>{{ plainRefs(step.why) }}<code v-if="step.outcome && step.kind !== 'verdict'">{{ step.outcome }}</code></p>
               </li>
             </ul>
           </template>

@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import type { Hypothesis } from '@/api/researchTypes'
 import type { SentRequest, SitePage } from '@/api/trafficTypes'
-import { answerTone, mergeTraffic, nearest, pace, pathOf, siteMap, siteRows, siteTree } from '../scanSite'
+import { answerTone, isNamed, mergeTraffic, nearest, pace, pageKind, pathOf, siteRows, siteTree } from '../scanSite'
 
 const page = (url: string, extra: Partial<SitePage> = {}): SitePage => ({ url, status: 200, mime: 'text/html', hits: 1, params: [], stage: 'crawler', ...extra })
 const sent = (n: number, extra: Partial<SentRequest> = {}): SentRequest => ({ n, ts: n, stage: 'crawler', method: 'GET', url: 'http://a.test/', status: 200, duration_ms: 1, size: 1, flow_id: null, ...extra })
-const idea = (id: number, url: string | null, state = 'open'): Hypothesis => ({ id, url, state, statement: `idea ${id}`, causes: [] }) as unknown as Hypothesis
 
 const PAGES = [page('http://a.test/zebra.php', { params: ['id'] }), page('http://a.test/'), page('http://a.test/shop/cart'), page('https://a.test/shop/')]
 
@@ -35,23 +33,17 @@ describe('nearest', () => {
   })
 })
 
-describe('siteMap', () => {
-  it('hangs ideas on the page they are about, else on the site', () => {
-    const map = siteMap(siteTree(PAGES), [idea(1, 'http://a.test/zebra.php?id=1', 'testing'), idea(2, null), idea(3, 'http://a.test/', 'refuted')])
-    const of = (key: string) => map.points.find((point) => point.key === key)
+describe('isNamed', () => {
+  it('keeps pages and leaves out what only probes the path', () => {
+    const real = ['/', '/hello.php', '/.env', '/.git/config', '/a%20b', '/страница', '/./shop/']
+    const probes = ['/%20/', '/%0a', '/%00/', '/..;/', '/*', '/%3f', '/.html', '/x/%09']
 
-    expect(of('idea:1')).toMatchObject({ parent: 'a.test/zebra.php', tone: 'testing' })
-    expect(of('idea:2')).toMatchObject({ parent: 'a.test', tone: 'idea' })
-    expect(of('idea:3')?.tone).toBe('settled')
-    expect(of('a.test/zebra.php')?.tone).toBe('input')
-    expect(map.lines).toHaveLength(map.points.length - 1)
+    expect(real.filter((path) => !isNamed(`http://a.test${path}`))).toEqual([])
+    expect(probes.filter((path) => isNamed(`http://a.test${path}`))).toEqual([])
   })
 
-  it('stays small on a large site', () => {
-    const map = siteMap(siteTree(Array.from({ length: 900 }, (_, index) => page(`http://a.test/${index}`))), [])
-
-    expect(map.points.length).toBe(260)
-    expect(map.points[0]!.tone).toBe('site')
+  it('reads the kind of a page from its ending', () => {
+    expect(['a.php', 'app.js', 'api.json', 'about'].map(pageKind)).toEqual(['code', 'script', 'data', 'page'])
   })
 })
 

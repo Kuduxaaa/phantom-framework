@@ -1,231 +1,227 @@
 <script setup lang="ts">
 /**
- * The site as it is found, drawn as a map that grows: the host, its
- * folders and pages, and the ideas of the research on the page they are
- * about. The ring is on the place the last request went to. Dragging
- * moves it, a click selects a page. It keeps everything in view until the
- * user moves it.
+ * The scan as a path from left to right: the site, its pages, the ideas
+ * about each page and what testing them gave (`utils/scanMap.ts`). The
+ * line to the page the last request went to, and to the idea being
+ * tested, moves. Pointing at something lights its whole path; a page
+ * narrows the requests, an idea opens the research. It never
+ * scrolls: it is as tall as what it shows, and with `fill` it is scaled to
+ * the room it is given.
  */
 
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
-import type { Hypothesis } from '@/api/researchTypes'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import type { ScanResearch } from '@/api/researchTypes'
 import PIcon from '@/components/atoms/PIcon.vue'
-import { useForceGraph, type ForcePoint, type ForceView } from '@/composables/useForceGraph'
 import { t, tn } from '@/i18n'
-import { siteMap, type MapPoint, type MapTone, type SiteMap, type SiteNode } from '@/utils/scanSite'
+import { scanMap } from '@/utils/scanMap'
+import type { SiteNode } from '@/utils/scanSite'
 
 interface Props {
-  tree:  SiteNode[]
-  ideas: Hypothesis[]
-  at:    string | null
+  tree:     SiteNode[]
+  research: ScanResearch | null
+  at:       string | null
+  picked:   string | null
+  live:     boolean
+  fill?:    boolean
+}
+
+interface Line {
+  key:  string
+  path: string
+  ends: string[]
+  tone: string
+  on:   boolean
 }
 
 const props = defineProps<Props>()
 
 const emit = defineEmits<{ pick: [key: string]; idea: [id: number] }>()
 
-type Point = MapPoint & ForcePoint
+const HEAD = 34
 
-const COLOUR: Record<MapTone, string> = {
-  site:      '--fg',
-  folder:    '--fg-muted',
-  page:      '--fg-faint',
-  input:     '--sev-low',
-  idea:      '--sev-info',
-  testing:   '--warn',
-  confirmed: '--accent',
-  settled:   '--fg-disabled',
-}
+const PAD = 14
 
-const LEGEND: MapTone[] = ['page', 'input', 'idea', 'testing', 'confirmed']
+const SHORTEST = 380
 
-const canvas = ref<HTMLCanvasElement | null>(null)
-const view = shallowRef<SiteMap | null>(null)
-const moved = ref<boolean>(false)
-const active = computed<string | null>(() => props.at)
+const NARROWEST = 470
 
-let shape = ''
-let timer: number | undefined
+const LARGEST = 1.4
 
-const present = computed<MapTone[]>(() => LEGEND.filter((tone) => view.value?.points.some((point) => point.tone === tone)))
+const box = ref<HTMLElement | null>(null)
+const size = ref<{ width: number; height: number }>({ width: 820, height: 420 })
+const pointed = ref<string[] | null>(null)
 
-const { hovered, fit, zoomBy, onDown, onMove, onUp, leave } = useForceGraph<Point>({
-  canvas,
-  view:       view as unknown as typeof view & { value: ForceView<Point> | null },
-  active,
-  open:       (point) => (point.key.startsWith('idea:') ? emit('idea', Number(point.key.slice(5))) : emit('pick', point.key)),
-  colourOf:   (point) => COLOUR[point.tone],
-  earlyLabel: (point) => point.tone === 'site' || point.tone === 'folder' || (view.value?.points.length ?? 0) < 40,
-})
+const map = computed(() => scanMap(props.tree, props.research?.hypotheses ?? [], props.research?.steps ?? [], props.live))
+
+const needed = computed<number>(() => map.value.height + HEAD + PAD * 2)
+const scale = computed<number>(() => (props.fill
+  ? Math.min(LARGEST, size.value.height / needed.value, size.value.width / 1000)
+  : Math.min(1, size.value.width / NARROWEST)))
+const width = computed<number>(() => size.value.width / scale.value)
+const height = computed<number>(() => (props.fill ? size.value.height / scale.value : Math.max(SHORTEST, needed.value)))
+const top = computed<number>(() => HEAD + (height.value - HEAD - map.value.height) / 2)
 
 /**
- * Redraw when a point came or changed its kind, not for every request. A
- * new point starts at its parent, so it grows out of it.
+ * Where the columns start and how wide they are. Without ideas the pages
+ * take the room; what is left over goes between the columns.
  */
-watch(() => [props.tree, props.ideas], () => {
-  const next = siteMap(props.tree, props.ideas)
-  const now = next.points.map((point) => `${point.key} ${point.tone}`).join('\n')
+const columns = computed(() => {
+  const all = width.value
+  const wide = all >= 720
+  const site = wide ? 128 : 92
 
-  if (now === shape) {
-    return
+  if (!map.value.ideas.length) {
+    const page = 16 + site + (wide ? 56 : 22)
+
+    return { site, page, pageWidth: Math.min(520, all - page - 20), idea: 0, ideaWidth: 0, proof: 0, proofWidth: 0 }
   }
 
-  const before = new Map((view.value?.points ?? []).map((point) => [point.key, point]))
+  const pageWidth = Math.min(260, Math.max(wide ? 156 : 120, all * 0.17))
+  const ideaWidth = Math.min(560, Math.max(170, all * 0.36))
+  const proofWidth = wide ? 124 : 0
+  const gap = Math.max(24, (all - 32 - site - pageWidth - ideaWidth - proofWidth) / (wide ? 3 : 2))
+  const page = 16 + site + gap
+  const idea = page + pageWidth + gap
 
-  next.points.forEach((point, index) => {
-    const parent = point.parent === null || before.has(point.key) ? undefined : before.get(point.parent)
+  return { site, page, pageWidth, idea, ideaWidth, proof: wide ? idea + ideaWidth + gap : 0, proofWidth }
+})
 
-    if (parent) {
-      point.x = (parent.x ?? 0) + Math.cos(index * 2.4) * 12
-      point.y = (parent.y ?? 0) + Math.sin(index * 2.4) * 12
+const hub = computed<number>(() => 16 + columns.value.site / 2)
+
+function curve(fromX: number, fromY: number, toX: number, toY: number): string {
+  const middle = (fromX + toX) / 2
+
+  return `M${fromX},${fromY} C${middle},${fromY} ${middle},${toY} ${toX},${toY}`
+}
+
+const lines = computed<Line[]>(() => {
+  const { page, pageWidth, idea, ideaWidth, proof } = columns.value
+  const sites = new Map(map.value.sites.map((site) => [site.key, top.value + site.y]))
+  const pages = new Map(map.value.pages.map((item) => [item.key, top.value + item.y]))
+  const siteOf = (key: string): string => map.value.sites.find((site) => key === site.key || key.startsWith(`${site.key}/`))!.key
+  const found: Line[] = []
+
+  for (const item of map.value.pages) {
+    const site = siteOf(item.key)
+
+    found.push({ key: item.key, path: curve(hub.value + 22, sites.get(site)!, page, pages.get(item.key)!), ends: [site, item.key], tone: 'page', on: props.at === item.key })
+  }
+
+  if (map.value.hidden) {
+    const { site, y } = map.value.hidden
+
+    found.push({ key: 'hidden', path: curve(hub.value + 22, sites.get(site)!, page, top.value + y), ends: [site, 'hidden'], tone: 'page', on: lit.value })
+  }
+
+  for (const item of map.value.ideas) {
+    const y = top.value + item.y
+    const own = pages.get(item.page)
+    const start = own === undefined ? curve(hub.value + 22, sites.get(siteOf(item.page))!, idea, y) : curve(page + pageWidth, own, idea, y)
+
+    found.push({ key: `idea:${item.id}`, path: start, ends: [item.page, `idea:${item.id}`], tone: item.tone, on: item.tone === 'testing' })
+
+    if (proof) {
+      found.push({ key: `proof:${item.id}`, path: curve(idea + ideaWidth, y, proof, y), ends: [`idea:${item.id}`, `proof:${item.id}`], tone: item.requests || item.tone !== 'idea' ? item.tone : 'none', on: item.tone === 'testing' })
     }
-  })
+  }
 
-  shape = now
-  view.value = next.points.length ? next : null
-  window.clearTimeout(timer)
-  timer = window.setTimeout(() => !moved.value && fit(), 700)
-}, { immediate: true })
+  return found
+})
 
-onBeforeUnmount(() => window.clearTimeout(timer))
+const lit = computed<boolean>(() => props.at !== null && !!map.value.hidden?.keys.includes(props.at))
 
-function down(event: PointerEvent): void {
-  onDown(event)
+function pathOfPage(key: string): string[] {
+  const ideas = map.value.ideas.filter((item) => item.page === key)
+
+  return [...map.value.sites.filter((site) => key.startsWith(site.key)).map((site) => site.key), key, ...ideas.flatMap((item) => [`idea:${item.id}`, `proof:${item.id}`])]
 }
 
-function move(event: PointerEvent): void {
-  moved.value ||= event.buttons > 0
-  onMove(event)
+function pathOfIdea(id: number, page: string): string[] {
+  return [...map.value.sites.filter((site) => page.startsWith(site.key)).map((site) => site.key), page, `idea:${id}`, `proof:${id}`]
 }
 
-function zoom(factor: number): void {
-  moved.value = true
-  zoomBy(factor)
-}
+const dim = (key: string): boolean => pointed.value !== null && !pointed.value.includes(key)
+const place = (x: number, y: number, wide: number) => ({ width: `${wide}px`, transform: `translate(${x}px, ${top.value + y}px) translateY(-50%)` })
 
-function whole(): void {
-  moved.value = false
-  fit()
-}
+const observer = new ResizeObserver(([entry]) => {
+  if (entry) {
+    size.value = { width: entry.contentRect.width, height: entry.contentRect.height }
+  }
+})
+
+onMounted(() => box.value && observer.observe(box.value))
+onBeforeUnmount(() => observer.disconnect())
 </script>
 
 <template>
-  <div class="p-scan-map">
-    <canvas
-      ref="canvas"
-      :class="{ 'is-pointing': hovered }"
-      role="img"
-      :aria-label="tn('scans.live.mapOf', view?.points.length ?? 0)"
-      @pointerdown="down"
-      @pointermove="move"
-      @pointerup="onUp"
-      @pointerleave="leave"
-    />
+  <div ref="box" class="p-scan-map" :style="{ height: fill ? undefined : `${height * scale}px` }" @pointerleave="pointed = null">
+    <p v-if="!map.sites.length" class="p-scan-map__empty">{{ t('scans.live.noPages') }}</p>
 
-    <p v-if="!view" class="p-scan-map__empty">{{ t('scans.live.noPages') }}</p>
+    <div v-else class="p-scan-map__field" :style="{ width: `${width}px`, height: `${height}px`, transform: `scale(${scale})` }">
+      <div class="p-scan-map__heads" aria-hidden="true">
+        <span :style="{ left: '16px', width: `${columns.site}px`, textAlign: 'center' }">{{ t('scans.live.site') }}</span>
+        <span :style="{ left: `${columns.page}px` }">{{ t('scans.live.pages') }}</span>
+        <span v-if="columns.idea" :style="{ left: `${columns.idea}px` }">{{ t('scans.live.ideas') }}</span>
+        <span v-if="columns.proof" :style="{ left: `${columns.proof}px` }">{{ t('scans.live.proof') }}</span>
+      </div>
 
-    <ul v-if="present.length" class="p-scan-map__legend">
-      <li v-for="tone in present" :key="tone"><i :style="{ background: `var(${COLOUR[tone]})` }" />{{ t(`scans.live.tone.${tone as 'page' | 'input' | 'idea' | 'testing' | 'confirmed'}`) }}</li>
-    </ul>
+      <svg :width="width" :height="height" aria-hidden="true">
+        <g v-for="line in lines" :key="line.key" :class="[`is-${line.tone}`, { 'is-dim': line.ends.some(dim), 'is-lit': pointed && !line.ends.some(dim) }]">
+          <path :d="line.path" />
+          <path v-if="line.on && live" class="p-scan-map__flow" :d="line.path" pathLength="100" />
+        </g>
+      </svg>
 
-    <div v-if="view" class="p-scan-map__zoom">
-      <button type="button" :aria-label="t('scans.live.zoomOut')" :title="t('scans.live.zoomOut')" @click="zoom(1 / 1.3)">−</button>
-      <button type="button" :aria-label="t('scans.live.zoomIn')" :title="t('scans.live.zoomIn')" @click="zoom(1.3)"><PIcon name="plus" :size="12" /></button>
-      <button type="button" @click="whole">{{ t('scans.live.fit') }}</button>
+      <div v-for="site in map.sites" :key="site.key" class="p-scan-map__site" :class="{ 'is-dim': dim(site.key), 'is-live': live }" :style="{ width: `${columns.site}px`, transform: `translate(16px, ${top + site.y - 22}px)` }">
+        <i><PIcon name="globe" :size="19" /></i>
+        <span :title="site.name">{{ site.name }}</span>
+      </div>
+
+      <button
+        v-for="page in map.pages"
+        :key="page.key"
+        type="button"
+        class="p-scan-map__page"
+        :class="{ 'is-dim': dim(page.key), 'is-at': at === page.key, 'is-picked': picked === page.key, 'is-plain': !page.ideas && !page.params.length }"
+        :style="place(columns.page, page.y, columns.pageWidth)"
+        :aria-pressed="picked === page.key"
+        :title="page.name"
+        @pointerenter="pointed = pathOfPage(page.key)"
+        @focus="pointed = pathOfPage(page.key)"
+        @blur="pointed = null"
+        @click="emit('pick', page.key)"
+      >
+        <span>{{ page.name }}</span>
+        <small v-if="page.params.length" :title="page.params.join(', ')">?{{ page.params[0] }}<template v-if="page.params.length > 1"> +{{ page.params.length - 1 }}</template></small>
+      </button>
+
+      <p v-if="map.hidden" class="p-scan-map__rest" :class="{ 'is-dim': dim('hidden'), 'is-at': lit }" :style="place(columns.page, map.hidden.y, columns.pageWidth)">{{ tn('scans.live.morePages', map.hidden.keys.length) }}</p>
+
+      <button
+        v-for="idea in map.ideas"
+        :key="idea.id"
+        type="button"
+        class="p-scan-map__idea"
+        :class="[`is-${idea.tone}`, { 'is-short': idea.short, 'is-dim': dim(`idea:${idea.id}`) }]"
+        :style="place(columns.idea, idea.y, columns.ideaWidth)"
+        :title="idea.because ? `${idea.text}\n\n${idea.because}` : idea.text"
+        @pointerenter="pointed = pathOfIdea(idea.id, idea.page)"
+        @focus="pointed = pathOfIdea(idea.id, idea.page)"
+        @blur="pointed = null"
+        @click="emit('idea', idea.id)"
+      >
+        <span>{{ idea.text }}</span>
+        <span class="sr-only">{{ t(`scans.research.state.${idea.state}`) }}</span>
+      </button>
+
+      <template v-if="columns.proof">
+        <p v-for="idea in map.ideas" :key="`proof:${idea.id}`" class="p-scan-map__proof" :class="[`is-${idea.tone}`, { 'is-short': idea.short, 'is-dim': dim(`proof:${idea.id}`) }]" :title="idea.requests ? tn('scans.live.sentFor', idea.requests) : undefined" :style="place(columns.proof, idea.y, columns.proofWidth)">
+          <b>{{ t(`scans.research.state.${idea.state}`) }}</b>
+          <small v-if="idea.requests && !idea.short">{{ tn('scans.live.sentFor', idea.requests) }}</small>
+        </p>
+      </template>
     </div>
   </div>
 </template>
 
-<style scoped>
-.p-scan-map {
-  position: relative;
-  height: 100%;
-  min-height: 0;
-  overflow: hidden;
-  background: radial-gradient(circle at 50% 45%, var(--graph-halo), transparent 60%);
-}
-
-.p-scan-map canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  cursor: grab;
-  touch-action: pan-y;
-}
-
-.p-scan-map canvas:active {
-  cursor: grabbing;
-}
-
-.p-scan-map canvas.is-pointing {
-  cursor: pointer;
-}
-
-.p-scan-map__empty {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  margin: 0;
-  font-size: 13px;
-  color: var(--fg-faint);
-}
-
-.p-scan-map__legend {
-  position: absolute;
-  left: 16px;
-  bottom: 12px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  max-width: calc(100% - 150px);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 12px;
-  color: var(--fg-subtle);
-  pointer-events: none;
-}
-
-.p-scan-map__legend li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.p-scan-map__legend i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-}
-
-.p-scan-map__zoom {
-  position: absolute;
-  right: 10px;
-  bottom: 8px;
-  display: flex;
-  gap: 2px;
-}
-
-.p-scan-map__zoom button {
-  display: grid;
-  place-items: center;
-  min-width: 28px;
-  height: 28px;
-  padding: 0 7px;
-  border-radius: var(--r-2);
-  font-size: 12px;
-  color: var(--fg-subtle);
-}
-
-.p-scan-map__zoom button:hover {
-  color: var(--fg);
-  background: var(--hover);
-}
-
-.p-scan-map__zoom button:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
-}
-</style>
+<style scoped src="./scan-map.css"></style>

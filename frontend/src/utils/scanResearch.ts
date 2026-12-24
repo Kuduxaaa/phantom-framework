@@ -43,6 +43,11 @@ export function shownState(item: Hypothesis, live: boolean): HypothesisState | '
 export const stepsOf = (research: ScanResearch, id: number): ResearchStep[] => research.steps.filter((step) => step.hypothesis_id === id)
 
 /**
+ * What the model wrote, with its `[[flow:12]]` marks as plain `#12`.
+ */
+export const plainRefs = (text: string): string => text.replace(/\[\[[a-z_]+:([^\]|\n]+)(?:\|([^\]\n]+))?\]\]/g, (_mark, id: string, name?: string) => name ?? `#${id}`)
+
+/**
  * The hypothesis in hand and the last thing done for it.
  */
 export function doingNow(research: ScanResearch): { item: Hypothesis | null; step: ResearchStep | null } | null {
