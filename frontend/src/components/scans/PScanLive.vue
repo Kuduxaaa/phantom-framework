@@ -1,26 +1,31 @@
 <script setup lang="ts">
 /**
  * A scan at work: what it is doing now and why, how fast it goes, the
- * map from the site to what was proved, and the tree of the site beside
- * the requests as they go out. The map can fill the screen. Choosing a page in the tree or the map narrows the requests to it.
+ * tree of the site beside the requests as they go out, and the map from the
+ * site to what was proved. The map can fill the screen or have a window
+ * of its own. Choosing a page in the tree or the map narrows the requests to it.
  * A finished scan keeps the site and its last requests.
  */
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import type { ScanTraffic, SitePage } from '@/api/trafficTypes'
+import { useRouter } from 'vue-router'
+import type { ScanTraffic } from '@/api/trafficTypes'
 import type { ScanLogLine } from '@/api/types'
-import type { Hypothesis, ScanResearch } from '@/api/researchTypes'
+import type { ScanResearch } from '@/api/researchTypes'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PRunningPulse from '@/components/atoms/PRunningPulse.vue'
+import { useScanSite } from '@/composables/useScanSite'
 import { t } from '@/i18n'
+import { useUiStore } from '@/stores/ui'
 import { doingNow, plainRefs } from '@/utils/scanResearch'
-import { isNamed, nearest, pace, siteTree, type SiteNode } from '@/utils/scanSite'
+import { nearest, pace } from '@/utils/scanSite'
 import type { ScanStage } from '@/utils/scanStages'
 import PScanMap from './PScanMap.vue'
 import PScanRequests from './PScanRequests.vue'
 import PScanTree from './PScanTree.vue'
 
 interface Props {
+  scanId:   number
   traffic:  ScanTraffic
   research: ScanResearch | null
   stages:   ScanStage[]
@@ -33,6 +38,9 @@ const props = defineProps<Props>()
 
 const emit = defineEmits<{ research: [] }>()
 
+const ui = useUiStore()
+const router = useRouter()
+
 const picked = ref<string | null>(null)
 const now = ref<number>(Date.now() / 1000)
 
@@ -41,37 +49,7 @@ const full = ref<boolean>(false)
 
 let ticker: number | undefined
 
-const pages = computed<SitePage[]>(() => props.traffic.pages.filter((page) => isNamed(page.url)))
-const tree = computed<SiteNode[]>(() => siteTree(pages.value))
-
-const places = computed<Set<string>>(() => {
-  const found = new Set<string>()
-  const walk = (nodes: SiteNode[]): void => nodes.forEach((node) => (found.add(node.key), walk(node.children)))
-
-  walk(tree.value)
-
-  return found
-})
-
-const at = computed<string | null>(() => {
-  const last = props.traffic.requests[props.traffic.requests.length - 1]
-
-  return props.live && last ? nearest(last.url, places.value) : null
-})
-
-const ideas = computed<Map<string, Hypothesis[]>>(() => {
-  const found = new Map<string, Hypothesis[]>()
-
-  for (const item of props.research?.hypotheses ?? []) {
-    const key = item.url && nearest(item.url, places.value)
-
-    if (key) {
-      found.set(key, [...(found.get(key) ?? []), item])
-    }
-  }
-
-  return found
-})
+const { pages, tree, places, ideas, at } = useScanSite(() => props.traffic, () => props.research, () => props.live)
 
 const doing = computed<{ title: string; text: string } | null>(() => {
   if (!props.live && !props.paused) {
@@ -117,6 +95,20 @@ async function setFull(on: boolean): Promise<void> {
   fullButton.value?.focus({ preventScroll: true })
 }
 
+/**
+ * Give the map its own window, or bring that window forward.
+ */
+function ownWindow(): void {
+  const { href } = router.resolve({ name: 'scan-map', params: { id: props.scanId } })
+  const opened = window.open(href, `phantom-scan-map-${props.scanId}`, 'popup,width=1320,height=860')
+
+  if (opened) {
+    opened.focus()
+  } else {
+    ui.notify(t('scans.live.blocked'))
+  }
+}
+
 function onKey(event: KeyboardEvent): void {
   if (full.value && event.key === 'Escape') {
     event.stopPropagation()
@@ -153,16 +145,6 @@ onBeforeUnmount(() => {
       </dl>
     </header>
 
-    <Teleport to="body" :disabled="!full">
-      <section class="p-live__map" :class="{ 'is-full': full }" :role="full ? 'dialog' : undefined" :aria-modal="full || undefined" :aria-label="t('scans.live.map')">
-        <h3>
-          {{ t('scans.live.map') }}
-          <button ref="fullButton" type="button" class="p-live__full" @click="setFull(!full)">{{ t(full ? 'scans.live.exitFull' : 'scans.live.full') }}</button>
-        </h3>
-        <PScanMap :tree="tree" :research="research" :live="live" :at="at" :picked="picked" :fill="full" @pick="pick" @idea="emit('research')" />
-      </section>
-    </Teleport>
-
     <div class="p-live__site">
       <section :aria-label="t('scans.live.site')">
         <h3>{{ t('scans.live.site') }}</h3>
@@ -176,6 +158,17 @@ onBeforeUnmount(() => {
         <PScanRequests :requests="shown" :why="why" />
       </section>
     </div>
+
+    <Teleport to="body" :disabled="!full">
+      <section class="p-live__map" :class="{ 'is-full': full }" :role="full ? 'dialog' : undefined" :aria-modal="full || undefined" :aria-label="t('scans.live.map')">
+        <h3>
+          {{ t('scans.live.map') }}
+          <button v-if="!full" type="button" class="p-live__full" @click="ownWindow">{{ t('scans.live.window') }}</button>
+          <button ref="fullButton" type="button" class="p-live__full" @click="setFull(!full)">{{ t(full ? 'scans.live.exitFull' : 'scans.live.full') }}</button>
+        </h3>
+        <PScanMap :tree="tree" :research="research" :live="live" :at="at" :picked="picked" :fill="full" @pick="pick" @idea="emit('research')" />
+      </section>
+    </Teleport>
   </section>
 </template>
 

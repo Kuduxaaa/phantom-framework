@@ -9,6 +9,7 @@
  */
 
 import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import PBackLink from '@/components/atoms/PBackLink.vue'
 import PRiskMeter from '@/components/atoms/PRiskMeter.vue'
 import PFindingSplit from '@/components/findings/PFindingSplit.vue'
@@ -43,6 +44,7 @@ interface Props {
 
 const props = defineProps<Props>()
 
+const route = useRoute()
 const findings = useFindingsStore()
 const scans = useScansStore()
 
@@ -83,6 +85,18 @@ watch(watchable, (value) => {
   }
 }, { immediate: true })
 
+/**
+ * A link can ask for the research, which is there once it is read.
+ */
+if (route.query.tab === 'research') {
+  const stop = watch(research.shown, (value) => {
+    if (value) {
+      tab.value = 'research'
+      queueMicrotask(() => stop())
+    }
+  }, { immediate: true })
+}
+
 function read(id: number): void {
   findings.inspect(id)
   tab.value = 'findings'
@@ -119,6 +133,7 @@ function read(id: number): void {
       <PScanLive
         v-if="tab === 'live'"
         :key="scan.id"
+        :scan-id="scan.id"
         :traffic="traffic.data.value"
         :research="research.data.value"
         :stages="stages"

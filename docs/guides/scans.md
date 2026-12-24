@@ -105,7 +105,9 @@ has finished) that shows it at work:
   read from left to right: the site, its pages, the ideas of the research
   about each page, and how testing them went. A page shows the parameters
   it takes and an answer that was not a plain success. Point at something
-  to light its path, or open the map in full screen. Choosing a page narrows the request list to it.
+  to light its path, zoom with the wheel and drag to move around, or open
+  the map in full screen or in its own window. Choosing a page narrows the
+  request list to it.
 - **The requests** as they go out, newest first: the stage, the method and
   path, the answer, its size and how long it took, and for the research why
   it was sent. A recorded request opens in the history. The list holds

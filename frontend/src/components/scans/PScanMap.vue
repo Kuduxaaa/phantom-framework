@@ -4,15 +4,17 @@
  * about each page and what testing them gave (`utils/scanMap.ts`). The
  * line to the page the last request went to, and to the idea being
  * tested, moves. Pointing at something lights its whole path; a page
- * narrows the requests, an idea opens the research. It never
- * scrolls: it is as tall as what it shows, and with `fill` it is scaled to
- * the room it is given.
+ * narrows the requests, an idea opens the research. It opens
+ * with everything in view: as tall as what it shows, or with `fill` scaled
+ * to the room it is given. From there it is a canvas to zoom and drag.
  */
 
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { ScanResearch } from '@/api/researchTypes'
 import PIcon from '@/components/atoms/PIcon.vue'
+import { useCanvasCamera } from '@/composables/useCanvasCamera'
 import { t, tn } from '@/i18n'
+import { CLOSEST, FARTHEST } from '@/utils/camera'
 import { scanMap } from '@/utils/scanMap'
 import type { SiteNode } from '@/utils/scanSite'
 
@@ -50,6 +52,10 @@ const LARGEST = 1.4
 const box = ref<HTMLElement | null>(null)
 const size = ref<{ width: number; height: number }>({ width: 820, height: 420 })
 const pointed = ref<string[] | null>(null)
+
+const { camera, dragging, easing, home, zoomIn, zoomOut, fit } = useCanvasCamera(box)
+
+watch(() => props.fill, fit)
 
 const map = computed(() => scanMap(props.tree, props.research?.hypotheses ?? [], props.research?.steps ?? [], props.live))
 
@@ -154,10 +160,16 @@ onBeforeUnmount(() => observer.disconnect())
 </script>
 
 <template>
-  <div ref="box" class="p-scan-map" :style="{ height: fill ? undefined : `${height * scale}px` }" @pointerleave="pointed = null">
+  <div
+    ref="box"
+    class="p-scan-map"
+    :class="{ 'is-dragging': dragging, 'is-easing': easing, 'is-fill': fill }"
+    :style="{ 'height': fill ? undefined : `${height * scale}px`, '--x': `${camera.x}px`, '--y': `${camera.y}px`, '--k': camera.k }"
+    @pointerleave="pointed = null"
+  >
     <p v-if="!map.sites.length" class="p-scan-map__empty">{{ t('scans.live.noPages') }}</p>
 
-    <div v-else class="p-scan-map__field" :style="{ width: `${width}px`, height: `${height}px`, transform: `scale(${scale})` }">
+    <div v-else class="p-scan-map__field" :style="{ width: `${width}px`, height: `${height}px`, transform: `translate(${camera.x}px, ${camera.y}px) scale(${scale * camera.k})` }">
       <div class="p-scan-map__heads" aria-hidden="true">
         <span :style="{ left: '16px', width: `${columns.site}px`, textAlign: 'center' }">{{ t('scans.live.site') }}</span>
         <span :style="{ left: `${columns.page}px` }">{{ t('scans.live.pages') }}</span>
@@ -220,6 +232,13 @@ onBeforeUnmount(() => observer.disconnect())
           <small v-if="idea.requests && !idea.short">{{ tn('scans.live.sentFor', idea.requests) }}</small>
         </p>
       </template>
+    </div>
+
+    <div v-if="map.sites.length" class="p-scan-map__zoom" data-still>
+      <button v-if="!home" type="button" @click="fit">{{ t('scans.live.fit') }}</button>
+      <button type="button" :disabled="camera.k <= FARTHEST" :aria-label="t('scans.live.zoomOut')" :title="t('scans.live.zoomOut')" @click="zoomOut">−</button>
+      <output>{{ Math.round(camera.k * 100) }}%</output>
+      <button type="button" :disabled="camera.k >= CLOSEST" :aria-label="t('scans.live.zoomIn')" :title="t('scans.live.zoomIn')" @click="zoomIn">+</button>
     </div>
   </div>
 </template>

@@ -96,10 +96,13 @@
 }
 
 .p-live__map h3 .p-live__full {
-  margin-left: auto;
   margin-right: -8px;
   background: none;
   color: var(--fg-subtle);
+}
+
+.p-live__map h3 .p-live__full:first-of-type {
+  margin-left: auto;
 }
 
 .p-live__map h3 .p-live__full:hover {
