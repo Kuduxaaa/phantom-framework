@@ -66,6 +66,7 @@ export const sidebar: DefaultTheme.Sidebar = [
       { text: 'Research notes',       link: '/en/guides/notes' },
       { text: 'Annotations and tags', link: '/en/guides/annotations' },
       { text: 'Findings',             link: '/en/guides/findings' },
+      { text: 'Observations',         link: '/en/guides/observations' },
       { text: 'Asset Intelligence',   link: '/en/guides/assets' },
       { text: 'Bug bounty programs',  link: '/en/guides/programs' },
       { text: 'Report Studio',        link: '/en/guides/reports' },
@@ -77,6 +78,7 @@ export const sidebar: DefaultTheme.Sidebar = [
     text      : 'Agents and MCP',
     collapsed : false,
     items     : [
+      { text: 'Agent team',               link: '/en/agents/team' },
       { text: 'MCP server',               link: '/en/agents/mcp' },
       { text: 'Claude Code',              link: '/en/agents/claude-code' },
       { text: 'Claude Code: troubleshooting', link: '/en/agents/claude-code-troubleshooting' },

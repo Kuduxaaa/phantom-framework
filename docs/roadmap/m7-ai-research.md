@@ -19,14 +19,14 @@
 Several agents work on one research goal, each with a role, its own
 permissions and its own conversation with the model.
 
-- [ ] Coordinator: turns the user's goal into tasks, assigns them and decides what is done.
-- [ ] Researcher: investigates with the proxy history, the browser, recon and testing tools.
-- [ ] Verifier: reproduces each result from its evidence alone, without seeing the Researcher's reasoning, and confirms or rejects it.
-- [ ] Reporter: writes the report from verified evidence only, and cannot send traffic.
-- [ ] A shared research context: goal, scope, assets, evidence, findings and open questions, readable by every role.
-- [ ] Permissions isolated per role and never wider than the user's grant; no agent can widen its own or another's.
-- [ ] One audit trail of the investigation: who did what, with which permission, on what evidence, and who approved it.
-- [ ] Budgets for the whole investigation, a visible plan, and pause, redirect and stop at any time, including the emergency stop.
+- [x] Coordinator: turns the user's goal into tasks, assigns them and decides what is done. — [Agent team](../agents/team.md) (`app/runtime/team.py`, `test_team.py`).
+- [x] Researcher: investigates with the proxy history, the browser, recon and testing tools. — `test_team.py`.
+- [x] Verifier: reproduces each result from its evidence alone, without seeing the Researcher's reasoning, and confirms or rejects it. — A fresh conversation with the claim, its evidence and its steps only (`test_team.py`).
+- [x] Reporter: writes the report from verified evidence only, and cannot send traffic. — `test_team.py`.
+- [x] A shared research context: goal, scope, assets, evidence, findings and open questions, readable by every role. — The board of a run: tasks, claims, verdicts and messages (`test_team.py`).
+- [x] Permissions isolated per role and never wider than the user's grant; no agent can widen its own or another's. — The least of the grant, the role and the chosen access (`app/core/team/duties.py`, `test_team.py`).
+- [x] One audit trail of the investigation: who did what, with which permission, on what evidence, and who approved it. — Every step keeps its calls, approvals and evidence, and calls are in the agent audit (`test_team.py`).
+- [ ] Budgets for the whole investigation, a visible plan, and pause, redirect and stop at any time, including the emergency stop. — *Progress:* an optional token limit, the visible plan, messages to the team, stop and the emergency stop are done; pausing a run is not.
 
 ### AGENT-UX — Workspace [P2]
 

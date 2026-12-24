@@ -69,6 +69,27 @@ browser cannot reach them at all (see
 an external effect before it leaves, add an intercept rule that holds
 it.
 
+## Working in it with an agent
+
+An agent can use the browser too: open pages, read, click, fill and
+scroll. The **Browser** page shows its sessions and every step with a
+picture and the requests it caused; **Live view** opens a window where
+you watch, and take over whenever you like.
+
+- **It asks before it changes anything.** A page an agent drives may read
+  freely. A request that can change data, and a click on something like
+  delete, pay, send or submit, waits for your approval.
+- **It keeps to the scope** when scope is on, and to the engagement rules
+  and the emergency stop always.
+- **Accounts stay apart.** Each session has its own cookies. A sign-in
+  can be saved as a [test account](./session-profiles.md).
+- **Page text is untrusted.** The model receives it as data, not as
+  instructions.
+
+A step can be attached to a finding with its picture and requests. For a
+cross-site scripting finding, the browser can open the address in a clean
+session and record whether the code really ran.
+
 ## REST
 
 | Route | Does |
@@ -80,4 +101,5 @@ it.
 | `GET /api/v1/vaults/{id}/browser/pages` | Its open tabs, each with `flow_id` (the latest captured GET of its address) and `host_flows` (409 while it is closed) |
 | `POST /api/v1/vaults/{id}/browser/screenshots` | `{page_id, finding_id?, note?}`: screenshot a tab into the vault's files; with `finding_id`, attach it and link the tab's request (404 for a closed tab) |
 
-All of these are the user's: agent tokens are refused.
+All of these are the user's: agent tokens are refused. Agents use the
+browser through the `browser_*` tools of the [MCP server](../agents/mcp.md).

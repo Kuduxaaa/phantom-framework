@@ -9,7 +9,10 @@ signature library it draws from.
 
 ## Start a scan
 
-Start a scan from a target's page or the **Scans** page, or with
+Choose **New scan** in the sidebar, paste an address and start. A host
+you have not added yet becomes a target by itself, and the scan stays on
+that site. The same form opens from a target's page and the **Scans**
+page; the API is
 `POST /api/v1/vaults/{vault_id}/scans`:
 
 ```json
@@ -26,8 +29,8 @@ Start a scan from a target's page or the **Scans** page, or with
 ```
 
 Before anything is queued the backend checks that the target belongs to
-the vault and is not a wildcard, that the start URL is in the vault's
-scope, and that every engine exists. Every request an engine sends is
+the vault and is not a wildcard, that the start URL is in the
+scope when [scope](./vaults.md#scope-rules) is on, and that every engine exists. Every request an engine sends is
 checked against the scope again, and upstream certificates are verified
 under the same policy as the proxy.
 
@@ -36,6 +39,7 @@ under the same policy as the proxy.
 | `engines` | `crawler`, `signature` | The pipeline, in order (`GET /api/v1/engines` lists what is installed) |
 | `crawl.depth` | `3` (0 to 10) | Link depth from the start URL |
 | `crawl.max_pages` | `100` (1 to 5000) | Pages the crawler visits at most |
+| `crawl.browser` | `false` | Also open up to `crawl.browser_pages` pages (15) in a headless browser, for addresses that exist only once JavaScript has run. The pages may read, never change data. On in the new-scan form |
 | `crawl.api_metadata` | `true` | Also ask for an API description at the usual locations (three GET requests) |
 | `signatures.ids`, `tags`, `severities` | all active | Which signatures run; empty lists mean every active signature |
 | `access.enabled` | `true` | After the signatures, repeat the vault's captured requests as your other accounts and signed out ([Access check](access-check.md)) |

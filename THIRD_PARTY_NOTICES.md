@@ -133,6 +133,12 @@ https://github.com/FIRSTdotorg/cvss-v4-calculator
 Copyright FIRST, Red Hat, and contributors. BSD 2-Clause License (text
 in §9.4).
 
+### 4.6 Botonomus (browser driver)
+
+`backend/app/core/browser/driver/` is adapted from Botonomus 0.4.1
+(`botonomus.cdp`). MIT License. Copyright (c) 2026 Botonomus contributors
+(text in §9.1).
+
 ### 4.4 Detection templates by other authors (MIT License)
 
 These ten files in `backend/templates/` name authors other than Phantom.

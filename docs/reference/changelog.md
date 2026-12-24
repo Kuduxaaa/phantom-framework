@@ -9,6 +9,22 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **Scan any address straight away.** Choose New scan, paste an address and
+  start; the host becomes a target by itself ([Scans](../guides/scans.md)).
+- **Scope is a switch, off to begin with.** Turn it on when a client or a
+  program gives you limits; then anything outside is refused. Where you
+  already had rules it stays on ([Scope](../guides/vaults.md#scope-rules)).
+- **Agent team**: agents with a role, a prompt and skills of your choosing
+  split a goal, check each other's claims and write the report. Call one
+  from any conversation with `@` ([Agent team](../agents/team.md)).
+- **An agent can use the browser.** Watch it live, take over when you like,
+  and approve anything that submits, buys or deletes
+  ([Research browser](../guides/research-browser.md)).
+- **Observations**: what your recorded traffic already shows, without
+  sending a request ([Observations](../guides/observations.md)).
+- **Programs is back as an optional page**: connect HackerOne or Bugcrowd
+  and use a program's scope ([Programs](../guides/programs.md)).
+- **Targets and New scan sit in the sidebar**, beside Findings.
 - **Recon** gathers what is known about a host on one page: DNS and mail
   protection, registration, subdomains, archived addresses, ports,
   technologies, TLS and names open to takeover. It can ask public records
@@ -35,8 +51,8 @@ migrations by itself; see the [release process](./releases.md).
   owner's data, the rows that matter first. A cell opens both answers in the
   Comparer; one action records a finding with the evidence
   ([Access check](../guides/access-check.md)).
-- One workspace: there is no vault to choose or create any more, and the
-  Programs page is gone. The API still knows both
+- One workspace: there is no vault to choose or create any more. The API
+  still knows them
   ([Workspace](../guides/vaults.md)).
 - One sidebar for everything: New conversation, Proxy and Findings, the
   other pages behind More, and your conversations on every page.

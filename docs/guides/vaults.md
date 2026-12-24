@@ -28,8 +28,9 @@ switch between them. A vault is created with `POST /api/v1/vaults`.
 
 
 
-The sidebar has **New conversation**, **Proxy** and **Findings**.
-**More** lists the other pages: Overview, Targets, Scans, Workflows,
+The sidebar has **New conversation**, **New scan**, **Proxy**,
+**Targets** and **Findings**.
+**More** lists the other pages: Overview, Scans, Workflows,
 Notes, Files, Reports and the Library. Two of them are several pages
 under one name, with tabs at the top of their list: Targets holds what
 you **added** and what Phantom **discovered** (your assets), and the
@@ -57,7 +58,30 @@ report references.
 
 ## Scope rules
 
-Scope decides what Phantom will send traffic to. Each rule is one of:
+**Scope is a switch, and it is off to begin with.** While it is off you
+can test any address you point Phantom at; the rules are kept but refuse
+nothing. Turn it on in Overview, under **Scope**, when a client or a
+bounty program gives you limits. While it is on:
+
+- only what the rules include may be tested, and exclusions win;
+- an empty scope, or one whose entries have all expired, refuses every
+  request. The page warns you when that is the case;
+- the backend enforces it for the interface, the API, scans and agents
+  alike.
+
+An agent may turn the scope on, never off. A scope taken from a bounty
+program ([Programs](./programs.md)) turns on by itself, and so does a
+vault created through the API with `scope_rules`, unless `scope_enabled`
+says otherwise. Installations from before the switch keep their scope on
+wherever they had rules.
+
+With the scope off some things still stay close to home: a scan keeps to
+the site it was started on (its host, its subdomains and the `www` name),
+saved sign-ins are sent only to your targets and their subdomains (in the
+research browser also to an address you open yourself), and automatic
+checks do not touch hosts that merely turned up in traffic.
+
+While it is on, scope decides what Phantom will send traffic to. Each rule is one of:
 
 | Pattern | Matches |
 |---|---|

@@ -18,8 +18,8 @@
 
 Ideas proven in the maintainer's earlier scanner, written anew for Phantom.
 
-- [ ] Passive checks over recorded history, with no new traffic: cookie flags, stack traces, directory listings, mixed content, weak CSP and HSTS, serialized objects and private addresses.
-- [ ] JSON Web Tokens: find them in captured traffic, flag `alg: none`, and test a token offline against common secrets when the user asks.
+- [x] Passive checks over recorded history, with no new traffic: cookie flags, stack traces, directory listings, mixed content, weak CSP and HSTS, serialized objects and private addresses. — [Observations](../guides/observations.md) (`test_observations.py`).
+- [x] JSON Web Tokens: find them in captured traffic, flag `alg: none`, and test a token offline against common secrets when the user asks. — [Observations](../guides/observations.md#tokens) and `jwt_check` (`test_observations.py`).
 - [ ] Recon additions: SPF lookup limit, more takeover services, weak TLS ciphers and exposed-service leads.
 - [ ] Known-vulnerable versions of common web libraries, reported as suspected; the full data model stays in [M10 INTEL](m10-code-and-autonomy.md).
 - [ ] Scan a captured request at every input: path, body, JSON and cookie values, with context-aware XSS, boolean SQL injection and NoSQL checks.

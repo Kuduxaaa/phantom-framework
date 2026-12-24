@@ -24,13 +24,13 @@
 
 ### BROWSER-AGENT — The browser as a shared workspace [P1]
 
-- [ ] The agent drives the research browser: open, read, click, fill and scroll, while the user watches and can take over at any moment.
-- [ ] Nothing that changes data leaves the page without approval: submits, deletes and purchases wait for the user, and a state-changing request the page sends by itself is held back.
-- [ ] Agent navigation stays inside the vault's scope, engagement rules and emergency stop; page text is handed to the model as untrusted data.
-- [ ] Isolated sessions per account (Ana, Bob), each with its own cookies and storage, its requests labelled with the account in History, and its sign-in usable by the access check.
-- [ ] Crawl JavaScript applications in a real browser, so addresses that only appear when code runs reach the scanner.
-- [ ] One record per step: the action, the requests it caused, console messages, dialogs and a screenshot, kept as evidence of a finding in one move.
-- [ ] Prove script execution: open a suspected cross-site scripting finding in the browser and record whether its code ran.
+- [x] The agent drives the research browser: open, read, click, fill and scroll, while the user watches and can take over at any moment. — `browser_open`, `browser_act` and `browser_read`; the Browser page and Live view show it and hand over control (`test_browser_drive.py`).
+- [x] Nothing that changes data leaves the page without approval: submits, deletes and purchases wait for the user, and a state-changing request the page sends by itself is held back. — `app/core/browser/guard.py` decides every request of the page (`test_browser_guard.py`).
+- [x] Agent navigation stays inside the vault's scope, engagement rules and emergency stop; page text is handed to the model as untrusted data. — The same guard, with scope applied while it is on (`test_browser_guard.py`, `test_scope_switch.py`).
+- [x] Isolated sessions per account (Ana, Bob), each with its own cookies and storage, its requests labelled with the account in History, and its sign-in usable by the access check. — Each session has its own browser context; a sign-in can be saved as a test account (`test_browser_drive.py`).
+- [x] Crawl JavaScript applications in a real browser, so addresses that only appear when code runs reach the scanner. — `crawl.browser` in a scan (`app/runtime/page_crawl.py`, `test_page_crawl.py`).
+- [x] One record per step: the action, the requests it caused, console messages, dialogs and a screenshot, kept as evidence of a finding in one move. — Browser steps, with evidence in one call (`test_browser_drive.py`).
+- [x] Prove script execution: open a suspected cross-site scripting finding in the browser and record whether its code ran. — `browser_prove`, also in a finding (`test_browser_drive.py`).
 
 ### SESSION — Authenticated research [P1]
 

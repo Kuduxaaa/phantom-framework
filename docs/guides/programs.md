@@ -1,13 +1,30 @@
 # Bug bounty programs
 
-::: warning Not in the interface
-The Programs page has been removed from the interface. The tables and the
-REST routes described here still exist, and what you stored stays in the
-database. In the interface only **Platform report** in a finding is left.
-The buttons named below belong to the removed page; use the
-[routes](#rest) instead. Set your scope by hand on the
-[Overview](./vaults.md).
+::: tip Optional
+Programs is for people who hunt on a bug bounty platform. Nothing else in
+Phantom needs it.
 :::
+
+## The Programs page
+
+Open **Programs** under More.
+
+1. Choose HackerOne or Bugcrowd, enter the API username and token, and
+   connect. Your programs are read right away.
+2. Search the list, or show only programs that pay bounties or take
+   reports.
+3. Open a program for its scope, what is off limits, and its rules.
+4. **Use this scope** puts that scope to work and turns
+   [scope](./vaults.md#scope-rules) on. Entries you added yourself stay.
+   One program is followed at a time.
+
+Later, a narrower scope applies by itself; a wider one waits for **Use
+the new scope**. **Stop using it** takes the program's entries out and
+leaves scope on, so nothing opens up by accident.
+
+The rest of this page describes everything the API can do. The page above
+covers the everyday part; parts named below that it does not have are
+reached through the [routes](#rest).
 
 Phantom can connect your researcher account on a bug
 bounty platform and list the programs that account can see. You can
@@ -361,5 +378,7 @@ are refused, and there are no MCP tools for this.
 | `POST /bounty/programs/{id}/refresh` | | `Snapshot` (the latest, new only when changed) |
 | `POST /bounty/programs/{id}/snapshots/{sid}/adopt` | | `Snapshot` (only the latest; needs a linked vault) |
 | `POST /bounty/programs/{id}/vault` | `{confirm: true, name?}` | `201 Program` with `vault_id` |
+| `PUT /bounty/programs/{id}/workspace` | `{vault_id, confirm: true}` | use its latest scope in an existing vault and turn the scope on |
+| `DELETE /bounty/programs/{id}/workspace` | | Stop using it; its entries leave, the scope stays on |
 
 
