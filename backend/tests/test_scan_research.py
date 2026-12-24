@@ -22,6 +22,7 @@ from app.schemas.scan_research import ResearchModelIn
 from app.services.scan_research_model import choose
 from tests.provider_support import BRIDGE, ScriptedAdapter, create_provider, install, set_grants, vault_of, wait_for
 from tests.scan_lab import Lab, serving
+from tests.test_mcp import tool, tool_error
 
 
 MODEL = '/api/v1/scan-research-model'
@@ -321,6 +322,33 @@ def test_the_user_steers(client: TestClient, lab: Lab) -> None:
     assert 'Third thing' in site.mind.text('test', 1) and 'Leave the shop front alone' in site.mind.text('test', 1)
     assert 'Their answer: Only the owner' in site.mind.text('test', 3)
     assert client.post(f'{base}/messages', json={'text': 'Too late'}).status_code == 409
+
+
+def test_an_agent_steers(client: TestClient, lab: Lab) -> None:
+    gate = client.portal.call(lambda: asyncio.sleep(0, asyncio.Event()))
+    site = bench(client, lab, look=[idea('First thing'), idea('Second thing', priority=3), idea('Third thing', priority=4), say()])
+    settled = call('hypothesis_verdict', verdict='inconclusive', reason='Enough.')
+    site.mind.scripts['test'] = [[gate, *say()], settled, settled]
+    scan_id = site.start()
+    rows = site.until(scan_id, lambda found: [row for row in found['hypotheses'] if row['state'] == 'testing'])['hypotheses']
+    where = {'vault_id': site.vault_id, 'scan_id': scan_id}
+
+    seen = tool(client, 'scan_research', **where)
+
+    assert seen['live'] is True and [row['statement'] for row in seen['hypotheses']] == ['First thing', 'Second thing', 'Third thing']
+    assert tool_error(client, 'scan_steer', **where)['code'] == 'invalid_value'
+    assert tool_error(client, 'scan_steer', **where, action='next')['code'] == 'invalid_value'
+
+    tool(client, 'scan_steer', **where, message='Focus on auth', hypothesis_id=rows[2]['id'], action='next')
+    after = tool(client, 'scan_steer', **where, hypothesis_id=rows[0]['id'], action='drop')
+
+    assert after['said'] == [{'by': 'agent', 'text': 'Focus on auth'}]
+    assert (after['hypotheses'][0]['state'], after['hypotheses'][0]['reason']) == ('dropped', 'The agent left it out')
+
+    site.ended(scan_id)
+
+    assert 'Third thing' in site.mind.text('test', 1) and "The user's assistant says: Focus on auth" in site.mind.text('test', 1)
+    assert tool_error(client, 'scan_steer', **where, message='Too late')['code'] == 'invalid_state'
 
 
 def test_stopping_a_scan_stops_its_research(client: TestClient, lab: Lab) -> None:

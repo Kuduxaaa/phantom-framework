@@ -50,7 +50,7 @@ export interface Hypothesis {
 export interface ResearchStep {
   id:            number
   hypothesis_id: number | null
-  kind:          'look' | 'send' | 'refused' | 'verdict' | 'repeat' | 'control' | 'check' | 'question' | 'answer' | 'note' | 'pick'
+  kind:          'look' | 'send' | 'refused' | 'verdict' | 'repeat' | 'control' | 'check' | 'question' | 'answer' | 'note' | 'relay' | 'pick'
   why:           string
   outcome:       string | null
   flow_id:       number | null

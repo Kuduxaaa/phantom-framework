@@ -79,7 +79,7 @@ def test_every_capability_declares_a_requirement(client: TestClient) -> None:
     templates = rpc(client, 'resources/templates/list').json()['result']['resourceTemplates']
     registry = client.app.state.mcp_requirements
 
-    assert len(tools) == 206
+    assert len(tools) == 208
 
     for entry in tools:
         assert entry['_meta']['phantom/requires'] == registry[entry['name']].label

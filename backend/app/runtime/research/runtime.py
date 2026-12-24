@@ -88,17 +88,18 @@ class ResearchRuntime:
     def work(self, scan_id: int) -> Optional[Work]:
         return self.works.get(scan_id)
 
-    async def say(self, work: Work, text: str) -> None:
+    async def say(self, work: Work, text: str, by_agent: bool = False) -> None:
         """
-        Something the user tells the research; read before its next step.
+        Something the user, or an agent they let steer, tells the
+        research; read before its next step.
         """
 
-        await work.step('note', text)
+        await work.step('relay' if by_agent else 'note', text)
         work.steered = True
         work.nudge.set()
         await work.announce()
 
-    async def pick(self, work: Work, row: ScanHypothesis) -> bool:
+    async def pick(self, work: Work, row: ScanHypothesis, by_agent: bool = False) -> bool:
         """
         Test this one next.
         """
@@ -106,20 +107,22 @@ class ResearchRuntime:
         if not await work.mark(row.id, ('open',), priority=0):
             return False
 
-        await work.step('pick', 'You asked to test this next', None, row.id)
+        await work.step('pick', 'The agent asked to test this next' if by_agent else 'You asked to test this next', None, row.id)
         await work.announce()
 
         return True
 
-    async def drop(self, work: Work, row: ScanHypothesis) -> bool:
+    async def drop(self, work: Work, row: ScanHypothesis, by_agent: bool = False) -> bool:
         """
         Leave this one out; a test of it that is going on ends.
         """
 
-        if not await work.mark(row.id, ('open', 'testing', 'needs_input', 'checking'), state='dropped', reason='You left it out'):
+        reason = 'The agent left it out' if by_agent else 'You left it out'
+
+        if not await work.mark(row.id, ('open', 'testing', 'needs_input', 'checking'), state='dropped', reason=reason):
             return False
 
-        await work.step('verdict', 'You left it out', 'dropped', row.id)
+        await work.step('verdict', reason, 'dropped', row.id)
 
         if work.current == row.id and work.handle is not None:
             work.handle.job.cancel()

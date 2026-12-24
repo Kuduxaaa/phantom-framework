@@ -1,13 +1,15 @@
 """
-Reading a scan's research, and steering it while the scan runs. Only the
-user does either: an agent sees the findings, not the reasoning.
+Reading a scan's research, and steering it while the scan runs. An agent
+may read it and steer it through its own calls; answering a question and
+approving a request stay the user's.
 """
 
-from typing import Any, List
+from typing import Any, Dict, List, Optional
 
 from sqlalchemy import func, select
 
-from app.core.exceptions import InvalidStateError, NotFoundError
+from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundError
+from app.core.redaction.text import redact_text
 from app.models import Agent, AgentApproval, AgentConversation, AiUsage, ScanHypothesis, ScanResearchStep
 from app.schemas.scan import ScanConfig
 from app.schemas.scan_research import HypothesisRead, ResearchStepRead, ScanResearch
@@ -19,6 +21,8 @@ from app.services.scan_service import ScanService
 STEPS_SHOWN = 500
 
 UNFINISHED = 'The scan ended before this was settled.'
+
+STEPS_TOLD = 30
 
 
 class ScanResearchService(ScanService):
@@ -57,6 +61,63 @@ class ScanResearchService(ScanService):
             approvals    = [approval_read(row, public) for row in approvals],
         )
 
+    async def overview(self, vault_id: int, scan_id: int) -> Dict[str, Any]:
+        """
+        The research as an agent reads it: the hypotheses, what was said
+        and the newest steps, with credentials masked.
+        """
+
+        scan = await self.get(vault_id, scan_id)
+        live = self.runner.research is not None and self.runner.research.work(scan_id) is not None
+        rows = await self._rows(select(ScanHypothesis).where(ScanHypothesis.scan_id == scan_id).order_by(ScanHypothesis.id))
+        steps = await self._rows(select(ScanResearchStep).where(ScanResearchStep.scan_id == scan_id).order_by(ScanResearchStep.id.desc()).limit(STEPS_TOLD))
+        said = await self._rows(select(ScanResearchStep).where(ScanResearchStep.scan_id == scan_id, ScanResearchStep.kind.in_(('note', 'relay'))).order_by(ScanResearchStep.id))
+
+        return {
+            'scan_id':    scan_id,
+            'status':     scan.status.value.lower(),
+            'live':       live,
+            'hypotheses': [self._told(self._shown(row, live)) for row in rows],
+            'said':       [{'by': 'user' if step.kind == 'note' else 'agent', 'text': redact_text(step.why)} for step in said],
+            'steps':      [{'hypothesis_id': step.hypothesis_id, 'kind': step.kind, 'why': redact_text(step.why), 'flow_id': step.flow_id} for step in reversed(steps)],
+        }
+
+    @staticmethod
+    def _told(item: HypothesisRead) -> Dict[str, Any]:
+        record = item.model_dump(mode='json', include={'id', 'statement', 'because', 'severity', 'url', 'state', 'reason', 'question', 'finding_id', 'evidence'}, exclude_none=True)
+
+        return {key: redact_text(value) if isinstance(value, str) else value for key, value in record.items()}
+
+    async def steer(self, vault_id: int, scan_id: int, text: Optional[str] = None, hypothesis_id: Optional[int] = None, action: Optional[str] = None) -> Dict[str, Any]:
+        """
+        An agent's say in the running research: a message, a hypothesis to
+        test next or leave out, or both. The scan's own limits hold.
+
+        Raises:
+            InvalidValueError: There is nothing to do, or half of it.
+            InvalidStateError: The research is not running, or the
+                hypothesis is settled.
+        """
+
+        if (hypothesis_id is None) != (action is None) or (text is None and action is None):
+            raise InvalidValueError('Give a message, or a hypothesis_id together with an action, or both')
+
+        work = await self._work(vault_id, scan_id)
+        research = self.runner.research
+
+        if hypothesis_id is not None:
+            row = await self._hypothesis(scan_id, hypothesis_id)
+
+            if not await (research.pick if action == 'next' else research.drop)(work, row, by_agent=True):
+                raise InvalidStateError('This hypothesis is being tested or already settled')
+
+        if text is not None:
+            await research.say(work, text, by_agent=True)
+
+        self.session.expire_all()
+
+        return await self.overview(vault_id, scan_id)
+
     @staticmethod
     def _shown(row: ScanHypothesis, live: bool) -> HypothesisRead:
         """
@@ -79,6 +140,10 @@ class ScanResearchService(ScanService):
         """
 
         refuse_agents('scans.research')
+        
+        return await self._work(vault_id, scan_id)
+
+    async def _work(self, vault_id: int, scan_id: int) -> Any:
         await self.get(vault_id, scan_id)
         work = self.runner.research.work(scan_id) if self.runner.research is not None else None
 

@@ -65,8 +65,8 @@ class ScanResearchStep(BaseModel):
 
     Attributes:
         kind: `look`, `send`, `refused`, `verdict`, `repeat`, `control`,
-            `check`, `question`, `answer`, `note` (from the user) or
-            `pick`.
+            `check`, `question`, `answer`, `note` (from the user),
+            `relay` (from an agent that steers) or `pick`.
         why: Its reason.
         outcome: What came of it.
         flow_id: The request it sent.

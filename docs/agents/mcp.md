@@ -175,6 +175,10 @@ read-only, destructive, idempotent, and open-world (sends traffic to targets).
   the REST `ScanConfig`.
 - `scan_get`: status and live progress.
 - `scan_logs`: the last N log lines.
+- `scan_research`: the hypotheses of a scan's research, what it was told
+  and its newest steps.
+- `scan_steer`: tell the running research where to look, test a hypothesis
+  next or leave it out.
 - `scan_pause`, `scan_resume`, `scan_cancel`, `scan_delete`.
 
 ### Signatures

@@ -57,6 +57,12 @@ one out, or write to it. It can also ask you: for a second test account,
 say. A question or a request for approval waits ten minutes while other
 hypotheses go on, and what stays unanswered ends as not settled.
 
+The agent in the chat can do it for you: say "focus on auth" while a scan
+runs. It reads the research with `scan_research` and steers it with
+`scan_steer`, which needs the `testing.execute` grant and asks first unless
+approvals are bypassed. What it said shows in the Research tab as the
+agent's. Questions and approvals stay yours.
+
 | Request | What happens |
 |---|---|
 | `GET`, `HEAD`, `OPTIONS` | Sent without asking |

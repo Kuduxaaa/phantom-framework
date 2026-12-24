@@ -41,9 +41,9 @@ export function shownState(item: Hypothesis, live: boolean): HypothesisState | '
 }
 
 /**
- * What the user has told the research, oldest first.
+ * What the user, and the agent for them, told the research, oldest first.
  */
-export const saidByUser = (research: ScanResearch): ResearchStep[] => research.steps.filter((step) => step.kind === 'note' && step.hypothesis_id === null)
+export const toldResearch = (research: ScanResearch): ResearchStep[] => research.steps.filter((step) => (step.kind === 'note' || step.kind === 'relay') && step.hypothesis_id === null)
 
 export const stepsOf = (research: ScanResearch, id: number): ResearchStep[] => research.steps.filter((step) => step.hypothesis_id === id)
 

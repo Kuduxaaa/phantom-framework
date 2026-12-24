@@ -1021,6 +1021,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
     ),
     Capability(
         name   = 'Scan research (hypotheses a model tests during a scan)',
+        mcp    = ('scan_research', 'scan_steer'),
         rest   = (
             'GET /scan-research-model',
             'PUT /scan-research-model',
@@ -1031,8 +1032,8 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
         gui    = ('researchApi.model', 'researchApi.setModel', 'researchApi.get', 'researchApi.say', 'researchApi.change', 'researchApi.answer'),
         tests  = ('test_scan_research.py', 'scanResearch.spec.ts'),
-        policy = 'User only; scope, engagement rules and limits on every request; a method that changes data waits for a yes',
-        notes  = (('gui', 'Research tab of a scan; the model is chosen in New scan and required while one is connected'), ('mcp', 'not exposed: the provider that sees a scan and what is tested next are the user\'s decisions')),
+        policy = 'Scope, engagement rules and limits on every request; a method that changes data waits for a yes',
+        notes  = (('gui', 'Research tab of a scan; the model is chosen in New scan and required while one is connected'), ('mcp', 'reads and steers under testing grants; the model, answers and approvals are the user\'s')),
     ),
     Capability(
         name   = 'Notifications',

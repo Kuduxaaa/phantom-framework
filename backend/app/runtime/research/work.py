@@ -75,6 +75,11 @@ TOOLKITS = {
     CHECK: READING,
 }
 
+HEARD = {'note': 'The user says', 'relay': "The user's assistant says"}
+"""
+Steps the research listens to, and who speaks in them.
+"""
+
 SETTLED = ('confirmed', 'refuted', 'inconclusive', 'dropped')
 
 SHOWN_ENDPOINTS = 150
@@ -193,7 +198,7 @@ class Role:
     async def notes(self) -> List[ScanResearchStep]:
         async with self.work.sessions() as session:
             return list((await session.execute(select(ScanResearchStep).where(
-                ScanResearchStep.scan_id == self.work.site.scan_id, ScanResearchStep.kind == 'note', ScanResearchStep.id > self.seen,
+                ScanResearchStep.scan_id == self.work.site.scan_id, ScanResearchStep.kind.in_(HEARD), ScanResearchStep.id > self.seen,
             ).order_by(ScanResearchStep.id))).scalars())
 
     async def waiting(self) -> bool:
@@ -201,7 +206,7 @@ class Role:
 
     async def heard(self) -> List[str]:
         """
-        What the user said since this turn last listened. A check is
+        What the user, or their assistant, said since this turn last listened. A check is
         kept apart, so that it judges the evidence alone.
         """
 
@@ -210,7 +215,7 @@ class Role:
         if rows:
             self.seen = rows[-1].id
 
-        return [f'The user says: {row.why}' for row in rows]
+        return [f'{HEARD[row.kind]}: {row.why}' for row in rows]
 
     async def call(self, name: str, arguments: Optional[Dict[str, Any]], principal: Principal) -> Dict[str, Any]:
         """
@@ -575,13 +580,13 @@ class Work:
 
     async def said(self) -> str:
         """
-        What the user has told the research so far.
+        What the user and their assistant have told the research so far.
         """
 
         async with self.sessions() as session:
-            rows = list((await session.execute(select(ScanResearchStep.why).where(ScanResearchStep.scan_id == self.site.scan_id, ScanResearchStep.kind == 'note').order_by(ScanResearchStep.id.desc()).limit(10))).scalars())
+            rows = list((await session.execute(select(ScanResearchStep).where(ScanResearchStep.scan_id == self.site.scan_id, ScanResearchStep.kind.in_(HEARD)).order_by(ScanResearchStep.id.desc()).limit(10))).scalars())
 
-        return '\n\nThe user said:\n' + '\n'.join(f'- {text}' for text in reversed(rows)) if rows else ''
+        return '\n\nWhat you were told:\n' + '\n'.join(f'- {HEARD[row.kind]}: {row.why}' for row in reversed(rows)) if rows else ''
 
     async def material(self) -> str:
         """

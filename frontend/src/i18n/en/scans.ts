@@ -162,6 +162,7 @@ const scans = {
       check:    'Checked',
       question: 'Asked you',
       answer:   'You answered',
+      relay:    'The agent said',
       note:     'You said',
       pick:     'You chose',
     },

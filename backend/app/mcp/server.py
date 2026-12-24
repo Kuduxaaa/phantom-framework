@@ -73,6 +73,7 @@ Typical flows:
   intercept_get_item -> intercept_forward (with edits) or intercept_drop.
 - Scanning: target_create -> scan_start -> scan_get / scan_logs ->
   finding_list -> finding_update to triage.
+  To redirect a running scan: scan_research -> scan_steer.
 - Payloads: payload_collection_list(vault_id) shows the workspace's lists and
   the global library -> payload_collection_create -> payload_import_preview
   -> payload_import, or payload_items_append; payload_items_list to read.

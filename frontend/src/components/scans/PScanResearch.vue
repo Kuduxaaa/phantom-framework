@@ -18,7 +18,7 @@ import PRunningPulse from '@/components/atoms/PRunningPulse.vue'
 import PSeverityMark from '@/components/atoms/PSeverityMark.vue'
 import type { ScanResearchState } from '@/composables/useScanResearch'
 import { t } from '@/i18n'
-import { doingNow, hypothesisRows, saidByUser, shownState, stepsOf, plainRefs } from '@/utils/scanResearch'
+import { doingNow, hypothesisRows, toldResearch, shownState, stepsOf, plainRefs } from '@/utils/scanResearch'
 
 interface Props {
   research: ScanResearchState
@@ -33,7 +33,7 @@ const data = computed(() => props.research.data.value!)
 const live = computed<boolean>(() => data.value.live)
 const rows = computed(() => hypothesisRows(data.value.hypotheses))
 const now = computed(() => doingNow(data.value))
-const said = computed(() => saidByUser(data.value))
+const said = computed(() => toldResearch(data.value))
 const usage = computed<string>(() => t('scans.research.usage', { requests: data.value.requests.toLocaleString(), limit: data.value.max_requests.toLocaleString(), tokens: data.value.tokens.toLocaleString() }))
 
 const named = (id: number): string => data.value.hypotheses.find((item) => item.id === id)?.statement ?? `#${id}`
@@ -111,7 +111,7 @@ async function say(): Promise<void> {
     <p v-else class="p-block__empty">{{ t(live ? 'scans.research.soon' : 'scans.research.none') }}</p>
 
     <div v-if="said.length || live" class="p-research__talk">
-      <p v-for="(message, index) in said" :key="index" class="p-research__said">{{ message.why }}</p>
+      <p v-for="(message, index) in said" :key="index" :class="{ 'is-relay': message.kind === 'relay' }" class="p-research__said"><small v-if="message.kind === 'relay'">{{ t('scans.research.step.relay') }}</small>{{ message.why }}</p>
 
       <form v-if="live" @submit.prevent="say">
         <input v-model="text" :aria-label="t('scans.research.say')" :placeholder="t('scans.research.sayHint')" maxlength="3000">
@@ -343,6 +343,16 @@ async function say(): Promise<void> {
   color: var(--fg);
   overflow-wrap: anywhere;
   white-space: pre-line;
+}
+
+.p-research__said.is-relay {
+  background: var(--hover);
+}
+
+.p-research__said small {
+  display: block;
+  font-size: 12px;
+  color: var(--fg-faint);
 }
 
 .p-research__talk form {

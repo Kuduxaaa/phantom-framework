@@ -164,6 +164,7 @@ const scans: ScansMessages = {
       check:    'Перепроверило',
       question: 'Спросило вас',
       answer:   'Вы ответили',
+      relay:    'Агент сказал',
       note:     'Вы сказали',
       pick:     'Вы выбрали',
     },
