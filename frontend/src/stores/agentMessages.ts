@@ -186,7 +186,7 @@ export const useAgentMessagesStore = defineStore('agentMessages', () => {
       delete streams.value[message.id]
     }
 
-    if (data.type === 'message.completed' && message.sender.kind !== 'user' && message.type === 'text') {
+    if (data.type === 'message.completed' && message.sender.kind !== 'user' && message.type === 'text' && message.conversation_id === conversations.activeId) {
       announcement.value = t('agent.toasts.replyComplete', { text: plainMentions(message.content).slice(0, 80) })
     }
 
