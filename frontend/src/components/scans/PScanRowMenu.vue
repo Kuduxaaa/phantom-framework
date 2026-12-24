@@ -19,6 +19,7 @@ import { useTargetsStore } from '@/stores/targets'
 import type { ScanRecord } from '@/types'
 import { scanFinished, scanMenu, type ScanAction } from '@/utils/menus/scan'
 import { onMenuKey } from '@/utils/menuKey'
+import { scanOrigin } from '@/utils/scanView'
 
 interface Props {
   scan:      ScanRecord
@@ -43,7 +44,7 @@ const busy = ref<boolean>(false)
 const root = ref<HTMLElement | null>(null)
 
 const items = computed(() => scanMenu(props.scan, { inTarget: props.inTarget }))
-const label = computed<string>(() => `${props.scan.target_identifier || 'Scan'} · #${props.scan.id}`)
+const label = computed<string>(() => `${scanOrigin(props.scan) || 'Scan'} · #${props.scan.id}`)
 
 function refocus(): void {
   void nextTick(() => root.value?.querySelector<HTMLElement>('button')?.focus())
@@ -86,7 +87,7 @@ function run(action: ScanAction): void {
     case 'resume': void act(() => scans.setPaused(scan.id, false), 'Scan resumed'); break
     case 'cancel': void act(() => scans.cancel(scan.id), 'Cancelling scan'); break
     case 'rerun':  void act(async () => { await router.push(`/scans/${(await scans.rerun(scan.id)).id}`) }, 'Scan queued again with the same settings'); break
-    case 'again':  menu.ui.open('scan', { targetId: scan.target_id, engines: [...scan.engines] }); break
+    case 'again':  menu.ui.open('scan', { targetId: scan.target_id, url: scan.url, engines: [...scan.engines] }); break
     case 'target': showTarget(); break
     case 'link':   void menu.copyLink('scan', scan.id); break
     case 'attach': menu.attach('scan', scan.id, label.value); break

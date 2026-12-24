@@ -31,6 +31,7 @@ import { useResearchModel } from './useResearchModel'
 interface NewScanProps {
   open:      boolean
   targetId?: number
+  url?:      string
   engines?:  string[]
 }
 
@@ -260,7 +261,13 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     const preferred = props.targetId === undefined ? undefined : targets.byId(props.targetId)
 
     url.value = ''
-    void suggestUrl(preferred && !preferred.is_wildcard ? preferred : undefined)
+
+    if (props.url) {
+      url.value = props.url
+    } else {
+      void suggestUrl(preferred && !preferred.is_wildcard ? preferred : undefined)
+    }
+
     useProfile(DEFAULT_PROFILE.id)
     concurrency.value = '10'
     timeout.value = 15

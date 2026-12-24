@@ -113,7 +113,7 @@ const scans = computed(() => (all.value ? detail.targetScans.value : detail.targ
       </div>
 
       <aside class="p-target__side" aria-label="Properties">
-        <PTargetProperties :target="target" />
+        <PTargetProperties :target="target" :sites="detail.sites.value" />
         <PObjectAnnotations kind="target" :object-id="target.id" />
       </aside>
     </div>

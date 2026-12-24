@@ -17,6 +17,7 @@ import PIcon from '@/components/atoms/PIcon.vue'
 import PMoreMenu from '@/components/molecules/PMoreMenu.vue'
 import type { ScanViewState } from '@/composables/useScanView'
 import type { ScanRecord } from '@/types'
+import { scanOrigin } from '@/utils/scanView'
 
 interface Props {
   scan:  ScanRecord
@@ -59,7 +60,7 @@ function diagnosticsUrl(scanId: number): string {
 <template>
   <header class="p-scan-hero">
     <div class="p-scan-hero__text">
-      <h1>{{ scan.target_identifier || 'Scan' }}</h1>
+      <h1>{{ scanOrigin(scan) || 'Scan' }}</h1>
       <p :title="`Scan #${scan.id} · ${scan.url}`"><i :class="`is-${scan.status.toLowerCase()}`" />{{ timing }}</p>
     </div>
 

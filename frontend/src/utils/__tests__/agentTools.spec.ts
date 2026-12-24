@@ -29,6 +29,7 @@ describe('tool names and targets', () => {
 
   it('shortens the target from ids first, then queries and names', () => {
     expect(toolTarget({ limit: 20, flow_id: 812 })).toBe('request #812')
+    expect(toolTarget({ target_id: 1, url: 'http://127.0.0.1:8099' })).toBe('http://127.0.0.1:8099')
     expect(toolTarget({ query: 'host:example.test' })).toBe('host:example.test')
     expect(toolTarget({ limit: 20 })).toBe('')
     expect(toolTarget(null)).toBe('')

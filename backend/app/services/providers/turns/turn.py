@@ -18,7 +18,9 @@ messages in a provider conversation are answered.
 5. An agent the user names with `@` works first, in a conversation of
    its own (`helpers`), and the model answers with what it found; the
    model can call one itself.
-6. A failure ends the turn with an error message naming the code; the
+6. A turn never ends in silence: a model that finishes without any text
+   is asked for its answer, and the user is told when none comes.
+7. A failure ends the turn with an error message naming the code; the
    task fails with it.
 """
 
@@ -62,6 +64,15 @@ WRAPUP_NOTE = (
     '\n\nYou have already made many function calls this turn. Unless another call is truly necessary to '
     'answer the user, stop now and write your answer from what you already have, citing the evidence you gathered.'
 )
+
+MAX_EMPTY_ANSWERS = 2
+
+ASK_FOR_ANSWER = (
+    'Your last reply had no text, so the user sees nothing. Answer their message now in plain text: what you did, '
+    'what you found, and the evidence for it. Say what you could not confirm.'
+)
+
+NO_ANSWER = 'The model finished without an answer, also when asked again. What it did is above; send "continue" to ask once more, or pick another model.'
 
 SKIPPED_CALL = 'Not run: the user sent a new message meanwhile. Read it, then decide whether this call is still needed.'
 
@@ -344,6 +355,7 @@ class Turn:
 
         rounds = MAX_ROUNDS if role is None else role.max_rounds
         nudged = False
+        empty = 0
 
         for round_number in range(rounds):
             if round_number and await self.steer(messages):
@@ -399,6 +411,18 @@ class Turn:
             if not got.calls and role is not None and not nudged and role.missing() is not None:
                 nudged = True
                 messages.extend((ChatMessage('assistant', got.text or '…'), ChatMessage('user', role.missing())))
+
+                continue
+
+            if not got.calls and role is None and not (got.text or '').strip():
+                empty += 1
+
+                if empty > MAX_EMPTY_ANSWERS or round_number + 1 >= rounds:
+                    await self.pause(conversation.id, task_id, lease_id, NO_ANSWER)
+
+                    return
+
+                messages.extend((ChatMessage('assistant', '…'), ChatMessage('user', ASK_FOR_ANSWER)))
 
                 continue
 

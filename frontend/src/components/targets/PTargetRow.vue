@@ -13,7 +13,7 @@ import PRowConfirm from '@/components/molecules/PRowConfirm.vue'
 import PSeverityMix from '@/components/molecules/PSeverityMix.vue'
 import PTargetTypeGlyph from '@/components/molecules/PTargetTypeGlyph.vue'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
-import { targetUrl, useTargetDetail } from '@/composables/useTargetDetail'
+import { useTargetDetail } from '@/composables/useTargetDetail'
 import { useObjectMenu } from '@/composables/useObjectMenu'
 import { useTargetsStore } from '@/stores/targets'
 import type { Target } from '@/types'
@@ -33,6 +33,8 @@ const targets = useTargetsStore()
 const menu = useObjectMenu()
 const detail = useTargetDetail(computed(() => props.target))
 
+const about = computed<string>(() => (props.target.status === 'ARCHIVED' ? 'Archived' : [detail.sites.value.join(', '), props.target.description].filter(Boolean).join(' · ')))
+
 const open = computed(() => detail.targetFindings.value.filter(isOpenFinding))
 
 const confirming = ref<boolean>(false)
@@ -41,7 +43,7 @@ const root = ref<HTMLElement | null>(null)
 
 const items = computed(() => targetMenu(props.target, {
   scanned:  detail.targetScans.value.length > 0,
-  openable: targetUrl(props.target.identifier, props.target.is_wildcard) !== null,
+  openable: detail.openUrl.value !== null,
 }))
 
 function refocus(): void {
@@ -115,7 +117,7 @@ function keep(): void {
             <PTargetTypeGlyph :type="target.target_type" />
             <span>
               <strong>{{ target.identifier }}</strong>
-              <small v-if="target.description || target.status === 'ARCHIVED'">{{ target.status === 'ARCHIVED' ? 'Archived' : target.description }}</small>
+              <small v-if="about" :title="about">{{ about }}</small>
             </span>
           </span>
           <span class="is-risk"><PRiskMeter v-if="detail.targetScans.value.length || open.length" :findings="open" /><template v-else>Not tested</template></span>

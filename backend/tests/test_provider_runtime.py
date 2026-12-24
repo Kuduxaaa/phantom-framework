@@ -7,6 +7,8 @@ references, context only when shared).
 
 import asyncio
 
+import pytest
+
 from app.agents.providers.types import DoneEvent, ErrorEvent, TextDelta, UsageEvent
 from tests.provider_support import (
     BRIDGE,
@@ -260,3 +262,50 @@ def test_disabling_a_provider_fails_its_queued_work(client):
     errors = wait_for(lambda: provider_texts(client, chat['id'], 'error'))
 
     assert 'disabled' in errors[0]['content']
+
+
+@pytest.mark.parametrize('nothing', [(), ('(empty', ' reply)'), ('  \n',)])
+def test_a_model_that_ends_without_text_is_asked_for_its_answer(client, nothing):
+    """
+    A turn never ends in silence, and a server's stand-in for an empty
+    answer is not shown as one.
+    """
+
+    adapter = install(client, [reply(*nothing), reply('SQL injection ', 'in /product.')])
+    chat = conversation(client, create_provider(client))
+
+    send(client, chat['id'], 'What is the worst issue?')
+    wait_for(lambda: task_done(client))
+
+    assert [row['content'] for row in provider_texts(client, chat['id'])] == ['SQL injection in /product.']
+    assert 'no text' in adapter.requests[1].messages[-1].text
+
+
+def test_the_user_is_told_when_no_answer_comes(client):
+    """
+    After asking again in vain the turn says so.
+    """
+
+    adapter = install(client, [reply('(empty reply)')] * 5)
+    chat = conversation(client, create_provider(client))
+
+    send(client, chat['id'], 'Anything?')
+    wait_for(lambda: task_done(client))
+
+    assert len(adapter.requests) == 3
+    assert [row['content'] for row in provider_texts(client, chat['id'])] == []
+    assert 'without an answer' in provider_texts(client, chat['id'], 'error')[0]['content']
+
+
+def test_text_that_only_starts_like_a_stand_in_is_kept(client):
+    """
+    A short answer that could have become a stand-in is shown whole.
+    """
+
+    install(client, [reply('(no', ')')])
+    chat = conversation(client, create_provider(client))
+
+    send(client, chat['id'], 'Is it open?')
+    wait_for(lambda: task_done(client))
+
+    assert [row['content'] for row in provider_texts(client, chat['id'])] == ['(no)']

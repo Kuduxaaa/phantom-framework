@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ScanRecord } from '@/types'
-import { formatDuration, scanFacts, scanSetup, stagePercent } from '../scanView'
+import { formatDuration, scanFacts, scanSetup, scannedSites, stagePercent } from '../scanView'
 
 describe('formatDuration', () => {
   it('scales units', () => {
@@ -44,6 +44,14 @@ describe('scanFacts', () => {
 
   it('leaves out an engine that did not run', () => {
     expect(scanFacts({ ...SCAN, summary: {}, duration_seconds: null }).map((fact) => fact.label)).toEqual([])
+  })
+})
+
+describe('scannedSites', () => {
+  it('keeps the applications on one host apart', () => {
+    const scans = ['http://127.0.0.1:8099/app', 'http://127.0.0.1:8098', 'http://127.0.0.1:8099/', ''].map((url) => ({ url }))
+
+    expect(scannedSites(scans)).toEqual(['http://127.0.0.1:8099', 'http://127.0.0.1:8098'])
   })
 })
 

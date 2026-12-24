@@ -79,6 +79,22 @@ export function scanOrigin(scan: Pick<ScanRecord, 'url' | 'target_identifier'>):
 }
 
 /**
+ * The sites scans of one target began at, latest first: a host can serve a
+ * different application on every port.
+ */
+export function scannedSites(scans: Pick<ScanRecord, 'url'>[]): string[] {
+  const sites = scans.flatMap((scan) => {
+    try {
+      return [new URL(scan.url).origin]
+    } catch {
+      return []
+    }
+  })
+
+  return [...new Set(sites)]
+}
+
+/**
  * How a scan ended, in two words.
  */
 export function outcomeText(scan: ScanRecord): string {

@@ -142,9 +142,13 @@ export function toolIcon(name: string): IconName {
   return found ? ICONS[found.verb] : 'cpu'
 }
 
+function shortened(text: string, limit: number): string {
+  return text.length > limit ? `${text.slice(0, limit - 1)}…` : text
+}
+
 /**
- * A short target from a call's arguments: the first `<kind>_id`
- * ("request #812"), else a query, name or URL, shortened.
+ * A short target from a call's arguments: its URL, else the first `<kind>_id`
+ * ("request #812"), else a query or name, shortened.
  */
 export function toolTarget(args: Record<string, unknown> | null, limit = 48): string {
   if (!args) {
@@ -153,6 +157,10 @@ export function toolTarget(args: Record<string, unknown> | null, limit = 48): st
 
   if (typeof args.agent === 'string' && args.agent) {
     return args.agent
+  }
+
+  if (typeof args.url === 'string' && args.url.trim()) {
+    return shortened(args.url.trim(), limit)
   }
 
   for (const [key, value] of Object.entries(args)) {
@@ -167,9 +175,7 @@ export function toolTarget(args: Record<string, unknown> | null, limit = 48): st
     const value = args[key]
 
     if (typeof value === 'string' && value.trim()) {
-      const text = value.trim()
-
-      return text.length > limit ? `${text.slice(0, limit - 1)}…` : text
+      return shortened(value.trim(), limit)
     }
   }
 

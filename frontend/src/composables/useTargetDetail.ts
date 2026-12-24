@@ -10,6 +10,7 @@ import { useFindingsStore } from '@/stores/findings'
 import { useScansStore } from '@/stores/scans'
 import { useUiStore } from '@/stores/ui'
 import type { Target } from '@/types'
+import { scannedSites } from '@/utils/scanView'
 
 export const SEVERITIES = ['critical', 'high', 'medium', 'low', 'info'] as const
 
@@ -67,7 +68,9 @@ export function useTargetDetail(target: Ref<Target>) {
       .filter((part) => part.count > 0)
   })
 
-  const openUrl = computed<string | null>(() => targetUrl(target.value.identifier, target.value.is_wildcard))
+  const sites = computed<string[]>(() => scannedSites(targetScans.value))
+
+  const openUrl = computed<string | null>(() => sites.value[0] ?? targetUrl(target.value.identifier, target.value.is_wildcard))
 
   function openInBrowser(): void {
     if (openUrl.value) {
@@ -93,5 +96,5 @@ export function useTargetDetail(target: Ref<Target>) {
     findings.inspect(id)
   }
 
-  return { targetFindings, targetScans, mix, openUrl, openInBrowser, runScan, rescan, openScan, inspectFinding }
+  return { targetFindings, targetScans, sites, mix, openUrl, openInBrowser, runScan, rescan, openScan, inspectFinding }
 }

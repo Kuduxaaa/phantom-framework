@@ -14,6 +14,7 @@ import { fmtRel } from '@/utils/time'
 
 interface Props {
   target: Target
+  sites:  string[]
 }
 
 const props = defineProps<Props>()
@@ -45,6 +46,7 @@ const choices = computed(() => [
 ])
 
 const facts = computed(() => [
+  { label: 'Scanned',   value: props.sites.join(', ') },
   { label: 'Address',   value: props.target.ip_address && props.target.ip_address !== props.target.identifier ? props.target.ip_address : '' },
   { label: 'Added',     value: props.target.created_at ? fmtRel(props.target.created_at) : '' },
   { label: 'Runs',      value: props.target.tech_stack.join(', ') },

@@ -36,6 +36,11 @@ migrations by itself; see the [release process](./releases.md).
   needs no restart. With it set, scans test every parameter they found for
   blind SSRF and name the one that called back. Agents can make callback URLs and read what reached them
   ([Out-of-band callbacks](../guides/oob.md)).
+- **An assistant never ends in silence.** A model that finishes without any
+  text is asked for its answer, and you are told when none comes.
+- **Applications on different ports of one host are told apart:** scans and
+  targets show the address that was scanned, and opening a target or
+  scanning again uses it.
 - **The report check flags a severity that contradicts the CVSS score.**
 - **An address that does not exist says so** instead of opening the agent,
   and a schedule for an address out of scope is refused when it is made.

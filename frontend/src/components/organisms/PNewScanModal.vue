@@ -28,6 +28,7 @@ import { SCAN_PROFILES } from '@/utils/scanProfiles'
 interface Props {
   open: boolean
   targetId?: number
+  url?: string
   engines?: string[]
 }
 

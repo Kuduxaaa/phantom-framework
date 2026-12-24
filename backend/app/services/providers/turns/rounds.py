@@ -39,6 +39,19 @@ RETRY_DELAYS = (1.0, 4.0, 10.0)
 
 RETRY_WITHIN = 60.0
 
+PLACEHOLDERS = frozenset({'(empty reply)', '(empty response)', '(empty message)', '(no content)', '(no response)'})
+
+
+def may_be_placeholder(text: str) -> bool:
+    """
+    Whether an answer so far is blank, or could still turn out to be only
+    what some servers send in place of an answer that has no text.
+    """
+
+    said = text.strip().lower()
+
+    return any(item.startswith(said) for item in PLACEHOLDERS)
+
 
 class Channel:
     """
@@ -157,15 +170,21 @@ class RoundStream:
 
 async def once(adapter: Adapter, request: ChatRequest, stream: RoundStream) -> Collected:
     """
-    Stream one answer.
+    Stream one answer. A placeholder a server sent instead of an empty
+    answer is not text of the model: it is neither shown nor kept.
     """
 
     got = Collected()
+    held = ''
 
     async for event in adapter.stream(request):
         if isinstance(event, TextDelta):
             got.text += event.text
-            await stream.write(event.text)
+            held += event.text
+
+            if not may_be_placeholder(got.text):
+                await stream.write(held)
+                held = ''
 
         elif isinstance(event, ReasoningDelta):
             got.reasoning += event.text
@@ -186,6 +205,12 @@ async def once(adapter: Adapter, request: ChatRequest, stream: RoundStream) -> C
             got.error = event
 
             break
+
+    if not got.text.strip() or got.text.strip().lower() in PLACEHOLDERS:
+        got.text = ''
+
+    elif held:
+        await stream.write(held)
 
     return got
 

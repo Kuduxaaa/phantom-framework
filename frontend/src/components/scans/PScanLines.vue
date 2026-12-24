@@ -10,7 +10,7 @@ import PScanRowMenu from './PScanRowMenu.vue'
 import { shortAge } from '@/utils/shortAge'
 import { LIVE } from '@/composables/useScanView'
 import type { ScanRecord } from '@/types'
-import { SCAN_ICON, enginesText, outcomeText } from '@/utils/scanView'
+import { SCAN_ICON, enginesText, outcomeText, scanOrigin } from '@/utils/scanView'
 
 interface Props {
   scans:     ScanRecord[]
@@ -29,7 +29,7 @@ const emit = defineEmits<{ open: [id: number] }>()
         <button type="button" class="p-line" :title="scan.error_message ?? undefined" @click="emit('open', scan.id)" @keydown="onKey">
           <PRunningPulse v-if="LIVE.includes(scan.status)" :paused="scan.status === 'QUEUED'" />
           <PIcon v-else :name="SCAN_ICON[scan.status] ?? 'dot'" :size="14" />
-          <span class="p-line__text">{{ inTarget ? enginesText(scan.engines) : scan.target_identifier }}</span>
+          <span class="p-line__text">{{ inTarget ? enginesText(scan.engines) : scanOrigin(scan) }}</span>
           <span class="p-line__meta">{{ outcomeText(scan) }}</span>
           <span class="p-line__meta">{{ shortAge(scan.completed_at ?? scan.created_at) }}</span>
         </button>
