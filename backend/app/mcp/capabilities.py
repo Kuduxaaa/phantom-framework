@@ -728,13 +728,14 @@ CAPABILITIES: Tuple[Capability, ...] = (
     ),
     Capability(
         name   = 'Out-of-band callbacks',
-        rest   = ('GET /oob-status', 'POST /oob-tokens', 'GET /oob-tokens', 'GET /oob-tokens/{token}', 'DELETE /oob-tokens/{token}'),
-        gui    = ('oobApi.status', 'oobApi.mint', 'oobApi.list', 'oobApi.get', 'oobApi.forget'),
+        rest   = ('GET /oob-status', 'PUT /oob-address', 'POST /oob-tokens', 'GET /oob-tokens', 'GET /oob-tokens/{token}', 'DELETE /oob-tokens/{token}'),
+        mcp    = ('callback_create', 'callback_get'),
+        gui    = ('oobApi.status', 'oobApi.setAddress', 'oobApi.mint', 'oobApi.list', 'oobApi.get', 'oobApi.forget'),
         tests  = ('test_oob.py',),
-        policy = 'Needs PHANTOM_OOB_URL; only minted tokens are recorded, in memory, with limits; managing URLs is user only',
+        policy = 'Needs an address the user sets; only minted tokens are recorded, in memory, with limits; agents make URLs and read what reached them',
         notes  = (
-            ('mcp', 'not exposed: signatures use callbacks during scans; agents read the findings'),
-            ('gui', 'Proxy > OOB'),
+            ('mcp', 'the address, the list and forgetting are for the user'),
+            ('gui', 'Proxy > Callbacks'),
         ),
     ),
     Capability(

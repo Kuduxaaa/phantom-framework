@@ -6,8 +6,9 @@
  * path, headers, body and source address. Scans use the same callbacks
  * on their own (signatures with `{{interactsh-url}}`).
  *
- * Without a public address (PHANTOM_OOB_URL) the pane says how to set
- * one. The open URL is polled every few seconds while it is shown. Each
+ * Targets must reach Phantom, so the pane first asks for the address they
+ * can use: one click for targets on this machine, or a tunnel's address.
+ * It is saved and used at once. The open URL is polled every few seconds while it is shown. Each
  * URL row has the menu on right-click and ⋯: show requests, copy,
  * forget (Del).
  */
@@ -16,7 +17,6 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PInput from '@/components/atoms/PInput.vue'
-import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -35,6 +35,8 @@ const selected = ref<string | null>(null)
 const detail = ref<OobTokenDetail | null>(null)
 const label = ref<string>('')
 const busy = ref<boolean>(false)
+const address = ref<string>('')
+const changing = ref<boolean>(false)
 const opened = ref<number | null>(null)
 
 let timer: number | undefined
@@ -53,6 +55,38 @@ async function refresh(): Promise<void> {
   }
 }
 
+async function follow(): Promise<void> {
+  window.clearInterval(timer)
+  await refresh()
+  timer = window.setInterval(() => void refresh(), POLL_MS)
+}
+
+/**
+ * Save where targets reach Phantom; null goes back to the address it was
+ * started with.
+ */
+async function setAddress(url: string | null): Promise<void> {
+  busy.value = true
+
+  try {
+    status.value = await oobApi.setAddress(url)
+    changing.value = false
+
+    if (status.value.available) {
+      await follow()
+    }
+  } catch (error) {
+    ui.fail(error)
+  } finally {
+    busy.value = false
+  }
+}
+
+function change(): void {
+  address.value = status.value?.base_url ?? ''
+  changing.value = true
+}
+
 onMounted(async () => {
   try {
     status.value = await oobApi.status()
@@ -63,8 +97,7 @@ onMounted(async () => {
   }
 
   if (status.value.available) {
-    await refresh()
-    timer = window.setInterval(() => void refresh(), POLL_MS)
+    await follow()
   }
 })
 
@@ -144,11 +177,21 @@ function time(value: string): string {
         </div>
       </header>
 
-      <PEmptyTorii
-        v-if="status && !status.available"
-        title="No public address"
-        hint="Targets must be able to reach Phantom. Set PHANTOM_OOB_URL to its public address (for example a tunnel to this machine, https://callbacks.example.com), then restart. Scans skip signatures that need a callback until then."
-      />
+      <section v-if="status && (!status.available || changing)" class="p-oob__setup">
+        <h3>Where can targets reach Phantom?</h3>
+        <p>A target on the internet needs a public address that forwards to this machine, such as a tunnel. Scans use it too, and skip checks that need a callback until it is set.</p>
+
+        <form class="p-oob__new" @submit.prevent="setAddress(address.trim())">
+          <PInput v-model="address" placeholder="https://callbacks.example.com" aria-label="Address targets can reach" />
+          <PButton variant="accent" type="submit" :disabled="busy || !address.trim()">Use address</PButton>
+        </form>
+
+        <div class="p-oob__choices">
+          <PButton v-if="status.local_url" size="sm" variant="secondary" :disabled="busy" @click="setAddress(status.local_url)">Only targets on this machine</PButton>
+          <PButton v-if="status.saved" size="sm" variant="ghost" :disabled="busy" @click="setAddress(null)">Remove address</PButton>
+          <PButton v-if="changing" size="sm" variant="ghost" @click="changing = false">Cancel</PButton>
+        </div>
+      </section>
 
       <template v-else-if="status">
         <form class="p-oob__new" @submit.prevent="mint">
@@ -159,7 +202,7 @@ function time(value: string): string {
           </PButton>
         </form>
 
-        <p class="p-oob__base">Callbacks reach <code>{{ status.base_url }}/api/v1/oob/…</code> and are kept in memory for three hours.</p>
+        <p class="p-oob__base">Callbacks reach <code>{{ status.base_url }}/api/v1/oob/…</code> and are kept in memory for three hours. <button type="button" class="p-oob__change" @click="change">Change address</button></p>
 
         <div class="p-oob__split">
           <ul class="p-oob__list" aria-label="Callback URLs">
@@ -256,6 +299,46 @@ function time(value: string): string {
 .p-oob__base code {
   font-family: var(--font-mono);
   font-size: 12px;
+  color: var(--fg);
+}
+
+.p-oob__setup {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border-radius: var(--r-4);
+  background: var(--surface-2);
+}
+
+.p-oob__setup h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.p-oob__setup p {
+  margin: 0;
+  max-width: 72ch;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--fg-muted);
+}
+
+.p-oob__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.p-oob__change {
+  color: var(--fg-muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.p-oob__change:hover {
   color: var(--fg);
 }
 

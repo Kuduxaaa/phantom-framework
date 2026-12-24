@@ -31,6 +31,11 @@ migrations by itself; see the [release process](./releases.md).
   a host appears once in Overview, and the Timeline says how many requests
   it covers and loads older ones.
 - **`body:` searches ignore letter case.**
+- **Callbacks are set up in the interface.** Proxy › Callbacks asks where
+  targets can reach Phantom, with one click for targets on this machine, and
+  needs no restart. With it set, scans test every parameter they found for
+  blind SSRF and name the one that called back. Agents can make callback URLs and read what reached them
+  ([Out-of-band callbacks](../guides/oob.md)).
 - **The report check flags a severity that contradicts the CVSS score.**
 - **An address that does not exist says so** instead of opening the agent,
   and a schedule for an address out of scope is refused when it is made.

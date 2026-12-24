@@ -404,6 +404,7 @@ export const interceptApi = {
  */
 export const oobApi = {
   status: () => http.get<OobStatus>('/oob-status'),
+  setAddress: (url: string | null) => http.put<OobStatus>('/oob-address', { url }),
   mint: (label: string) => http.post<OobToken>('/oob-tokens', { label }),
   list: () => http.get<OobToken[]>('/oob-tokens'),
   get: (token: string) => http.get<OobTokenDetail>(`/oob-tokens/${token}`),

@@ -22,6 +22,7 @@ import time
 from collections import OrderedDict
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
+from urllib.parse import urlsplit
 
 
 TOKEN_TTL = 3 * 3600
@@ -29,6 +30,26 @@ MAX_TOKENS = 5000
 MAX_PER_TOKEN = 50
 MAX_BODY = 8 * 1024
 TOKEN_BYTES = 12
+
+SETTING = 'oob.address'
+
+NO_ADDRESS = 'No address for callbacks is set; the user sets it in Proxy > Callbacks'
+
+
+def valid_address(value: str) -> str:
+    """
+    An address callbacks can arrive at, without a trailing slash.
+
+    Raises:
+        ValueError: It is not a plain http(s) address.
+    """
+
+    parts = urlsplit(value.strip())
+
+    if parts.scheme not in ('http', 'https') or not parts.hostname or parts.query or parts.fragment or parts.username or (parts.port == 0):
+        raise ValueError('Give an http or https address targets can reach, such as https://callbacks.example.com')
+
+    return value.strip().rstrip('/')
 
 
 @dataclass(frozen=True)
@@ -79,9 +100,18 @@ class OobStore:
     """
 
     def __init__(self, public_url: Optional[str]):
-        self.public_url = public_url.rstrip('/') if public_url else None
+        self.default_url = public_url.rstrip('/') if public_url else None
+        self.public_url = self.default_url
         self._tokens: 'OrderedDict[str, TokenEntry]' = OrderedDict()
         self._waiters: Dict[str, List[asyncio.Event]] = {}
+
+    def use(self, address: Optional[str]) -> None:
+        """
+        Hand out URLs on a saved address, or on the one Phantom was started
+        with when it is None. URLs already handed out keep working.
+        """
+
+        self.public_url = address.rstrip('/') if address else self.default_url
 
     @property
     def available(self) -> bool:
@@ -115,7 +145,7 @@ class OobStore:
         """
 
         if self.public_url is None:
-            raise RuntimeError('No public address for out-of-band callbacks is set (PHANTOM_OOB_URL)')
+            raise RuntimeError(NO_ADDRESS)
 
         return f'{self.public_url}/api/v1/oob/{token}'
 

@@ -140,7 +140,7 @@ def test_a_skill_is_switched_off_and_on(client: TestClient) -> None:
 def test_changes_through_an_agent_transport_are_refused(client: TestClient) -> None:
     """
     Creating, saving, enabling, importing, copying and restoring refuse
-    requests with Authorization or MCP headers; reads do not.
+    requests with Authorization or MCP headers, and an agent token reads nothing here either.
     """
 
     headers = bearer(default_token(client))
@@ -157,5 +157,5 @@ def test_changes_through_an_agent_transport_are_refused(client: TestClient) -> N
     ]
 
     assert all(item.status_code == 403 for item in refused), [item.status_code for item in refused]
-    assert client.get(skills_path(), headers=headers).status_code == 200
+    assert client.get(skills_path(), headers=headers).status_code == 403
     assert client.get(skills_path()).json()['total'] == len(BUILTINS)

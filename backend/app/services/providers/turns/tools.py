@@ -38,7 +38,7 @@ SELF_GATED = frozenset({'browser_open', 'browser_act', 'browser_prove'})
 Tools that ask the user themselves, for the one step that needs it.
 """
 
-DRAFTS = frozenset({'repeater_tab_create', 'repeater_tab_update', 'attack_create'})
+DRAFTS = frozenset({'repeater_tab_create', 'repeater_tab_update', 'attack_create', 'callback_create'})
 """
 Tools that only prepare work the user can see and undo. Nothing is sent
 until a send or start, which asks.

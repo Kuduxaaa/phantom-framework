@@ -55,6 +55,7 @@ CATALOG: Tuple[SkillCapability, ...] = (
     SkillCapability('intruder.attack', 'Run an Intruder attack', (Resource.TESTING, Action.EXECUTE), ('attack_create', 'attack_start')),
     SkillCapability('recon.run', 'Learn about a host (recon)', (Resource.TESTING, Action.EXECUTE), ('recon_start', 'recon_get')),
     SkillCapability('browser.drive', 'Drive the research browser', (Resource.TESTING, Action.EXECUTE), ('browser_open', 'browser_act', 'browser_read', 'browser_prove')),
+    SkillCapability('callbacks.use', 'Make callback URLs and see what reached them', (Resource.TESTING, Action.CREATE), ('callback_create', 'callback_get')),
     SkillCapability('observations.read', 'See what recorded traffic shows', (Resource.HTTP_EVIDENCE, Action.READ), ('observation_list', 'jwt_check')),
     SkillCapability('access.check', 'Run a broken-access-control check', (Resource.TESTING, Action.EXECUTE), ('access_check_run', 'access_check_get')),
     SkillCapability('comparer.diff', 'Diff two responses in the Comparer', (Resource.WORKSPACE, Action.CREATE), ('comparison_create', 'comparison_get')),

@@ -2690,6 +2690,10 @@ export interface ObservationsRead {
   tokens: number[]
 }
 
+export interface OobAddress {
+  url?: string | null
+}
+
 export interface OobInteractionRead {
   protocol: string
   method: string
@@ -2703,6 +2707,8 @@ export interface OobInteractionRead {
 export interface OobStatus {
   available: boolean
   base_url?: string | null
+  saved?: boolean
+  local_url?: string | null
 }
 
 export interface OobTokenCreate {

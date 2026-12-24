@@ -9,15 +9,22 @@ records every HTTP request that reaches one.
 
 ## Turn it on
 
-Targets must be able to reach Phantom, so callbacks need a public
-address that forwards to your workstation: a tunnel, or a small relay
-you control. Set `PHANTOM_OOB_URL` to it and restart, for example
-`PHANTOM_OOB_URL=https://callbacks.example.com`.
+Targets must be able to reach Phantom, so **Proxy › Callbacks** first asks
+for the address they can use:
 
-Callbacks arrive at `{PHANTOM_OOB_URL}/api/v1/oob/{token}`. This path
-needs no sign-in: the target's server calls it. Without the variable, the
-**Callbacks** tool says how to set it, and scans skip signatures that need a
-callback (the scan log names them).
+- **Only targets on this machine** uses Phantom's own local address, for
+  practice applications and services that run beside it.
+- For anything else, give a public address that forwards to your
+  workstation: a tunnel, or a small relay you control, for example
+  `https://callbacks.example.com`.
+
+The address is used at once and kept; **Change address** replaces or
+removes it. `PHANTOM_OOB_URL` sets the address Phantom starts with when
+none is saved.
+
+Callbacks arrive at `{address}/api/v1/oob/{token}`. This path needs no
+sign-in: the target's server calls it. Without an address, scans skip
+signatures that need a callback (the scan log names them).
 
 ## In scans
 
@@ -29,8 +36,10 @@ five seconds for a callback, then matches the `interactsh_protocol` part
 as text). The finding records where the callbacks came from.
 
 The built-in **Blind Server-Side Request Forgery (out-of-band)** signature
-(`blind-ssrf-oob`) uses this: it puts the URL in common URL-taking
-parameters and reports SSRF when the target calls back.
+(`blind-ssrf-oob`) uses this: it puts the URL in every parameter found on
+the target and in common URL-taking ones. Each request carries its own
+number in the URL, so the finding names the address and parameter that
+made the server call back.
 
 ## By hand
 
@@ -52,14 +61,21 @@ address; the list refreshes every few seconds. Right-click a URL (or use
 - Requests to URLs Phantom did not hand out are answered the same way and
   not kept, so the public path cannot be used to fill the store or to
   learn which URLs exist.
-- Managing URLs is for you only; agents see callbacks through the
-  findings scans make.
+- The address, the list of URLs and forgetting them are yours only.
+
+## Agents
+
+| Tool | Permission | Does |
+| --- | --- | --- |
+| `callback_create` | testing: create | A new URL to put in a request |
+| `callback_get` | testing: read | What reached it, redacted, waiting up to 20 seconds for the first request |
 
 ## API
 
 | Method | Path | Does |
 | --- | --- | --- |
 | `GET` | `/api/v1/oob-status` | Whether callbacks are on, and the address |
+| `PUT` | `/api/v1/oob-address` | Set the address (`url`), or remove it with null |
 | `POST` | `/api/v1/oob-tokens` | A new URL (`label` optional) |
 | `GET` | `/api/v1/oob-tokens` | Open URLs, newest first, with how many requests reached each |
 | `GET` | `/api/v1/oob-tokens/{token}` | One URL and every request that reached it |

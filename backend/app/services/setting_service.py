@@ -14,7 +14,7 @@ from app.schemas.settings import ExportRedactionPolicy, McpRedactionPolicy, Reda
 from app.services.base import BaseService
 
 
-USER_ONLY = ('redaction.', 'intruder.', 'mcp.', 'setup.', 'notifications.', 'providers.', 'scans.research')
+USER_ONLY = ('redaction.', 'intruder.', 'mcp.', 'setup.', 'notifications.', 'providers.', 'scans.research', 'oob.')
 """
 Setting key prefixes only the user may write.
 """

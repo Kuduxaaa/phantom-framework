@@ -39,7 +39,7 @@ CEILINGS: Dict[str, Dict[str, GrantSet]] = {
 
 LOOK = frozenset({'flow_list', 'flow_get', 'flow_body', 'finding_get', 'target_list', 'session_profile_list', 'skill_get'})
 
-SEND = frozenset({'repeater_send', 'repeater_send_get', 'flow_replay', 'browser_open', 'browser_act', 'browser_read', 'browser_prove', 'access_check_run', 'access_check_get'})
+SEND = frozenset({'repeater_send', 'repeater_send_get', 'flow_replay', 'browser_open', 'browser_act', 'browser_read', 'browser_prove', 'access_check_run', 'access_check_get', 'callback_create', 'callback_get'})
 
 TOOLKITS = {
     COORDINATOR: LOOK | {

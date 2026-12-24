@@ -31,6 +31,7 @@ HEADERS = {
 EXPECTED_TOOLS = {
     'system_info',
     'browser_act', 'browser_evidence', 'browser_open', 'browser_prove', 'browser_read', 'browser_sessions', 'browser_steps',
+    'callback_create', 'callback_get',
     'jwt_check',
     'observation_list', 'observation_record',
     'recon_cancel', 'recon_finding', 'recon_get', 'recon_list', 'recon_start',

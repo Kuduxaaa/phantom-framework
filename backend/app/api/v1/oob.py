@@ -16,11 +16,12 @@ from typing import List
 from fastapi import APIRouter, Request
 from fastapi.responses import PlainTextResponse
 
-from app.api.deps import ContainerDep
+from app.api.deps import ContainerDep, SessionDep
 from app.api.v1.connections.guard import UserOnly
 from app.core.exceptions import NotFoundError, ServiceUnavailableError
-from app.core.oob import MAX_BODY, Interaction, OobStore, TokenEntry
-from app.schemas.oob import OobInteractionRead, OobStatus, OobTokenCreate, OobTokenDetail, OobTokenRead
+from app.core.oob import MAX_BODY, NO_ADDRESS, SETTING, Interaction, OobStore, TokenEntry
+from app.schemas.oob import OobAddress, OobInteractionRead, OobStatus, OobTokenCreate, OobTokenDetail, OobTokenRead
+from app.services.setting_service import SettingService
 
 
 router = APIRouter(tags=['oob'])
@@ -42,6 +43,17 @@ def token_read(store: OobStore, token: str, entry: TokenEntry) -> OobTokenRead:
         created_at   = moment(entry.created),
         interactions = len(entry.interactions),
         last_at      = moment(entry.interactions[-1].at) if entry.interactions else None,
+    )
+
+
+def status_of(request: Request, store: OobStore) -> OobStatus:
+    server = request.scope.get('server')
+
+    return OobStatus(
+        available = store.available,
+        base_url  = store.public_url,
+        saved     = store.public_url != store.default_url,
+        local_url = f'http://127.0.0.1:{server[1]}' if server and server[1] else None,
     )
 
 
@@ -89,12 +101,24 @@ async def callback_path(token: str, rest: str, request: Request, container: Cont
 
 
 @router.get('/oob-status', response_model=OobStatus)
-async def oob_status(container: ContainerDep) -> OobStatus:
+async def oob_status(request: Request, container: ContainerDep) -> OobStatus:
     """
-    Whether out-of-band callbacks can reach Phantom.
+    Whether out-of-band callbacks can reach Phantom, and at what address.
     """
 
-    return OobStatus(available=container.oob.available, base_url=container.oob.public_url)
+    return status_of(request, container.oob)
+
+
+@router.put('/oob-address', response_model=OobStatus, dependencies=UserOnly)
+async def set_address(payload: OobAddress, request: Request, container: ContainerDep, session: SessionDep) -> OobStatus:
+    """
+    Save the address callbacks arrive at; it is used at once.
+    """
+
+    await SettingService(session, container.bus).set(SETTING, payload.url)
+    container.oob.use(payload.url)
+
+    return status_of(request, container.oob)
 
 
 @router.post('/oob-tokens', response_model=OobTokenRead, status_code=201, dependencies=UserOnly)
@@ -106,7 +130,7 @@ async def mint(payload: OobTokenCreate, container: ContainerDep) -> OobTokenRead
     store = container.oob
 
     if not store.available:
-        raise ServiceUnavailableError('Set PHANTOM_OOB_URL to the public address of Phantom to receive callbacks')
+        raise ServiceUnavailableError(NO_ADDRESS)
 
     token = store.mint(payload.label)
 

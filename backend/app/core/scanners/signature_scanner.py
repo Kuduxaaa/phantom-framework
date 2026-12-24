@@ -34,6 +34,7 @@ class SignatureScanner:
 		
     
     OOB_WAIT = 5.0
+    OOB_SETTLE = 1.0
 
     def __init__(self, http_client: Optional[HTTPClient] = None, concurrency: int = 10, oob: Optional[Any] = None):
         """
@@ -45,6 +46,8 @@ class SignatureScanner:
         """
 
         self.oob = oob
+        self._callback: Optional[str] = None
+        self._carried: List[Dict[str, Any]] = []
         self.http_client = http_client or HTTPClient()
         self._owns_client = http_client is None
         self._concurrency = concurrency
@@ -117,11 +120,13 @@ class SignatureScanner:
                 return {
                     'success': False,
                     'skipped': True,
-                    'error': 'Needs an out-of-band callback address (PHANTOM_OOB_URL); skipped',
+                    'error': 'Needs an address for callbacks (Proxy > Callbacks); skipped',
                 }
 
             token = self.oob.mint(str(signature.get('id') or ''))
-            self.dsl_engine.set_variable('interactsh-url', self.oob.host_form(token))
+            self._callback = self.oob.host_form(token)
+            self._carried = []
+            self.dsl_engine.set_variable('interactsh-url', self._callback)
         
         requests = signature.get('requests', [])
         
@@ -225,11 +230,13 @@ class SignatureScanner:
                 path = self.dsl_engine.evaluate(path)
                 url = self._build_url(target_url, path)
                 
+                spec = self._marked({'method': method, 'url': url, 'headers': headers, 'body': body})
+                
                 response = await self.http_client.request(
                     method=method,
-                    url=url,
-                    headers=headers,
-                    body=body,
+                    url=spec['url'],
+                    headers=spec['headers'],
+                    body=spec['body'],
                     follow=request_config.get('redirects'),
                     max_redirects=request_config.get('max_redirects'),
                 )
@@ -326,6 +333,7 @@ class SignatureScanner:
         if not specs:
             return []
 
+        specs = [self._marked(spec) for spec in specs]
         sem = asyncio.Semaphore(self._concurrency)
 
         async def _fire(spec):
@@ -363,6 +371,9 @@ class SignatureScanner:
         """
 
         text = str(payload)
+
+        if self._callback is not None:
+            text = text.replace('{{interactsh-url}}', re.escape(self._callback) if escape else self._callback)
 
         for name, value in (self.variables or {}).items():
             text = text.replace(f'{{{{{name}}}}}', re.escape(str(value)) if escape else str(value))
@@ -765,6 +776,35 @@ class SignatureScanner:
 
         return None
 
+    def _marked(self, spec: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        A request whose callback URL carries its number, so a callback
+        says which request caused it. Requests without one are unchanged.
+        """
+
+        if self._callback is None:
+            return spec
+
+        numbered = f'{self._callback}/{len(self._carried)}'
+
+        def fill(value: Any) -> Any:
+            if isinstance(value, str):
+                return value.replace(self._callback, numbered)
+
+            if isinstance(value, dict):
+                return {key: fill(item) for key, item in value.items()}
+
+            return value
+
+        marked = {key: fill(value) for key, value in spec.items()}
+
+        if marked == spec:
+            return spec
+
+        self._carried.append(marked)
+
+        return marked
+
     @staticmethod
     def _uses_oob(signature: Dict[str, Any]) -> bool:
         """
@@ -775,13 +815,42 @@ class SignatureScanner:
 
     async def _oob_results(self, token: str, requests: List[Dict[str, Any]], signature: Dict[str, Any], target_url: str) -> List[Dict[str, Any]]:
         """
-        Match the signature on the callbacks its requests caused.
+        Match the signature on the callbacks its requests caused, one
+        result for every request that caused some.
         """
 
-        interactions = await self.oob.wait(token, self.OOB_WAIT)
-
-        if not interactions:
+        if not await self.oob.wait(token, self.OOB_WAIT):
             return []
+
+        await asyncio.sleep(min(self.OOB_SETTLE, self.OOB_WAIT))
+
+        caused: Dict[Optional[int], List[Any]] = {}
+
+        for item in self.oob.interactions(token):
+            number = item.path.split('?', 1)[0].strip('/').split('/', 1)[0]
+            known = number.isdigit() and int(number) < len(self._carried)
+            caused.setdefault(int(number) if known else None, []).append(item)
+
+        results = []
+
+        for number, interactions in caused.items():
+            result = self._oob_result(interactions, requests, signature, target_url if number is None else self._carried[number]['url'])
+
+            if result is None:
+                continue
+
+            if number is not None:
+                sent = self._carried[number]
+                result.update({name: sent[name] for name in ('method', 'payload', 'payloads') if name in sent})
+
+            results.append(result)
+
+        return results
+
+    def _oob_result(self, interactions: List[Any], requests: List[Dict[str, Any]], signature: Dict[str, Any], url: str) -> Optional[Dict[str, Any]]:
+        """
+        The match of the signature on the callbacks one request caused.
+        """
 
         evidence = {
             'status_code':         0,
@@ -793,14 +862,14 @@ class SignatureScanner:
         }
 
         for request_config in requests:
-            result = self._process_response(evidence, request_config, signature, target_url)
+            result = self._process_response(evidence, request_config, signature, url)
 
             if result:
                 result['oob'] = [{'protocol': item.protocol, 'method': item.method, 'path': item.path, 'remote': item.remote} for item in interactions]
 
-                return [result]
+                return result
 
-        return []
+        return None
 
     def _setup_context(self, target_url: str) -> None:
         """

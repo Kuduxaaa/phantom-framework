@@ -1,13 +1,13 @@
 id: blind-ssrf-oob
 name: Blind Server-Side Request Forgery (out-of-band)
-version: 1.0
+version: 2.0
 author: Phantom
 severity: high
 description: >
-  Sends a unique callback URL in common URL-taking parameters and reports
-  SSRF when the target's server requests it, even though the answer shows
-  nothing. Needs Phantom's public callback address (PHANTOM_OOB_URL); the
-  signature is skipped without it.
+  Puts a callback URL in every parameter found on the target and in common
+  URL-taking ones, and reports SSRF where the target's server requested it,
+  even though the answer shows nothing. Needs an address for callbacks
+  (Proxy > Callbacks); the signature is skipped without it.
 
 info:
   confidence: firm
@@ -31,14 +31,19 @@ references:
 requests:
   - method: GET
     path:
-      - "/fetch?url=http://{{interactsh-url}}/fetch"
-      - "/proxy?url=http://{{interactsh-url}}/proxy"
-      - "/load?src=http://{{interactsh-url}}/load"
-      - "/image?url=http://{{interactsh-url}}/image"
-      - "/redirect?target=http://{{interactsh-url}}/redirect"
-      - "/api/proxy?url=http://{{interactsh-url}}/api-proxy"
-      - "/webhook?callback=http://{{interactsh-url}}/webhook"
-      - "/?url=http://{{interactsh-url}}/root"
+      - "/?url={{payload}}"
+      - "/fetch?url={{payload}}"
+      - "/proxy?url={{payload}}"
+      - "/load?src={{payload}}"
+      - "/image?url={{payload}}"
+      - "/redirect?target={{payload}}"
+      - "/api/proxy?url={{payload}}"
+      - "/webhook?callback={{payload}}"
+
+    attack: batteringram
+    payloads:
+      payload:
+        - "http://{{interactsh-url}}"
 
     matchers:
       - type: word

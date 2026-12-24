@@ -7,14 +7,20 @@ and a signature that finds a blind SSRF through a callback.
 import asyncio
 import time
 
+from pathlib import Path
 from typing import Any, Dict, Optional
 from urllib.parse import parse_qs, urlsplit
-
 
 from fastapi.testclient import TestClient
 
 from app.core.oob import MAX_PER_TOKEN, Interaction, OobStore
+from app.core.scanners.injection import expand_injection_paths
 from app.core.scanners.signature_scanner import SignatureScanner
+from app.core.signatures.parser import SignatureParser
+from app.engines.signature import parameter_of
+from tests.agent_support import issue_token
+from tests.notes_support import run_sql
+from tests.test_agent_permissions import call, denied
 
 
 def interaction(token: str, path: str = '/') -> Interaction:
@@ -71,7 +77,9 @@ def test_public_endpoint_and_management(client: TestClient) -> None:
     token stops recording.
     """
 
-    assert client.get('/api/v1/oob-status').json() == {'available': False, 'base_url': None}
+    before = client.get('/api/v1/oob-status').json()
+
+    assert (before['available'], before['base_url'], before['saved']) == (False, None, False)
     assert client.post('/api/v1/oob-tokens', json={'label': 'x'}).status_code == 503
 
     client.app.state.container.oob.public_url = 'https://phantom.example.com'
@@ -100,6 +108,38 @@ def test_public_endpoint_and_management(client: TestClient) -> None:
     assert client.get(f'/api/v1/oob-tokens/{token}').status_code == 404
 
 
+def test_the_address_is_saved_used_at_once_and_removed(client: TestClient) -> None:
+    url = '/api/v1/oob-address'
+
+    for wrong in ('callbacks.example.com', 'ftp://x.test', 'https://', 'https://x.test/?a=1', 'https://me:pw@x.test'):
+        assert client.put(url, json={'url': wrong}).status_code == 422, wrong
+
+    saved = client.put(url, json={'url': 'https://callbacks.example.com/'}).json()
+
+    assert (saved['available'], saved['base_url'], saved['saved']) == (True, 'https://callbacks.example.com', True)
+    assert client.post('/api/v1/oob-tokens', json={}).json()['url'].startswith('https://callbacks.example.com/api/v1/oob/')
+
+    assert run_sql(client, "SELECT value FROM app_settings WHERE key = 'oob.address'")[0][0] == '"https://callbacks.example.com"'
+    assert client.put(url, json={'url': None}).json()['available'] is False
+
+
+def test_agents_make_a_url_and_read_what_reached_it(client: TestClient, workspace: dict) -> None:
+    tester = issue_token(client, preset='testing_partner')[0]
+    reader = issue_token(client, preset='read_only')[0]
+
+    assert denied(call(client, reader, 'callback_create'))['action'] == 'create'
+
+    client.put('/api/v1/oob-address', json={'url': 'https://callbacks.example.com'})
+    made = call(client, tester, 'callback_create', label='ssrf')
+
+    assert call(client, tester, 'callback_get', token=made['token'], wait=0)['called'] is False
+
+    client.post(f'/api/v1/oob/{made["token"]}/x?a=1', content=b'hello')
+    found = call(client, tester, 'callback_get', token=made['token'], wait=0)
+
+    assert found['called'] and found['requests'][0]['path'] == '/x?a=1' and found['requests'][0]['body'] == 'hello'
+
+
 class SsrfLab:
     """
     A stand-in HTTP client for a target with a blind SSRF in `/fetch?url=`:
@@ -118,7 +158,8 @@ class SsrfLab:
 
         if parts.path == '/fetch' and '/api/v1/oob/' in target:
             token = target.rsplit('/api/v1/oob/', 1)[1].split('/', 1)[0]
-            self.store.record(interaction(token, '/'))
+            rest = target.rsplit('/api/v1/oob/', 1)[1].partition('/')[2]
+            self.store.record(interaction(token, f'/{rest}'))
 
         return {'url': url, 'status_code': 200, 'headers': {}, 'body': 'queued', 'raw': ''}
 
@@ -150,11 +191,24 @@ def test_signature_finds_a_blind_ssrf_through_a_callback() -> None:
     assert 'phantom.example.com/api/v1/oob/' in lab.sent[0]
 
 
+def test_a_blind_ssrf_is_found_in_a_parameter_of_the_target_and_named() -> None:
+    template = (Path(__file__).parents[1] / 'templates' / 'ssrf' / 'blind-ssrf-oob.yaml').read_text(encoding='utf-8')
+    signature = expand_injection_paths(SignatureParser.parse_yaml(template), ['/other?name={{payload}}', '/fetch?id=1&url={{payload}}'])
+    scanner = SignatureScanner(http_client=SsrfLab(store := OobStore('https://phantom.example.com')), oob=store)
+    scanner.OOB_WAIT = 0.5
+
+    result = asyncio.run(scanner.scan_with_signature(signature, 'http://target.test'))
+
+    assert result['matched'] is True and len(result['results']) == 2
+    assert {urlsplit(item['url']).path for item in result['results']} == {'/fetch'}
+    assert all(parameter_of([item]) == 'url' and item['method'] == 'GET' for item in result['results'])
+
+
 def test_signature_without_callback_is_skipped_or_quiet() -> None:
     skipped = asyncio.run(SignatureScanner(http_client=SsrfLab(OobStore(None)), oob=OobStore(None)).scan_with_signature(BLIND, 'http://target.test'))
 
     assert skipped['skipped'] is True
-    assert 'PHANTOM_OOB_URL' in skipped['error']
+    assert 'Proxy > Callbacks' in skipped['error']
 
     store = OobStore('https://phantom.example.com')
 

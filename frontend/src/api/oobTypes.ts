@@ -5,6 +5,8 @@
 export interface OobStatus {
   available: boolean
   base_url:  string | null
+  saved:     boolean
+  local_url: string | null
 }
 
 export interface OobToken {

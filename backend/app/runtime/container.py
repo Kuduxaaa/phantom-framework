@@ -36,12 +36,13 @@ from app.runtime.repeater import RepeaterRuntime
 from app.runtime.engagement import EngagementRuntime
 from app.runtime.safety import SafetyRuntime
 from app.runtime.scan_runner import ScanRunner
+from app.services.setting_service import SettingService
 from app.services.signature_service import SignatureService
 from app.services.notes.backing import backfill_note_files
 from app.services.payloads import sync_builtin_payloads
 from app.services.skills import sync_builtin_skills
 from app.utils.logger import logger
-from app.core.oob import OobStore
+from app.core.oob import SETTING as OOB_SETTING, OobStore
 
 
 @dataclass
@@ -216,6 +217,9 @@ class Container:
         await sync_builtin_skills(self.session_factory, self.bus)
         await sync_builtin_payloads(self.session_factory, self.bus)
         await backfill_note_files(self.session_factory)
+        async with self.session_factory() as session:
+            self.oob.use(await SettingService(session, self.bus).get(OOB_SETTING))
+
         await self.safety.load()
         await self.engagement.start()
         await self.files.start()
