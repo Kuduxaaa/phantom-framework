@@ -1,8 +1,26 @@
-# M10 — Code review, vulnerability intelligence & autonomous pentest
+# M10 — Recon, code review, vulnerability intelligence & autonomous pentest
 
 Source code and the running application are examined in one research context:
 what the code shows tells dynamic testing where to look, and what testing
-proves goes back to the line that causes it. None of this is built yet.
+proves goes back to the line that causes it. Except where noted, none of this is
+built yet.
+
+### RECON — Reconnaissance module [P1]
+
+The parts that exist today (subdomains, name resolution, common ports,
+certificates, web services) are separate actions in Assets › Discover. This
+section makes recon a place of its own and adds what is missing.
+
+- [ ] A Recon page: enter one host, get one readable page about it, with each step's progress shown while it runs and a scan of the host one click away.
+- [ ] Technologies of a host with versions, matched to known vulnerabilities through INTEL once it exists.
+- [ ] TLS: certificate chain, name match, expiry and key, accepted protocol versions and forward secrecy.
+- [ ] DNS and email security: all record types in one view, with checks of SPF, DKIM, DMARC, CAA and DNSSEC.
+- [ ] Historical URLs from public web archives, which can seed the crawler.
+- [ ] Subdomain takeover: names that point to a service nobody claims, reported as suspected until proven.
+- [ ] Domain registration (RDAP): registrar, dates and name servers.
+- [ ] A Subdomains page: which names are live, their address, status and title, whether they were scanned, and a bulk scan of the chosen ones that are in scope.
+- [ ] Keep passive lookups apart from steps that send requests to the target; the latter go through scope, engagement rules and the emergency stop.
+- [ ] Results join Assets, issues become findings, and the agent can read them.
 
 ### CODE — AI source code review [P1]
 

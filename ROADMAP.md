@@ -24,7 +24,7 @@
 | [M7 — AI research copilot](docs/roadmap/m7-ai-research.md) | P2 | Evidence-grounded assistance, bounded tool access and human review |
 | [M8 — Team & enterprise](docs/roadmap/m8-enterprise.md) | P3 | Shared workspaces, governance, private execution and integrations |
 | [M9 — Distribution & ecosystem](docs/roadmap/m9-distribution.md) | P2/P3 | Stable releases, documentation, SDK and optional hosted services |
-| [M10 — Code & autonomy](docs/roadmap/m10-code-and-autonomy.md) | P1/P2 | Source code review joined with dynamic testing, one vulnerability data model, CI and autonomous pentests |
+| [M10 — Code & autonomy](docs/roadmap/m10-code-and-autonomy.md) | P1/P2 | Recon module, source code review joined with dynamic testing, one vulnerability data model, CI and autonomous pentests |
 
 Milestones may overlap. Start read-only bounty provider integration early once the scope data model is stable; do not wait for all scanner enhancements. Build enterprise controls before opening any shared or hosted environment to customers.
 
