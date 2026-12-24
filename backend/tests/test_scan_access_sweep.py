@@ -127,7 +127,11 @@ def test_a_second_sweep_does_not_record_the_same_weakness_twice(client, vault, a
     assert after == before
 
 
-def test_a_vault_with_no_accounts_runs_no_sweep(client, vault, app) -> None:
+def test_a_vault_with_no_accounts_says_why_it_was_skipped(client, vault, app) -> None:
     capture(client, vault['id'], app, '/api/invoices/1', 'alice-token', {'invoice': 'INV-1001'})
 
-    assert sweep(client, vault['id']) is None
+    assert sweep(client, vault['id']) == {'skipped': 'no_accounts'}
+
+
+def test_a_vault_with_accounts_but_no_requests_is_skipped(client, vault, app, accounts) -> None:
+    assert sweep(client, vault['id']) == {'skipped': 'no_requests'}

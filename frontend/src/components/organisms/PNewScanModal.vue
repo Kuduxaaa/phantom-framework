@@ -53,6 +53,8 @@ const {
   environmentOptions,
   account,
   accountOptions,
+  noAccounts,
+  goAddAccounts,
   error,
   submitting,
   available,
@@ -157,6 +159,11 @@ const {
           <PToggle v-model="access" aria-label="Check access control" />
           <span>Check access control across the saved accounts</span>
         </div>
+
+        <p v-if="noAccounts" class="p-new-scan__warn">
+          No accounts saved yet, so this stage will not run. Phantom replays your captured requests as each account to find authorization holes.
+          <button type="button" @click="goAddAccounts">Add an account</button>
+        </p>
 
         <div class="p-new-scan__toggle-row">
           <PToggle v-model="followRedirects" aria-label="Follow redirects" />
@@ -295,6 +302,22 @@ const {
   gap: 10px;
   font-size: var(--t-sm);
   color: var(--fg);
+}
+
+.p-new-scan__warn {
+  margin: -2px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--fg-subtle);
+}
+
+.p-new-scan__warn button {
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.p-new-scan__warn button:hover {
+  text-decoration: underline;
 }
 
 .p-new-scan__error {

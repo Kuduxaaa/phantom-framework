@@ -9,6 +9,9 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **A scan tells you when access control cannot run.** New scan warns if no
+  account is saved, with a link to add one, and a finished scan names why
+  the stage was left out ([Scans](../guides/scans.md)).
 - **Scanner findings read like findings.** The title names the weakness and
   the place, and each one says what it means, how to fix it, which input is
   affected and what proved it ([Findings](../guides/findings.md)).

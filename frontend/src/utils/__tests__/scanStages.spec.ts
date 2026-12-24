@@ -25,6 +25,14 @@ describe('scanStages', () => {
     expect(stages[2]).toMatchObject({ state: 'skipped', text: 'Needs saved accounts and captured requests' })
   })
 
+  it('names the reason access control was skipped when the scan recorded it', () => {
+    const noAccounts = scanStages(scan('COMPLETED', { crawler: {}, signature: {}, access_skipped: 'no_accounts' }), {})
+    const noRequests = scanStages(scan('COMPLETED', { crawler: {}, signature: {}, access_skipped: 'no_requests' }), {})
+
+    expect(noAccounts[2]!.text).toContain('add accounts')
+    expect(noRequests[2]!.text).toContain('No captured requests')
+  })
+
   it('marks where a scan stopped', () => {
     expect(states(scanStages(scan('FAILED', { crawler: {} }), {}))).toEqual(['done', 'stopped', 'skipped'])
   })

@@ -23,7 +23,12 @@ const STAGES = [
   { name: 'authorization', kept: 'access',    title: 'Access control', text: 'Repeats requests as your other accounts' },
 ]
 
-const NO_ACCOUNTS = 'Needs saved accounts and captured requests'
+const SKIP_REASON: Record<string, string> = {
+  no_accounts: 'No saved accounts yet — add accounts to test authorization across users',
+  no_requests: 'No captured requests for this target to replay',
+}
+
+const NEEDS_SETUP = 'Needs saved accounts and captured requests'
 
 export function scanStages(scan: Pick<ScanRecord, 'status' | 'engines' | 'config' | 'summary'>, progress: Progress): ScanStage[] {
   const planned = STAGES.filter((stage) => (stage.name === 'authorization' ? scan.config?.access?.enabled !== false : scan.engines.includes(stage.name)))
@@ -46,7 +51,9 @@ export function scanStages(scan: Pick<ScanRecord, 'status' | 'engines' | 'config
     }
 
     if (scan.status === 'COMPLETED') {
-      return stage('skipped', name === 'authorization' ? NO_ACCOUNTS : text)
+      const why = name === 'authorization' ? (SKIP_REASON[String(scan.summary?.access_skipped ?? '')] ?? NEEDS_SETUP) : text
+
+      return stage('skipped', why)
     }
 
     reached = true

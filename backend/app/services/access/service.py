@@ -318,8 +318,10 @@ class AccessService(BaseService):
                 among that scan's findings.
 
         Returns:
-            {'check_id', 'finding_ids'} for a sweep that ran, or None when
-            there are no saved accounts or no checkable requests.
+            {'check_id', 'finding_ids'} for a sweep that ran, or
+            {'skipped': reason} when it could not: 'no_accounts' when no
+            account is saved to replay requests as, 'no_requests' when the
+            target has no captured request to replay.
         """
 
         require(Resource.TESTING, Action.EXECUTE, vault_id)
@@ -327,7 +329,7 @@ class AccessService(BaseService):
         accounts, values = await accounts_and_values(self.profiles, vault_id, None, [])
 
         if not any(account['key'] != SIGNED_OUT for account in accounts):
-            return None
+            return {'skipped': 'no_accounts'}
 
         trusted = [account['key'] for account in accounts if privileged_role(account.get('role'))]
 
@@ -339,13 +341,13 @@ class AccessService(BaseService):
         flow_ids = [flow.id for flow in cover_flows(rows, hosts)]
 
         if not flow_ids:
-            return None
+            return {'skipped': 'no_requests'}
 
         payload = AccessCheckCreate(flow_ids=flow_ids[:MAX_FLOWS], unsafe=False, trusted=trusted, name='Scan authorization sweep')
         planned = await self._planned(vault_id, vault, payload)
 
         if not planned:
-            return None
+            return {'skipped': 'no_requests'}
 
         check = await self._store_check(vault_id, payload, accounts)
         previous = await self._previous_rows(vault_id, check.id)

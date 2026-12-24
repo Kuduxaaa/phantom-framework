@@ -603,7 +603,9 @@ class ScanRunner:
             if completed:
                 access = await self._run_access_sweep(state, config, target)
 
-                if access is not None:
+                if access is not None and access.get('status') == 'skipped':
+                    summary['access_skipped'] = access['reason']
+                elif access is not None:
                     summary['access'] = access
                     summary['observed'] = state.observed
 
@@ -845,7 +847,10 @@ class ScanRunner:
             target: Scanned target.
 
         Returns:
-            {'check_id', 'findings', 'new'} when a sweep ran, else None.
+            {'status': 'ran', 'check_id', 'findings', 'new'} when a sweep
+            ran, {'status': 'skipped', 'reason'} when it could not (no saved
+            account, or no captured request for the target to replay), or
+            None when access control is turned off for this scan.
         """
 
         runtime = getattr(self, 'access', None)
@@ -873,8 +878,10 @@ class ScanRunner:
         finally:
             await self._progress(state, 'authorization', 1, 1)
 
-        if not result:
-            return None
+        if result.get('skipped'):
+            await self._log(state, 'info', f'Access control did not run: {result["skipped"].replace("_", " ")}')
+
+            return {'status': 'skipped', 'reason': result['skipped']}
 
         ids = set(result['finding_ids'])
         new = len(ids - prior)
@@ -884,7 +891,7 @@ class ScanRunner:
 
         await self._log(state, 'finding', f'Authorization sweep recorded {len(ids)} finding(s), {new} new (access check #{result["check_id"]})')
 
-        return {'check_id': result['check_id'], 'findings': len(ids), 'new': new}
+        return {'status': 'ran', 'check_id': result['check_id'], 'findings': len(ids), 'new': new}
 
     async def _observe_findings(self, state: RunState, ids: Set[int]) -> None:
         """

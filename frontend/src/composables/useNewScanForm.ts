@@ -177,6 +177,21 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
   const canSubmit = computed<boolean>(() => host.value !== '' && selectedEngines.value.length > 0 && !submitting.value)
 
   /**
+   * Access control is on but no account is saved to replay requests as, so
+   * that stage will not run. The form warns and points to where accounts
+   * are added.
+   */
+  const noAccounts = computed<boolean>(() => access.value && accounts.value.length === 0)
+
+  /**
+   * Leave the form for the Access check tool, where accounts are added.
+   */
+  function goAddAccounts(): void {
+    close()
+    void router.push({ path: '/proxy', query: { tool: 'access' } })
+  }
+
+  /**
    * The target of the address: the one with its host, else a new one.
    */
   async function resolveTarget(): Promise<Target> {
@@ -299,6 +314,8 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     environmentOptions,
     account,
     accountOptions,
+    noAccounts,
+    goAddAccounts,
     error,
     submitting,
     available,
