@@ -145,4 +145,4 @@
 [Дорожная карта](roadmap/index.md) разбита по областям:
 [статус](../en/roadmap/status.md), [журнал проверок](../en/roadmap/verification-log.md),
 генерируемая [матрица соответствия](../en/roadmap/parity-matrix.md) и этапы с M0
-по M9. Её оглавление в репозитории — [ROADMAP.md](../../ROADMAP.md).
+по M10. Её оглавление в репозитории — [ROADMAP.md](../../ROADMAP.md).

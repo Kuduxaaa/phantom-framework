@@ -214,6 +214,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
       english('M7 ИИ в исследованиях', '/roadmap/m7-ai-research'),
       english('M8 Enterprise', '/roadmap/m8-enterprise'),
       english('M9 Распространение', '/roadmap/m9-distribution'),
+      english('M10 Код и автономность', '/roadmap/m10-code-and-autonomy'),
     ],
   },
 ]

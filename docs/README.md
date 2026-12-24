@@ -144,4 +144,4 @@ Decisions and designs behind modules that are built or being built:
 [The roadmap](roadmap/index.md) is split by area:
 [status](roadmap/status.md), the [verification log](roadmap/verification-log.md),
 the generated [parity matrix](roadmap/parity-matrix.md), and milestones M0
-to M9. The repository's [ROADMAP.md](../ROADMAP.md) is its index.
+to M10. The repository's [ROADMAP.md](../ROADMAP.md) is its index.

@@ -14,7 +14,7 @@ export const repository = 'https://github.com/Kuduxaaa/phantom-framework'
 
 /**
  * Build the roadmap data from files in docs/roadmap: every milestone file
- * (m0…m9) and, when given, verification-log.md for recently shipped work.
+ * (m0…m10) and, when given, verification-log.md for recently shipped work.
  *
  * @param files Absolute paths; files that are neither are ignored.
  */

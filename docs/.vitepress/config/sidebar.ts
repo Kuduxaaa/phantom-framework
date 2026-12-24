@@ -207,6 +207,7 @@ export const sidebar: DefaultTheme.Sidebar = [
       { text: 'M7 AI research',          link: '/en/roadmap/m7-ai-research' },
       { text: 'M8 Enterprise',           link: '/en/roadmap/m8-enterprise' },
       { text: 'M9 Distribution',         link: '/en/roadmap/m9-distribution' },
+      { text: 'M10 Code & autonomy',     link: '/en/roadmap/m10-code-and-autonomy' },
     ],
   },
 ]
