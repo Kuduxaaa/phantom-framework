@@ -9,6 +9,18 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **The assistant tests behind the login without the password.** It replays
+  a captured authenticated request, and Phantom restores the real session
+  for it, so it checks authenticated endpoints, broken object access (IDOR)
+  and privilege escalation without ever handling a token or cookie. A new
+  skill, Authenticated and access-control testing, guides it.
+- **The assistant reads the whole findings list.** The list it works from
+  gives a short row per finding instead of the full record, so a large
+  workspace is no longer cut off and counts stay right; it opens a finding
+  for its evidence.
+- **Duplicates group across the scanner and the assistant.** Two findings of
+  the same weakness at the same place are offered as one group to merge even
+  when the scanner and the assistant titled them differently.
 - **Cross-site scripting is reported where it can run.** Signatures read a
   page the way a browser does, so a payload that comes back encoded, in a
   comment or inside a text field is no longer a finding. Signatures can use

@@ -95,8 +95,11 @@ def register(toolkit: Toolkit) -> None:
 
         Only safe methods (GET, HEAD) are sent. Each request is checked
         against the scope, the engagement rules and the emergency stop
-        before it goes, like every active tool. Agents cannot include
-        methods that change data. Follow it with access_check_get.
+        before it goes, like every active tool. To test a state-changing
+        request (POST/PUT/PATCH/DELETE) as a given account, replay it with
+        flow_replay and from_flow_id (the captured session is restored, so
+        you never handle the token) and compare the answers yourself.
+        Follow this with access_check_get.
 
         Returns:
             The running check with its rows.

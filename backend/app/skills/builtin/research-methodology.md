@@ -80,7 +80,11 @@ fit it to the kind of engagement you are running.
    threat model ([[skill:threat-modeling]]) helps you rank them.
 5. **Test one hypothesis at a time.** Use Repeater for single requests,
    Comparer for differences and Intruder only where the rules of
-   engagement allow automation. Keep the time box in view.
+   engagement allow automation. Keep the time box in view. For anything
+   behind a login — authenticated endpoints, IDOR/BOLA, privilege
+   escalation, state-changing flows — follow
+   [[skill:authenticated-and-access-control-testing]]: replay the captured
+   session with the Repeater rather than rebuilding credentials by hand.
 6. **Validate and record.** A result that holds goes through
    [[skill:finding-validation]]. A result that does not is a negative
    note on the feature. Both update the coverage map.

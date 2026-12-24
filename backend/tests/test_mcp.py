@@ -268,6 +268,8 @@ def test_workspace_target_finding_workflow_matches_rest(client: TestClient) -> N
     listed = tool(client, 'finding_list', severity=['high'], status=['new'])
 
     assert [item['id'] for item in listed] == [finding['id']]
+    assert listed[0]['severity'] == 'high' and listed[0]['affected_url'] == 'http://127.0.0.1/search?q=x'
+    assert 'summary' in listed[0] and 'poc' not in listed[0] and 'evidence' not in listed[0]
     assert tool(client, 'finding_list', severity=['low']) == []
 
     reported = tool(client, 'finding_update', finding_id=finding['id'], status='reported', poc='curl ...')

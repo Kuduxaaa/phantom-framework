@@ -1,9 +1,9 @@
 """
 Duplicate findings: candidates are grouped by a deterministic key (same
-target, title or signature, URL ignoring query values and a trailing
-slash, parameter), nothing is merged until a person merges, a merge
-keeps chains one level deep, and a split restores the status before
-the merge. Agents see candidates only.
+target, weakness when both carry a CWE else title or signature, URL
+ignoring query values and a trailing slash, parameter), nothing is merged
+until a person merges, a merge keeps chains one level deep, and a split
+restores the status before the merge. Agents see candidates only.
 """
 
 from fastapi.testclient import TestClient
@@ -26,6 +26,20 @@ def test_urls_and_keys_ignore_what_does_not_change_the_place() -> None:
     assert normal_url('http://shop.example:8080/') == 'http://shop.example:8080/'
     assert duplicate_key(1, None, ' Reflected  XSS', 'https://a.test/x?q=1', 'Q') == duplicate_key(1, None, 'reflected xss', 'https://A.test/x/?q=2', 'q')
     assert duplicate_key(1, 4, 'A', 'https://a.test/x', None) != duplicate_key(1, None, 'A', 'https://a.test/x', None)
+    assert duplicate_key(1, 4, 'Local file read', 'https://a.test/x', 'file', 'CWE-22') == duplicate_key(1, None, 'Path traversal in file', 'https://a.test/x', 'file', 'cwe-22')
+
+
+def test_same_weakness_groups_across_engines(client: TestClient, workspace: dict) -> None:
+    host = target(client, '127.0.0.1')
+    base = f'{workspace_url()}/findings'
+
+    signature = record(client, host['id'], title='Local file read', affected_url='http://127.0.0.1/manual', affected_parameter='file', cwe_id='CWE-22')
+    agent = record(client, host['id'], title='Path traversal in /manual file parameter', affected_url='http://127.0.0.1/manual', affected_parameter='file', cwe_id='CWE-22')
+
+    groups = client.get(f'{base}/duplicates').json()
+
+    assert [(group['primary_id'], [item['id'] for item in group['findings']]) for group in groups] == [(signature['id'], [signature['id'], agent['id']])]
+    assert groups[0]['reason'] == 'Same target, weakness and URL and parameter'
 
 
 def test_candidates_merge_and_split(client: TestClient, workspace: dict) -> None:

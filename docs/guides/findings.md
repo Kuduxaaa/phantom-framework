@@ -233,12 +233,14 @@ recording by hand.
 
 ## Duplicates
 
-Findings are duplicate candidates when they are on the same target, come
-from the same signature (or, recorded by hand, have the same title once
-case and spacing are ignored), point at the same URL (scheme and host
-case, a default port, a trailing slash, query values and the fragment
-ignored; query parameter names still count) and name the same
-parameter. The key is computed the same way every time
+Findings are duplicate candidates when they are on the same target, are
+the same weakness, point at the same URL (scheme and host case, a default
+port, a trailing slash, query values and the fragment ignored; query
+parameter names still count) and name the same parameter. The weakness is
+the CWE when both findings carry one, so a signature and the assistant
+reporting one bug under different titles still group; without a CWE it is
+the same signature, or the same title once case and spacing are ignored.
+The key is computed the same way every time
 (`app/core/findings/dedupe.py`); nothing is merged on its basis alone.
 
 When candidates exist, the Findings header shows how many groups there

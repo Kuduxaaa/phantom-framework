@@ -220,9 +220,10 @@ and MCP contracts, and the GUI, REST and MCP parity.
   preset. Changes are user actions: refused inside agent calls and on
   requests that carry agent transport headers.
 
-The collection covers every category above (fourteen skills, one per
-category, `custom` aside); the API and MCP tests read the expected set
-from the folder, so a new file needs no test change.
+The collection covers every category above (`custom` aside): fifteen
+skills, one per category and a second in authorization and scope for
+authenticated and access-control testing; the API and MCP tests read the
+expected set from the folder, so a new file needs no test change.
 
 ## The Skills page
 

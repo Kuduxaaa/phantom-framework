@@ -22,6 +22,36 @@ from app.schemas.finding import FindingBatch, FindingCreate, FindingUpdate
 
 Text = Annotated[Optional[str], Field(description='Markdown text.')]
 
+SUMMARY_CHARS = 200
+
+
+def finding_row(record: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    A finding reduced to list fields: identity, triage and place, plus a
+    short description preview, so a list of findings stays small. The full
+    evidence, PoC and remediation are read with finding_get.
+    """
+
+    description = (record.get('description') or '').strip()
+    summary = description[:SUMMARY_CHARS].rstrip() + ('...' if len(description) > SUMMARY_CHARS else '')
+
+    return {
+        'id':                 record.get('id'),
+        'target_id':          record.get('target_id'),
+        'target_identifier':  record.get('target_identifier'),
+        'scan_id':            record.get('scan_id'),
+        'title':              record.get('title'),
+        'severity':           record.get('severity'),
+        'status':             record.get('status'),
+        'confidence':         record.get('confidence'),
+        'cwe_id':             record.get('cwe_id'),
+        'affected_url':       record.get('affected_url'),
+        'affected_parameter': record.get('affected_parameter'),
+        'is_duplicate':       record.get('is_duplicate'),
+        'duplicate_of_id':    record.get('duplicate_of_id'),
+        'summary':            summary,
+    }
+
 
 def register(toolkit: Toolkit) -> None:
     """
@@ -44,9 +74,17 @@ def register(toolkit: Toolkit) -> None:
 
         Includes findings reported by scans and recorded manually.
 
+        Each row is a summary: id, target_id, target_identifier, scan_id,
+        title, severity, status, confidence, cwe_id, affected_url,
+        affected_parameter, is_duplicate, duplicate_of_id and a short
+        description preview. The whole list stays small so a large workspace
+        is not truncated; read a finding's full evidence, PoC and
+        remediation with finding_get.
+
         Returns:
-            [Finding] with id, target_id, target_identifier, scan_id, title,
-            severity, status, affected_url, evidence, poc, remediation, ...
+            [{id, target_id, target_identifier, scan_id, title, severity,
+            status, confidence, cwe_id, affected_url, affected_parameter,
+            is_duplicate, duplicate_of_id, summary}].
         """
 
         criteria = FindingFilter(
@@ -60,7 +98,7 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            return disclosure.findings(await services.findings.list(criteria))
+            return [finding_row(record) for record in disclosure.findings(await services.findings.list(criteria))]
 
     @toolkit.tool('finding_get', requires=(Resource.FINDINGS, Action.READ), read_only=True)
     async def finding_get(finding_id: FindingId, reveal_secrets: RevealSecrets = None) -> Dict[str, Any]:

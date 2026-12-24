@@ -40,7 +40,7 @@ class FindingDuplicateService(FindingService):
 
         for row in rows:
             if not row.is_duplicate:
-                buckets[duplicate_key(row.target_id, row.signature_id, row.title, row.affected_url, row.affected_parameter)].append(row)
+                buckets[duplicate_key(row.target_id, row.signature_id, row.title, row.affected_url, row.affected_parameter, row.cwe_id)].append(row)
 
         groups = []
 

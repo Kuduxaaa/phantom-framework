@@ -263,7 +263,8 @@ class AccessService(BaseService):
 
         if payload.unsafe and in_agent_call():
             raise PermissionDeniedError(
-                'Including methods that change data is an active-testing choice the user makes; an agent cannot start an unsafe access check',
+                'Including methods that change data is an active-testing choice the user makes; an agent cannot start an unsafe access check. '
+                'To test a state-changing request as a given account, replay it with flow_replay and from_flow_id (the captured session is restored) and compare the answers.',
                 details = {'field': 'unsafe'},
             )
 

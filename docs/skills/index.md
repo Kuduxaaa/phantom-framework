@@ -1,6 +1,6 @@
 # Skills
 
-Status: **available in the interface** (registry, REST, read-only MCP, fourteen
+Status: **available in the interface** (registry, REST, read-only MCP, fifteen
 built-in skills, the Skills page, the loaded-skills
 chip in conversations) ([Skills Engine](../design/skills-engine.md)).
 
@@ -72,6 +72,7 @@ permissions.
 | Skill | For |
 |---|---|
 | Authorization and scope validation | Checking the authorization, the workspace scope, ownership and the rules of engagement before you test |
+| Authenticated and access-control testing | Testing authenticated endpoints, IDOR/BOLA and privilege escalation by replaying captured sessions, without handling the credentials |
 | Finding validation | Proving a suspected issue with a baseline, a marker and reproducible evidence; common false positives |
 | Severity assessment | Rating a validated finding from what was demonstrated, its preconditions and its reach, with a written rationale |
 | Research methodology | Planning and running an engagement: its type, the recon to record loop, time boxes, coverage and when to stop |

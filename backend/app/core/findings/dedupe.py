@@ -2,12 +2,15 @@
 Deterministic duplicate keys for findings (`docs/guides/findings.md`,
 "Duplicates").
 
-Two findings are candidates when they are on the same target, come from
-the same signature (or, recorded by hand, carry the same title once case
-and spacing are ignored), and point at the same place: the same URL once
-scheme and host case, default ports, a trailing slash and query values
-are ignored (query parameter names still count), and the same parameter.
-Nothing is merged on this basis alone; a person confirms every merge.
+Two findings are candidates when they are on the same target, are the
+same weakness, and point at the same place. The weakness is the CWE when
+both carry one, so a signature and the agent reporting one bug under
+different titles still group; without a CWE it falls back to the same
+signature, or to the same title once case and spacing are ignored. The
+place is the same URL once scheme and host case, default ports, a trailing
+slash and query values are ignored (query parameter names still count),
+and the same parameter. Nothing is merged on this basis alone; a person
+confirms every merge.
 """
 
 import hashlib
@@ -17,6 +20,7 @@ from dataclasses import dataclass
 from typing import Optional
 from urllib.parse import parse_qsl, urlsplit
 
+from app.core.findings.normalize import normal_cwe
 from app.core.scope_patterns import join_port
 
 
@@ -56,7 +60,13 @@ class DuplicateKey:
         Why findings with this key are candidates, in words.
         """
 
-        what = 'signature' if self.source.startswith('signature:') else 'title'
+        if self.source.startswith('weakness:'):
+            what = 'weakness'
+        elif self.source.startswith('signature:'):
+            what = 'signature'
+        else:
+            what = 'title'
+
         where = 'URL and parameter' if self.parameter else 'URL'
 
         return f'Same target, {what} and {where}'
@@ -99,11 +109,24 @@ def normal_url(url: Optional[str]) -> str:
     return f'{scheme}://{host}{path}{query}'
 
 
-def duplicate_key(target_id: int, signature_id: Optional[int], title: str, url: Optional[str], parameter: Optional[str]) -> DuplicateKey:
+def duplicate_key(target_id: int, signature_id: Optional[int], title: str, url: Optional[str], parameter: Optional[str], cwe_id: Optional[str] = None) -> DuplicateKey:
     """
     The duplicate key of one finding.
+
+    When a CWE is given, findings are keyed by that weakness class, so two
+    findings of the same weakness at the same place group as candidates
+    however they were produced (a signature and the agent for one bug under
+    different titles). Without a CWE the key falls back to the signature,
+    or to the normalised title when recorded by hand.
     """
 
-    source = f'signature:{signature_id}' if signature_id is not None else f'title:{normal_title(title)}'
+    weakness = normal_cwe(cwe_id)
+
+    if weakness:
+        source = f'weakness:{weakness}'
+    elif signature_id is not None:
+        source = f'signature:{signature_id}'
+    else:
+        source = f'title:{normal_title(title)}'
 
     return DuplicateKey(target_id=target_id, source=source, place=normal_url(url), parameter=(parameter or '').strip().lower())
