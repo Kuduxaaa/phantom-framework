@@ -844,6 +844,10 @@ class ScanRunner:
 
         from app.services.access.service import AccessService
 
+        # Hold the reported progress below done while the sweep runs, so the
+        # bar does not read 100% for the seconds it takes after signatures.
+        await self._progress(state, 'authorization', 0, 1, force=True)
+
         try:
             async with self._session_factory() as session:
                 prior = {row for (row,) in (await session.execute(select(Finding.id).where(Finding.target_id == target.id))).all()}
@@ -854,6 +858,9 @@ class ScanRunner:
             await self._log(state, 'warn', f'Authorization sweep could not run: {error.__class__.__name__}: {error}')
 
             return None
+
+        finally:
+            await self._progress(state, 'authorization', 1, 1)
 
         if not result:
             return None
@@ -931,7 +938,7 @@ class ScanRunner:
 
         await self._bus.emit('scan.log', {'scan_id': state.scan_id, **line}, vault_id=state.vault_id)
 
-    async def _progress(self, state: RunState, stage: str, done: int, total: int) -> None:
+    async def _progress(self, state: RunState, stage: str, done: int, total: int, force: bool = False) -> None:
         """
         Record progress and broadcast it at most every PROGRESS_INTERVAL.
 
@@ -940,12 +947,14 @@ class ScanRunner:
             stage: Engine name.
             done: Units completed.
             total: Units planned.
+            force: Broadcast now even mid-interval, for a stage boundary a
+                client must see at once.
         """
 
         state.progress[stage] = {'done': done, 'total': total}
         now = time.monotonic()
 
-        if done < total and now - state.last_progress_emit < PROGRESS_INTERVAL:
+        if not force and done < total and now - state.last_progress_emit < PROGRESS_INTERVAL:
             return
 
         state.last_progress_emit = now
