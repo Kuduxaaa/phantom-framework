@@ -110,6 +110,7 @@ def test_a_scan_sweep_finds_broken_access_control(client, vault, app, accounts) 
 
     assert 'Bob' in invoice['title']
     assert 'Root' not in invoice['title']
+    assert '403' in invoice['remediation']
 
 
 def test_a_second_sweep_does_not_record_the_same_weakness_twice(client, vault, app, accounts) -> None:

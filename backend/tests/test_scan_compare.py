@@ -53,3 +53,24 @@ def test_compare_rerun_and_diagnostics(client: TestClient, vault: dict) -> None:
     client.patch(vault_url(vault['id']), json={'scope_rules': {'in': ['elsewhere.test'], 'out': []}})
 
     assert client.post(f'{base}/{second}/rerun').status_code in (403, 409, 422)
+
+
+def test_compare_counts_a_weakness_once_and_survives_a_deleted_finding(client: TestClient, vault: dict) -> None:
+    host = target(client, vault['id'], '127.0.0.1')
+    base = f'{vault_url(vault["id"])}/scans'
+    url = 'http://127.0.0.1/search'
+    finding = client.post(f'{vault_url(vault["id"])}/findings', json={'target_id': host['id'], 'title': 'Reflected XSS', 'affected_url': url}).json()
+    leak = {'signature_pk': None, 'title': 'Leak', 'severity': 'high', 'url': 'http://127.0.0.1/orders/1', 'finding_id': 9999}
+
+    stored_scan(client, host['id'], [leak])
+    second = stored_scan(client, host['id'], [
+        {'signature_pk': 1, 'title': 'XSS one', 'severity': 'high', 'url': url, 'finding_id': finding['id']},
+        {'signature_pk': 2, 'title': 'XSS two', 'severity': 'high', 'url': url, 'finding_id': finding['id']},
+        {**leak, 'finding_id': 9998},
+    ])
+
+    compared = client.get(f'{base}/{second}/compare').json()
+
+    assert [(item['title'], item['finding_id']) for item in compared['new']] == [('Reflected XSS', finding['id'])]
+    assert [(item['title'], item['finding_id']) for item in compared['persisting']] == [('Leak', None)]
+    assert compared['gone'] == []

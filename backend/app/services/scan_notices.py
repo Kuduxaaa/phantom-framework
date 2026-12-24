@@ -38,7 +38,7 @@ async def notice_scan(session: Any, bus: Any, vault_id: int, scan: Scan, label: 
     """
 
     try:
-        link = f'/scans?scan={scan.id}'
+        link = f'/scans/{scan.id}'
 
         if scan.status == ScanStatus.FAILED:
             await notify(session, bus, vault_id, 'scan_failed', f'Scan #{scan.id} of {label} failed', (scan.error_message or '')[:500] or None, link, f'scan-failed:{scan.target_id}')

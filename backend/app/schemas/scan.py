@@ -38,6 +38,15 @@ class SignatureOptions(Schema):
     severities: List[Severity] = Field(default_factory=list)
 
 
+class AccessOptions(Schema):
+    """
+    Whether a scan ends by replaying captured requests as the vault's
+    other accounts to look for broken access control.
+    """
+
+    enabled: bool = True
+
+
 class HttpOptions(Schema):
     """
     HTTP behaviour shared by all engines in a scan.
@@ -64,6 +73,7 @@ class ScanConfig(Schema):
     crawl:      CrawlOptions = Field(default_factory=CrawlOptions)
     signatures: SignatureOptions = Field(default_factory=SignatureOptions)
     http:       HttpOptions = Field(default_factory=HttpOptions)
+    access:     AccessOptions = Field(default_factory=AccessOptions)
 
 
 class ScanCreate(Schema):

@@ -77,8 +77,8 @@ class RunState:
         cancel_requested: True when a user asked to cancel.
         last_progress_emit: Monotonic time of the last progress event.
         matched_signatures: Signature primary keys that produced a finding.
-        observed: Every finding an engine reported (new or already known),
-            for comparing scans.
+        observed: Every finding the scan reported (new or already known)
+            with the id it is recorded under, for listing and comparing.
         scan: The scan row the worker holds, once it runs.
         go: Set while the scan may send requests; cleared while paused.
     """
@@ -595,6 +595,7 @@ class ScanRunner:
 
                 if access is not None:
                     summary['access'] = access
+                    summary['observed'] = state.observed
 
                 scan.complete()
                 confirmed = len(state.confirmed_ids)
@@ -869,10 +870,27 @@ class ScanRunner:
         new = len(ids - prior)
         state.confirmed_ids |= ids
         state.findings += new
+        await self._observe_findings(state, ids)
 
         await self._log(state, 'finding', f'Authorization sweep recorded {len(ids)} finding(s), {new} new (access check #{result["check_id"]})')
 
         return {'check_id': result['check_id'], 'findings': len(ids), 'new': new}
+
+    async def _observe_findings(self, state: RunState, ids: Set[int]) -> None:
+        """
+        Keep the findings of the authorization sweep among what the scan
+        observed, so they are listed and compared like any other.
+
+        Args:
+            state: Run state of the scan.
+            ids: Findings the sweep recorded or saw again.
+        """
+
+        async with self._session_factory() as session:
+            rows = (await session.execute(select(Finding).where(Finding.id.in_(ids)).order_by(Finding.id))).scalars().all()
+
+        for row in rows[:max(0, MAX_OBSERVED - len(state.observed))]:
+            state.observed.append({'signature_pk': None, 'title': row.title, 'severity': row.severity.value, 'url': row.affected_url, 'finding_id': row.id})
 
     async def _record_finding(self, state: RunState, target_id: int, report: FindingReport) -> None:
         """
@@ -914,7 +932,7 @@ class ScanRunner:
             state.matched_signatures.add(report.signature_pk)
 
         if len(state.observed) < MAX_OBSERVED:
-            state.observed.append({'signature_pk': report.signature_pk, 'title': report.title, 'severity': report.severity, 'url': report.affected_url})
+            state.observed.append({'signature_pk': report.signature_pk, 'title': report.title, 'severity': report.severity, 'url': report.affected_url, 'finding_id': record.finding.id if record.finding is not None else None})
 
         if record.finding is not None:
             state.confirmed_ids.add(record.finding.id)

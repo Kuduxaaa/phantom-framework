@@ -15,7 +15,7 @@ approval the user already uses, and never creates or changes accounts.
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlsplit
 
-from sqlalchemy import func, select, update
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access.content import Answer, read_content
@@ -32,7 +32,7 @@ from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundEr
 from app.core.redaction import in_agent_call
 from app.core.scope import extract_host
 from app.core.sessions.profile import ProfileValues
-from app.models import AccessCheck, AccessExpectation, AccessRow, AccessStatus, Finding, ProxyFlow, Scan
+from app.models import AccessCheck, AccessExpectation, AccessRow, AccessStatus, Finding, ProxyFlow
 from app.repositories import (
     AccessCheckRepository, AccessExpectationRepository, AccessRowRepository, ProxyFlowRepository,
 )
@@ -108,6 +108,20 @@ def privileged_role(role: Optional[str]) -> bool:
     value = role.strip().lower()
 
     return value in PRIVILEGED_ROLES or 'admin' in value
+
+
+FIX_OTHER_ACCOUNT = (
+    'Check on the server, for every request, that the signed-in account may use this resource: '
+    'its owner for an object, its role for an administrative route. Refuse with 403 or 404 before '
+    'the data is read, and do not rely on the interface hiding the link or on the id being hard to guess. '
+    'Then send the linked request again as the other account and confirm it is refused.'
+)
+
+FIX_SIGNED_OUT = (
+    'Require a valid session on this endpoint and answer 401 without one, before any data is read. '
+    'Apply the check by default to every route and list the public ones explicitly. '
+    'Then send the linked request again without credentials and confirm it is refused.'
+)
 
 
 class AccessService(BaseService):
@@ -365,27 +379,7 @@ class AccessService(BaseService):
             recorded.append(result.finding_id)
 
         if scan_id is not None and recorded:
-            # The scans these findings move away from (a re-scan re-links a
-            # finding first recorded by an earlier scan) must have their
-            # counts corrected, or an old scan reads more findings than its
-            # own list now shows.
-            superseded = set((await self.session.execute(
-                select(Finding.scan_id).where(
-                    Finding.id.in_(recorded),
-                    Finding.scan_id.is_not(None),
-                    Finding.scan_id != scan_id,
-                )
-            )).scalars().all())
-
             await self.session.execute(update(Finding).where(Finding.id.in_(recorded)).values(scan_id=scan_id, source='scan'))
-            await self.commit()
-
-            for previous in superseded:
-                scan = await self.session.get(Scan, previous)
-
-                if scan is not None:
-                    scan.findings_count = await self.session.scalar(select(func.count()).select_from(Finding).where(Finding.scan_id == previous))
-
             await self.commit()
 
             # The findings now belong to this scan: tell live views, or the
@@ -757,12 +751,14 @@ class AccessService(BaseService):
         signed_out = account_key == SIGNED_OUT
         affected_url = f'{row.scheme}://{netloc}{row.path}'
         cwe = 'CWE-306' if signed_out else 'CWE-639'
+        fix = FIX_SIGNED_OUT if signed_out else FIX_OTHER_ACCOUNT
 
         findings = FindingService(self.session, self.bus)
         existing = await findings.findings.find_weakness_duplicate(target_id, cwe, affected_url, None)
 
         if existing is not None and existing.status not in CLOSED:
             row.finding_id = existing.id
+            existing.remediation = existing.remediation or fix
             await self.commit()
             await self.session.refresh(row)
 
@@ -775,6 +771,7 @@ class AccessService(BaseService):
             affected_url = affected_url,
             affected_parameter = None,
             description  = impact,
+            remediation  = fix,
             confidence   = 'firm',
             cwe_id       = cwe,
         ))

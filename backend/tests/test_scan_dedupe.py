@@ -92,11 +92,11 @@ def test_a_re_scan_reports_the_same_weakness_again(client: TestClient, vault: di
     assert len(xss) == 1
 
 
-def test_a_re_scan_leaves_the_old_scan_count_matching_its_list(client: TestClient, vault: dict) -> None:
+def test_a_re_scan_does_not_rewrite_what_the_old_scan_found(client: TestClient, vault: dict) -> None:
     """
     When a re-scan re-confirms a weakness, the finding moves to the new
-    scan. The old scan then owns no findings, so its stored count must
-    drop to zero rather than keep reading one above an empty list.
+    scan. The old scan found it all the same (it keeps the finding among
+    what it observed), so its count must stay as it was.
     """
 
     host = target(client, vault['id'], '127.0.0.1')
@@ -122,7 +122,7 @@ def test_a_re_scan_leaves_the_old_scan_count_matching_its_list(client: TestClien
     reconfirm = record(client, vault['id'], host['id'], 11, 'Reflected XSS - Tag Injection', 'CWE-79', url, scan_id=second_scan)
 
     assert reconfirm.confirmed and not reconfirm.created
-    assert scan_count(client, first_scan) == 0
+    assert scan_count(client, first_scan) == 1
 
 
 def test_a_different_place_or_weakness_is_its_own_finding(client: TestClient, vault: dict) -> None:

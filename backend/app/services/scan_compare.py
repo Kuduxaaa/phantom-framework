@@ -54,7 +54,7 @@ class ScanCompareService(ScanService):
 
         rows = (await self.session.execute(select(Finding).where(Finding.scan_id == scan.id))).scalars().all()
 
-        return [{'signature_pk': row.signature_id, 'title': row.title, 'severity': row.severity.value, 'url': row.affected_url} for row in rows]
+        return [{'signature_pk': row.signature_id, 'title': row.title, 'severity': row.severity.value, 'url': row.affected_url, 'finding_id': row.id} for row in rows]
 
     async def previous(self, scan: Scan) -> Optional[Scan]:
         return (await self.session.execute(
@@ -64,10 +64,10 @@ class ScanCompareService(ScanService):
             .limit(1)
         )).scalar_one_or_none()
 
-    async def findings_by_key(self, target_id: int) -> Dict[Key, int]:
+    async def findings_of(self, target_id: int) -> Dict[int, Finding]:
         rows = (await self.session.execute(select(Finding).where(Finding.target_id == target_id))).scalars().all()
 
-        return {key_of({'signature_pk': row.signature_id, 'title': row.title, 'url': row.affected_url}): row.id for row in rows}
+        return {row.id: row for row in rows}
 
     async def compare(self, vault_id: int, scan_id: int, other_id: Optional[int] = None) -> ScanComparison:
         """
@@ -85,16 +85,38 @@ class ScanCompareService(ScanService):
         if other is not None and other.target_id != scan.target_id:
             raise NotFoundError('Scan of the same target', other.id)
 
-        mine = {key_of(item): item for item in await self.observed(scan)}
-        theirs = {key_of(item): item for item in await self.observed(other)} if other is not None else {}
-        findings = await self.findings_by_key(scan.target_id)
+        findings = await self.findings_of(scan.target_id)
+        recorded = {key_of({'signature_pk': row.signature_id, 'title': row.title, 'url': row.affected_url}): row.id for row in findings.values()}
+
+        def issues(observed: List[Dict[str, Any]]) -> Dict[Key, Dict[str, Any]]:
+            """
+            Observations by the finding they are recorded under, so several
+            signatures that matched one weakness count once; those without a
+            finding stay on their own.
+            """
+
+            found: Dict[Key, Dict[str, Any]] = {}
+
+            for item in observed:
+                known = item.get('finding_id') if item.get('finding_id') in findings else recorded.get(key_of(item))
+                row = findings.get(known) if known is not None else None
+
+                if row is None:
+                    found[key_of(item)] = {**item, 'finding_id': None}
+                else:
+                    found[('finding', str(row.id))] = {'title': row.title, 'severity': row.severity.value, 'url': row.affected_url, 'finding_id': row.id}
+
+            return found
+
+        mine = issues(await self.observed(scan))
+        theirs = issues(await self.observed(other)) if other is not None else {}
 
         def items(keys) -> List[Dict[str, Any]]:
             found = []
 
             for key in sorted(keys, key=lambda value: (value[0], value[1])):
                 item = mine.get(key) or theirs.get(key) or {}
-                found.append({'title': item.get('title'), 'severity': item.get('severity'), 'url': item.get('url'), 'finding_id': findings.get(key)})
+                found.append({'title': item.get('title'), 'severity': item.get('severity'), 'url': item.get('url'), 'finding_id': item.get('finding_id')})
 
             return found
 
