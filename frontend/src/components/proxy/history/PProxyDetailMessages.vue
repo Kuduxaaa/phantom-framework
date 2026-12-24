@@ -14,7 +14,7 @@ import { computed } from 'vue'
 import PSplitDivider from '@/components/atoms/PSplitDivider.vue'
 import PRequestFailure from '@/components/proxy/PRequestFailure.vue'
 import PMessageView from '@/components/proxy/message/PMessageView.vue'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { API_BASE } from '@/api/http'
 import { requestHead, responseHead } from '@/utils/httpMessage'
 import { MESSAGE_SPLIT } from '@/utils/detailLayout'
@@ -31,7 +31,7 @@ const props = defineProps<Props>()
 
 const ratio = defineModel<number>('ratio', { required: true })
 
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 
 const together = computed<boolean>(() => props.showRequest && props.showResponse)
 
@@ -48,7 +48,7 @@ const tracks = computed<Record<string, string> | undefined>(() => {
 })
 
 function bodyUrl(part: 'request' | 'response'): string | null {
-  return vaults.activeId === null ? null : `${API_BASE}/vaults/${vaults.activeId}/flows/${props.flow.id}/body/${part}`
+  return !workspace.ready ? null : `${API_BASE}/flows/${props.flow.id}/body/${part}`
 }
 </script>
 

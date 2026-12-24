@@ -4,8 +4,7 @@
  * Keeps one WebSocket to `/api/v1/ws`, reconnects with exponential backoff,
  * gives up on a connection attempt that is not open within
  * `CONNECT_TIMEOUT_MS` (a backend that accepts but never answers),
- * re-subscribes to the current vault after every reconnect, and dispatches
- * events to handlers registered by type. Stores subscribe here; components
+ * and dispatches events to handlers registered by type. Stores subscribe here; components
  * never touch the socket.
  */
 
@@ -35,7 +34,6 @@ export class RealtimeClient {
 
   private socket: WebSocket | null = null
   private handlers = new Map<string, Set<Handler>>()
-  private vaultId: number | null = null
   private attempts = 0
   private reconnectTimer: number | undefined
   private connectTimer: number | undefined
@@ -71,14 +69,6 @@ export class RealtimeClient {
     this.socket?.close()
     this.socket = null
     this.state.value = 'closed'
-  }
-
-  /**
-   * Receive events of one vault (plus global events).
-   */
-  subscribe(vaultId: number | null): void {
-    this.vaultId = vaultId
-    this.send({ op: 'subscribe', vault_id: vaultId })
   }
 
   /**
@@ -131,13 +121,12 @@ export class RealtimeClient {
       this.attempts = 0
       this.lastMessageAt = Date.now()
       this.state.value = 'open'
-      this.send({ op: 'subscribe', vault_id: this.vaultId })
 
       window.clearInterval(this.pingTimer)
       this.pingTimer = window.setInterval(() => this.heartbeat(socket), PING_INTERVAL_MS)
 
       if (this.everOpened) {
-        this.dispatch('reconnected', { type: 'reconnected', vault_id: null, data: {} })
+        this.dispatch('reconnected', { type: 'reconnected', data: {} })
       }
 
       this.everOpened = true

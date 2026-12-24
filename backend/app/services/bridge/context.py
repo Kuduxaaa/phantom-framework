@@ -3,12 +3,12 @@ The Workspace Context Service (`docs/design/workspace-context.md`).
 
 The interface publishes what the user is looking at over its WebSocket
 (`apply`); the latest context of each window lives in memory and the
-last one of each vault is persisted by the Bridge sweep (`flush`), never
+last one is persisted by the Bridge sweep (`flush`), never
 full objects. An agent reads the context through `view`: only when one of
-its conversations in that vault shares context, only the references its
+its conversations in that workspace shares context, only the references its
 grants allow, credentials masked by the MCP redaction policy (unless the
 policy reveals and the token holds `sensitive.read`), capped in size and
-marked as untrusted data. `context.updated {window, version, vault_id}`
+marked as untrusted data. `context.updated {window, version}`
 tells sharing agents that something changed (ephemeral, references only).
 """
 
@@ -59,29 +59,22 @@ class ContextService(BridgeAccess):
         outcome, entry = self.state.contexts.apply(op)
 
         if outcome == 'ok' and entry is not None:
-            vault_id = entry.vault_id
-
             self.log.transient(Ephemeral(
                 type      = EventType.CONTEXT_UPDATED.value,
-                data      = {'window': entry.window, 'version': entry.version, 'vault_id': vault_id},
-                vault_id  = vault_id,
-                agent_ids = frozenset(await self.sharing_agents(vault_id)),
+                data      = {'window': entry.window, 'version': entry.version},
+                agent_ids = frozenset(await self.sharing_agents()),
             ))
 
             await self.publish()
 
         return {'status': outcome, 'window': op.window, 'version': entry.version if entry is not None else op.version}
 
-    async def sharing_agents(self, vault_id: Optional[int]) -> Set[int]:
+    async def sharing_agents(self) -> Set[int]:
         """
-        Agents with an active conversation in a vault that shares context.
+        Agents with an active conversation in a workspace that shares context.
         """
-
-        if vault_id is None:
-            return set()
 
         query = select(AgentConversation.agent_id).where(
-            AgentConversation.vault_id == vault_id,
             AgentConversation.agent_id.is_not(None),
             AgentConversation.archived_at.is_(None),
             AgentConversation.share_context.is_(True),
@@ -91,29 +84,28 @@ class ContextService(BridgeAccess):
 
     async def flush(self) -> int:
         """
-        Persist the last context of every vault that changed.
+        Persist the last context when it changed.
 
         Returns:
-            Vaults written.
+            Contexts written: 0 or 1.
         """
 
-        written = 0
+        entry = self.state.contexts.take_dirty()
 
-        for entry in self.state.contexts.take_dirty():
-            record = await self.records.of_vault(entry.vault_id)
-            values = {'window': entry.window, 'version': entry.version, 'context': entry.context, 'published_at': entry.updated_at}
+        if entry is None:
+            return 0
 
-            if record is None:
-                await self.records.add(WorkspaceContextRecord(vault_id=entry.vault_id, **values))
-            else:
-                await self.records.update(record, values)
+        record = await self.records.latest()
+        values = {'window': entry.window, 'version': entry.version, 'context': entry.context, 'published_at': entry.updated_at}
 
-            written += 1
+        if record is None:
+            await self.records.add(WorkspaceContextRecord(**values))
+        else:
+            await self.records.update(record, values)
 
-        if written:
-            await self.commit()
+        await self.commit()
 
-        return written
+        return 1
 
     async def view(self, principal: Optional[Principal], window: Optional[str] = None, conversation_id: Optional[int] = None) -> ContextRead:
         """
@@ -129,15 +121,15 @@ class ContextService(BridgeAccess):
             The view; `context` null when there is nothing to share.
         """
 
-        self.check(principal, Action.READ, None)
+        self.check(principal, Action.READ)
 
-        vaults = await self.shared_vaults(principal, conversation_id)
+        shared = await self.shares(principal, conversation_id)
         reveal = await self.reveals(principal)
 
-        if vaults is not None and not vaults:
+        if not shared:
             return self.answer(None, None, shared=False, reveal=reveal)
 
-        entry = await self.entry(window, vaults)
+        entry = await self.entry(window)
 
         if entry is None:
             return self.answer(None, None, shared=True, reveal=reveal)
@@ -146,42 +138,36 @@ class ContextService(BridgeAccess):
 
         return self.answer(entry, view, shared=True, reveal=reveal)
 
-    async def shared_vaults(self, principal: Optional[Principal], conversation_id: Optional[int]) -> Optional[Set[int]]:
+    async def shares(self, principal: Optional[Principal], conversation_id: Optional[int]) -> bool:
         """
-        The vaults whose context a reader receives: every vault for the
-        user; for an agent, the vaults of its conversations sharing
-        context (just the named one's, when given).
+        Whether a reader receives the context: the user always; an agent
+        when the named conversation shares it, or any of its own does.
         """
 
         if is_user(principal):
-            return None
+            return True
 
         agent_id = self.agent_id_of(principal)
 
         if conversation_id is not None:
             conversation = await self.conversation(principal, conversation_id)
 
-            return {conversation.vault_id} if conversation.share_context and conversation.archived_at is None else set()
+            return bool(conversation.share_context and conversation.archived_at is None)
 
-        allowed = None if principal.vault_ids is None else list(principal.vault_ids)
+        return bool(await self.conversations.shared_of(agent_id))
 
-        return {row.vault_id for row in await self.conversations.shared_of(agent_id, allowed)}
-
-    async def entry(self, window: Optional[str], vaults: Optional[Set[int]]) -> Optional[WindowContext]:
+    async def entry(self, window: Optional[str]) -> Optional[WindowContext]:
         """
         The window context to show: in memory, else the persisted one.
         """
 
         contexts = self.state.contexts
-        entry = contexts.get(window) if window else contexts.latest(vaults)
+        entry = contexts.get(window) if window else contexts.latest()
 
-        if entry is not None and (vaults is None or entry.vault_id in vaults):
+        if entry is not None:
             return entry
 
-        if window and entry is not None:
-            return None
-
-        record = await self.records.latest(vaults)
+        record = await self.records.latest()
 
         if record is None or (window and record.window != window):
             return None

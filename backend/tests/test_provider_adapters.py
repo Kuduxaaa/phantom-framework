@@ -86,10 +86,10 @@ REQUEST = ChatRequest(
     system     = 'framing',
     messages   = (
         ChatMessage('user', 'hi'),
-        ChatMessage('assistant', '', (ToolCall('c1', 'vault_get', {}),)),
-        ChatMessage('tool', '{"name":"Lab"}', tool_call_id='c1', name='vault_get'),
+        ChatMessage('assistant', '', (ToolCall('c1', 'workspace_get', {}),)),
+        ChatMessage('tool', '{"name":"Lab"}', tool_call_id='c1', name='workspace_get'),
     ),
-    tools      = (ToolSpec('vault_get', 'Read a vault', {'type': 'object', 'properties': {'q': {'anyOf': [{'type': 'string'}, {'type': 'null'}]}}}),),
+    tools      = (ToolSpec('workspace_get', 'Read a workspace', {'type': 'object', 'properties': {'q': {'anyOf': [{'type': 'string'}, {'type': 'null'}]}}}),),
     max_tokens = 256,
 )
 
@@ -127,9 +127,9 @@ def test_openai_stream_with_text_fragmented_tool_calls_and_usage():
     assert seen[0].headers['authorization'] == f'Bearer {KEY}'
     assert sent['stream'] is True and sent['stream_options'] == {'include_usage': True}
     assert sent['messages'][0] == {'role': 'system', 'content': 'framing'}
-    assert sent['messages'][2]['tool_calls'][0]['function']['name'] == 'vault_get'
+    assert sent['messages'][2]['tool_calls'][0]['function']['name'] == 'workspace_get'
     assert sent['messages'][3] == {'role': 'tool', 'tool_call_id': 'c1', 'content': '{"name":"Lab"}'}
-    assert sent['tools'][0]['function']['name'] == 'vault_get'
+    assert sent['tools'][0]['function']['name'] == 'workspace_get'
 
 
 def test_anthropic_stream_with_tool_use_and_usage():
@@ -138,7 +138,7 @@ def test_anthropic_stream_with_tool_use_and_usage():
         ('content_block_start', {'type': 'content_block_start', 'index': 0, 'content_block': {'type': 'text', 'text': ''}}),
         ('content_block_delta', {'type': 'content_block_delta', 'index': 0, 'delta': {'type': 'text_delta', 'text': 'Reading'}}),
         ('content_block_stop', {'type': 'content_block_stop', 'index': 0}),
-        ('content_block_start', {'type': 'content_block_start', 'index': 1, 'content_block': {'type': 'tool_use', 'id': 'toolu_1', 'name': 'vault_get', 'input': {}}}),
+        ('content_block_start', {'type': 'content_block_start', 'index': 1, 'content_block': {'type': 'tool_use', 'id': 'toolu_1', 'name': 'workspace_get', 'input': {}}}),
         ('content_block_delta', {'type': 'content_block_delta', 'index': 1, 'delta': {'type': 'input_json_delta', 'partial_json': '{"x":'}}),
         ('content_block_delta', {'type': 'content_block_delta', 'index': 1, 'delta': {'type': 'input_json_delta', 'partial_json': ' 1}'}}),
         ('content_block_stop', {'type': 'content_block_stop', 'index': 1}),
@@ -149,13 +149,13 @@ def test_anthropic_stream_with_tool_use_and_usage():
     built, seen = adapter('anthropic', lambda request: httpx.Response(200, text=body), base='https://api.anthropic.com')
     events = collect(built, REQUEST)
 
-    assert events == [TextDelta('Reading'), ToolCallEvent(ToolCall('toolu_1', 'vault_get', {'x': 1})), UsageEvent(25, 9), DoneEvent('tool_calls')]
+    assert events == [TextDelta('Reading'), ToolCallEvent(ToolCall('toolu_1', 'workspace_get', {'x': 1})), UsageEvent(25, 9), DoneEvent('tool_calls')]
 
     sent = json.loads(seen[0].content)
 
     assert seen[0].url.path == '/v1/messages' and seen[0].headers['x-api-key'] == KEY and seen[0].headers['anthropic-version']
     assert sent['system'] == 'framing' and sent['tools'][0]['input_schema']['type'] == 'object'
-    assert sent['messages'][1]['content'][0] == {'type': 'tool_use', 'id': 'c1', 'name': 'vault_get', 'input': {}}
+    assert sent['messages'][1]['content'][0] == {'type': 'tool_use', 'id': 'c1', 'name': 'workspace_get', 'input': {}}
     assert sent['messages'][2] == {'role': 'user', 'content': [{'type': 'tool_result', 'tool_use_id': 'c1', 'content': '{"name":"Lab"}'}]}
 
 
@@ -169,20 +169,20 @@ def test_anthropic_error_event_maps_to_a_code():
 def test_gemini_stream_with_function_call_and_usage():
     body = sse(
         {'candidates': [{'content': {'parts': [{'text': 'Let me check'}]}}]},
-        {'candidates': [{'content': {'parts': [{'functionCall': {'name': 'vault_get', 'args': {'q': 'a'}}}]}, 'finishReason': 'STOP'}], 'usageMetadata': {'promptTokenCount': 40, 'candidatesTokenCount': 6}},
+        {'candidates': [{'content': {'parts': [{'functionCall': {'name': 'workspace_get', 'args': {'q': 'a'}}}]}, 'finishReason': 'STOP'}], 'usageMetadata': {'promptTokenCount': 40, 'candidatesTokenCount': 6}},
     )
 
     built, seen = adapter('gemini', lambda request: httpx.Response(200, text=body), base='https://generativelanguage.googleapis.com/v1beta')
     events = collect(built, REQUEST)
 
-    assert events == [TextDelta('Let me check'), ToolCallEvent(ToolCall('gemini_1', 'vault_get', {'q': 'a'})), UsageEvent(40, 6), DoneEvent('tool_calls')]
+    assert events == [TextDelta('Let me check'), ToolCallEvent(ToolCall('gemini_1', 'workspace_get', {'q': 'a'})), UsageEvent(40, 6), DoneEvent('tool_calls')]
 
     sent = json.loads(seen[0].content)
 
     assert seen[0].url.path == '/v1beta/models/m-1:streamGenerateContent' and seen[0].url.params['alt'] == 'sse'
     assert seen[0].headers['x-goog-api-key'] == KEY and 'key' not in seen[0].url.params
     assert sent['tools'][0]['functionDeclarations'][0]['parameters']['properties']['q'] == {'type': 'string'}
-    assert sent['contents'][2]['parts'][0]['functionResponse']['name'] == 'vault_get'
+    assert sent['contents'][2]['parts'][0]['functionResponse']['name'] == 'workspace_get'
 
 
 def test_http_failures_map_to_stable_codes_and_never_echo_the_key():

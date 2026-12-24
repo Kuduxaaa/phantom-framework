@@ -10,7 +10,6 @@ from pydantic import Field
 from app.core.agents.permissions import Action, Resource
 from app.core.redaction import redact_data
 from app.mcp.toolkit import Toolkit
-from app.mcp.tools.params import VaultId
 from app.schemas.observation import ObservationPick, TokenCheck
 
 
@@ -20,7 +19,7 @@ def register(toolkit: Toolkit) -> None:
     """
 
     @toolkit.tool('observation_list', requires=(Resource.HTTP_EVIDENCE, Action.READ), read_only=True)
-    async def observation_list(vault_id: VaultId) -> Dict[str, Any]:
+    async def observation_list() -> Dict[str, Any]:
         """
         What the recorded requests already show: error details, open directories, weak session
         cookies, serialized objects, unsigned tokens and more, grouped by host. Sends nothing.
@@ -32,11 +31,10 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            return redact_data((await services.observations.list(vault_id)).model_dump(mode='json'))
+            return redact_data((await services.observations.list()).model_dump(mode='json'))
 
     @toolkit.tool('observation_record', requires=(Resource.FINDINGS, Action.CREATE))
     async def observation_record(
-        vault_id: VaultId,
         kind:     Annotated[str, Field(max_length=32, description='kind of an observation_list item.')],
         host:     Annotated[str, Field(max_length=262, description='host of that item.')],
     ) -> Dict[str, Any]:
@@ -49,10 +47,10 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            return (await services.observations.record(vault_id, ObservationPick(kind=kind, host=host))).model_dump(mode='json')
+            return (await services.observations.record(ObservationPick(kind=kind, host=host))).model_dump(mode='json')
 
     @toolkit.tool('jwt_check', requires=(Resource.HTTP_EVIDENCE, Action.READ), read_only=True)
-    async def jwt_check(vault_id: VaultId, flow_id: Annotated[int, Field(ge=1, description='A request that carries a JSON Web Token.')]) -> Dict[str, Any]:
+    async def jwt_check(flow_id: Annotated[int, Field(ge=1, description='A request that carries a JSON Web Token.')]) -> Dict[str, Any]:
         """
         Read the JSON Web Tokens of a recorded request and try well-known signing secrets on
         them offline. Values and the secret stay masked.
@@ -62,4 +60,4 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            return (await services.observations.tokens(vault_id, TokenCheck(flow_id=flow_id))).model_dump(mode='json')
+            return (await services.observations.tokens(TokenCheck(flow_id=flow_id))).model_dump(mode='json')

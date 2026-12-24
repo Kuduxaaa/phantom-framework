@@ -2,7 +2,7 @@
 Helpers shared by the tag, annotation and saved view tests.
 """
 
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 from fastapi.testclient import TestClient
 from sqlalchemy import text
@@ -13,80 +13,76 @@ from app.models import ProxyFlow
 API = '/api/v1'
 
 
-def vault_url(vault_id: int) -> str:
+def workspace_url() -> str:
     """
-    URL prefix of a vault.
-    """
-
-    return f'{API}/vaults/{vault_id}'
-
-
-def two_vaults(client: TestClient) -> Tuple[int, int]:
-    """
-    Two independent vaults, scoped to a.test and b.test.
+    URL prefix of a workspace.
     """
 
-    first = client.post(f'{API}/vaults', json={'name': 'A', 'target_domain': 'a.test', 'scope_enabled': True}).json()
-    second = client.post(f'{API}/vaults', json={'name': 'B', 'target_domain': 'b.test', 'scope_enabled': True}).json()
-
-    return first['id'], second['id']
+    return f'{API}'
 
 
-def tag(client: TestClient, vault_id: int, name: str, color: str = 'gray') -> Dict[str, Any]:
+def scoped_workspace(client: TestClient) -> None:
+    """
+    The workspace, scoped to a.test.
+    """
+
+    client.patch(f'{API}/workspace', json={'name': 'A', 'target_domain': 'a.test', 'scope_enabled': True, 'scope_rules': {'in': ['a.test', '*.a.test'], 'out': []}})
+
+
+def tag(client: TestClient, name: str, color: str = 'gray') -> Dict[str, Any]:
     """
     Create a tag that must succeed.
     """
 
-    response = client.post(f'{vault_url(vault_id)}/tags', json={'name': name, 'color': color})
+    response = client.post(f'{workspace_url()}/tags', json={'name': name, 'color': color})
 
     assert response.status_code == 201, response.text
 
     return response.json()
 
 
-def annotate(client: TestClient, vault_id: int, kind: str, object_id: int, **fields: Any) -> Dict[str, Any]:
+def annotate(client: TestClient, kind: str, object_id: int, **fields: Any) -> Dict[str, Any]:
     """
     Set an annotation that must succeed.
     """
 
-    response = client.put(f'{vault_url(vault_id)}/annotations/{kind}/{object_id}', json=fields)
+    response = client.put(f'{workspace_url()}/annotations/{kind}/{object_id}', json=fields)
 
     assert response.status_code == 200, response.text
 
     return response.json()
 
 
-def target(client: TestClient, vault_id: int, identifier: str) -> Dict[str, Any]:
+def target(client: TestClient, identifier: str) -> Dict[str, Any]:
     """
     Create a target that must succeed.
     """
 
-    response = client.post(f'{vault_url(vault_id)}/targets', json={'identifier': identifier})
+    response = client.post(f'{workspace_url()}/targets', json={'identifier': identifier})
 
     assert response.status_code == 201, response.text
 
     return response.json()
 
 
-def finding(client: TestClient, vault_id: int, target_id: int, title: str = 'Reflected XSS') -> Dict[str, Any]:
+def finding(client: TestClient, target_id: int, title: str = 'Reflected XSS') -> Dict[str, Any]:
     """
     Record a finding that must succeed.
     """
 
-    response = client.post(f'{vault_url(vault_id)}/findings', json={'target_id': target_id, 'title': title})
+    response = client.post(f'{workspace_url()}/findings', json={'target_id': target_id, 'title': title})
 
     assert response.status_code == 201, response.text
 
     return response.json()
 
 
-def seed_flows(client: TestClient, vault_id: int, rows: List[Dict[str, Any]]) -> List[int]:
+def seed_flows(client: TestClient, rows: List[Dict[str, Any]]) -> List[int]:
     """
-    Store captured flows in a vault, as the proxy would, in the given order.
+    Store captured flows in a workspace, as the proxy would, in the given order.
 
     Args:
         client: Test client.
-        vault_id: Owning vault.
         rows: Column overrides per flow (method, host, path, status_code,
             in_scope).
 
@@ -102,7 +98,6 @@ def seed_flows(client: TestClient, vault_id: int, rows: List[Dict[str, Any]]) ->
         async with client.app.state.container.session_factory() as session:
             flows = [
                 ProxyFlow(**{
-                    'vault_id':    vault_id,
                     'method':      'GET',
                     'scheme':      'https',
                     'host':        'app.test',
@@ -123,12 +118,12 @@ def seed_flows(client: TestClient, vault_id: int, rows: List[Dict[str, Any]]) ->
     return client.portal.call(insert)
 
 
-def flow_ids(client: TestClient, vault_id: int, params: Optional[Dict[str, Any]] = None) -> List[int]:
+def flow_ids(client: TestClient, params: Optional[Dict[str, Any]] = None) -> List[int]:
     """
     The ids of the history page the filters select.
     """
 
-    response = client.get(f'{vault_url(vault_id)}/flows', params=params or {})
+    response = client.get(f'{workspace_url()}/flows', params=params or {})
 
     assert response.status_code == 200, response.text
 

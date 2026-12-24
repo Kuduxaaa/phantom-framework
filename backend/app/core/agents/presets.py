@@ -47,7 +47,7 @@ def grants(*entries: Tuple[Resource, Tuple[Action, ...]]) -> GrantSet:
 
 
 READ_ONLY = grants(
-    (Resource.VAULT_META, READ),
+    (Resource.ENGAGEMENT, READ),
     (Resource.HTTP_EVIDENCE, READ),
     (Resource.NOTES, READ),
     (Resource.FILES, READ),
@@ -85,7 +85,7 @@ FULL_ACCESS = GrantSet.everything()
 ALIASES: Dict[str, str] = {'full_research': 'full_access'}
 
 PRESETS: Tuple[Preset, ...] = (
-    Preset('read_only', 'Read only', 'Reads research data in every workspace; changes nothing.', READ_ONLY),
+    Preset('read_only', 'Read only', 'Reads research data; changes nothing.', READ_ONLY),
     Preset(
         'research_assistant',
         'Research assistant',

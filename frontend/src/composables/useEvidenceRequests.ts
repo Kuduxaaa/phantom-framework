@@ -16,7 +16,7 @@ export interface EvidenceRequest {
   exists: boolean
 }
 
-export function useEvidenceRequests(vaultId: Ref<number>, ids: Ref<number[]>) {
+export function useEvidenceRequests(ids: Ref<number[]>) {
   const items = ref<EvidenceRequest[]>([])
   const loading = ref<boolean>(false)
   const cache = new Map<number, EvidenceRequest>()
@@ -29,7 +29,7 @@ export function useEvidenceRequests(vaultId: Ref<number>, ids: Ref<number[]>) {
     }
 
     try {
-      const flow = await proxyApi.flow(vaultId.value, id)
+      const flow = await proxyApi.flow(id)
       const entry = { id, flow, exists: true }
 
       cache.set(id, entry)

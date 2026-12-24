@@ -1,11 +1,11 @@
 /**
- * Conversations of the active vault, shared by the Agent page and the
+ * Conversations of the active workspace, shared by the Agent page and the
  * agent panel: the list (pinned first, then by last message), the
  * archived ones on demand, search, and the conversation open in both
  * views. A new conversation starts as a draft with a chosen agent and is
  * created on its first message, so nothing empty is left behind.
  * `bridge.conversation` events keep every copy current. The open
- * conversation is remembered per vault for the tab's life, so a reload
+ * conversation is remembered per workspace for the tab's life, so a reload
  * reopens it.
  */
 
@@ -17,7 +17,7 @@ import type { Conversation, ConversationCreate, ConversationUpdate } from '@/api
 import { useAgentRosterStore } from './agentRoster'
 import { useProvidersStore } from './providers'
 import { useUiStore } from './ui'
-import { useVaultsStore } from './vaults'
+import { useWorkspaceStore } from './workspace'
 
 /**
  * Pinned first, then the most recent activity first.
@@ -34,9 +34,9 @@ export function byRecency(left: Conversation, right: Conversation): number {
 
 const OPEN_KEY = 'phantom.agent.open'
 
-function remembered(vaultId: number | null): number | null {
+function remembered(): number | null {
   try {
-    const value = Number(JSON.parse(sessionStorage.getItem(OPEN_KEY) ?? '{}')[String(vaultId)])
+    const value = Number(JSON.parse(sessionStorage.getItem(OPEN_KEY) ?? '{}')[String()])
 
     return Number.isInteger(value) && value > 0 ? value : null
   } catch {
@@ -44,11 +44,11 @@ function remembered(vaultId: number | null): number | null {
   }
 }
 
-function remember(vaultId: number | null, id: number | null): void {
+function remember(id: number | null): void {
   try {
     const saved = JSON.parse(sessionStorage.getItem(OPEN_KEY) ?? '{}')
 
-    sessionStorage.setItem(OPEN_KEY, JSON.stringify({ ...saved, [String(vaultId)]: id }))
+    sessionStorage.setItem(OPEN_KEY, JSON.stringify({ ...saved, [String()]: id }))
   } catch {
     return
   }
@@ -67,7 +67,7 @@ export const useAgentConversationsStore = defineStore('agentConversations', () =
   const draftModel = ref<string | null>(null)
   const draftChoice = ref<boolean | null>(null)
 
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const roster = useAgentRosterStore()
   const providers = useProvidersStore()
   const ui = useUiStore()
@@ -77,7 +77,7 @@ export const useAgentConversationsStore = defineStore('agentConversations', () =
   const pinned = computed<Conversation[]>(() => items.value.filter((item) => item.pinned))
   const recent = computed<Conversation[]>(() => items.value.filter((item) => !item.pinned))
 
-  const agentId = computed<string | null>(() => active.value?.agent_id ?? draftAgentId.value ?? roster.forVault[0]?.id ?? null)
+  const agentId = computed<string | null>(() => active.value?.agent_id ?? draftAgentId.value ?? roster.forWorkspace[0]?.id ?? null)
 
   /**
    * Whether a new conversation runs without asking: the user's choice for
@@ -98,18 +98,16 @@ export const useAgentConversationsStore = defineStore('agentConversations', () =
   }
 
   /**
-   * Read the vault's conversations (matching the search).
+   * Read the workspace's conversations (matching the search).
    */
   async function load(): Promise<void> {
-    const vaultId = vaults.activeId
-
     wanted = true
 
     if (!providers.loaded) {
       void providers.load()
     }
 
-    if (vaultId === null) {
+    if (!workspace.ready) {
       items.value = []
 
       return
@@ -118,12 +116,12 @@ export const useAgentConversationsStore = defineStore('agentConversations', () =
     loading.value = true
 
     try {
-      const page = await bridgeApi.conversations({ vault_id: vaultId, search: search.value.trim() || undefined, limit: 200 })
+      const page = await bridgeApi.conversations({ search: search.value.trim() || undefined, limit: 200 })
 
       items.value = page.items.sort(byRecency)
 
       if (!loaded.value && activeId.value === null) {
-        const saved = remembered(vaultId)
+        const saved = remembered()
 
         activeId.value = items.value.some((item) => item.id === saved) ? saved : null
       }
@@ -140,12 +138,12 @@ export const useAgentConversationsStore = defineStore('agentConversations', () =
    * Read the archived conversations.
    */
   async function loadArchived(): Promise<void> {
-    if (vaults.activeId === null) {
+    if (!workspace.ready) {
       return
     }
 
     try {
-      archived.value = (await bridgeApi.conversations({ vault_id: vaults.activeId, archived: true, search: search.value.trim() || undefined, limit: 200 })).items
+      archived.value = (await bridgeApi.conversations({ archived: true, search: search.value.trim() || undefined, limit: 200 })).items
     } catch (error) {
       ui.fail(error)
     }
@@ -155,7 +153,7 @@ export const useAgentConversationsStore = defineStore('agentConversations', () =
    * Put a created or changed conversation where it belongs.
    */
   function upsert(conversation: Conversation): void {
-    if (conversation.vault_id !== vaults.activeId || conversation.team_run_id) {
+    if (conversation.team_run_id) {
       return
     }
 
@@ -174,7 +172,7 @@ export const useAgentConversationsStore = defineStore('agentConversations', () =
    * the workspace context unless paused.
    */
   async function create(agent: string | null, title: string, extra: Pick<ConversationCreate, 'model' | 'confirm_sharing' | 'bypass_approvals'> = {}): Promise<Conversation> {
-    const conversation = await bridgeApi.createConversation({ vault_id: vaults.activeId!, agent_id: agent, title: title.slice(0, 200) || undefined, ...extra })
+    const conversation = await bridgeApi.createConversation({ agent_id: agent, title: title.slice(0, 200) || undefined, ...extra })
 
     upsert(conversation)
     activeId.value = conversation.id
@@ -221,7 +219,7 @@ export const useAgentConversationsStore = defineStore('agentConversations', () =
     }
   }
 
-  watch(activeId, (id) => loaded.value && remember(vaults.activeId, id))
+  watch(activeId, (id) => loaded.value && remember(id))
 
   realtime.on('bridge.conversation', (message) => {
     const conversation = message.data?.conversation as Conversation | undefined
@@ -233,7 +231,7 @@ export const useAgentConversationsStore = defineStore('agentConversations', () =
 
   realtime.on('reconnected', () => loaded.value && void load())
 
-  watch(() => vaults.activeId, () => {
+  watch(() => workspace.ready, () => {
     const reload = wanted
 
     items.value = []

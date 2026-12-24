@@ -1,11 +1,11 @@
 """
 Assets and their observations (`docs/guides/assets.md`).
 
-An asset is a typed research object of a vault, identified by its type
+An asset is a typed research object of a workspace, identified by its type
 and canonical key (`app.core.assets.keys`); the pair is unique per
-vault, so every ingestion deduplicates on it. Review (`discovered`,
+workspace, so every ingestion deduplicates on it. Review (`discovered`,
 `accepted`, `ignored`) is the researcher's decision and is separate
-from `scope`, which the backend computes from the vault's rules. Neither
+from `scope`, which the backend computes from the workspace's rules. Neither
 starts any testing.
 
 Every piece of evidence that shows an asset is an observation with its
@@ -25,7 +25,7 @@ from app.models.base import BaseModel
 
 class ResearchAsset(BaseModel):
     """
-    One asset of a vault.
+    One asset of a workspace.
 
     `attributes` holds type-specific facts (a service's port and
     protocol, an endpoint's method, path template and parameter names, a
@@ -38,8 +38,6 @@ class ResearchAsset(BaseModel):
     """
 
     __tablename__ = 'research_assets'
-
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False)
 
     asset_type = Column(String(16), nullable=False)
     key = Column(String(512), nullable=False)
@@ -69,10 +67,10 @@ class ResearchAsset(BaseModel):
     ownership_at = Column(DateTime(timezone=True), nullable=True)
 
     __table_args__ = (
-        UniqueConstraint('vault_id', 'asset_type', 'key', name='uq_research_asset_key'),
-        Index('ix_research_asset_seen', 'vault_id', 'last_seen_at', 'id'),
-        Index('ix_research_asset_review', 'vault_id', 'review', 'asset_type'),
-        Index('ix_research_asset_host', 'vault_id', 'host'),
+        UniqueConstraint('asset_type', 'key', name='uq_research_asset_key'),
+        Index('ix_research_asset_seen', 'last_seen_at', 'id'),
+        Index('ix_research_asset_review', 'review', 'asset_type'),
+        Index('ix_research_asset_host', 'host'),
     )
 
     def __repr__(self) -> str:
@@ -97,7 +95,6 @@ class AssetObservation(BaseModel):
     __tablename__ = 'asset_observations'
 
     asset_id = Column(Integer, ForeignKey('research_assets.id', ondelete='CASCADE'), nullable=False)
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False)
 
     source_kind = Column(String(16), nullable=False)
     source_ref = Column(String(64), nullable=False)
@@ -110,5 +107,5 @@ class AssetObservation(BaseModel):
     __table_args__ = (
         UniqueConstraint('asset_id', 'source_kind', 'source_ref', name='uq_asset_observation_source'),
         Index('ix_asset_observation_time', 'asset_id', 'observed_at', 'id'),
-        Index('ix_asset_observation_vault', 'vault_id', 'source_kind', 'source_id'),
+        Index('ix_asset_observation_origin', 'source_kind', 'source_id'),
     )

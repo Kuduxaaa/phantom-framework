@@ -2,7 +2,7 @@
 Scope-enforcing HTTP client for engines.
 
 Every request an engine makes goes through this client. Requests to hosts
-outside the vault scope are refused before any packet is sent, so a crawler
+outside the workspace scope are refused before any packet is sent, so a crawler
 following an external link or a template with an absolute URL can never
 touch an out-of-scope system.
 
@@ -65,7 +65,7 @@ class ScopedHTTPClient(HTTPClient):
     HTTPClient that blocks out-of-scope hosts, including on redirects.
 
     Attributes:
-        policy: Where this scan may send: the vault's scope, or the
+        policy: Where this scan may send: the workspace's scope, or the
             scanned site while the scope is off.
         blocked_hosts: Hosts that were refused during this scan.
         follow: Whether redirects should be followed (scope-checked).

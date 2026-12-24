@@ -27,9 +27,8 @@ from app.services.plugins import PluginCalls
 router = APIRouter(tags=['proxy'])
 
 
-@router.get('/vaults/{vault_id}/flows/export.har/review', response_model=ExportReview)
+@router.get('/flows/export.har/review', response_model=ExportReview)
 async def review_har(
-    vault_id:     int,
     session:      SessionDep,
     container:    ContainerDep,
     in_scope:     Optional[bool] = None,
@@ -60,12 +59,11 @@ async def review_har(
         ids            = ids or [],
     )
 
-    return await HarExportReview(session, container.bus).review(vault_id, criteria)
+    return await HarExportReview(session, container.bus).review(criteria)
 
 
-@router.get('/vaults/{vault_id}/flows/export.har', response_class=StreamingResponse)
+@router.get('/flows/export.har', response_class=StreamingResponse)
 async def export_har(
-    vault_id:     int,
     exports:      HarExports,
     in_scope:     Optional[bool] = None,
     host:         Annotated[Optional[List[HostParam]], Query(max_length=MAX_QUERY_HOSTS)] = None,
@@ -83,7 +81,7 @@ async def export_har(
     Download matching flows as a HAR 1.2 file, oldest first, streamed.
 
     Takes the filters of `GET /flows` (all must hold), or `ids` to export
-    a selection; ids of other vaults are ignored. At most 50,000 flows per
+    a selection; unknown ids are ignored. At most 50,000 flows per
     export (422 above). Bodies are decoded unless `decoded=false`, which
     writes the stored bytes (base64 when coded).
 
@@ -106,7 +104,7 @@ async def export_har(
         ids            = ids or [],
     )
 
-    export = await exports.export(vault_id, criteria, decoded, reveal)
+    export = await exports.export(criteria, decoded, reveal)
 
     async def body():
         """
@@ -129,10 +127,9 @@ async def export_har(
     )
 
 
-@router.post('/vaults/{vault_id}/flows/import', response_model=HarImportResult)
+@router.post('/flows/import', response_model=HarImportResult)
 async def import_har(
     request:       Request,
-    vault_id:      int,
     imports:       HarImports,
     session:       SessionDep,
     container:     ContainerDep,
@@ -144,14 +141,14 @@ async def import_har(
     importer:      Optional[str] = Query(default=None, max_length=40),
 ) -> HarImportResult:
     """
-    Import a HAR file into the vault's history (multipart field `file`).
+    Import a HAR file into the workspace's history (multipart field `file`).
 
     `dry_run=true` checks the file and returns the counts and the first
     `preview` entry summaries without storing anything. Invalid entries
     are skipped with a reason; a file that is not HAR, too large or has
     too many entries is refused with 422. Flows are stored with
     `source: import`, their original time stamps, `in_scope` from the
-    vault's scope now, and the import's `batch` id; `in_scope_only`
+    workspace's scope now, and the import's `batch` id; `in_scope_only`
     skips the rest. One `proxy.imported` event announces the import.
 
     `plugin` and `importer` read the file with a plugin importer instead
@@ -170,4 +167,4 @@ async def import_har(
 
     options = HarImportOptions(dry_run=dry_run, in_scope_only=in_scope_only, preview=preview)
 
-    return await imports.run(vault_id, data, options)
+    return await imports.run(data, options)

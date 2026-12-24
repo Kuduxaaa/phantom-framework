@@ -14,10 +14,10 @@ from app.models import ProxyFlow
 from tests.annotations_support import seed_flows
 
 
-def test_undecodable_header_bytes_stay_readable(client: TestClient, vault: dict) -> None:
+def test_undecodable_header_bytes_stay_readable(client: TestClient, workspace: dict) -> None:
     raw = b'caf\xe9'.decode('utf-8', 'surrogateescape')
-    flow_id = seed_flows(client, vault['id'], [{'response_headers': [['X-Latin', raw], ['X-Plain', 'yes']]}])[0]
-    base = f'/api/v1/vaults/{vault["id"]}/flows'
+    flow_id = seed_flows(client, [{'response_headers': [['X-Latin', raw], ['X-Plain', 'yes']]}])[0]
+    base = '/api/v1/flows'
 
     assert storable(raw) == 'café' and storable('ж') == 'ж' and storable('\ud800') == '?'
 
@@ -28,10 +28,10 @@ def test_undecodable_header_bytes_stay_readable(client: TestClient, vault: dict)
     assert exported.status_code == 200 and 'café' in json.dumps(exported.json(), ensure_ascii=False)
 
 
-def test_numbers_beyond_the_database_are_malformed_values(client: TestClient, vault: dict) -> None:
+def test_numbers_beyond_the_database_are_malformed_values(client: TestClient, workspace: dict) -> None:
     huge = '9' * 23
 
-    for path in (f'/vaults/{vault["id"]}/findings/{huge}', f'/vaults/{vault["id"]}/flows/{huge}', f'/vaults/{huge}', f'/signatures/{huge}'):
+    for path in (f'/findings/{huge}', f'/flows/{huge}', f'/signatures/{huge}'):
         answer = client.get(f'/api/v1{path}')
 
         assert answer.status_code == 422 and answer.json()['error']['code'] == 'invalid_value', path
@@ -46,8 +46,8 @@ def test_ipv6_urls_are_bracketed() -> None:
     assert '[::1]:18003' in normal_url('http://[::1]:18003/six')
 
 
-def test_malformed_addresses_are_refused(client: TestClient, vault: dict) -> None:
+def test_malformed_addresses_are_refused(client: TestClient, workspace: dict) -> None:
     for url in ('http://[::1', 'http://', 'http://[zz]/'):
-        answer = client.post(f'/api/v1/vaults/{vault["id"]}/replay', json={'method': 'GET', 'url': url})
+        answer = client.post('/api/v1/replay', json={'method': 'GET', 'url': url})
 
         assert answer.status_code == 422 and answer.json()['error']['code'] == 'invalid_value', (url, answer.text)

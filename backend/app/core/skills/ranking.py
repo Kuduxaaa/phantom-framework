@@ -53,8 +53,6 @@ class SuggestContext(BaseModel):
     """
 
     model_config = ConfigDict(extra='forbid')
-
-    vault_id:     Optional[int] = Field(default=None, ge=1)
     module:       Optional[str] = Field(default=None, max_length=40, pattern=r'^[a-z_-]+$')
     objects:      List[ContextObject] = Field(default_factory=list, max_length=MAX_CONTEXT_OBJECTS)
     technologies: List[str] = Field(default_factory=list, max_length=MAX_LIST_ITEMS)

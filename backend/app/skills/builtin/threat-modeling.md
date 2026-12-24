@@ -9,12 +9,12 @@ applies_to:
   objects:
     - kind: target
     - kind: asset
-    - kind: vault
+    - kind: workspace
     - kind: note
 requires_context:
   - kind: target
 requires_grants:
-  - vault_meta.read
+  - engagement.read
   - http_evidence.read
   - notes.read
   - notes.create

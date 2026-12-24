@@ -1,7 +1,7 @@
 """
 The file every note backs (`docs/files/markdown-notes.md`).
 
-A note is a Markdown document of the vault's file workspace. A note made
+A note is a Markdown document of the workspace's file workspace. A note made
 in Files starts with its file; a note made in Notes (or by an agent's
 note tool) gets its file in the same transaction, named after its title;
 a note from before Phase G gets one from the backfill run at startup.
@@ -9,7 +9,7 @@ The file holds no bytes: the note's body stays the only content, and
 nothing about the note (id, body, links, revisions, tags, folder) is
 changed by giving it a file.
 
-A vault that already keeps the most files allowed gets no new file row;
+A workspace that already keeps the most files allowed gets no new file row;
 its notes work as before and are picked up by a later start once there
 is room.
 """
@@ -23,10 +23,10 @@ from sqlalchemy.exc import OperationalError, ProgrammingError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.files import name_key, note_file_name
-from app.core.files.limits import MAX_FILES_PER_VAULT
-from app.models import Note, VaultFile
-from app.repositories import VaultFileRepository
-from app.services.notes.folder_service import tree_lock
+from app.core.files.limits import MAX_FILES_PER_WORKSPACE
+from app.models import Note, ResearchFile
+from app.repositories import ResearchFileRepository
+from app.services.notes.folder_service import TREE_LOCK
 from app.utils.logger import logger
 
 
@@ -35,10 +35,10 @@ BACKFILL_BATCH = 500
 SOURCE = 'note'
 
 
-async def attach_file(session: AsyncSession, note: Note, agent_id: Optional[int] = None, now: Optional[datetime] = None) -> Optional[VaultFile]:
+async def attach_file(session: AsyncSession, note: Note, agent_id: Optional[int] = None, now: Optional[datetime] = None) -> Optional[ResearchFile]:
     """
     Add the file row of a note that backs none, in the caller's
-    transaction. Call it under the vault's `tree_lock`, so two new names
+    transaction. Call it under the workspace's `tree_lock`, so two new names
     in one folder cannot collide.
 
     Args:
@@ -48,20 +48,19 @@ async def attach_file(session: AsyncSession, note: Note, agent_id: Optional[int]
         now: Time of the change; the note's own times when omitted.
 
     Returns:
-        The new file, or None when the vault keeps the most files allowed.
+        The new file, or None when the workspace keeps the most files allowed.
     """
 
-    files = VaultFileRepository(session)
+    files = ResearchFileRepository(session)
 
-    if await files.count_for_vault(note.vault_id) >= MAX_FILES_PER_VAULT:
-        logger.warning('Note %d of vault %d has no file: the vault keeps the most files allowed', note.id, note.vault_id)
+    if await files.count_all() >= MAX_FILES_PER_WORKSPACE:
+        logger.warning('Note %d has no file: the workspace keeps the most files allowed', note.id)
 
         return None
 
-    name = note_file_name(note.title, await files.keys_in(note.vault_id, note.folder_id))
+    name = note_file_name(note.title, await files.keys_in(note.folder_id))
 
-    file = VaultFile(
-        vault_id         = note.vault_id,
+    file = ResearchFile(
         folder_id        = note.folder_id,
         note_id          = note.id,
         name             = name,
@@ -107,13 +106,13 @@ async def backfill_note_files(session_factory: async_sessionmaker[AsyncSession])
     try:
         while True:
             async with session_factory() as session:
-                notes = await VaultFileRepository(session).unbacked_notes(cursor, BACKFILL_BATCH)
+                notes = await ResearchFileRepository(session).unbacked_notes(cursor, BACKFILL_BATCH)
 
                 if not notes:
                     break
 
                 for note in notes:
-                    async with tree_lock(note.vault_id):
+                    async with TREE_LOCK:
                         added += int(await attach_file(session, note) is not None)
 
                 await session.commit()

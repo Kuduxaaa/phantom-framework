@@ -62,42 +62,42 @@ def app():
 
 
 @pytest.fixture
-def accounts(client, vault, app):
+def accounts(client, workspace, app):
     return {
-        'alice': make_account(client, vault['id'], 'Alice', 'alice-token', 'customer'),
-        'bob':   make_account(client, vault['id'], 'Bob', 'bob-token', 'customer'),
-        'root':  make_account(client, vault['id'], 'Root', 'root-token', 'admin'),
+        'alice': make_account(client, 'Alice', 'alice-token', 'customer'),
+        'bob':   make_account(client, 'Bob', 'bob-token', 'customer'),
+        'root':  make_account(client, 'Root', 'root-token', 'admin'),
     }
 
 
-def sweep(client: TestClient, vault_id: int, scan_id=None) -> dict:
+def sweep(client: TestClient, scan_id=None) -> dict:
     container = client.app.state.container
 
     async def go():
         async with container.session_factory() as session:
-            return await AccessService(session, container.bus, container.access).sweep(vault_id, scan_id=scan_id)
+            return await AccessService(session, container.bus, container.access).sweep(scan_id=scan_id)
 
     return client.portal.call(go)
 
 
-def scan_findings(client: TestClient, vault_id: int) -> list:
-    rows = client.get(f'/api/v1/vaults/{vault_id}/findings').json()
+def scan_findings(client: TestClient, ) -> list:
+    rows = client.get('/api/v1/findings').json()
     rows = rows if isinstance(rows, list) else rows.get('items', [])
 
     return [row for row in rows if row.get('cwe_id') in ('CWE-639', 'CWE-306')]
 
 
-def test_a_scan_sweep_finds_broken_access_control(client, vault, app, accounts) -> None:
-    capture(client, vault['id'], app, '/api/invoices/1', 'alice-token', {'invoice': 'INV-1001', 'owner': 'alice@example.com', 'amount': 4210.75})
-    capture(client, vault['id'], app, '/admin/users', 'root-token', {'users': [{'id': 1, 'email': 'root@example.com', 'role': 'admin'}]})
-    capture(client, vault['id'], app, '/api/me', 'alice-token', {'id': 11, 'name': 'Alice Brown', 'email': 'alice@example.com', 'role': 'customer'})
+def test_a_scan_sweep_finds_broken_access_control(client, workspace, app, accounts) -> None:
+    capture(client, app, '/api/invoices/1', 'alice-token', {'invoice': 'INV-1001', 'owner': 'alice@example.com', 'amount': 4210.75})
+    capture(client, app, '/admin/users', 'root-token', {'users': [{'id': 1, 'email': 'root@example.com', 'role': 'admin'}]})
+    capture(client, app, '/api/me', 'alice-token', {'id': 11, 'name': 'Alice Brown', 'email': 'alice@example.com', 'role': 'customer'})
 
-    result = sweep(client, vault['id'])
+    result = sweep(client)
 
     assert result is not None
     assert len(result['finding_ids']) >= 2
 
-    findings = scan_findings(client, vault['id'])
+    findings = scan_findings(client)
     urls = {row['affected_url'] for row in findings}
 
     assert any('/api/invoices/1' in url for url in urls)
@@ -113,25 +113,25 @@ def test_a_scan_sweep_finds_broken_access_control(client, vault, app, accounts) 
     assert '403' in invoice['remediation']
 
 
-def test_a_second_sweep_does_not_record_the_same_weakness_twice(client, vault, app, accounts) -> None:
-    capture(client, vault['id'], app, '/api/invoices/1', 'alice-token', {'invoice': 'INV-1001', 'owner': 'alice@example.com', 'amount': 4210.75})
+def test_a_second_sweep_does_not_record_the_same_weakness_twice(client, workspace, app, accounts) -> None:
+    capture(client, app, '/api/invoices/1', 'alice-token', {'invoice': 'INV-1001', 'owner': 'alice@example.com', 'amount': 4210.75})
 
-    first = sweep(client, vault['id'])
-    before = len(scan_findings(client, vault['id']))
+    first = sweep(client)
+    before = len(scan_findings(client))
 
-    second = sweep(client, vault['id'])
-    after = len(scan_findings(client, vault['id']))
+    second = sweep(client)
+    after = len(scan_findings(client))
 
     assert first['finding_ids']
     assert set(second['finding_ids']) == set(first['finding_ids'])
     assert after == before
 
 
-def test_a_vault_with_no_accounts_says_why_it_was_skipped(client, vault, app) -> None:
-    capture(client, vault['id'], app, '/api/invoices/1', 'alice-token', {'invoice': 'INV-1001'})
+def test_a_workspace_with_no_accounts_says_why_it_was_skipped(client, workspace, app) -> None:
+    capture(client, app, '/api/invoices/1', 'alice-token', {'invoice': 'INV-1001'})
 
-    assert sweep(client, vault['id']) == {'skipped': 'no_accounts'}
+    assert sweep(client) == {'skipped': 'no_accounts'}
 
 
-def test_a_vault_with_accounts_but_no_requests_is_skipped(client, vault, app, accounts) -> None:
-    assert sweep(client, vault['id']) == {'skipped': 'no_requests'}
+def test_a_workspace_with_accounts_but_no_requests_is_skipped(client, workspace, app, accounts) -> None:
+    assert sweep(client) == {'skipped': 'no_requests'}

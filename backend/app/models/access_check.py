@@ -2,7 +2,7 @@
 Access checks (`docs/guides/access-check.md`): captured requests sent
 again as every saved account and signed out, and what each one got.
 
-Checks belong to a vault and their rows to a check (ON DELETE CASCADE).
+Checks belong to a workspace and their rows to a check (ON DELETE CASCADE).
 The exchanges themselves are ordinary requests of the HTTP history; a
 row points at them by id only, like a comparison, so pruning history
 never touches a check. Accounts are kept by name and role as they were,
@@ -47,8 +47,6 @@ class AccessCheck(BaseModel):
     """
 
     __tablename__ = 'access_checks'
-
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False)
     previous_id = Column(Integer, nullable=True)
     name = Column(String(200), nullable=False)
     status = Column(String(16), nullable=False, default=AccessStatus.RUNNING.value, server_default=AccessStatus.RUNNING.value)
@@ -61,10 +59,6 @@ class AccessCheck(BaseModel):
     sent = Column(Integer, nullable=False, default=0, server_default='0')
     error = Column(Text, nullable=True)
     finished_at = Column(DateTime(timezone=True), nullable=True)
-
-    __table_args__ = (
-        Index('ix_access_check_vault', 'vault_id', 'id'),
-    )
 
 
 class AccessRow(BaseModel):
@@ -127,12 +121,10 @@ class AccessExpectation(BaseModel):
     """
 
     __tablename__ = 'access_expectations'
-
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False)
     method = Column(String(16), nullable=False)
     host = Column(String(255), nullable=False)
     pattern = Column(String(1024), nullable=False)
 
     __table_args__ = (
-        UniqueConstraint('vault_id', 'method', 'host', 'pattern', name='uq_access_expectation'),
+        UniqueConstraint('method', 'host', 'pattern', name='uq_access_expectation'),
     )

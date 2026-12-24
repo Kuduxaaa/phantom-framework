@@ -24,7 +24,6 @@ def tag_read(tag: Tag, count: int = 0) -> TagRead:
 
     return TagRead(
         id         = tag.id,
-        vault_id   = tag.vault_id,
         name       = tag.name,
         color      = tag.color,
         count      = count,
@@ -46,7 +45,6 @@ def annotation_read(annotation: Annotation) -> AnnotationRead:
 
     return AnnotationRead(
         id          = annotation.id,
-        vault_id    = annotation.vault_id,
         object_kind = annotation.object_kind,
         object_id   = annotation.object_id,
         bookmarked  = bool(annotation.bookmarked),
@@ -58,12 +56,12 @@ def annotation_read(annotation: Annotation) -> AnnotationRead:
     )
 
 
-def empty_read(vault_id: int, kind: AnnotationKind, object_id: int) -> AnnotationRead:
+def empty_read(kind: AnnotationKind, object_id: int) -> AnnotationRead:
     """
     How an object without an annotation reads.
     """
 
-    return AnnotationRead(vault_id=vault_id, object_kind=kind, object_id=object_id)
+    return AnnotationRead(object_kind=kind, object_id=object_id)
 
 
 def event_item(read: AnnotationRead) -> Dict[str, Any]:
@@ -98,7 +96,6 @@ def view_read(view: SavedView) -> ViewRead:
 
     return ViewRead(
         id         = view.id,
-        vault_id   = view.vault_id,
         module     = view.module,
         name       = view.name,
         query      = dict(view.query or {}),

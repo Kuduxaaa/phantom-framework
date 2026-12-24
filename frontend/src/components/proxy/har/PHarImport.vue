@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Import a HAR file into the active vault, in the docked panel.
+ * Import a HAR file into the active workspace, in the docked panel.
  *
  * Choosing or dropping a file runs a dry run on the backend (nothing is
  * stored) and shows what would be imported. "Only in-scope requests"
@@ -18,12 +18,12 @@ import PComposer from '@/components/organisms/PComposer.vue'
 import PHarPreview from './PHarPreview.vue'
 import { useHarImport } from '@/composables/useHarImport'
 import { usePluginsStore } from '@/stores/plugins'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { formatBytes } from '@/utils/format'
 
 const open = defineModel<boolean>('open', { required: true })
 
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const plugins = usePluginsStore()
 const state = useHarImport()
 

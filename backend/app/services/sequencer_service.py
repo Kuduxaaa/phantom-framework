@@ -2,7 +2,7 @@
 Randomness analysis of tokens given or read from history
 (`docs/guides/sequencer.md`).
 
-Tokens read from history are taken from the vault's flows only, and only
+Tokens read from history are taken from the workspace's flows only, and only
 the statistics leave this service: the report never carries a token, so
 an agent may analyse session cookies it is not allowed to read.
 """
@@ -24,7 +24,7 @@ from app.repositories.proxy_flow import FlowFilter, filter_conditions
 from app.runtime.flows import body_content
 from app.schemas.sequencer import SequencerRead, SequencerRequest, SequencerSource
 from app.services.base import BaseService
-from app.services.vault_service import VaultService
+from app.services.workspace_service import WorkspaceService
 
 
 MAX_BODY = 1024 * 1024
@@ -67,11 +67,11 @@ class SequencerService(BaseService):
     def __init__(self, session, bus):
         super().__init__(session, bus)
 
-        self.vaults = VaultService(session, bus)
+        self.workspace = WorkspaceService(session, bus)
 
-    async def analyze(self, vault_id: int, payload: SequencerRequest) -> SequencerRead:
+    async def analyze(self, payload: SequencerRequest) -> SequencerRead:
         """
-        Analyse tokens given directly or read from the vault's history.
+        Analyse tokens given directly or read from the workspace's history.
 
         Raises:
             PermissionDeniedError: An agent reading history without
@@ -79,13 +79,13 @@ class SequencerService(BaseService):
             InvalidValueError: An invalid pattern.
         """
 
-        await self.vaults.get(vault_id)
+        await self.workspace.get()
 
         flows_read: Optional[int] = None
 
         if payload.source is not None:
-            require(Resource.HTTP_EVIDENCE, Action.READ, vault_id)
-            tokens, flows_read = await self.extract(vault_id, payload.source)
+            require(Resource.HTTP_EVIDENCE, Action.READ)
+            tokens, flows_read = await self.extract(payload.source)
 
         else:
             tokens = payload.samples or []
@@ -94,9 +94,9 @@ class SequencerService(BaseService):
 
         return SequencerRead.model_validate({**report, 'flows_read': flows_read})
 
-    async def extract(self, vault_id: int, source: SequencerSource) -> Tuple[List[str], int]:
+    async def extract(self, source: SequencerSource) -> Tuple[List[str], int]:
         """
-        Tokens from the vault's flows, newest first.
+        Tokens from the workspace's flows, newest first.
 
         Returns:
             The tokens, and how many flows were read.
@@ -112,7 +112,7 @@ class SequencerService(BaseService):
                 raise InvalidValueError(f'The pattern is not valid: {error}', details={'field': 'source.pattern'}) from error
 
         criteria = FlowFilter(search=source.search, ids=source.flow_ids, limit=source.limit)
-        query = select(ProxyFlow).where(*filter_conditions(vault_id, criteria)).order_by(ProxyFlow.id.desc()).limit(source.limit)
+        query = select(ProxyFlow).where(*filter_conditions(criteria)).order_by(ProxyFlow.id.desc()).limit(source.limit)
         flows = (await self.session.execute(query)).scalars().all()
         tokens: List[str] = []
 

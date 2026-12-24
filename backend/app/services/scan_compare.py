@@ -69,18 +69,18 @@ class ScanCompareService(ScanService):
 
         return {row.id: row for row in rows}
 
-    async def compare(self, vault_id: int, scan_id: int, other_id: Optional[int] = None) -> ScanComparison:
+    async def compare(self, scan_id: int, other_id: Optional[int] = None) -> ScanComparison:
         """
         This scan against another of the same target (default: the last
         finished one before it).
 
         Raises:
-            NotFoundError: A scan is not in the vault, or the other scan is
+            NotFoundError: A scan is not in the workspace, or the other scan is
                 of another target.
         """
 
-        scan = await self.get(vault_id, scan_id)
-        other = await self.get(vault_id, other_id) if other_id is not None else await self.previous(scan)
+        scan = await self.get(scan_id)
+        other = await self.get(other_id) if other_id is not None else await self.previous(scan)
 
         if other is not None and other.target_id != scan.target_id:
             raise NotFoundError('Scan of the same target', other.id)
@@ -128,24 +128,24 @@ class ScanCompareService(ScanService):
             gone       = items(set(theirs) - set(mine)),
         )
 
-    async def rerun(self, vault_id: int, scan_id: int) -> ScanRead:
+    async def rerun(self, scan_id: int) -> ScanRead:
         """
         Queue the same scan again, checked like a new one.
         """
 
-        scan = await self.get(vault_id, scan_id)
+        scan = await self.get(scan_id)
         config = dict(scan.config or {})
         url = config.pop('url', None)
 
-        return await self.create(vault_id, ScanCreate(target_id=scan.target_id, url=url, config=ScanConfig.model_validate(config)))
+        return await self.create(ScanCreate(target_id=scan.target_id, url=url, config=ScanConfig.model_validate(config)))
 
-    async def diagnostics(self, vault_id: int, scan_id: int) -> Dict[str, Any]:
+    async def diagnostics(self, scan_id: int) -> Dict[str, Any]:
         """
         The scan's configuration, timings, summary and log as one
         document.
         """
 
-        scan = await self.get(vault_id, scan_id)
+        scan = await self.get(scan_id)
         summary = dict(scan.result_summary or {})
 
         return {

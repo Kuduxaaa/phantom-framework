@@ -9,7 +9,7 @@
 import { computed, ref, watch } from 'vue'
 import { findingsApi } from '@/api/resources'
 import type { FindingChange } from '@/api/types'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import type { Finding } from '@/types'
 import { changeEvent, findingTimeline } from '@/utils/findingView'
 import { fmtRel } from '@/utils/time'
@@ -20,16 +20,15 @@ interface Props {
 
 const props = defineProps<Props>()
 
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const changes = ref<FindingChange[]>([])
 
 watch(() => [props.finding.id, props.finding.updated_at?.getTime()], async () => {
-  changes.value = vaults.activeId === null ? [] : await findingsApi.history(vaults.activeId, props.finding.id).catch(() => [])
+  changes.value = !workspace.ready ? [] : await findingsApi.history(props.finding.id).catch(() => [])
 }, { immediate: true })
 
 const events = computed(() => [...findingTimeline(props.finding), ...changes.value.map(changeEvent)].sort((a, b) => b.at.getTime() - a.at.getTime()))
 </script>
-
 
 <template>
   <ol class="p-finding-timeline">

@@ -3,7 +3,7 @@ The Bridge event log and the persisted workspace contexts.
 """
 
 from datetime import datetime
-from typing import Iterable, List, Optional
+from typing import List, Optional
 
 from sqlalchemy import delete, func, or_, select
 
@@ -23,17 +23,15 @@ class EventRepository(BaseRepository[AgentEvent]):
         cursor:    int,
         limit:     int,
         agent_id:  Optional[int] = None,
-        vault_ids: Optional[Iterable[int]] = None,
     ) -> List[AgentEvent]:
         """
         Events after a cursor, in order. With an agent, only events that
-        concern it, in vaults it may reach (or with no vault).
+        concern it.
 
         Args:
             cursor: Last id the reader has.
             limit: Most events returned.
             agent_id: Reading agent; None for the user (every event).
-            vault_ids: The agent's vaults, None for every vault.
 
         Returns:
             Events in id order.
@@ -43,9 +41,6 @@ class EventRepository(BaseRepository[AgentEvent]):
 
         if agent_id is not None:
             query = query.where(AgentEvent.agent_id == agent_id)
-
-            if vault_ids is not None:
-                query = query.where(or_(AgentEvent.vault_id.is_(None), AgentEvent.vault_id.in_(list(vault_ids))))
 
         return await self.all(query.order_by(AgentEvent.id).limit(limit))
 
@@ -92,24 +87,21 @@ class WorkspaceContextRepository(BaseRepository[WorkspaceContextRecord]):
 
     model = WorkspaceContextRecord
 
-    async def of_vault(self, vault_id: int) -> Optional[WorkspaceContextRecord]:
+    async def of_workspace(self) -> Optional[WorkspaceContextRecord]:
         """
-        The last context of a vault.
-        """
-
-        query = select(WorkspaceContextRecord).where(WorkspaceContextRecord.vault_id == vault_id)
-
-        return (await self.session.execute(query)).scalar_one_or_none()
-
-    async def latest(self, vault_ids: Optional[Iterable[int]] = None) -> Optional[WorkspaceContextRecord]:
-        """
-        The most recently published context, optionally among some vaults.
+        The last context of a workspace.
         """
 
         query = select(WorkspaceContextRecord)
 
-        if vault_ids is not None:
-            query = query.where(WorkspaceContextRecord.vault_id.in_(list(vault_ids)))
+        return (await self.session.execute(query)).scalar_one_or_none()
+
+    async def latest(self) -> Optional[WorkspaceContextRecord]:
+        """
+        The most recently published context, optionally among some workspace.
+        """
+
+        query = select(WorkspaceContextRecord)
 
         query = query.order_by(WorkspaceContextRecord.published_at.desc().nulls_last(), WorkspaceContextRecord.id.desc()).limit(1)
 

@@ -17,7 +17,7 @@ from sqlalchemy import select
 
 from app.config import Settings
 from app.models import ProxyFlow
-from tests.annotations_support import vault_url
+from tests.annotations_support import workspace_url
 
 
 API = '/api/v1'
@@ -125,12 +125,12 @@ def through_proxy(settings: Settings, url: str) -> httpx.Response:
         return browser.get(url)
 
 
-def start_proxy(client: TestClient, vault_id: int) -> None:
+def start_proxy(client: TestClient, ) -> None:
     """
-    Start capturing into a vault.
+    Start capturing into a workspace.
     """
 
-    response = client.post(f'{API}/proxy/start', json={'vault_id': vault_id})
+    response = client.post(f'{API}/proxy/start', json={})
 
     assert response.status_code == 200 and response.json()['running'] is True, response.text
 
@@ -147,9 +147,9 @@ def put_capture(client: TestClient, **settings: Any) -> Dict[str, Any]:
     return response.json()
 
 
-def stored_flows(client: TestClient, vault_id: int) -> List[ProxyFlow]:
+def stored_flows(client: TestClient, ) -> List[ProxyFlow]:
     """
-    A vault's flows read directly from the database, oldest first.
+    A workspace's flows read directly from the database, oldest first.
     """
 
     async def load() -> List[ProxyFlow]:
@@ -158,19 +158,19 @@ def stored_flows(client: TestClient, vault_id: int) -> List[ProxyFlow]:
         """
 
         async with client.app.state.container.session_factory() as session:
-            result = await session.execute(select(ProxyFlow).where(ProxyFlow.vault_id == vault_id).order_by(ProxyFlow.id))
+            result = await session.execute(select(ProxyFlow).order_by(ProxyFlow.id))
 
             return list(result.scalars().all())
 
     return client.portal.call(load)
 
 
-def prune(client: TestClient, vault_id: int, **body: Any) -> Dict[str, Any]:
+def prune(client: TestClient, **body: Any) -> Dict[str, Any]:
     """
-    Prune a vault; must succeed.
+    Prune a workspace; must succeed.
     """
 
-    response = client.post(f'{vault_url(vault_id)}/flows/prune', json=body)
+    response = client.post(f'{workspace_url()}/flows/prune', json=body)
 
     assert response.status_code == 200, response.text
 

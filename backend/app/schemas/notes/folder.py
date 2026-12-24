@@ -33,7 +33,6 @@ class FolderRead(ReadSchema):
     """
 
     id:         int
-    vault_id:   int
     parent_id:  Optional[int] = None
     name:       str
     note_count: int = 0

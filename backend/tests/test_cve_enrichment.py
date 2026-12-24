@@ -9,7 +9,7 @@ import httpx
 from fastapi.testclient import TestClient
 
 from app.services import cve_enrichment
-from tests.annotations_support import target, vault_url
+from tests.annotations_support import target, workspace_url
 
 
 CVE = 'CVE-2021-44228'
@@ -40,12 +40,12 @@ def transport(calls: list, fail_epss: bool = False) -> httpx.MockTransport:
     return httpx.MockTransport(answer)
 
 
-def test_cve_data_is_shown_beside_the_finding(client: TestClient, vault: dict) -> None:
+def test_cve_data_is_shown_beside_the_finding(client: TestClient, workspace: dict) -> None:
     cve_enrichment.KEV_CACHE.update({'at': 0.0, 'catalog': None})
     calls: list = []
     client.app.state.container.cve_transport = transport(calls, fail_epss=True)
-    host = target(client, vault['id'], '127.0.0.1')
-    base = f'{vault_url(vault["id"])}/findings'
+    host = target(client, '127.0.0.1')
+    base = f'{workspace_url()}/findings'
     finding = client.post(base, json={'title': 'Log4j', 'severity': 'high', 'target_id': host['id'], 'cve_id': CVE, 'cvss_vector': 'CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N'}).json()
 
     data = client.get(f'{base}/{finding["id"]}/cve').json()

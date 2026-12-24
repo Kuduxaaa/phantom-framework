@@ -202,7 +202,6 @@ class Turn:
             conversation = await ConversationRepository(session).get(conversation_id)
             provider = await AiProviderRepository(session).get(self.handle.provider_id)
             token = await AgentTokenRepository(session).get(provider.token_id) if provider is not None and provider.token_id else None
-            vaults = None if token is None or token.all_vaults else (await AgentTokenRepository(session).vaults_of([token.id]))[token.id]
             adapter = await self.usage(session).adapter(provider) if provider is not None else None
 
         refusal = self.refusal(conversation, provider, token)
@@ -212,19 +211,14 @@ class Turn:
 
             return
 
-        self.principal = provider_principal(provider, token, conversation.vault_id, vaults)
+        self.principal = provider_principal(provider, token)
 
         if role is not None:
             self.principal = role.principal(self.principal)
 
-        if not self.principal.vault_ids:
-            await self.refuse(pending, 'no_vault_access', f'{provider.display_name} may not use this workspace.')
-
-            return
-
         self.wanted = [message.content or '' for message in pending]
         refs = [ref for message in pending for ref in (message.refs or [])]
-        task_id, lease_id = await self.bridge.start_task(self.principal, conversation.vault_id, conversation.id, refs)
+        task_id, lease_id = await self.bridge.start_task(self.principal, conversation.id, refs)
         self.task = (task_id, lease_id)
         self.handle.task_id = task_id
 
@@ -306,7 +300,7 @@ class Turn:
             shaped = Framed(f'{shaped.system}\n\n{role.text}', (ChatMessage('user', role.brief),))
 
         tools = self.deps.state.tools
-        capabilities = await tools.allowed(self.principal, conversation.vault_id, conversation.allowed_tools) if tools is not None and adapter.capabilities.function_calling else []
+        capabilities = await tools.allowed(self.principal, conversation.allowed_tools) if tools is not None and adapter.capabilities.function_calling else []
         messages: List[ChatMessage] = list(shaped.messages)
 
         if role is not None:
@@ -320,7 +314,6 @@ class Turn:
             principal    = self.principal,
             handle       = self.handle,
             conversation = conversation.id,
-            vault_id     = conversation.vault_id,
             task_id      = task_id,
             lease_id     = lease_id,
             provider     = provider.display_name,

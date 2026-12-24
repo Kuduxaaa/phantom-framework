@@ -13,12 +13,12 @@ import PBrowserScreen from '@/components/browser/PBrowserScreen.vue'
 import PBrowserSessions from '@/components/browser/PBrowserSessions.vue'
 import { useBrowserDriveStore } from '@/stores/browserDrive'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 const emit = defineEmits<{ shape: [picture: { width: number; height: number }, room: { width: number; height: number }] }>()
 
 const drive = useBrowserDriveStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const ui = useUiStore()
 
 const address = ref<string>('')
@@ -71,14 +71,14 @@ async function go(): Promise<void> {
 function move(action: 'back' | 'forward' | 'reload'): void {
   const name = seat.value?.name
 
-  if (name !== undefined && vaults.activeId !== null) {
-    void act(() => driveApi.act(vaults.activeId!, name, action))
+  if (name !== undefined && workspace.ready) {
+    void act(() => driveApi.act(name, action))
   }
 }
 </script>
 
 <template>
-  <div v-if="seat && vaults.activeId !== null" class="p-bwin">
+  <div v-if="seat && workspace.ready" class="p-bwin">
     <PBrowserSessions />
     <form class="p-bwin__bar" @submit.prevent="go">
       <button type="button" aria-label="Back" title="Back" :disabled="!seat.live || watched || busy" @click="move('back')"><PIcon name="chevron-left" :size="16" /></button>
@@ -88,7 +88,7 @@ function move(action: 'back' | 'forward' | 'reload'): void {
       <PButton v-if="mine" :disabled="busy" @click="act(() => drive.control(null))">Give it back</PButton>
       <PButton v-else-if="!watched && seat.live" :disabled="busy" @click="act(() => drive.control('user'))">Take over</PButton>
     </form>
-    <PBrowserScreen :key="seat.name" class="p-bwin__screen" :vault-id="vaults.activeId" :seat="seat" @take="act(() => drive.control('user'))" @shape="(picture, room) => emit('shape', picture, room)" />
+    <PBrowserScreen :key="seat.name" class="p-bwin__screen" :seat="seat" @take="act(() => drive.control('user'))" @shape="(picture, room) => emit('shape', picture, room)" />
   </div>
 </template>
 

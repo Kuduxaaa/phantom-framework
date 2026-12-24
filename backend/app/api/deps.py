@@ -48,7 +48,7 @@ from app.services.setup_service import SetupService
 from app.services.signature_service import SignatureService
 from app.services.skills import SkillServices
 from app.services.target_service import TargetService
-from app.services.vault_service import VaultService
+from app.services.workspace_service import WorkspaceService
 from app.services.websocket import WsFrameService
 
 
@@ -87,12 +87,12 @@ async def get_session(container: ContainerDep) -> AsyncIterator[AsyncSession]:
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 
-def vault_service(session: SessionDep, container: ContainerDep) -> VaultService:
+def workspace_service(session: SessionDep, container: ContainerDep) -> WorkspaceService:
     """
-    Provide a VaultService.
+    Provide a WorkspaceService.
     """
 
-    return VaultService(session, container.bus)
+    return WorkspaceService(session, container.bus)
 
 
 def target_service(session: SessionDep, container: ContainerDep) -> TargetService:
@@ -257,7 +257,7 @@ def note_services(session: SessionDep, container: ContainerDep) -> NoteServices:
 
 def file_services(session: SessionDep, container: ContainerDep) -> FileServices:
     """
-    Provide the vault file services.
+    Provide the workspace file services.
     """
 
     return FileServices(session, container.bus, container.files)
@@ -399,7 +399,7 @@ def engagement_service(session: SessionDep, container: ContainerDep) -> Engageme
     return EngagementService(session, container.bus, container.engagement)
 
 
-Vaults = Annotated[VaultService, Depends(vault_service)]
+WorkspaceDep = Annotated[WorkspaceService, Depends(workspace_service)]
 Targets = Annotated[TargetService, Depends(target_service)]
 Findings = Annotated[FindingService, Depends(finding_service)]
 Signatures = Annotated[SignatureService, Depends(signature_service)]

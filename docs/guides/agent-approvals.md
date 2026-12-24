@@ -7,7 +7,7 @@ so by default it waits for you.
 ## What asks
 
 When an agent starts a **scan** or an **Intruder attack**, Phantom first
-applies the usual checks: the vault scope, the engagement rules (active
+applies the usual checks: the workspace scope, the engagement rules (active
 testing, dates, windows, the daily budget) and the agent quotas. If all
 of them pass, the agent is told to wait (`approval_required`, with the
 id of the request) and the request appears in **Settings > Privacy >

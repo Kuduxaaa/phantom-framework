@@ -11,7 +11,7 @@ import { notesApi } from '@/api/resources'
 import type { Note, NoteRevision, NoteRevisionSummary } from '@/api/notesTypes'
 import { useNotesStore } from '@/stores/notes'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { diffLines } from '@/utils/diff'
 import { revisionDiff } from '@/utils/notes/objects'
 import { maskText } from '@/utils/secrets'
@@ -26,7 +26,7 @@ interface Props {
 const props = defineProps<Props>()
 
 const notes = useNotesStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const ui = useUiStore()
 
 const revisions = ref<NoteRevisionSummary[]>([])
@@ -37,8 +37,8 @@ const summary = computed(() => (opened.value ? revisionDiff(opened.value.body, p
 const rows = computed(() => (opened.value ? diffLines(opened.value.body, props.body).rows.filter((row) => row.kind !== 'same').slice(0, 40) : []))
 
 async function load(): Promise<void> {
-  if (vaults.activeId !== null) {
-    revisions.value = await notesApi.revisions(vaults.activeId, props.note.id).catch(() => [])
+  if (workspace.ready) {
+    revisions.value = await notesApi.revisions(props.note.id).catch(() => [])
   }
 }
 
@@ -50,7 +50,7 @@ async function open(id: number): Promise<void> {
   }
 
   try {
-    opened.value = await notesApi.revision(vaults.activeId!, props.note.id, id)
+    opened.value = await notesApi.revision(props.note.id, id)
   } catch (error) {
     ui.fail(error)
   }
@@ -66,7 +66,7 @@ async function restore(): Promise<void> {
   try {
     await props.flush()
 
-    const note = await notesApi.restoreRevision(vaults.activeId!, props.note.id, opened.value.id)
+    const note = await notesApi.restoreRevision(props.note.id, opened.value.id)
 
     notes.upsert(note)
     notes.active = note

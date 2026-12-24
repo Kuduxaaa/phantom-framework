@@ -1,5 +1,5 @@
 """
-Observations: what the recorded requests of a vault already show
+Observations: what the recorded requests of a workspace already show
 (`docs/guides/observations.md`). Nothing is sent. The newest requests in
 scope are read, grouped by host and kind, and the user or an agent records
 what matters as a finding.
@@ -88,24 +88,23 @@ class ObservationService(BaseService):
     Observation use cases shared by REST and MCP.
     """
 
-    async def list(self, vault_id: int) -> ObservationsRead:
+    async def list(self) -> ObservationsRead:
         """
         What the newest requests in scope show, worst first.
         """
 
-        require(Resource.HTTP_EVIDENCE, Action.READ, vault_id)
-        await self.ensure_vault(vault_id)
+        require(Resource.HTTP_EVIDENCE, Action.READ)
 
         groups: Dict[Tuple[str, str], Dict[str, Any]] = {}
         tokens: List[int] = []
         read = 0
 
         ids = list((await self.session.execute(
-            select(ProxyFlow.id).where(ProxyFlow.vault_id == vault_id, ProxyFlow.in_scope.is_(True), ProxyFlow.status_code.is_not(None)).order_by(ProxyFlow.id.desc()).limit(READ)
+            select(ProxyFlow.id).where(ProxyFlow.in_scope.is_(True), ProxyFlow.status_code.is_not(None)).order_by(ProxyFlow.id.desc()).limit(READ)
         )).scalars())
 
         for start in range(0, len(ids), BATCH):
-            for flow_id, (host, path, seen, token) in (await self._batch(vault_id, ids[start:start + BATCH])).items():
+            for flow_id, (host, path, seen, token) in (await self._batch(ids[start:start + BATCH])).items():
                 read += 1
 
                 if token and len(tokens) < 20:
@@ -119,7 +118,7 @@ class ObservationService(BaseService):
                         group['known'].add((path, evidence))
                         group['examples'].append(ObservationExample(flow_id=flow_id, path=path, evidence=evidence))
 
-        recorded = await self._recorded(vault_id)
+        recorded = await self._recorded()
         items = [
             ObservationRead(
                 kind=kind, host=host, title=KINDS[kind].title, severity=KINDS[kind].severity, cwe=KINDS[kind].cwe, text=KINDS[kind].text, fix=KINDS[kind].fix,
@@ -131,13 +130,13 @@ class ObservationService(BaseService):
 
         return ObservationsRead(read=read, items=items, tokens=tokens)
 
-    async def _batch(self, vault_id: int, ids: List[int]) -> Dict[int, Any]:
+    async def _batch(self, ids: List[int]) -> Dict[int, Any]:
         """
         The results of a page of requests, kept for the next look: a
         recorded request never changes.
         """
 
-        key = (vault_id, hash(tuple(ids)))
+        key = (hash(tuple(ids)),)
         known = _seen.get(key)
 
         if known is not None:
@@ -171,16 +170,16 @@ class ObservationService(BaseService):
 
         return result
 
-    async def _recorded(self, vault_id: int) -> Dict[str, int]:
+    async def _recorded(self) -> Dict[str, int]:
         """
-        The vault's open findings by title.
+        The workspace's open findings by title.
         """
 
-        rows = await self.session.execute(select(Finding.id, Finding.title, Finding.status).join(Target, Target.id == Finding.target_id).where(Target.vault_id == vault_id))
+        rows = await self.session.execute(select(Finding.id, Finding.title, Finding.status).join(Target, Target.id == Finding.target_id))
 
         return {title.lower(): finding_id for finding_id, title, status in rows if status not in CLOSED}
 
-    async def record(self, vault_id: int, payload: ObservationPick) -> ObservationFinding:
+    async def record(self, payload: ObservationPick) -> ObservationFinding:
         """
         Record an observation as a finding with its requests, or return
         the open finding that says the same.
@@ -189,9 +188,9 @@ class ObservationService(BaseService):
             NotFoundError: The recorded traffic does not show it (any more).
         """
 
-        require(Resource.FINDINGS, Action.CREATE, vault_id)
+        require(Resource.FINDINGS, Action.CREATE)
 
-        item = next((item for item in (await self.list(vault_id)).items if item.kind == payload.kind and item.host == payload.host), None)
+        item = next((item for item in (await self.list()).items if item.kind == payload.kind and item.host == payload.host), None)
 
         if item is None:
             raise NotFoundError('Observation', f'{payload.kind} on {payload.host}')
@@ -203,35 +202,34 @@ class ObservationService(BaseService):
 
         host = urlsplit(f'//{item.host}').hostname or item.host
         targets = TargetService(self.session, self.bus)
-        target = await targets.targets.find_by_identifier(vault_id, host)
-        target_id = target.id if target is not None else (await targets.create(vault_id, TargetCreate(identifier=host))).id
+        target = await targets.targets.find_by_identifier(host)
+        target_id = target.id if target is not None else (await targets.create(TargetCreate(identifier=host))).id
         flow = await self.session.get(ProxyFlow, item.examples[0].flow_id)
         lines = '\n'.join(f'- {example.path}: {example.evidence}' for example in item.examples)
         findings = FindingService(self.session, self.bus)
 
-        created = await findings.create(vault_id, FindingCreate(
+        created = await findings.create(FindingCreate(
             target_id=target_id, title=title, severity=item.severity, affected_url=flow.url, description=f'{item.text}\n\nSeen in {item.count} recorded {"request" if item.count == 1 else "requests"}:\n{lines}',
             remediation=item.fix, cwe_id=item.cwe, confidence='tentative' if item.kind in SUSPECTED else 'firm',
         ))
 
         if item.kind in SUSPECTED:
-            await findings.update(vault_id, created.id, FindingUpdate(status=FindingStatus.SUSPECTED))
+            await findings.update(created.id, FindingUpdate(status=FindingStatus.SUSPECTED))
 
         links = FindingRequestService(self.session, self.bus)
 
         for example in item.examples:
-            await links.link(vault_id, created.id, example.flow_id, example.evidence[:200])
+            await links.link(created.id, example.flow_id, example.evidence[:200])
 
         return ObservationFinding(finding_id=created.id, title=created.title)
 
-    async def tokens(self, vault_id: int, payload: TokenCheck) -> TokenChecks:
+    async def tokens(self, payload: TokenCheck) -> TokenChecks:
         """
         Read tokens and try well-known signing secrets on them, here and
         without sending anything.
         """
 
-        require(Resource.HTTP_EVIDENCE, Action.READ, vault_id)
-        await self.ensure_vault(vault_id)
+        require(Resource.HTTP_EVIDENCE, Action.READ)
 
         if payload.token is not None:
             found = tokens_in(payload.token)
@@ -239,7 +237,7 @@ class ObservationService(BaseService):
         else:
             flow = await self.session.get(ProxyFlow, payload.flow_id)
 
-            if flow is None or flow.vault_id != vault_id:
+            if flow is None:
                 raise NotFoundError('Request', payload.flow_id)
 
             texts = [flow.url, *(value for _name, value in [*(flow.request_headers or []), *(flow.response_headers or [])])]

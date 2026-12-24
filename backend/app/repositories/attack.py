@@ -22,12 +22,11 @@ class AttackRepository(BaseRepository[Attack]):
 
     model = Attack
 
-    async def for_vault(self, vault_id: int, status: Optional[str] = None, limit: int = 200) -> List[Attack]:
+    async def for_workspace(self, status: Optional[str] = None, limit: int = 200) -> List[Attack]:
         """
-        A vault's attacks, newest first.
+        A workspace's attacks, newest first.
 
         Args:
-            vault_id: Owning vault.
             status: Only attacks in this status.
             limit: Most attacks returned.
 
@@ -35,19 +34,19 @@ class AttackRepository(BaseRepository[Attack]):
             Attacks.
         """
 
-        query = select(Attack).where(Attack.vault_id == vault_id).order_by(Attack.id.desc()).limit(limit)
+        query = select(Attack).order_by(Attack.id.desc()).limit(limit)
 
         if status is not None:
             query = query.where(Attack.status == status)
 
         return await self.all(query)
 
-    async def running_in_vault(self, vault_id: int) -> int:
+    async def running_in_workspace(self) -> int:
         """
-        Number of running attacks in a vault.
+        Number of running attacks in a workspace.
         """
 
-        return await self.count(Attack.vault_id == vault_id, Attack.status == AttackStatus.RUNNING.value)
+        return await self.count(Attack.status == AttackStatus.RUNNING.value)
 
     async def running_ids(self) -> List[int]:
         """
@@ -135,13 +134,13 @@ class AttackRepository(BaseRepository[Attack]):
             reason: Stored in `error`.
 
         Returns:
-            [{id, vault_id}] of the attacks paused.
+            [{id}] of the attacks paused.
         """
 
         paused: List[Dict[str, Any]] = []
 
         for attack in await self.all(select(Attack).where(Attack.status == AttackStatus.RUNNING.value)):
             await self.set_values(attack.id, status=AttackStatus.PAUSED.value, error=reason, next_index=await self.first_gap(attack.id))
-            paused.append({'id': attack.id, 'vault_id': attack.vault_id})
+            paused.append({'id': attack.id})
 
         return paused

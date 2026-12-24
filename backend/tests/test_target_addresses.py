@@ -23,7 +23,7 @@ def test_target_addresses(client: TestClient, identifier: str, status: int) -> N
     Each address is accepted or refused as written.
     """
 
-    vault = client.post(f'{API}/vaults', json={'name': 'Six', 'target_domain': '10.0.0.1', 'scope_rules': {'in': ['2001:db8::/32', '10.0.0.0/8'], 'out': []}}).json()
-    response = client.post(f'{API}/vaults/{vault["id"]}/targets', json={'identifier': identifier})
+    client.patch(f'{API}/workspace', json={'name': 'Six', 'target_domain': '10.0.0.1', 'scope_enabled': True, 'scope_rules': {'in': ['2001:db8::/32', '10.0.0.0/8'], 'out': []}})
+    response = client.post(f'{API}/targets', json={'identifier': identifier})
 
     assert response.status_code == status, response.text

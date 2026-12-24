@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Agent: longer conversations with the agents working in this vault.
+ * Agent: longer conversations with the agents working in this workspace.
  * The sidebar holds the conversations (and, folded, the agents); the
  * main sheet the open conversation (the same one the agent panel shows
  * elsewhere) under a quiet header: title, what the agent sees, open

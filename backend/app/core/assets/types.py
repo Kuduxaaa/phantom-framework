@@ -50,7 +50,7 @@ class ReviewState(str, enum.Enum):
 
 class ScopeState(str, enum.Enum):
     """
-    Where an asset stands against the vault's scope rules, computed by
+    Where an asset stands against the workspace's scope rules, computed by
     the backend and never set by hand.
     """
 

@@ -1,7 +1,7 @@
 import type { DefaultTheme } from 'vitepress'
 
 /**
- * Sidebar groups, in the order of a research session: set up a vault,
+ * Sidebar groups, in the order of a research session: set up a workspace,
  * capture traffic, investigate it, document what was found, then the
  * agent interfaces, the reference, design notes and the roadmap. Long or
  * secondary groups start collapsed so the guides stay in view.
@@ -22,7 +22,7 @@ export const sidebar: DefaultTheme.Sidebar = [
     text      : 'Capture',
     collapsed : false,
     items     : [
-      { text: 'Workspace and scope',     link: '/en/guides/vaults' },
+      { text: 'Workspace and scope',     link: '/en/guides/workspace' },
       { text: 'Proxy',                   link: '/en/guides/proxy/' },
       { text: 'HTTP history',            link: '/en/guides/proxy/history' },
       { text: 'Protocols and Intercept', link: '/en/guides/proxy/protocols' },
@@ -120,7 +120,7 @@ export const sidebar: DefaultTheme.Sidebar = [
     text      : 'Files',
     collapsed : true,
     items     : [
-      { text: 'Vault files',              link: '/en/files/' },
+      { text: 'Workspace files',              link: '/en/files/' },
       { text: 'File storage',             link: '/en/files/storage' },
       { text: 'Markdown files and notes', link: '/en/files/markdown-notes' },
     ],
@@ -134,7 +134,7 @@ export const sidebar: DefaultTheme.Sidebar = [
         link      : '/en/reference/models/',
         collapsed : true,
         items     : [
-          { text: 'Vaults, targets, scans, findings', link: '/en/reference/models/workspace' },
+          { text: 'Workspace, targets, scans, findings', link: '/en/reference/models/workspace' },
           { text: 'Traffic and settings',             link: '/en/reference/models/traffic' },
           { text: 'Research objects',                 link: '/en/reference/models/research' },
           { text: 'Agents and system',                link: '/en/reference/models/agents' },
@@ -186,7 +186,7 @@ export const sidebar: DefaultTheme.Sidebar = [
       { text: 'Report handoff',        link: '/en/design/report-handoff' },
       { text: 'Bounty platforms',      link: '/en/design/platforms' },
       { text: 'Annotations and views', link: '/en/design/research-annotations' },
-      { text: 'Files',                 link: '/en/design/vault-files' },
+      { text: 'Files',                 link: '/en/design/workspace-files' },
     ],
   },
   {

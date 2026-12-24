@@ -1,7 +1,7 @@
 """
 The accounts an access check sends as.
 
-Signed out is always one of them; the rest are the vault's saved test
+Signed out is always one of them; the rest are the workspace's saved test
 accounts (session profiles). An account is listed by key, name and role,
 never with its values, and warned about when its answers cannot be
 trusted on their own: signed out, an account that holds no sign-in, or
@@ -60,7 +60,6 @@ def account_of(profile: SessionProfile, trusted: List[str]) -> Dict[str, object]
 
 async def accounts_and_values(
     service:     SessionProfileService,
-    vault_id:    int,
     profile_ids: Optional[List[int]],
     trusted:     List[str],
 ) -> Tuple[List[Dict[str, object]], Dict[str, ProfileValues]]:
@@ -69,7 +68,6 @@ async def accounts_and_values(
 
     Args:
         service: Session-profile service.
-        vault_id: Owning vault.
         profile_ids: Chosen profiles, or None for every saved one.
         trusted: Account keys allowed to see everything.
 
@@ -77,7 +75,7 @@ async def accounts_and_values(
         (accounts signed-out first, values by key).
     """
 
-    rows = await service.owned_all(vault_id)
+    rows = await service.owned_all()
     chosen = set(profile_ids) if profile_ids is not None else {row.id for row in rows}
     accounts: List[Dict[str, object]] = [signed_out_account()]
     values: Dict[str, ProfileValues] = {}
@@ -85,6 +83,6 @@ async def accounts_and_values(
     for row in rows:
         if row.id in chosen:
             accounts.append(account_of(row, trusted))
-            values[key_of(row.id)] = await service.values(vault_id, row.id)
+            values[key_of(row.id)] = await service.values(row.id)
 
     return accounts, values

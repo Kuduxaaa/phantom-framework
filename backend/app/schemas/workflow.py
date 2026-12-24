@@ -64,7 +64,6 @@ class WorkflowRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id:          int
-    vault_id:    int
     name:        str
     description: Optional[str] = None
     enabled:     bool
@@ -101,7 +100,6 @@ class WorkflowRunRead(BaseModel):
 
     id:          int
     workflow_id: int
-    vault_id:    int
     version:     int
     trigger:     str
     dry_run:     bool

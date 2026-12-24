@@ -17,19 +17,19 @@ class AccessCheckRepository(BaseRepository[AccessCheck]):
 
     model = AccessCheck
 
-    async def newest(self, vault_id: int, limit: int) -> List[AccessCheck]:
+    async def newest(self, limit: int) -> List[AccessCheck]:
         """
-        A vault's checks, newest first.
-        """
-
-        return await self.list(AccessCheck.vault_id == vault_id, order_by=[AccessCheck.id.desc()], limit=limit)
-
-    async def running(self, vault_id: int) -> int:
-        """
-        How many checks of a vault are running.
+        A workspace's checks, newest first.
         """
 
-        return await self.count(AccessCheck.vault_id == vault_id, AccessCheck.status == AccessStatus.RUNNING.value)
+        return await self.list(order_by=[AccessCheck.id.desc()], limit=limit)
+
+    async def running(self) -> int:
+        """
+        How many checks of a workspace are running.
+        """
+
+        return await self.count(AccessCheck.status == AccessStatus.RUNNING.value)
 
     async def set_values(self, check_id: int, **values: Any) -> None:
         """
@@ -66,13 +66,13 @@ class AccessCheckRepository(BaseRepository[AccessCheck]):
 
         return int(result.rowcount or 0)
 
-    async def prune(self, vault_id: int, keep: int) -> None:
+    async def prune(self, keep: int) -> None:
         """
-        Drop the oldest finished checks of a vault past `keep`.
+        Drop the oldest finished checks of a workspace past `keep`.
         """
 
         old = (await self.session.execute(
-            select(AccessCheck.id).where(AccessCheck.vault_id == vault_id, AccessCheck.status != AccessStatus.RUNNING.value).order_by(AccessCheck.id.desc()).offset(keep)
+            select(AccessCheck.id).where(AccessCheck.status != AccessStatus.RUNNING.value).order_by(AccessCheck.id.desc()).offset(keep)
         )).scalars().all()
 
         if old:
@@ -116,20 +116,20 @@ class AccessExpectationRepository(BaseRepository[AccessExpectation]):
 
     model = AccessExpectation
 
-    async def of(self, vault_id: int) -> List[AccessExpectation]:
+    async def of(self) -> List[AccessExpectation]:
         """
-        Every address marked in a vault, by host and path.
+        Every address marked in a workspace, by host and path.
         """
 
-        return await self.list(AccessExpectation.vault_id == vault_id, order_by=[AccessExpectation.host, AccessExpectation.pattern, AccessExpectation.method])
+        return await self.list(order_by=[AccessExpectation.host, AccessExpectation.pattern, AccessExpectation.method])
 
-    async def find(self, vault_id: int, method: str, host: str, pattern: str) -> Optional[AccessExpectation]:
+    async def find(self, method: str, host: str, pattern: str) -> Optional[AccessExpectation]:
         """
         The expectation that covers a request, if there is one.
         """
 
         found = await self.list(
-            AccessExpectation.vault_id == vault_id, AccessExpectation.method == method, AccessExpectation.host == host, AccessExpectation.pattern == pattern[:1024],
+            AccessExpectation.method == method, AccessExpectation.host == host, AccessExpectation.pattern == pattern[:1024],
             limit = 1,
         )
 

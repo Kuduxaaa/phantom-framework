@@ -171,7 +171,6 @@ def practice_app() -> Iterator[App]:
 
 import time
 
-from typing import Tuple
 
 from fastapi.testclient import TestClient
 
@@ -181,15 +180,15 @@ from app.models import ProxyFlow
 API = '/api/v1'
 
 
-def access_url(vault_id: int) -> str:
+def access_url() -> str:
     """
-    The access-check routes of a vault.
+    The access-check routes of a workspace.
     """
 
-    return f'{API}/vaults/{vault_id}/access-checks'
+    return f'{API}/access-checks'
 
 
-def capture(client: TestClient, vault_id: int, app: App, path: str, token: str, body: Any, status: int = 200, method: str = 'GET') -> int:
+def capture(client: TestClient, app: App, path: str, token: str, body: Any, status: int = 200, method: str = 'GET') -> int:
     """
     Store one captured request and its answer in history, signed in as a
     token, exactly on the practice application's port.
@@ -204,7 +203,6 @@ def capture(client: TestClient, vault_id: int, app: App, path: str, token: str, 
     async def insert() -> int:
         async with client.app.state.container.session_factory() as session:
             flow = ProxyFlow(
-                vault_id         = vault_id,
                 method           = method,
                 scheme           = 'http',
                 host             = '127.0.0.1',
@@ -225,7 +223,7 @@ def capture(client: TestClient, vault_id: int, app: App, path: str, token: str, 
     return client.portal.call(insert)
 
 
-def make_account(client: TestClient, vault_id: int, name: str, token: str, role: str) -> int:
+def make_account(client: TestClient, name: str, token: str, role: str) -> int:
     """
     Save a test account that signs in with a bearer token.
 
@@ -233,7 +231,7 @@ def make_account(client: TestClient, vault_id: int, name: str, token: str, role:
         The profile id.
     """
 
-    response = client.post(f'{API}/vaults/{vault_id}/session-profiles', json={
+    response = client.post(f'{API}/session-profiles', json={
         'name':    name,
         'role':    role,
         'headers': [{'name': 'Authorization', 'value': f'Bearer {token}'}],
@@ -244,7 +242,7 @@ def make_account(client: TestClient, vault_id: int, name: str, token: str, role:
     return response.json()['id']
 
 
-def run_check(client: TestClient, vault_id: int, flow_ids: List[int], **fields: Any) -> Dict[str, Any]:
+def run_check(client: TestClient, flow_ids: List[int], **fields: Any) -> Dict[str, Any]:
     """
     Start a check and wait for it to finish.
 
@@ -252,14 +250,14 @@ def run_check(client: TestClient, vault_id: int, flow_ids: List[int], **fields: 
         The finished check with its rows.
     """
 
-    response = client.post(access_url(vault_id), json={'flow_ids': flow_ids, **fields})
+    response = client.post(access_url(), json={'flow_ids': flow_ids, **fields})
 
     assert response.status_code == 201, response.text
 
-    return wait(client, vault_id, response.json()['id'])
+    return wait(client, response.json()['id'])
 
 
-def wait(client: TestClient, vault_id: int, check_id: int, seconds: float = 20.0) -> Dict[str, Any]:
+def wait(client: TestClient, check_id: int, seconds: float = 20.0) -> Dict[str, Any]:
     """
     Poll a check until it is no longer running.
     """
@@ -267,7 +265,7 @@ def wait(client: TestClient, vault_id: int, check_id: int, seconds: float = 20.0
     deadline = time.monotonic() + seconds
 
     while time.monotonic() < deadline:
-        response = client.get(f'{access_url(vault_id)}/{check_id}')
+        response = client.get(f'{access_url()}/{check_id}')
 
         assert response.status_code == 200, response.text
         check = response.json()

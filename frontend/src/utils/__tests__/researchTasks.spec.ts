@@ -28,7 +28,7 @@ describe('research tasks', () => {
       otherUserDraft({ id: 12, label: 'GET app.test/login' }),
     ]
 
-    expect(drafts.map((draft) => draft.refs[0]?.kind)).toEqual(['finding', 'flow', 'report', 'vault', 'finding', 'finding', 'finding', 'flow', 'flow'])
+    expect(drafts.map((draft) => draft.refs[0]?.kind)).toEqual(['finding', 'flow', 'report', 'workspace', 'finding', 'finding', 'finding', 'flow', 'flow'])
     expect(triageDraft({ id: 7, title: 'x' }).refs.filter((ref) => ref.kind === 'skill').map((ref) => ref.id)).toEqual(['finding-validation', 'severity-assessment'])
     expect(drafts.every((draft) => draft.text.includes('[[kind:id]]') && draft.text.includes('did not verify'))).toBe(true)
     expect(triageDraft({ id: 7, title: 'x' }).text).toContain('[[finding:7]]')

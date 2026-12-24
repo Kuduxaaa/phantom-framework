@@ -1,6 +1,6 @@
 /**
  * The agent's entries in the command palette: open the Agent page,
- * toggle the panel, start a conversation, summarise the vault's research
+ * toggle the panel, start a conversation, summarise the workspace's research
  * (a review-first request in the composer), attach what is open on screen,
  * and pause or resume sharing this view with the open conversation.
  */
@@ -13,7 +13,7 @@ import type { Command } from '@/composables/usePaletteCommands'
 import { t, tn } from '@/i18n'
 import { useAgentComposerStore } from '@/stores/agentComposer'
 import { useAgentConversationsStore } from '@/stores/agentConversations'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { useWorkspaceContextStore } from '@/stores/workspaceContext'
 import { summariseDraft } from '@/utils/agent/researchTasks'
 
@@ -25,7 +25,7 @@ export function useAgentCommands(): ComputedRef<Command[]> {
   const composer = useAgentComposerStore()
   const context = useWorkspaceContextStore()
   const agent = useAttachToAgent()
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
 
   const panelKey = /mac/i.test(navigator.platform) ? '⌘ .' : 'Ctrl .'
 
@@ -60,8 +60,8 @@ export function useAgentCommands(): ComputedRef<Command[]> {
       },
     ]
 
-    if (vaults.active) {
-      const vault = vaults.active
+    if (workspace.current) {
+      const name = workspace.current.name
 
       list.push({
         id:    'agent-summarise',
@@ -69,7 +69,7 @@ export function useAgentCommands(): ComputedRef<Command[]> {
         label: t('agent.commands.summarise'),
         sub:   t('agent.commands.summariseSub'),
         icon:  'agent',
-        run:   () => agent.start(summariseDraft({ id: vault.id, name: vault.name })),
+        run:   () => agent.start(summariseDraft(name)),
       })
     }
 

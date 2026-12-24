@@ -30,7 +30,7 @@ class AnnotationServices:
     @property
     def tags(self) -> TagService:
         """
-        Vault tags.
+        Workspace tags.
         """
 
         return TagService(self.session, self.bus)

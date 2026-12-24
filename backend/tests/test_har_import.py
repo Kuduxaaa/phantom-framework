@@ -1,7 +1,7 @@
 """
 HAR import over REST: dry-run preview counts, stored values (source,
 batch, times, header order, bodies, scope), in-scope-only imports, the
-single import event, body-limit truncation, refused documents and vault
+single import event, body-limit truncation, refused documents and workspace
 isolation.
 """
 
@@ -16,7 +16,7 @@ from fastapi.testclient import TestClient
 
 from app.config import settings
 from app.core.har import document_parse
-from tests.annotations_support import two_vaults
+from tests.annotations_support import scoped_workspace
 from tests.har_support import detail, entry, har, history, imported, upload
 from tests.payloads_support import events
 
@@ -45,8 +45,8 @@ def test_dry_run_previews_without_storing(client: TestClient) -> None:
     and hosts, and returns summaries, but stores nothing.
     """
 
-    first, _ = two_vaults(client)
-    result = imported(client, first, mixed_file(), dry_run='true', preview=2)
+    scoped_workspace(client)
+    result = imported(client, mixed_file(), dry_run='true', preview=2)
 
     assert result['dry_run'] is True and result['batch'] is None
     assert (result['entries'], result['valid'], result['skipped']) == (5, 3, 2)
@@ -56,35 +56,35 @@ def test_dry_run_previews_without_storing(client: TestClient) -> None:
     assert {(host['host'], host['in_scope'], host['count']) for host in result['hosts']} == {('a.test', True, 2), ('b.test', False, 1)}
     assert [item['url'] for item in result['preview']] == ['https://a.test/second', 'https://b.test/other']
     assert result['bytes'] == len(json.dumps(mixed_file()).encode()) and result['creator'] == {'name': 'pytest', 'version': '1'}
-    assert history(client, first) == []
+    assert history(client) == []
 
 
 def test_import_stores_flows_as_recorded(client: TestClient) -> None:
     """
     Valid entries become flows with source `import`, the import's batch
     id, their original times (in the order they ended), headers in order with
-    duplicates, exact bodies and in-scope flags from the vault scope; one
+    duplicates, exact bodies and in-scope flags from the workspace scope; one
     `proxy.imported` event announces them.
     """
 
-    first, _ = two_vaults(client)
+    scoped_workspace(client)
     subscription = client.app.state.container.bus.subscribe()
 
-    result = imported(client, first, mixed_file())
+    result = imported(client, mixed_file())
 
     announced = [event for event in events(client, subscription) if event['type'].startswith('proxy.')]
     subscription.close()
 
-    flows = history(client, first)
+    flows = history(client)
 
     assert result['imported'] == 3 and len(result['batch']) == 32
-    assert announced == [{**announced[0], 'type': 'proxy.imported', 'vault_id': first}]
+    assert announced == [{**announced[0], 'type': 'proxy.imported'}]
     assert announced[0]['data'] == {'count': 3, 'batch': result['batch'], 'actor': 'user'}
     assert [flow['path'] for flow in reversed(flows)] == ['/first', '/other', '/second']
     assert {flow['source'] for flow in flows} == {'import'} and {flow['import_batch'] for flow in flows} == {result['batch']}
     assert [flow['in_scope'] for flow in reversed(flows)] == [True, False, True]
 
-    oldest = detail(client, first, flows[-1]['id'])
+    oldest = detail(client, flows[-1]['id'])
 
     assert oldest['method'] == 'POST' and oldest['url'] == 'https://a.test/first'
     assert oldest['request_headers'] == [['X-B', '2'], ['X-A', '1'], ['X-B', '3']]
@@ -95,14 +95,14 @@ def test_import_stores_flows_as_recorded(client: TestClient) -> None:
 
 def test_in_scope_only(client: TestClient) -> None:
     """
-    `in_scope_only` imports only entries the vault scope allows.
+    `in_scope_only` imports only entries the workspace scope allows.
     """
 
-    first, _ = two_vaults(client)
-    result = imported(client, first, mixed_file(), in_scope_only='true')
+    scoped_workspace(client)
+    result = imported(client, mixed_file(), in_scope_only='true')
 
     assert (result['valid'], result['out_of_scope'], result['imported']) == (3, 1, 2)
-    assert {flow['host'] for flow in history(client, first)} == {'a.test'}
+    assert {flow['host'] for flow in history(client)} == {'a.test'}
 
 
 def test_bodies_are_truncated_like_capture(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -113,10 +113,10 @@ def test_bodies_are_truncated_like_capture(client: TestClient, monkeypatch: pyte
 
     monkeypatch.setattr(settings, 'PROXY_BODY_LIMIT', 8)
 
-    first, _ = two_vaults(client)
+    scoped_workspace(client)
     body = 'abcdefghijklmnop'
-    result = imported(client, first, har(entry(response={'content': {'mimeType': 'text/plain', 'text': body}, 'bodySize': -1})))
-    flow = detail(client, first, history(client, first)[0]['id'])
+    result = imported(client, har(entry(response={'content': {'mimeType': 'text/plain', 'text': body}, 'bodySize': -1})))
+    flow = detail(client, history(client)[0]['id'])
 
     assert result['truncated_bodies'] == 1
     assert flow['response_body']['content'] == body[:8] and flow['response_body']['truncated'] is True
@@ -129,40 +129,24 @@ def test_invalid_documents_are_refused(client: TestClient, monkeypatch: pytest.M
     with too many entries are refused with 422; nothing is stored.
     """
 
-    first, _ = two_vaults(client)
+    scoped_workspace(client)
 
-    assert upload(client, first, b'{"log": ').json()['error']['details'] == {'reason': 'invalid_json'}
-    assert upload(client, first, {'entries': []}).json()['error']['details'] == {'reason': 'not_har'}
-    assert client.post(f'/api/v1/vaults/{first}/flows/import').status_code == 422
+    assert upload(client, b'{"log": ').json()['error']['details'] == {'reason': 'invalid_json'}
+    assert upload(client, {'entries': []}).json()['error']['details'] == {'reason': 'not_har'}
+    assert client.post('/api/v1/flows/import').status_code == 422
 
     monkeypatch.setattr(document_parse, 'MAX_IMPORT_ENTRIES', 1)
 
-    too_many = upload(client, first, har(entry(), entry()))
+    too_many = upload(client, har(entry(), entry()))
 
     assert too_many.status_code == 422 and too_many.json()['error']['details'] == {'limit': 1, 'entries': 2}
 
     monkeypatch.setattr(document_parse, 'MAX_HAR_BYTES', 100)
 
-    oversize = upload(client, first, har(entry()))
+    oversize = upload(client, har(entry()))
 
     assert oversize.status_code == 422 and oversize.json()['error']['details']['limit'] == 100
-    assert history(client, first) == []
-
-
-def test_import_into_unknown_vault_and_isolation(client: TestClient) -> None:
-    """
-    An unknown vault is a 404; an import lands only in its own vault and
-    takes that vault's scope.
-    """
-
-    first, second = two_vaults(client)
-
-    assert upload(client, 999, har(entry())).status_code == 404
-
-    imported(client, second, har(entry(url='https://a.test/x'), entry(url='https://b.test/y')))
-
-    assert history(client, first) == []
-    assert {(flow['host'], flow['in_scope']) for flow in history(client, second)} == {('a.test', False), ('b.test', True)}
+    assert history(client) == []
 
 
 def test_empty_and_redacted_sources(client: TestClient) -> None:
@@ -172,12 +156,12 @@ def test_empty_and_redacted_sources(client: TestClient) -> None:
     mistaken for real values.
     """
 
-    first, _ = two_vaults(client)
-    empty = imported(client, first, har(entry(request={'method': None})))
+    scoped_workspace(client)
+    empty = imported(client, har(entry(request={'method': None})))
 
     assert empty['imported'] == 0 and empty['batch'] is None and empty['skipped'] == 1
 
     document = har(entry())
     document['log']['_phantom'] = {'redacted': True}
 
-    assert imported(client, first, document, dry_run='true')['redacted_source'] is True
+    assert imported(client, document, dry_run='true')['redacted_source'] is True

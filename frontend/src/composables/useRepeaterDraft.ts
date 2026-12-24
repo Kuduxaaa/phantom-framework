@@ -50,7 +50,7 @@ export function useRepeaterDraft() {
     setState(id, 'saving')
 
     try {
-      const saved = await repeaterApi.update(store.requireVault(), id, { raw })
+      const saved = await repeaterApi.update(id, { raw })
       const current = store.details[id]
 
       store.details = { ...store.details, [id]: { ...saved, raw: current?.raw ?? saved.raw } }

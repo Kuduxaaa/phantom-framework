@@ -64,7 +64,6 @@ export interface RetentionPolicy extends RetentionLimits {
 
 export interface RetentionRun {
   at:      string
-  vaults:  number
   deleted: number
   bytes:   number
   error:   string | null
@@ -76,7 +75,6 @@ export interface RetentionSettings {
 }
 
 export interface PruneResult {
-  vault_id:        number
   dry_run:         boolean
   deleted:         number
   bytes:           number
@@ -88,7 +86,6 @@ export interface PruneResult {
 }
 
 export interface FlowStats {
-  vault_id:            number
   flows:               number
   body_bytes:          number
   request_body_bytes:  number

@@ -48,7 +48,6 @@ def note_summary(note: Note, head: str, link_count: int = 0) -> NoteSummary:
 
     return NoteSummary(
         id          = note.id,
-        vault_id    = note.vault_id,
         folder_id   = note.folder_id,
         title       = note.title,
         excerpt     = excerpt(head),
@@ -73,7 +72,6 @@ def folder_read(folder: NoteFolder, note_count: int = 0) -> FolderRead:
 
     return FolderRead(
         id         = folder.id,
-        vault_id   = folder.vault_id,
         parent_id  = folder.parent_id,
         name       = folder.name,
         note_count = note_count,

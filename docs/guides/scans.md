@@ -4,7 +4,7 @@ A scan runs a pipeline of engines against one target: the crawler maps
 the application, then the signature engine sends the checks described by
 signatures and records a finding for every match, and
 [research](./scan-research.md) tests what looks promising beyond them. Scans run inside the
-backend, stay inside the vault's scope and report their progress live.
+backend, stay inside the workspace's scope and report their progress live.
 This guide covers starting a scan, its options and lifecycle, and the
 signature library it draws from.
 
@@ -14,7 +14,7 @@ Choose **New scan** in the sidebar, paste an address and start. A host
 you have not added yet becomes a target by itself, and the scan stays on
 that site. The same form opens from a target's page and the **Scans**
 page; the API is
-`POST /api/v1/vaults/{vault_id}/scans`:
+`POST /api/v1/scans`:
 
 ```json
 {
@@ -30,8 +30,8 @@ page; the API is
 ```
 
 Before anything is queued the backend checks that the target belongs to
-the vault and is not a wildcard, that the start URL is in the
-scope when [scope](./vaults.md#scope-rules) is on, and that every engine exists. Every request an engine sends is
+the workspace and is not a wildcard, that the start URL is in the
+scope when [scope](./workspace.md#scope-rules) is on, and that every engine exists. Every request an engine sends is
 checked against the scope again, and upstream certificates are verified
 under the same policy as the proxy.
 
@@ -45,13 +45,13 @@ under the same policy as the proxy.
 | `signatures.ids`, `tags`, `severities` | all active | Which signatures run; empty lists mean every active signature |
 | `research.max_requests`, `max_minutes`, `max_tokens` | `200`, `45`, `1000000` | How far [research](./scan-research.md#limits) may go |
 | `research.unattended` | `false` | Approve the research's data-changing test requests automatically, so a scan finishes with nobody watching ([Research](./scan-research.md#your-say-in-it)) |
-| `access.enabled` | `true` | After the signatures, repeat the vault's captured requests as your other accounts and signed out ([Access check](access-check.md)) |
+| `access.enabled` | `true` | After the signatures, repeat the workspace's captured requests as your other accounts and signed out ([Access check](access-check.md)) |
 | `http.concurrency` | `10` (1 to 200) | Parallel requests |
 | `http.timeout` | `15` s (1 to 300) | Per request |
 | `http.follow_redirects` | `true` | Follow redirects |
 | `http.record_history` | `true` | Keep the requests the scan sends in the HTTP history, see below |
 | `http.headers` | none | Extra headers on every request, for example an authorization header. A scan given a session this way (`Authorization` or `Cookie`) stops with the reason after 25 answers in a row of 401, 407, 419 or 440, instead of going on with a session that is no longer accepted |
-| `http.session_profile_id` | none | Sign in as one of the vault's [session accounts](session-profiles.md): every request carries the account's headers and the cookies of its jar that match the request, like a Repeater send; `http.headers` are added on top. If the site keeps refusing it (as above) the scan stops and the account is marked expired. **Sign in as** in the new-scan form. Not available for scans on an execution environment |
+| `http.session_profile_id` | none | Sign in as one of the workspace's [session accounts](session-profiles.md): every request carries the account's headers and the cookies of its jar that match the request, like a Repeater send; `http.headers` are added on top. If the site keeps refusing it (as above) the scan stops and the account is marked expired. **Sign in as** in the new-scan form. Not available for scans on an execution environment |
 
 ### Profiles
 
@@ -85,7 +85,7 @@ part of the defaults. Only you can change them
 
 With **Record requests in HTTP history** (`http.record_history`) on, every
 request the scan sends and gets an answer for (in scope, admitted by the
-engagement rules) is written to the vault's history with source `scan`,
+engagement rules) is written to the workspace's history with source `scan`,
 in batches while the scan runs, up to 5,000 per scan; the scan's summary
 says how many (`recorded_requests`) and the log warns when the limit cut
 the rest. Blocked and refused requests stay in the scan log only. In
@@ -115,7 +115,7 @@ has finished) that shows it at work:
 
 A scan keeps its site and its last requests after it finishes; one run on an
 execution environment has no live view. This is served by
-`GET /api/v1/vaults/{vault_id}/scans/{scan_id}/traffic` and streamed as
+`GET /api/v1/scans/{scan_id}/traffic` and streamed as
 `scan.traffic`.
 
 ## Run history
@@ -172,7 +172,7 @@ A run is never authorised just because the schedule was.
   Its scans stay when it is deleted.
 - Setting up repeated testing is the user's decision: agents and
   requests with agent headers are refused (`GET|POST
-  /vaults/{id}/scan-schedules`, `PATCH|DELETE
+  /scan-schedules`, `PATCH|DELETE
   /scan-schedules/{schedule_id}`, `POST /scan-schedules/{schedule_id}/run`).
 
 ## Retention
@@ -213,11 +213,9 @@ produce.
 
 ## Lifecycle
 
-Queued scans wait in one line per vault and the scan workers
-(`SCAN_CONCURRENCY`, 2 by default) serve the lines in turn, so a vault
-with many queued scans never holds every worker while another vault
-waits; within a vault, scans run in the order they were queued. The
-waiting count per vault is in Settings › Diagnostics and in the
+Queued scans wait in one line and run in the order they were queued, as
+many at a time as there are scan workers (`SCAN_CONCURRENCY`, 2 by
+default). The waiting count is in Settings › Diagnostics and in the
 `phantom_scan_waiting` metric.
 
 A scan is `queued`, then `running` (and `paused` while you pause it), and
@@ -258,12 +256,12 @@ your own) delete it after a confirmation in the row.
 | Operation | REST | MCP tool |
 |---|---|---|
 | Engines | `GET /api/v1/engines` | |
-| List, start | `GET`, `POST /api/v1/vaults/{vault_id}/scans` | `scan_list`, `scan_start` |
-| Read | `GET /api/v1/vaults/{vault_id}/scans/{scan_id}` | `scan_get`, `scan_logs` |
+| List, start | `GET`, `POST /api/v1/scans` | `scan_list`, `scan_start` |
+| Read | `GET /api/v1/scans/{scan_id}` | `scan_get`, `scan_logs` |
 | Pause, resume | `POST .../scans/{scan_id}/pause`, `.../resume` | `scan_pause`, `scan_resume` |
 | Cancel | `POST .../scans/{scan_id}/cancel` | `scan_cancel` |
 | Delete | `DELETE .../scans/{scan_id}` | `scan_delete` |
 
 Starting, pausing, resuming and cancelling scans needs the `testing` grant; reading them
-needs `vault_meta` ([Agent permissions](../agents/permissions.md)). Headers
+needs `engagement` ([Agent permissions](../agents/permissions.md)). Headers
 and logs returned to agents are redacted.

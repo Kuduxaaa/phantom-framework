@@ -1,5 +1,5 @@
 /**
- * Scans of the active vault with live logs and progress.
+ * Scans of the active workspace with live logs and progress.
  *
  * Status, log lines and progress arrive over the realtime channel; opening
  * a scan backfills its log from the API and merges it with live lines.
@@ -12,12 +12,12 @@ import { realtime } from '@/api/realtime'
 import { scansApi } from '@/api/resources'
 import type { EngineInfo, Scan as ScanDto, ScanInput, ScanLogLine, ScanProgress } from '@/api/types'
 import type { ScanRecord } from '@/types'
-import { useVaultsStore } from './vaults'
+import { useWorkspaceStore } from './workspace'
 
 const LOG_LIMIT = 2000
 
 export const useScansStore = defineStore('scans', () => {
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
 
   const items = ref<ScanRecord[]>([])
   const engines = ref<EngineInfo[]>([])
@@ -30,26 +30,12 @@ export const useScansStore = defineStore('scans', () => {
   const active = computed<ScanRecord | undefined>(() => items.value.find((scan) => scan.id === activeId.value))
   const running = computed(() => items.value.filter((scan) => ['QUEUED', 'RUNNING', 'PAUSED'].includes(scan.status)))
 
-  let loadedVault: number | null = null
-
   /**
-   * Load the active vault's list. Switching vaults clears it at once;
-   * reloading the same vault (after a reconnect) keeps what is shown, and
+   * Load the list. Reloading (after a reconnect) keeps what is shown, and
    * the current selection, until fresh data arrives.
    */
   async function load(): Promise<void> {
-    const vaultId = vaults.activeId
-
-    if (vaultId !== loadedVault) {
-      ready.value = false
-      items.value = []
-      activeId.value = null
-      logs.value = {}
-      progress.value = {}
-      loadedVault = vaultId
-    }
-
-    if (vaultId === null) {
+    if (!workspace.ready) {
       return
     }
 
@@ -57,17 +43,15 @@ export const useScansStore = defineStore('scans', () => {
 
     try {
       const [list, available] = await Promise.all([
-        scansApi.list(vaultId),
+        scansApi.list(),
         engines.value.length ? Promise.resolve(engines.value) : scansApi.engines(),
       ])
 
-      if (vaultId === vaults.activeId) {
-        items.value = list.map(toScan)
-        engines.value = available
-      }
+      items.value = list.map(toScan)
+      engines.value = available
     } finally {
       loading.value = false
-      ready.value = vaultId === loadedVault
+      ready.value = true
     }
   }
 
@@ -77,17 +61,11 @@ export const useScansStore = defineStore('scans', () => {
   async function open(id: number): Promise<void> {
     activeId.value = id
 
-    const vaultId = vaults.activeId
-
-    if (vaultId === null) {
+    if (!workspace.ready) {
       return
     }
 
-    const detail = await scansApi.get(vaultId, id)
-
-    if (vaultId !== vaults.activeId) {
-      return
-    }
+    const detail = await scansApi.get(id)
 
     logs.value[id] = mergeLog(detail.log, logs.value[id] ?? [])
     progress.value[id] = { ...detail.progress, ...(progress.value[id] ?? {}) }
@@ -98,68 +76,44 @@ export const useScansStore = defineStore('scans', () => {
    * Queue the same scan again (scope and rules checked again) and open it.
    */
   async function rerun(id: number): Promise<ScanRecord> {
-    const vaultId = requireVault()
-    const scan = toScan(await scansApi.rerun(vaultId, id))
+    const scan = toScan(await scansApi.rerun(id))
 
-    if (vaultId === vaults.activeId) {
-      upsert(scan)
-      activeId.value = scan.id
-      logs.value[scan.id] ??= []
-    }
+    upsert(scan)
+    activeId.value = scan.id
+    logs.value[scan.id] ??= []
 
     return scan
   }
 
   async function create(input: ScanInput): Promise<ScanRecord> {
-    const vaultId = requireVault()
-    const scan = toScan(await scansApi.create(vaultId, input))
+    const scan = toScan(await scansApi.create(input))
 
-    if (vaultId === vaults.activeId) {
-      upsert(scan)
-      activeId.value = scan.id
-      logs.value[scan.id] ??= []
-    }
+    upsert(scan)
+    activeId.value = scan.id
+    logs.value[scan.id] ??= []
 
     return scan
   }
 
   async function cancel(id: number): Promise<void> {
-    const vaultId = requireVault()
-    const scan = toScan(await scansApi.cancel(vaultId, id))
+    const scan = toScan(await scansApi.cancel(id))
 
-    if (vaultId === vaults.activeId) {
-      upsert(scan)
-    }
+    upsert(scan)
   }
 
   /**
    * Pause a running scan before its next request, or resume a paused one.
    */
   async function setPaused(id: number, paused: boolean): Promise<void> {
-    const vaultId = requireVault()
-    const scan = toScan(await (paused ? scansApi.pause(vaultId, id) : scansApi.resume(vaultId, id)))
+    const scan = toScan(await (paused ? scansApi.pause(id) : scansApi.resume(id)))
 
-    if (vaultId === vaults.activeId) {
-      upsert(scan)
-    }
+    upsert(scan)
   }
 
   async function remove(id: number): Promise<void> {
-    const vaultId = requireVault()
+    await scansApi.remove(id)
 
-    await scansApi.remove(vaultId, id)
-
-    if (vaultId === vaults.activeId) {
-      drop(id)
-    }
-  }
-
-  function requireVault(): number {
-    if (vaults.activeId === null) {
-      throw new Error('The workspace is not ready yet')
-    }
-
-    return vaults.activeId
+    drop(id)
   }
 
   /**
@@ -195,15 +149,15 @@ export const useScansStore = defineStore('scans', () => {
     }
   }
 
-  function belongs(vaultId: number | null): boolean {
-    return vaultId !== null && vaultId === vaults.activeId
+  function belongs(): boolean {
+    return workspace.ready
   }
 
-  realtime.on('scan.updated', (m) => belongs(m.vault_id) && upsert(toScan(m.data as ScanDto)))
-  realtime.on('scan.deleted', (m) => belongs(m.vault_id) && drop((m.data as { id: number }).id))
+  realtime.on('scan.updated', (m) => belongs() && upsert(toScan(m.data as ScanDto)))
+  realtime.on('scan.deleted', (m) => belongs() && drop((m.data as { id: number }).id))
 
   realtime.on('scan.log', (m) => {
-    if (!belongs(m.vault_id)) {
+    if (!belongs()) {
       return
     }
 
@@ -218,7 +172,7 @@ export const useScansStore = defineStore('scans', () => {
   })
 
   realtime.on('scan.progress', (m) => {
-    if (!belongs(m.vault_id)) {
+    if (!belongs()) {
       return
     }
 
@@ -229,7 +183,7 @@ export const useScansStore = defineStore('scans', () => {
 
   realtime.on('reconnected', () => void load())
 
-  watch(() => vaults.activeId, load, { immediate: true })
+  watch(() => workspace.ready, load, { immediate: true })
 
   return { items, engines, activeId, active, running, loading, ready, logs, progress, load, open, create, rerun, cancel, setPaused, remove }
 })

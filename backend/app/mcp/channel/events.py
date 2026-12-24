@@ -17,7 +17,7 @@ class BridgeEvent:
     Attributes:
         id: Stored event id (the resume cursor), None for ephemeral ones.
         type: Event type (`message.created`, `stream.closed`, ...).
-        data: The event object (`{id, type, vault_id, conversation_id,
+        data: The event object (`{id, type, conversation_id,
             data}` for stored events, the payload for stream control).
     """
 

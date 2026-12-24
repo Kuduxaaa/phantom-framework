@@ -9,7 +9,6 @@ export type AnnotationKind = 'flow' | 'target' | 'finding' | 'asset'
 
 export interface Tag {
   id:         number
-  vault_id:   number
   name:       string
   color:      TagColor
   count:      number
@@ -24,7 +23,6 @@ export interface TagInput {
 
 export interface Annotation {
   id:          number | null
-  vault_id:    number
   object_kind: AnnotationKind
   object_id:   number
   bookmarked:  boolean
@@ -68,7 +66,6 @@ export interface HistoryViewQuery {
 
 export interface SavedView {
   id:         number
-  vault_id:   number
   module:     'history'
   name:       string
   query:      HistoryViewQuery

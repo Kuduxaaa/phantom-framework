@@ -38,7 +38,6 @@ export interface AccessCheckCreate {
 
 export interface AccessCheckRead {
   id: number
-  vault_id: number
   previous_id?: number | null
   name: string
   status: 'running' | 'completed' | 'cancelled' | 'stopped' | 'failed'
@@ -57,7 +56,6 @@ export interface AccessCheckRead {
 
 export interface AccessCheckSummary {
   id: number
-  vault_id: number
   previous_id?: number | null
   name: string
   status: 'running' | 'completed' | 'cancelled' | 'stopped' | 'failed'
@@ -180,7 +178,6 @@ export interface AffixStep {
 
 export interface AgentApprovalRead {
   id: number
-  vault_id: number
   operation: string
   host: string
   detail?: string | null
@@ -202,8 +199,6 @@ export interface AgentRead {
   protocol_version: string | null
   declared_capabilities: Record<string, unknown>
   granted: Record<string, string[]>
-  all_vaults: boolean
-  vault_ids: number[]
   status: 'disconnected' | 'connecting' | 'connected' | 'degraded' | 'expired' | 'revoked'
   token_id: number
   token_name: string
@@ -251,7 +246,6 @@ export type AnnotationKind = 'flow' | 'target' | 'finding' | 'asset'
 
 export interface AnnotationRead {
   id?: number | null
-  vault_id: number
   object_kind: AnnotationKind
   object_id: number
   bookmarked?: boolean
@@ -285,7 +279,6 @@ export interface ApprovalMode {
 
 export interface ApprovalRead {
   id: number
-  vault_id: number
   conversation_id: number | null
   task_id: number | null
   message_id: number | null
@@ -329,7 +322,6 @@ export interface AssetCreate {
 
 export interface AssetDetail {
   id: number
-  vault_id: number
   type: 'domain' | 'subdomain' | 'ip' | 'service' | 'endpoint' | 'parameter' | 'api' | 'technology' | 'certificate' | 'websocket' | 'email' | 'repository' | 'cloud_resource'
   key: string
   value: string
@@ -380,7 +372,6 @@ export interface AssetPage {
 
 export interface AssetSummary {
   id: number
-  vault_id: number
   type: 'domain' | 'subdomain' | 'ip' | 'service' | 'endpoint' | 'parameter' | 'api' | 'technology' | 'certificate' | 'websocket' | 'email' | 'repository' | 'cloud_resource'
   key: string
   value: string
@@ -426,7 +417,6 @@ export interface AttachmentCreate {
 
 export interface AttachmentRead {
   id: number
-  vault_id: number
   file_id: number | null
   kind: 'finding' | 'report'
   object_id: number
@@ -469,7 +459,6 @@ export interface AttackCreate {
 
 export interface AttackRead {
   id: number
-  vault_id: number
   name: string
   status: 'draft' | 'running' | 'paused' | 'completed' | 'cancelled' | 'failed'
   actor: 'user' | 'agent'
@@ -499,7 +488,6 @@ export interface AttackRead {
 
 export interface AttackSummary {
   id: number
-  vault_id: number
   name: string
   status: 'draft' | 'running' | 'paused' | 'completed' | 'cancelled' | 'failed'
   actor: 'user' | 'agent'
@@ -556,7 +544,6 @@ export interface AuditRead {
   agent_id: string | null
   agent_name: string | null
   token_id: number | null
-  vault_id: number | null
   transport: string
   operation: string
   resource: string | null
@@ -572,10 +559,6 @@ export interface Authorization {
   starts_on?: string | null
   ends_on?: string | null
   note?: string | null
-}
-
-export interface AvatarUpload {
-  data: string
 }
 
 export interface Backlinks {
@@ -596,7 +579,7 @@ export interface BodyStoreVerify {
   orphans_removed: number
 }
 
-export interface Body_import_har_api_v1_vaults__vault_id__flows_import_post {
+export interface Body_import_har_api_v1_flows_import_post {
   file: string
 }
 
@@ -703,7 +686,6 @@ export interface BrowserSeatRead {
 }
 
 export interface BrowserSessionRead {
-  vault_id: number
   pid: number
   profile: string
   executable: string
@@ -714,7 +696,7 @@ export interface BrowserStatus {
   executable?: string | null
   headless?: boolean
   sessions: BrowserSessionRead[]
-  profiles: number[]
+  profile?: boolean
 }
 
 export interface BrowserStepEvidence {
@@ -899,7 +881,6 @@ export interface ClientInfo {
 
 export interface CollectionDetail {
   id: number
-  vault_id: number
   name: string
   description?: string | null
   item_count: number
@@ -910,7 +891,6 @@ export interface CollectionDetail {
 
 export interface CollectionDuplicate {
   name?: string | null
-  target?: 'same' | 'vault' | 'global'
 }
 
 export interface CollectionExport {
@@ -941,8 +921,6 @@ export type CollectionOrigin = 'manual' | 'duplicate'
 export interface CollectionRead {
   id: number
   uid: string
-  vault_id?: number | null
-  scope: 'global' | 'vault'
   name: string
   description?: string | null
   category?: string | null
@@ -1029,7 +1007,6 @@ export interface ComparisonOptions {
 
 export interface ComparisonRead {
   id: number
-  vault_id: number
   title?: string | null
   saved: boolean
   pinned: boolean
@@ -1103,7 +1080,6 @@ export interface ContextRead {
 }
 
 export interface ConversationCreate {
-  vault_id: number
   title?: string | null
   agent_id?: string | null
   provider_id?: string | null
@@ -1120,7 +1096,6 @@ export interface ConversationPage {
 
 export interface ConversationRead {
   id: number
-  vault_id: number
   title: string
   agent_id: string | null
   provider_id: string | null
@@ -1200,8 +1175,7 @@ export interface DashboardRead {
   last_change?: Record<string, number> | null
   pending_review?: boolean
   notes?: string | null
-  vault_id?: number | null
-  vault_name?: string | null
+  in_use?: boolean
   active_testing?: boolean | null
   paused_reason?: string | null
   starts_on?: string | null
@@ -1211,6 +1185,11 @@ export interface DashboardRead {
   findings?: Record<string, number>
   drafts?: Record<string, number>
   last_activity?: string | null
+}
+
+export interface DataPolicy {
+  flow_days?: number | null
+  secure_delete?: boolean
 }
 
 export interface DecisionRead {
@@ -1232,7 +1211,6 @@ export interface DeliveryRead {
   id: number
   delivery_id: string
   event: string
-  vault_id?: number | null
   status: 'pending' | 'delivered' | 'failed'
   attempts: number
   response_code?: number | null
@@ -1287,7 +1265,6 @@ export interface DraftHandoff {
 export interface DraftRead {
   id: number
   finding_id: number
-  vault_id: number
   program_id?: number | null
   program_name?: string | null
   provider?: string | null
@@ -1368,7 +1345,6 @@ export interface EngineInfo {
 
 export interface EnvironmentCreate {
   name: string
-  vault_ids: number[]
   networks: string[]
 }
 
@@ -1376,7 +1352,6 @@ export interface EnvironmentRead {
   id: number
   name: string
   token_prefix: string
-  vault_ids: number[]
   networks: string[]
   enabled: boolean
   last_seen_at?: string | null
@@ -1392,7 +1367,6 @@ export interface EnvironmentSecret {
 
 export interface EnvironmentUpdate {
   name?: string | null
-  vault_ids?: number[] | null
   networks?: string[] | null
   enabled?: boolean | null
 }
@@ -1432,8 +1406,7 @@ export interface EvidenceChoice {
 }
 
 export interface ExecutiveSummary {
-  vault_id: number
-  vault: string
+  workspace: string
   generated_at: string
   risk: RiskRead
   trend: WeekRead[]
@@ -1523,7 +1496,6 @@ export interface FilePreview {
 
 export interface FileRead {
   id: number
-  vault_id: number
   folder_id?: number | null
   note_id?: number | null
   name: string
@@ -1790,7 +1762,6 @@ export interface FlowDeleteResult {
 
 export interface FlowDetail {
   id: number
-  vault_id: number
   source: FlowSource
   method: string
   scheme: string
@@ -1825,7 +1796,6 @@ export interface FlowDetail {
 export type FlowSource = 'proxy' | 'replay' | 'import' | 'intruder' | 'scan'
 
 export interface FlowStats {
-  vault_id: number
   flows: number
   body_bytes: number
   request_body_bytes: number
@@ -1842,7 +1812,6 @@ export interface FlowStats {
 
 export interface FlowSummary {
   id: number
-  vault_id: number
   source: FlowSource
   method: string
   scheme: string
@@ -1874,7 +1843,6 @@ export interface FolderCreate {
 
 export interface FolderRead {
   id: number
-  vault_id: number
   parent_id?: number | null
   name: string
   note_count?: number
@@ -1931,7 +1899,6 @@ export interface GraphViewCreate {
 
 export interface GraphViewRead {
   id: number
-  vault_id: number
   name: string
   state: GraphViewState
   created_at?: string | null
@@ -2036,8 +2003,6 @@ export interface HelloRead {
   agent_id: string
   protocol: string
   granted: Record<string, string[]>
-  vaults: number[] | null
-  all_vaults: boolean
   server_capabilities: string[]
   resume_after: number
   oldest_event_id: number
@@ -2144,7 +2109,7 @@ export interface InboxItem {
   program_id: number
   program_name: string
   handle: string
-  vault_id?: number | null
+  in_use?: boolean
   pending_review?: boolean
   snapshot: app__schemas__bounty__SnapshotRead
 }
@@ -2171,7 +2136,6 @@ export interface InterceptEdit {
 export interface InterceptItemDetail {
   id: number
   direction: 'request' | 'response'
-  vault_id?: number | null
   method: string
   url: string
   scheme: string
@@ -2195,7 +2159,6 @@ export interface InterceptItemDetail {
 export interface InterceptItemSummary {
   id: number
   direction: 'request' | 'response'
-  vault_id?: number | null
   method: string
   url: string
   scheme: string
@@ -2216,7 +2179,6 @@ export interface InterceptReleaseResult {
 export interface InterceptReleased {
   id: number
   direction: 'request' | 'response'
-  vault_id?: number | null
   decision: 'forward' | 'drop'
   reason: 'user' | 'release' | 'disabled' | 'timeout' | 'stopped' | 'cancelled'
   edited: boolean
@@ -2384,7 +2346,6 @@ export interface ItemSourceInput {
 export interface ItemSourceRead {
   kind: PayloadSource
   ref?: string | null
-  vault_id?: number | null
   flow_id?: number | null
   part?: string | null
 }
@@ -2557,7 +2518,6 @@ export interface MessagePage {
 export interface MessageRead {
   id: number
   conversation_id: number
-  vault_id: number
   seq: number
   sender: Participant
   type: string
@@ -2620,7 +2580,6 @@ export interface NotePage {
 
 export interface NoteRead {
   id: number
-  vault_id: number
   folder_id?: number | null
   title: string
   excerpt?: string
@@ -2650,7 +2609,6 @@ export interface NoteRef {
 
 export interface NoteSummary {
   id: number
-  vault_id: number
   folder_id?: number | null
   title: string
   excerpt?: string
@@ -2682,7 +2640,6 @@ export interface NoteUpdate {
 
 export interface NotificationRead {
   id: number
-  vault_id?: number | null
   kind: string
   title: string
   body?: string | null
@@ -2776,8 +2733,6 @@ export interface OverviewRow {
   program_name: string
   provider: string
   submissions: string
-  vault_id: number
-  vault_name: string
   last_activity?: string | null
   findings?: Record<string, number>
   drafts?: Record<string, number>
@@ -2953,7 +2908,6 @@ export interface PreviewRef {
 }
 
 export interface PreviewRequest {
-  vault_id: number
   conversation_id?: number | null
   refs?: (Record<string, unknown>)[]
   share_context?: boolean
@@ -2996,7 +2950,7 @@ export interface ProgramDetail {
   currency?: string | null
   listed?: boolean
   watched?: boolean
-  vault_id?: number | null
+  in_use?: boolean
   fetched_at?: string | null
   scope_fetched_at?: string | null
   scope_items?: number
@@ -3039,7 +2993,7 @@ export interface ProgramRead {
   currency?: string | null
   listed?: boolean
   watched?: boolean
-  vault_id?: number | null
+  in_use?: boolean
   fetched_at?: string | null
   scope_fetched_at?: string | null
   scope_items?: number
@@ -3089,7 +3043,7 @@ export interface ProgramViewQuery {
   account_id?: number | null
   visibility?: 'public' | 'private' | 'invited' | 'unknown' | null
   listed?: boolean | null
-  vault?: boolean | null
+  in_use?: boolean | null
   reported?: boolean | null
   flags?: ('triage_active' | 'fast_payments' | 'safe_harbor' | 'open_scope')[] | null
   asset_type?: string | null
@@ -3114,7 +3068,6 @@ export interface ProgramViewUpdate {
 }
 
 export interface ProgramWorkspace {
-  vault_id: number
   confirm?: boolean
 }
 
@@ -3183,10 +3136,6 @@ export interface ProxyCaInfo {
   renew?: string | null
 }
 
-export interface ProxyControl {
-  vault_id: number
-}
-
 export interface ProxyInterface {
   address: string
   label: string
@@ -3219,7 +3168,6 @@ export interface ProxyStatus {
   port: number
   bind_host: string
   bind_port: number
-  vault_id?: number | null
   ca_cert_url: string
   error?: string | null
   intercepting?: boolean
@@ -3234,7 +3182,6 @@ export interface PruneRequest {
 }
 
 export interface PruneResult {
-  vault_id: number
   dry_run: boolean
   deleted: number
   bytes: number
@@ -3522,7 +3469,6 @@ export interface ReportMeta {
 
 export interface ReportRead {
   id: number
-  vault_id: number
   title: string
   template: ReportTemplate
   status: ReportStatus
@@ -3545,7 +3491,6 @@ export type ReportStatus = 'draft' | 'in_review' | 'final'
 
 export interface ReportSummary {
   id: number
-  vault_id: number
   title: string
   template: ReportTemplate
   status: ReportStatus
@@ -3606,7 +3551,6 @@ export interface RepositoryRead {
 
 export interface RequestCollectionRead {
   id: number
-  vault_id: number
   name: string
   description?: string | null
   item_count: number
@@ -3729,7 +3673,6 @@ export interface RetentionPolicy {
 
 export interface RetentionRun {
   at: string
-  vaults: number
   deleted: number
   bytes: number
   error?: string | null
@@ -3893,7 +3836,6 @@ export interface ScheduleCreate {
 
 export interface ScheduleRead {
   id: number
-  vault_id: number
   target_id: number
   name: string
   url?: string | null
@@ -4137,7 +4079,6 @@ export interface SessionProfileCreate {
 
 export interface SessionProfileRead {
   id: number
-  vault_id: number
   name: string
   role?: string | null
   description?: string | null
@@ -4163,7 +4104,6 @@ export interface SessionProfileUpdate {
 
 export interface SetupRead {
   completed: boolean
-  vaults: number
 }
 
 export type Severity = 'info' | 'low' | 'medium' | 'high' | 'critical'
@@ -4294,7 +4234,6 @@ export interface SkillPage {
 export interface SkillRead {
   id: string
   scope: string
-  vault_id?: number | null
   name: string
   summary: string
   category: string
@@ -4337,7 +4276,6 @@ export interface SkillSource {
 export interface SkillSummary {
   id: string
   scope: string
-  vault_id?: number | null
   name: string
   summary: string
   category: string
@@ -4432,7 +4370,7 @@ export interface Step {
 
 export interface StorageLimits {
   max_file_bytes: number
-  vault_quota: number
+  workspace_quota: number
   revisions_kept: number
   revision_bytes: number
   max_text_bytes: number
@@ -4440,7 +4378,6 @@ export interface StorageLimits {
 }
 
 export interface StorageStats {
-  vault_id: number
   files: number
   bytes: number
   archived: number
@@ -4474,7 +4411,6 @@ export interface SuggestRead {
 }
 
 export interface SuggestRequest {
-  vault_id?: number | null
   module?: string | null
   objects?: ContextObject[]
   technologies?: string[]
@@ -4532,7 +4468,6 @@ export interface TabCreate {
 
 export interface TabRead {
   id: number
-  vault_id: number
   name?: string | null
   position: number
   closed_at?: string | null
@@ -4571,7 +4506,6 @@ export interface TabSettingsUpdate {
 
 export interface TabSummary {
   id: number
-  vault_id: number
   name?: string | null
   position: number
   closed_at?: string | null
@@ -4611,7 +4545,6 @@ export interface TagCreate {
 
 export interface TagRead {
   id: number
-  vault_id: number
   name: string
   color: TagColor
   count?: number
@@ -4632,7 +4565,6 @@ export interface TargetCreate {
 
 export interface TargetRead {
   id: number
-  vault_id?: number | null
   identifier: string
   target_type: TargetType
   status: TargetStatus
@@ -4674,7 +4606,6 @@ export interface TaskComplete {
 }
 
 export interface TaskCreate {
-  vault_id: number
   conversation_id?: number | null
   assigned_agent_id?: string | null
   action: string
@@ -4704,7 +4635,6 @@ export interface TaskProgress {
 
 export interface TaskRead {
   id: number
-  vault_id: number
   conversation_id: number | null
   requested_by: Participant
   assigned_agent_id: string | null
@@ -4926,8 +4856,6 @@ export interface TokenCreate {
   description?: string | null
   preset?: string | null
   grants?: Record<string, string[]> | null
-  all_vaults?: boolean
-  vault_ids?: number[]
   expires_at?: string | null
 }
 
@@ -4940,8 +4868,6 @@ export interface TokenUpdate {
   name?: string | null
   description?: string | null
   grants?: Record<string, string[]> | null
-  all_vaults?: boolean | null
-  vault_ids?: number[] | null
   expires_at?: string | null
 }
 
@@ -5059,72 +4985,6 @@ export interface ValidationReport {
   metadata?: Record<string, unknown>
 }
 
-export interface VaultCreate {
-  name: string
-  platform?: PlatformType
-  target_domain?: string | null
-  program_url?: string | null
-  scope_rules?: ScopeRules | null
-  scope_enabled?: boolean | null
-  avatar_color?: string | null
-}
-
-export interface VaultDataPolicy {
-  flow_days?: number | null
-  secure_delete?: boolean
-}
-
-export interface VaultFromProgram {
-  confirm?: boolean
-  name?: string | null
-}
-
-export interface VaultRead {
-  id: number
-  name: string
-  platform: PlatformType
-  target_domain: string
-  program_url?: string | null
-  scope_rules: Record<string, string[]>
-  scope_enabled?: boolean
-  avatar_color?: string | null
-  avatar_version?: number | null
-  created_at?: string | null
-  updated_at?: string | null
-  stats?: VaultStats | null
-}
-
-export interface VaultStats {
-  targets: number
-  findings: number
-  by_severity: Record<string, number>
-  active_scans: number
-  last_activity?: string | null
-}
-
-export interface VaultUpdate {
-  name?: string | null
-  platform?: PlatformType | null
-  target_domain?: string | null
-  program_url?: string | null
-  scope_rules?: ScopeRules | null
-  scope_enabled?: boolean | null
-  avatar_color?: string | null
-}
-
-export interface VaultUsage {
-  vault_id: number
-  name: string
-  flows: number
-  traffic_bytes: number
-  file_bytes: number
-  findings: number
-  scans: number
-  requests_sent: number
-  model_tokens: number
-  estimated_cost: number
-}
-
 export interface VersionRead {
   number: number
   version: string
@@ -5165,7 +5025,6 @@ export type ViewModule = 'history'
 
 export interface ViewRead {
   id: number
-  vault_id: number
   module: ViewModule
   name: string
   query: Record<string, unknown>
@@ -5204,7 +5063,6 @@ export interface WebhookCreate {
   smtp_username?: string | null
   smtp_password?: string | null
   auth_token?: string | null
-  vault_ids?: number[] | null
   local_confirmed?: boolean
 }
 
@@ -5221,7 +5079,6 @@ export interface WebhookRead {
   format?: 'phantom' | 'slack' | 'teams' | 'discord' | 'email' | 'splunk'
   email_to?: string[] | null
   events: string[]
-  vault_ids?: number[] | null
   enabled: boolean
   delivered?: number
   failing?: number
@@ -5239,8 +5096,6 @@ export interface WebhookUpdate {
   url?: string | null
   format?: 'phantom' | 'slack' | 'teams' | 'discord' | 'email' | 'splunk' | null
   events?: string[] | null
-  vault_ids?: number[] | null
-  all_vaults?: boolean | null
   enabled?: boolean | null
   local_confirmed?: boolean
 }
@@ -5269,7 +5124,6 @@ export interface WorkerAck {
 
 export interface WorkerClaim {
   scan_id: number
-  vault_id: number
   base_url: string
   config: Record<string, unknown>
   scope: Record<string, unknown>
@@ -5328,7 +5182,6 @@ export interface WorkflowPatch {
 
 export interface WorkflowRead {
   id: number
-  vault_id: number
   name: string
   description?: string | null
   enabled: boolean
@@ -5344,7 +5197,6 @@ export interface WorkflowRead {
 export interface WorkflowRunRead {
   id: number
   workflow_id: number
-  vault_id: number
   version: number
   trigger: string
   dry_run: boolean
@@ -5376,6 +5228,35 @@ export interface WorkingUpdate {
   left_flow_id?: number | null
   right_flow_id?: number | null
   options?: ComparisonOptions | null
+}
+
+export interface WorkspaceRead {
+  name: string
+  platform: PlatformType
+  target_domain: string
+  program_url?: string | null
+  scope_rules: Record<string, string[]>
+  scope_enabled?: boolean
+  created_at?: string | null
+  updated_at?: string | null
+  stats?: WorkspaceStats | null
+}
+
+export interface WorkspaceStats {
+  targets: number
+  findings: number
+  by_severity: Record<string, number>
+  active_scans: number
+  last_activity?: string | null
+}
+
+export interface WorkspaceUpdate {
+  name?: string | null
+  platform?: PlatformType | null
+  target_domain?: string | null
+  program_url?: string | null
+  scope_rules?: ScopeRules | null
+  scope_enabled?: boolean | null
 }
 
 export interface WsFramePage {
@@ -5555,7 +5436,6 @@ export interface app__schemas__bounty__SyncResult {
 export interface app__schemas__bridge__events__EventRead {
   id: number
   type: string
-  vault_id: number | null
   conversation_id: number | null
   created_at: string | null
   data: Record<string, unknown>
@@ -5595,8 +5475,6 @@ export interface app__schemas__connections__TokenRead {
   status: 'active' | 'expired' | 'revoked'
   grants: Record<string, string[]>
   preset: string | null
-  all_vaults: boolean
-  vault_ids: number[]
   created_at: string | null
   expires_at: string | null
   last_used_at: string | null
@@ -5867,14 +5745,15 @@ export interface app__schemas__skills__read__UsageRead {
 
 export interface app__schemas__usage__UsageRead {
   days: number
-  vaults: VaultUsage[]
-  body_store_bytes: number
   flows: number
+  traffic_bytes: number
+  body_store_bytes: number
   file_bytes: number
+  findings: number
+  scans: number
   requests_sent: number
   model_tokens: number
   estimated_cost: number
-  unassigned_tokens: number
 }
 
 export interface app__schemas__workflow__TemplateRead {

@@ -15,12 +15,12 @@ from tests.files_support import create as create_file, files_url, get, sha, uplo
 from tests.notes_support import create as create_note, folder, notes_url, read as read_note, run_sql
 
 
-def files_of(client: TestClient, vault_id: int) -> List[Dict[str, Any]]:
+def files_of(client: TestClient, ) -> List[Dict[str, Any]]:
     """
-    Every file of a vault, trashed ones left out.
+    Every file of a workspace, trashed ones left out.
     """
 
-    response = client.get(files_url(vault_id), params={'limit': 500})
+    response = client.get(files_url(), params={'limit': 500})
 
     assert response.status_code == 200, response.text
 
@@ -49,14 +49,14 @@ def test_names_are_safe_and_unique() -> None:
     assert len(note_file_name('é' * 400, set()).encode('utf-8')) <= 255
 
 
-def test_a_note_made_in_notes_backs_a_file(client: TestClient, vault: dict) -> None:
+def test_a_note_made_in_notes_backs_a_file(client: TestClient, workspace: dict) -> None:
     """
     Creating a note creates its Markdown file in the note's folder.
     """
 
-    place = folder(client, vault['id'], 'Recon')
-    note = create_note(client, vault['id'], title='Login flow', body='# Steps', folder_id=place['id'])
-    files = [item for item in files_of(client, vault['id']) if item['note_id'] == note['id']]
+    place = folder(client, 'Recon')
+    note = create_note(client, title='Login flow', body='# Steps', folder_id=place['id'])
+    files = [item for item in files_of(client) if item['note_id'] == note['id']]
 
     assert len(files) == 1
 
@@ -65,100 +65,100 @@ def test_a_note_made_in_notes_backs_a_file(client: TestClient, vault: dict) -> N
     assert file['name'] == 'Login flow.md' and file['folder_id'] == place['id']
     assert file['kind'] == 'markdown' and file['source'] == 'note'
     assert file['sha256'] == sha(b'# Steps') and file['size'] == note['size']
-    assert get(client, vault['id'], file['id'], '/text')['text'] == '# Steps'
+    assert get(client, file['id'], '/text')['text'] == '# Steps'
 
 
-def test_same_titles_get_distinct_names(client: TestClient, vault: dict) -> None:
+def test_same_titles_get_distinct_names(client: TestClient, workspace: dict) -> None:
     """
     Two notes with one title in one folder get `x.md` and `x (2).md`,
     and an existing file of that name is never shadowed.
     """
 
-    upload(client, vault['id'], 'Draft.md', b'\xff\xfe not utf-8')
-    create_note(client, vault['id'], title='Draft')
-    create_note(client, vault['id'], title='draft')
+    upload(client, 'Draft.md', b'\xff\xfe not utf-8')
+    create_note(client, title='Draft')
+    create_note(client, title='draft')
 
-    names = sorted(item['name'] for item in files_of(client, vault['id']))
+    names = sorted(item['name'] for item in files_of(client))
 
     assert names == ['Draft (2).md', 'Draft.md', 'draft (3).md']
 
 
-def test_a_file_made_in_files_is_not_doubled(client: TestClient, vault: dict) -> None:
+def test_a_file_made_in_files_is_not_doubled(client: TestClient, workspace: dict) -> None:
     """
     A Markdown file made in Files keeps exactly one file row.
     """
 
-    file = create_file(client, vault['id'], name='plan.md', text='x')
+    file = create_file(client, name='plan.md', text='x')
 
-    assert [item['id'] for item in files_of(client, vault['id']) if item['note_id'] == file['note_id']] == [file['id']]
+    assert [item['id'] for item in files_of(client) if item['note_id'] == file['note_id']] == [file['id']]
     assert backfill(client) == 0
 
 
-def test_backfill_gives_old_notes_their_file(client: TestClient, vault: dict) -> None:
+def test_backfill_gives_old_notes_their_file(client: TestClient, workspace: dict) -> None:
     """
     Notes without a file (from before Phase G) get one at startup, with
     their folder and archive state; note ids, bodies and revisions stay.
     """
 
-    first = create_note(client, vault['id'], title='Old one', body='kept [[note:1]]')
-    second = create_note(client, vault['id'], title='Archived')
+    first = create_note(client, title='Old one', body='kept [[note:1]]')
+    second = create_note(client, title='Archived')
 
-    client.post(f'{notes_url(vault["id"])}/{second["id"]}/archive')
-    run_sql(client, 'DELETE FROM vault_files WHERE note_id IS NOT NULL')
+    client.post(f'{notes_url()}/{second["id"]}/archive')
+    run_sql(client, 'DELETE FROM research_files WHERE note_id IS NOT NULL')
 
     revisions = run_sql(client, 'SELECT COUNT(*) FROM note_revisions')[0][0]
 
-    assert files_of(client, vault['id']) == []
+    assert files_of(client) == []
     assert backfill(client) == 2
     assert backfill(client) == 0
 
-    names = {row[0]: (row[1], row[2] is not None) for row in run_sql(client, 'SELECT note_id, name, archived_at FROM vault_files')}
+    names = {row[0]: (row[1], row[2] is not None) for row in run_sql(client, 'SELECT note_id, name, archived_at FROM research_files')}
 
     assert names == {first['id']: ('Old one.md', False), second['id']: ('Archived.md', True)}
-    assert read_note(client, vault['id'], first['id'])['body'] == 'kept [[note:1]]'
+    assert read_note(client, first['id'])['body'] == 'kept [[note:1]]'
     assert run_sql(client, 'SELECT COUNT(*) FROM note_revisions')[0][0] == revisions
 
 
-def test_file_and_note_references_are_one(client: TestClient, vault: dict) -> None:
+def test_file_and_note_references_are_one(client: TestClient, workspace: dict) -> None:
     """
     `[[file:id]]` of a note's file counts as a backlink of the note, and
     the graph draws it to the note's node.
     """
 
-    target = create_note(client, vault['id'], title='Target')
-    file_id = next(item['id'] for item in files_of(client, vault['id']) if item['note_id'] == target['id'])
-    by_file = create_note(client, vault['id'], title='By file', body=f'see [[file:{file_id}]]')
-    by_note = create_note(client, vault['id'], title='By note', body=f'see [[note:{target["id"]}]]')
+    target = create_note(client, title='Target')
+    file_id = next(item['id'] for item in files_of(client) if item['note_id'] == target['id'])
+    by_file = create_note(client, title='By file', body=f'see [[file:{file_id}]]')
+    by_note = create_note(client, title='By note', body=f'see [[note:{target["id"]}]]')
 
-    resolved = read_note(client, vault['id'], by_file['id'])['links']
+    resolved = read_note(client, by_file['id'])['links']
 
     assert resolved == [{'kind': 'file', 'id': file_id, 'label': 'Target.md', 'exists': True, 'alias': None}]
-    assert {item['id'] for item in read_note(client, vault['id'], target['id'])['backlinks']} == {by_file['id'], by_note['id']}
+    assert {item['id'] for item in read_note(client, target['id'])['backlinks']} == {by_file['id'], by_note['id']}
 
-    backlinks = client.get(f'{notes_url(vault["id"])}/backlinks', params={'kind': 'file', 'id': file_id}).json()
+    backlinks = client.get(f'{notes_url()}/backlinks', params={'kind': 'file', 'id': file_id}).json()
 
     assert {item['id'] for item in backlinks['notes']} == {by_file['id'], by_note['id']}
 
-    graph = client.get(f'{notes_url(vault["id"])}/graph').json()
+    graph = client.get(f'{notes_url()}/graph').json()
     edges = {(edge['source'], edge['target']) for edge in graph['edges']}
 
     assert (f'note:{by_file["id"]}', f'note:{target["id"]}') in edges
     assert not any(node['key'].startswith('file:') for node in graph['nodes'])
 
 
-def test_plain_files_are_graph_nodes(client: TestClient, vault: dict) -> None:
+def test_plain_files_are_graph_nodes(client: TestClient, workspace: dict) -> None:
     """
     A reference to a file that is not a note is a file node, and a
-    reference to another vault's file reads as missing.
+    reference to another workspace's file reads as missing.
     """
 
-    plain = upload(client, vault['id'], 'dump.bin', b'\x00\x01')
-    note = create_note(client, vault['id'], title='Uses', body=f'[[file:{plain["id"]}]] and [[file:99999]]')
-    links = read_note(client, vault['id'], note['id'])['links']
+    plain = upload(client, 'dump.bin', b'\x00\x01')
+    note = create_note(client, title='Uses', body=f'[[file:{plain["id"]}]] and [[file:99999]]')
+    links = read_note(client, note['id'])['links']
 
     assert [(item['label'], item['exists']) for item in links] == [('dump.bin', True), ('file 99999', False)]
 
-    graph = client.get(f'{notes_url(vault["id"])}/graph').json()
+    graph = client.get(f'{notes_url()}/graph').json()
     nodes = {node['key']: node for node in graph['nodes']}
 
     assert nodes[f'file:{plain["id"]}']['label'] == 'dump.bin' and nodes['file:99999']['exists'] is False

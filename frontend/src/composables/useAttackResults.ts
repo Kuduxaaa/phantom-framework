@@ -46,7 +46,7 @@ export function useAttackResults(attack: Ref<Attack | null>) {
       return null
     }
 
-    return intruderApi.results(intruder.requireVault(), current.id, { ...query.value, after: after ?? undefined, limit })
+    return intruderApi.results(current.id, { ...query.value, after: after ?? undefined, limit })
   }
 
   async function reload(limit = PAGE): Promise<void> {
@@ -102,8 +102,8 @@ export function useAttackResults(attack: Ref<Attack | null>) {
 
     try {
       const result = index < 0
-        ? await intruderApi.original(intruder.requireVault(), attack.value.id)
-        : await intruderApi.result(intruder.requireVault(), attack.value.id, index)
+        ? await intruderApi.original(attack.value.id)
+        : await intruderApi.result(attack.value.id, index)
 
       if (selected.value === index) {
         detail.value = result

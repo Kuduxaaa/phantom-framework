@@ -30,7 +30,7 @@ const collections = ref<PayloadCollection[]>([])
 
 async function loadCollections(open: boolean): Promise<void> {
   if (open) {
-    collections.value = (await payloadsApi.collections(intruder.requireVault(), {}).catch(() => [])).slice(0, 12)
+    collections.value = (await payloadsApi.collections({}).catch(() => [])).slice(0, 12)
   }
 }
 

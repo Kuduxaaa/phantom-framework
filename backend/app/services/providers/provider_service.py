@@ -2,8 +2,8 @@
 Provider use cases: list, create, change, remove (user only).
 
 Creating a provider registers its agent (`connection_type = 'provider'`)
-and the internal token that holds its grants (read only, every vault;
-each turn is narrowed to its conversation's vault). The token is never
+and the internal token that holds its grants (read only;
+each turn is narrowed to its conversation's workspace). The token is never
 issued: its secret is discarded at once and `purpose = 'provider'` keeps
 it out of authentication and the token list.
 
@@ -79,7 +79,6 @@ class ProviderService(ProviderAccess):
             lookup     = issued.lookup,
             digest     = issued.digest,
             grants     = READ_ONLY.to_json(),
-            all_vaults = True,
             purpose    = 'provider',
         ))
 

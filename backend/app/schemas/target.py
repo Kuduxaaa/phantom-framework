@@ -15,7 +15,7 @@ Identifier = Annotated[str, StringConstraints(min_length=1, max_length=512)]
 
 class TargetCreate(Schema):
     """
-    Payload for adding a target to a vault.
+    Payload for adding a target to a workspace.
     """
 
     identifier:  Identifier
@@ -40,7 +40,6 @@ class TargetRead(ReadSchema):
     """
 
     id:              int
-    vault_id:        Optional[int] = None
     identifier:      str
     target_type:     TargetType
     status:          TargetStatus

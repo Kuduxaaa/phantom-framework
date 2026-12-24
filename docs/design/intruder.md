@@ -9,7 +9,7 @@ redaction policies.
 
 A researcher takes one captured request, marks where values go, picks
 payloads, and sends many variations to see which response is different.
-In Phantom an attack is a research object like any other: it belongs to a vault, it is bound by
+In Phantom an attack is a research object like any other: it belongs to a workspace, it is bound by
 scope and rate limits enforced on the backend, its results can be
 annotated, sent to Repeater or the Comparer, and turned into findings, and
 an agent can run one through MCP within the same limits.
@@ -20,7 +20,7 @@ an agent can run one through MCP within the same limits.
 
 | Field | Notes |
 |---|---|
-| `id`, `vault_id` | Vault-owned. Deleting the vault deletes its attacks. |
+| `id` | Workspace-owned. Deleting the workspace deletes its attacks. |
 | `name` | Defaults to `METHOD host/path`. |
 | `base` | The request template: scheme, host, port and the raw request with insertion points marked `§name§` (default names `1`, `2`, ...). Recorded `source_flow_id` when started from history. |
 | `positions` | Parsed from the template on save; each has a name and byte span. Auto-mark suggests query, form, JSON and cookie values. |
@@ -43,12 +43,12 @@ automatically, so a 10,000-request attack does not flood the history.
 
 ## Safety and authorization
 
-- Every request is checked against the vault scope before it is sent. A
+- Every request is checked against the workspace scope before it is sent. A
   payload that changes the host (Host header, absolute URL) to an
   out-of-scope host is refused for that request and recorded as an error.
 - Upstream TLS follows the global policy, exactly like replay.
 - Quotas (constants, documented): requests per attack (100,000),
-  concurrent running attacks per vault (2), global request rate cap.
+  concurrent running attacks per workspace (2), global request rate cap.
 - Rate limiting and concurrency are enforced in the backend runtime, not
   the client. Pause stops new requests at once; in-flight requests finish.
   Cancel ends the attack and keeps its results. A backend restart marks
@@ -63,10 +63,10 @@ automatically, so a 10,000-request attack does not flood the history.
 
 ## API (REST and MCP, same services)
 
-- `GET/POST/PATCH/DELETE /vaults/{id}/attacks`
-- `POST /vaults/{id}/attacks/{aid}/estimate` (total requests, positions,
+- `GET/POST/PATCH/DELETE /attacks`
+- `POST /attacks/{aid}/estimate` (total requests, positions,
   sources, warnings), `start`, `pause`, `resume`, `cancel`
-- `GET /vaults/{id}/attacks/{aid}/results?after=&sort=&status=&matched=&search=`
+- `GET /attacks/{aid}/results?after=&sort=&status=&matched=&search=`
   (keyset paging), `GET .../results/{index}` (full request and response),
   `POST .../results/{index}/save` (to history), export as CSV or JSON lines
 - Events: `attack.updated` (status, sent, rate) throttled to a few per

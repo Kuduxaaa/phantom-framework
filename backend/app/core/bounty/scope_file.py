@@ -25,7 +25,7 @@ import io
 import ipaddress
 import json
 
-from typing import Any, Dict, List, Optional
+from typing import Any, List, Optional
 
 from app.core.bounty.types import ProviderScope
 from app.core.exceptions import InvalidValueError

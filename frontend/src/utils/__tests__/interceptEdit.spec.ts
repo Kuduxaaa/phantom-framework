@@ -3,7 +3,7 @@ import { buildEdit, itemRaw } from '@/utils/interceptEdit'
 import type { InterceptItemDetail } from '@/api/types'
 
 const request = {
-  id: 7, direction: 'request', vault_id: 1, method: 'POST', url: 'http://example.com/a', scheme: 'http',
+  id: 7, direction: 'request', method: 'POST', url: 'http://example.com/a', scheme: 'http',
   host: 'example.com', port: 80, in_scope: true, status_code: null, body_size: 5, body_editable: true,
   created_at: '', expires_at: '', http_version: 'HTTP/1.1', reason: null,
   headers: [['Host', 'example.com'], ['X-Test', 'original']],

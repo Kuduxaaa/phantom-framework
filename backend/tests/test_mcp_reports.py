@@ -51,50 +51,50 @@ def test_report_tools_and_hints(client: TestClient) -> None:
         assert tools[name].annotations.read_only_hint is False and tools[name].annotations.destructive_hint is False
 
 
-def test_agent_drafts_and_comments_with_actor_agent(client: TestClient, vault: dict) -> None:
+def test_agent_drafts_and_comments_with_actor_agent(client: TestClient, workspace: dict) -> None:
     """
     An agent creates a report from findings, writes and appends to
     sections and comments; the REST records show actor and author agent.
     """
 
-    data = engagement(client, vault)
-    templates = tool(client, 'report_templates', vault_id=vault['id'])['templates']
-    created = tool(client, 'report_create', vault_id=vault['id'], template='bug_bounty', finding_ids=[data['high']['id']])
+    data = engagement(client, workspace)
+    templates = tool(client, 'report_templates')['templates']
+    created = tool(client, 'report_create', template='bug_bounty', finding_ids=[data['high']['id']])
     summary = created['sections'][0]
 
-    written = tool(client, 'report_section_update', vault_id=vault['id'], report_id=created['id'], section_id=summary['id'], body='Agent summary.')
-    grown = tool(client, 'report_section_update', vault_id=vault['id'], report_id=created['id'], section_id=summary['id'], append='More.')
-    added = tool(client, 'report_section_add', vault_id=vault['id'], report_id=created['id'], kind='custom', title='Agent notes', body='Hi')
-    comment = tool(client, 'report_comment_add', vault_id=vault['id'], report_id=created['id'], body='Check CVSS', section_id=summary['id'])
-    listed = tool(client, 'report_list', vault_id=vault['id'])['items']
-    stored = get_report(client, vault['id'], created['id'])
+    written = tool(client, 'report_section_update', report_id=created['id'], section_id=summary['id'], body='Agent summary.')
+    grown = tool(client, 'report_section_update', report_id=created['id'], section_id=summary['id'], append='More.')
+    added = tool(client, 'report_section_add', report_id=created['id'], kind='custom', title='Agent notes', body='Hi')
+    comment = tool(client, 'report_comment_add', report_id=created['id'], body='Check CVSS', section_id=summary['id'])
+    listed = tool(client, 'report_list')['items']
+    stored = get_report(client, created['id'])
 
     assert [item['name'] for item in templates] == ['bug_bounty', 'pentest', 'executive', 'custom']
     assert created['actor'] == 'agent' and sections_of(created, 'finding')[0]['finding_id'] == data['high']['id']
     assert written['body'] == 'Agent summary.' and grown['body'] == 'Agent summary.\n\nMore.' and added['actor'] == 'agent'
     assert comment['author'] == 'agent' and listed[0]['id'] == created['id'] and stored['actor'] == 'agent'
-    assert tool(client, 'report_validate', vault_id=vault['id'], report_id=created['id'])['ok'] is False
+    assert tool(client, 'report_validate', report_id=created['id'])['ok'] is False
 
 
-def test_agents_read_reports_redacted_and_cannot_write_placeholders(client: TestClient, vault: dict) -> None:
+def test_agents_read_reports_redacted_and_cannot_write_placeholders(client: TestClient, workspace: dict) -> None:
     """
     Bodies, previews and validation reach agents masked; reveal is
     refused unless allowed; text with a placeholder is refused.
     """
 
-    data = engagement(client, vault)
-    report = complete_pentest(client, vault, data)
+    data = engagement(client, workspace)
+    report = complete_pentest(client, workspace, data)
     summary = report['sections'][0]
 
-    call(client, 'PATCH', f'{report_url(vault["id"], report["id"])}/sections/{summary["id"]}', body=f'Authorization: Bearer {JWT}')
+    call(client, 'PATCH', f'{report_url(report["id"])}/sections/{summary["id"]}', body=f'Authorization: Bearer {JWT}')
 
-    fetched = tool(client, 'report_get', vault_id=vault['id'], report_id=report['id'])
-    rendered = tool(client, 'report_render', vault_id=vault['id'], report_id=report['id'], format='html', view='executive')
-    checked = tool(client, 'report_validate', vault_id=vault['id'], report_id=report['id'])
-    denied = tool_error(client, 'report_get', vault_id=vault['id'], report_id=report['id'], reveal_secrets=True)
+    fetched = tool(client, 'report_get', report_id=report['id'])
+    rendered = tool(client, 'report_render', report_id=report['id'], format='html', view='executive')
+    checked = tool(client, 'report_validate', report_id=report['id'])
+    denied = tool_error(client, 'report_get', report_id=report['id'], reveal_secrets=True)
     masked = tool_error(
         client, 'report_section_update',
-        vault_id = vault['id'], report_id=report['id'], section_id=summary['id'], body=fetched['sections'][0]['body'],
+        report_id=report['id'], section_id=summary['id'], body=fetched['sections'][0]['body'],
     )
 
     assert JWT not in str([fetched, rendered, checked]) and fetched['redacted'] is True and '••••' in fetched['sections'][0]['body']
@@ -102,7 +102,7 @@ def test_agents_read_reports_redacted_and_cannot_write_placeholders(client: Test
     assert denied['code'] == 'permission_denied' and masked['code'] == 'invalid_value' and masked['details'] == {'field': 'body'}
 
 
-def test_agents_without_grants_cannot_finalise_reopen_or_export(client: TestClient, vault: dict) -> None:
+def test_agents_without_grants_cannot_finalise_reopen_or_export(client: TestClient, workspace: dict) -> None:
     """
     Inside the call of an agent without `reports.update` and
     `reports.export` the services refuse finalising, reopening and
@@ -110,9 +110,9 @@ def test_agents_without_grants_cannot_finalise_reopen_or_export(client: TestClie
     agent's edits.
     """
 
-    data = engagement(client, vault)
-    report = complete_pentest(client, vault, data)
-    move(client, vault['id'], report['id'], 'in_review')
+    data = engagement(client, workspace)
+    report = complete_pentest(client, workspace, data)
+    move(client, report['id'], 'in_review')
 
     async def as_agent(action: str) -> None:
         """
@@ -124,31 +124,31 @@ def test_agents_without_grants_cannot_finalise_reopen_or_export(client: TestClie
 
             with agent_call():
                 if action == 'final':
-                    await services.review.move(vault['id'], report['id'], StatusChange(status=ReportStatus.FINAL))
+                    await services.review.move(report['id'], StatusChange(status=ReportStatus.FINAL))
 
                 elif action == 'reopen':
-                    await services.review.move(vault['id'], report['id'], StatusChange(status=ReportStatus.DRAFT))
+                    await services.review.move(report['id'], StatusChange(status=ReportStatus.DRAFT))
 
                 else:
-                    await services.renders.export(vault['id'], report['id'], RenderFormat.MARKDOWN, None, None, True)
+                    await services.renders.export(report['id'], RenderFormat.MARKDOWN, None, None, True)
 
     for action in ('final', 'export'):
         with pytest.raises(PermissionDeniedError):
             client.portal.call(as_agent, action)
 
-    move(client, vault['id'], report['id'], 'final')
+    move(client, report['id'], 'final')
 
     with pytest.raises(PermissionDeniedError):
         client.portal.call(as_agent, 'reopen')
 
-    locked = tool_error(client, 'report_section_add', vault_id=vault['id'], report_id=report['id'], kind='custom')
-    comment = tool(client, 'report_comment_add', vault_id=vault['id'], report_id=report['id'], body='Reviewed by agent')
+    locked = tool_error(client, 'report_section_add', report_id=report['id'], kind='custom')
+    comment = tool(client, 'report_comment_add', report_id=report['id'], body='Reviewed by agent')
 
     assert locked['code'] == 'invalid_state' and comment['author'] == 'agent'
-    assert get_report(client, vault['id'], report['id'])['status'] == 'final'
+    assert get_report(client, report['id'])['status'] == 'final'
 
 
-def test_reports_cannot_embed_what_the_agent_cannot_read(client: TestClient, vault: dict) -> None:
+def test_reports_cannot_embed_what_the_agent_cannot_read(client: TestClient, workspace: dict) -> None:
     """
     A token with report grants but no notes, findings or HTTP evidence
     grant cannot pull those objects into a report it then renders.
@@ -157,11 +157,11 @@ def test_reports_cannot_embed_what_the_agent_cannot_read(client: TestClient, vau
     from tests.agent_support import issue_token
     from tests.test_agent_permissions import call, denied
 
-    data = engagement(client, vault)
-    writer, _token = issue_token(client, grants={'reports': ['read', 'create', 'update']}, all_vaults=False, vault_ids=[vault['id']])
-    report = call(client, writer, 'report_create', vault_id=vault['id'], template='custom', finding_ids=[])
+    data = engagement(client, workspace)
+    writer, _token = issue_token(client, grants={'reports': ['read', 'create', 'update']})
+    report = call(client, writer, 'report_create', template='custom', finding_ids=[])
 
-    assert denied(call(client, writer, 'report_section_add', vault_id=vault['id'], report_id=report['id'], kind='custom', note_id=data['note']['id']))['resource'] == 'notes'
-    assert denied(call(client, writer, 'report_section_add', vault_id=vault['id'], report_id=report['id'], kind='finding', finding_id=data['high']['id']))['resource'] == 'findings'
-    assert denied(call(client, writer, 'report_section_add', vault_id=vault['id'], report_id=report['id'], kind='evidence', evidence_flow_ids=data['flows'][:1]))['resource'] == 'http_evidence'
-    assert denied(call(client, writer, 'report_create', vault_id=vault['id'], template='custom', finding_ids=[], note_ids=[data['note']['id']]))['resource'] == 'notes'
+    assert denied(call(client, writer, 'report_section_add', report_id=report['id'], kind='custom', note_id=data['note']['id']))['resource'] == 'notes'
+    assert denied(call(client, writer, 'report_section_add', report_id=report['id'], kind='finding', finding_id=data['high']['id']))['resource'] == 'findings'
+    assert denied(call(client, writer, 'report_section_add', report_id=report['id'], kind='evidence', evidence_flow_ids=data['flows'][:1]))['resource'] == 'http_evidence'
+    assert denied(call(client, writer, 'report_create', template='custom', finding_ids=[], note_ids=[data['note']['id']]))['resource'] == 'notes'

@@ -52,7 +52,7 @@ const LABELS: Partial<Record<BridgeRefKind, MessageKey>> = {
   ws_session:         'agent.kinds.wsSession',
   ws_frame:           'agent.kinds.wsFrame',
   task:               'agent.kinds.task',
-  vault:              'agent.kinds.vault',
+  workspace:              'agent.kinds.workspace',
   skill:              'agent.kinds.skill',
 }
 

@@ -8,7 +8,7 @@
  */
 
 import { useRouter } from 'vue-router'
-import type { VaultFile } from '@/api/fileTypes'
+import type { ResearchFile } from '@/api/fileTypes'
 import { t } from '@/i18n'
 import { useObjectMenu } from '@/composables/useObjectMenu'
 import { useFilesStore } from '@/stores/files'
@@ -31,10 +31,10 @@ export function useFileActions() {
     }
   }
 
-  function download(file: VaultFile): void {
+  function download(file: ResearchFile): void {
     const link = document.createElement('a')
 
-    link.href = contentUrl(file.vault_id, file.id)
+    link.href = contentUrl(file.id)
     link.download = file.name
     link.rel = 'noopener'
     link.click()
@@ -43,14 +43,14 @@ export function useFileActions() {
   /**
    * The ids an action applies to: the selection when the file is part of it.
    */
-  function targets(file: VaultFile): number[] {
+  function targets(file: ResearchFile): number[] {
     return files.selected.has(file.id) && files.selected.size > 1 ? [...files.selected] : [file.id]
   }
 
   /**
    * Run an action; `rename` and `purge` are left to the caller and return false.
    */
-  function run(action: FileAction, file: VaultFile): boolean {
+  function run(action: FileAction, file: ResearchFile): boolean {
     switch (action) {
       case 'open':      void files.open(file.id); return true
       case 'notes':     void router.push({ path: '/notes', query: { note: String(file.note_id) } }); return true

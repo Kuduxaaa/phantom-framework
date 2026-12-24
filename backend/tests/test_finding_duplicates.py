@@ -9,12 +9,12 @@ the merge. Agents see candidates only.
 from fastapi.testclient import TestClient
 
 from app.core.findings.dedupe import duplicate_key, normal_url
-from tests.annotations_support import target, vault_url
+from tests.annotations_support import target, workspace_url
 from tests.test_mcp import tool
 
 
-def record(client: TestClient, vault_id: int, target_id: int, **fields) -> dict:
-    response = client.post(f'{vault_url(vault_id)}/findings', json={'target_id': target_id, 'title': 'Reflected XSS', **fields})
+def record(client: TestClient, target_id: int, **fields) -> dict:
+    response = client.post(f'{workspace_url()}/findings', json={'target_id': target_id, 'title': 'Reflected XSS', **fields})
 
     assert response.status_code == 201, response.text
 
@@ -28,20 +28,20 @@ def test_urls_and_keys_ignore_what_does_not_change_the_place() -> None:
     assert duplicate_key(1, 4, 'A', 'https://a.test/x', None) != duplicate_key(1, None, 'A', 'https://a.test/x', None)
 
 
-def test_candidates_merge_and_split(client: TestClient, vault: dict) -> None:
-    host = target(client, vault['id'], '127.0.0.1')
-    base = f'{vault_url(vault["id"])}/findings'
+def test_candidates_merge_and_split(client: TestClient, workspace: dict) -> None:
+    host = target(client, '127.0.0.1')
+    base = f'{workspace_url()}/findings'
 
-    first = record(client, vault['id'], host['id'], affected_url='http://127.0.0.1/search?q=a', affected_parameter='q')
-    second = record(client, vault['id'], host['id'], title='reflected  xss', affected_url='http://127.0.0.1/search/?q=b', affected_parameter='Q')
-    third = record(client, vault['id'], host['id'], affected_url='http://127.0.0.1/search?q=c', affected_parameter='q')
-    record(client, vault['id'], host['id'], affected_url='http://127.0.0.1/profile', affected_parameter='q')
+    first = record(client, host['id'], affected_url='http://127.0.0.1/search?q=a', affected_parameter='q')
+    second = record(client, host['id'], title='reflected  xss', affected_url='http://127.0.0.1/search/?q=b', affected_parameter='Q')
+    third = record(client, host['id'], affected_url='http://127.0.0.1/search?q=c', affected_parameter='q')
+    record(client, host['id'], affected_url='http://127.0.0.1/profile', affected_parameter='q')
 
     groups = client.get(f'{base}/duplicates').json()
 
     assert [(group['primary_id'], [item['id'] for item in group['findings']]) for group in groups] == [(first['id'], [first['id'], second['id'], third['id']])]
     assert groups[0]['reason'] == 'Same target, title and URL and parameter'
-    assert tool(client, 'finding_duplicates', vault_id=vault['id'])['groups'][0]['primary_id'] == first['id']
+    assert tool(client, 'finding_duplicates')['groups'][0]['primary_id'] == first['id']
     assert client.get(f'{base}/{second["id"]}').json()['is_duplicate'] is False
 
     client.patch(f'{base}/{second["id"]}', json={'status': 'triaging'})

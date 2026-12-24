@@ -43,7 +43,7 @@ class BrowserSeatRead(ReadSchema):
 class BrowserDriveRead(ReadSchema):
     """
     Attributes:
-        running: The vault's browser is open.
+        running: The workspace's browser is open.
         windowed: It has a window on this machine's screen.
         sessions: Its sessions, `main` first.
     """
@@ -189,7 +189,7 @@ class BrowserStepEvidence(Schema):
 class BrowserEvidenceRead(ReadSchema):
     """
     Attributes:
-        file: The step's picture in the vault's files, if it had one.
+        file: The step's picture in the workspace's files, if it had one.
         linked_flow_ids: Its requests linked to the finding.
     """
 

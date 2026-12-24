@@ -19,7 +19,7 @@ import type { PublisherStatus } from '@/utils/agent/contextPublisher'
 export type PartGetter = () => ContextPart | null | undefined
 
 export const useWorkspaceContextStore = defineStore('workspaceContext', () => {
-  const base = ref<ContextBase>({ vault_id: null, module: 'vaults', page: 'vaults' })
+  const base = ref<ContextBase>({ module: 'workspace', page: 'workspace' })
   const parts = shallowRef<Map<string, PartGetter>>(new Map())
   const selectedText = ref<SelectedText | null>(null)
   const status = ref<PublisherStatus>('idle')

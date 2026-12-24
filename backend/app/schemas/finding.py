@@ -103,7 +103,7 @@ class FindingUpdate(Schema):
 
 class FindingBatch(Schema):
     """
-    One status, severity or assignee for many findings of a vault. An
+    One status, severity or assignee for many findings of a workspace. An
     empty or null `assignee`, when sent, unassigns them.
     """
 
@@ -240,7 +240,7 @@ class DuplicateGroup(ReadSchema):
 
 class FindingRequestLink(Schema):
     """
-    A request of the vault's history to link to a finding as evidence.
+    A request of the workspace's history to link to a finding as evidence.
     """
 
     flow_id: int

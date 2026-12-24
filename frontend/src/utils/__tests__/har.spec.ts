@@ -4,10 +4,10 @@ import { harExportUrl, harScopeLabel, importCount, looksLikeHar, skipReasons } f
 
 describe('harExportUrl', () => {
   it('maps filters, drops paging and always states the choice', () => {
-    const url = harExportUrl(3, { query: { host: ['a.test'], method: ['GET', 'POST'], tag: [2], bookmarked: true, limit: 200, before_id: 9 }, ids: [] }, false)
+    const url = harExportUrl({ query: { host: ['a.test'], method: ['GET', 'POST'], tag: [2], bookmarked: true, limit: 200, before_id: 9 }, ids: [] }, false)
     const params = new URL(url, 'http://x').searchParams
 
-    expect(url.startsWith('/api/v1/vaults/3/flows/export.har?')).toBe(true)
+    expect(url.startsWith('/api/v1/flows/export.har?')).toBe(true)
     expect(params.getAll('method')).toEqual(['GET', 'POST'])
     expect(params.get('host')).toBe('a.test')
     expect(params.get('tag')).toBe('2')
@@ -18,7 +18,7 @@ describe('harExportUrl', () => {
   })
 
   it('exports a selection by ids and ignores the filters', () => {
-    const params = new URL(harExportUrl(1, { query: { host: ['a.test'] }, ids: [5, 7] }, true), 'http://x').searchParams
+    const params = new URL(harExportUrl({ query: { host: ['a.test'] }, ids: [5, 7] }, true), 'http://x').searchParams
 
     expect(params.getAll('ids')).toEqual(['5', '7'])
     expect(params.has('host')).toBe(false)
@@ -28,7 +28,7 @@ describe('harExportUrl', () => {
   it('caps ids at the backend limit', () => {
     const ids = Array.from({ length: 1200 }, (_, index) => index + 1)
 
-    expect(new URL(harExportUrl(1, { query: {}, ids }, false), 'http://x').searchParams.getAll('ids')).toHaveLength(1000)
+    expect(new URL(harExportUrl({ query: {}, ids }, false), 'http://x').searchParams.getAll('ids')).toHaveLength(1000)
   })
 })
 

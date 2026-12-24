@@ -102,13 +102,12 @@ class UiChannel:
 
         return True
 
-    async def send(self, bus: EventBus, vault_id: int, window: str, data: Dict[str, Any]) -> Dict[str, Any]:
+    async def send(self, bus: EventBus, window: str, data: Dict[str, Any]) -> Dict[str, Any]:
         """
         Send one action to one window and wait for its answer.
 
         Args:
             bus: Event bus the realtime connections read.
-            vault_id: Vault of the conversation.
             window: Target window.
             data: Event object; `action_id` and `window` are added.
 
@@ -125,7 +124,7 @@ class UiChannel:
         self._pending[action_id] = Pending(window, future)
 
         try:
-            await bus.publish(Event('ui.action', {**data, 'action_id': action_id, 'window': window}, vault_id, window=window))
+            await bus.publish(Event('ui.action', {**data, 'action_id': action_id, 'window': window}, window=window))
 
             answer = await asyncio.wait_for(future, self.timeout)
 

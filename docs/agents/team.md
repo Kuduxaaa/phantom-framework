@@ -37,7 +37,7 @@ can stop it at any time. A claim becomes a finding when you record it.
 
 There is no token limit unless you set one. Up to two runs work at once.
 Calls that send or change something wait for your approval, unless you
-let that run go on by itself. [Scope](../guides/vaults.md), engagement
+let that run go on by itself. [Scope](../guides/workspace.md), engagement
 rules and the emergency stop apply to every agent.
 
 ## Call an agent in a conversation
@@ -55,8 +55,8 @@ one that called it, and cannot call others.
 | `GET`, `POST /api/v1/team/agents` | List or add agents |
 | `PATCH`, `DELETE /api/v1/team/agents/{id}` | Change or delete one |
 | `POST /api/v1/team/agents/restore` | Bring the four starters back |
-| `GET`, `POST /api/v1/vaults/{id}/team/runs` | List runs, or start one: `{goal, provider_id, agents?, token_limit?, unattended?, confirm_sharing}` |
-| `GET`, `DELETE /api/v1/vaults/{id}/team/runs/{run}` | Read or delete a run |
+| `GET`, `POST /api/v1/team/runs` | List runs, or start one: `{goal, provider_id, agents?, token_limit?, unattended?, confirm_sharing}` |
+| `GET`, `DELETE /api/v1/team/runs/{run}` | Read or delete a run |
 | `POST …/runs/{run}/messages` | Write to the team |
 | `POST …/runs/{run}/stop` | Stop it |
 | `POST …/runs/{run}/claims/{claim}/finding` | Record a claim as a finding |

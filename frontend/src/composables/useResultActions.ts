@@ -39,7 +39,7 @@ export function useResultActions(attack: Ref<Attack | null>, handlers: ResultAct
     }
 
     try {
-      return await intruderApi.result(intruder.requireVault(), attack.value.id, index)
+      return await intruderApi.result(attack.value.id, index)
     } catch (error) {
       ui.fail(error)
 
@@ -65,7 +65,7 @@ export function useResultActions(attack: Ref<Attack | null>, handlers: ResultAct
 
     if (current.source_flow_id !== null) {
       try {
-        await comparer.place(await proxyApi.flow(intruder.requireVault(), current.source_flow_id), 'left')
+        await comparer.place(await proxyApi.flow(current.source_flow_id), 'left')
       } catch {
         ui.notify('The base request is no longer in history; compare it with another result')
       }
@@ -81,7 +81,7 @@ export function useResultActions(attack: Ref<Attack | null>, handlers: ResultAct
     }
 
     try {
-      const flow = await intruderApi.saveResult(intruder.requireVault(), attack.value.id, index)
+      const flow = await intruderApi.saveResult(attack.value.id, index)
 
       ui.notify(`Saved request #${index} to history as flow #${flow.id}`)
     } catch (error) {
@@ -106,13 +106,11 @@ export function useResultActions(attack: Ref<Attack | null>, handlers: ResultAct
   }
 
   async function exportResults(format: 'csv' | 'jsonl', query: ResultQuery, reveal: boolean): Promise<void> {
-    const vaultId = intruder.requireVault()
-
     if (!attack.value || exporting.value) {
       return
     }
 
-    const url = resultsExportUrl(vaultId, attack.value.id, format, query, reveal)
+    const url = resultsExportUrl(attack.value.id, format, query, reveal)
 
     exporting.value = true
 

@@ -6,7 +6,7 @@ chosen findings, change details and branding, delete.
 from typing import Any, Dict, List
 
 from app.core.exceptions import InvalidValueError
-from app.core.reports.limits import MAX_REPORTS_PER_VAULT
+from app.core.reports.limits import MAX_REPORTS_PER_WORKSPACE
 from app.core.reports.templates import TEMPLATES
 from app.models import Report
 from app.repositories import FileAttachmentRepository
@@ -14,7 +14,7 @@ from app.schemas.reports import ReportCreate, ReportRead, ReportSummary, ReportU
 from app.services.reports.access import DELETED_EVENT, current_actor
 from app.services.reports.builder import ReportBuilder
 from app.services.reports.views import utcnow
-from app.services.vault_service import VaultService
+from app.services.workspace_service import WorkspaceService
 
 
 def merged(current: Dict[str, Any], changes: Dict[str, Any]) -> Dict[str, Any]:
@@ -36,7 +36,7 @@ def merged(current: Dict[str, Any], changes: Dict[str, Any]) -> Dict[str, Any]:
 
 class ReportService(ReportBuilder):
     """
-    Reports of a vault.
+    Reports of a workspace.
     """
 
     @staticmethod
@@ -61,17 +61,17 @@ class ReportService(ReportBuilder):
             for spec in TEMPLATES.values()
         ]
 
-    async def list(self, vault_id: int) -> List[ReportSummary]:
+    async def list(self) -> List[ReportSummary]:
         """
-        A vault's reports without sections, most recently changed first.
+        A workspace's reports without sections, most recently changed first.
 
         Raises:
-            NotFoundError: The vault does not exist.
+            NotFoundError: The workspace does not exist.
         """
 
-        await self.vault(vault_id)
+        await self.workspace()
 
-        return await self.summaries(await self.reports.of_vault(vault_id))
+        return await self.summaries(await self.reports.of_workspace())
 
     async def read(self, report: Report) -> ReportRead:
         """
@@ -83,31 +83,31 @@ class ReportService(ReportBuilder):
 
         return ReportRead(**summary.model_dump(), sections=sections)
 
-    async def get(self, vault_id: int, report_id: int) -> ReportRead:
+    async def get(self, report_id: int) -> ReportRead:
         """
-        One report of a vault with its sections.
+        One report of a workspace with its sections.
 
         Raises:
-            NotFoundError: The report is not in the vault.
+            NotFoundError: The report is not in the workspace.
         """
 
-        return await self.read(await self.owned(vault_id, report_id))
+        return await self.read(await self.owned(report_id))
 
-    async def create(self, vault_id: int, payload: ReportCreate) -> ReportRead:
+    async def create(self, payload: ReportCreate) -> ReportRead:
         """
         Create a report from a template and the chosen findings and notes.
         Announces `report.updated` (created).
 
         Raises:
-            NotFoundError: The vault does not exist.
-            InvalidValueError: A chosen object is not in the vault, or the
-                vault holds 500 reports.
+            NotFoundError: The workspace does not exist.
+            InvalidValueError: A chosen object is not in the workspace, or the
+                workspace holds 500 reports.
         """
 
-        vault = await VaultService(self.session, self.bus).get(vault_id)
+        workspace = await WorkspaceService(self.session, self.bus).get()
 
-        if await self.reports.count_in(vault_id) >= MAX_REPORTS_PER_VAULT:
-            raise InvalidValueError(f'A workspace holds at most {MAX_REPORTS_PER_VAULT} reports', details={'limit': MAX_REPORTS_PER_VAULT})
+        if await self.reports.count_in() >= MAX_REPORTS_PER_WORKSPACE:
+            raise InvalidValueError(f'A workspace holds at most {MAX_REPORTS_PER_WORKSPACE} reports', details={'limit': MAX_REPORTS_PER_WORKSPACE})
 
         spec = TEMPLATES[payload.template]
         now = utcnow()
@@ -115,7 +115,6 @@ class ReportService(ReportBuilder):
         meta.setdefault('version', '1.0')
 
         report = await self.reports.create({
-            'vault_id':   vault_id,
             'title':      payload.title or spec.title,
             'template':   spec.name.value,
             'status':     'draft',
@@ -127,23 +126,23 @@ class ReportService(ReportBuilder):
             'updated_at': now,
         })
 
-        await self.lay_out(report, vault, spec, payload)
+        await self.lay_out(report, workspace, spec, payload)
         await self.commit()
         await self.changed('created', report)
 
         return await self.read(report)
 
-    async def update(self, vault_id: int, report_id: int, payload: ReportUpdate) -> ReportRead:
+    async def update(self, report_id: int, payload: ReportUpdate) -> ReportRead:
         """
         Change title, default view, branding or details. Announces
         `report.updated` (updated).
 
         Raises:
-            NotFoundError: The report is not in the vault.
+            NotFoundError: The report is not in the workspace.
             InvalidStateError: The report is final.
         """
 
-        report = await self.editable(vault_id, report_id)
+        report = await self.editable(report_id)
         changes: Dict[str, Any] = {'actor': current_actor(), 'updated_at': utcnow()}
 
         if payload.title is not None:
@@ -164,19 +163,19 @@ class ReportService(ReportBuilder):
 
         return await self.read(report)
 
-    async def delete(self, vault_id: int, report_id: int) -> None:
+    async def delete(self, report_id: int) -> None:
         """
         Delete a report with its sections, snapshots, comments and file
         attachments.
         Announces `report.deleted`.
 
         Raises:
-            NotFoundError: The report is not in the vault.
+            NotFoundError: The report is not in the workspace.
         """
 
-        report = await self.owned(vault_id, report_id)
+        report = await self.owned(report_id)
 
-        await FileAttachmentRepository(self.session).drop_objects(vault_id, 'report', [report.id])
+        await FileAttachmentRepository(self.session).drop_objects('report', [report.id])
         await self.reports.delete(report)
         await self.commit()
-        await self.announce(DELETED_EVENT, {'id': report_id, 'vault_id': vault_id}, vault_id=vault_id)
+        await self.announce(DELETED_EVENT, {'id': report_id})

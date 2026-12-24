@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Findings, to triage: the vault's findings grouped by weakness, most
+ * Findings, to triage: the workspace's findings grouped by weakness, most
  * severe first, with search and filters over them, and the inspector
  * docked on the right.
  * Ctrl/Shift+click selects findings for bulk status or
@@ -33,7 +33,7 @@ import { useContextPart } from '@/composables/useWorkspaceContext'
 import { useFindingsStore } from '@/stores/findings'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import type { Finding, FindingStatus, Severity } from '@/types'
 import { clicked, emptySelection, visibleOnly, type SelectionState } from '@/utils/findingSelection'
 import { searchFindings } from '@/utils/findingView'
@@ -47,7 +47,7 @@ const STATUS_OPTIONS = ['all', 'suspected', 'new', 'reopened', 'triaging', 'vali
 
 const findings = useFindingsStore()
 const targets = useTargetsStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const ui = useUiStore()
 
 const agentPanel = useAgentPanel()
@@ -76,13 +76,11 @@ const reviews = useExportReviewStore()
 const transfer = useFindingTransfer(() => ({ severity: sev.value, status: status.value, search: query.value }))
 
 /**
- * Duplicate candidates of the vault, refreshed whenever the findings
+ * Duplicate candidates of the workspace, refreshed whenever the findings
  * change.
  */
 async function loadDuplicates(): Promise<void> {
-  const vaultId = vaults.activeId
-
-  duplicateGroups.value = vaultId === null ? [] : await findingsApi.duplicates(vaultId).catch(() => [])
+  duplicateGroups.value = !workspace.ready ? [] : await findingsApi.duplicates().catch(() => [])
 }
 
 watch(() => findings.items.map((item) => `${item.id}:${item.updated_at?.getTime() ?? 0}:${item.is_duplicate}`).join(','), () => void loadDuplicates(), { immediate: true })
@@ -166,10 +164,10 @@ function record(): void {
     <div class="p-findings p-page">
       <div class="p-page__head">
         <PFindingsHeader
-          :vault-name="vaults.active?.name ?? 'No workspace'"
+          :workspace-name="workspace.current?.name ?? 'No workspace'"
           :all="findings.items"
           :shown="filtered.length"
-          :can-record="Boolean(vaults.active)"
+          :can-record="Boolean(workspace.current)"
           :duplicates="duplicateGroups.length"
           @duplicates="duplicatesOpen = true"
           :can-reveal="transfer.canReveal.value"
@@ -179,7 +177,7 @@ function record(): void {
             description: `${format.toUpperCase()} of the findings shown, ${reveal ? 'as recorded' : 'with credentials masked'}`,
             reveal,
             noun: ['finding', 'findings'],
-            load: () => findingsApi.reviewExport(vaults.activeId ?? 0, exportQuery({ severity: sev, status, search: query })),
+            load: () => findingsApi.reviewExport(exportQuery({ severity: sev, status, search: query })),
             confirm: () => void transfer.exportAs(format, reveal),
           })"
           @import="importOpen = true"
@@ -214,7 +212,7 @@ function record(): void {
               <template #icon><PIcon name="scan" :size="12" /></template>
               Start a scan
             </PButton>
-            <PButton v-else variant="accent" :disabled="!vaults.active" @click="ui.open('target')">
+            <PButton v-else variant="accent" :disabled="!workspace.current" @click="ui.open('target')">
               <template #icon><PIcon name="plus" :size="12" /></template>
               Add a target first
             </PButton>
@@ -238,7 +236,7 @@ function record(): void {
           </div>
         </PTableStatus>
 
-        <PObservations v-if="vaults.activeId !== null" :key="vaults.activeId" :vault-id="vaults.activeId" @recorded="(id) => findings.load().then(() => findings.inspect(id)).catch(ui.fail)" />
+        <PObservations v-if="workspace.ready" @recorded="(id) => findings.load().then(() => findings.inspect(id)).catch(ui.fail)" />
       </div>
     </div>
   </PMainPanel>

@@ -14,7 +14,7 @@ from app.runtime.repeater import RepeaterRuntime
 from app.schemas.repeater import TabRead, TabSummary
 from app.services.base import BaseService
 from app.services.repeater.views import send_summary, tab_read, tab_summary
-from app.services.vault_service import VaultService
+from app.services.workspace_service import WorkspaceService
 
 
 EVENT = 'repeater.updated'
@@ -31,7 +31,7 @@ class RepeaterAccess(BaseService):
         runtime: Sends in flight.
         tabs: Tab repository.
         sends: Send repository.
-        vaults: Vault service.
+        workspace: Workspace service.
     """
 
     def __init__(self, session: AsyncSession, bus: EventBus, runtime: RepeaterRuntime):
@@ -40,32 +40,32 @@ class RepeaterAccess(BaseService):
         self.runtime = runtime
         self.tabs = RepeaterTabRepository(session)
         self.sends = RepeaterSendRepository(session)
-        self.vaults = VaultService(session, bus)
+        self.workspace = WorkspaceService(session, bus)
 
-    async def owned(self, vault_id: int, tab_id: int) -> RepeaterTab:
+    async def owned(self, tab_id: int) -> RepeaterTab:
         """
-        A tab of a vault.
+        A tab of a workspace.
 
         Raises:
-            NotFoundError: It does not exist or belongs to another vault.
+            NotFoundError: It does not exist.
         """
 
         tab = await self.tabs.get(tab_id)
 
-        if tab is None or tab.vault_id != vault_id:
+        if tab is None:
             raise NotFoundError('Repeater tab', tab_id)
 
         return tab
 
-    async def owned_send(self, vault_id: int, tab_id: int, send_id: int) -> RepeaterSend:
+    async def owned_send(self, tab_id: int, send_id: int) -> RepeaterSend:
         """
-        A send of a tab of a vault.
+        A send of a tab of a workspace.
 
         Raises:
             NotFoundError: The tab or the send is not found there.
         """
 
-        tab = await self.owned(vault_id, tab_id)
+        tab = await self.owned(tab_id)
         send = await self.sends.get(send_id)
 
         if send is None or send.tab_id != tab.id:
@@ -106,7 +106,7 @@ class RepeaterAccess(BaseService):
 
         data = {'action': action, 'tab': (await self.summary(tab)).model_dump(mode='json'), **(extra or {})}
 
-        await self.announce(EVENT, data, vault_id=tab.vault_id)
+        await self.announce(EVENT, data)
 
     async def sent(self, tab: RepeaterTab, send: RepeaterSend) -> None:
         """
@@ -115,4 +115,4 @@ class RepeaterAccess(BaseService):
 
         data = {'tab_id': tab.id, 'send': send_summary(send).model_dump(mode='json')}
 
-        await self.announce(SENT_EVENT, data, vault_id=tab.vault_id)
+        await self.announce(SENT_EVENT, data)

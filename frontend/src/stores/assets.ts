@@ -1,5 +1,5 @@
 /**
- * The asset inventory of the active vault (`docs/guides/assets.md`):
+ * The asset inventory of the active workspace (`docs/guides/assets.md`):
  * one filtered, sorted list read in cursor pages, the counts by type,
  * review and scope, and the asset open in the inspector. The backend
  * evaluates every filter; `asset.updated` and `asset.deleted` reload
@@ -11,7 +11,7 @@ import { computed, ref, watch } from 'vue'
 import { realtime } from '@/api/realtime'
 import { assetsApi } from '@/api/resources'
 import type { AssetCounts, AssetDetail, AssetQuery, AssetReview, AssetSummary } from '@/api/assetTypes'
-import { useVaultsStore } from './vaults'
+import { useWorkspaceStore } from './workspace'
 
 const PAGE = 100
 
@@ -23,7 +23,7 @@ function reason(error: unknown): string {
 }
 
 export const useAssetsStore = defineStore('assets', () => {
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
 
   const query = ref<AssetQuery>({ sort: 'last_seen' })
   const items = ref<AssetSummary[]>([])
@@ -35,15 +35,12 @@ export const useAssetsStore = defineStore('assets', () => {
   const openId = ref<number | null>(null)
   const detail = ref<AssetDetail | null>(null)
 
-  const vaultId = computed<number | null>(() => vaults.activeId)
-
   let seq = 0
 
   async function load(): Promise<void> {
-    const id = vaultId.value
     const current = ++seq
 
-    if (id === null) {
+    if (!workspace.ready) {
       items.value = []
       counts.value = null
 
@@ -53,7 +50,7 @@ export const useAssetsStore = defineStore('assets', () => {
     loading.value = true
 
     try {
-      const [page, summary] = await Promise.all([assetsApi.list(id, { ...query.value, limit: PAGE }), assetsApi.counts(id)])
+      const [page, summary] = await Promise.all([assetsApi.list({ ...query.value, limit: PAGE }), assetsApi.counts()])
 
       if (current === seq) {
         items.value = page.items
@@ -76,16 +73,14 @@ export const useAssetsStore = defineStore('assets', () => {
   }
 
   async function loadMore(): Promise<void> {
-    const id = vaultId.value
-
-    if (id === null || !next.value || loading.value) {
+    if (!workspace.ready || !next.value || loading.value) {
       return
     }
 
     loading.value = true
 
     try {
-      const page = await assetsApi.list(id, { ...query.value, cursor: next.value, limit: PAGE })
+      const page = await assetsApi.list({ ...query.value, cursor: next.value, limit: PAGE })
       const known = new Set(items.value.map((item) => item.id))
 
       items.value.push(...page.items.filter((item) => !known.has(item.id)))
@@ -97,15 +92,15 @@ export const useAssetsStore = defineStore('assets', () => {
 
   async function open(id: number | null): Promise<void> {
     openId.value = id
-    detail.value = id === null || vaultId.value === null ? null : await assetsApi.get(vaultId.value, id)
+    detail.value = id === null || !workspace.ready ? null : await assetsApi.get(id)
   }
 
   async function review(ids: number[], decision: AssetReview): Promise<number> {
-    if (vaultId.value === null || !ids.length) {
+    if (!workspace.ready || !ids.length) {
       return 0
     }
 
-    const result = await assetsApi.review(vaultId.value, ids, decision)
+    const result = await assetsApi.review(ids, decision)
 
     await load()
 
@@ -117,27 +112,27 @@ export const useAssetsStore = defineStore('assets', () => {
   }
 
   async function setFields(id: number, fields: Record<string, string>): Promise<void> {
-    if (vaultId.value === null) {
+    if (!workspace.ready) {
       return
     }
 
-    detail.value = await assetsApi.update(vaultId.value, id, { custom_fields: fields })
+    detail.value = await assetsApi.update(id, { custom_fields: fields })
   }
 
   async function setOwnership(id: number, ownership: { ownership: string; ownership_method: string | null; ownership_note: string | null }): Promise<void> {
-    if (vaultId.value === null) {
+    if (!workspace.ready) {
       return
     }
 
-    detail.value = await assetsApi.update(vaultId.value, id, ownership)
+    detail.value = await assetsApi.update(id, ownership)
   }
 
   async function remove(id: number): Promise<void> {
-    if (vaultId.value === null) {
+    if (!workspace.ready) {
       return
     }
 
-    await assetsApi.remove(vaultId.value, id)
+    await assetsApi.remove(id)
 
     if (openId.value === id) {
       openId.value = null
@@ -148,11 +143,11 @@ export const useAssetsStore = defineStore('assets', () => {
   }
 
   async function sync(): Promise<number> {
-    if (vaultId.value === null) {
+    if (!workspace.ready) {
       return 0
     }
 
-    const result = await assetsApi.sync(vaultId.value)
+    const result = await assetsApi.sync()
 
     await load()
 
@@ -180,7 +175,7 @@ export const useAssetsStore = defineStore('assets', () => {
   realtime.on('asset.updated', later)
   realtime.on('asset.deleted', later)
 
-  watch(vaultId, () => {
+  watch(() => workspace.ready, () => {
     openId.value = null
     detail.value = null
     void load()

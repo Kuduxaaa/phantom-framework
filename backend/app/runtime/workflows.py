@@ -3,7 +3,7 @@ Schedule and event triggers of workflows (`docs/guides/workflows.md`).
 
 A schedule starts a run once per slot of its interval; an event starts
 one per scan that completes or finding that is created in the
-workflow's vault. Each start carries a key for its slot or event, so a
+workflow's workspace. Each start carries a key for its slot or event, so a
 repeat delivery, a restart or two triggers firing together never start
 the same run twice.
 """
@@ -41,12 +41,9 @@ def event_of(event: Event) -> Optional[Tuple[str, str]]:
     return None
 
 
-async def enabled(container: Any, vault_id: Optional[int] = None) -> List[ResearchWorkflow]:
+async def enabled(container: Any) -> List[ResearchWorkflow]:
     async with container.session_factory() as session:
         query = select(ResearchWorkflow).where(ResearchWorkflow.enabled.is_(True))
-
-        if vault_id is not None:
-            query = query.where(ResearchWorkflow.vault_id == vault_id)
 
         return list((await session.execute(query)).scalars())
 
@@ -76,12 +73,12 @@ async def tick(container: Any, moment: Optional[datetime] = None) -> None:
 async def on_event(container: Any, event: Event) -> None:
     found = event_of(event)
 
-    if found is None or event.vault_id is None:
+    if found is None:
         return
 
     name, key = found
 
-    for workflow in await enabled(container, event.vault_id):
+    for workflow in await enabled(container):
         if any(trigger.get('kind') == 'event' and trigger.get('event') == name for trigger in workflow.triggers or []):
             await start(container, workflow.id, 'event', key)
 

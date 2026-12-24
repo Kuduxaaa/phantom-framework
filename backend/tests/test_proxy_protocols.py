@@ -117,9 +117,9 @@ def stream_server() -> Iterator[str]:
         server.server_close()
 
 
-def test_keep_alive_and_streaming_through_the_proxy(client: TestClient, vault: dict, settings: Settings) -> None:
+def test_keep_alive_and_streaming_through_the_proxy(client: TestClient, workspace: dict, settings: Settings) -> None:
     with stream_server() as base:
-        start_proxy(client, vault['id'])
+        start_proxy(client)
 
         with httpx.Client(proxy=f'http://127.0.0.1:{settings.PROXY_PORT}', timeout=30, trust_env=False) as browser:
             answers = [browser.get(f'{base}/page/{index}') for index in range(3)]
@@ -130,6 +130,6 @@ def test_keep_alive_and_streaming_through_the_proxy(client: TestClient, vault: d
         assert pooled == 1
         assert streamed.status_code == 200 and streamed.content == b''.join(CHUNKS)
 
-        flow = wait_until(lambda: next((row for row in stored_flows(client, vault['id']) if row.path == '/stream' and row.response_body), None))
+        flow = wait_until(lambda: next((row for row in stored_flows(client) if row.path == '/stream' and row.response_body), None))
 
         assert bytes(flow.response_body) == b''.join(CHUNKS)

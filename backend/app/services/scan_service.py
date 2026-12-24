@@ -2,7 +2,7 @@
 Scan use cases.
 
 Validation happens here before anything is queued: the target must belong
-to the vault, must not be a wildcard, the start URL must be in scope and
+to the workspace, must not be a wildcard, the start URL must be in scope and
 every engine must exist. Execution and lifecycle transitions belong to the
 ScanRunner.
 """
@@ -25,7 +25,7 @@ from app.runtime.safety import refuse_if_halted
 from app.schemas.scan import EngineInfo, ScanCreate, ScanDetail, ScanLogLine, ScanRead, ScanTrafficRead
 from app.services.base import BaseService
 from app.services.target_service import TargetService
-from app.services.vault_service import VaultService
+from app.services.workspace_service import WorkspaceService
 
 
 if TYPE_CHECKING:
@@ -76,39 +76,36 @@ class ScanService(BaseService):
             for engine in self.registry.available()
         ]
 
-    async def get(self, vault_id: int, scan_id: int) -> Scan:
+    async def get(self, scan_id: int) -> Scan:
         """
-        Fetch a scan that belongs to a vault.
+        Fetch a scan that belongs to a workspace.
 
         Args:
-            vault_id: Owning vault.
             scan_id: Scan primary key.
 
         Returns:
-            The scan with target and vault loaded.
+            The scan with target and workspace loaded.
 
         Raises:
-            NotFoundError: If the scan does not exist in this vault.
+            NotFoundError: If the scan does not exist in this workspace.
         """
 
         scan = await self.scans.get_with_target(scan_id)
 
-        if scan is None or scan.target.vault_id != vault_id:
+        if scan is None:
             raise NotFoundError('Scan', scan_id)
 
         return scan
 
     async def list(
         self,
-        vault_id:  int,
         target_id: Optional[int] = None,
         status:    Optional[ScanStatus] = None,
     ) -> List[ScanRead]:
         """
-        List the scans of a vault.
+        List the scans of a workspace.
 
         Args:
-            vault_id: Owning vault.
             target_id: Restrict to one target.
             status: Restrict to one status.
 
@@ -116,23 +113,22 @@ class ScanService(BaseService):
             Scans, newest first.
         """
 
-        await VaultService(self.session, self.bus).get(vault_id)
+        await WorkspaceService(self.session, self.bus).get()
 
-        return [ScanRead.from_entity(scan) for scan in await self.scans.list_for_vault(vault_id, target_id, status)]
+        return [ScanRead.from_entity(scan) for scan in await self.scans.list_all(target_id, status)]
 
-    async def detail(self, vault_id: int, scan_id: int) -> ScanDetail:
+    async def detail(self, scan_id: int) -> ScanDetail:
         """
         Scan with its log: live from the runner while executing, stored after.
 
         Args:
-            vault_id: Owning vault.
             scan_id: Scan primary key.
 
         Returns:
             Scan detail.
         """
 
-        scan = await self.get(vault_id, scan_id)
+        scan = await self.get(scan_id)
         live = self.runner.snapshot(scan_id)
         log = live['log'] if live else (scan.result_summary or {}).get('log', [])
         progress = live['progress'] if live else {}
@@ -143,25 +139,24 @@ class ScanService(BaseService):
             progress = progress,
         )
 
-    async def traffic(self, vault_id: int, scan_id: int) -> ScanTrafficRead:
+    async def traffic(self, scan_id: int) -> ScanTrafficRead:
         """
         What a scan sent and found: live while it runs, stored after. Empty
         for a scan from before this was kept, and for one that ran on an
         execution environment.
         """
 
-        scan = await self.get(vault_id, scan_id)
+        scan = await self.get(scan_id)
         live = self.runner.snapshot(scan_id)
 
         return ScanTrafficRead.model_validate((live or {}).get('traffic') or (scan.result_summary or {}).get('traffic') or {})
 
-    async def create(self, vault_id: int, payload: ScanCreate) -> ScanRead:
+    async def create(self, payload: ScanCreate) -> ScanRead:
         """
         Validate and queue a scan; without a `config` it uses the saved
         scan defaults.
 
         Args:
-            vault_id: Owning vault.
             payload: Validated input.
 
         Returns:
@@ -174,7 +169,7 @@ class ScanService(BaseService):
             InvalidStateError: It researches and a model is connected, but
                 none is chosen for it.
             EngagementHaltedError: The emergency stop is on.
-            EngagementRefusedError: The vault's engagement rules refuse it.
+            EngagementRefusedError: The workspace's engagement rules refuse it.
         """
 
         refuse_if_halted(getattr(self.runner, 'safety', None), 'scan')
@@ -182,8 +177,8 @@ class ScanService(BaseService):
         if 'config' not in payload.model_fields_set:
             payload = payload.model_copy(update={'config': await scan_defaults(self.session)})
 
-        target = await TargetService(self.session, self.bus).get(vault_id, payload.target_id)
-        vault = await VaultService(self.session, self.bus).get(vault_id)
+        target = await TargetService(self.session, self.bus).get(payload.target_id)
+        workspace = await WorkspaceService(self.session, self.bus).get()
 
         if target.is_wildcard:
             raise InvalidStateError(
@@ -195,8 +190,8 @@ class ScanService(BaseService):
         if '://' not in url:
             url = f'https://{url}'
 
-        if not vault.scope.allows(url):
-            raise ScopeViolationError(extract_host(url) or url, vault.name)
+        if not workspace.scope.allows(url):
+            raise ScopeViolationError(extract_host(url) or url, workspace.name)
 
         self.registry.validate(payload.config.engines)
 
@@ -209,12 +204,12 @@ class ScanService(BaseService):
         engagement = getattr(self.runner, 'engagement', None)
 
         if engagement is not None:
-            await engagement.authorize(vault, 'scan', url)
+            await engagement.authorize(workspace, 'scan', url)
 
         if payload.environment_id is not None:
             environment = await self.session.get(ExecutionEnvironment, payload.environment_id)
 
-            if environment is None or not environment.enabled or vault_id not in (environment.vault_ids or []):
+            if environment is None or not environment.enabled:
                 raise InvalidValueError('Choose an enabled execution environment approved for this workspace', details={'field': 'environment_id'})
 
         profile_id = payload.config.http.session_profile_id
@@ -225,7 +220,7 @@ class ScanService(BaseService):
 
             profile = await self.session.get(SessionProfile, profile_id)
 
-            if profile is None or profile.vault_id != vault_id:
+            if profile is None:
                 raise InvalidValueError('Choose a session account of this workspace', details={'field': 'config.http.session_profile_id'})
 
         scan = await self.scans.create({
@@ -240,21 +235,20 @@ class ScanService(BaseService):
 
         await self.commit()
 
-        scan = await self.get(vault_id, scan.id)
+        scan = await self.get(scan.id)
         result = ScanRead.from_entity(scan)
 
-        await self.announce('scan.updated', result.model_dump(mode='json'), vault_id=vault_id)
+        await self.announce('scan.updated', result.model_dump(mode='json'))
         if payload.environment_id is None:
-            await self.runner.submit(scan.id, vault_id)
+            await self.runner.submit(scan.id)
 
         return result
 
-    async def cancel(self, vault_id: int, scan_id: int) -> ScanRead:
+    async def cancel(self, scan_id: int) -> ScanRead:
         """
         Cancel a queued or running scan.
 
         Args:
-            vault_id: Owning vault.
             scan_id: Scan primary key.
 
         Returns:
@@ -264,7 +258,7 @@ class ScanService(BaseService):
             InvalidStateError: If the scan already finished.
         """
 
-        scan = await self.get(vault_id, scan_id)
+        scan = await self.get(scan_id)
 
         if not scan.is_active:
             raise InvalidStateError(f'Scan {scan_id} already {scan.status.value}')
@@ -276,7 +270,7 @@ class ScanService(BaseService):
 
         return ScanRead.from_entity(scan)
 
-    async def pause(self, vault_id: int, scan_id: int) -> ScanRead:
+    async def pause(self, scan_id: int) -> ScanRead:
         """
         Pause a running scan before its next request.
 
@@ -286,7 +280,7 @@ class ScanService(BaseService):
                 environment's worker).
         """
 
-        scan = await self.get(vault_id, scan_id)
+        scan = await self.get(scan_id)
 
         if scan.status not in (ScanStatus.RUNNING, ScanStatus.PAUSED) or not await self.runner.pause(scan_id):
             raise InvalidStateError(f'Scan {scan_id} is {scan.status.value} and cannot be paused; only a scan running in Phantom can')
@@ -295,7 +289,7 @@ class ScanService(BaseService):
 
         return ScanRead.from_entity(scan)
 
-    async def resume(self, vault_id: int, scan_id: int) -> ScanRead:
+    async def resume(self, scan_id: int) -> ScanRead:
         """
         Resume a paused scan.
 
@@ -303,7 +297,7 @@ class ScanService(BaseService):
             InvalidStateError: When the scan is not paused.
         """
 
-        scan = await self.get(vault_id, scan_id)
+        scan = await self.get(scan_id)
 
         if scan.status not in (ScanStatus.RUNNING, ScanStatus.PAUSED) or not await self.runner.resume(scan_id):
             raise InvalidStateError(f'Scan {scan_id} is {scan.status.value} and cannot be resumed')
@@ -312,19 +306,18 @@ class ScanService(BaseService):
 
         return ScanRead.from_entity(scan)
 
-    async def delete(self, vault_id: int, scan_id: int) -> None:
+    async def delete(self, scan_id: int) -> None:
         """
         Delete a finished scan. Its findings are kept and detached.
 
         Args:
-            vault_id: Owning vault.
             scan_id: Scan primary key.
 
         Raises:
             InvalidStateError: If the scan is still active.
         """
 
-        scan = await self.get(vault_id, scan_id)
+        scan = await self.get(scan_id)
 
         if scan.is_active:
             raise InvalidStateError('Cancel the scan before deleting it')
@@ -332,4 +325,4 @@ class ScanService(BaseService):
         await self.scans.delete(scan)
         await self.commit()
 
-        await self.announce('scan.deleted', {'id': scan_id}, vault_id=vault_id)
+        await self.announce('scan.deleted', {'id': scan_id})

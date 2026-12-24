@@ -22,8 +22,6 @@ export interface TokenRead {
   status:          TokenStatus
   grants:          Grants
   preset:          string | null
-  all_vaults:      boolean
-  vault_ids:       number[]
   created_at:      string | null
   expires_at:      string | null
   last_used_at:    string | null
@@ -43,8 +41,6 @@ export interface TokenCreate {
   name:        string
   description: string | null
   grants:      Grants
-  all_vaults:  boolean
-  vault_ids:   number[]
   expires_at:  string | null
 }
 
@@ -59,8 +55,6 @@ export interface AgentRead {
   protocol_version:       string | null
   declared_capabilities:  Record<string, unknown>
   granted:                Grants
-  all_vaults:             boolean
-  vault_ids:              number[]
   status:                 AgentStatus
   token_id:               number
   token_name:             string
@@ -90,7 +84,6 @@ export interface AuditRead {
   agent_id:    string | null
   agent_name:  string | null
   token_id:    number | null
-  vault_id:    number | null
   transport:   string
   operation:   string
   resource:    string | null
@@ -108,7 +101,6 @@ export interface AuditPage {
 export interface AuditQuery {
   agent_id?: string
   token_id?: number
-  vault_id?: number
   outcome?:  AuditOutcome
   before?:   number
   limit?:    number

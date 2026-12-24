@@ -54,7 +54,6 @@ const leaked = computed<boolean>(() => {
 })
 
 async function openSideBySide(): Promise<void> {
-  const vault = access.requireVault()
   const owner = props.row.baseline_flow_id
   const theirs = cell.value.flow_id
 
@@ -63,8 +62,8 @@ async function openSideBySide(): Promise<void> {
   }
 
   const [first, second] = await Promise.all([
-    owner ? proxyApi.flow(vault, owner) : Promise.resolve(null),
-    proxyApi.flow(vault, theirs),
+    owner ? proxyApi.flow(owner) : Promise.resolve(null),
+    proxyApi.flow(theirs),
   ])
 
   if (first) {

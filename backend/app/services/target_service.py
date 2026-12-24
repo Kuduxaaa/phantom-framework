@@ -7,16 +7,16 @@ from typing import List, Optional
 from app.core.exceptions import ConflictError, InvalidValueError, NotFoundError, ScopeViolationError
 from app.core.scope import extract_host, port_problem
 from app.core.scope_patterns import is_valid_scope_pattern
-from app.models import AnnotationKind, Target, TargetStatus, Vault
+from app.models import AnnotationKind, Target, TargetStatus, Workspace
 from app.repositories import AnnotationRepository, FileAttachmentRepository, TargetRepository, findings_of_target
 from app.schemas.target import TargetCreate, TargetRead, TargetUpdate
 from app.services.base import BaseService
-from app.services.vault_service import VaultService
+from app.services.workspace_service import WorkspaceService
 
 
 class TargetService(BaseService):
     """
-    Manage the targets of a vault.
+    Manage the targets of a workspace.
     """
 
     @property
@@ -27,24 +27,23 @@ class TargetService(BaseService):
 
         return TargetRepository(self.session)
 
-    async def get(self, vault_id: int, target_id: int) -> Target:
+    async def get(self, target_id: int) -> Target:
         """
-        Fetch a target that belongs to a vault.
+        Fetch a target that belongs to a workspace.
 
         Args:
-            vault_id: Owning vault.
             target_id: Target primary key.
 
         Returns:
             The target.
 
         Raises:
-            NotFoundError: If the target does not exist in this vault.
+            NotFoundError: If the target does not exist in this workspace.
         """
 
         target = await self.targets.get(target_id)
 
-        if target is None or target.vault_id != vault_id:
+        if target is None:
             raise NotFoundError('Target', target_id)
 
         return target
@@ -82,15 +81,13 @@ class TargetService(BaseService):
 
     async def list(
         self,
-        vault_id: int,
         status:   Optional[TargetStatus] = None,
         search:   Optional[str] = None,
     ) -> List[TargetRead]:
         """
-        List the targets of a vault.
+        List the targets of a workspace.
 
         Args:
-            vault_id: Owning vault.
             status: Optional status filter.
             search: Optional identifier substring.
 
@@ -98,17 +95,17 @@ class TargetService(BaseService):
             Targets ordered by identifier.
         """
 
-        await VaultService(self.session, self.bus).get(vault_id)
+        await WorkspaceService(self.session, self.bus).get()
 
-        return await self.read_many(await self.targets.list_for_vault(vault_id, status, search))
+        return await self.read_many(await self.targets.list_all(status, search))
 
     @staticmethod
-    def ensure_in_scope(vault: Vault, identifier: str) -> str:
+    def ensure_in_scope(workspace: Workspace, identifier: str) -> str:
         """
-        Normalise an identifier and verify it is in the vault's scope.
+        Normalise an identifier and verify it is in the workspace's scope.
 
         Args:
-            vault: Owning vault.
+            workspace: Owning workspace.
             identifier: URL, host or wildcard typed by the user.
 
         Returns:
@@ -129,17 +126,16 @@ class TargetService(BaseService):
         if not host or not is_valid_scope_pattern(host):
             raise InvalidValueError(f'{identifier!r} is not a host, URL or *.domain', details={'field': 'identifier'})
 
-        if not vault.scope.covers_host(host):
-            raise ScopeViolationError(host, vault.name)
+        if not workspace.scope.covers_host(host):
+            raise ScopeViolationError(host, workspace.name)
 
         return host
 
-    async def create(self, vault_id: int, payload: TargetCreate) -> TargetRead:
+    async def create(self, payload: TargetCreate) -> TargetRead:
         """
-        Add a target to a vault after enforcing scope.
+        Add a target to a workspace after enforcing scope.
 
         Args:
-            vault_id: Owning vault.
             payload: Validated input.
 
         Returns:
@@ -147,17 +143,16 @@ class TargetService(BaseService):
 
         Raises:
             ScopeViolationError: If the identifier is out of scope.
-            ConflictError: If the vault already has this target.
+            ConflictError: If the workspace already has this target.
         """
 
-        vault = await VaultService(self.session, self.bus).get(vault_id)
-        host = self.ensure_in_scope(vault, payload.identifier)
+        workspace = await WorkspaceService(self.session, self.bus).get()
+        host = self.ensure_in_scope(workspace, payload.identifier)
 
-        if await self.targets.find_by_identifier(vault_id, host) is not None:
+        if await self.targets.find_by_identifier(host) is not None:
             raise ConflictError(f'{host} is already a target in this workspace')
 
         target = await self.targets.create({
-            'vault_id':    vault_id,
             'identifier':  host,
             'target_type': payload.target_type,
             'description': payload.description,
@@ -168,16 +163,15 @@ class TargetService(BaseService):
         await self.commit()
 
         result = await self.read(target)
-        await self.announce('target.created', result.model_dump(mode='json'), vault_id=vault_id)
+        await self.announce('target.created', result.model_dump(mode='json'))
 
         return result
 
-    async def update(self, vault_id: int, target_id: int, payload: TargetUpdate) -> TargetRead:
+    async def update(self, target_id: int, payload: TargetUpdate) -> TargetRead:
         """
         Update a target.
 
         Args:
-            vault_id: Owning vault.
             target_id: Target primary key.
             payload: Fields to change.
 
@@ -185,34 +179,33 @@ class TargetService(BaseService):
             The updated target.
         """
 
-        target = await self.get(vault_id, target_id)
+        target = await self.get(target_id)
 
         await self.targets.update(target, payload.model_dump(exclude_unset=True))
         await self.commit()
 
         result = await self.read(target)
-        await self.announce('target.updated', result.model_dump(mode='json'), vault_id=vault_id)
+        await self.announce('target.updated', result.model_dump(mode='json'))
 
         return result
 
-    async def delete(self, vault_id: int, target_id: int) -> None:
+    async def delete(self, target_id: int) -> None:
         """
         Delete a target with its scans and findings, the annotations of
         the target and of those findings, and the findings' file
         attachments, in one transaction.
 
         Args:
-            vault_id: Owning vault.
             target_id: Target primary key.
         """
 
-        target = await self.get(vault_id, target_id)
+        target = await self.get(target_id)
         annotations = AnnotationRepository(self.session)
 
         await annotations.forget(AnnotationKind.FINDING, findings_of_target(target.id))
         await annotations.forget(AnnotationKind.TARGET, [target.id])
-        await FileAttachmentRepository(self.session).drop_objects(vault_id, 'finding', findings_of_target(target.id))
+        await FileAttachmentRepository(self.session).drop_objects('finding', findings_of_target(target.id))
         await self.targets.delete(target)
         await self.commit()
 
-        await self.announce('target.deleted', {'id': target_id}, vault_id=vault_id)
+        await self.announce('target.deleted', {'id': target_id})

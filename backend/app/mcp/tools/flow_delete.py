@@ -15,7 +15,6 @@ from pydantic import Field
 from app.core.agents.permissions import Action, Resource
 from app.core.annotations.limits import MAX_BATCH_IDS
 from app.mcp.toolkit import Toolkit
-from app.mcp.tools.params import VaultId
 
 
 def register(toolkit: Toolkit) -> None:
@@ -28,11 +27,10 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('flow_delete', requires=(Resource.HTTP_EVIDENCE, Action.DELETE), destructive=True)
     async def flow_delete(
-        vault_id: VaultId,
         ids:      Annotated[List[Annotated[int, Field(ge=1)]], Field(min_length=1, max_length=MAX_BATCH_IDS, description='Flow ids (from flow_list).')],
     ) -> Dict[str, Any]:
         """
-        Delete chosen flows of a vault with their annotations and WebSocket frames.
+        Delete chosen flows of a workspace with their annotations and WebSocket frames.
 
         Needs the http_evidence delete grant; this cannot be undone. Flows linked to a finding are kept.
 
@@ -41,6 +39,6 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            result = await services.flow_deletes.delete(vault_id, ids)
+            result = await services.flow_deletes.delete(ids)
 
         return result.model_dump()

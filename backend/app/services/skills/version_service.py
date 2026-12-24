@@ -14,7 +14,7 @@ from app.core.skills.markdown import render_file
 from app.core.skills.semver import Version
 from app.models import Skill, SkillVersion
 from app.schemas.skills import DiffRead, SkillRead, VersionRead, VersionSummary
-from app.services.skills.access import Library, document_of, refuse_agents
+from app.services.skills.access import document_of, refuse_agents
 from app.services.skills.change_service import SkillChangeService
 from app.services.skills.views import version_read, version_summary
 
@@ -42,26 +42,26 @@ class SkillVersionService(SkillChangeService):
 
         return found
 
-    async def history(self, library: Library, slug: str, scope: Optional[str] = None) -> List[VersionSummary]:
+    async def history(self, slug: str, scope: Optional[str] = None) -> List[VersionSummary]:
         """
         Every version of a visible skill, newest first.
         """
 
-        entry = await self.entry(library, slug, scope)
+        entry = await self.entry(slug, scope)
 
         return [version_summary(item, entry.skill) for item in await self.versions.history(entry.skill.id)]
 
-    async def version(self, library: Library, slug: str, number: int, scope: Optional[str] = None) -> VersionRead:
+    async def version(self, slug: str, number: int, scope: Optional[str] = None) -> VersionRead:
         """
         One version with its content and `SKILL.md`.
         """
 
-        entry = await self.entry(library, slug, scope)
+        entry = await self.entry(slug, scope)
         found = await self.pick(entry.skill, number)
 
         return version_read(found, entry.skill, document_of(entry.skill, found))
 
-    async def diff(self, library: Library, slug: str, first: int, second: Optional[int] = None, scope: Optional[str] = None) -> DiffRead:
+    async def diff(self, slug: str, first: int, second: Optional[int] = None, scope: Optional[str] = None) -> DiffRead:
         """
         The difference between two versions (the current one by default).
 
@@ -69,7 +69,7 @@ class SkillVersionService(SkillChangeService):
             The changed fields and a unified diff of the `SKILL.md` texts.
         """
 
-        entry = await self.entry(library, slug, scope)
+        entry = await self.entry(slug, scope)
         old = await self.pick(entry.skill, first)
         new = await self.pick(entry.skill, second or entry.skill.current_number)
 
@@ -94,7 +94,7 @@ class SkillVersionService(SkillChangeService):
             diff         = ''.join(lines),
         )
 
-    async def restore(self, library: Library, slug: str, number: int) -> SkillRead:
+    async def restore(self, slug: str, number: int) -> SkillRead:
         """
         Make an old version current again, as a new version.
 
@@ -106,20 +106,20 @@ class SkillVersionService(SkillChangeService):
         """
 
         refuse_agents('skill_restore')
-        await self.read_only_guard(library, slug)
+        await self.read_only_guard(slug)
 
-        skill = await self.owned(library, slug)
-        current = await self.entry(library, slug, skill.scope)
+        skill = await self.owned(slug)
+        current = await self.entry(slug, skill.scope)
         old = document_of(skill, await self.pick(skill, number))
 
         if number == skill.current_number:
-            return await self.present(library, current)
+            return await self.present(current)
 
         document = old.model_copy(update={'version': str(Version.parse(current.document.version).bump_patch())})
-        report, _ = await self.examine(library, document, skill.scope, current.document)
+        report, _ = await self.examine(document, skill.scope, current.document)
 
         await self.append(skill, document, report, restored_from=number)
         await self.commit()
         await self.changed(skill)
 
-        return await self.get(library, slug, skill.scope)
+        return await self.get(slug, skill.scope)

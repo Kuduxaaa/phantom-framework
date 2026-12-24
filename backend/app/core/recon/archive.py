@@ -5,7 +5,7 @@ Addresses public web archives remember of a host (Wayback Machine CDX).
 import json
 import re
 
-from typing import Any, Dict, List
+from typing import Any, Dict
 from urllib.parse import urlencode, urlsplit
 
 

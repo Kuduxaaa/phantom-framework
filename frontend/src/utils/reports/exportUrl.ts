@@ -37,8 +37,8 @@ function query(options: ExportOptions): string {
 /**
  * The live report as a file.
  */
-export function reportExportUrl(vaultId: number, reportId: number, options: ExportOptions): string {
-  const path = `${API_BASE}/vaults/${vaultId}/reports/${reportId}/export`
+export function reportExportUrl(reportId: number, options: ExportOptions): string {
+  const path = `${API_BASE}/reports/${reportId}/export`
 
   return `${path}?${query(options)}`
 }
@@ -46,8 +46,8 @@ export function reportExportUrl(vaultId: number, reportId: number, options: Expo
 /**
  * A frozen snapshot as a file (snapshots are never validated again).
  */
-export function snapshotExportUrl(vaultId: number, reportId: number, snapshotId: number, options: ExportOptions): string {
-  const path = `${API_BASE}/vaults/${vaultId}/reports/${reportId}/snapshots/${snapshotId}/export`
+export function snapshotExportUrl(reportId: number, snapshotId: number, options: ExportOptions): string {
+  const path = `${API_BASE}/reports/${reportId}/snapshots/${snapshotId}/export`
 
   return `${path}?${query({ ...options, force: false })}`
 }

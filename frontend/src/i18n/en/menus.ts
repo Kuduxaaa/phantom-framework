@@ -21,14 +21,6 @@ const menus = {
     export:        'Export',
   },
 
-  vault: {
-    openActive: 'Open (active workspace)',
-    switchTo:   'Switch here',
-    domain:     'Copy program domain',
-    program:    'Open program page',
-    delete:     'Delete workspace…',
-  },
-
   conversation: {
     pauseSharing: 'Pause context sharing',
     shareAgain:   'Share this view again',
@@ -73,9 +65,6 @@ const menus = {
   },
 
   payloads: {
-    dupSame:      'Next to this one',
-    dupVault:     'For this research',
-    dupGlobal:    'Into the global library',
     makeCopy:     'Make a copy',
     hide:         'Hide',
     deleteColl:   'Delete collection…',
@@ -118,7 +107,6 @@ const menus = {
     refresh:  'Refresh scope',
     watch:    'Watch',
     unwatch:  'Stop watching',
-    vault:    'Open its workspace',
     provider: 'Open on the platform',
     copy:     'Copy program link',
     review:   'Review the change',
@@ -231,7 +219,6 @@ const menus = {
 
   skill: {
     customize:   'Customize (copy to my library)',
-    copyToVault: 'Copy here',
     enable:      'Turn on',
     disable:     'Turn off',
     export:      'Export SKILL.md',

@@ -54,14 +54,14 @@ import type {
   Skill, SkillCategory, SkillDiff, SkillPage, SkillQuery, SkillScope, SkillSuggestContext, SkillSuggestion, SkillUsage, SkillValidation,
   SkillVersion, SkillVersionSummary,
 } from './skillTypes'
-import type { AttachmentCreate, AttachmentKind, AttachmentUpdate, FileAttachment, FileCreate, FilePage, FilePreview, FileQuery, FileRevision, FileStats, FileText, FileUpdate, FileVerify, VaultFile } from './fileTypes'
+import type { AttachmentCreate, AttachmentKind, AttachmentUpdate, FileAttachment, FileCreate, FilePage, FilePreview, FileQuery, FileRevision, FileStats, FileText, FileUpdate, FileVerify, ResearchFile } from './fileTypes'
 import type { CaptureSettings, CaptureSettingsInput, FlowStats, PruneResult, RetentionLimits, RetentionPolicy, RetentionSettings, BodyStoreStats, BodyStoreVerify } from './captureTypes'
 import type {
   Annotation, AnnotationBatchInput, AnnotationBatchResult, AnnotationInput, AnnotationKind, SavedView,
   SavedViewInput, Tag, TagInput,
 } from './annotationTypes'
 import type {
-  DuplicateTarget, PayloadAppendInput, PayloadCategories, PayloadCollection, PayloadCollectionInput,
+  PayloadAppendInput, PayloadCategories, PayloadCollection, PayloadCollectionInput,
   PayloadImportPreview, PayloadImportRequest, PayloadImportResult, PayloadItem, PayloadItemChange,
   PayloadItemPage, PayloadNormalizeInput, PayloadSelection,
 } from './payloadTypes'
@@ -70,7 +70,7 @@ import type {
   InterceptEdit, InterceptItemDetail, InterceptReleased, InterceptRule, InterceptState, ProxySettings,
   ProxySettingsInput, RedactionSettings, RedactionSettingsInput, UpstreamTls, UpstreamTlsInput, ProxyStatus, McpSwitch,
   ReplayInput, Scan, ScanDetail, ScanInput, Signature, SignatureDetail,
-  AuthorizationDecision, Diagnostics, SequencerReport, SequencerSource, ScopeEntry, ScopeEntryInput, Engagement, EngagementRules, SafetyState, SetupState, SystemInfo, Target, TargetInput, TargetPatch, ValidationReport, Vault, VaultInput, WorkspaceUsage, ExecutionEnvironment, EnvironmentInput,
+  AuthorizationDecision, DataPolicy, Diagnostics, SequencerReport, SequencerSource, ScopeEntry, ScopeEntryInput, Engagement, EngagementRules, SafetyState, SetupState, SystemInfo, Target, TargetInput, TargetPatch, ValidationReport, Workspace, WorkspaceInput, WorkspaceUsage, ExecutionEnvironment, EnvironmentInput,
 } from './types'
 
 export type { FindingQuery, FlowQuery, PayloadListQuery, SignatureQuery } from './queries'
@@ -99,24 +99,18 @@ export const environmentsApi = {
   remove: (id: number) => http.delete(`/execution-environments/${id}`),
 }
 
-export const vaultsApi = {
-  sample: () => http.post<Vault>('/vaults/sample'),
-  executiveSummary: (vaultId: number) => http.get<ExecutiveSummary>(`/vaults/${vaultId}/executive-summary`),
-  list: () => http.get<Vault[]>('/vaults'),
-  get: (id: number) => http.get<Vault>(`/vaults/${id}`),
-  create: (input: VaultInput) => http.post<Vault>('/vaults', input),
-  update: (id: number, input: Partial<VaultInput>) => http.patch<Vault>(`/vaults/${id}`, input),
-  dataPolicy: (id: number) => http.get<{ flow_days: number | null; secure_delete: boolean }>(`/vaults/${id}/data-policy`),
-  setDataPolicy: (id: number, input: { flow_days: number | null; secure_delete: boolean }) => http.put<{ flow_days: number | null; secure_delete: boolean }>(`/vaults/${id}/data-policy`, input),
-  remove: (id: number) => http.delete(`/vaults/${id}`),
-  setAvatar: (id: number, data: string) => http.put<Vault>(`/vaults/${id}/avatar`, { data }),
-  avatarFromProgram: (id: number) => http.post<Vault>(`/vaults/${id}/avatar/program`, {}),
-  removeAvatar: (id: number) => http.delete<Vault>(`/vaults/${id}/avatar`),
+export const workspaceApi = {
+  get: () => http.get<Workspace>('/workspace'),
+  sample: () => http.post<Workspace>('/workspace/sample'),
+  update: (input: Partial<WorkspaceInput>) => http.patch<Workspace>('/workspace', input),
+  dataPolicy: () => http.get<DataPolicy>('/workspace/data-policy'),
+  setDataPolicy: (input: DataPolicy) => http.put<DataPolicy>('/workspace/data-policy', input),
+  executiveSummary: () => http.get<ExecutiveSummary>('/workspace/executive-summary'),
 }
 
 export const sequencerApi = {
-  analyze: (vaultId: number, input: { samples: string[] } | { source: SequencerSource }) =>
-    http.post<SequencerReport>(`/vaults/${vaultId}/sequencer/analyze`, input),
+  analyze: (input: { samples: string[] } | { source: SequencerSource }) =>
+    http.post<SequencerReport>(`/sequencer/analyze`, input),
 }
 
 /**
@@ -124,17 +118,17 @@ export const sequencerApi = {
  * Repeater tabs (`docs/guides/collections.md`).
  */
 export const collectionsApi = {
-  list: (vaultId: number) => http.get<RequestCollection[]>(`/vaults/${vaultId}/collections`),
-  create: (vaultId: number, input: { name: string; description?: string | null }) => http.post<RequestCollection>(`/vaults/${vaultId}/collections`, input),
-  importOne: (vaultId: number, input: CollectionExport) => http.post<RequestCollection>(`/vaults/${vaultId}/collections/import`, input),
-  get: (vaultId: number, id: number) => http.get<CollectionDetail>(`/vaults/${vaultId}/collections/${id}`),
-  update: (vaultId: number, id: number, input: { name?: string; description?: string | null }) => http.patch<RequestCollection>(`/vaults/${vaultId}/collections/${id}`, input),
-  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/collections/${id}`),
-  exportOne: (vaultId: number, id: number) => http.get<CollectionExport>(`/vaults/${vaultId}/collections/${id}/export`),
-  addItem: (vaultId: number, id: number, input: CollectionItemInput) => http.post<CollectionItem>(`/vaults/${vaultId}/collections/${id}/items`, input),
-  updateItem: (vaultId: number, id: number, itemId: number, input: Partial<CollectionItemInput> & { position?: number }) =>
-    http.patch<CollectionItem>(`/vaults/${vaultId}/collections/${id}/items/${itemId}`, input),
-  removeItem: (vaultId: number, id: number, itemId: number) => http.delete(`/vaults/${vaultId}/collections/${id}/items/${itemId}`),
+  list: () => http.get<RequestCollection[]>(`/collections`),
+  create: (input: { name: string; description?: string | null }) => http.post<RequestCollection>(`/collections`, input),
+  importOne: (input: CollectionExport) => http.post<RequestCollection>(`/collections/import`, input),
+  get: (id: number) => http.get<CollectionDetail>(`/collections/${id}`),
+  update: (id: number, input: { name?: string; description?: string | null }) => http.patch<RequestCollection>(`/collections/${id}`, input),
+  remove: (id: number) => http.delete(`/collections/${id}`),
+  exportOne: (id: number) => http.get<CollectionExport>(`/collections/${id}/export`),
+  addItem: (id: number, input: CollectionItemInput) => http.post<CollectionItem>(`/collections/${id}/items`, input),
+  updateItem: (id: number, itemId: number, input: Partial<CollectionItemInput> & { position?: number }) =>
+    http.patch<CollectionItem>(`/collections/${id}/items/${itemId}`, input),
+  removeItem: (id: number, itemId: number) => http.delete(`/collections/${id}/items/${itemId}`),
 }
 
 /**
@@ -142,15 +136,15 @@ export const collectionsApi = {
  * are write-only (`docs/guides/session-profiles.md`).
  */
 export const sessionProfilesApi = {
-  list: (vaultId: number) => http.get<SessionProfile[]>(`/vaults/${vaultId}/session-profiles`),
-  create: (vaultId: number, input: SessionProfileInput) => http.post<SessionProfile>(`/vaults/${vaultId}/session-profiles`, input),
-  update: (vaultId: number, id: number, input: Partial<SessionProfileInput>) => http.patch<SessionProfile>(`/vaults/${vaultId}/session-profiles/${id}`, input),
-  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/session-profiles/${id}`),
-  check: (vaultId: number, id: number) => http.post<SessionProfile>(`/vaults/${vaultId}/session-profiles/${id}/check`),
-  login: (vaultId: number, id: number) => http.get<LoginRead>(`/vaults/${vaultId}/session-profiles/${id}/login`),
-  saveLogin: (vaultId: number, id: number, input: LoginUpdate) => http.put<LoginRead>(`/vaults/${vaultId}/session-profiles/${id}/login`, input),
-  draftLogin: (vaultId: number, id: number, flowIds: number[]) => http.post<LoginRead>(`/vaults/${vaultId}/session-profiles/${id}/login/draft`, { flow_ids: flowIds }),
-  runLogin: (vaultId: number, id: number) => http.post<LoginRunRead>(`/vaults/${vaultId}/session-profiles/${id}/login/run`),
+  list: () => http.get<SessionProfile[]>(`/session-profiles`),
+  create: (input: SessionProfileInput) => http.post<SessionProfile>(`/session-profiles`, input),
+  update: (id: number, input: Partial<SessionProfileInput>) => http.patch<SessionProfile>(`/session-profiles/${id}`, input),
+  remove: (id: number) => http.delete(`/session-profiles/${id}`),
+  check: (id: number) => http.post<SessionProfile>(`/session-profiles/${id}/check`),
+  login: (id: number) => http.get<LoginRead>(`/session-profiles/${id}/login`),
+  saveLogin: (id: number, input: LoginUpdate) => http.put<LoginRead>(`/session-profiles/${id}/login`, input),
+  draftLogin: (id: number, flowIds: number[]) => http.post<LoginRead>(`/session-profiles/${id}/login/draft`, { flow_ids: flowIds }),
+  runLogin: (id: number) => http.post<LoginRunRead>(`/session-profiles/${id}/login/run`),
 }
 
 /**
@@ -158,44 +152,44 @@ export const sessionProfilesApi = {
  * recorded research (`docs/guides/assets.md`).
  */
 export const assetsApi = {
-  list: (vaultId: number, query: AssetQuery = {}) => http.get<AssetPage>(`/vaults/${vaultId}/assets`, { ...query }),
-  counts: (vaultId: number) => http.get<AssetCounts>(`/vaults/${vaultId}/assets/counts`),
-  get: (vaultId: number, id: number) => http.get<AssetDetail>(`/vaults/${vaultId}/assets/${id}`),
-  review: (vaultId: number, ids: number[], review: AssetReview) => http.post<{ updated: number; ids: number[] }>(`/vaults/${vaultId}/assets/review`, { ids, review }),
-  update: (vaultId: number, id: number, input: { review?: AssetReview; custom_fields?: Record<string, string>; note?: string | null; ownership?: string; ownership_method?: string | null; ownership_note?: string | null }) =>
-    http.patch<AssetDetail>(`/vaults/${vaultId}/assets/${id}`, input),
-  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/assets/${id}`),
-  sync: (vaultId: number) => http.post<{ created: number; pending_flows: number }>(`/vaults/${vaultId}/assets/sync`),
-  graph: (vaultId: number, query: AssetGraphQuery = {}) => http.get<AssetGraph>(`/vaults/${vaultId}/assets/graph`, { ...query }),
-  graphViews: (vaultId: number) => http.get<GraphView[]>(`/vaults/${vaultId}/assets/graph/views`),
-  saveGraphView: (vaultId: number, input: { name: string; state: GraphViewState }) => http.post<GraphView>(`/vaults/${vaultId}/assets/graph/views`, input),
-  updateGraphView: (vaultId: number, id: number, input: { name?: string; state?: GraphViewState }) => http.patch<GraphView>(`/vaults/${vaultId}/assets/graph/views/${id}`, input),
-  deleteGraphView: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/assets/graph/views/${id}`),
-  importInventory: (vaultId: number, input: AssetImportInput) => http.post<AssetImportResult>(`/vaults/${vaultId}/assets/import`, input),
-  introspect: (vaultId: number, url: string) => http.post<{ flow_id: number; status_code: number | null; imported: AssetImportResult | null; reason: string | null }>(`/vaults/${vaultId}/assets/graphql-introspection`, { url }),
-  subdomains: (vaultId: number) => http.post<{ domains: string[]; tried: number; found: string[]; wildcard: string[]; imported: AssetImportResult | null }>(`/vaults/${vaultId}/assets/subdomains`, {}),
-  certificates: (vaultId: number) => http.post<{ certificates: { host: string; port: number; subject: string; issuer: string; not_after: string; names: string[] }[]; skipped: { host: string; reason: string }[]; created: number }>(`/vaults/${vaultId}/assets/certificates`, {}),
-  websockets: (vaultId: number) => http.post<{ found: { host: string; url: string; protocol?: string | null }[]; skipped: { host: string; reason: string }[]; tried: number; created: number }>(`/vaults/${vaultId}/assets/websockets`, {}),
-  recheck: (vaultId: number) => http.get<RecheckRead>(`/vaults/${vaultId}/assets/recheck`),
-  saveRecheck: (vaultId: number, plan: RecheckPlan) => http.put<RecheckRead>(`/vaults/${vaultId}/assets/recheck`, plan),
-  runRecheck: (vaultId: number) => http.post<RecheckRead>(`/vaults/${vaultId}/assets/recheck/run`, {}),
-  probe: (vaultId: number) => http.post<{ answered: { host: string; url: string; status: number }[]; failed: { host: string; reason: string }[]; synced: { created: number } }>(`/vaults/${vaultId}/assets/probe`, {}),
-  ports: (vaultId: number) => http.post<{ scanned: string[]; open: number; ports: number; skipped: { host: string; reason: string }[]; imported: AssetImportResult | null }>(`/vaults/${vaultId}/assets/ports`, {}),
-  scripts: (vaultId: number) => http.post<{ scripts: number; endpoints: number; created: number }>(`/vaults/${vaultId}/assets/scripts`),
-  resolve: (vaultId: number, names?: string[]) => http.post<{ resolved: string[]; failed: string[]; records: string[]; imported: AssetImportResult | null }>(`/vaults/${vaultId}/assets/resolve`, names ? { names } : {}),
+  list: (query: AssetQuery = {}) => http.get<AssetPage>(`/assets`, { ...query }),
+  counts: () => http.get<AssetCounts>(`/assets/counts`),
+  get: (id: number) => http.get<AssetDetail>(`/assets/${id}`),
+  review: (ids: number[], review: AssetReview) => http.post<{ updated: number; ids: number[] }>(`/assets/review`, { ids, review }),
+  update: (id: number, input: { review?: AssetReview; custom_fields?: Record<string, string>; note?: string | null; ownership?: string; ownership_method?: string | null; ownership_note?: string | null }) =>
+    http.patch<AssetDetail>(`/assets/${id}`, input),
+  remove: (id: number) => http.delete(`/assets/${id}`),
+  sync: () => http.post<{ created: number; pending_flows: number }>(`/assets/sync`),
+  graph: (query: AssetGraphQuery = {}) => http.get<AssetGraph>(`/assets/graph`, { ...query }),
+  graphViews: () => http.get<GraphView[]>(`/assets/graph/views`),
+  saveGraphView: (input: { name: string; state: GraphViewState }) => http.post<GraphView>(`/assets/graph/views`, input),
+  updateGraphView: (id: number, input: { name?: string; state?: GraphViewState }) => http.patch<GraphView>(`/assets/graph/views/${id}`, input),
+  deleteGraphView: (id: number) => http.delete(`/assets/graph/views/${id}`),
+  importInventory: (input: AssetImportInput) => http.post<AssetImportResult>(`/assets/import`, input),
+  introspect: (url: string) => http.post<{ flow_id: number; status_code: number | null; imported: AssetImportResult | null; reason: string | null }>(`/assets/graphql-introspection`, { url }),
+  subdomains: () => http.post<{ domains: string[]; tried: number; found: string[]; wildcard: string[]; imported: AssetImportResult | null }>(`/assets/subdomains`, {}),
+  certificates: () => http.post<{ certificates: { host: string; port: number; subject: string; issuer: string; not_after: string; names: string[] }[]; skipped: { host: string; reason: string }[]; created: number }>(`/assets/certificates`, {}),
+  websockets: () => http.post<{ found: { host: string; url: string; protocol?: string | null }[]; skipped: { host: string; reason: string }[]; tried: number; created: number }>(`/assets/websockets`, {}),
+  recheck: () => http.get<RecheckRead>(`/assets/recheck`),
+  saveRecheck: (plan: RecheckPlan) => http.put<RecheckRead>(`/assets/recheck`, plan),
+  runRecheck: () => http.post<RecheckRead>(`/assets/recheck/run`, {}),
+  probe: () => http.post<{ answered: { host: string; url: string; status: number }[]; failed: { host: string; reason: string }[]; synced: { created: number } }>(`/assets/probe`, {}),
+  ports: () => http.post<{ scanned: string[]; open: number; ports: number; skipped: { host: string; reason: string }[]; imported: AssetImportResult | null }>(`/assets/ports`, {}),
+  scripts: () => http.post<{ scripts: number; endpoints: number; created: number }>(`/assets/scripts`),
+  resolve: (names?: string[]) => http.post<{ resolved: string[]; failed: string[]; records: string[]; imported: AssetImportResult | null }>(`/assets/resolve`, names ? { names } : {}),
 }
 
 /**
- * The research browser of a vault: a dedicated, proxied browser
+ * The research browser of a workspace: a dedicated, proxied browser
  * (`docs/guides/research-browser.md`).
  */
 export const browserApi = {
   status: () => http.get<BrowserStatus>('/browser'),
-  launch: (vaultId: number) => http.post<BrowserSession>(`/vaults/${vaultId}/browser`),
-  stop: (vaultId: number) => http.delete(`/vaults/${vaultId}/browser`),
-  deleteProfile: (vaultId: number) => http.delete(`/vaults/${vaultId}/browser/profile`),
-  pages: (vaultId: number) => http.get<BrowserPage[]>(`/vaults/${vaultId}/browser/pages`),
-  screenshot: (vaultId: number, capture: BrowserCapture) => http.post<BrowserCaptureRead>(`/vaults/${vaultId}/browser/screenshots`, capture),
+  launch: () => http.post<BrowserSession>(`/browser`),
+  stop: () => http.delete(`/browser`),
+  deleteProfile: () => http.delete(`/browser/profile`),
+  pages: () => http.get<BrowserPage[]>(`/browser/pages`),
+  screenshot: (capture: BrowserCapture) => http.post<BrowserCaptureRead>(`/browser/screenshots`, capture),
 }
 
 /**
@@ -203,20 +197,20 @@ export const browserApi = {
  * the steps taken.
  */
 export const driveApi = {
-  state: (vaultId: number) => http.get<BrowserDrive>(`/vaults/${vaultId}/browser/sessions`),
-  openSession: (vaultId: number, input: { name?: string; profile_id?: number }) => http.post<BrowserSeat>(`/vaults/${vaultId}/browser/sessions`, input),
-  closeSession: (vaultId: number, name: string) => http.delete(`/vaults/${vaultId}/browser/sessions/${encodeURIComponent(name)}`),
-  control: (vaultId: number, name: string, holder: 'user' | null) => http.post<BrowserSeat>(`/vaults/${vaultId}/browser/sessions/${encodeURIComponent(name)}/control`, { holder }),
-  open: (vaultId: number, name: string, url: string) => http.post<BrowserResult>(`/vaults/${vaultId}/browser/sessions/${encodeURIComponent(name)}/open`, { url }),
-  act: (vaultId: number, name: string, action: BrowserAction) => http.post<BrowserResult>(`/vaults/${vaultId}/browser/sessions/${encodeURIComponent(name)}/act`, { action }),
-  screen: async (vaultId: number, name: string, view: { width: number; height: number; scale: number }) =>
-    (await fetchBlob(`${API_BASE}/vaults/${vaultId}/browser/sessions/${encodeURIComponent(name)}/screen` + `?width=${view.width}&height=${view.height}&scale=${view.scale}`)).blob,
-  input: (vaultId: number, name: string, event: BrowserInputEvent) => http.post(`/vaults/${vaultId}/browser/sessions/${encodeURIComponent(name)}/input`, event),
-  saveAccount: (vaultId: number, name: string, input: { name?: string; profile_id?: number }) => http.post<SessionProfile>(`/vaults/${vaultId}/browser/sessions/${encodeURIComponent(name)}/account`, input),
-  steps: (vaultId: number, limit = 60) => http.get<BrowserStep[]>(`/vaults/${vaultId}/browser/steps`, { limit }),
-  picture: async (vaultId: number, stepId: number) => (await fetchBlob(`${API_BASE}/vaults/${vaultId}/browser/steps/${stepId}/picture`)).blob,
-  evidence: (vaultId: number, stepId: number, findingId: number) => http.post<BrowserEvidence>(`/vaults/${vaultId}/browser/steps/${stepId}/evidence`, { finding_id: findingId }),
-  prove: (vaultId: number, findingId: number) => http.post<BrowserProof>(`/vaults/${vaultId}/findings/${findingId}/browser-proof`),
+  state: () => http.get<BrowserDrive>(`/browser/sessions`),
+  openSession: (input: { name?: string; profile_id?: number }) => http.post<BrowserSeat>(`/browser/sessions`, input),
+  closeSession: (name: string) => http.delete(`/browser/sessions/${encodeURIComponent(name)}`),
+  control: (name: string, holder: 'user' | null) => http.post<BrowserSeat>(`/browser/sessions/${encodeURIComponent(name)}/control`, { holder }),
+  open: (name: string, url: string) => http.post<BrowserResult>(`/browser/sessions/${encodeURIComponent(name)}/open`, { url }),
+  act: (name: string, action: BrowserAction) => http.post<BrowserResult>(`/browser/sessions/${encodeURIComponent(name)}/act`, { action }),
+  screen: async (name: string, view: { width: number; height: number; scale: number }) =>
+    (await fetchBlob(`${API_BASE}/browser/sessions/${encodeURIComponent(name)}/screen` + `?width=${view.width}&height=${view.height}&scale=${view.scale}`)).blob,
+  input: (name: string, event: BrowserInputEvent) => http.post(`/browser/sessions/${encodeURIComponent(name)}/input`, event),
+  saveAccount: (name: string, input: { name?: string; profile_id?: number }) => http.post<SessionProfile>(`/browser/sessions/${encodeURIComponent(name)}/account`, input),
+  steps: (limit = 60) => http.get<BrowserStep[]>(`/browser/steps`, { limit }),
+  picture: async (stepId: number) => (await fetchBlob(`${API_BASE}/browser/steps/${stepId}/picture`)).blob,
+  evidence: (stepId: number, findingId: number) => http.post<BrowserEvidence>(`/browser/steps/${stepId}/evidence`, { finding_id: findingId }),
+  prove: (findingId: number) => http.post<BrowserProof>(`/findings/${findingId}/browser-proof`),
 }
 
 /**
@@ -232,7 +226,7 @@ export const bountyApi = {
   snapshots: (id: number) => http.get<ScopeSnapshot[]>(`/bounty/programs/${id}/snapshots`),
   refresh: (id: number) => http.post<ScopeSnapshot>(`/bounty/programs/${id}/refresh`),
   adopt: (id: number, snapshotId: number) => http.post<ScopeSnapshot>(`/bounty/programs/${id}/snapshots/${snapshotId}/adopt`),
-  useProgram: (id: number, vaultId: number) => http.put<BountyProgram>(`/bounty/programs/${id}/workspace`, { vault_id: vaultId, confirm: true }),
+  useProgram: (id: number) => http.put<BountyProgram>(`/bounty/programs/${id}/workspace`, { confirm: true }),
   leaveProgram: (id: number) => http.delete<BountyProgram>(`/bounty/programs/${id}/workspace`),
 }
 
@@ -242,13 +236,13 @@ export const teamApi = {
   saveAgent: (id: number, input: Partial<TeamAgentInput>) => http.patch<TeamAgent>(`/team/agents/${id}`, input),
   removeAgent: (id: number) => http.delete(`/team/agents/${id}`),
   restore: () => http.post<TeamAgent[]>('/team/agents/restore'),
-  runs: (vaultId: number) => http.get<TeamRunSummary[]>(`/vaults/${vaultId}/team/runs`),
-  start: (vaultId: number, input: TeamRunInput) => http.post<TeamRun>(`/vaults/${vaultId}/team/runs`, input),
-  run: (vaultId: number, id: number) => http.get<TeamRun>(`/vaults/${vaultId}/team/runs/${id}`),
-  stop: (vaultId: number, id: number) => http.post<TeamRun>(`/vaults/${vaultId}/team/runs/${id}/stop`),
-  say: (vaultId: number, id: number, text: string, to: string) => http.post<TeamRun>(`/vaults/${vaultId}/team/runs/${id}/messages`, { text, to }),
-  record: (vaultId: number, id: number, claimId: number) => http.post<{ finding_id: number }>(`/vaults/${vaultId}/team/runs/${id}/claims/${claimId}/finding`),
-  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/team/runs/${id}`),
+  runs: () => http.get<TeamRunSummary[]>(`/team/runs`),
+  start: (input: TeamRunInput) => http.post<TeamRun>(`/team/runs`, input),
+  run: (id: number) => http.get<TeamRun>(`/team/runs/${id}`),
+  stop: (id: number) => http.post<TeamRun>(`/team/runs/${id}/stop`),
+  say: (id: number, text: string, to: string) => http.post<TeamRun>(`/team/runs/${id}/messages`, { text, to }),
+  record: (id: number, claimId: number) => http.post<{ finding_id: number }>(`/team/runs/${id}/claims/${claimId}/finding`),
+  remove: (id: number) => http.delete(`/team/runs/${id}`),
 }
 
 /**
@@ -257,94 +251,94 @@ export const teamApi = {
 export const researchApi = {
   model: () => http.get<ResearchModel>('/scan-research-model'),
   setModel: (input: ResearchModelInput) => http.put<ResearchModel>('/scan-research-model', input),
-  get: (vaultId: number, scanId: number) => http.get<ScanResearch>(`/vaults/${vaultId}/scans/${scanId}/research`),
-  say: (vaultId: number, scanId: number, text: string) => http.post<ScanResearch>(`/vaults/${vaultId}/scans/${scanId}/research/messages`, { text }),
-  change: (vaultId: number, scanId: number, id: number, action: 'next' | 'drop') => http.patch<ScanResearch>(`/vaults/${vaultId}/scans/${scanId}/research/hypotheses/${id}`, { action }),
-  answer: (vaultId: number, scanId: number, id: number, text: string) => http.post<ScanResearch>(`/vaults/${vaultId}/scans/${scanId}/research/hypotheses/${id}/answer`, { text }),
+  get: (scanId: number) => http.get<ScanResearch>(`/scans/${scanId}/research`),
+  say: (scanId: number, text: string) => http.post<ScanResearch>(`/scans/${scanId}/research/messages`, { text }),
+  change: (scanId: number, id: number, action: 'next' | 'drop') => http.patch<ScanResearch>(`/scans/${scanId}/research/hypotheses/${id}`, { action }),
+  answer: (scanId: number, id: number, text: string) => http.post<ScanResearch>(`/scans/${scanId}/research/hypotheses/${id}/answer`, { text }),
 }
 
 /**
  * What recorded traffic shows; nothing is sent.
  */
 export const observationsApi = {
-  list: (vaultId: number) => http.get<Observations>(`/vaults/${vaultId}/observations`),
-  record: (vaultId: number, kind: string, host: string) => http.post<{ finding_id: number; title: string }>(`/vaults/${vaultId}/observations/finding`, { kind, host }),
-  tokens: (vaultId: number, flowId: number) => http.post<TokenChecks>(`/vaults/${vaultId}/observations/tokens`, { flow_id: flowId }),
+  list: () => http.get<Observations>(`/observations`),
+  record: (kind: string, host: string) => http.post<{ finding_id: number; title: string }>(`/observations/finding`, { kind, host }),
+  tokens: (flowId: number) => http.post<TokenChecks>(`/observations/tokens`, { flow_id: flowId }),
 }
 
 export const scopeApi = {
-  list: (vaultId: number) => http.get<ScopeEntry[]>(`/vaults/${vaultId}/scope/entries`),
-  add: (vaultId: number, entry: ScopeEntryInput) => http.post<ScopeEntry>(`/vaults/${vaultId}/scope/entries`, entry),
-  update: (vaultId: number, entryId: number, changes: Partial<ScopeEntryInput>) => http.patch<ScopeEntry>(`/vaults/${vaultId}/scope/entries/${entryId}`, changes),
-  remove: (vaultId: number, entryId: number) => http.delete(`/vaults/${vaultId}/scope/entries/${entryId}`),
+  list: () => http.get<ScopeEntry[]>(`/scope/entries`),
+  add: (entry: ScopeEntryInput) => http.post<ScopeEntry>(`/scope/entries`, entry),
+  update: (entryId: number, changes: Partial<ScopeEntryInput>) => http.patch<ScopeEntry>(`/scope/entries/${entryId}`, changes),
+  remove: (entryId: number) => http.delete(`/scope/entries/${entryId}`),
 }
 
 export const engagementApi = {
-  get: (vaultId: number) => http.get<Engagement>(`/vaults/${vaultId}/engagement`),
-  update: (vaultId: number, rules: EngagementRules) => http.put<Engagement>(`/vaults/${vaultId}/engagement`, rules),
-  decisions: (vaultId: number, outcome?: 'allowed' | 'refused', limit = 20) =>
-    http.get<AuthorizationDecision[]>(`/vaults/${vaultId}/engagement/decisions`, { outcome, limit }),
+  get: () => http.get<Engagement>(`/engagement`),
+  update: (rules: EngagementRules) => http.put<Engagement>(`/engagement`, rules),
+  decisions: (outcome?: 'allowed' | 'refused', limit = 20) =>
+    http.get<AuthorizationDecision[]>(`/engagement/decisions`, { outcome, limit }),
 }
 
 export const targetsApi = {
-  list: (vaultId: number) => http.get<Target[]>(`/vaults/${vaultId}/targets`),
-  create: (vaultId: number, input: TargetInput) => http.post<Target>(`/vaults/${vaultId}/targets`, input),
-  update: (vaultId: number, id: number, input: TargetPatch) =>
-    http.patch<Target>(`/vaults/${vaultId}/targets/${id}`, input),
-  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/targets/${id}`),
+  list: () => http.get<Target[]>(`/targets`),
+  create: (input: TargetInput) => http.post<Target>(`/targets`, input),
+  update: (id: number, input: TargetPatch) =>
+    http.patch<Target>(`/targets/${id}`, input),
+  remove: (id: number) => http.delete(`/targets/${id}`),
 }
 
 export const findingsApi = {
-  acceptRisk: (vaultId: number, id: number, input: { reason: string; approved_by: string; until: string }) =>
-    http.post<Finding>(`/vaults/${vaultId}/findings/${id}/risk-acceptance`, input),
-  revokeRisk: (vaultId: number, id: number) => http.delete<Finding>(`/vaults/${vaultId}/findings/${id}/risk-acceptance`),
-  reportDraft: (vaultId: number, id: number) => http.get<ReportDraft>(`/vaults/${vaultId}/findings/${id}/report-draft`),
-  updateReportDraft: (vaultId: number, id: number, input: ReportDraftInput) => http.patch<ReportDraft>(`/vaults/${vaultId}/findings/${id}/report-draft`, input),
-  handOffReportDraft: (vaultId: number, id: number) => http.post<ReportDraft>(`/vaults/${vaultId}/findings/${id}/report-draft/hand-off`, { confirm: true }),
-  cve: (vaultId: number, id: number, refresh = false) => http.get<CveData>(`/vaults/${vaultId}/findings/${id}/cve`, refresh ? { refresh: true } : {}),
-  list: (vaultId: number, query: FindingQuery = {}) =>
-    http.get<Finding[]>(`/vaults/${vaultId}/findings`, { ...query }),
-  create: (vaultId: number, input: FindingInput) => http.post<Finding>(`/vaults/${vaultId}/findings`, input),
-  update: (vaultId: number, id: number, input: FindingPatch) =>
-    http.patch<Finding>(`/vaults/${vaultId}/findings/${id}`, input),
-  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/findings/${id}`),
-  history: (vaultId: number, id: number) => http.get<FindingChange[]>(`/vaults/${vaultId}/findings/${id}/history`),
-  reviewExport: (vaultId: number, query: Record<string, string>) => http.get<ExportReview>(`/vaults/${vaultId}/findings/export/review`, { ...query }),
-  importFindings: (vaultId: number, input: FindingImportInput) => http.post<FindingImportResult>(`/vaults/${vaultId}/findings/import`, input),
-  requests: (vaultId: number, id: number) => http.get<FindingRequestItem[]>(`/vaults/${vaultId}/findings/${id}/requests`),
-  linkRequest: (vaultId: number, id: number, flowId: number, note: string | null) =>
-    http.post<FindingRequestItem[]>(`/vaults/${vaultId}/findings/${id}/requests`, { flow_id: flowId, note }),
-  unlinkRequest: (vaultId: number, id: number, flowId: number) => http.delete<FindingRequestItem[]>(`/vaults/${vaultId}/findings/${id}/requests/${flowId}`),
-  duplicates: (vaultId: number) => http.get<DuplicateGroup[]>(`/vaults/${vaultId}/findings/duplicates`),
-  merge: (vaultId: number, id: number, intoId: number) => http.post<Finding>(`/vaults/${vaultId}/findings/${id}/merge`, { into_id: intoId }),
-  split: (vaultId: number, id: number) => http.post<Finding>(`/vaults/${vaultId}/findings/${id}/split`),
-  batch: (vaultId: number, input: { ids: number[]; status?: FindingPatch['status']; severity?: FindingPatch['severity']; assignee?: string }) =>
-    http.post<{ updated: number }>(`/vaults/${vaultId}/findings/batch`, input),
+  acceptRisk: (id: number, input: { reason: string; approved_by: string; until: string }) =>
+    http.post<Finding>(`/findings/${id}/risk-acceptance`, input),
+  revokeRisk: (id: number) => http.delete<Finding>(`/findings/${id}/risk-acceptance`),
+  reportDraft: (id: number) => http.get<ReportDraft>(`/findings/${id}/report-draft`),
+  updateReportDraft: (id: number, input: ReportDraftInput) => http.patch<ReportDraft>(`/findings/${id}/report-draft`, input),
+  handOffReportDraft: (id: number) => http.post<ReportDraft>(`/findings/${id}/report-draft/hand-off`, { confirm: true }),
+  cve: (id: number, refresh = false) => http.get<CveData>(`/findings/${id}/cve`, refresh ? { refresh: true } : {}),
+  list: (query: FindingQuery = {}) =>
+    http.get<Finding[]>(`/findings`, { ...query }),
+  create: (input: FindingInput) => http.post<Finding>(`/findings`, input),
+  update: (id: number, input: FindingPatch) =>
+    http.patch<Finding>(`/findings/${id}`, input),
+  remove: (id: number) => http.delete(`/findings/${id}`),
+  history: (id: number) => http.get<FindingChange[]>(`/findings/${id}/history`),
+  reviewExport: (query: Record<string, string>) => http.get<ExportReview>(`/findings/export/review`, { ...query }),
+  importFindings: (input: FindingImportInput) => http.post<FindingImportResult>(`/findings/import`, input),
+  requests: (id: number) => http.get<FindingRequestItem[]>(`/findings/${id}/requests`),
+  linkRequest: (id: number, flowId: number, note: string | null) =>
+    http.post<FindingRequestItem[]>(`/findings/${id}/requests`, { flow_id: flowId, note }),
+  unlinkRequest: (id: number, flowId: number) => http.delete<FindingRequestItem[]>(`/findings/${id}/requests/${flowId}`),
+  duplicates: () => http.get<DuplicateGroup[]>(`/findings/duplicates`),
+  merge: (id: number, intoId: number) => http.post<Finding>(`/findings/${id}/merge`, { into_id: intoId }),
+  split: (id: number) => http.post<Finding>(`/findings/${id}/split`),
+  batch: (input: { ids: number[]; status?: FindingPatch['status']; severity?: FindingPatch['severity']; assignee?: string }) =>
+    http.post<{ updated: number }>(`/findings/batch`, input),
 }
 
 export const scansApi = {
   engines: () => http.get<EngineInfo[]>('/engines'),
-  list: (vaultId: number) => http.get<Scan[]>(`/vaults/${vaultId}/scans`),
-  get: (vaultId: number, id: number) => http.get<ScanDetail>(`/vaults/${vaultId}/scans/${id}`),
-  create: (vaultId: number, input: ScanInput) => http.post<Scan>(`/vaults/${vaultId}/scans`, input),
-  pause: (vaultId: number, id: number) => http.post<Scan>(`/vaults/${vaultId}/scans/${id}/pause`),
-  resume: (vaultId: number, id: number) => http.post<Scan>(`/vaults/${vaultId}/scans/${id}/resume`),
-  cancel: (vaultId: number, id: number) => http.post<Scan>(`/vaults/${vaultId}/scans/${id}/cancel`),
-  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/scans/${id}`),
-  traffic: (vaultId: number, id: number) => http.get<ScanTraffic>(`/vaults/${vaultId}/scans/${id}/traffic`),
-  compare: (vaultId: number, id: number, otherId?: number) => http.get<ScanComparison>(`/vaults/${vaultId}/scans/${id}/compare`, { other_id: otherId }),
-  rerun: (vaultId: number, id: number) => http.post<Scan>(`/vaults/${vaultId}/scans/${id}/rerun`),
-  schedules: (vaultId: number) => http.get<ScanSchedule[]>(`/vaults/${vaultId}/scan-schedules`),
-  createSchedule: (vaultId: number, input: { target_id: number; url?: string | null; config: unknown; every_hours: number; name?: string }) =>
-    http.post<ScanSchedule>(`/vaults/${vaultId}/scan-schedules`, input),
-  updateSchedule: (vaultId: number, id: number, input: { enabled?: boolean; every_hours?: number; name?: string }) =>
-    http.patch<ScanSchedule>(`/vaults/${vaultId}/scan-schedules/${id}`, input),
+  list: () => http.get<Scan[]>(`/scans`),
+  get: (id: number) => http.get<ScanDetail>(`/scans/${id}`),
+  create: (input: ScanInput) => http.post<Scan>(`/scans`, input),
+  pause: (id: number) => http.post<Scan>(`/scans/${id}/pause`),
+  resume: (id: number) => http.post<Scan>(`/scans/${id}/resume`),
+  cancel: (id: number) => http.post<Scan>(`/scans/${id}/cancel`),
+  remove: (id: number) => http.delete(`/scans/${id}`),
+  traffic: (id: number) => http.get<ScanTraffic>(`/scans/${id}/traffic`),
+  compare: (id: number, otherId?: number) => http.get<ScanComparison>(`/scans/${id}/compare`, { other_id: otherId }),
+  rerun: (id: number) => http.post<Scan>(`/scans/${id}/rerun`),
+  schedules: () => http.get<ScanSchedule[]>(`/scan-schedules`),
+  createSchedule: (input: { target_id: number; url?: string | null; config: unknown; every_hours: number; name?: string }) =>
+    http.post<ScanSchedule>(`/scan-schedules`, input),
+  updateSchedule: (id: number, input: { enabled?: boolean; every_hours?: number; name?: string }) =>
+    http.patch<ScanSchedule>(`/scan-schedules/${id}`, input),
   defaults: () => http.get<ScanConfig>('/scan-defaults'),
   setDefaults: (input: ScanConfig) => http.put<ScanConfig>('/scan-defaults', input),
   retention: () => http.get<{ days: number | null; keep_latest: number }>('/scan-retention'),
   setRetention: (input: { days: number | null; keep_latest: number }) => http.put<{ days: number | null; keep_latest: number }>('/scan-retention', input),
-  runSchedule: (vaultId: number, id: number) => http.post<ScanSchedule>(`/vaults/${vaultId}/scan-schedules/${id}/run`),
-  deleteSchedule: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/scan-schedules/${id}`),
+  runSchedule: (id: number) => http.post<ScanSchedule>(`/scan-schedules/${id}/run`),
+  deleteSchedule: (id: number) => http.delete(`/scan-schedules/${id}`),
 }
 
 export const signaturesApi = {
@@ -368,9 +362,8 @@ export const settingsApi = {
 
 export const proxyApi = {
   status: () => http.get<ProxyStatus>('/proxy/status'),
-  start: (vaultId: number) => http.post<ProxyStatus>('/proxy/start', { vault_id: vaultId }),
+  start: () => http.post<ProxyStatus>('/proxy/start'),
   stop: () => http.post<ProxyStatus>('/proxy/stop'),
-  setVault: (vaultId: number) => http.put<ProxyStatus>('/proxy/vault', { vault_id: vaultId }),
   sessionLabel: (label: string | null) => http.put<ProxyStatus>('/proxy/session-label', { label }),
   settings: () => http.get<ProxySettings>('/proxy/settings'),
   ca: () => http.get<ProxyCaInfo>('/proxy/ca'),
@@ -383,16 +376,16 @@ export const proxyApi = {
   saveTls: (input: UpstreamTlsInput) => http.put<UpstreamTls>('/proxy/tls', input),
   protocols: () => http.get<{ http2: boolean }>('/proxy/protocols'),
   saveProtocols: (input: { http2: boolean }) => http.put<{ http2: boolean }>('/proxy/protocols', input),
-  flows: (vaultId: number, query: FlowQuery = {}) =>
-    http.get<FlowSummary[]>(`/vaults/${vaultId}/flows`, { ...query }),
-  flow: (vaultId: number, id: number) => http.get<FlowDetail>(`/vaults/${vaultId}/flows/${id}`),
-  hosts: (vaultId: number) => http.get<HostSummary[]>(`/vaults/${vaultId}/flows/hosts`),
-  importHar: (vaultId: number, file: File, options: HarImportOptions) =>
-    http.post<HarImportResult>(`/vaults/${vaultId}/flows/import`, fileForm(file), { ...options }),
-  clear: (vaultId: number) => http.delete<FlowClearResult>(`/vaults/${vaultId}/flows`),
-  deleteFlow: (vaultId: number, id: number) => http.delete<FlowDeleteResult>(`/vaults/${vaultId}/flows/${id}`),
-  deleteFlows: (vaultId: number, ids: number[]) => http.post<FlowDeleteResult>(`/vaults/${vaultId}/flows/delete`, { ids }),
-  replay: (vaultId: number, input: ReplayInput) => http.post<FlowDetail>(`/vaults/${vaultId}/replay`, input),
+  flows: (query: FlowQuery = {}) =>
+    http.get<FlowSummary[]>(`/flows`, { ...query }),
+  flow: (id: number) => http.get<FlowDetail>(`/flows/${id}`),
+  hosts: () => http.get<HostSummary[]>(`/flows/hosts`),
+  importHar: (file: File, options: HarImportOptions) =>
+    http.post<HarImportResult>(`/flows/import`, fileForm(file), { ...options }),
+  clear: () => http.delete<FlowClearResult>(`/flows`),
+  deleteFlow: (id: number) => http.delete<FlowDeleteResult>(`/flows/${id}`),
+  deleteFlows: (ids: number[]) => http.post<FlowDeleteResult>(`/flows/delete`, { ids }),
+  replay: (input: ReplayInput) => http.post<FlowDetail>(`/replay`, input),
 }
 
 export const interceptApi = {
@@ -428,38 +421,37 @@ export const matchReplaceApi = {
 }
 
 /**
- * Payload library through a vault's tree, which reaches the vault's own
+ * Payload library through a workspace's tree, which reaches the workspace's own
  * collections and the global ones. The global tree is used to create a
  * global collection.
  */
 export const payloadsApi = {
-  collections: (vaultId: number, query: PayloadListQuery = {}) =>
-    http.get<PayloadCollection[]>(`/vaults/${vaultId}/payloads/collections`, { ...query }),
-  create: (vaultId: number, input: PayloadCollectionInput) =>
-    http.post<PayloadCollection>(`/vaults/${vaultId}/payloads/collections`, input),
+  collections: (query: PayloadListQuery = {}) =>
+    http.get<PayloadCollection[]>(`/payloads/collections`, { ...query }),
+  create: (input: PayloadCollectionInput) =>
+    http.post<PayloadCollection>(`/payloads/collections`, input),
   createGlobal: (input: PayloadCollectionInput) => http.post<PayloadCollection>('/payloads/collections', input),
-  categories: (vaultId: number) => http.get<PayloadCategories>(`/vaults/${vaultId}/payloads/categories`),
-  update: (vaultId: number, id: number, input: PayloadCollectionInput) =>
-    http.patch<PayloadCollection>(`/vaults/${vaultId}/payloads/collections/${id}`, input),
-  duplicate: (vaultId: number, id: number, target: DuplicateTarget, name?: string) =>
-    http.post<PayloadCollection>(`/vaults/${vaultId}/payloads/collections/${id}/duplicate`, { target, name }),
-  archive: (vaultId: number, id: number) => http.post<PayloadCollection>(`/vaults/${vaultId}/payloads/collections/${id}/archive`),
-  restore: (vaultId: number, id: number) => http.post<PayloadCollection>(`/vaults/${vaultId}/payloads/collections/${id}/restore`),
-  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/payloads/collections/${id}`),
-  items: (vaultId: number, id: number, cursor: string | null = null, limit = 500, search: string | null = null) =>
-    http.get<PayloadItemPage>(`/vaults/${vaultId}/payloads/collections/${id}/items`, { cursor, limit, search }),
-  append: (vaultId: number, id: number, input: PayloadAppendInput) =>
-    http.post<PayloadItemChange>(`/vaults/${vaultId}/payloads/collections/${id}/items`, input),
-  editItem: (vaultId: number, id: number, itemId: number, value: string) =>
-    http.patch<PayloadItem>(`/vaults/${vaultId}/payloads/collections/${id}/items/${itemId}`, { value }),
-  removeItems: (vaultId: number, id: number, selection: PayloadSelection) =>
-    http.post<PayloadItemChange>(`/vaults/${vaultId}/payloads/collections/${id}/items/delete`, selection),
-  normalize: (vaultId: number, id: number, input: PayloadNormalizeInput) =>
-    http.post<PayloadItemChange>(`/vaults/${vaultId}/payloads/collections/${id}/items/normalize`, input),
-  preview: (vaultId: number, input: PayloadImportRequest & { collection_id?: number; preview_items?: number }) =>
-    http.post<PayloadImportPreview>(`/vaults/${vaultId}/payloads/import/preview`, input),
-  importItems: (vaultId: number, id: number, input: PayloadImportRequest & { mode: 'append' | 'replace' }) =>
-    http.post<PayloadImportResult>(`/vaults/${vaultId}/payloads/collections/${id}/import`, input),
+  categories: () => http.get<PayloadCategories>(`/payloads/categories`),
+  update: (id: number, input: PayloadCollectionInput) =>
+    http.patch<PayloadCollection>(`/payloads/collections/${id}`, input),
+  duplicate: (id: number, name?: string) => http.post<PayloadCollection>(`/payloads/collections/${id}/duplicate`, { name }),
+  archive: (id: number) => http.post<PayloadCollection>(`/payloads/collections/${id}/archive`),
+  restore: (id: number) => http.post<PayloadCollection>(`/payloads/collections/${id}/restore`),
+  remove: (id: number) => http.delete(`/payloads/collections/${id}`),
+  items: (id: number, cursor: string | null = null, limit = 500, search: string | null = null) =>
+    http.get<PayloadItemPage>(`/payloads/collections/${id}/items`, { cursor, limit, search }),
+  append: (id: number, input: PayloadAppendInput) =>
+    http.post<PayloadItemChange>(`/payloads/collections/${id}/items`, input),
+  editItem: (id: number, itemId: number, value: string) =>
+    http.patch<PayloadItem>(`/payloads/collections/${id}/items/${itemId}`, { value }),
+  removeItems: (id: number, selection: PayloadSelection) =>
+    http.post<PayloadItemChange>(`/payloads/collections/${id}/items/delete`, selection),
+  normalize: (id: number, input: PayloadNormalizeInput) =>
+    http.post<PayloadItemChange>(`/payloads/collections/${id}/items/normalize`, input),
+  preview: (input: PayloadImportRequest & { collection_id?: number; preview_items?: number }) =>
+    http.post<PayloadImportPreview>(`/payloads/import/preview`, input),
+  importItems: (id: number, input: PayloadImportRequest & { mode: 'append' | 'replace' }) =>
+    http.post<PayloadImportResult>(`/payloads/collections/${id}/import`, input),
 }
 
 export const captureApi = {
@@ -467,80 +459,80 @@ export const captureApi = {
   save: (input: CaptureSettingsInput) => http.put<CaptureSettings>('/proxy/capture', input),
   retention: () => http.get<RetentionSettings>('/proxy/retention'),
   saveRetention: (policy: RetentionPolicy) => http.put<RetentionSettings>('/proxy/retention', policy),
-  stats: (vaultId: number) => http.get<FlowStats>(`/vaults/${vaultId}/flows/stats`),
-  prune: (vaultId: number, dryRun: boolean, limits?: RetentionLimits) =>
-    http.post<PruneResult>(`/vaults/${vaultId}/flows/prune`, { dry_run: dryRun, limits }),
+  stats: () => http.get<FlowStats>(`/flows/stats`),
+  prune: (dryRun: boolean, limits?: RetentionLimits) =>
+    http.post<PruneResult>(`/flows/prune`, { dry_run: dryRun, limits }),
   bodies: () => http.get<BodyStoreStats>('/proxy/bodies'),
   verifyBodies: () => http.post<BodyStoreVerify>('/proxy/bodies/verify'),
 }
 
 export const wsApi = {
-  frames: (vaultId: number, flowId: number, query: WsFrameQuery = {}) =>
-    http.get<WsFramePage>(`/vaults/${vaultId}/flows/${flowId}/frames`, { ...query }),
-  frame: (vaultId: number, flowId: number, seq: number) =>
-    http.get<WsFrame>(`/vaults/${vaultId}/flows/${flowId}/frames/${seq}`),
+  frames: (flowId: number, query: WsFrameQuery = {}) =>
+    http.get<WsFramePage>(`/flows/${flowId}/frames`, { ...query }),
+  frame: (flowId: number, seq: number) =>
+    http.get<WsFrame>(`/flows/${flowId}/frames/${seq}`),
 }
 
 export const annotationsApi = {
-  tags: (vaultId: number) => http.get<Tag[]>(`/vaults/${vaultId}/tags`),
-  createTag: (vaultId: number, input: TagInput) => http.post<Tag>(`/vaults/${vaultId}/tags`, input),
-  updateTag: (vaultId: number, id: number, input: TagInput) => http.patch<Tag>(`/vaults/${vaultId}/tags/${id}`, input),
-  deleteTag: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/tags/${id}`),
-  list: (vaultId: number, kind: AnnotationKind, ids: number[]) =>
-    http.get<Annotation[]>(`/vaults/${vaultId}/annotations`, { kind, ids }),
-  byTag: (vaultId: number, tagId: number, beforeId?: number) =>
-    http.get<Annotation[]>(`/vaults/${vaultId}/annotations`, { tag: [tagId], before_id: beforeId, limit: 1000 }),
-  set: (vaultId: number, kind: AnnotationKind, id: number, input: AnnotationInput) =>
-    http.put<Annotation>(`/vaults/${vaultId}/annotations/${kind}/${id}`, input),
-  batch: (vaultId: number, input: AnnotationBatchInput) => http.post<AnnotationBatchResult>(`/vaults/${vaultId}/annotations/batch`, input),
-  views: (vaultId: number) => http.get<SavedView[]>(`/vaults/${vaultId}/views`, { module: 'history' }),
-  createView: (vaultId: number, input: SavedViewInput) => http.post<SavedView>(`/vaults/${vaultId}/views`, { module: 'history', ...input }),
-  updateView: (vaultId: number, id: number, input: SavedViewInput) => http.patch<SavedView>(`/vaults/${vaultId}/views/${id}`, input),
-  deleteView: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/views/${id}`),
+  tags: () => http.get<Tag[]>(`/tags`),
+  createTag: (input: TagInput) => http.post<Tag>(`/tags`, input),
+  updateTag: (id: number, input: TagInput) => http.patch<Tag>(`/tags/${id}`, input),
+  deleteTag: (id: number) => http.delete(`/tags/${id}`),
+  list: (kind: AnnotationKind, ids: number[]) =>
+    http.get<Annotation[]>(`/annotations`, { kind, ids }),
+  byTag: (tagId: number, beforeId?: number) =>
+    http.get<Annotation[]>(`/annotations`, { tag: [tagId], before_id: beforeId, limit: 1000 }),
+  set: (kind: AnnotationKind, id: number, input: AnnotationInput) =>
+    http.put<Annotation>(`/annotations/${kind}/${id}`, input),
+  batch: (input: AnnotationBatchInput) => http.post<AnnotationBatchResult>(`/annotations/batch`, input),
+  views: () => http.get<SavedView[]>(`/views`, { module: 'history' }),
+  createView: (input: SavedViewInput) => http.post<SavedView>(`/views`, { module: 'history', ...input }),
+  updateView: (id: number, input: SavedViewInput) => http.patch<SavedView>(`/views/${id}`, input),
+  deleteView: (id: number) => http.delete(`/views/${id}`),
 }
 
 export const intruderApi = {
-  list: (vaultId: number) => http.get<AttackSummary[]>(`/vaults/${vaultId}/attacks`),
-  create: (vaultId: number, input: AttackCreate) => http.post<Attack>(`/vaults/${vaultId}/attacks`, input),
-  positions: (vaultId: number, template: string) => http.post<PositionsPreview>(`/vaults/${vaultId}/attacks/positions`, { template }),
-  get: (vaultId: number, id: number) => http.get<Attack>(`/vaults/${vaultId}/attacks/${id}`),
-  update: (vaultId: number, id: number, input: AttackUpdate) => http.patch<Attack>(`/vaults/${vaultId}/attacks/${id}`, input),
-  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/attacks/${id}`),
-  estimate: (vaultId: number, id: number) => http.post<AttackEstimate>(`/vaults/${vaultId}/attacks/${id}/estimate`),
-  start: (vaultId: number, id: number) => http.post<Attack>(`/vaults/${vaultId}/attacks/${id}/start`),
-  pause: (vaultId: number, id: number) => http.post<Attack>(`/vaults/${vaultId}/attacks/${id}/pause`),
-  resume: (vaultId: number, id: number) => http.post<Attack>(`/vaults/${vaultId}/attacks/${id}/resume`),
-  cancel: (vaultId: number, id: number) => http.post<Attack>(`/vaults/${vaultId}/attacks/${id}/cancel`),
-  results: (vaultId: number, id: number, query: ResultQuery = {}) =>
-    http.get<ResultPage>(`/vaults/${vaultId}/attacks/${id}/results`, { ...query }),
-  result: (vaultId: number, id: number, index: number) =>
-    http.get<AttackResultDetail>(`/vaults/${vaultId}/attacks/${id}/results/${index}`),
-  original: (vaultId: number, id: number) =>
-    http.get<AttackResultDetail>(`/vaults/${vaultId}/attacks/${id}/results/original`),
-  saveResult: (vaultId: number, id: number, index: number) =>
-    http.post<FlowDetail>(`/vaults/${vaultId}/attacks/${id}/results/${index}/save`),
+  list: () => http.get<AttackSummary[]>(`/attacks`),
+  create: (input: AttackCreate) => http.post<Attack>(`/attacks`, input),
+  positions: (template: string) => http.post<PositionsPreview>(`/attacks/positions`, { template }),
+  get: (id: number) => http.get<Attack>(`/attacks/${id}`),
+  update: (id: number, input: AttackUpdate) => http.patch<Attack>(`/attacks/${id}`, input),
+  remove: (id: number) => http.delete(`/attacks/${id}`),
+  estimate: (id: number) => http.post<AttackEstimate>(`/attacks/${id}/estimate`),
+  start: (id: number) => http.post<Attack>(`/attacks/${id}/start`),
+  pause: (id: number) => http.post<Attack>(`/attacks/${id}/pause`),
+  resume: (id: number) => http.post<Attack>(`/attacks/${id}/resume`),
+  cancel: (id: number) => http.post<Attack>(`/attacks/${id}/cancel`),
+  results: (id: number, query: ResultQuery = {}) =>
+    http.get<ResultPage>(`/attacks/${id}/results`, { ...query }),
+  result: (id: number, index: number) =>
+    http.get<AttackResultDetail>(`/attacks/${id}/results/${index}`),
+  original: (id: number) =>
+    http.get<AttackResultDetail>(`/attacks/${id}/results/original`),
+  saveResult: (id: number, index: number) =>
+    http.post<FlowDetail>(`/attacks/${id}/results/${index}/save`),
   settings: () => http.get<IntruderSettings>('/settings/intruder'),
   saveSettings: (input: IntruderSettings) => http.put<IntruderSettings>('/settings/intruder', input),
 }
 
 export const repeaterApi = {
-  tabs: (vaultId: number, closed = false) =>
-    http.get<TabSummary[]>(`/vaults/${vaultId}/repeater/tabs`, { closed, limit: closed ? 20 : undefined }),
-  create: (vaultId: number, input: TabCreate) => http.post<TabRead>(`/vaults/${vaultId}/repeater/tabs`, input),
-  reorder: (vaultId: number, ids: number[]) => http.post<TabSummary[]>(`/vaults/${vaultId}/repeater/tabs/reorder`, { ids }),
-  tab: (vaultId: number, id: number) => http.get<TabRead>(`/vaults/${vaultId}/repeater/tabs/${id}`),
-  update: (vaultId: number, id: number, input: TabUpdate) => http.patch<TabRead>(`/vaults/${vaultId}/repeater/tabs/${id}`, input),
-  duplicate: (vaultId: number, id: number) => http.post<TabRead>(`/vaults/${vaultId}/repeater/tabs/${id}/duplicate`),
-  close: (vaultId: number, id: number) => http.post<TabRead>(`/vaults/${vaultId}/repeater/tabs/${id}/close`),
-  reopen: (vaultId: number, id: number) => http.post<TabRead>(`/vaults/${vaultId}/repeater/tabs/${id}/reopen`),
-  send: (vaultId: number, id: number, raw: string) => http.post<SendResult>(`/vaults/${vaultId}/repeater/tabs/${id}/send`, { raw }),
-  cancel: (vaultId: number, id: number) => http.post<CancelResult>(`/vaults/${vaultId}/repeater/tabs/${id}/cancel`),
-  sends: (vaultId: number, id: number, beforeId?: number) =>
-    http.get<SendPage>(`/vaults/${vaultId}/repeater/tabs/${id}/sends`, { before_id: beforeId, limit: 50 }),
-  sendDetail: (vaultId: number, id: number, sendId: number) => http.get<SendRead>(`/vaults/${vaultId}/repeater/tabs/${id}/sends/${sendId}`),
-  noteSend: (vaultId: number, id: number, sendId: number, note: string | null) =>
-    http.patch<SendRead>(`/vaults/${vaultId}/repeater/tabs/${id}/sends/${sendId}`, { note }),
-  restore: (vaultId: number, id: number, sendId: number) => http.post<TabRead>(`/vaults/${vaultId}/repeater/tabs/${id}/sends/${sendId}/restore`),
+  tabs: (closed = false) =>
+    http.get<TabSummary[]>(`/repeater/tabs`, { closed, limit: closed ? 20 : undefined }),
+  create: (input: TabCreate) => http.post<TabRead>(`/repeater/tabs`, input),
+  reorder: (ids: number[]) => http.post<TabSummary[]>(`/repeater/tabs/reorder`, { ids }),
+  tab: (id: number) => http.get<TabRead>(`/repeater/tabs/${id}`),
+  update: (id: number, input: TabUpdate) => http.patch<TabRead>(`/repeater/tabs/${id}`, input),
+  duplicate: (id: number) => http.post<TabRead>(`/repeater/tabs/${id}/duplicate`),
+  close: (id: number) => http.post<TabRead>(`/repeater/tabs/${id}/close`),
+  reopen: (id: number) => http.post<TabRead>(`/repeater/tabs/${id}/reopen`),
+  send: (id: number, raw: string) => http.post<SendResult>(`/repeater/tabs/${id}/send`, { raw }),
+  cancel: (id: number) => http.post<CancelResult>(`/repeater/tabs/${id}/cancel`),
+  sends: (id: number, beforeId?: number) =>
+    http.get<SendPage>(`/repeater/tabs/${id}/sends`, { before_id: beforeId, limit: 50 }),
+  sendDetail: (id: number, sendId: number) => http.get<SendRead>(`/repeater/tabs/${id}/sends/${sendId}`),
+  noteSend: (id: number, sendId: number, note: string | null) =>
+    http.patch<SendRead>(`/repeater/tabs/${id}/sends/${sendId}`, { note }),
+  restore: (id: number, sendId: number) => http.post<TabRead>(`/repeater/tabs/${id}/sends/${sendId}/restore`),
 }
 
 /**
@@ -548,61 +540,61 @@ export const repeaterApi = {
  * comparisons. Diffs are computed in the interface from the two flows.
  */
 export const comparerApi = {
-  list: (vaultId: number) => http.get<Comparison[]>(`/vaults/${vaultId}/comparisons`),
-  create: (vaultId: number, input: ComparisonCreate) => http.post<Comparison>(`/vaults/${vaultId}/comparisons`, input),
-  working: (vaultId: number) => http.get<Comparison | null>(`/vaults/${vaultId}/comparisons/working`),
-  saveWorking: (vaultId: number, input: WorkingUpdate) => http.put<Comparison>(`/vaults/${vaultId}/comparisons/working`, input),
-  get: (vaultId: number, id: number) => http.get<Comparison>(`/vaults/${vaultId}/comparisons/${id}`),
-  update: (vaultId: number, id: number, input: ComparisonUpdate) => http.patch<Comparison>(`/vaults/${vaultId}/comparisons/${id}`, input),
-  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/comparisons/${id}`),
+  list: () => http.get<Comparison[]>(`/comparisons`),
+  create: (input: ComparisonCreate) => http.post<Comparison>(`/comparisons`, input),
+  working: () => http.get<Comparison | null>(`/comparisons/working`),
+  saveWorking: (input: WorkingUpdate) => http.put<Comparison>(`/comparisons/working`, input),
+  get: (id: number) => http.get<Comparison>(`/comparisons/${id}`),
+  update: (id: number, input: ComparisonUpdate) => http.patch<Comparison>(`/comparisons/${id}`, input),
+  remove: (id: number) => http.delete(`/comparisons/${id}`),
 }
 
 export const reconApi = {
-  list: (vaultId: number) => http.get<ReconSummary[]>(`/vaults/${vaultId}/recon`),
-  start: (vaultId: number, input: { host: string; active: boolean }) => http.post<ReconRun>(`/vaults/${vaultId}/recon`, input),
-  get: (vaultId: number, id: number) => http.get<ReconRun>(`/vaults/${vaultId}/recon/${id}`),
-  cancel: (vaultId: number, id: number) => http.post<ReconRun>(`/vaults/${vaultId}/recon/${id}/cancel`),
-  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/recon/${id}`),
-  recordFinding: (vaultId: number, id: number, check: string) => http.post<ReconFinding>(`/vaults/${vaultId}/recon/${id}/findings`, { check }),
+  list: () => http.get<ReconSummary[]>(`/recon`),
+  start: (input: { host: string; active: boolean }) => http.post<ReconRun>(`/recon`, input),
+  get: (id: number) => http.get<ReconRun>(`/recon/${id}`),
+  cancel: (id: number) => http.post<ReconRun>(`/recon/${id}/cancel`),
+  remove: (id: number) => http.delete(`/recon/${id}`),
+  recordFinding: (id: number, check: string) => http.post<ReconFinding>(`/recon/${id}/findings`, { check }),
 }
 
 export const accessApi = {
-  preview: (vaultId: number, input: AccessSelection) => http.post<AccessPreview>(`/vaults/${vaultId}/access-checks/preview`, input),
-  list: (vaultId: number) => http.get<AccessCheckSummary[]>(`/vaults/${vaultId}/access-checks`),
-  create: (vaultId: number, input: AccessCheckCreate) => http.post<AccessCheck>(`/vaults/${vaultId}/access-checks`, input),
-  get: (vaultId: number, id: number) => http.get<AccessCheck>(`/vaults/${vaultId}/access-checks/${id}`),
-  update: (vaultId: number, id: number, input: AccessCheckUpdate) => http.patch<AccessCheck>(`/vaults/${vaultId}/access-checks/${id}`, input),
-  cancel: (vaultId: number, id: number) => http.post<AccessCheckSummary>(`/vaults/${vaultId}/access-checks/${id}/cancel`),
-  rerun: (vaultId: number, id: number) => http.post<AccessCheck>(`/vaults/${vaultId}/access-checks/${id}/rerun`),
-  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/access-checks/${id}`),
-  recordFinding: (vaultId: number, id: number, rowId: number, account: string | null) =>
-    http.post<AccessFinding>(`/vaults/${vaultId}/access-checks/${id}/rows/${rowId}/finding`, { account }),
-  markExpected: (vaultId: number, id: number, rowId: number) =>
-    http.post<AccessRow>(`/vaults/${vaultId}/access-checks/${id}/rows/${rowId}/expected`),
-  clearExpected: (vaultId: number, id: number, rowId: number) =>
-    http.delete<AccessRow>(`/vaults/${vaultId}/access-checks/${id}/rows/${rowId}/expected`),
-  expectations: (vaultId: number) => http.get<AccessExpectation[]>(`/vaults/${vaultId}/access-expectations`),
-  forgetExpectation: (vaultId: number, expectationId: number) => http.delete(`/vaults/${vaultId}/access-expectations/${expectationId}`),
+  preview: (input: AccessSelection) => http.post<AccessPreview>(`/access-checks/preview`, input),
+  list: () => http.get<AccessCheckSummary[]>(`/access-checks`),
+  create: (input: AccessCheckCreate) => http.post<AccessCheck>(`/access-checks`, input),
+  get: (id: number) => http.get<AccessCheck>(`/access-checks/${id}`),
+  update: (id: number, input: AccessCheckUpdate) => http.patch<AccessCheck>(`/access-checks/${id}`, input),
+  cancel: (id: number) => http.post<AccessCheckSummary>(`/access-checks/${id}/cancel`),
+  rerun: (id: number) => http.post<AccessCheck>(`/access-checks/${id}/rerun`),
+  remove: (id: number) => http.delete(`/access-checks/${id}`),
+  recordFinding: (id: number, rowId: number, account: string | null) =>
+    http.post<AccessFinding>(`/access-checks/${id}/rows/${rowId}/finding`, { account }),
+  markExpected: (id: number, rowId: number) =>
+    http.post<AccessRow>(`/access-checks/${id}/rows/${rowId}/expected`),
+  clearExpected: (id: number, rowId: number) =>
+    http.delete<AccessRow>(`/access-checks/${id}/rows/${rowId}/expected`),
+  expectations: () => http.get<AccessExpectation[]>(`/access-expectations`),
+  forgetExpectation: (expectationId: number) => http.delete(`/access-expectations/${expectationId}`),
 }
 
 export const notesApi = {
-  list: (vaultId: number, query: NoteListQuery = {}) => http.get<NotePage>(`/vaults/${vaultId}/notes`, { ...query }),
-  create: (vaultId: number, input: NoteInput) => http.post<Note>(`/vaults/${vaultId}/notes`, input),
-  templates: (vaultId: number) => http.get<NoteTemplate[]>(`/vaults/${vaultId}/notes/templates`),
-  get: (vaultId: number, id: number) => http.get<Note>(`/vaults/${vaultId}/notes/${id}`),
-  update: (vaultId: number, id: number, input: NoteInput) => http.patch<Note>(`/vaults/${vaultId}/notes/${id}`, input),
-  archive: (vaultId: number, id: number) => http.post<Note>(`/vaults/${vaultId}/notes/${id}/archive`),
-  restore: (vaultId: number, id: number) => http.post<Note>(`/vaults/${vaultId}/notes/${id}/restore`),
-  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/notes/${id}`),
-  revisions: (vaultId: number, id: number) => http.get<NoteRevisionSummary[]>(`/vaults/${vaultId}/notes/${id}/revisions`),
-  revision: (vaultId: number, id: number, revisionId: number) => http.get<NoteRevision>(`/vaults/${vaultId}/notes/${id}/revisions/${revisionId}`),
-  restoreRevision: (vaultId: number, id: number, revisionId: number) => http.post<Note>(`/vaults/${vaultId}/notes/${id}/revisions/${revisionId}/restore`),
-  graph: (vaultId: number, archived = false) => http.get<NoteGraph>(`/vaults/${vaultId}/notes/graph`, { archived }),
-  backlinks: (vaultId: number, kind: string, id: number) => http.get<NoteBacklinks>(`/vaults/${vaultId}/notes/backlinks`, { kind, id }),
-  folders: (vaultId: number) => http.get<NoteFolder[]>(`/vaults/${vaultId}/notes/folders`),
-  createFolder: (vaultId: number, input: NoteFolderInput) => http.post<NoteFolder>(`/vaults/${vaultId}/notes/folders`, input),
-  updateFolder: (vaultId: number, id: number, input: NoteFolderInput) => http.patch<NoteFolder>(`/vaults/${vaultId}/notes/folders/${id}`, input),
-  removeFolder: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/notes/folders/${id}`),
+  list: (query: NoteListQuery = {}) => http.get<NotePage>(`/notes`, { ...query }),
+  create: (input: NoteInput) => http.post<Note>(`/notes`, input),
+  templates: () => http.get<NoteTemplate[]>(`/notes/templates`),
+  get: (id: number) => http.get<Note>(`/notes/${id}`),
+  update: (id: number, input: NoteInput) => http.patch<Note>(`/notes/${id}`, input),
+  archive: (id: number) => http.post<Note>(`/notes/${id}/archive`),
+  restore: (id: number) => http.post<Note>(`/notes/${id}/restore`),
+  remove: (id: number) => http.delete(`/notes/${id}`),
+  revisions: (id: number) => http.get<NoteRevisionSummary[]>(`/notes/${id}/revisions`),
+  revision: (id: number, revisionId: number) => http.get<NoteRevision>(`/notes/${id}/revisions/${revisionId}`),
+  restoreRevision: (id: number, revisionId: number) => http.post<Note>(`/notes/${id}/revisions/${revisionId}/restore`),
+  graph: (archived = false) => http.get<NoteGraph>(`/notes/graph`, { archived }),
+  backlinks: (kind: string, id: number) => http.get<NoteBacklinks>(`/notes/backlinks`, { kind, id }),
+  folders: () => http.get<NoteFolder[]>(`/notes/folders`),
+  createFolder: (input: NoteFolderInput) => http.post<NoteFolder>(`/notes/folders`, input),
+  updateFolder: (id: number, input: NoteFolderInput) => http.patch<NoteFolder>(`/notes/folders/${id}`, input),
+  removeFolder: (id: number) => http.delete(`/notes/folders/${id}`),
 }
 
 /**
@@ -610,35 +602,35 @@ export const notesApi = {
  * are made (`utils/reports/exportUrl.ts`).
  */
 export const reportsApi = {
-  list: (vaultId: number) => http.get<ReportSummary[]>(`/vaults/${vaultId}/reports`),
-  create: (vaultId: number, input: ReportCreate) => http.post<Report>(`/vaults/${vaultId}/reports`, input),
-  templates: (vaultId: number) => http.get<ReportTemplate[]>(`/vaults/${vaultId}/reports/templates`),
-  get: (vaultId: number, id: number) => http.get<Report>(`/vaults/${vaultId}/reports/${id}`),
-  update: (vaultId: number, id: number, input: ReportUpdate) => http.patch<Report>(`/vaults/${vaultId}/reports/${id}`, input),
-  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/reports/${id}`),
-  status: (vaultId: number, id: number, status: string, force = false) => http.post<Report>(`/vaults/${vaultId}/reports/${id}/status`, { status, force }),
-  addSection: (vaultId: number, id: number, input: SectionCreate) => http.post<ReportSection>(`/vaults/${vaultId}/reports/${id}/sections`, input),
-  reorder: (vaultId: number, id: number, sectionIds: number[]) => http.put<Report>(`/vaults/${vaultId}/reports/${id}/sections/order`, { section_ids: sectionIds }),
-  updateSection: (vaultId: number, id: number, sectionId: number, input: SectionUpdate) =>
-    http.patch<ReportSection>(`/vaults/${vaultId}/reports/${id}/sections/${sectionId}`, input),
-  refreshSection: (vaultId: number, id: number, sectionId: number) => http.post<ReportSection>(`/vaults/${vaultId}/reports/${id}/sections/${sectionId}/refresh`),
-  removeSection: (vaultId: number, id: number, sectionId: number) => http.delete(`/vaults/${vaultId}/reports/${id}/sections/${sectionId}`),
-  comments: (vaultId: number, id: number) => http.get<ReportComment[]>(`/vaults/${vaultId}/reports/${id}/comments`),
-  addComment: (vaultId: number, id: number, body: string, sectionId: number | null) =>
-    http.post<ReportComment>(`/vaults/${vaultId}/reports/${id}/comments`, { body, section_id: sectionId }),
-  updateComment: (vaultId: number, id: number, commentId: number, input: { body?: string; resolved?: boolean }) =>
-    http.patch<ReportComment>(`/vaults/${vaultId}/reports/${id}/comments/${commentId}`, input),
-  removeComment: (vaultId: number, id: number, commentId: number) => http.delete(`/vaults/${vaultId}/reports/${id}/comments/${commentId}`),
-  validate: (vaultId: number, id: number) => http.get<ReportValidation>(`/vaults/${vaultId}/reports/${id}/validate`),
-  render: (vaultId: number, id: number, format: 'markdown' | 'html', view: ReportView) =>
-    http.get<ReportRender>(`/vaults/${vaultId}/reports/${id}/render`, { format, view }),
-  snapshots: (vaultId: number, id: number) => http.get<SnapshotSummary[]>(`/vaults/${vaultId}/reports/${id}/snapshots`),
-  history: (vaultId: number, id: number) => http.get<ReportStatusEvent[]>(`/vaults/${vaultId}/reports/${id}/history`),
-  revisions: (vaultId: number, id: number, sectionId: number) => http.get<SectionRevision[]>(`/vaults/${vaultId}/reports/${id}/sections/${sectionId}/revisions`),
-  restoreRevision: (vaultId: number, id: number, sectionId: number, revisionId: number) =>
-    http.post<ReportSection>(`/vaults/${vaultId}/reports/${id}/sections/${sectionId}/revisions/${revisionId}/restore`),
-  createSnapshot: (vaultId: number, id: number, label: string | null) =>
-    http.post<Snapshot>(`/vaults/${vaultId}/reports/${id}/snapshots`, label ? { label } : {}),
+  list: () => http.get<ReportSummary[]>(`/reports`),
+  create: (input: ReportCreate) => http.post<Report>(`/reports`, input),
+  templates: () => http.get<ReportTemplate[]>(`/reports/templates`),
+  get: (id: number) => http.get<Report>(`/reports/${id}`),
+  update: (id: number, input: ReportUpdate) => http.patch<Report>(`/reports/${id}`, input),
+  remove: (id: number) => http.delete(`/reports/${id}`),
+  status: (id: number, status: string, force = false) => http.post<Report>(`/reports/${id}/status`, { status, force }),
+  addSection: (id: number, input: SectionCreate) => http.post<ReportSection>(`/reports/${id}/sections`, input),
+  reorder: (id: number, sectionIds: number[]) => http.put<Report>(`/reports/${id}/sections/order`, { section_ids: sectionIds }),
+  updateSection: (id: number, sectionId: number, input: SectionUpdate) =>
+    http.patch<ReportSection>(`/reports/${id}/sections/${sectionId}`, input),
+  refreshSection: (id: number, sectionId: number) => http.post<ReportSection>(`/reports/${id}/sections/${sectionId}/refresh`),
+  removeSection: (id: number, sectionId: number) => http.delete(`/reports/${id}/sections/${sectionId}`),
+  comments: (id: number) => http.get<ReportComment[]>(`/reports/${id}/comments`),
+  addComment: (id: number, body: string, sectionId: number | null) =>
+    http.post<ReportComment>(`/reports/${id}/comments`, { body, section_id: sectionId }),
+  updateComment: (id: number, commentId: number, input: { body?: string; resolved?: boolean }) =>
+    http.patch<ReportComment>(`/reports/${id}/comments/${commentId}`, input),
+  removeComment: (id: number, commentId: number) => http.delete(`/reports/${id}/comments/${commentId}`),
+  validate: (id: number) => http.get<ReportValidation>(`/reports/${id}/validate`),
+  render: (id: number, format: 'markdown' | 'html', view: ReportView) =>
+    http.get<ReportRender>(`/reports/${id}/render`, { format, view }),
+  snapshots: (id: number) => http.get<SnapshotSummary[]>(`/reports/${id}/snapshots`),
+  history: (id: number) => http.get<ReportStatusEvent[]>(`/reports/${id}/history`),
+  revisions: (id: number, sectionId: number) => http.get<SectionRevision[]>(`/reports/${id}/sections/${sectionId}/revisions`),
+  restoreRevision: (id: number, sectionId: number, revisionId: number) =>
+    http.post<ReportSection>(`/reports/${id}/sections/${sectionId}/revisions/${revisionId}/restore`),
+  createSnapshot: (id: number, label: string | null) =>
+    http.post<Snapshot>(`/reports/${id}/snapshots`, label ? { label } : {}),
 }
 
 export const connectionsApi = {
@@ -686,11 +678,11 @@ export const bridgeApi = {
   send: (id: number, input: MessageCreate, key: string) =>
     http.post<Message>(`/bridge/conversations/${id}/messages`, input, undefined, { 'Idempotency-Key': key }),
   retry: (id: number) => http.post<Message>(`/bridge/messages/${id}/retry`),
-  tasks: (vaultId: number, conversationId?: number) => http.get<Task[]>('/bridge/tasks', { vault_id: vaultId, conversation_id: conversationId, limit: 200 }),
+  tasks: (conversationId?: number) => http.get<Task[]>('/bridge/tasks', { conversation_id: conversationId, limit: 200 }),
   cancelTask: (id: number) => http.post<Task>(`/bridge/tasks/${id}/cancel`),
   pauseTask: (id: number) => http.post<Task>(`/bridge/tasks/${id}/pause`),
   resumeTask: (id: number) => http.post<Task>(`/bridge/tasks/${id}/resume`),
-  approvals: (vaultId: number) => http.get<Approval[]>('/bridge/approvals', { vault_id: vaultId, limit: 200 }),
+  approvals: () => http.get<Approval[]>('/bridge/approvals', { limit: 200 }),
   decide: (id: number, decision: 'approve' | 'deny', note?: string) => http.post<Approval>(`/bridge/approvals/${id}`, { decision, note }),
 }
 
@@ -720,67 +712,36 @@ export const skillsApi = {
 }
 
 /**
- * A vault's view of the skill library: its own skills first, then the
- * library's, which can be switched off for this vault alone.
- */
-export const vaultSkillsApi = {
-  list: (vaultId: number, query: SkillQuery = {}) => http.get<SkillPage>(`/vaults/${vaultId}/skills`, { ...query }),
-  categories: (vaultId: number) => http.get<SkillCategory[]>(`/vaults/${vaultId}/skills/categories`),
-  get: (vaultId: number, id: string, scope?: SkillScope) =>
-    http.get<Skill>(`/vaults/${vaultId}/skills/${id}`, { scope, reader_vault_id: vaultId }),
-  create: (vaultId: number, markdown: string) => http.post<Skill>(`/vaults/${vaultId}/skills`, { markdown }),
-  save: (vaultId: number, id: string, markdown: string) => http.put<Skill>(`/vaults/${vaultId}/skills/${id}`, { markdown }),
-  remove: (vaultId: number, id: string) => http.delete(`/vaults/${vaultId}/skills/${id}`),
-  enable: (vaultId: number, id: string, scope?: SkillScope) => http.post<Skill>(`/vaults/${vaultId}/skills/${id}/enable`, {}, { scope }),
-  disable: (vaultId: number, id: string, scope?: SkillScope) => http.post<Skill>(`/vaults/${vaultId}/skills/${id}/disable`, {}, { scope }),
-  copy: (vaultId: number, id: string, scope?: SkillScope) => http.post<Skill>(`/vaults/${vaultId}/skills/${id}/copy`, { scope }),
-  validate: (vaultId: number, markdown: string) => http.post<SkillValidation>(`/vaults/${vaultId}/skills/validate`, { markdown }),
-  import: (vaultId: number, markdown: string, replace = false) =>
-    http.post<Skill>(`/vaults/${vaultId}/skills/import`, { markdown, replace }),
-  versions: (vaultId: number, id: string, scope?: SkillScope) =>
-    http.get<SkillVersionSummary[]>(`/vaults/${vaultId}/skills/${id}/versions`, { scope }),
-  version: (vaultId: number, id: string, number: number, scope?: SkillScope) =>
-    http.get<SkillVersion>(`/vaults/${vaultId}/skills/${id}/versions/${number}`, { scope }),
-  diff: (vaultId: number, id: string, from: number, to?: number, scope?: SkillScope) =>
-    http.get<SkillDiff>(`/vaults/${vaultId}/skills/${id}/diff`, { from, to, scope }),
-  restore: (vaultId: number, id: string, number: number) => http.post<Skill>(`/vaults/${vaultId}/skills/${id}/versions/${number}/restore`),
-  suggest: (vaultId: number, context: SkillSuggestContext) =>
-    http.post<{ items: SkillSuggestion[] }>(`/vaults/${vaultId}/skills/suggest`, context),
-  usage: (vaultId: number, conversationId: number) =>
-    http.get<SkillUsage[]>(`/vaults/${vaultId}/skills/usage`, { conversation_id: conversationId }),
-}
-
-/**
- * A vault's files: listing and search, create and upload, rename, move,
+ * A workspace's files: listing and search, create and upload, rename, move,
  * bookmark and tags, text and previews, revisions, archive, trash and
  * storage statistics. Folders are the note folders (`notesApi`).
  */
 export const filesApi = {
-  list: (vaultId: number, query: FileQuery = {}) => http.get<FilePage>(`/vaults/${vaultId}/files`, { ...query }),
-  get: (vaultId: number, id: number) => http.get<VaultFile>(`/vaults/${vaultId}/files/${id}`),
-  create: (vaultId: number, input: FileCreate) => http.post<VaultFile>(`/vaults/${vaultId}/files`, input),
-  upload: (vaultId: number, file: Blob, name: string, folderId: number | null) =>
-    http.upload<VaultFile>(`/vaults/${vaultId}/files/upload`, file, { name, folder_id: folderId }),
-  update: (vaultId: number, id: number, input: FileUpdate) => http.patch<VaultFile>(`/vaults/${vaultId}/files/${id}`, input),
-  duplicate: (vaultId: number, id: number) => http.post<VaultFile>(`/vaults/${vaultId}/files/${id}/duplicate`, {}),
-  redactedCopy: (vaultId: number, id: number) =>
-    http.post<{ file: VaultFile; original_id: number; original_sha256: string; changed: boolean }>(`/vaults/${vaultId}/files/${id}/redacted-copy`),
-  archive: (vaultId: number, id: number) => http.post<VaultFile>(`/vaults/${vaultId}/files/${id}/archive`),
-  unarchive: (vaultId: number, id: number) => http.post<VaultFile>(`/vaults/${vaultId}/files/${id}/unarchive`),
-  text: (vaultId: number, id: number) => http.get<FileText>(`/vaults/${vaultId}/files/${id}/text`),
-  saveText: (vaultId: number, id: number, text: string, expectedVersion: number) =>
-    http.put<VaultFile>(`/vaults/${vaultId}/files/${id}/text`, { text, expected_version: expectedVersion }),
-  preview: (vaultId: number, id: number) => http.get<FilePreview>(`/vaults/${vaultId}/files/${id}/preview`),
-  verify: (vaultId: number, id: number) => http.get<FileVerify>(`/vaults/${vaultId}/files/${id}/verify`),
-  revisions: (vaultId: number, id: number) => http.get<FileRevision[]>(`/vaults/${vaultId}/files/${id}/revisions`),
-  restoreRevision: (vaultId: number, id: number, number: number) =>
-    http.post<VaultFile>(`/vaults/${vaultId}/files/${id}/revisions/${number}/restore`),
-  trash: (vaultId: number, id: number) => http.delete<VaultFile>(`/vaults/${vaultId}/files/${id}`),
-  restore: (vaultId: number, id: number) => http.post<VaultFile>(`/vaults/${vaultId}/files/${id}/restore`),
-  purge: (vaultId: number, id: number) => http.post<void>(`/vaults/${vaultId}/files/${id}/purge`),
-  emptyTrash: (vaultId: number) => http.delete(`/vaults/${vaultId}/files/trash`),
-  stats: (vaultId: number) => http.get<FileStats>(`/vaults/${vaultId}/files/stats`),
-  starterFolders: (vaultId: number) => http.post(`/vaults/${vaultId}/files/starter-folders`),
+  list: (query: FileQuery = {}) => http.get<FilePage>(`/files`, { ...query }),
+  get: (id: number) => http.get<ResearchFile>(`/files/${id}`),
+  create: (input: FileCreate) => http.post<ResearchFile>(`/files`, input),
+  upload: (file: Blob, name: string, folderId: number | null) =>
+    http.upload<ResearchFile>(`/files/upload`, file, { name, folder_id: folderId }),
+  update: (id: number, input: FileUpdate) => http.patch<ResearchFile>(`/files/${id}`, input),
+  duplicate: (id: number) => http.post<ResearchFile>(`/files/${id}/duplicate`, {}),
+  redactedCopy: (id: number) =>
+    http.post<{ file: ResearchFile; original_id: number; original_sha256: string; changed: boolean }>(`/files/${id}/redacted-copy`),
+  archive: (id: number) => http.post<ResearchFile>(`/files/${id}/archive`),
+  unarchive: (id: number) => http.post<ResearchFile>(`/files/${id}/unarchive`),
+  text: (id: number) => http.get<FileText>(`/files/${id}/text`),
+  saveText: (id: number, text: string, expectedVersion: number) =>
+    http.put<ResearchFile>(`/files/${id}/text`, { text, expected_version: expectedVersion }),
+  preview: (id: number) => http.get<FilePreview>(`/files/${id}/preview`),
+  verify: (id: number) => http.get<FileVerify>(`/files/${id}/verify`),
+  revisions: (id: number) => http.get<FileRevision[]>(`/files/${id}/revisions`),
+  restoreRevision: (id: number, number: number) =>
+    http.post<ResearchFile>(`/files/${id}/revisions/${number}/restore`),
+  trash: (id: number) => http.delete<ResearchFile>(`/files/${id}`),
+  restore: (id: number) => http.post<ResearchFile>(`/files/${id}/restore`),
+  purge: (id: number) => http.post<void>(`/files/${id}/purge`),
+  emptyTrash: () => http.delete(`/files/trash`),
+  stats: () => http.get<FileStats>(`/files/stats`),
+  starterFolders: () => http.post(`/files/starter-folders`),
 }
 
 /**
@@ -788,12 +749,12 @@ export const filesApi = {
  * revision that was evidence and copies nothing.
  */
 export const attachmentsApi = {
-  list: (vaultId: number, kind: AttachmentKind, objectId: number) =>
-    http.get<FileAttachment[]>(`/vaults/${vaultId}/attachments`, { kind, object_id: objectId }),
-  create: (vaultId: number, input: AttachmentCreate) => http.post<FileAttachment>(`/vaults/${vaultId}/attachments`, input),
-  update: (vaultId: number, id: number, input: AttachmentUpdate) => http.patch<FileAttachment>(`/vaults/${vaultId}/attachments/${id}`, input),
-  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/attachments/${id}`),
-  ofFile: (vaultId: number, fileId: number) => http.get<FileAttachment[]>(`/vaults/${vaultId}/files/${fileId}/attachments`),
+  list: (kind: AttachmentKind, objectId: number) =>
+    http.get<FileAttachment[]>(`/attachments`, { kind, object_id: objectId }),
+  create: (input: AttachmentCreate) => http.post<FileAttachment>(`/attachments`, input),
+  update: (id: number, input: AttachmentUpdate) => http.patch<FileAttachment>(`/attachments/${id}`, input),
+  remove: (id: number) => http.delete(`/attachments/${id}`),
+  ofFile: (fileId: number) => http.get<FileAttachment[]>(`/files/${fileId}/attachments`),
 }
 
 export const notificationsApi = {
@@ -817,7 +778,7 @@ export const repositoriesApi = {
 export const assetProvidersApi = {
   list: () => http.get<AssetProvider[]>('/asset-providers'),
   setKey: (name: string, key: string | null) => http.put<AssetProvider>(`/asset-providers/${name}/key`, { key }),
-  lookup: (vaultId: number, input: { provider: string; domain: string }) => http.post<ProviderLookupResult>(`/vaults/${vaultId}/assets/providers/lookup`, input),
+  lookup: (input: { provider: string; domain: string }) => http.post<ProviderLookupResult>(`/assets/providers/lookup`, input),
 }
 
 export const approvalsApi = {
@@ -845,38 +806,38 @@ export const pluginsApi = {
   disable: (pluginId: string) => http.post<Plugin>(`/plugins/${encodeURIComponent(pluginId)}/disable`),
   pin: (pluginId: string, pinned: boolean) => http.patch<Plugin>(`/plugins/${encodeURIComponent(pluginId)}`, { pinned }),
   uninstall: (pluginId: string) => http.delete(`/plugins/${encodeURIComponent(pluginId)}`),
-  render: (vaultId: number, flowId: number, part: 'request' | 'response', plugin: string, renderer: string, reveal?: boolean) =>
-    http.get<PluginRender>(`/vaults/${vaultId}/flows/${flowId}/body/${part}/render`, { plugin, renderer, ...(typeof reveal === 'boolean' ? { reveal } : {}) }),
+  render: (flowId: number, part: 'request' | 'response', plugin: string, renderer: string, reveal?: boolean) =>
+    http.get<PluginRender>(`/flows/${flowId}/body/${part}/render`, { plugin, renderer, ...(typeof reveal === 'boolean' ? { reveal } : {}) }),
 }
 
 export const workflowsApi = {
   nodes: () => http.get<{ nodes: NodeSpec[]; events: string[] }>('/workflows/nodes'),
   templates: () => http.get<WorkflowTemplate[]>('/workflows/templates'),
   check: (input: WorkflowWrite) => http.post<{ problems: WorkflowProblem[] }>('/workflows/check', input),
-  list: (vaultId: number) => http.get<Workflow[]>(`/vaults/${vaultId}/workflows`),
-  create: (vaultId: number, input: WorkflowWrite) => http.post<Workflow>(`/vaults/${vaultId}/workflows`, input),
-  fromTemplate: (vaultId: number, key: string) => http.post<Workflow>(`/vaults/${vaultId}/workflows/from-template/${encodeURIComponent(key)}`, {}),
-  update: (vaultId: number, id: number, input: Partial<WorkflowWrite>) => http.patch<Workflow>(`/vaults/${vaultId}/workflows/${id}`, input),
-  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/workflows/${id}`),
-  versions: (vaultId: number, id: number) => http.get<WorkflowVersion[]>(`/vaults/${vaultId}/workflows/${id}/versions`),
-  restore: (vaultId: number, id: number, version: number) => http.post<Workflow>(`/vaults/${vaultId}/workflows/${id}/versions/${version}/restore`, {}),
-  runs: (vaultId: number, id: number) => http.get<WorkflowRun[]>(`/vaults/${vaultId}/workflows/${id}/runs`),
-  start: (vaultId: number, id: number, dryRun: boolean) => http.post<WorkflowRun>(`/vaults/${vaultId}/workflows/${id}/runs`, { dry_run: dryRun }),
-  run: (vaultId: number, runId: number) => http.get<WorkflowRun>(`/vaults/${vaultId}/workflow-runs/${runId}`),
-  approve: (vaultId: number, runId: number) => http.post<WorkflowRun>(`/vaults/${vaultId}/workflow-runs/${runId}/approve`, {}),
-  cancel: (vaultId: number, runId: number) => http.post<WorkflowRun>(`/vaults/${vaultId}/workflow-runs/${runId}/cancel`, {}),
-  resume: (vaultId: number, runId: number) => http.post<WorkflowRun>(`/vaults/${vaultId}/workflow-runs/${runId}/resume`, {}),
+  list: () => http.get<Workflow[]>(`/workflows`),
+  create: (input: WorkflowWrite) => http.post<Workflow>(`/workflows`, input),
+  fromTemplate: (key: string) => http.post<Workflow>(`/workflows/from-template/${encodeURIComponent(key)}`, {}),
+  update: (id: number, input: Partial<WorkflowWrite>) => http.patch<Workflow>(`/workflows/${id}`, input),
+  remove: (id: number) => http.delete(`/workflows/${id}`),
+  versions: (id: number) => http.get<WorkflowVersion[]>(`/workflows/${id}/versions`),
+  restore: (id: number, version: number) => http.post<Workflow>(`/workflows/${id}/versions/${version}/restore`, {}),
+  runs: (id: number) => http.get<WorkflowRun[]>(`/workflows/${id}/runs`),
+  start: (id: number, dryRun: boolean) => http.post<WorkflowRun>(`/workflows/${id}/runs`, { dry_run: dryRun }),
+  run: (runId: number) => http.get<WorkflowRun>(`/workflow-runs/${runId}`),
+  approve: (runId: number) => http.post<WorkflowRun>(`/workflow-runs/${runId}/approve`, {}),
+  cancel: (runId: number) => http.post<WorkflowRun>(`/workflow-runs/${runId}/cancel`, {}),
+  resume: (runId: number) => http.post<WorkflowRun>(`/workflow-runs/${runId}/resume`, {}),
 }
 
 export const referencesApi = {
-  resolve: (vaultId: number, texts: string[]) => http.post<{ results: NoteLink[][] }>(`/vaults/${vaultId}/references/resolve`, { texts }),
+  resolve: (texts: string[]) => http.post<{ results: NoteLink[][] }>(`/references/resolve`, { texts }),
 }
 
 export const webhooksApi = {
   events: () => http.get<WebhookEvent[]>('/webhooks/events'),
   list: () => http.get<Webhook[]>('/webhooks'),
   create: (input: WebhookInput) => http.post<WebhookSecret>('/webhooks', input),
-  update: (id: number, input: Partial<WebhookInput> & { enabled?: boolean; all_vaults?: boolean }) => http.patch<Webhook>(`/webhooks/${id}`, input),
+  update: (id: number, input: Partial<WebhookInput> & { enabled?: boolean; }) => http.patch<Webhook>(`/webhooks/${id}`, input),
   rotate: (id: number) => http.post<WebhookSecret>(`/webhooks/${id}/rotate`),
   remove: (id: number) => http.delete(`/webhooks/${id}`),
   deliveries: (id: number) => http.get<WebhookDelivery[]>(`/webhooks/${id}/deliveries`),
@@ -888,8 +849,8 @@ export const trackersApi = {
   list: () => http.get<Tracker[]>('/trackers'),
   create: (input: TrackerInput) => http.post<Tracker>('/trackers', input),
   remove: (id: number) => http.delete(`/trackers/${id}`),
-  tickets: (vaultId: number, findingId: number) => http.get<FindingTicket[]>(`/vaults/${vaultId}/findings/${findingId}/tickets`),
-  draft: (vaultId: number, findingId: number, trackerId: number) => http.get<TicketDraft>(`/vaults/${vaultId}/findings/${findingId}/tickets/draft`, { tracker_id: trackerId }),
-  createTicket: (vaultId: number, findingId: number, draft: TicketDraft) => http.post<FindingTicket>(`/vaults/${vaultId}/findings/${findingId}/tickets`, draft),
-  sync: (vaultId: number, findingId: number, ticketId: number) => http.post<FindingTicket>(`/vaults/${vaultId}/findings/${findingId}/tickets/${ticketId}/sync`),
+  tickets: (findingId: number) => http.get<FindingTicket[]>(`/findings/${findingId}/tickets`),
+  draft: (findingId: number, trackerId: number) => http.get<TicketDraft>(`/findings/${findingId}/tickets/draft`, { tracker_id: trackerId }),
+  createTicket: (findingId: number, draft: TicketDraft) => http.post<FindingTicket>(`/findings/${findingId}/tickets`, draft),
+  sync: (findingId: number, ticketId: number) => http.post<FindingTicket>(`/findings/${findingId}/tickets/${ticketId}/sync`),
 }

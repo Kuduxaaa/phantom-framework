@@ -5,7 +5,7 @@ User-only: every use case refuses inside an agent call, and the router
 refuses requests that carry a bearer token or MCP headers. The plaintext
 of a token is returned by `create` and `rotate` only, once.
 
-Changing a token's grants or vaults, rotating and revoking it close its
+Changing a token's grants, rotating and revoking it close its
 open listen and Bridge streams and stop its agents' Bridge work (open
 tasks cancelled, pending approvals expired, queued messages failed:
 `app.services.bridge.authorization`); every other request
@@ -49,14 +49,13 @@ class TokenService(TokenChecks):
 
         Raises:
             PermissionDeniedError: Called on an agent's behalf.
-            InvalidValueError: Unknown preset, grant or vault; no vault;
-                an expiry in the past.
+            InvalidValueError: Unknown preset or grant; an expiry in the
+                past.
         """
 
         refuse_agents('token.create')
 
         grants = self.grants_of(payload.grants, payload.preset)
-        vault_ids = await self.checked_vaults(payload.all_vaults, payload.vault_ids)
         issued = issue(self.runtime.pepper())
 
         token = await self.tokens.add(AgentToken(
@@ -65,11 +64,9 @@ class TokenService(TokenChecks):
             lookup      = issued.lookup,
             digest      = issued.digest,
             grants      = grants.to_json(),
-            all_vaults  = payload.all_vaults,
             expires_at  = self.checked_expiry(payload.expires_at),
         ))
 
-        await self.tokens.set_vaults(token.id, vault_ids)
         await self.audit_user('token.create', token.id)
         await self.commit()
         await self.announce(TOKEN_EVENT, {'id': token.id, 'action': 'created'})
@@ -78,7 +75,7 @@ class TokenService(TokenChecks):
 
     async def update(self, token_id: int, payload: TokenUpdate) -> TokenRead:
         """
-        Change a token's name, description, grants, vaults or expiry.
+        Change a token's name, description, grants or expiry.
 
         Raises:
             InvalidStateError: The token is revoked.
@@ -102,15 +99,7 @@ class TokenService(TokenChecks):
         if 'expires_at' in fields:
             changes['expires_at'] = self.checked_expiry(payload.expires_at)
 
-        access_changed = 'grants' in changes or {'all_vaults', 'vault_ids'} & fields
-
-        if {'all_vaults', 'vault_ids'} & fields:
-            all_vaults = token.all_vaults if payload.all_vaults is None else payload.all_vaults
-            current = (await self.tokens.vaults_of([token.id]))[token.id]
-            vault_ids = await self.checked_vaults(all_vaults, current if payload.vault_ids is None else payload.vault_ids)
-            changes['all_vaults'] = all_vaults
-
-            await self.tokens.set_vaults(token.id, vault_ids)
+        access_changed = 'grants' in changes
 
         await self.tokens.update(token, changes)
         await self.audit_user('token.update', token.id)
@@ -141,7 +130,6 @@ class TokenService(TokenChecks):
         refuse_agents('token.rotate')
 
         old = await self.live(token_id)
-        vault_ids = (await self.tokens.vaults_of([old.id]))[old.id]
         issued = issue(self.runtime.pepper())
 
         token = await self.tokens.add(AgentToken(
@@ -150,12 +138,10 @@ class TokenService(TokenChecks):
             lookup          = issued.lookup,
             digest          = issued.digest,
             grants          = old.grants,
-            all_vaults      = old.all_vaults,
             expires_at      = old.expires_at,
             rotated_from_id = old.id,
         ))
 
-        await self.tokens.set_vaults(token.id, set(vault_ids))
         await self.tokens.update(old, {'revoked_at': utc_now(), 'revoked_reason': 'rotated'})
 
         bridge = await self.withdrawn(old.id)

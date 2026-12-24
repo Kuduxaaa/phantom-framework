@@ -4,7 +4,7 @@
  * checklist, method, sections and facts), its SKILL.md source and its
  * versions. A new skill opens the source with a starter text; an
  * imported SKILL.md lands in the user's library. The tab is a UI
- * preference. The library follows the active vault: its own skills, the
+ * preference. The library follows the active workspace: its own skills, the
  * user's and the built-in ones.
  */
 
@@ -53,13 +53,12 @@ function select(id: string): void {
 }
 
 function create(): void {
-  editor.target.value = null
   skills.startNew()
 }
 
 async function importFile(file: File): Promise<void> {
   try {
-    const imported = await skills.importSkill(await file.text(), null)
+    const imported = await skills.importSkill(await file.text())
 
     ui.notify(t('skills.done.imported', { name: imported.name }))
   } catch (error) {
@@ -123,14 +122,12 @@ watch(() => skills.activeId, () => {
         <div class="p-page__body">
           <PSkillSource
             v-model="editor.draft.value"
-            v-model:target="editor.target.value"
             :can-edit="true"
             :creating="true"
             :dirty="editor.dirty.value"
             :saving="editor.saving.value"
             :busy="actions.busy.value"
             :status="editor.status.value"
-            :vault-id="skills.library"
             @save="editor.save"
             @cancel="skills.cancelNew"
           />
@@ -143,11 +140,9 @@ watch(() => skills.activeId, () => {
             v-model:confirming="confirming"
             :skill="skill"
             :category="skills.label(skill.category)"
-            :library="skills.library"
             :busy="actions.busy.value"
             @toggle="(value: boolean) => actions.setEnabled(skill!, value)"
             @customize="actions.customize(skill!)"
-            @vault="actions.copyToVault(skill!)"
             @export="actions.exportSkill(skill!)"
             @remove="remove"
           />
@@ -161,14 +156,12 @@ watch(() => skills.activeId, () => {
           <PSkillSource
             v-else-if="tab === 'source'"
             v-model="editor.draft.value"
-            v-model:target="editor.target.value"
             :can-edit="editor.canEdit.value"
             :creating="false"
             :dirty="editor.dirty.value"
             :saving="editor.saving.value"
             :busy="actions.busy.value"
             :status="editor.status.value"
-            :vault-id="skills.library"
             @save="editor.save"
             @revert="editor.revert"
             @customize="actions.customize(skill!)"

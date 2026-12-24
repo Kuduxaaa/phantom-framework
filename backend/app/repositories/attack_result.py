@@ -3,7 +3,7 @@ Attack result queries.
 
 Results are paged with a keyset on `(sort column, idx)` of one attack,
 backed by the `(attack_id, column, idx)` indexes, in either direction.
-The caller checks that the attack belongs to the vault first.
+The caller checks that the attack belongs to the workspace first.
 """
 
 from dataclasses import dataclass

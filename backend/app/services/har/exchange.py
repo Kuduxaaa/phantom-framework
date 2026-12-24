@@ -133,7 +133,7 @@ def flow_exchange(
     Args:
         flow: Stored flow.
         mark: Its bookmark and tag ids, if annotated.
-        tags: Tag names of the vault by id.
+        tags: Tag names of the workspace by id.
         options: Export options.
         websocket: Session summary and frames of a WebSocket flow.
 

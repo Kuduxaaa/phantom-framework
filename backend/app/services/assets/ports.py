@@ -1,7 +1,7 @@
 """
-Scan ports of a vault's hosts (`docs/guides/assets.md`, "Scan ports").
+Scan ports of a workspace's hosts (`docs/guides/assets.md`, "Scan ports").
 
-Takes the vault's in-scope hosts (domains, subdomains and addresses in
+Takes the workspace's in-scope hosts (domains, subdomains and addresses in
 the inventory, or those asked for), at most MAX_HOSTS a run, and for each
 one: checks the scope, resolves a name to its first address, refuses an
 address in a network the scope excludes, asks the engagement rules
@@ -50,12 +50,12 @@ class PortScan:
     hosts:   List[HostPorts] = field(default_factory=list)
 
 
-async def in_scope_hosts(session: Any, vault_id: int, wanted: Optional[List[str]]) -> List[str]:
+async def in_scope_hosts(session: Any, wanted: Optional[List[str]]) -> List[str]:
     """
-    The vault's in-scope hosts to scan, those asked for or all.
+    The workspace's in-scope hosts to scan, those asked for or all.
     """
 
-    return (await reachable(session, vault_id, (AssetType.DOMAIN.value, AssetType.SUBDOMAIN.value, AssetType.IP.value), wanted))[:MAX_HOSTS]
+    return (await reachable(session, (AssetType.DOMAIN.value, AssetType.SUBDOMAIN.value, AssetType.IP.value), wanted))[:MAX_HOSTS]
 
 
 async def address_of(name: str) -> Optional[str]:
@@ -76,18 +76,18 @@ async def address_of(name: str) -> Optional[str]:
     return (v4 or addresses or [None])[0]
 
 
-async def scan_vault(facade: Any, vault: Any, engagement: Optional[Any], wanted: Optional[List[str]]) -> Tuple[PortScan, Optional[ImportResult]]:
+async def scan_workspace(facade: Any, workspace: Any, engagement: Optional[Any], wanted: Optional[List[str]]) -> Tuple[PortScan, Optional[ImportResult]]:
     """
-    Scan the vault's hosts and import what is open.
+    Scan the workspace's hosts and import what is open.
     """
 
     result = PortScan()
 
-    for name in await in_scope_hosts(facade.session, vault.id, wanted):
-        ports = [port for port in PORTS if vault.scope.covers_host(join_port(name, port))]
+    for name in await in_scope_hosts(facade.session, wanted):
+        ports = [port for port in PORTS if workspace.scope.covers_host(join_port(name, port))]
 
         if not ports:
-            result.skipped.append((name, 'none of the ports checked is in the workspace scope' if vault.scope.covers_host(name) else 'outside the workspace scope'))
+            result.skipped.append((name, 'none of the ports checked is in the workspace scope' if workspace.scope.covers_host(name) else 'outside the workspace scope'))
             continue
 
         address = await address_of(name)
@@ -96,7 +96,7 @@ async def scan_vault(facade: Any, vault: Any, engagement: Optional[Any], wanted:
             result.skipped.append((name, 'does not resolve'))
             continue
 
-        refused = await resolved_refusal(vault.scope, address)
+        refused = await resolved_refusal(workspace.scope, address)
 
         if refused:
             result.skipped.append((name, refused))
@@ -104,7 +104,7 @@ async def scan_vault(facade: Any, vault: Any, engagement: Optional[Any], wanted:
 
         if engagement is not None:
             try:
-                await engagement.authorize(vault, 'scan', name, len(ports))
+                await engagement.authorize(workspace, 'scan', name, len(ports))
 
             except PhantomError as error:
                 result.skipped.append((name, str(error)))
@@ -120,6 +120,6 @@ async def scan_vault(facade: Any, vault: Any, engagement: Optional[Any], wanted:
     if not hits:
         return result, None
 
-    imported = await facade.imports.run(vault.id, ImportRequest(format='nmap', content=nmap_xml(hits), dry_run=False, review='discovered'))
+    imported = await facade.imports.run(ImportRequest(format='nmap', content=nmap_xml(hits), dry_run=False, review='discovered'))
 
     return result, imported

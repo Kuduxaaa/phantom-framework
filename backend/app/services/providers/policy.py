@@ -15,12 +15,8 @@ What a provider agent may do and when it must ask
   user allowed that grant (`resource.action`) without asking. Tools
   annotated destructive ask too, unless their grant is allowed without
   asking as well: "allowed without asking" is the user's explicit choice.
-- Only tools whose vault comes from their `vault_id` argument (forced to
-  the conversation's vault) or that read workstation information are
-  offered: never workstation-wide changes (creating a vault included,
-  since a provider acts in its conversation's vault only) or the live
-  proxy's vault. Within that vault the model may change its scope or
-  delete it when granted.
+- Tools that change the whole workstation (`workstation=True`) are never
+  offered. The model may narrow the scope when granted.
 """
 
 from typing import TYPE_CHECKING, Iterable, List
@@ -95,12 +91,9 @@ def offered(need: 'Requirement') -> bool:
     """
 
     if need.resource in EXCLUDED_RESOURCES:
-        return need.resource == Resource.BRIDGE and need.action in OFFERED_BRIDGE_ACTIONS and need.vault == 'argument'
+        return need.resource == Resource.BRIDGE and need.action in OFFERED_BRIDGE_ACTIONS and not need.workstation
 
-    if need.vault == 'argument':
-        return True
-
-    return need.vault == 'none' and need.action == Action.READ
+    return not need.workstation
 
 
 def needs_approval(need: 'Requirement', destructive: bool, open_world: bool, auto_approve: Iterable[str]) -> bool:

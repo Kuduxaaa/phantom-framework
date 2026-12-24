@@ -38,7 +38,6 @@ export type ReportMeta = Record<MetaField, string | null>
 
 export interface ReportSummary {
   id:             number
-  vault_id:       number
   title:          string
   template:       ReportTemplateName
   status:         ReportStatus

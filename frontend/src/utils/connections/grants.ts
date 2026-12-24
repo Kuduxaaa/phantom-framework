@@ -8,8 +8,8 @@ import type { Grants, Preset } from '@/api/connectionsTypes'
 import { type MessageKey, t, tn } from '@/i18n'
 
 export const RESOURCES = [
-  'vault_meta', 'http_evidence', 'notes', 'files', 'skills', 'findings', 'payloads',
-  'payloads_global', 'reports', 'workspace', 'sensitive', 'testing', 'bridge',
+  'engagement', 'http_evidence', 'notes', 'files', 'skills', 'findings', 'payloads',
+  'reports', 'workspace', 'sensitive', 'testing', 'bridge',
 ] as const
 
 export const ACTIONS = ['read', 'create', 'update', 'delete', 'export', 'execute'] as const
@@ -33,9 +33,9 @@ export const RESOURCE_LABELS = Object.fromEntries(RESOURCES.map((resource) => [r
 
 const CELL_KEYS: Record<string, MessageKey> = {
   'bridge.execute':       'connections.grants.cells.bridgeExecute',
-  'vault_meta.create':    'connections.grants.cells.vaultMetaCreate',
-  'vault_meta.update':    'connections.grants.cells.vaultMetaUpdate',
-  'vault_meta.delete':    'connections.grants.cells.vaultMetaDelete',
+  'engagement.create':    'connections.grants.cells.engagementCreate',
+  'engagement.update':    'connections.grants.cells.engagementUpdate',
+  'engagement.delete':    'connections.grants.cells.engagementDelete',
   'http_evidence.delete': 'connections.grants.cells.httpEvidenceDelete',
   'reports.update':       'connections.grants.cells.reportsUpdate',
   'reports.export':       'connections.grants.cells.reportsExport',

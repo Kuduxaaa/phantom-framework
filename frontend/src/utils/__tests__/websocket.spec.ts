@@ -83,9 +83,9 @@ describe('frames query and export link', () => {
   })
 
   it('builds the export link with the choice stated', () => {
-    const url = framesExportUrl(3, 41, filters, false)
+    const url = framesExportUrl(41, filters, false)
 
-    expect(url).toContain('/vaults/3/flows/41/frames/export.jsonl?')
+    expect(url).toContain('/api/v1/flows/41/frames/export.jsonl?')
     expect(url).toContain('direction=server')
     expect(url).toContain('opcode=text&opcode=ping')
     expect(url).toContain('reveal=false')

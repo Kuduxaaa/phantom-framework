@@ -8,7 +8,7 @@
 import { proxyApi } from '@/api/resources'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { curlCommand } from '@/utils/httpMessage'
 import { maskText } from '@/utils/secrets'
 
@@ -24,17 +24,17 @@ export interface FlowOrigin {
 export function useFindingFromFlow(): (flow: FlowOrigin) => Promise<void> {
   const ui = useUiStore()
   const targets = useTargetsStore()
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
 
   /**
    * The cURL command of the stored request, or nothing when it is gone.
    */
   async function proof(id: number): Promise<string> {
-    if (vaults.activeId === null) {
+    if (!workspace.ready) {
       return ''
     }
 
-    return proxyApi.flow(vaults.activeId, id).then((detail) => maskText(curlCommand(detail).command)).catch(() => '')
+    return proxyApi.flow(id).then((detail) => maskText(curlCommand(detail).command)).catch(() => '')
   }
 
   return async (flow) => {

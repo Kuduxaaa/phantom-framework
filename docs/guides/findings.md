@@ -9,7 +9,7 @@ findings are created, triaged and connected to the rest of the research.
 ## Where findings come from
 
 - **Manually**, on the **Findings** page or a target's page, or with
-  `POST /api/v1/vaults/{vault_id}/findings`. You choose the target and
+  `POST /api/v1/findings`. You choose the target and
   write the title, severity, description, affected URL and parameter,
   proof of concept, remediation, CVSS score, CWE and CVE.
 - **From a request you are looking at**: a request's menu in History,
@@ -115,9 +115,9 @@ date** from its severity, unless it already has one:
 | info | no date |
 
 Change the date under the finding's **Details**, or with `remediation_due`
-on `PATCH /vaults/{id}/findings/{finding_id}`. An open finding past its
+on `PATCH /findings/{finding_id}`. An open finding past its
 date is **overdue**: it is marked in its panel, and
-`GET /vaults/{id}/findings?overdue=true` lists them.
+`GET /findings?overdue=true` lists them.
 
 ### Risk acceptance
 
@@ -181,9 +181,9 @@ exported).
 
 **Import**, in the same menu, reads the same formats. Paste or open a file, choose a
 default target, preview (nothing is saved), then import. Every row needs
-a title and a target: its `target` column (an identifier of this vault),
+a title and a target: its `target` column (an identifier of this workspace),
 else the host of its URL, else the default target; targets are never
-created. Rows whose duplicate key matches a finding already in the vault
+created. Rows whose duplicate key matches a finding already in the workspace
 are counted and not created again, so importing an export changes
 nothing. `POST /findings/import` `{format, content, target_id?,
 dry_run}` (at most 5 MB and 5,000 rows) returns rows, valid, created,
@@ -205,7 +205,7 @@ are user actions.
 The format is detected from the file. Each finding keeps where it came
 from: its source is `import:nuclei` or `import:zap`, and its description
 names the template, matcher or rule. A result whose URL is outside the
-vault's scope is refused with the reason and never imported: another
+workspace's scope is refused with the reason and never imported: another
 tool's output never widens what you may test. Phantom only reads these
 reports; it does not run the tools.
 
@@ -304,7 +304,7 @@ conversation, or delete it (Del), confirmed in the row.
 **Bulk triage**: Ctrl/Cmd+click toggles findings into a selection and
 Shift+click selects a range, in the order shown. The bar above the list
 sets one status or severity on all of them in one request
-(`POST /api/v1/vaults/{id}/findings/batch` with `ids`, `status`,
+(`POST /api/v1/findings/batch` with `ids`, `status`,
 `severity`, up to 500; agents: `finding_batch_update`). Marking them
 reported records the report time of each once, as a single change does.
 
@@ -318,7 +318,7 @@ the finding and everything that backs it:
 | `finding.json` | The finding's fields, as the finding export writes them |
 | `evidence.har` | The linked requests and responses, oldest first |
 | `captions.json` | Each request's caption, who linked it and when, and the SHA-256 kept at linking with whether the stored request still matches |
-| `files.json` | The vault files attached to the finding: name, type, size and SHA-256 (contents are not included) |
+| `files.json` | The workspace files attached to the finding: name, type, size and SHA-256 (contents are not included) |
 | `manifest.json` | Format, time, Phantom version, whether secrets were masked, and the SHA-256 of every file above |
 
 The export redaction policy decides whether credentials are masked, as
@@ -334,7 +334,7 @@ signature id. **Where it was found** shows them, and
 
 For findings you confirm by hand, the evidence is the traffic itself.
 In HTTP history, right click a request (or a selection) and choose
-**Link to finding…**: search the vault's findings, add a note on what
+**Link to finding…**: search the workspace's findings, add a note on what
 the request shows, and pick one. **Linked requests**
 lists them with their request line, status, caption and who linked them.
 Click a row to unfold it: switch between the request and the response
@@ -358,7 +358,7 @@ differ. A captured request keeps its capture time. An attached file
 keeps its name, size, SHA-256, type, pinned revision, who attached it,
 when and the Phantom version.
 
-A finding also keeps the vault's scope as it was when the finding was
+A finding also keeps the workspace's scope as it was when the finding was
 recorded: the scope version, the rules, and whether its URL was in scope
 then (`scope_version`, `scope_rules`, `scope_in`). A later scope change
 does not rewrite them, so a finding recorded out of scope stays marked
@@ -381,7 +381,7 @@ the finding's annotation and `[[finding:id]]` references.
 - **References.** `[[finding:3]]` in a note or report body resolves to
   the live finding and shows up as a backlink
   ([Research notes](./notes.md#references)).
-- **Assets.** Findings feed the vault's asset inventory with their
+- **Assets.** Findings feed the workspace's asset inventory with their
   affected hosts and URLs ([Asset Intelligence](./assets.md)).
 - **Reports.** A report section stores only the finding's id. Its title,
   severity, status, classification, description, steps and remediation
@@ -392,14 +392,14 @@ the finding's annotation and `[[finding:id]]` references.
 
 | Operation | REST | MCP tool |
 |---|---|---|
-| List | `GET /api/v1/vaults/{vault_id}/findings` (`severity`, `status`, `target_id`, `search`) | `finding_list` |
-| Create | `POST /api/v1/vaults/{vault_id}/findings` | `finding_create` |
-| Read | `GET /api/v1/vaults/{vault_id}/findings/{finding_id}` | `finding_get` |
-| Triage or edit | `PATCH /api/v1/vaults/{vault_id}/findings/{finding_id}` | `finding_update` |
-| Delete | `DELETE /api/v1/vaults/{vault_id}/findings/{finding_id}` | `finding_delete` |
+| List | `GET /api/v1/findings` (`severity`, `status`, `target_id`, `search`) | `finding_list` |
+| Create | `POST /api/v1/findings` | `finding_create` |
+| Read | `GET /api/v1/findings/{finding_id}` | `finding_get` |
+| Triage or edit | `PATCH /api/v1/findings/{finding_id}` | `finding_update` |
+| Delete | `DELETE /api/v1/findings/{finding_id}` | `finding_delete` |
 
 Changes are announced as `finding.created`, `finding.updated` and
-`finding.deleted` on the vault's realtime channel. Agents need the
+`finding.deleted` on the workspace's realtime channel. Agents need the
 `findings` grant for the matching action, and results pass the user's
 redaction policy ([Agent permissions](../agents/permissions.md)).
 

@@ -19,7 +19,7 @@ const PAGE_LABELS: Record<string, MessageKey> = {
   'proxy/timeline':   'agent.pages.timeline',
   'proxy/settings':   'agent.pages.proxySettings',
   'proxy/rules':      'agent.pages.rules',
-  vaults:             'agent.pages.vaults',
+  workspace:          'agent.pages.workspace',
   targets:            'agent.pages.targets',
   findings:           'agent.pages.findings',
   assets:             'agent.pages.assets',

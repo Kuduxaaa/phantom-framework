@@ -2,7 +2,7 @@
 Payload import and export endpoints.
 """
 
-from typing import Any, Optional
+from typing import Optional
 
 from fastapi import APIRouter, Query
 from fastapi.responses import StreamingResponse
@@ -13,34 +13,32 @@ from app.core.payloads.separators import MAX_DELIMITER_LENGTH
 from app.schemas.payloads import ImportPreview, ImportPreviewRequest, ImportResult, ImportTarget
 
 
-def add_routes(router: APIRouter, Scope: Any) -> None:
+def add_routes(router: APIRouter) -> None:
     """
-    Register the import and export routes on one route tree.
+    Register the import and export routes .
 
     Args:
         router: Router of the tree.
-        Scope: Annotated scope dependency of the tree.
     """
 
     @router.post('/import/preview', response_model=ImportPreview)
-    async def preview_import(scope: Scope, payload: ImportPreviewRequest, payloads: Payloads) -> ImportPreview:
+    async def preview_import(payload: ImportPreviewRequest, payloads: Payloads) -> ImportPreview:
         """
         Parse an import without saving: counts, first values, encoding.
         """
 
-        return await payloads.imports.preview(scope, payload)
+        return await payloads.imports.preview(payload)
 
     @router.post('/collections/{collection_id}/import', response_model=ImportResult)
-    async def import_items(scope: Scope, collection_id: int, payload: ImportTarget, payloads: Payloads) -> ImportResult:
+    async def import_items(collection_id: int, payload: ImportTarget, payloads: Payloads) -> ImportResult:
         """
         Import into a collection, appending or replacing its items.
         """
 
-        return await payloads.imports.run(scope, collection_id, payload)
+        return await payloads.imports.run(collection_id, payload)
 
     @router.get('/collections/{collection_id}/export')
     async def export_collection(
-        scope:         Scope,
         collection_id: int,
         payloads:      Payloads,
         format:        ExportFormat = 'txt',
@@ -54,7 +52,7 @@ def add_routes(router: APIRouter, Scope: Any) -> None:
         material, written to be loaded into other tools.
         """
 
-        export = await payloads.exports.export(scope, collection_id, format, separator, delimiter)
+        export = await payloads.exports.export(collection_id, format, separator, delimiter)
 
         async def body():
             """

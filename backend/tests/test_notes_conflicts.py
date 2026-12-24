@@ -10,8 +10,8 @@ import time
 from fastapi.testclient import TestClient
 
 
-def test_a_stale_save_is_refused_and_a_current_one_works(client: TestClient, vault: dict) -> None:
-    base = f'/api/v1/vaults/{vault["id"]}/notes'
+def test_a_stale_save_is_refused_and_a_current_one_works(client: TestClient, workspace: dict) -> None:
+    base = '/api/v1/notes'
     note = client.post(base, json={'title': 'Plan', 'body': 'first'}).json()
     opened = note['updated_at']
 
@@ -30,8 +30,8 @@ def test_a_stale_save_is_refused_and_a_current_one_works(client: TestClient, vau
 
 
 
-def test_keeping_mine_keeps_theirs_in_the_history(client: TestClient, vault: dict) -> None:
-    base = f'/api/v1/vaults/{vault["id"]}/notes'
+def test_keeping_mine_keeps_theirs_in_the_history(client: TestClient, workspace: dict) -> None:
+    base = '/api/v1/notes'
     note = client.post(base, json={'title': 'Plan', 'body': 'first'}).json()
     theirs = client.patch(f'{base}/{note["id"]}', json={'body': 'their version'}).json()
 
@@ -43,13 +43,13 @@ def test_keeping_mine_keeps_theirs_in_the_history(client: TestClient, vault: dic
     assert 'their version' in bodies and 'my version' in bodies
 
 
-def test_a_stale_section_save_is_refused(client: TestClient, vault: dict) -> None:
+def test_a_stale_section_save_is_refused(client: TestClient, workspace: dict) -> None:
     from tests.reports_support import create_report, report_url
 
-    report = create_report(client, vault['id'], template='bug_bounty', title='Draft')
+    report = create_report(client, template='bug_bounty', title='Draft')
     section = report['sections'][0]
-    url = f'{report_url(vault["id"], report["id"])}/sections/{section["id"]}'
-    opened = client.get(f'{report_url(vault["id"], report["id"])}').json()['sections'][0]['updated_at'] or '2000-01-01T00:00:00Z'
+    url = f'{report_url(report["id"])}/sections/{section["id"]}'
+    opened = client.get(f'{report_url(report["id"])}').json()['sections'][0]['updated_at'] or '2000-01-01T00:00:00Z'
 
     time.sleep(1.1)
     client.patch(url, json={'body': 'changed by an agent'})

@@ -42,7 +42,7 @@ export function useRepeaterSend() {
     store.setResult(id, { flow: null, send: null, error: null })
 
     try {
-      const result = await repeaterApi.send(store.requireVault(), id, detail.raw)
+      const result = await repeaterApi.send(id, detail.raw)
 
       draft.settle(id)
       store.upsert(result.tab)
@@ -66,7 +66,7 @@ export function useRepeaterSend() {
     }
 
     try {
-      await repeaterApi.cancel(store.requireVault(), id)
+      await repeaterApi.cancel(id)
     } catch (error) {
       ui.fail(error)
     }

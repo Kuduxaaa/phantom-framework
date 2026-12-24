@@ -7,8 +7,6 @@ client that keeps to HTTP/1.1 still works with an HTTP/2 server; with
 HTTP/2 off, tunnels stay HTTP/1.1.
 """
 
-import json
-import ssl
 
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -58,9 +56,9 @@ def test_mitm_context_offers_h2_only_when_asked() -> None:
     assert certs.get_context('a.example.test') is not certs.get_context('a.example.test', http2=True)
 
 
-def test_streams_are_captured_as_http2(client: TestClient, vault: dict, settings: Settings, server: H2Server) -> None:
+def test_streams_are_captured_as_http2(client: TestClient, workspace: dict, settings: Settings, server: H2Server) -> None:
     trust(client, server)
-    start_proxy(client, vault['id'])
+    start_proxy(client)
 
     with browser(settings) as tab:
         got = tab.get(f'{server.url}/items?page=2', headers={'x-test': 'one'})
@@ -75,7 +73,7 @@ def test_streams_are_captured_as_http2(client: TestClient, vault: dict, settings
     assert streamed.content == b'first second third'
     assert server.connections == 1
 
-    flows = wait_until(lambda: (lambda rows: rows if len(rows) >= 3 else None)(stored_flows(client, vault['id'])))
+    flows = wait_until(lambda: (lambda rows: rows if len(rows) >= 3 else None)(stored_flows(client)))
     by_path = {(flow.method, flow.path): flow for flow in flows}
 
     get = by_path[('GET', '/items')]
@@ -87,9 +85,9 @@ def test_streams_are_captured_as_http2(client: TestClient, vault: dict, settings
     assert by_path[('GET', '/stream')].response_body == b'first second third'
 
 
-def test_intercept_edits_http2_request_and_response(client: TestClient, vault: dict, settings: Settings, server: H2Server, pool: ThreadPoolExecutor) -> None:
+def test_intercept_edits_http2_request_and_response(client: TestClient, workspace: dict, settings: Settings, server: H2Server, pool: ThreadPoolExecutor) -> None:
     trust(client, server)
-    start(client, vault, responses=True)
+    start(client, workspace, responses=True)
 
     def send() -> httpx.Response:
         with browser(settings) as tab:
@@ -116,9 +114,9 @@ def test_intercept_edits_http2_request_and_response(client: TestClient, vault: d
     assert server.received[-1]['headers']['content-length'] == str(len(b'edited body'))
 
 
-def test_http1_client_still_reaches_an_http2_server(client: TestClient, vault: dict, settings: Settings, server: H2Server) -> None:
+def test_http1_client_still_reaches_an_http2_server(client: TestClient, workspace: dict, settings: Settings, server: H2Server) -> None:
     trust(client, server)
-    start_proxy(client, vault['id'])
+    start_proxy(client)
 
     with browser(settings, http2=False) as tab:
         answer = tab.get(f'{server.url}/old')
@@ -127,12 +125,12 @@ def test_http1_client_still_reaches_an_http2_server(client: TestClient, vault: d
     assert answer.json()['path'] == '/old'
 
 
-def test_http2_can_be_turned_off(client: TestClient, vault: dict, settings: Settings, server: H2Server) -> None:
+def test_http2_can_be_turned_off(client: TestClient, workspace: dict, settings: Settings, server: H2Server) -> None:
     assert client.get('/api/v1/proxy/protocols').json() == {'http2': True}
     assert client.put('/api/v1/proxy/protocols', json={'http2': False}).json() == {'http2': False}
 
     trust(client, server)
-    start_proxy(client, vault['id'])
+    start_proxy(client)
 
     try:
         with browser(settings) as tab:

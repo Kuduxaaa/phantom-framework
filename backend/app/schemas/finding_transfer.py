@@ -23,7 +23,7 @@ class FindingImport(Schema):
     """
     A JSON, CSV or SARIF text, or a Nuclei or ZAP report, to import. Rows
     name their target by identifier, or by the host of their URL, else
-    `target_id` is used. Results of other scanners outside the vault's
+    `target_id` is used. Results of other scanners outside the workspace's
     scope are refused.
     `dry_run` (default true) previews without saving.
     """
@@ -55,7 +55,7 @@ class FindingImportResult(BaseModel):
         rows: Rows read.
         valid: Rows that describe a finding on a known target.
         created: Findings created (0 in a dry run).
-        existing: Valid rows matching a finding already in the vault
+        existing: Valid rows matching a finding already in the workspace
             (same duplicate key); never created again.
         errors: Skipped rows with the reason (first 100).
         error_count: Every skipped row.

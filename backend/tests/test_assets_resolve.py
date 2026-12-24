@@ -1,8 +1,8 @@
 """
-DNS resolution of a vault's names: in-scope domains and subdomains are
+DNS resolution of a workspace's names: in-scope domains and subdomains are
 resolved through the system resolver, the addresses become discovered IP
 assets linked to their names, unresolvable names are reported, and names
-out of scope or not in the vault are not asked.
+out of scope or not in the workspace are not asked.
 """
 
 import asyncio
@@ -55,9 +55,9 @@ def test_records_from_answers() -> None:
     ]
 
 
-def test_resolving_a_vault_imports_addresses(client: TestClient, fake_resolver: List[str]) -> None:
-    vault = client.post('/api/v1/vaults', json={'name': 'Resolve', 'target_domain': 'example.com', 'scope_enabled': True}).json()
-    imported = client.post(f'/api/v1/vaults/{vault["id"]}/assets/import', json={
+def test_resolving_a_workspace_imports_addresses(client: TestClient, fake_resolver: List[str]) -> None:
+    client.patch('/api/v1/workspace', json={'name': 'Resolve', 'target_domain': 'example.com', 'scope_enabled': True, 'scope_rules': {'in': ['example.com', '*.example.com'], 'out': []}})
+    imported = client.post('/api/v1/assets/import', json={
         'format':  'csv',
         'content': 'type,value\nsubdomain,api.example.com\nsubdomain,gone.example.com\ndomain,other.org\n',
         'dry_run': False,
@@ -65,21 +65,21 @@ def test_resolving_a_vault_imports_addresses(client: TestClient, fake_resolver: 
 
     assert imported.status_code == 200, imported.text
 
-    result = client.post(f'/api/v1/vaults/{vault["id"]}/assets/resolve', json={}).json()
+    result = client.post('/api/v1/assets/resolve', json={}).json()
 
     assert 'other.org' not in fake_resolver
     assert result['resolved'] == ['api.example.com']
     assert 'gone.example.com' in result['failed']
     assert result['imported']['assets'] >= 2
 
-    values = {item['value'] for item in client.get(f'/api/v1/vaults/{vault["id"]}/assets', params={'type': 'ip'}).json()['items']}
+    values = {item['value'] for item in client.get('/api/v1/assets', params={'type': 'ip'}).json()['items']}
 
     assert '203.0.113.8' in values
 
-    only = client.post(f'/api/v1/vaults/{vault["id"]}/assets/resolve', json={'names': ['api.example.com', 'not-in-vault.example.com']}).json()
+    only = client.post('/api/v1/assets/resolve', json={'names': ['api.example.com', 'not-in-workspace.example.com']}).json()
 
     assert only['resolved'] == ['api.example.com']
-    assert 'not-in-vault.example.com' not in fake_resolver
+    assert 'not-in-workspace.example.com' not in fake_resolver
 
 
 def test_find_subdomains_skips_wildcards_and_imports_hits(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -101,18 +101,18 @@ def test_find_subdomains_skips_wildcards_and_imports_hits(client: TestClient, mo
 
     monkeypatch.setattr(resolver, 'lookup', lookup)
 
-    vault = client.post('/api/v1/vaults', json={'name': 'Subs', 'target_domain': 'example.com', 'scope_enabled': True}).json()
-    client.put(f'/api/v1/vaults/{vault["id"]}/scope', json={'in_scope': ['example.com', '*.example.com', 'wild.example.com']})
-    client.post(f'/api/v1/vaults/{vault["id"]}/assets/import', json={'format': 'csv', 'content': 'type,value\ndomain,example.com\ndomain,other.org\n', 'dry_run': False})
+    client.patch('/api/v1/workspace', json={'name': 'Subs', 'target_domain': 'example.com', 'scope_enabled': True, 'scope_rules': {'in': ['example.com', '*.example.com'], 'out': []}})
+    client.put('/api/v1/scope', json={'in_scope': ['example.com', '*.example.com', 'wild.example.com']})
+    client.post('/api/v1/assets/import', json={'format': 'csv', 'content': 'type,value\ndomain,example.com\ndomain,other.org\n', 'dry_run': False})
 
-    result = client.post(f'/api/v1/vaults/{vault["id"]}/assets/subdomains', json={}).json()
+    result = client.post('/api/v1/assets/subdomains', json={}).json()
 
     assert result['domains'] == ['example.com']
     assert sorted(result['found']) == ['api.example.com', 'dev.example.com']
     assert result['tried'] > 100
     assert not any(name.endswith('other.org') for name in asked)
 
-    values = {item['value'] for item in client.get(f'/api/v1/vaults/{vault["id"]}/assets', params={'type': 'subdomain'}).json()['items']}
+    values = {item['value'] for item in client.get('/api/v1/assets', params={'type': 'subdomain'}).json()['items']}
 
     assert {'api.example.com', 'dev.example.com'} <= values
 
@@ -132,18 +132,18 @@ def test_domain_records_join_the_inventory(client: TestClient) -> None:
     kept on the domain.
     """
 
-    vault = client.post('/api/v1/vaults', json={'name': 'Records', 'target_domain': 'example.com', 'scope_enabled': True}).json()
-    client.post(f'/api/v1/vaults/{vault["id"]}/assets/import', json={'format': 'csv', 'content': 'type,value' + chr(10) + 'domain,example.com' + chr(10), 'dry_run': False})
+    client.patch('/api/v1/workspace', json={'name': 'Records', 'target_domain': 'example.com', 'scope_enabled': True, 'scope_rules': {'in': ['example.com', '*.example.com'], 'out': []}})
+    client.post('/api/v1/assets/import', json={'format': 'csv', 'content': 'type,value' + chr(10) + 'domain,example.com' + chr(10), 'dry_run': False})
 
-    result = client.post(f'/api/v1/vaults/{vault["id"]}/assets/resolve', json={}).json()
+    result = client.post('/api/v1/assets/resolve', json={}).json()
 
     assert 'example.com. MX 10 mail.example.com.' in result['records']
 
-    items = client.get(f'/api/v1/vaults/{vault["id"]}/assets', params={'limit': 100}).json()['items']
+    items = client.get('/api/v1/assets', params={'limit': 100}).json()['items']
     values = {item['value']: item for item in items}
 
     assert 'mail.example.com' in values and 'ns1.example.com' in values
 
-    detail = client.get(f'/api/v1/vaults/{vault["id"]}/assets/{values["example.com"]["id"]}').json()
+    detail = client.get(f'/api/v1/assets/{values["example.com"]["id"]}').json()
 
     assert 'v=spf1' in str(detail.get('custom_fields'))

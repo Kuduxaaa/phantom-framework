@@ -65,10 +65,10 @@ def test_markdown_becomes_word_structure() -> None:
     assert any(run.bold and run.text == 'bold' for paragraph in document.paragraphs for run in paragraph.runs)
 
 
-def test_docx_export_is_masked_and_not_previewed(client: TestClient, vault: dict) -> None:
-    data = engagement(client, vault)
-    report = complete_pentest(client, vault, data)
-    url = report_url(vault['id'], report['id'])
+def test_docx_export_is_masked_and_not_previewed(client: TestClient, workspace: dict) -> None:
+    data = engagement(client, workspace)
+    report = complete_pentest(client, workspace, data)
+    url = report_url(report['id'])
 
     call(client, 'PATCH', f'{url}/sections/{report["sections"][0]["id"]}', body=f'Token used: Authorization: Bearer {JWT}')
 

@@ -11,19 +11,19 @@ Code: `backend/app/core/har/` (pure parse and build),
 
 ## Export
 
-`GET /api/v1/vaults/{vault_id}/flows/export.har`
+`GET /api/v1/flows/export.har`
 
 | Parameter | Meaning |
 | --- | --- |
 | `host`, `method`, `status_class`, `tag` (repeatable), `in_scope`, `search`, `bookmarked`, `view_id` | The filters of `GET /flows` ([Research annotations](../annotations.md)); all must hold. |
-| `ids` (repeatable, up to 1,000) | Export a selection. Ids of other vaults are ignored. |
+| `ids` (repeatable, up to 1,000) | Export a selection. Unknown ids are ignored. |
 | `decoded` (default `true`) | Bodies without content codings, as HAR viewers expect. `false` writes the stored bytes, base64 when they are still coded. |
 | `reveal` | The user's choice under the export policy (see below). |
 
 The response is streamed (`application/json`), oldest flow first, read
 from the database 50 flows at a time; the whole history is never held in
 memory. Headers: `Content-Disposition: attachment;
-filename="phantom-<vault>-<YYYY-MM-DD>.har"`, `X-Content-Type-Options:
+filename="phantom-<workspace>-<YYYY-MM-DD>.har"`, `X-Content-Type-Options:
 nosniff`, `Cache-Control: no-store`, `X-Phantom-Redacted: true|false`,
 `X-Phantom-Entries: <count>`.
 
@@ -47,7 +47,7 @@ while an export streams are not included.
 | HAR | From |
 | --- | --- |
 | `log.creator` | `{name: "Phantom", version}` |
-| `log._phantom` | `{vault_id, exported_at, redacted, decoded}` |
+| `log._phantom` | `{exported_at, redacted, decoded}` |
 | `startedDateTime` | recorded time minus `time` (Phantom records a flow when it ends) |
 | `time`, `timings.wait` | `duration_ms`; `send` and `receive` are 0 |
 | `request.method`, `url`, `httpVersion`, `headers` | stored values, headers in order with duplicates |
@@ -78,13 +78,13 @@ nothing is exported).
 
 ## Import
 
-`POST /api/v1/vaults/{vault_id}/flows/import`, multipart form with the
+`POST /api/v1/flows/import`, multipart form with the
 file in field `file`. Options are query parameters:
 
 | Parameter | Meaning |
 | --- | --- |
 | `dry_run` (default `false`) | Check and count only; nothing is stored. |
-| `in_scope_only` (default `false`) | Import only entries the vault scope allows. |
+| `in_scope_only` (default `false`) | Import only entries the workspace scope allows. |
 | `preview` (0-200, default 20) | Entry summaries to return. |
 
 Multipart was chosen over a JSON body with base64 so a 50 MiB file is not
@@ -139,7 +139,7 @@ Nothing in a file is executed, fetched or sent. Entries are only copied.
 - `source: import`, `import_batch` (the import's id, on flow summaries).
 - `created_at` is the entry's end (`startedDateTime + time`), so the
   original times are kept; flows are inserted in that order.
-- `in_scope` uses the vault's scope at import time.
+- `in_scope` uses the workspace's scope at import time.
 - Headers keep their order and duplicates.
 - Bodies are kept up to `PROXY_BODY_LIMIT` like captured traffic, with the
   original size and the truncation flag; a body a Phantom export marked
@@ -150,7 +150,7 @@ Nothing in a file is executed, fetched or sent. Entries are only copied.
   `_error`, or "No response was recorded in the HAR file".
 - The import is one transaction and is announced by one
   `proxy.imported {count, batch, actor}` event, not one `proxy.flow` per
-  entry. The MCP `phantom://vault/{id}/flows/recent` resource updates.
+  entry. The MCP `phantom://workspace/{id}/flows/recent` resource updates.
 
 ## WebSocket sessions
 
@@ -210,10 +210,10 @@ In Proxy > History (`components/proxy/har/`):
 - `pages`, `pageref`, `cache`, `serverIPAddress`, `connection` and
   browser-specific `_` fields other than `_error` are ignored on import.
 - Tags and bookmarks in `_phantom` are exported as names but not restored
-  on import (tag names may not exist in the target vault).
+  on import (tag names may not exist in the target workspace).
 - Imported response bodies are what the file holds: HAR text is normally
   decoded, while headers may still say `Content-Encoding: gzip`. Display
   falls back to the stored bytes, and the raw download serves them as
   stored. Export with `decoded=false` (revealed) to move the exact wire
-  bytes between vaults.
+  bytes to another installation.
 - A lone UTF-16 surrogate in a body text is stored as its surrogate bytes.

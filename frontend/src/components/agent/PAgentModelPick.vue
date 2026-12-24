@@ -4,7 +4,7 @@
  * conversation, or the name of an external agent. The menu lists the
  * provider's models by name with a check on the one in use (discovered
  * once when the button appears; the id and context window are the row's
- * tooltip) and, in a new conversation, the vault's other agents. A search
+ * tooltip) and, in a new conversation, the workspace's other agents. A search
  * field appears when the list is long, and the arrow keys move from it
  * into the list. A new conversation keeps the choice as a draft; an
  * existing one saves it at once and the next turn uses it.
@@ -28,7 +28,7 @@ const providers = useProvidersStore()
 const roster = useAgentRosterStore()
 
 const agent = computed<AgentRead | null>(() => roster.byId(conversations.agentId) ?? null)
-const others = computed<AgentRead[]>(() => (conversations.active || (roster.forVault.length < 2 && agent.value) ? [] : roster.forVault))
+const others = computed<AgentRead[]>(() => (conversations.active || (roster.forWorkspace.length < 2 && agent.value) ? [] : roster.forWorkspace))
 
 const open = ref<boolean>(false)
 const loading = ref<boolean>(false)

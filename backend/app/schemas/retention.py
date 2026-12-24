@@ -20,16 +20,16 @@ from app.schemas.common import ReadSchema, Schema, UTCDateTime
 
 class RetentionLimits(Schema):
     """
-    Limits applied to each vault's history separately.
+    Limits applied to the history.
 
     A limit left out (None) does not apply. Annotated flows (bookmark,
     note or tag) count towards the limits but are kept unless
     `include_annotated` is true.
 
     Attributes:
-        max_flows: Flows kept per vault; the oldest go first.
+        max_flows: Flows kept; the oldest go first.
         max_body_bytes: Stored bytes (bodies and WebSocket frame
-            payloads) kept per vault; the oldest flows go first.
+            payloads) kept; the oldest flows go first.
         max_age_days: Flows recorded longer ago than this go.
         include_annotated: Annotated flows may be deleted too.
     """
@@ -82,14 +82,12 @@ class RetentionRun(ReadSchema):
 
     Attributes:
         at: When it finished.
-        vaults: Vaults checked.
-        deleted: Flows deleted across vaults.
-        bytes: Body bytes deleted across vaults.
+        deleted: Flows deleted.
+        bytes: Body bytes deleted.
         error: Failure description, if the run failed.
     """
 
     at:      UTCDateTime
-    vaults:  int
     deleted: int
     bytes:   int
     error:   Optional[str] = None
@@ -106,7 +104,7 @@ class RetentionSettings(ReadSchema):
 
 class PruneRequest(Schema):
     """
-    Prune one vault's history now.
+    Prune the history now.
 
     Attributes:
         dry_run: Count only; delete nothing.
@@ -123,7 +121,6 @@ class PruneResult(ReadSchema):
     What a prune deleted, or would delete in a dry run.
 
     Attributes:
-        vault_id: Vault.
         dry_run: Nothing was deleted.
         deleted: Flows deleted (or that would be).
         bytes: Their stored body bytes.
@@ -134,8 +131,6 @@ class PruneResult(ReadSchema):
         remaining_bytes: Stored body bytes left afterwards.
         limits: Limits applied.
     """
-
-    vault_id:        int
     dry_run:         bool
     deleted:         int
     bytes:           int
@@ -148,10 +143,9 @@ class PruneResult(ReadSchema):
 
 class FlowStats(ReadSchema):
     """
-    Storage statistics of a vault's HTTP history.
+    Storage statistics of a workspace's HTTP history.
 
     Attributes:
-        vault_id: Vault.
         flows: Stored flows.
         body_bytes: Stored bytes: request and response bodies plus
             WebSocket frame payloads (what `max_body_bytes` limits).
@@ -163,12 +157,10 @@ class FlowStats(ReadSchema):
         newest_at: Recording time of the newest flow.
         by_source: Flows per source (proxy, replay, import).
         annotated: Flows with a bookmark, note or tag.
-        skipped_by_filter: Exchanges into this vault the capture filter
+        skipped_by_filter: Exchanges into this workspace the capture filter
             did not record since the backend started.
         skipped_by_reason: The same, per reason.
     """
-
-    vault_id:            int
     flows:               int
     body_bytes:          int
     request_body_bytes:  int
@@ -185,7 +177,7 @@ class FlowStats(ReadSchema):
 
 class BodyStoreStats(ReadSchema):
     """
-    The store of captured bodies, across vaults (`flow_blobs`).
+    The store of captured bodies, across workspace (`flow_blobs`).
 
     Attributes:
         bodies: Distinct bodies stored.

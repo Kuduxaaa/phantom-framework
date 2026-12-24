@@ -4,7 +4,7 @@
  * view. With nothing selected the browser's own menu stays.
  *
  * Every selection can be copied. A URL, host, wildcard domain or IP gets
- * scope actions for the active vault, applied by the backend. Any
+ * scope actions for the active workspace, applied by the backend. Any
  * selection can be sent to the offline Decoder, or quoted to the agent
  * (attached to the open conversation and shared as the selected text of
  * the workspace context, with its `source`, exactly as shown). Further
@@ -30,7 +30,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useFlowActions } from '@/composables/useFlowActions'
 import { useDecoderStore } from '@/stores/decoder'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { hasMaskedSecret } from '@/utils/payloads'
 import { classifySelection, selectedText, type SelectionInfo } from '@/utils/selection'
 
@@ -48,7 +48,7 @@ const selection = ref<SelectionInfo | null>(null)
 
 const actions = useFlowActions()
 const ui = useUiStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const decoder = useDecoderStore()
 const route = useRoute()
 const router = useRouter()
@@ -121,7 +121,7 @@ function toAgent(): void {
 }
 
 function inScope(host: string): boolean {
-  return Boolean(vaults.active?.scope_rules.in.includes(host))
+  return Boolean(workspace.current?.scope_rules.in.includes(host))
 }
 </script>
 
@@ -154,7 +154,7 @@ function inScope(host: string): boolean {
       <template v-if="selection.host">
         <ContextMenuSeparator class="bg-hair" />
 
-        <ContextMenuItem v-if="!inScope(selection.host)" :disabled="!vaults.active" @select="actions.addToScope(selection.host)">
+        <ContextMenuItem v-if="!inScope(selection.host)" :disabled="!workspace.current" @select="actions.addToScope(selection.host)">
           <PIcon name="target" :size="14" />
           <I18nT keypath="shell.selection.addScope" scope="global">
             <template #host><b class="p-selection__host">{{ selection.host }}</b></template>
@@ -168,7 +168,7 @@ function inScope(host: string): boolean {
           </I18nT>
         </ContextMenuItem>
 
-        <ContextMenuItem :disabled="!vaults.active" @select="actions.excludeHost(selection.host)">
+        <ContextMenuItem :disabled="!workspace.current" @select="actions.excludeHost(selection.host)">
           <PIcon name="close" :size="14" />
           {{ t('shell.selection.exclude') }}
         </ContextMenuItem>

@@ -2,12 +2,12 @@
 
 The Repeater is the manual request workspace: tabs that each hold one
 request draft, send it on demand, and keep every revision that was sent.
-Tabs are research objects of their vault, kept in the database, so they
+Tabs are research objects of their workspace, kept in the database, so they
 survive reloads and restarts and are shared by the interface and agents.
 
 ## Model
 
-**Tab** (`repeater_tabs`, cascades from the vault)
+**Tab** (`repeater_tabs`, cascades from the workspace)
 
 | Field | Notes |
 |---|---|
@@ -81,7 +81,7 @@ Differences from `/replay`:
   A refused hop ends the send as `failed` with the reason.
 
 Before anything is sent, the destination host and the Host header host
-must be in the vault scope (422 `out_of_scope`), and an agent may not
+must be in the workspace scope (422 `out_of_scope`), and an agent may not
 target the workstation's own API or MCP endpoint on this machine
 (403 `permission_denied`). A refused or malformed
 send (422 `invalid_value`) records nothing.
@@ -97,8 +97,8 @@ restart ends them without a record.
 
 | Bound | Value |
 |---|---|
-| Open tabs per vault | 200 (create, duplicate and reopen refused past it) |
-| Closed tabs kept per vault | 100; closing another deletes the oldest closed tab and its sends |
+| Open tabs per workspace | 200 (create, duplicate and reopen refused past it) |
+| Closed tabs kept per workspace | 100; closing another deletes the oldest closed tab and its sends |
 | Sends kept per tab | 500; older sends are pruned after each send, their flows stay in history |
 | Draft size | 10,000,000 characters (the replay body bound) |
 | Name / note | 255 / 4,000 characters |
@@ -115,7 +115,7 @@ the flow. Deleting a tab deletes its sends, not its flows.
 
 ## REST
 
-Under `/api/v1/vaults/{vault_id}/repeater/tabs`:
+Under `/api/v1/repeater/tabs`:
 
 | Route | Does |
 |---|---|
@@ -134,8 +134,6 @@ Under `/api/v1/vaults/{vault_id}/repeater/tabs`:
 | `PATCH /{tab_id}/sends/{send_id}` | `{note}`. |
 | `POST /{tab_id}/sends/{send_id}/restore` | The send's request and target become the draft; settings stay. |
 
-Every route is vault-isolated: another vault's tab or send is 404.
-
 ## Events
 
 - `repeater.updated` `{action, tab}` where `tab` is a summary (no draft
@@ -143,7 +141,7 @@ Every route is vault-isolated: another vault's tab or send is 404.
   (`source_tab_id`), `closed` (`dropped`: ids of closed tabs deleted by
   the bound), `reopened`, `restored` (`send_id`), `send_updated` (`send`)
   or `sending`; `{action: "reordered", ids}`; `{action: "deleted", tab:
-  {id, vault_id}}`.
+  {id}}`.
 - `repeater.sent` `{tab_id, send}`: a send ended (summary, no request
   text). A send that recorded a flow also announces `proxy.flow`.
 
@@ -174,7 +172,7 @@ notes and restore are left to the user's interface.
 Proxy → Repeater (`frontend/src/components/proxy/repeater/`, state in
 `frontend/src/stores/repeater.ts`):
 
-- **Tabs** are the vault's open tabs in order; they survive reloads and
+- **Tabs** are the workspace's open tabs in order; they survive reloads and
   follow `repeater.updated` from other windows and agents. Drag a tab to
   reorder it; double-click, F2 or the tab menu renames; the tab menu
   (right click, or Shift+F10 on the tab) also duplicates, copies the

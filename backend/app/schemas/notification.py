@@ -16,7 +16,6 @@ class NotificationRead(ReadSchema):
     """
 
     id:         int
-    vault_id:   Optional[int] = None
     kind:       str
     title:      str
     body:       Optional[str] = None

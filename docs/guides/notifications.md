@@ -17,7 +17,7 @@ at the top marks all of them read.
 - **Scope widened** or **Scope changed**: a watched bug bounty program's
   scope changed when it was refreshed. Widened scope waits to be
   adopted ([Programs](programs.md), API only). A narrower scope is applied to the
-  program's vault, and the notification says so.
+  program's workspace, and the notification says so.
 - **New assets**: the scheduled asset sync found assets in your recorded
   research that the inventory did not have. Review them in Assets.
 

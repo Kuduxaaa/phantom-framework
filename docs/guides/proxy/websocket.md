@@ -30,7 +30,7 @@ one that could not be inflated is kept as sent (`inflated` false).
 `wire_size` the bytes on the wire.
 
 Both tables cascade from the flow (ON DELETE CASCADE), so deleting a
-flow, pruning, clearing a vault's history or deleting the vault removes
+flow, pruning, clearing a workspace's history or deleting the workspace removes
 the frames. Annotations belong to the flow and are deleted with it as
 before.
 
@@ -46,7 +46,7 @@ Migration `c6d2a8f4e1b9` (after `b9e3f1a7c5d2`) is additive: it adds
 
 The handshake is recorded through the normal capture pipeline, so the
 capture filter applies to it: a skipped handshake records no frames, and
-the session is only counted as skipped. Without a capture vault nothing is
+the session is only counted as skipped. Without a capture workspace nothing is
 recorded.
 
 ### Limits
@@ -86,14 +86,14 @@ flow was deleted meanwhile stops recording.
 
 | Route | Returns |
 | --- | --- |
-| `GET /vaults/{id}/flows?kind=websocket` | Sessions only; every summary carries `kind` and, for a session, `websocket` (the `ws_sessions` summary). `kind=http` leaves sessions out. Flow detail carries the same summary. |
-| `GET /vaults/{id}/flows/{flow_id}/frames` | `{flow_id, frames, next_after_seq}`. Parameters: `after_seq` (cursor), `limit` (1 to 1,000, default 200), `direction` and `opcode` (repeatable), `search` (case-insensitive substring of the stored payload; ASCII case folding on SQLite). Each payload shows its first 4 KiB. |
-| `GET /vaults/{id}/flows/{flow_id}/frames/{seq}` | One frame with its whole stored payload. |
-| `GET /vaults/{id}/flows/{flow_id}/frames/export.jsonl` | One JSON object per frame (`application/x-ndjson`, attachment), with the list filters. |
+| `GET /flows?kind=websocket` | Sessions only; every summary carries `kind` and, for a session, `websocket` (the `ws_sessions` summary). `kind=http` leaves sessions out. Flow detail carries the same summary. |
+| `GET /flows/{flow_id}/frames` | `{flow_id, frames, next_after_seq}`. Parameters: `after_seq` (cursor), `limit` (1 to 1,000, default 200), `direction` and `opcode` (repeatable), `search` (case-insensitive substring of the stored payload; ASCII case folding on SQLite). Each payload shows its first 4 KiB. |
+| `GET /flows/{flow_id}/frames/{seq}` | One frame with its whole stored payload. |
+| `GET /flows/{flow_id}/frames/export.jsonl` | One JSON object per frame (`application/x-ndjson`, attachment), with the list filters. |
 
 Payloads are `{encoding, content, kind, bytes, clipped}`: UTF-8 text when
 the bytes are valid UTF-8 (`kind: text`), otherwise base64
-(`kind: binary`). A frame or session that is not in the vault, or a flow
+(`kind: binary`). A frame or session that is not in the workspace, or a flow
 that is not a session, is 404.
 
 Like flow detail, list and frame reads return stored values (the
@@ -107,8 +107,8 @@ redaction policy exactly like body downloads and HAR: masked by default
 
 | Tool | Notes |
 | --- | --- |
-| `ws_frames_list` | `vault_id`, `flow_id`, `after_seq`, `limit` (up to 200), `direction`, `opcodes`, `search`, `max_payload_chars` (default 2,000). |
-| `ws_frame_get` | `vault_id`, `flow_id`, `seq`, `max_payload_chars` (default 64 Ki, up to 1 Mi). |
+| `ws_frames_list` | `flow_id`, `after_seq`, `limit` (up to 200), `direction`, `opcodes`, `search`, `max_payload_chars` (default 2,000). |
+| `ws_frame_get` | `flow_id`, `seq`, `max_payload_chars` (default 64 Ki, up to 1 Mi). |
 | `flow_list` | Takes `kind`; sessions carry their `websocket` summary. |
 
 Results pass through the MCP redaction policy; redaction runs on the whole

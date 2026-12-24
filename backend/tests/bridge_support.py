@@ -9,7 +9,7 @@ requests carry the bearer token and `X-Phantom-Agent`.
 import uuid
 
 from dataclasses import dataclass
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi.testclient import TestClient
 
@@ -50,14 +50,12 @@ def connect(
     name:       str = 'agent-a',
     preset:     Optional[str] = 'research_assistant',
     grants:     Optional[Dict[str, List[str]]] = None,
-    all_vaults: bool = True,
-    vault_ids:  Iterable[int] = (),
-) -> BridgeAgent:
+    ) -> BridgeAgent:
     """
     Issue a token and say hello with it.
     """
 
-    plaintext, token = issue_token(client, name, preset=None if grants else preset, grants=grants, all_vaults=all_vaults, vault_ids=vault_ids)
+    plaintext, token = issue_token(client, name, preset=None if grants else preset, grants=grants)
     response = client.post(f'{BRIDGE}/hello', headers=bearer(plaintext), json={
         'protocol':     '1',
         'client':       {'name': name, 'version': '0.1'},
@@ -69,24 +67,22 @@ def connect(
     return BridgeAgent(plaintext, token['id'], response.json()['agent_id'], response.json())
 
 
-def vault_of(client: TestClient, name: str = 'Lab') -> int:
+def workspace_of(client: TestClient, name: str = 'Lab') -> None:
     """
-    A new vault's id.
+    Name the workspace.
     """
 
-    response = client.post('/api/v1/vaults', json={'name': name, 'target_domain': f'{name.lower()}.test'})
+    response = client.patch('/api/v1/workspace', json={'name': name, 'target_domain': f'{name.lower()}.test'})
 
-    assert response.status_code == 201, response.text
-
-    return response.json()['id']
+    assert response.status_code == 200, response.text
 
 
-def conversation(client: TestClient, vault_id: int, agent: Optional[BridgeAgent] = None, **fields: Any) -> Dict[str, Any]:
+def conversation(client: TestClient, agent: Optional[BridgeAgent] = None, **fields: Any) -> Dict[str, Any]:
     """
     A conversation the user opens (with an agent, when given).
     """
 
-    body = {'vault_id': vault_id, 'title': 'Test', **fields}
+    body = {'title': 'Test', **fields}
 
     if agent is not None:
         body['agent_id'] = agent.agent_id
@@ -122,12 +118,12 @@ def send(
     return response.json()
 
 
-def task(client: TestClient, vault_id: int, headers: Optional[Dict[str, str]] = None, expect: int = 201, **fields: Any) -> Dict[str, Any]:
+def task(client: TestClient, headers: Optional[Dict[str, str]] = None, expect: int = 201, **fields: Any) -> Dict[str, Any]:
     """
     Create a task (the user's, unless agent headers are given).
     """
 
-    response = client.post(f'{BRIDGE}/tasks', headers=headers or {}, json={'vault_id': vault_id, 'action': 'summarise', **fields})
+    response = client.post(f'{BRIDGE}/tasks', headers=headers or {}, json={'action': 'summarise', **fields})
 
     assert response.status_code == expect, response.text
 

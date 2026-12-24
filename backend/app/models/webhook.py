@@ -1,8 +1,7 @@
 """
 Outgoing webhooks and their deliveries (`docs/guides/webhooks.md`).
 
-A webhook sends the events it subscribes to, from every vault or the
-ones it names, to one URL, as Phantom's JSON or as a chat message
+A webhook sends the events it subscribes to, to one URL, as Phantom's JSON or as a chat message
 (Slack, Microsoft Teams, Discord), signed with its secret (kept
 encrypted with the configuration key), or as an email through the user's
 SMTP server (its password encrypted the same way), or as a Splunk HTTP
@@ -27,7 +26,6 @@ class Webhook(Base):
     port = Column(Integer, nullable=True)
     format = Column(String(10), nullable=False, default='phantom', server_default='phantom')
     events = Column(JSON, nullable=False, default=list)
-    vault_ids = Column(JSON, nullable=True)
     secret = Column(Text, nullable=False)
     email_to = Column(JSON, nullable=True)
     smtp_username = Column(String(200), nullable=True)
@@ -45,7 +43,6 @@ class WebhookDelivery(Base):
     webhook_id = Column(Integer, ForeignKey('webhooks.id', ondelete='CASCADE'), nullable=False)
     delivery_id = Column(String(36), nullable=False, unique=True)
     event = Column(String(40), nullable=False)
-    vault_id = Column(Integer, nullable=True)
     payload = Column(JSON, nullable=False)
     status = Column(String(12), nullable=False, default='pending', server_default='pending')
     attempts = Column(Integer, nullable=False, default=0, server_default='0')

@@ -15,7 +15,7 @@ import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import type { VaultFile } from '@/api/fileTypes'
+import type { ResearchFile } from '@/api/fileTypes'
 import { useFileActions } from '@/composables/useFileActions'
 import { t } from '@/i18n'
 import { timeAgo } from '@/i18n/format'
@@ -31,7 +31,7 @@ import PFileMarkdownView from './PFileMarkdownView.vue'
 import PFileTextView from './PFileTextView.vue'
 
 interface Props {
-  file: VaultFile
+  file: ResearchFile
 }
 
 const props = defineProps<Props>()
@@ -41,7 +41,7 @@ const folders = useNoteFoldersStore()
 const actions = useFileActions()
 
 const viewer = computed(() => viewerFor(props.file))
-const inline = computed<string>(() => contentUrl(props.file.vault_id, props.file.id, true) + `&v=${props.file.version}`)
+const inline = computed<string>(() => contentUrl(props.file.id, true) + `&v=${props.file.version}`)
 const items = computed(() => fileMenu(props.file).filter((item) => item.id !== 'open'))
 const back = computed<string>(() => (typeof files.place === 'number'
   ? folderPath(folders.folders, files.place)

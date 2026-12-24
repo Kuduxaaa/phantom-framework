@@ -87,13 +87,12 @@ def rank_of(terms: Sequence[str]) -> Any:
     return sum((case((title.like(like_pattern(term), escape=ESCAPE), 1), else_=0) for term in terms), literal(0))
 
 
-def filter_conditions(vault_id: int, criteria: NoteFilter) -> List[Any]:
+def filter_conditions(criteria: NoteFilter) -> List[Any]:
     """
     The WHERE clauses of a filter, without the cursor.
     """
 
     found: List[Any] = [
-        Note.vault_id == vault_id,
         Note.archived_at.is_not(None) if criteria.archived else Note.archived_at.is_(None),
     ]
 

@@ -91,16 +91,16 @@ class AssetObservationRepository(BaseRepository[AssetObservation]):
 
         return [int(value) for value in result.scalars().all()]
 
-    async def forget_kinds(self, vault_id: int, kinds: Iterable[str]) -> int:
+    async def forget_kinds(self, kinds: Iterable[str]) -> int:
         """
-        Delete a vault's observations of some source kinds.
+        Delete a workspace's observations of some source kinds.
 
         Returns:
             Rows deleted.
         """
 
         result = await self.session.execute(
-            delete(AssetObservation).where(AssetObservation.vault_id == vault_id, AssetObservation.source_kind.in_(sorted(set(kinds))))
+            delete(AssetObservation).where(AssetObservation.source_kind.in_(sorted(set(kinds))))
         )
 
         return int(result.rowcount or 0)

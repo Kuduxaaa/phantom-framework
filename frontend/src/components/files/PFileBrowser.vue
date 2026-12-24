@@ -14,7 +14,7 @@ import PSortHeader from '@/components/table/PSortHeader.vue'
 import PTableStatus from '@/components/table/PTableStatus.vue'
 import { nextSort } from '@/utils/tableSort'
 import PIcon from '@/components/atoms/PIcon.vue'
-import type { FileSort, VaultFile } from '@/api/fileTypes'
+import type { FileSort, ResearchFile } from '@/api/fileTypes'
 import type { MessageKey } from '@/i18n'
 import { t, tn } from '@/i18n'
 import { useFilesStore } from '@/stores/files'
@@ -50,7 +50,7 @@ const where = computed<string>(() => (typeof files.place === 'number'
 const trash = computed<boolean>(() => files.place === 'trash')
 const archived = computed<boolean>(() => files.place === 'archived')
 const canAdd = computed<boolean>(() => !trash.value && !archived.value && files.place !== 'recent')
-const several = computed<VaultFile[]>(() => (files.selection))
+const several = computed<ResearchFile[]>(() => (files.selection))
 
 const viewNext = computed(() => (files.view === 'list'
   ? { value: 'grid' as const, label: t('files.view.grid') }
@@ -63,7 +63,7 @@ function sortBy(id: FileSort): void {
   files.order = next.order
 }
 
-function pick(file: VaultFile, mode: 'add' | 'range'): void {
+function pick(file: ResearchFile, mode: 'add' | 'range'): void {
   const index = files.items.findIndex((item) => item.id === file.id)
 
   if (mode === 'range' && anchor !== null) {

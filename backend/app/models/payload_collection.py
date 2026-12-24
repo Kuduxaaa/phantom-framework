@@ -6,7 +6,6 @@ from sqlalchemy import (
     Column,
     DateTime,
     Enum as SaEnum,
-    ForeignKey,
     Index,
     Integer,
     JSON,
@@ -54,14 +53,12 @@ class PayloadCollection(BaseModel):
     """
     A named, ordered list of payload values.
 
-    A collection belongs to one vault, or to nobody (`vault_id` NULL): a
-    global collection is reachable from every vault, a vault collection
-    only from its own vault. `item_count` and `total_bytes` are kept by the
+    `item_count` and `total_bytes` are kept by the
     service in the same transaction as every item change, so listings
     never count rows. `tags` is a plain string list until the shared Tag
     model of the research annotations lands (`docs/guides/payloads.md`).
 
-    A built-in collection (`builtin_key` set) is a global starter list
+    A built-in collection (`builtin_key` set) is a starter list
     shipped with Phantom and synced from its file at startup, the way
     built-in signatures and skills are. It is read-only: its items and
     metadata cannot be changed or deleted, only hidden (archived) or
@@ -72,7 +69,6 @@ class PayloadCollection(BaseModel):
     __tablename__ = 'payload_collections'
 
     uid = Column(String(32), nullable=False, unique=True, default=new_uid)
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=True, index=True)
 
     name = Column(String(255), nullable=False)
     description = Column(Text, nullable=True)
@@ -91,7 +87,7 @@ class PayloadCollection(BaseModel):
     archived_at = Column(DateTime(timezone=True), nullable=True)
 
     __table_args__ = (
-        Index('ix_payload_collection_vault_name', 'vault_id', 'name'),
+        Index('ix_payload_collection_name', 'name'),
     )
 
     def __repr__(self) -> str:
@@ -99,6 +95,6 @@ class PayloadCollection(BaseModel):
         Text representation of a collection.
         """
 
-        owner = 'global' if self.vault_id is None else f'workspace {self.vault_id}'
+        owner = 'global'
 
         return f'<PayloadCollection {self.name} ({owner}, {self.item_count} items)>'

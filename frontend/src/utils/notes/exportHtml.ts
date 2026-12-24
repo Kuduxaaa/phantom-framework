@@ -101,7 +101,7 @@ const STYLE = `
  * Args:
  *   title: Note title.
  *   markdown: The exported Markdown body (already redacted by policy).
- *   meta: A short line under the title (vault, date).
+ *   meta: A short line under the title (workspace, date).
  */
 export function noteHtmlDocument(title: string, markdown: string, meta: string): string {
   const body = parseMarkdown(markdown).map(block).join('\n')

@@ -2,8 +2,7 @@
 MCP skill tests: read-only hints, list, progressive disclosure (metadata,
 core, section) wrapped as reference material, engine budgets per call and
 per conversation with usage records, suggestions from a context, grants
-(skills.read needed, never widened, missing grants reported), vault
-isolation, user-only changes and the resources.
+(skills.read needed, never widened, missing grants reported), user-only changes and the resources.
 """
 
 import json
@@ -19,9 +18,9 @@ from app.core.agents.context import agent_call
 from app.core.exceptions import PermissionDeniedError
 from app.core.skills.disclosure import CLOSE
 from app.schemas.skills import SkillSource
-from app.services.skills import Library, SkillServices
+from app.services.skills import SkillServices
 from tests.agent_support import issue_token
-from tests.annotations_support import target, two_vaults
+from tests.annotations_support import target
 from tests.bridge_support import conversation
 from tests.reports_support import finding
 from tests.skills_support import BUILTINS, create, skill_md, skills_path
@@ -90,7 +89,7 @@ def test_engine_bounds_each_call(client: TestClient) -> None:
     assert client.get(f'{skills_path()}/finding-validation/content', params={'max_tokens': 300}).json()['tokens'] <= 300
 
 
-def test_conversation_budget_and_usage(client: TestClient, vault: dict) -> None:
+def test_conversation_budget_and_usage(client: TestClient, workspace: dict) -> None:
     """
     Parts loaded for a conversation are recorded and count against its
     budget; once spent, only metadata is returned. Another agent's
@@ -98,22 +97,22 @@ def test_conversation_budget_and_usage(client: TestClient, vault: dict) -> None:
     """
 
     words = 'word ' * 5000
-    create(client, skill_md(id='big', sections={'A': words, 'B': words, 'C': words, 'D': words}), vault['id'])
+    create(client, skill_md(id='big', sections={'A': words, 'B': words, 'C': words, 'D': words}))
 
     token, agent_id = mcp_agent(client)
     other, _ = mcp_agent(client, 'read_only')
-    chat = conversation(client, vault['id'], None, agent_id=agent_id)
+    chat = conversation(client, None, agent_id=agent_id)
 
     def load(part: str) -> dict:
         """
         Load one part for the conversation.
         """
 
-        return call(client, token, 'skill_get', skill_id='big', vault_id=vault['id'], part=part, max_tokens=8000, conversation_id=chat['id'])
+        return call(client, token, 'skill_get', skill_id='big', part=part, max_tokens=8000, conversation_id=chat['id'])
 
     parts = [load(part) for part in ('core', 'section:A', 'section:B', 'section:C', 'section:D', 'core')]
-    usage = client.get(f'{skills_path(vault["id"])}/usage', params={'conversation_id': chat['id']}).json()
-    foreign = call(client, other, 'skill_get', skill_id='big', vault_id=vault['id'], conversation_id=chat['id'])
+    usage = client.get(f'{skills_path()}/usage', params={'conversation_id': chat['id']}).json()
+    foreign = call(client, other, 'skill_get', skill_id='big', conversation_id=chat['id'])
 
     assert [item['truncated'] for item in parts[:4]] == [False, False, False, False]
     assert parts[4]['truncated'] and parts[5]['budget_exhausted'] and parts[5]['text'] is None
@@ -122,18 +121,18 @@ def test_conversation_budget_and_usage(client: TestClient, vault: dict) -> None:
     assert foreign['error']['code'] == 'not_found'
 
 
-def test_suggestions_from_context(client: TestClient, vault: dict) -> None:
+def test_suggestions_from_context(client: TestClient, workspace: dict) -> None:
     """
     A finding in triaging preselects finding validation (state matches
     rank first), also when only its id is given; severity assessment is
     not preselected; nothing binds, nothing is suggested.
     """
 
-    owner = target(client, vault['id'], '127.0.0.1')
-    triaged = finding(client, vault['id'], owner['id'], status='triaging')
+    owner = target(client, '127.0.0.1')
+    triaged = finding(client, owner['id'], status='triaging')
 
     by_state = tool(client, 'skill_suggest', module='findings', objects=[{'kind': 'finding', 'status': 'triaging'}])
-    by_id = tool(client, 'skill_suggest', vault_id=vault['id'], objects=[{'kind': 'finding', 'id': triaged['id']}])
+    by_id = tool(client, 'skill_suggest', objects=[{'kind': 'finding', 'id': triaged['id']}])
     nothing = tool(client, 'skill_suggest', module='intercept', topic='severity')
     rest = client.post(f'{skills_path()}/suggest', json={'module': 'reports', 'limit': 10}).json()
 
@@ -148,43 +147,27 @@ def test_suggestions_from_context(client: TestClient, vault: dict) -> None:
     assert 'severity-assessment' in [item['id'] for item in rest['items']] and 'finding-validation' not in [item['id'] for item in rest['items']]
 
 
-def test_skills_need_their_grant_and_never_widen_access(client: TestClient, vault: dict) -> None:
+def test_skills_need_their_grant_and_never_widen_access(client: TestClient, workspace: dict) -> None:
     """
     Without skills.read the tools are refused; a skill expecting grants
     the token lacks reports them and grants nothing; references to kinds
     the token cannot read stay hidden.
     """
 
-    note = client.post(f'/api/v1/vaults/{vault["id"]}/notes', json={'title': 'Secret plan', 'body': 'x'}).json()
-    create(client, skill_md(id='plan', body=f'Read [[note:{note["id"]}]].', extra='requires_grants:\n  - testing.execute\n  - notes.read\n'), vault['id'])
+    note = client.post('/api/v1/notes', json={'title': 'Secret plan', 'body': 'x'}).json()
+    create(client, skill_md(id='plan', body=f'Read [[note:{note["id"]}]].', extra='requires_grants:\n  - testing.execute\n  - notes.read\n'))
 
-    bare, _ = issue_token(client, 'no skills', grants={'vault_meta': ['read']})
+    bare, _ = issue_token(client, 'no skills', grants={'engagement': ['read']})
     limited, _ = issue_token(client, 'skills only', grants={'skills': ['read']})
 
-    result = call(client, limited, 'skill_get', skill_id='plan', vault_id=vault['id'])
+    result = call(client, limited, 'skill_get', skill_id='plan')
     finding_skill = call(client, limited, 'skill_get', skill_id='finding-validation')
 
     assert denied(call(client, bare, 'skill_list'))['resource'] == 'skills'
     assert result['missing_grants'] == ['testing.execute', 'notes.read']
     assert result['references'] == [{'kind': 'note', 'id': str(note['id']), 'label': None, 'exists': None, 'visible': False}]
     assert set(finding_skill['missing_grants']) == {'findings.read', 'http_evidence.read'}
-    assert denied(call(client, limited, 'note_get', vault_id=vault['id'], note_id=note['id']))['resource'] == 'notes'
-
-
-def test_vault_skills_stay_with_tokens_of_that_vault(client: TestClient) -> None:
-    """
-    A token limited to one vault cannot list or load another vault's
-    skills, but still reads the library.
-    """
-
-    first, second = two_vaults(client)
-    create(client, skill_md(id='rules-a'), first)
-    token, _ = issue_token(client, 'vault b', preset='read_only', all_vaults=False, vault_ids=[second])
-
-    assert denied(call(client, token, 'skill_list', vault_id=first))['reason'] == 'vault'
-    assert denied(call(client, token, 'skill_get', skill_id='rules-a', vault_id=first))['reason'] == 'vault'
-    assert call(client, token, 'skill_get', skill_id='rules-a', vault_id=second)['error']['code'] == 'not_found'
-    assert {item['id'] for item in call(client, token, 'skill_list')['items']} == BUILTINS
+    assert denied(call(client, limited, 'note_get', note_id=note['id']))['resource'] == 'notes'
 
 
 def test_agents_cannot_change_skills(client: TestClient) -> None:
@@ -202,7 +185,7 @@ def test_agents_cannot_change_skills(client: TestClient) -> None:
 
         async with container.session_factory() as session:
             with agent_call():
-                await SkillServices(session, container.bus).changes.create(Library(), SkillSource(markdown=skill_md()))
+                await SkillServices(session, container.bus).changes.create(SkillSource(markdown=skill_md()))
 
     with pytest.raises(PermissionDeniedError):
         client.portal.call(attempt)

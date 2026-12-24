@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * A tag's page: everything in the vault that carries it (captured
+ * A tag's page: everything in the workspace that carries it (captured
  * requests, targets and findings) as one line of inquiry. The sidebar
- * lists every tag of the vault, each with a right-click menu
+ * lists every tag of the workspace, each with a right-click menu
  * (`PTagNavRow`); the page follows annotation and tag changes live.
  */
 

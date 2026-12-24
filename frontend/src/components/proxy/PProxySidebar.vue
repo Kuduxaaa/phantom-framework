@@ -5,7 +5,7 @@
  * Switches between the proxy tools and lists what belongs to the open one:
  * for History the scope view (all traffic, only in-scope hosts, bookmarked
  * requests or a saved view, pinned views first) and the hosts seen, busiest
- * first; for Intruder the vault's attacks; for Comparer its comparisons.
+ * first; for Intruder the workspace's attacks; for Comparer its comparisons.
  * Picking the selected host again clears the host filter. `tool`, `scope` and `host` are bound with `v-model`.
  */
 

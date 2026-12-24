@@ -6,7 +6,7 @@ context.
 (`Last-Event-ID` wins when a client reconnects), then new ones as they
 commit, plus ephemeral `message.delta` and `context.updated` events, with
 a comment line every `BRIDGE_HEARTBEAT_SECONDS` (15 s). An agent's stream
-carries only events of its conversations and vaults and closes with
+carries only events of its conversations and workspace and closes with
 `stream.closed {reason}` when its token is revoked, rotated or edited or
 the agent is disconnected. `GET /bridge/events/poll` answers the same
 stored events as JSON, waiting up to `wait` seconds for the first.
@@ -44,7 +44,7 @@ def opened(principal: Optional[Principal]) -> None:
     Refuse a stream to an agent without an identity or `bridge.read`.
     """
 
-    BridgeAccess.check(principal, Action.READ, None)
+    BridgeAccess.check(principal, Action.READ)
 
     if not is_user(principal):
         BridgeAccess.agent_id_of(principal)
@@ -164,7 +164,7 @@ async def workspace_context(
 ) -> ContextRead:
     """
     The workspace context the caller may see: filtered by its grants and
-    vaults, redacted, capped and marked untrusted; `shared: false` when
+    workspace, redacted, capped and marked untrusted; `shared: false` when
     no conversation of the agent shares context.
     """
 

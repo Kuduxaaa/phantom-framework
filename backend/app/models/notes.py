@@ -1,6 +1,6 @@
 """
 The research notebook (`docs/guides/notes.md`): notes, folders, revisions,
-references and tags, all owned by a vault (ON DELETE CASCADE).
+references and tags, all owned by a workspace (ON DELETE CASCADE).
 
 Notes live in `research_notes`. The initial schema's `notes` table (an
 early draft never exposed by any interface) is left in the database
@@ -9,7 +9,7 @@ untouched and is no longer mapped.
 References (`note_links`) hold only a kind and an object id, never a
 foreign key or a copy of the object, so deleting a flow, finding or
 target never touches a note: reads report the reference as missing.
-Tags are the vault's research tags (`tags`), linked directly through
+Tags are the workspace's research tags (`tags`), linked directly through
 `note_tags`; deleting a tag or a note removes the link in the same
 statement.
 """
@@ -44,20 +44,18 @@ class NoteFolder(BaseModel):
     """
 
     __tablename__ = 'note_folders'
-
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False)
     parent_id = Column(Integer, ForeignKey('note_folders.id', ondelete='SET NULL'), nullable=True)
 
     name = Column(String(100), nullable=False)
 
     __table_args__ = (
-        Index('ix_note_folder_vault', 'vault_id', 'parent_id'),
+        Index('ix_note_folder_parent', 'parent_id'),
     )
 
 
 class Note(BaseModel):
     """
-    One Markdown note of a vault.
+    One Markdown note of a workspace.
 
     `size`, `tasks_total` and `tasks_done` are read from the body on every
     save. `template` names the built-in template the note was made from.
@@ -67,8 +65,6 @@ class Note(BaseModel):
     """
 
     __tablename__ = 'research_notes'
-
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False)
     folder_id = Column(Integer, ForeignKey('note_folders.id', ondelete='SET NULL'), nullable=True)
 
     title = Column(String(200), nullable=False)
@@ -85,7 +81,7 @@ class Note(BaseModel):
     tags = relationship('Tag', secondary=note_tags, lazy='selectin', order_by='Tag.id', passive_deletes=True)
 
     __table_args__ = (
-        Index('ix_research_note_order', 'vault_id', 'updated_at', 'id'),
+        Index('ix_research_note_order', 'updated_at', 'id'),
         Index('ix_research_note_folder', 'folder_id'),
         {'sqlite_autoincrement': True},
     )
@@ -103,7 +99,7 @@ class Note(BaseModel):
         Text representation of a note.
         """
 
-        return f'<Note {self.id} (workspace {self.vault_id})>'
+        return f'<Note {self.id}>'
 
 
 class NoteRevision(Base):
@@ -136,9 +132,6 @@ class NoteRevision(Base):
 class NoteLink(Base):
     """
     One object a note references, parsed from its body on save.
-
-    `vault_id` is the note's vault, kept here so backlinks of an object
-    are one indexed lookup.
     """
 
     __tablename__ = 'note_links'
@@ -146,8 +139,7 @@ class NoteLink(Base):
     note_id = Column(Integer, ForeignKey('research_notes.id', ondelete='CASCADE'), primary_key=True)
     kind = Column(String(16), primary_key=True)
     object_id = Column(Integer, primary_key=True, autoincrement=False)
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False)
 
     __table_args__ = (
-        Index('ix_note_link_object', 'vault_id', 'kind', 'object_id'),
+        Index('ix_note_link_object', 'kind', 'object_id'),
     )

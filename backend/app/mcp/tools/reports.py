@@ -19,7 +19,6 @@ from app.core.reports.limits import MAX_FINDINGS_PER_REPORT, MAX_NOTES_PER_REPOR
 from app.mcp.disclosure import RevealSecrets
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.note_params import refuse_masked_text
-from app.mcp.tools.params import VaultId
 from app.mcp.tools.payload_params import optional
 from app.mcp.tools.report_params import ReportId, TitleText
 from app.schemas.reports import EvidenceChoice, ReportCreate
@@ -34,7 +33,7 @@ def register(toolkit: Toolkit) -> None:
     """
 
     @toolkit.tool('report_templates', requires=(Resource.REPORTS, Action.READ), read_only=True)
-    async def report_templates(vault_id: VaultId) -> Dict[str, Any]:
+    async def report_templates() -> Dict[str, Any]:
         """
         The built-in report templates (bug_bounty, pentest, executive, custom) with their sections, required ones and starter text.
 
@@ -43,14 +42,14 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            await services.reports.reports.vault(vault_id)
+            await services.reports.reports.workspace()
 
         return {'templates': [item.model_dump(mode='json') for item in services.reports.reports.templates()]}
 
     @toolkit.tool('report_list', requires=(Resource.REPORTS, Action.READ), read_only=True)
-    async def report_list(vault_id: VaultId) -> Dict[str, Any]:
+    async def report_list() -> Dict[str, Any]:
         """
-        The vault's reports without sections, most recently changed first.
+        The workspace's reports without sections, most recently changed first.
 
         Returns:
             {items: [{id, title, template, status, audience, locked, meta, section_count, finding_count, open_comments, ...}], redacted}.
@@ -59,12 +58,12 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            items = await services.reports.reports.list(vault_id)
+            items = await services.reports.reports.list()
 
         return {'items': disclosure.reports(items), **disclosure.marker}
 
     @toolkit.tool('report_get', requires=(Resource.REPORTS, Action.READ), read_only=True)
-    async def report_get(vault_id: VaultId, report_id: ReportId, reveal_secrets: RevealSecrets = None) -> Dict[str, Any]:
+    async def report_get(report_id: ReportId, reveal_secrets: RevealSecrets = None) -> Dict[str, Any]:
         """
         One report with its sections in order: Markdown bodies, resolved [[references]], and each finding section's live finding.
 
@@ -75,13 +74,12 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure(reveal_secrets)
 
         async with toolkit.services() as services:
-            report = await services.reports.reports.get(vault_id, report_id)
+            report = await services.reports.reports.get(report_id)
 
         return {**disclosure.reports(report), **disclosure.marker}
 
     @toolkit.tool('report_create', requires=(Resource.REPORTS, Action.CREATE))
     async def report_create(
-        vault_id:      VaultId,
         template:      Annotated[ReportTemplate, Field(description='bug_bounty, pentest, executive or custom; see report_templates.')],
         finding_ids:   Annotated[List[int], Field(max_length=MAX_FINDINGS_PER_REPORT, description='Findings to report, one section each (from finding_list).')],
         title:         Optional[TitleText] = None,
@@ -111,6 +109,6 @@ def register(toolkit: Toolkit) -> None:
         ))
 
         async with toolkit.services() as services:
-            report = await services.reports.reports.create(vault_id, payload)
+            report = await services.reports.reports.create(payload)
 
         return {**disclosure.reports(report), **disclosure.marker}

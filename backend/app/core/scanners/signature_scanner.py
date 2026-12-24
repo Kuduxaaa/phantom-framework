@@ -3,7 +3,7 @@ import itertools
 import json
 import re
 from typing import Dict, Any, List, Optional
-from urllib.parse import urljoin, urlparse
+from urllib.parse import urlparse
 
 from app.core.signatures.parser import SignatureParser
 from app.core.signatures.validator import SignatureValidator

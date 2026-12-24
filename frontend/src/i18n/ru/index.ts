@@ -16,7 +16,7 @@ import shell from './shell'
 import skills from './skills'
 import files from './files'
 import time from './time'
-import vaults from './vaults'
+import workspace from './workspace'
 import welcome from './welcome'
 import workflows from './workflows'
 
@@ -33,7 +33,7 @@ const ru: Messages = {
   skills,
   files,
   time,
-  vaults,
+  workspace,
   welcome,
   workflows,
 }

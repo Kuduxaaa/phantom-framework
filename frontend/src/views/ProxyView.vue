@@ -38,7 +38,7 @@ import { useIntruderStore } from '@/stores/intruder'
 import { useAccessStore } from '@/stores/access'
 import { useProxyStore } from '@/stores/proxy'
 import { useRoute } from 'vue-router'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { viewIdOf } from '@/utils/historyQuery'
 import { idParam } from '@/utils/tagPage'
 import type { HistoryViewQuery } from '@/api/annotationTypes'
@@ -50,7 +50,7 @@ const intruder = useIntruderStore()
 const access = useAccessStore()
 const decoder = useDecoderStore()
 const annotations = useAnnotationsStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 
 const TOOLS: ProxyTool[] = ['history', 'intercept', 'repeater', 'intruder', 'access', 'comparer', 'decoder', 'sequencer', 'oob', 'collections', 'timeline', 'settings']
 
@@ -70,7 +70,7 @@ const viewQuery = computed<HistoryViewQuery | null>(() => {
   return id === null ? null : annotations.views.find((view) => view.id === id)?.query ?? null
 })
 
-watch(() => vaults.activeId, () => {
+watch(() => workspace.ready, () => {
   if (viewIdOf(scope.value) !== null || scope.value === 'bookmarked') {
     scope.value = 'all'
   }

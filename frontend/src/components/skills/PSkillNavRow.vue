@@ -31,7 +31,7 @@ const actions = useSkillActions()
 const confirming = ref<boolean>(false)
 const root = ref<HTMLElement | null>(null)
 
-const items = computed(() => skillMenu(props.skill, skills.library))
+const items = computed(() => skillMenu(props.skill))
 
 function refocus(): void {
   void nextTick(() => root.value?.querySelector<HTMLElement>('.p-nav-row')?.focus())
@@ -52,7 +52,6 @@ function run(action: SkillAction): void {
     case 'enable':    void actions.setEnabled(skill, true); break
     case 'disable':   void actions.setEnabled(skill, false); break
     case 'customize': void actions.customize(skill); break
-    case 'vault':     void actions.copyToVault(skill); break
     case 'export':    actions.exportSkill(skill); break
     case 'copy':      void actions.copyId(skill); break
     case 'delete':    confirming.value = true; break

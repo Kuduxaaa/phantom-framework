@@ -21,7 +21,7 @@ autosave would.
 | `ui_navigate(target)` | Brings up a page: `proxy/history`, `proxy/intercept`, `proxy/repeater`, `proxy/intruder`, `proxy/comparer`, `proxy/decoder`, `proxy/timeline`, `notes`, `notes/graph`, `findings`, `reports`, `targets`, `assets`, `scans`, `payloads`, `agent`, `settings/overview`, `settings/agents`, `settings/providers`, `settings/activity`. |
 
 Every tool also takes `conversation_id` (default: your most recent
-conversation that shares context), `vault_id` and `window` (a window id from
+conversation that shares context) and `window` (a window id from
 `workspace_context_get`; default: the most recently active one). Settings
 pages that create tokens or change permissions or redaction are not on the
 list: an agent cannot steer you towards them.
@@ -44,9 +44,7 @@ list: an agent cannot steer you towards them.
 All four tools need **`bridge.execute`** and the **read grant** of what they
 show (`notes.read` to open a note, `http_evidence.read` for requests and
 History, the module's resource for a page, see [Agent
-permissions](permissions.md)). Objects are resolved in the conversation's
-vault; one from another vault answers `not_found`, like one that does not
-exist. A conversation of another agent is `not_found` too.
+permissions](permissions.md)). An object that does not exist answers `not_found`. A conversation of another agent is `not_found` too.
 
 The **Research assistant** and **Full access** presets include
 `bridge.execute`; **Read only** does not, so a read-only agent can talk to you
@@ -57,7 +55,7 @@ Every call leaves one row in Settings → AI & Agents → Activity.
 ## Which window
 
 An action goes to exactly one window: a live window showing the
-conversation's vault, while that conversation shares the workspace context.
+conversation's workspace, while that conversation shares the workspace context.
 Phantom knows windows from the context they publish over the WebSocket
 (`docs/design/workspace-context.md`); the action is sent as a `ui.action`
 event aimed at that window only, and only the connection that carries the
@@ -68,7 +66,7 @@ The tool answers with one of:
 | `status` | `reason` | Meaning |
 |---|---|---|
 | `delivered` | | The window showed it (`found` / `matched` when known). |
-| `no_window` | `no_conversation`, `not_shared`, `no_window`, `timeout` | No conversation sharing context, no live window in its vault, or no answer within 5 s. |
+| `no_window` | `no_conversation`, `not_shared`, `no_window`, `timeout` | No conversation sharing context, no live window in its workspace, or no answer within 5 s. |
 | `window_declined` | `switched_off`, `unsaved_work`, `not_shown` | You turned Navigate off, unsaved work could not be saved, or the page could not show it. |
 
 ## Transparency and control

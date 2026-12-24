@@ -95,25 +95,25 @@ def test_legacy_patterns_are_conservative() -> None:
     assert not policy.allows('https://admin.example.org/')
 
 
-def test_vault_scope_is_validated_and_canonical(client: TestClient) -> None:
+def test_workspace_scope_is_validated_and_canonical(client: TestClient) -> None:
     """
-    Saving a vault refuses invalid patterns with their index and stores
+    Saving a workspace refuses invalid patterns with their index and stores
     canonical, de-duplicated patterns.
     """
 
-    refused = client.post('/api/v1/vaults', json={'name': 'Bad', 'target_domain': 'example.com', 'scope_rules': {'in': ['example.com', '*example.com']}})
+    refused = client.patch('/api/v1/workspace', json={'name': 'Bad', 'target_domain': 'example.com', 'scope_rules': {'in': ['example.com', '*example.com']}})
 
     assert refused.status_code == 422
     assert refused.json()['error']['details']['errors'][0]['loc'][-3:] == ['scope_rules', 'in', 1]
 
-    created = client.post('/api/v1/vaults', json={
+    created = client.patch('/api/v1/workspace', json={
         'name':          'Good',
         'target_domain': 'example.com',
         'scope_rules':   {'in': ['Example.com', 'example.com', '*.example.com', '10.0.0.7/24'], 'out': ['[::1]']},
     })
 
-    assert created.status_code == 201, created.text
-    assert created.json()['scope_rules'] == {'in': ['example.com', '*.example.com', '10.0.0.0/24'], 'out': ['::1'], 'in_urls': [], 'out_urls': []}
+    assert created.status_code == 200, created.text
+    assert created.json()['scope_rules'] == {'in': ['*.example.com', '10.0.0.0/24', 'example.com'], 'out': ['::1'], 'in_urls': [], 'out_urls': []}
 
 
 @pytest.mark.parametrize('header, host', [

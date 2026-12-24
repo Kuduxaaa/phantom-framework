@@ -10,7 +10,7 @@ import { ruTheme } from './ru/theme'
  * root of docs/, under `en/`; Russian pages from docs/ru stay under
  * `ru/`. Every page URL then names its language, so a shared link opens
  * in the language it was copied in. Source files do not move, so paths
- * such as `docs/guides/vaults.md` stay valid across the repository.
+ * such as `docs/guides/workspace.md` stay valid across the repository.
  *
  * @param page Source path relative to docs/.
  */

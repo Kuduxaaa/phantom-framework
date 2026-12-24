@@ -1,5 +1,5 @@
 """
-Session profiles of a vault (`docs/guides/session-profiles.md`).
+Session profiles of a workspace (`docs/guides/session-profiles.md`).
 """
 
 from typing import List
@@ -12,66 +12,66 @@ from app.schemas.session_login import LoginDraft, LoginRead, LoginRunRead, Login
 from app.schemas.session_profiles import SessionProfileCreate, SessionProfileRead, SessionProfileUpdate
 
 
-router = APIRouter(prefix='/vaults/{vault_id}/session-profiles', tags=['session-profiles'])
+router = APIRouter(prefix='/session-profiles', tags=['session-profiles'])
 
 
 @router.get('', response_model=List[SessionProfileRead])
-async def list_profiles(vault_id: int, profiles: SessionProfiles) -> List[SessionProfileRead]:
+async def list_profiles(profiles: SessionProfiles) -> List[SessionProfileRead]:
     """
-    The vault's test identities, by name: header names, cookie scopes and
+    The workspace's test identities, by name: header names, cookie scopes and
     health; values never, hints of long values for the user only.
     """
 
-    return await profiles.list(vault_id)
+    return await profiles.list()
 
 
 @router.post('', response_model=SessionProfileRead, status_code=201)
-async def create_profile(vault_id: int, payload: SessionProfileCreate, profiles: SessionProfiles) -> SessionProfileRead:
+async def create_profile(payload: SessionProfileCreate, profiles: SessionProfiles) -> SessionProfileRead:
     """
     Add a test identity (user only); values are encrypted at rest.
     """
 
-    return await profiles.create(vault_id, payload)
+    return await profiles.create(payload)
 
 
 @router.get('/{profile_id}', response_model=SessionProfileRead)
-async def get_profile(vault_id: int, profile_id: int, profiles: SessionProfiles) -> SessionProfileRead:
+async def get_profile(profile_id: int, profiles: SessionProfiles) -> SessionProfileRead:
     """
     One profile, without its values.
     """
 
-    return await profiles.get(vault_id, profile_id)
+    return await profiles.get(profile_id)
 
 
 @router.patch('/{profile_id}', response_model=SessionProfileRead)
-async def update_profile(vault_id: int, profile_id: int, payload: SessionProfileUpdate, profiles: SessionProfiles) -> SessionProfileRead:
+async def update_profile(profile_id: int, payload: SessionProfileUpdate, profiles: SessionProfiles) -> SessionProfileRead:
     """
     Change a profile (user only); a header or cookie sent with a null
     value keeps its stored value.
     """
 
-    return await profiles.update(vault_id, profile_id, payload)
+    return await profiles.update(profile_id, payload)
 
 
 @router.delete('/{profile_id}', status_code=204)
-async def delete_profile(vault_id: int, profile_id: int, profiles: SessionProfiles) -> Response:
+async def delete_profile(profile_id: int, profiles: SessionProfiles) -> Response:
     """
     Delete a profile (user only); tabs using it send without one.
     """
 
-    await profiles.remove(vault_id, profile_id)
+    await profiles.remove(profile_id)
 
     return Response(status_code=204)
 
 
 @router.post('/{profile_id}/check', response_model=SessionProfileRead)
-async def check_profile(vault_id: int, profile_id: int, profiles: SessionProfiles) -> SessionProfileRead:
+async def check_profile(profile_id: int, profiles: SessionProfiles) -> SessionProfileRead:
     """
     Send the profile's check request (scope and engagement rules apply,
     recorded in history) and record whether the identity still works.
     """
 
-    return await profiles.check(vault_id, profile_id)
+    return await profiles.check(profile_id)
 
 
 def user_only(request: Request) -> None:
@@ -84,17 +84,17 @@ def user_only(request: Request) -> None:
 
 
 @router.get('/{profile_id}/login', response_model=LoginRead)
-async def get_login(vault_id: int, profile_id: int, logins: SessionLogins) -> LoginRead:
+async def get_login(profile_id: int, logins: SessionLogins) -> LoginRead:
     """
     The profile's login recipe, its secrets by name and the references
     nothing fills.
     """
 
-    return await logins.login(vault_id, profile_id)
+    return await logins.login(profile_id)
 
 
 @router.put('/{profile_id}/login', response_model=LoginRead)
-async def save_login(vault_id: int, profile_id: int, payload: LoginUpdate, request: Request, logins: SessionLogins) -> LoginRead:
+async def save_login(profile_id: int, payload: LoginUpdate, request: Request, logins: SessionLogins) -> LoginRead:
     """
     Replace the recipe and its secrets (user only); secret values written
     in the recipe are stored as references.
@@ -102,11 +102,11 @@ async def save_login(vault_id: int, profile_id: int, payload: LoginUpdate, reque
 
     user_only(request)
 
-    return await logins.save_login(vault_id, profile_id, payload)
+    return await logins.save_login(profile_id, payload)
 
 
 @router.post('/{profile_id}/login/draft', response_model=LoginRead)
-async def draft_login(vault_id: int, profile_id: int, payload: LoginDraft, request: Request, logins: SessionLogins) -> LoginRead:
+async def draft_login(profile_id: int, payload: LoginDraft, request: Request, logins: SessionLogins) -> LoginRead:
     """
     Replace the recipe's steps with drafts of captured requests (user
     only); their credentials move into the profile's secrets.
@@ -114,11 +114,11 @@ async def draft_login(vault_id: int, profile_id: int, payload: LoginDraft, reque
 
     user_only(request)
 
-    return await logins.draft(vault_id, profile_id, payload)
+    return await logins.draft(profile_id, payload)
 
 
 @router.post('/{profile_id}/login/run', response_model=LoginRunRead)
-async def run_login(vault_id: int, profile_id: int, request: Request, logins: SessionLogins) -> LoginRunRead:
+async def run_login(profile_id: int, request: Request, logins: SessionLogins) -> LoginRunRead:
     """
     Sign the identity in with its recipe (user only): steps are recorded
     with credentials replaced by references; when all pass the profile's
@@ -127,4 +127,4 @@ async def run_login(vault_id: int, profile_id: int, request: Request, logins: Se
 
     user_only(request)
 
-    return await logins.run(vault_id, profile_id)
+    return await logins.run(profile_id)

@@ -25,11 +25,11 @@ Now:
    `API_HOST` is a loopback address (`127.0.0.1`, `::1`, `localhost`;
    `0.0.0.0` is refused; the launcher passes its `--host` as `API_HOST`), logs a warning on every start, is reported as
    `dev_mode: true` by `GET /api/v1/connections/status` (the interface
-   shows a banner), and acts with every grant on every vault while every
+   shows a banner), and acts with every grant while every
    hard user-only rule still applies. The default is `token`.
 3. **The agent flag is a principal.** `app.core.agents.context` holds a
    `Principal` (kind `user` / `agent` / `dev`, agent id, token id,
-   permitted vaults, grants, transport) in one context variable.
+   grants, transport) in one context variable.
    `in_agent_call()` keeps its meaning for the existing hard rules (true
    for `agent` and `dev`); grants are checked as described in
    [Agent permissions](permissions.md).
@@ -45,11 +45,11 @@ calls them OAuth (`app/core/agents/tokens.py`).
 | Stored | `lookup` (unique index) and `HMAC-SHA256(pepper, secret)` as hex. The pepper is `HKDF-SHA256(config key, info="phantom-pat")`, derived once per process from `PHANTOM_CONFIG_KEY` or `~/.phantom/config.key` (0600). A database copy alone cannot test guesses. |
 | Verified | Row found by `lookup`, digests compared with `hmac.compare_digest`. On a lookup miss a digest is still computed and compared against a dummy, so a miss costs the same as a wrong secret. |
 | Shown | The plaintext is returned **once**, by `POST /connections/tokens` and `POST /connections/tokens/{id}/rotate`, both `Cache-Control: no-store`. Lists, reads, audit rows and logs show only `phm_pat_<lookup>…`. The interface keeps it in component state only, never in storage. |
-| Fields | name, description, grants, permitted vaults or all vaults (off by default), expiry (or never), created, last used (time and address, recorded at most every 15 s per address), revoked (time and reason `user` / `rotated`), the token it was rotated from. |
-| Rotate | A new secret with the same name, grants, vaults and expiry; the old token is revoked (`rotated`) in the same transaction, its agents move to the new token, its open streams close. |
+| Fields | name, description, grants, expiry (or never), created, last used (time and address, recorded at most every 15 s per address), revoked (time and reason `user` / `rotated`), the token it was rotated from. |
+| Rotate | A new secret with the same name, grants and expiry; the old token is revoked (`rotated`) in the same transaction, its agents move to the new token, its open streams close. |
 | Revoke | Immediate and idempotent; open `subscriptions/listen` streams of the token close with a `stream_closed` error, Bridge streams with `stream.closed`, and `agent.token.revoked` is announced. |
-| Edit | Name, description, grants, vaults, expiry. Grant or vault changes close the token's open streams (`authorization_changed`). A revoked token cannot be edited (`409`). |
-| Bridge work | Rotate, revoke, a grant or vault change, and disconnecting an agent cancel the affected agents' open Bridge tasks (`authorization_changed`), expire their pending approvals and fail messages still queued for them, in the same transaction ([Agent Bridge protocol](bridge-protocol.md)). |
+| Edit | Name, description, grants, expiry. Grant changes close the token's open streams (`authorization_changed`). A revoked token cannot be edited (`409`). |
+| Bridge work | Rotate, revoke, a grant change, and disconnecting an agent cancel the affected agents' open Bridge tasks (`authorization_changed`), expire their pending approvals and fail messages still queued for them, in the same transaction ([Agent Bridge protocol](bridge-protocol.md)). |
 
 Errors of a refused MCP request (`401`, standard error body):
 
@@ -79,11 +79,11 @@ it.
 | `GET /status` | auth mode, `dev_mode`, MCP paths, active / total tokens, agents total / online, open streams, audited agent operations in 24 h |
 | `GET /permissions` | grantable actions per resource, the presets, the hard rules |
 | `GET /tokens`, `POST /tokens` | list; create (returns `{token, plaintext}`) |
-| `GET /tokens/{id}`, `PATCH /tokens/{id}` | read; change name, description, grants, vaults, expiry |
+| `GET /tokens/{id}`, `PATCH /tokens/{id}` | read; change name, description, grants, expiry |
 | `POST /tokens/{id}/rotate`, `POST /tokens/{id}/revoke` | rotate (returns `{token, plaintext}`); revoke |
 | `GET /agents`, `GET /agents/{agent_id}` | registry with effective status |
 | `PATCH /agents/{agent_id}`, `POST /agents/{agent_id}/disconnect` | rename; disconnect |
-| `GET /activity` | audit rows newest first; filters `agent_id`, `token_id`, `vault_id`, `outcome`; paging `before`, `limit` (max 200), `next_before` |
+| `GET /activity` | audit rows newest first; filters `agent_id`, `token_id`, `outcome`; paging `before`, `limit` (max 200), `next_before` |
 
 Events (ids only): `agent.token.updated` (`created`, `updated`,
 `rotated`), `agent.token.revoked`, `agent.updated`.
@@ -140,7 +140,7 @@ HTTP request is not relied on. Instead:
    `unauthenticated`.
 
 Tests prove it: `test_tools_see_their_own_token_under_concurrency` (24
-concurrent calls with two tokens on different vaults never mix),
+concurrent calls with two tokens never mix),
 `test_closing_from_the_user_side_ends_the_listen_stream` (real uvicorn,
 revoke and disconnect end the stream).
 

@@ -19,12 +19,12 @@ import { useRouteObject } from '@/composables/useRouteObject'
 import { useShellPlace } from '@/composables/useShellPlace'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 type FilterKey = 'all' | 'active' | 'vulnerable' | 'archived'
 
 const targets = useTargetsStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const ui = useUiStore()
 
 const { view, group } = useShellPlace()
@@ -71,7 +71,7 @@ const filtered = computed(() => {
     <Transition name="p-targets-swap" mode="out-in">
       <PTargetPage v-if="shown" :key="shown.id" :target="shown" />
 
-      <div v-else-if="vaults.active && targets.ready && id === null" key="list" class="p-page">
+      <div v-else-if="workspace.current && targets.ready && id === null" key="list" class="p-page">
         <div class="p-page__body">
           <PPageHead title="Targets" :hint="!targets.items.length ? undefined : filtered.length < targets.items.length ? `${filtered.length} of ${targets.items.length}` : `${targets.items.length} added`">
             <template #tabs><PGroupTabs v-if="group" class="p-targets__tabs" :group="group" :view="view" /></template>
@@ -101,7 +101,7 @@ const filtered = computed(() => {
       </div>
 
       <PEmptyTorii as="h1"
-        v-else-if="!vaults.active"
+        v-else-if="!workspace.current"
         title="Nothing here yet"
         hint="Set up a target in Overview first."
       />

@@ -13,12 +13,12 @@ import PTeamStart from '@/components/team/PTeamStart.vue'
 import { useRouteObject } from '@/composables/useRouteObject'
 import { useTeamStore } from '@/stores/team'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { DUTIES, runLine } from '@/utils/team'
 import { fmtRel } from '@/utils/time'
 
 const team = useTeamStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const ui = useUiStore()
 
 const { id, open } = useRouteObject('/team', {
@@ -39,7 +39,7 @@ watch([id, () => team.ready], ([next, ready]) => {
   <PMainPanel>
     <PTeamRun v-if="run" :key="run.id" :run="run" />
 
-    <div v-else-if="vaults.active && team.ready && id === null" class="p-page">
+    <div v-else-if="workspace.current && team.ready && id === null" class="p-page">
       <div class="p-page__body p-teamview">
         <PPageHead title="Team" hint="Several heads on one goal. One of them is there to disagree." />
 
@@ -64,7 +64,7 @@ watch([id, () => team.ready], ([next, ready]) => {
       </div>
     </div>
 
-    <PEmptyTorii v-else-if="!vaults.active" as="h1" title="Nothing here yet" hint="Add a target in Overview, then the team has something to chew on." />
+    <PEmptyTorii v-else-if="!workspace.current" as="h1" title="Nothing here yet" hint="Add a target in Overview, then the team has something to chew on." />
     <div v-else class="p-page" role="status" aria-busy="true" aria-label="Loading" />
   </PMainPanel>
 </template>

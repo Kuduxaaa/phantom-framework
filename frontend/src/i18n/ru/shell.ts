@@ -10,7 +10,7 @@ const shell: ShellMessages = {
   nav: {
     label:      'Основная навигация',
     home:       'Phantom, главная',
-    vaults:     'Обзор',
+    overview:   'Обзор',
     proxy:      'Прокси',
     targets:    'Цели',
     scans:      'Сканирования',
@@ -89,7 +89,6 @@ const shell: ShellMessages = {
     palette:     'Поиск и команды',
     proxyOff:    'Прокси остановлен · нажмите, чтобы начать перехват',
     proxyHere:   'Перехват на {address} · нажмите, чтобы остановить',
-    proxyOther:  'Перехват идёт в другое пространство · нажмите, чтобы перехватывать сюда',
   },
 
   table: {
@@ -99,7 +98,6 @@ const shell: ShellMessages = {
 
   channels: {
     overview: 'Обзор',
-    manage: 'Переименовать или удалить в Пространствах',
     live: 'активно',
   },
 

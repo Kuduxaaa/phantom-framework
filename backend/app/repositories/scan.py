@@ -19,18 +19,16 @@ class ScanRepository(BaseRepository[Scan]):
 
     model = Scan
 
-    async def list_for_vault(
+    async def list_all(
         self,
-        vault_id:  int,
         target_id: Optional[int] = None,
         status:    Optional[ScanStatus] = None,
         limit:     int = 200,
     ) -> List[Scan]:
         """
-        List the scans of a vault, newest first.
+        List the scans of a workspace, newest first.
 
         Args:
-            vault_id: Owning vault.
             target_id: Restrict to one target.
             status: Restrict to one status.
             limit: Maximum number of scans.
@@ -42,7 +40,6 @@ class ScanRepository(BaseRepository[Scan]):
         query = (
             select(Scan)
             .join(Target, Scan.target_id == Target.id)
-            .where(Target.vault_id == vault_id)
             .options(selectinload(Scan.target))
             .order_by(Scan.id.desc())
             .limit(limit)
@@ -58,7 +55,7 @@ class ScanRepository(BaseRepository[Scan]):
 
     async def get_with_target(self, scan_id: int) -> Optional[Scan]:
         """
-        Fetch one scan with its target and vault eagerly loaded.
+        Fetch one scan with its target and workspace eagerly loaded.
 
         Args:
             scan_id: Scan primary key.
@@ -70,7 +67,7 @@ class ScanRepository(BaseRepository[Scan]):
         query = (
             select(Scan)
             .where(Scan.id == scan_id)
-            .options(selectinload(Scan.target).selectinload(Target.vault))
+            .options(selectinload(Scan.target))
         )
 
         result = await self.session.execute(query)

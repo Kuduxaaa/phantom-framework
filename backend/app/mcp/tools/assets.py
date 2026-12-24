@@ -16,7 +16,6 @@ from app.core.agents.permissions import Action, Resource
 from app.core.assets.limits import MAX_PAGE, MAX_VALUE_CHARS
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.asset_params import AssetId, Reviews, Scopes, TypeName, Types, asset_result, criteria
-from app.mcp.tools.params import VaultId
 from app.schemas.assets import AssetCreate
 
 
@@ -30,7 +29,6 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('asset_list', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
     async def asset_list(
-        vault_id:     VaultId,
         types:        Types = None,
         reviews:      Reviews = None,
         scopes:       Scopes = None,
@@ -39,9 +37,9 @@ def register(toolkit: Toolkit) -> None:
         cursor:       Annotated[Optional[str], Field(description='next_cursor of the previous page.', max_length=512)] = None,
     ) -> Dict[str, Any]:
         """
-        The vault's asset inventory, most recently seen first.
+        The workspace's asset inventory, most recently seen first.
 
-        Scope is computed from the vault's scope rules; review is the user's decision.
+        Scope is computed from the workspace's scope rules; review is the user's decision.
         Being in the inventory never means permission to test: check scope and review.
 
         Returns:
@@ -53,7 +51,7 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            page = await services.assets.inventory.list(vault_id, criteria(types, reviews, scopes, None, has_findings), 'last_seen', cursor, limit)
+            page = await services.assets.inventory.list(criteria(types, reviews, scopes, None, has_findings), 'last_seen', cursor, limit)
 
         items = [asset_result(item.model_dump(mode='json'), disclosure) for item in page.items]
 
@@ -61,7 +59,6 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('asset_search', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
     async def asset_search(
-        vault_id: VaultId,
         query:    Annotated[str, Field(min_length=1, max_length=255, description='Text in the asset value or key, e.g. a host or path.')],
         types:    Types = None,
         limit:    Annotated[int, Field(ge=1, le=MAX_PAGE, description='Most assets returned.')] = 50,
@@ -76,12 +73,12 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            page = await services.assets.inventory.list(vault_id, criteria(types, None, None, query), 'value', None, limit)
+            page = await services.assets.inventory.list(criteria(types, None, None, query), 'value', None, limit)
 
         return {'items': [asset_result(item.model_dump(mode='json'), disclosure) for item in page.items], 'total': page.total, **disclosure.marker}
 
     @toolkit.tool('asset_get', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
-    async def asset_get(vault_id: VaultId, asset_id: AssetId) -> Dict[str, Any]:
+    async def asset_get(asset_id: AssetId) -> Dict[str, Any]:
         """
         One asset: attributes, latest observations (with whether their flow, finding or
         target still exists), relations to other assets, findings and targets, history,
@@ -94,13 +91,12 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            item = await services.assets.inventory.get(vault_id, asset_id)
+            item = await services.assets.inventory.get(asset_id)
 
         return asset_result(item.model_dump(mode='json'), disclosure)
 
     @toolkit.tool('asset_create', requires=(Resource.WORKSPACE, Action.CREATE))
     async def asset_create(
-        vault_id: VaultId,
         type:     Annotated[TypeName, Field(description='Asset type; host types are decided by the host itself.')],
         value:    Annotated[str, Field(min_length=1, max_length=MAX_VALUE_CHARS, description='Host, URL, host:port, "METHOD URL", technology name...')],
         method:   Annotated[Optional[str], Field(description='HTTP method of an endpoint (default GET).', max_length=16)] = None,
@@ -121,6 +117,6 @@ def register(toolkit: Toolkit) -> None:
         payload = AssetCreate(type=type, value=value, method=method, title=title)
 
         async with toolkit.services() as services:
-            item = await services.assets.inventory.create(vault_id, payload)
+            item = await services.assets.inventory.create(payload)
 
         return asset_result(item.model_dump(mode='json'), disclosure)

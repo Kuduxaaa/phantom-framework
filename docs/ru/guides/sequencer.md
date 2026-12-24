@@ -41,7 +41,7 @@ Sequencer оценивает, насколько непредсказуемы т
 
 ## REST и MCP
 
-`POST /api/v1/vaults/{vault_id}/sequencer/analyze` с
+`POST /api/v1/sequencer/analyze` с
 `{"samples": [...]}` либо `{"source": {"kind": "cookie" | "header" |
 "body", "name", "pattern", "search", "limit"}}`. Инструмент MCP
 `sequencer_analyze` принимает те же варианты.

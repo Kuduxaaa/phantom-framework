@@ -23,7 +23,7 @@ from app.services.bridge.views import approval_read
 from app.services.finding_requests import FindingRequestService
 from app.services.finding_service import FindingService
 from app.services.target_service import TargetService
-from app.services.vault_service import VaultService
+from app.services.workspace_service import WorkspaceService
 
 
 MAX_AGENTS = 30
@@ -154,23 +154,22 @@ class TeamService(BaseService):
         if row.provider_id is not None and await self.session.get(AiProvider, row.provider_id) is None:
             raise InvalidValueError('That model connection is gone', details={'field': 'provider_id'})
 
-    async def _owned(self, vault_id: int, run_id: int) -> TeamRun:
+    async def _owned(self, run_id: int) -> TeamRun:
         run = await self.session.get(TeamRun, run_id)
 
-        if run is None or run.vault_id != vault_id:
+        if run is None:
             raise NotFoundError('Team run', run_id)
 
         return run
 
-    async def runs(self, vault_id: int) -> List[TeamRunSummary]:
+    async def runs(self) -> List[TeamRunSummary]:
         """
-        The vault's runs, newest first.
+        The workspace's runs, newest first.
         """
 
         refuse_agents('team.runs')
-        await self.ensure_vault(vault_id)
 
-        rows = list((await self.session.execute(select(TeamRun).where(TeamRun.vault_id == vault_id).order_by(TeamRun.id.desc()).limit(100))).scalars())
+        rows = list((await self.session.execute(select(TeamRun).order_by(TeamRun.id.desc()).limit(100))).scalars())
         confirmed = dict((await self.session.execute(
             select(TeamClaim.run_id, func.count()).where(TeamClaim.run_id.in_([row.id for row in rows]), TeamClaim.state == 'confirmed').group_by(TeamClaim.run_id)
         )).all())
@@ -181,7 +180,7 @@ class TeamService(BaseService):
     def _summary(run: TeamRun, confirmed: int) -> TeamRunSummary:
         return TeamRunSummary(id=run.id, goal=run.goal, status=run.status, phase=run.phase, confirmed=confirmed, error=run.error, created_at=run.created_at, finished_at=run.finished_at)
 
-    async def start(self, vault_id: int, payload: TeamRunCreate) -> TeamRunRead:
+    async def start(self, payload: TeamRunCreate) -> TeamRunRead:
         """
         Give the team a goal.
 
@@ -192,7 +191,7 @@ class TeamService(BaseService):
         """
 
         refuse_agents('team.start')
-        await VaultService(self.session, self.bus).get(vault_id)
+        await WorkspaceService(self.session, self.bus).get()
 
         provider = await self.session.get(AiProvider, payload.provider_id)
 
@@ -217,7 +216,7 @@ class TeamService(BaseService):
             raise InvalidStateError(f'At most {MAX_RUNNING} teams work at once; wait for one or stop it', details={'limit': MAX_RUNNING})
 
         run = TeamRun(
-            vault_id=vault_id, goal=payload.goal, status=TeamStatus.RUNNING.value, phase='plan', agents=[row.id for row in rows], provider_id=provider.id,
+            goal=payload.goal, status=TeamStatus.RUNNING.value, phase='plan', agents=[row.id for row in rows], provider_id=provider.id,
             model=payload.model or provider.model, token_limit=payload.token_limit or 0, unattended=payload.unattended,
         )
         self.session.add(run)
@@ -226,16 +225,16 @@ class TeamService(BaseService):
         self.runtime.launch(run.id)
         await self.runtime.announce(run.id)
 
-        return await self.get(vault_id, run.id)
+        return await self.get(run.id)
 
-    async def get(self, vault_id: int, run_id: int) -> TeamRunRead:
+    async def get(self, run_id: int) -> TeamRunRead:
         """
         A run with its steps, claims, messages and open questions.
         """
 
         refuse_agents('team.runs')
 
-        run = await self._owned(vault_id, run_id)
+        run = await self._owned(run_id)
         steps = await self._rows(TeamStep, run_id)
         claims = await self._rows(TeamClaim, run_id)
         talks = [step.conversation_id for step in steps if step.conversation_id is not None]
@@ -266,35 +265,35 @@ class TeamService(BaseService):
     async def _rows(self, model: Any, run_id: int) -> List[Any]:
         return list((await self.session.execute(select(model).where(model.run_id == run_id).order_by(model.id))).scalars())
 
-    async def stop(self, vault_id: int, run_id: int) -> TeamRunRead:
+    async def stop(self, run_id: int) -> TeamRunRead:
         refuse_agents('team.stop')
-        run = await self._owned(vault_id, run_id)
+        run = await self._owned(run_id)
         await self.runtime.stop(run_id)
         await self.session.refresh(run)
 
-        return await self.get(vault_id, run_id)
+        return await self.get(run_id)
 
-    async def remove(self, vault_id: int, run_id: int) -> None:
+    async def remove(self, run_id: int) -> None:
         """
         Delete a run with its claims and messages; the audit and the
         findings recorded from it stay.
         """
 
         refuse_agents('team.remove')
-        run = await self._owned(vault_id, run_id)
+        run = await self._owned(run_id)
         await self.runtime.stop(run_id)
         await self.session.delete(run)
         await self.commit()
-        await self.announce('team.updated', {'action': 'deleted', 'id': run_id}, vault_id)
+        await self.announce('team.updated', {'action': 'deleted', 'id': run_id})
 
-    async def say(self, vault_id: int, run_id: int, payload: TeamSay) -> TeamRunRead:
+    async def say(self, run_id: int, payload: TeamSay) -> TeamRunRead:
         """
         Tell the team something while it works; whoever it is for reads
         it before their next step.
         """
 
         refuse_agents('team.say')
-        run = await self._owned(vault_id, run_id)
+        run = await self._owned(run_id)
 
         if run.status != TeamStatus.RUNNING.value:
             raise InvalidStateError('The team is done; start a new goal')
@@ -309,16 +308,16 @@ class TeamService(BaseService):
         await self.commit()
         await self.runtime.announce(run_id)
 
-        return await self.get(vault_id, run_id)
+        return await self.get(run_id)
 
-    async def record(self, vault_id: int, run_id: int, claim_id: int) -> TeamFinding:
+    async def record(self, run_id: int, claim_id: int) -> TeamFinding:
         """
         Record a claim as a finding with its requests, or return the one
         recorded before.
         """
 
         refuse_agents('team.record')
-        await self._owned(vault_id, run_id)
+        await self._owned(run_id)
         claim = await self.session.get(TeamClaim, claim_id)
 
         if claim is None or claim.run_id != run_id:
@@ -331,15 +330,15 @@ class TeamService(BaseService):
 
         flows = list(dict.fromkeys(item['id'] for item in [*claim.verdict_evidence, *claim.evidence] if item['kind'] == 'flow'))[:20]
         links = FindingRequestService(self.session, self.bus)
-        url = claim.url or (next(iter([(await links.flow(vault_id, flow_id)).url for flow_id in flows[:1]]), None))
-        created = await FindingService(self.session, self.bus).create(vault_id, FindingCreate(
-            target_id=await self._target(vault_id, url), title=claim.title, severity=claim.severity, affected_url=url, description=claim.detail, poc=claim.steps,
+        url = claim.url or (next(iter([(await links.flow(flow_id)).url for flow_id in flows[:1]]), None))
+        created = await FindingService(self.session, self.bus).create(FindingCreate(
+            target_id=await self._target(url), title=claim.title, severity=claim.severity, affected_url=url, description=claim.detail, poc=claim.steps,
             severity_rationale=claim.reason, confidence='certain' if claim.state == 'confirmed' else 'tentative',
         ))
         finding_id = created.id
 
         for flow_id in flows:
-            await links.link(vault_id, finding_id, flow_id, None)
+            await links.link(finding_id, flow_id, None)
 
         claim = await self.session.get(TeamClaim, claim_id)
         claim.finding_id = finding_id
@@ -348,16 +347,16 @@ class TeamService(BaseService):
 
         return TeamFinding(finding_id=finding_id)
 
-    async def _target(self, vault_id: int, url: Optional[str]) -> int:
+    async def _target(self, url: Optional[str]) -> int:
         targets = TargetService(self.session, self.bus)
         host = urlsplit(url or '').hostname
 
         if host:
-            known = await targets.targets.find_by_identifier(vault_id, host)
+            known = await targets.targets.find_by_identifier(host)
 
-            return known.id if known is not None else (await targets.create(vault_id, TargetCreate(identifier=host))).id
+            return known.id if known is not None else (await targets.create(TargetCreate(identifier=host))).id
 
-        first = next(iter(await targets.list(vault_id)), None)
+        first = next(iter(await targets.list()), None)
 
         if first is None:
             raise InvalidValueError('The claim names no address; add a target first', details={'field': 'url'})

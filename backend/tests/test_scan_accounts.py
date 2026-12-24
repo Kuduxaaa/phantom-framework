@@ -2,7 +2,7 @@
 Scans signed in with a session account: every request carries the
 account's headers and the cookies of its jar that match the request; an
 account the site refuses stops the scan and is marked expired; the
-account must belong to the vault and cannot be used on a remote worker.
+account must belong to the workspace and cannot be used on a remote worker.
 """
 
 import threading
@@ -57,8 +57,8 @@ def site() -> Iterator[ThreadingHTTPServer]:
         server.server_close()
 
 
-def account(client: TestClient, vault_id: int) -> dict:
-    created = client.post(f'/api/v1/vaults/{vault_id}/session-profiles', json={
+def account(client: TestClient, ) -> dict:
+    created = client.post('/api/v1/session-profiles', json={
         'name':    'Tester',
         'headers': [{'name': 'Authorization', 'value': TOKEN}],
         'cookies': [
@@ -72,9 +72,9 @@ def account(client: TestClient, vault_id: int) -> dict:
     return created.json()
 
 
-def run(client: TestClient, vault: dict, server: ThreadingHTTPServer, profile_id: int, engines: tuple = ('crawler',), access: bool = True) -> dict:
-    target = client.post(f'/api/v1/vaults/{vault["id"]}/targets', json={'identifier': '127.0.0.1'}).json()
-    created = client.post(f'/api/v1/vaults/{vault["id"]}/scans', json={
+def run(client: TestClient, workspace: dict, server: ThreadingHTTPServer, profile_id: int, engines: tuple = ('crawler',), access: bool = True) -> dict:
+    target = client.post('/api/v1/targets', json={'identifier': '127.0.0.1'}).json()
+    created = client.post('/api/v1/scans', json={
         'target_id': target['id'],
         'url':       f'http://127.0.0.1:{server.server_address[1]}/',
         'config':    {'engines': list(engines), 'signatures': {'tags': ['xss']}, 'http': {'session_profile_id': profile_id}, 'access': {'enabled': access}},
@@ -82,7 +82,7 @@ def run(client: TestClient, vault: dict, server: ThreadingHTTPServer, profile_id
 
     assert created.status_code == 202, created.text
 
-    path = f'/api/v1/vaults/{vault["id"]}/scans/{created.json()["id"]}'
+    path = f'/api/v1/scans/{created.json()["id"]}'
     deadline = time.time() + 60
 
     while time.time() < deadline:
@@ -96,13 +96,13 @@ def run(client: TestClient, vault: dict, server: ThreadingHTTPServer, profile_id
     raise AssertionError('scan did not finish')
 
 
-def test_every_request_signs_in_as_the_account(client: TestClient, vault: dict, site: ThreadingHTTPServer) -> None:
+def test_every_request_signs_in_as_the_account(client: TestClient, workspace: dict, site: ThreadingHTTPServer) -> None:
     """
     The authorization sweep is off: it repeats requests signed out on purpose.
     """
 
-    profile = account(client, vault['id'])
-    scan = run(client, vault, site, profile['id'], access=False)
+    profile = account(client)
+    scan = run(client, workspace, site, profile['id'], access=False)
 
     assert scan['status'] == 'completed', scan.get('error_message')
     assert site.seen
@@ -111,28 +111,13 @@ def test_every_request_signs_in_as_the_account(client: TestClient, vault: dict, 
     assert any(line['text'] == 'Signing in with the chosen session account' for line in scan['log'])
 
 
-def test_a_refused_account_stops_the_scan_and_is_marked_expired(client: TestClient, vault: dict, site: ThreadingHTTPServer) -> None:
-    profile = account(client, vault['id'])
+def test_a_refused_account_stops_the_scan_and_is_marked_expired(client: TestClient, workspace: dict, site: ThreadingHTTPServer) -> None:
+    profile = account(client)
     site.refuse = True
 
-    scan = run(client, vault, site, profile['id'], ['crawler', 'signature'])
-    health = client.get(f'/api/v1/vaults/{vault["id"]}/session-profiles/{profile["id"]}').json()
+    scan = run(client, workspace, site, profile['id'], ['crawler', 'signature'])
+    health = client.get(f'/api/v1/session-profiles/{profile["id"]}').json()
 
     assert scan['status'] == 'failed'
     assert 'not accepted' in scan['error_message']
     assert health['health'] == 'expired'
-
-
-def test_the_account_must_belong_to_the_vault_and_run_here(client: TestClient, vault: dict) -> None:
-    other = client.post('/api/v1/vaults', json={'name': 'Other', 'target_domain': '127.0.0.1'}).json()
-    foreign = account(client, other['id'])
-    target = client.post(f'/api/v1/vaults/{vault["id"]}/targets', json={'identifier': '127.0.0.1'}).json()
-
-    refused = client.post(f'/api/v1/vaults/{vault["id"]}/scans', json={
-        'target_id': target['id'],
-        'url':       'http://127.0.0.1:9/',
-        'config':    {'http': {'session_profile_id': foreign['id']}},
-    })
-
-    assert refused.status_code == 422
-    assert refused.json()['error']['details']['field'] == 'config.http.session_profile_id'

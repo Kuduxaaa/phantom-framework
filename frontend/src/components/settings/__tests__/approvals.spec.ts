@@ -11,13 +11,13 @@ vi.mock('@/api/resources', () => ({
     mode: async () => ({ mode: 'ask' }),
     saveMode: async (mode: string) => ({ mode }),
     list: async () => [
-      { id: 7, vault_id: 1, operation: 'scan', host: 'api.acme.test', agent_id: null, agent_label: 'phm_pat_ab12…', status: 'pending', created_at: new Date().toISOString(), decided_at: null, used_at: null, expires_at: new Date().toISOString() },
-      { id: 6, vault_id: 1, operation: 'attack', host: 'old.acme.test', agent_id: null, agent_label: null, status: 'denied', created_at: new Date().toISOString(), decided_at: null, used_at: null, expires_at: new Date().toISOString() },
+      { id: 7, operation: 'scan', host: 'api.acme.test', agent_id: null, agent_label: 'phm_pat_ab12…', status: 'pending', created_at: new Date().toISOString(), decided_at: null, used_at: null, expires_at: new Date().toISOString() },
+      { id: 6, operation: 'attack', host: 'old.acme.test', agent_id: null, agent_label: null, status: 'denied', created_at: new Date().toISOString(), decided_at: null, used_at: null, expires_at: new Date().toISOString() },
     ],
     decide: async (id: number, approve: boolean) => {
       decided.push([id, approve])
 
-      return { id, vault_id: 1, operation: 'scan', host: 'api.acme.test', agent_id: null, agent_label: null, status: approve ? 'approved' : 'denied', created_at: new Date().toISOString(), decided_at: new Date().toISOString(), used_at: null, expires_at: new Date().toISOString() }
+      return { id, operation: 'scan', host: 'api.acme.test', agent_id: null, agent_label: null, status: approve ? 'approved' : 'denied', created_at: new Date().toISOString(), decided_at: new Date().toISOString(), used_at: null, expires_at: new Date().toISOString() }
     },
   },
 }))

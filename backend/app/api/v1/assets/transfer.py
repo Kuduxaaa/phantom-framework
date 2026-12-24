@@ -19,113 +19,113 @@ from app.schemas.assets import GraphRead, ImportRequest, ImportResult, Introspec
 from app.services.assets.introspect import introspect
 from app.core.assets.ports import PORTS
 from app.runtime.safety import refuse_if_halted
-from app.services.assets.ports import scan_vault
+from app.services.assets.ports import scan_workspace
 from app.services.assets.probe import probe_hosts
 from app.services.assets.certificates import collect as collect_certificates
 from app.services.assets.websockets import find_websockets
 from app.services.assets.scripts import analyze_scripts
-from app.services.assets.resolve import find_subdomains, resolve_vault
+from app.services.assets.resolve import find_subdomains, resolve_workspace
 from app.schemas.assets.fields import ExportFormat
 
 
-router = APIRouter(prefix='/vaults/{vault_id}/assets', tags=['assets'])
+router = APIRouter(prefix='/assets', tags=['assets'])
 
 
 @router.post('/sync', response_model=SyncResult)
-async def sync_assets(vault_id: int, assets: Assets) -> SyncResult:
+async def sync_assets(assets: Assets) -> SyncResult:
     """
-    Read what is new in the vault's research data (targets, scans,
+    Read what is new in the workspace's research data (targets, scans,
     findings, and up to 20,000 flows past the watermark) into the
     inventory. Announces `assets.synced`.
     """
 
-    return await assets.sync.sync(vault_id)
+    return await assets.sync.sync()
 
 
 @router.post('/rebuild', response_model=SyncResult)
-async def rebuild_assets(vault_id: int, assets: Assets) -> SyncResult:
+async def rebuild_assets(assets: Assets) -> SyncResult:
     """
     Recompute the derived evidence from all research data; reviews,
     custom fields, notes, imports and manual entries stay.
     """
 
-    return await assets.sync.sync(vault_id, rebuild=True)
+    return await assets.sync.sync(rebuild=True)
 
 
 @router.post('/import', response_model=ImportResult)
-async def import_assets(vault_id: int, payload: ImportRequest, assets: Assets) -> ImportResult:
+async def import_assets(payload: ImportRequest, assets: Assets) -> ImportResult:
     """
     Import a CSV, JSON or OpenAPI inventory; `dry_run` (default true)
     previews without saving.
     """
 
-    return await assets.imports.run(vault_id, payload)
+    return await assets.imports.run(payload)
 
 
 @router.post('/resolve', response_model=ResolveResult, dependencies=UserOnly)
-async def resolve_assets(vault_id: int, payload: ResolveRequest, assets: Assets) -> ResolveResult:
+async def resolve_assets(payload: ResolveRequest, assets: Assets) -> ResolveResult:
     """
-    Resolve the vault's in-scope names through the system resolver and
+    Resolve the workspace's in-scope names through the system resolver and
     import the addresses as discovered assets linked to their names.
     """
 
-    await assets.inventory.vault(vault_id)
-    resolution, imported = await resolve_vault(assets, vault_id, payload.names)
+    await assets.inventory.workspace()
+    resolution, imported = await resolve_workspace(assets, payload.names)
 
     return ResolveResult(resolved=resolution.resolved, failed=resolution.failed, records=resolution.zone, imported=imported)
 
 
 @router.post('/graphql-introspection', response_model=IntrospectResult, dependencies=UserOnly)
-async def introspect_graphql(vault_id: int, payload: IntrospectRequest, assets: Assets, proxy: Proxy) -> IntrospectResult:
+async def introspect_graphql(payload: IntrospectRequest, assets: Assets, proxy: Proxy) -> IntrospectResult:
     """
     Ask a GraphQL endpoint for its schema (a scope-checked replay, kept in
     history) and import it as a GraphQL inventory.
     """
 
-    outcome = await introspect(proxy, assets, vault_id, payload.url)
+    outcome = await introspect(proxy, assets, payload.url)
 
     return IntrospectResult(flow_id=outcome.flow.id, status_code=outcome.flow.status_code, imported=outcome.imported, reason=outcome.reason)
 
 
 @router.post('/certificates', response_model=CertificateResult, dependencies=UserOnly)
-async def collect_vault_certificates(vault_id: int, payload: ProbeRequest, assets: Assets, container: ContainerDep) -> CertificateResult:
+async def collect_workspace_certificates(payload: ProbeRequest, assets: Assets, container: ContainerDep) -> CertificateResult:
     """
-    Read the TLS certificates of the vault's in-scope HTTPS services (one
+    Read the TLS certificates of the workspace's in-scope HTTPS services (one
     handshake each, under the scope and engagement rules) into the
     inventory.
     """
 
     refuse_if_halted(container.safety, 'scan')
 
-    vault = await assets.inventory.vault(vault_id)
+    workspace = await assets.inventory.workspace()
 
-    return CertificateResult(**await collect_certificates(assets, vault, container.engagement, payload.hosts))
+    return CertificateResult(**await collect_certificates(assets, workspace, container.engagement, payload.hosts))
 
 
 @router.post('/websockets', response_model=WebSocketResult, dependencies=UserOnly)
-async def find_vault_websockets(vault_id: int, payload: ProbeRequest, assets: Assets, container: ContainerDep) -> WebSocketResult:
+async def find_workspace_websockets(payload: ProbeRequest, assets: Assets, container: ContainerDep) -> WebSocketResult:
     """
-    Try a WebSocket upgrade on common paths of the vault's in-scope web
+    Try a WebSocket upgrade on common paths of the workspace's in-scope web
     services (scope, excluded networks and engagement rules checked per
     host) and add the ones that upgrade to the inventory.
     """
 
     refuse_if_halted(container.safety, 'scan')
 
-    vault = await assets.inventory.vault(vault_id)
+    workspace = await assets.inventory.workspace()
 
-    return WebSocketResult(**await find_websockets(assets, vault, container.engagement, payload.hosts))
+    return WebSocketResult(**await find_websockets(assets, workspace, container.engagement, payload.hosts))
 
 
 @router.post('/probe', response_model=ProbeResult, dependencies=UserOnly)
-async def probe_web_services(vault_id: int, payload: ProbeRequest, assets: Assets, proxy: Proxy) -> ProbeResult:
+async def probe_web_services(payload: ProbeRequest, assets: Assets, proxy: Proxy) -> ProbeResult:
     """
     GET / of each in-scope host as a recorded replay, then sync the
     inventory so the answers' technologies and services are read.
     """
 
-    await assets.inventory.vault(vault_id)
-    result, synced = await probe_hosts(proxy, assets, vault_id, payload.hosts)
+    await assets.inventory.workspace()
+    result, synced = await probe_hosts(proxy, assets, payload.hosts)
 
     return ProbeResult(
         answered = [{'host': host, 'url': url, 'status': status} for host, url, status in result.answered],
@@ -135,17 +135,17 @@ async def probe_web_services(vault_id: int, payload: ProbeRequest, assets: Asset
 
 
 @router.post('/ports', response_model=PortScanResult, dependencies=UserOnly)
-async def scan_vault_ports(vault_id: int, payload: PortScanRequest, assets: Assets, container: ContainerDep) -> PortScanResult:
+async def scan_workspace_ports(payload: PortScanRequest, assets: Assets, container: ContainerDep) -> PortScanResult:
     """
-    Connect-scan common ports of the vault's in-scope hosts (scope,
+    Connect-scan common ports of the workspace's in-scope hosts (scope,
     excluded networks and engagement rules checked per host) and import
     the open ones as services.
     """
 
     refuse_if_halted(container.safety, 'scan')
 
-    vault = await assets.inventory.vault(vault_id)
-    result, imported = await scan_vault(assets, vault, container.engagement, payload.hosts)
+    workspace = await assets.inventory.workspace()
+    result, imported = await scan_workspace(assets, workspace, container.engagement, payload.hosts)
 
     return PortScanResult(
         scanned  = result.scanned,
@@ -157,34 +157,33 @@ async def scan_vault_ports(vault_id: int, payload: PortScanRequest, assets: Asse
 
 
 @router.post('/subdomains', response_model=SubdomainResult, dependencies=UserOnly)
-async def find_vault_subdomains(vault_id: int, payload: SubdomainRequest, assets: Assets) -> SubdomainResult:
+async def find_workspace_subdomains(payload: SubdomainRequest, assets: Assets) -> SubdomainResult:
     """
-    Try common names under the vault's in-scope domains and import those
+    Try common names under the workspace's in-scope domains and import those
     that resolve; wildcard domains are reported and skipped.
     """
 
-    await assets.inventory.vault(vault_id)
-    discovery, imported = await find_subdomains(assets, vault_id, payload.domains)
+    await assets.inventory.workspace()
+    discovery, imported = await find_subdomains(assets, payload.domains)
 
     return SubdomainResult(domains=discovery.domains, tried=discovery.tried, found=discovery.found, wildcard=discovery.wildcard, imported=imported)
 
 
 @router.post('/scripts', response_model=ScriptAnalysis, dependencies=UserOnly)
-async def analyze_script_endpoints(vault_id: int, assets: Assets) -> ScriptAnalysis:
+async def analyze_script_endpoints(assets: Assets) -> ScriptAnalysis:
     """
-    Read the JavaScript in the vault's history and add the endpoints it
+    Read the JavaScript in the workspace's history and add the endpoints it
     names as discovered assets; nothing is sent.
     """
 
-    vault = await assets.inventory.vault(vault_id)
-    result = await analyze_scripts(assets.session, vault)
+    workspace = await assets.inventory.workspace()
+    result = await analyze_scripts(assets.session, workspace)
 
     return ScriptAnalysis(**result)
 
 
 @router.get('/export')
 async def export_assets(
-    vault_id: int,
     assets:   Assets,
     criteria: Filter,
     format:   ExportFormat = 'json',
@@ -195,7 +194,7 @@ async def export_assets(
     policy (`reveal` answers an `ask` policy).
     """
 
-    export = await assets.exports.export(vault_id, criteria, format, reveal)
+    export = await assets.exports.export(criteria, format, reveal)
 
     return Response(
         content    = export.data,
@@ -212,7 +211,6 @@ async def export_assets(
 
 @router.get('/graph', response_model=GraphRead)
 async def asset_graph(
-    vault_id:         int,
     assets:           Assets,
     criteria:         Filter,
     focus:            Optional[int] = Query(default=None, ge=1),
@@ -226,4 +224,4 @@ async def asset_graph(
     3) or of the assets the filter selects; bounded, read-only.
     """
 
-    return await assets.graph.graph(vault_id, criteria, focus, depth, limit, include_findings, include_targets)
+    return await assets.graph.graph(criteria, focus, depth, limit, include_findings, include_targets)

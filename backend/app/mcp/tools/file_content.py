@@ -1,5 +1,5 @@
 """
-Vault file content tools: read text, save new text, revision history.
+Workspace file content tools: read text, save new text, revision history.
 
 Only text files reach agents: binary, archive, image, PDF and quarantined
 (executable) content is refused, never forwarded to a model. Text is
@@ -19,7 +19,6 @@ from app.mcp.disclosure import RevealSecrets
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.file_params import FileId, FileTextArg, MessageText
 from app.mcp.tools.note_params import refuse_masked_text
-from app.mcp.tools.params import VaultId
 from app.schemas.files import FileTextWrite
 
 
@@ -33,7 +32,6 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('file_read', requires=(Resource.FILES, Action.READ), read_only=True)
     async def file_read(
-        vault_id:       VaultId,
         file_id:        FileId,
         offset:         Annotated[int, Field(ge=0, description='First character.')] = 0,
         length:         Annotated[int, Field(ge=1, le=MAX_AGENT_READ_CHARS, description='Most characters returned.')] = MAX_AGENT_READ_CHARS,
@@ -50,13 +48,12 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure(reveal_secrets)
 
         async with toolkit.services() as services:
-            read = await services.files.content.read_text(vault_id, file_id, offset, length, None if disclosure.reveal else redact_text)
+            read = await services.files.content.read_text(file_id, offset, length, None if disclosure.reveal else redact_text)
 
         return {**disclosure.files(read), **disclosure.marker}
 
     @toolkit.tool('file_write', requires=(Resource.FILES, Action.UPDATE))
     async def file_write(
-        vault_id:         VaultId,
         file_id:          FileId,
         text:             FileTextArg,
         expected_version: Annotated[Optional[int], Field(description='version from file_read or file_get; the save is refused with "conflict" if the file changed since.')] = None,
@@ -75,12 +72,12 @@ def register(toolkit: Toolkit) -> None:
         payload = FileTextWrite(text=text, expected_version=expected_version, message=message)
 
         async with toolkit.services() as services:
-            file = await services.files.content.write_text(vault_id, file_id, payload)
+            file = await services.files.content.write_text(file_id, payload)
 
         return {**disclosure.files(file), **disclosure.marker}
 
     @toolkit.tool('file_revisions', requires=(Resource.FILES, Action.READ), read_only=True)
-    async def file_revisions(vault_id: VaultId, file_id: FileId) -> Dict[str, Any]:
+    async def file_revisions(file_id: FileId) -> Dict[str, Any]:
         """
         A file's revision history, newest first: number, size, checksum, actor, time and message.
 
@@ -91,6 +88,6 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            revisions = await services.files.content.history(vault_id, file_id)
+            revisions = await services.files.content.history(file_id)
 
         return {**disclosure.files({'revisions': revisions}), **disclosure.marker}

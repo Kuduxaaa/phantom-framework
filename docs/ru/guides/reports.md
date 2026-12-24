@@ -9,16 +9,12 @@
 (`app/services/reports/`) обслуживает REST и MCP; интерфейс — страница
 «Отчёты» (см. «Интерфейс»).
 
-Всё привязано к хранилищу: отчёт, раздел, комментарий или снимок из
-другого хранилища отвечает в точности как несуществующий, а отчёт может
-дотянуться только до находок, запросов и заметок своего хранилища.
-
 Phantom никогда никуда не отправляет отчёты. Внешняя отправка — отдельная
 запланированная возможность, которой потребуется явное одобрение.
 
 ## Модель
 
-**Report** (`reports`, удаляется каскадно вместе с хранилищем)
+**Report** (`reports`, удаляется каскадно вместе с рабочим пространством)
 
 | Поле | Примечания |
 |---|---|
@@ -74,7 +70,7 @@ Phantom никогда никуда не отправляет отчёты. Вн
 | Шаблон | Разделы (обязательные выделены) | Обязательные сведения |
 |---|---|---|
 | `bug_bounty` | **Summary**, **Severity** (таблица находок), разделы находок, **Impact**, Remediation | program, version |
-| `pentest` | **Executive summary**, **Scope** (из скоупа хранилища), **Methodology** (OWASP WSTG), **Findings overview**, разделы находок, **Limitations**, What to fix first, Retest summary (исключён), Appendix | client, tester, start_date, end_date, version |
+| `pentest` | **Executive summary**, **Scope** (из скоупа рабочего пространства), **Methodology** (OWASP WSTG), **Findings overview**, разделы находок, **Limitations**, What to fix first, Retest summary (исключён), Appendix | client, tester, start_date, end_date, version |
 | `executive` | **Summary**, **Risk overview**, Business impact, Recommendations | client, version |
 | `custom` | Summary, Findings | version |
 
@@ -101,7 +97,7 @@ Phantom никогда никуда не отправляет отчёты. Вн
 - каждая выбранная заметка встраивается отдельным разделом перед
   приложением.
 
-Находка, запрос или заметка из другого хранилища отклоняются (`422` с
+Несуществующие находка, запрос или заметка отклоняются (`422` с
 перечнем id), и ничего не сохраняется.
 
 ## Рендеринг
@@ -222,7 +218,7 @@ JSON-превью для интерфейса, замаскированное к
 
 ## REST
 
-Пути — под `/api/v1/vaults/{vault_id}/reports`.
+Пути — под `/api/v1/reports`.
 
 | Маршрут | Тело / query | Ответ |
 |---|---|---|
@@ -256,7 +252,7 @@ JSON-превью для интерфейса, замаскированное к
 `section_created`, `section_updated`, `section_deleted`,
 `sections_reordered`, `comment_created`, `comment_updated`,
 `comment_deleted`, `snapshot_created`, `status_changed`.
-`report.deleted` `{id, vault_id}`.
+`report.deleted` `{id}`.
 
 ## MCP
 
@@ -273,7 +269,7 @@ JSON-превью для интерфейса, замаскированное к
 
 ## Ограничения
 
-`app/core/reports/limits.py`: 500 отчётов на хранилище, 300 разделов на
+`app/core/reports/limits.py`: 500 отчётов на рабочем пространстве, 300 разделов на
 отчёт, 256 KiB на тело, 200 находок и 50 заметок на отчёт, 20
 запросов-доказательств на находку, 2 000 комментариев, 200 снимков, 200
 символов на одно поле сведений.

@@ -16,12 +16,12 @@ import type { ExportReview } from '@/api/types'
 import { useExportReviewStore } from '@/stores/exportReview'
 import { useRedactionStore } from '@/stores/redaction'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { harExportUrl, harReviewUrl, type HarExportScope } from '@/utils/har'
 
 export function useHarExport(scope: () => HarExportScope) {
   const redaction = useRedactionStore()
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const ui = useUiStore()
 
   const reviews = useExportReviewStore()
@@ -32,13 +32,12 @@ export function useHarExport(scope: () => HarExportScope) {
    */
   function review(reveal: boolean, label: string): void {
     const selected = scope()
-    const vaultId = vaults.activeId ?? 0
 
     reviews.request({
       description: `HAR of ${label}, ${reveal ? 'as recorded' : 'with credentials masked'}`,
       reveal,
       noun:        ['request', 'requests'],
-      load:        async () => JSON.parse((await fetchText(harReviewUrl(vaultId, selected))).text) as ExportReview,
+      load:        async () => JSON.parse((await fetchText(harReviewUrl(selected))).text) as ExportReview,
       confirm:     () => void run(reveal),
     })
   }
@@ -46,13 +45,11 @@ export function useHarExport(scope: () => HarExportScope) {
   const canReveal = computed<boolean>(() => (redaction.policy?.export.mode ?? 'redact') !== 'redact')
 
   async function run(reveal: boolean): Promise<void> {
-    const vaultId = vaults.activeId
-
-    if (vaultId === null || exporting.value) {
+    if (!workspace.ready || exporting.value) {
       return
     }
 
-    const url = harExportUrl(vaultId, scope(), reveal)
+    const url = harExportUrl(scope(), reveal)
 
     exporting.value = true
 

@@ -7,14 +7,14 @@ are refused.
 
 from fastapi.testclient import TestClient
 
-from tests.annotations_support import vault_url
+from tests.annotations_support import workspace_url
 
 
 TOKEN = 'Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJlc2lnbmF0dXJl'
 
 
-def test_copies_mask_credentials_and_leave_the_original(client: TestClient, vault: dict) -> None:
-    base = f'{vault_url(vault["id"])}/files'
+def test_copies_mask_credentials_and_leave_the_original(client: TestClient, workspace: dict) -> None:
+    base = f'{workspace_url()}/files'
     original = client.post(base, json={'name': 'login.txt', 'text': f'GET /me\n{TOKEN}\n'}).json()
 
     made = client.post(f'{base}/{original["id"]}/redacted-copy')
@@ -38,8 +38,8 @@ def test_copies_mask_credentials_and_leave_the_original(client: TestClient, vaul
     assert again['file']['name'] == 'login (redacted) 2.txt'
 
 
-def test_notes_copy_into_notes_and_binary_is_refused(client: TestClient, vault: dict) -> None:
-    base = f'{vault_url(vault["id"])}/files'
+def test_notes_copy_into_notes_and_binary_is_refused(client: TestClient, workspace: dict) -> None:
+    base = f'{workspace_url()}/files'
     note = client.post(base, json={'name': 'steps.md', 'text': f'# Steps\n\n{TOKEN}\n'}).json()
     copy = client.post(f'{base}/{note["id"]}/redacted-copy').json()
 

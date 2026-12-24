@@ -7,7 +7,7 @@ and how to back up and restore an installation.
 
 | What | Kept | Where it is set |
 |---|---|---|
-| HTTP history | Until deleted, or by the retention policy: flows per vault, stored body bytes per vault, age in days; off by default | Proxy → Settings, `GET/PUT /proxy/retention` (`docs/guides/proxy/capture.md`) |
+| HTTP history | Until deleted, or by the retention policy: flows per workspace, stored body bytes per workspace, age in days; off by default | Proxy → Settings, `GET/PUT /proxy/retention` (`docs/guides/proxy/capture.md`) |
 | File revisions | The newest revisions per file within a byte bound; the current revision and revisions pinned as evidence are always kept | `FILES_REVISIONS_KEPT`, `FILES_REVISION_BYTES` (`docs/files/index.md`) |
 | Note revisions | At most 200 per note, oldest dropped first | Fixed |
 | Agent Bridge events | The newest 50,000 events | `BRIDGE_EVENT_RETENTION` |
@@ -34,7 +34,7 @@ back at any time.
 - **HTTP history** is deleted by the user (selection, filters, clear) or
   by the retention policy. An agent needs the `http_evidence.delete`
   grant, which only Full access includes.
-- **A vault** is deleted with everything in it: the database rows go
+- **A workspace** is deleted with everything in it: the database rows go
   through `ON DELETE CASCADE`, and its file storage directory is removed
   right after, or on the next start if Phantom was stopped in between.
 

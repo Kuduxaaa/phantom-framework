@@ -17,7 +17,7 @@ from app.core.agents.permissions import Action, Resource
 from app.core.payloads.limits import MAX_BATCH_ITEMS, MAX_PAGE_SIZE, MAX_SELECTION_RANGES
 from app.mcp.disclosure import RevealSecrets
 from app.mcp.toolkit import Toolkit
-from app.mcp.tools.payload_params import CollectionId, ScopeVaultId, refuse_masked
+from app.mcp.tools.payload_params import CollectionId, refuse_masked
 from app.schemas.payloads import ItemAppend, ItemBatchEdit, ItemSelection, NormalizeRequest
 from app.schemas.payloads.items import SourcePart
 
@@ -68,7 +68,6 @@ def register(toolkit: Toolkit) -> None:
     @toolkit.tool('payload_items_list', requires=(Resource.PAYLOADS, Action.READ), read_only=True)
     async def payload_items_list(
         collection_id:  CollectionId,
-        vault_id:       ScopeVaultId = None,
         cursor:         Annotated[Optional[str], Field(description='next_cursor of the previous page.', max_length=128)] = None,
         limit:          Annotated[int, Field(ge=1, le=MAX_PAGE_SIZE, description='Page size.')] = 200,
         reveal_secrets: RevealSecrets = None,
@@ -81,15 +80,14 @@ def register(toolkit: Toolkit) -> None:
 
         Returns:
             {collection_id, item_count, start, items: [Item {id, position, value,
-            size, source {kind, ref, vault_id, flow_id, part}, actor, created_at}],
+            size, source {kind, ref, flow_id, part}, actor, created_at}],
             next_cursor, redacted}.
         """
 
         disclosure = await toolkit.disclosure(reveal_secrets)
 
         async with toolkit.services() as services:
-            scope = await services.payloads.scope(vault_id)
-            page = await services.payloads.items.page(scope, collection_id, cursor, limit)
+            page = await services.payloads.items.page(collection_id, cursor, limit)
 
         record = page.model_dump(mode='json')
         record['items'] = disclosure.payload_items(page.items)
@@ -100,16 +98,14 @@ def register(toolkit: Toolkit) -> None:
     async def payload_items_append(
         collection_id: CollectionId,
         items:         Annotated[List[str], Field(min_length=1, max_length=MAX_BATCH_ITEMS, description='Values, stored exactly as given.')],
-        vault_id:      ScopeVaultId = None,
         before_id:     Annotated[Optional[int], Field(description='Insert before this item; default: append at the end.')] = None,
-        flow_id:       Annotated[Optional[int], Field(description='The values were taken from this flow of vault_id (provenance).')] = None,
+        flow_id:       Annotated[Optional[int], Field(description='The values were taken from this flow (provenance).')] = None,
         part:          Annotated[Optional[SourcePart], Field(description='Part of the flow they were taken from.')] = None,
     ) -> Dict[str, Any]:
         """
         Add values to a collection, recording the agent as their author.
 
-        With flow_id the items record the flow as their source (vault_id is
-        then required). Masked values from redacted results are refused.
+        With flow_id the items record the flow as their source. Masked values from redacted results are refused.
 
         Returns:
             {affected, collection}.
@@ -121,16 +117,13 @@ def register(toolkit: Toolkit) -> None:
         payload = ItemAppend.model_validate({'items': items, 'source': source, 'before_id': before_id})
 
         async with toolkit.services() as services:
-            scope = await services.payloads.scope(vault_id)
-
-            return await services.payloads.items.append(scope, collection_id, payload)
+            return await services.payloads.items.append(collection_id, payload)
 
     @toolkit.tool('payload_items_update', requires=(Resource.PAYLOADS, Action.UPDATE), idempotent=True)
     async def payload_items_update(
         collection_id: CollectionId,
         edits:         Annotated[List[Edit], Field(min_length=1, max_length=MAX_BATCH_ITEMS, description='[{id, value}] changes.')],
-        vault_id:      ScopeVaultId = None,
-    ) -> Dict[str, Any]:
+        ) -> Dict[str, Any]:
         """
         Change item values; all or nothing. Provenance is kept.
 
@@ -143,14 +136,11 @@ def register(toolkit: Toolkit) -> None:
         payload = ItemBatchEdit.model_validate({'items': [edit.model_dump() for edit in edits]})
 
         async with toolkit.services() as services:
-            scope = await services.payloads.scope(vault_id)
-
-            return await services.payloads.items.edit(scope, collection_id, payload)
+            return await services.payloads.items.edit(collection_id, payload)
 
     @toolkit.tool('payload_items_delete', requires=(Resource.PAYLOADS, Action.DELETE), destructive=True)
     async def payload_items_delete(
         collection_id: CollectionId,
-        vault_id:      ScopeVaultId = None,
         ids:           Ids = None,
         ranges:        Ranges = None,
         all:           Annotated[bool, Field(description='Delete every item of the collection.')] = False,
@@ -165,14 +155,11 @@ def register(toolkit: Toolkit) -> None:
         chosen = selection(ids, ranges, all)
 
         async with toolkit.services() as services:
-            scope = await services.payloads.scope(vault_id)
-
-            return await services.payloads.items.delete(scope, collection_id, chosen)
+            return await services.payloads.items.delete(collection_id, chosen)
 
     @toolkit.tool('payload_items_normalize', requires=(Resource.PAYLOADS, Action.UPDATE), destructive=True)
     async def payload_items_normalize(
         collection_id: CollectionId,
-        vault_id:      ScopeVaultId = None,
         trim:          Annotated[bool, Field(description='Strip surrounding whitespace.')] = False,
         drop_empty:    Annotated[bool, Field(description='Delete empty values.')] = False,
         dedupe:        Annotated[bool, Field(description='Delete repeated values; the first occurrence stays.')] = False,
@@ -191,6 +178,4 @@ def register(toolkit: Toolkit) -> None:
         payload = NormalizeRequest(selection=chosen, trim=trim, drop_empty=drop_empty, dedupe=dedupe)
 
         async with toolkit.services() as services:
-            context = await services.payloads.scope(vault_id)
-
-            return await services.payloads.normalizer.normalize(context, collection_id, payload)
+            return await services.payloads.normalizer.normalize(collection_id, payload)

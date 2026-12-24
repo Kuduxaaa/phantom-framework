@@ -1,13 +1,13 @@
 """
-Computed state of an asset: its scope against the vault's rules and its
+Computed state of an asset: its scope against the workspace's rules and its
 aggregated confidence.
 
-Scope is `in` when the vault's rules allow the asset's host, `out` when
-an exclusion matches it or the vault has inclusion rules that do not
-cover it, and `unknown` when the vault has no inclusion rules or the
+Scope is `in` when the workspace's rules allow the asset's host, `out` when
+an exclusion matches it or the workspace has inclusion rules that do not
+cover it, and `unknown` when the workspace has no inclusion rules or the
 asset has no host (a technology shared by many hosts, a repository).
 Scope says nothing about permission to test: that stays the
-researcher's review decision and the vault's scope enforcement.
+researcher's review decision and the workspace's scope enforcement.
 
 Confidence combines the strongest observation of each source kind as
 independent evidence: `1 - prod(1 - c)`. Two sources at 0.6 give 0.84;
@@ -22,10 +22,10 @@ from app.core.scope import ScopePolicy
 
 def scope_state(policy: ScopePolicy, host: Optional[str]) -> ScopeState:
     """
-    Where a host stands against a vault's scope.
+    Where a host stands against a workspace's scope.
 
     Args:
-        policy: The vault's scope policy.
+        policy: The workspace's scope policy.
         host: Canonical host of the asset, or None.
 
     Returns:

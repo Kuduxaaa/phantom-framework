@@ -80,18 +80,18 @@ def ref(page: dict, name: str) -> str:
 
 def test_an_agent_drives_the_browser(headless) -> None:  # noqa: F811
     client, _settings = headless
-    vault = client.post(f'{API}/vaults', json={'name': 'Lab', 'target_domain': '127.0.0.1', 'scope_enabled': True}).json()['id']
+    client.patch(f'{API}/workspace', json={'name': 'Lab', 'target_domain': '127.0.0.1', 'scope_enabled': True, 'scope_rules': {'in': ['127.0.0.1'], 'out': []}})
     token, _issued = issue_token(client, 'Driver', grants=FULL_ACCESS.to_json())
     client.put(f'{API}/agent-approvals/mode', json={'mode': 'ask'})
-    base_url = f'{API}/vaults/{vault}/browser'
+    base_url = f'{API}/browser'
 
     def tool(name: str, **values):
-        return call(client, token, name, vault_id=vault, **values)
+        return call(client, token, name, **values)
 
     with shop() as base:
         assert 'capturing' in tool('browser_open', url=base)['error']['message']
 
-        start_proxy(client, vault)
+        start_proxy(client)
 
         try:
             opened = tool('browser_open', url=base)
@@ -133,14 +133,14 @@ def test_an_agent_drives_the_browser(headless) -> None:  # noqa: F811
             assert client.post(f'{base_url}/sessions/main/input', json={'kind': 'click', 'x': 0.5, 'y': 0.5}).status_code == 204
             assert client.post(f'{base_url}/sessions/main/control', json={}).json()['holder'] is None
 
-            finding = client.post(f'{API}/vaults/{vault}/findings', json={
-                'target_id': target(client, vault, '127.0.0.1')['id'], 'title': 'Reflected script', 'affected_url': f"{base}/echo?q=%3Cscript%3Ealert('ph7')%3C/script%3E",
+            finding = client.post(f'{API}/findings', json={
+                'target_id': target(client, '127.0.0.1')['id'], 'title': 'Reflected script', 'affected_url': f"{base}/echo?q=%3Cscript%3Ealert('ph7')%3C/script%3E",
             }).json()
             proof = tool('browser_prove', finding_id=finding['id'])
 
             assert proof['proven'] and proof['step']['proof'] == 'ph7', proof
 
-            linked = client.get(f'{API}/vaults/{vault}/findings/{finding["id"]}/requests').json()
+            linked = client.get(f'{API}/findings/{finding["id"]}/requests').json()
 
             assert linked and '/echo' in str(linked)
 
@@ -154,20 +154,20 @@ def test_an_agent_drives_the_browser(headless) -> None:  # noqa: F811
             assert client.post(f'{API}/system/resume').status_code == 200
 
         finally:
-            client.delete(f'{API}/vaults/{vault}/browser')
+            client.delete(f'{API}/browser')
 
 
 def test_accounts_have_sessions_of_their_own(headless) -> None:  # noqa: F811
     client, _settings = headless
-    vault = client.post(f'{API}/vaults', json={'name': 'Lab', 'target_domain': '127.0.0.1'}).json()['id']
-    base_url = f'{API}/vaults/{vault}/browser'
+    client.patch(f'{API}/workspace', json={'name': 'Lab', 'target_domain': '127.0.0.1'})
+    base_url = f'{API}/browser'
 
     with shop() as base:
-        start_proxy(client, vault)
+        start_proxy(client)
 
         try:
-            ana = client.post(f'{API}/vaults/{vault}/session-profiles', json={'name': 'Ana', 'cookies': [{'name': 'sid', 'value': 'ana-1', 'domain': '127.0.0.1', 'host_only': True}]}).json()
-            client.post(f'{API}/vaults/{vault}/session-profiles', json={'name': 'Bob', 'headers': [{'name': 'X-Account', 'value': 'bob-2'}]})
+            ana = client.post(f'{API}/session-profiles', json={'name': 'Ana', 'cookies': [{'name': 'sid', 'value': 'ana-1', 'domain': '127.0.0.1', 'host_only': True}]}).json()
+            client.post(f'{API}/session-profiles', json={'name': 'Bob', 'headers': [{'name': 'X-Account', 'value': 'bob-2'}]})
 
             assert client.post(f'{base_url}/sessions', json={'profile_id': ana['id']}).json()['isolated']
 
@@ -176,7 +176,7 @@ def test_accounts_have_sessions_of_their_own(headless) -> None:  # noqa: F811
 
             assert 'sid=ana-1' in first['page']['text'] and 'bob-2' in second['page']['text'], (first, second)
 
-            labels = {flow.session_label for flow in stored_flows(client, vault) if flow.path == '/'}
+            labels = {flow.session_label for flow in stored_flows(client) if flow.path == '/'}
 
             assert {'Ana', 'Bob'} <= labels
 
@@ -188,4 +188,4 @@ def test_accounts_have_sessions_of_their_own(headless) -> None:  # noqa: F811
             assert client.delete(f'{base_url}/sessions/main').status_code == 409
 
         finally:
-            client.delete(f'{API}/vaults/{vault}/browser')
+            client.delete(f'{API}/browser')

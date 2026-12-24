@@ -7,7 +7,7 @@ import { scanFinished, scanMenu } from '../menus/scan'
 import { menuIds } from '../menus/types'
 
 function report(over: Partial<ReportSummary> = {}): ReportSummary {
-  return { id: 3, vault_id: 1, title: 'Q4 pentest', status: 'draft', locked: false, ...over } as ReportSummary
+  return { id: 3, title: 'Q4 pentest', status: 'draft', locked: false, ...over } as ReportSummary
 }
 
 function section(over: Partial<ReportSection> = {}): ReportSection {

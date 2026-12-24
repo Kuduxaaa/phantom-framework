@@ -58,64 +58,64 @@ async def delete_agent(agent_id: int, team: Team) -> None:
     await team.remove_agent(agent_id)
 
 
-@router.get('/vaults/{vault_id}/team/runs', response_model=List[TeamRunSummary])
-async def list_runs(vault_id: int, team: Team) -> List[TeamRunSummary]:
+@router.get('/team/runs', response_model=List[TeamRunSummary])
+async def list_runs(team: Team) -> List[TeamRunSummary]:
     """
-    What the team worked on in the vault, newest first.
+    What the team worked on in the workspace, newest first.
     """
 
-    return await team.runs(vault_id)
+    return await team.runs()
 
 
-@router.post('/vaults/{vault_id}/team/runs', response_model=TeamRunRead, status_code=status.HTTP_201_CREATED)
-async def start_run(vault_id: int, payload: TeamRunCreate, team: Team) -> TeamRunRead:
+@router.post('/team/runs', response_model=TeamRunRead, status_code=status.HTTP_201_CREATED)
+async def start_run(payload: TeamRunCreate, team: Team) -> TeamRunRead:
     """
     Give the team a goal.
     """
 
-    return await team.start(vault_id, payload)
+    return await team.start(payload)
 
 
-@router.get('/vaults/{vault_id}/team/runs/{run_id}', response_model=TeamRunRead)
-async def get_run(vault_id: int, run_id: int, team: Team) -> TeamRunRead:
+@router.get('/team/runs/{run_id}', response_model=TeamRunRead)
+async def get_run(run_id: int, team: Team) -> TeamRunRead:
     """
     A run with its steps, claims, messages and open approvals.
     """
 
-    return await team.get(vault_id, run_id)
+    return await team.get(run_id)
 
 
-@router.post('/vaults/{vault_id}/team/runs/{run_id}/stop', response_model=TeamRunRead)
-async def stop_run(vault_id: int, run_id: int, team: Team) -> TeamRunRead:
+@router.post('/team/runs/{run_id}/stop', response_model=TeamRunRead)
+async def stop_run(run_id: int, team: Team) -> TeamRunRead:
     """
     Stop the team; what it found stays.
     """
 
-    return await team.stop(vault_id, run_id)
+    return await team.stop(run_id)
 
 
-@router.post('/vaults/{vault_id}/team/runs/{run_id}/messages', response_model=TeamRunRead)
-async def say(vault_id: int, run_id: int, payload: TeamSay, team: Team) -> TeamRunRead:
+@router.post('/team/runs/{run_id}/messages', response_model=TeamRunRead)
+async def say(run_id: int, payload: TeamSay, team: Team) -> TeamRunRead:
     """
     Tell one agent, or everyone, something while they work.
     """
 
-    return await team.say(vault_id, run_id, payload)
+    return await team.say(run_id, payload)
 
 
-@router.post('/vaults/{vault_id}/team/runs/{run_id}/claims/{claim_id}/finding', response_model=TeamFinding, status_code=status.HTTP_201_CREATED)
-async def record_claim(vault_id: int, run_id: int, claim_id: int, team: Team) -> TeamFinding:
+@router.post('/team/runs/{run_id}/claims/{claim_id}/finding', response_model=TeamFinding, status_code=status.HTTP_201_CREATED)
+async def record_claim(run_id: int, claim_id: int, team: Team) -> TeamFinding:
     """
     Record a claim as a finding with its requests.
     """
 
-    return await team.record(vault_id, run_id, claim_id)
+    return await team.record(run_id, claim_id)
 
 
-@router.delete('/vaults/{vault_id}/team/runs/{run_id}', status_code=status.HTTP_204_NO_CONTENT)
-async def delete_run(vault_id: int, run_id: int, team: Team) -> None:
+@router.delete('/team/runs/{run_id}', status_code=status.HTTP_204_NO_CONTENT)
+async def delete_run(run_id: int, team: Team) -> None:
     """
     Delete a run; findings recorded from it stay.
     """
 
-    await team.remove(vault_id, run_id)
+    await team.remove(run_id)

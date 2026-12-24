@@ -8,7 +8,7 @@ live in `backend/app/schemas/bridge/`.
 
 **Participant** `{kind: "user" | "agent" | "provider" | "system", agent_id: "agt_…" | null}`
 
-**Ref** `{kind, id, revision_id?}`: `kind` one of `vault`, `target`, `scan`,
+**Ref** `{kind, id, revision_id?}`: `kind` one of `workspace`, `target`, `scan`,
 `flow`, `ws_session`, `ws_frame`, `repeater_send`, `note`, `note_folder`,
 `file`, `finding`, `report`, `report_section`, `payload_collection`,
 `asset`, `comparison`, `repeater`, `repeater_tab`, `tag`, `view`, `attack`,
@@ -19,7 +19,7 @@ picked for the message; agents load it with `skill_get`.
 **Conversation**
 
 ```json
-{ "id": 3, "vault_id": 1, "title": "Login review", "agent_id": "agt_…", "provider_id": null,
+{ "id": 3, "title": "Login review", "agent_id": "agt_…", "provider_id": null,
   "pinned": false, "archived_at": null, "share_context": true,
   "created_by": {"kind": "user", "agent_id": null},
   "created_at": "…", "updated_at": "…", "last_seq": 12, "last_event_id": 4810, "last_message_at": "…" }
@@ -28,7 +28,7 @@ picked for the message; agents load it with `skill_get`.
 **Message**
 
 ```json
-{ "id": 41, "conversation_id": 3, "vault_id": 1, "seq": 12,
+{ "id": 41, "conversation_id": 3, "seq": 12,
   "sender": {"kind": "agent", "agent_id": "agt_…"}, "type": "text",
   "content": "Markdown", "refs": [{"kind": "flow", "id": 812}], "task_id": null,
   "delivery": "queued" | "delivered" | "failed", "failed_reason": null,
@@ -39,7 +39,7 @@ picked for the message; agents load it with `skill_get`.
 **Task**
 
 ```json
-{ "id": 7, "vault_id": 1, "conversation_id": 3,
+{ "id": 7, "conversation_id": 3,
   "requested_by": {"kind": "user", "agent_id": null}, "assigned_agent_id": "agt_…",
   "action": "summarise traffic", "instructions": "", "context_refs": [],
   "state": "running", "state_reason": "started",
@@ -53,14 +53,14 @@ The lease id appears only in the claim answer.
 **Approval**
 
 ```json
-{ "id": 2, "vault_id": 1, "conversation_id": 3, "task_id": 7, "message_id": 44,
+{ "id": 2, "conversation_id": 3, "task_id": 7, "message_id": 44,
   "requested_by": {"kind": "agent", "agent_id": "agt_…"},
   "operation": "Replay request #812 with a modified token", "resources": [{"kind": "flow", "id": 812}],
   "grant": "testing.execute", "reason": "…", "state": "pending" | "approved" | "denied" | "expired",
   "expires_at": "…", "decided_at": null, "decided_by": null, "note": null, "created_at": "…" }
 ```
 
-**Event** `{id, type, vault_id, conversation_id, created_at, data}` where
+**Event** `{id, type, conversation_id, created_at, data}` where
 `data` is the stored payload plus the attached object
 ([Agent Bridge protocol](bridge-protocol.md#events)).
 
@@ -69,8 +69,8 @@ The lease id appears only in the claim answer.
 | Route | Body / query | Answer |
 |---|---|---|
 | `POST /hello` | `{protocol, client: {name, version?}, capabilities: []}` | `200` hello ([Agent Bridge protocol](bridge-protocol.md#handshake)); `426` |
-| `GET /conversations` | `vault_id` (required), `search`, `pinned`, `archived` (false), `offset` (0), `limit` (50, max 200) | `{items: [Conversation], next_offset}`: pinned first, then by last message |
-| `POST /conversations` | `{vault_id, title?, agent_id?, provider_id?, share_context?}` | `201` Conversation. The user names the agent or provider (`share_context` default true); an agent's is with itself (default false) |
+| `GET /conversations` | `search`, `pinned`, `archived` (false), `offset` (0), `limit` (50, max 200) | `{items: [Conversation], next_offset}`: pinned first, then by last message |
+| `POST /conversations` | `{title?, agent_id?, provider_id?, share_context?}` | `201` Conversation. The user names the agent or provider (`share_context` default true); an agent's is with itself (default false) |
 | `GET /conversations/{id}` | | Conversation |
 | `PATCH /conversations/{id}` | `{title?, pinned?, archived?, share_context?}` (user only) | Conversation |
 | `GET /conversations/{id}/messages` | `after_seq` (0), `limit` (50, max 200) | `{items: [Message], next_after_seq}`, in `seq` order; delivers the recipient agent's queued messages |
@@ -90,8 +90,8 @@ The lease id appears only in the claim answer.
 
 | Route | Body / query | Answer |
 |---|---|---|
-| `GET /tasks` | `vault_id`, `state` (repeatable), `conversation_id`, `limit` | `[Task]`, newest first |
-| `POST /tasks` | `{vault_id, conversation_id?, assigned_agent_id?, action, instructions?, context_refs?, max_attempts? (1..10), deadline_at?, sensitive?}` | `201` Task (`queued`) |
+| `GET /tasks` | `state` (repeatable), `conversation_id`, `limit` | `[Task]`, newest first |
+| `POST /tasks` | `{conversation_id?, assigned_agent_id?, action, instructions?, context_refs?, max_attempts? (1..10), deadline_at?, sensitive?}` | `201` Task (`queued`) |
 | `GET /tasks/{id}` | | Task |
 | `POST /tasks/{id}/claim` | `{lease_seconds?}` or no body (agents) | `{task, lease_id, lease_expires_at}`; `409` when claimed |
 | `POST /tasks/{id}/progress` | `{lease_id, percent?, text?}` | Task |
@@ -104,7 +104,7 @@ The lease id appears only in the claim answer.
 
 | Route | Body / query | Answer |
 |---|---|---|
-| `GET /approvals` | `vault_id`, `state` (repeatable), `limit` | `[Approval]`, newest first; an agent sees its own |
+| `GET /approvals` | `state` (repeatable), `limit` | `[Approval]`, newest first; an agent sees its own |
 | `POST /approvals` | `{conversation_id?, task_id?, lease_id?, operation, resources?, grant?, reason?, expires_in?}` (agents) | `201` Approval |
 | `GET /approvals/{id}` | | Approval |
 | `POST /approvals/{id}` | `{decision: "approve" | "deny", note?}` (user only) | Approval; `409` once decided |

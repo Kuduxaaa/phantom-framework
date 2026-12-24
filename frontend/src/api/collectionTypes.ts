@@ -1,5 +1,5 @@
 /**
- * Request collections, as returned by `/vaults/{id}/collections`
+ * Request collections, as returned by `/collections`
  * (`docs/guides/collections.md`).
  */
 
@@ -7,7 +7,6 @@ import type { TabSettings } from './repeaterTypes'
 
 export interface RequestCollection {
   id:          number
-  vault_id:    number
   name:        string
   description: string | null
   item_count:  number

@@ -44,7 +44,7 @@ export function useRepeaterHistory() {
     loading.value = true
 
     try {
-      const page = await repeaterApi.sends(store.requireVault(), id, append ? more.value ?? undefined : undefined)
+      const page = await repeaterApi.sends(id, append ? more.value ?? undefined : undefined)
 
       sends.value = append ? [...sends.value, ...page.items] : page.items
       more.value = page.next_before_id
@@ -56,12 +56,12 @@ export function useRepeaterHistory() {
   }
 
   async function flowOf(send: SendSummary): Promise<FlowDetail | null> {
-    return send.flow_id === null ? null : proxyApi.flow(store.requireVault(), send.flow_id).catch(() => null)
+    return send.flow_id === null ? null : proxyApi.flow(send.flow_id).catch(() => null)
   }
 
   async function open(send: SendSummary): Promise<void> {
     try {
-      const [detail, flow] = await Promise.all([repeaterApi.sendDetail(store.requireVault(), send.tab_id, send.id), flowOf(send)])
+      const [detail, flow] = await Promise.all([repeaterApi.sendDetail(send.tab_id, send.id), flowOf(send)])
 
       viewing.value = { send: detail, flow }
     } catch (error) {
@@ -77,7 +77,7 @@ export function useRepeaterHistory() {
     try {
       await draft.flush(send.tab_id)
 
-      const tab = await repeaterApi.restore(store.requireVault(), send.tab_id, send.id)
+      const tab = await repeaterApi.restore(send.tab_id, send.id)
 
       store.details = { ...store.details, [tab.id]: tab }
       store.dirty = { ...store.dirty, [tab.id]: false }
@@ -97,7 +97,7 @@ export function useRepeaterHistory() {
     }
 
     try {
-      const saved = await repeaterApi.noteSend(store.requireVault(), send.tab_id, send.id, text)
+      const saved = await repeaterApi.noteSend(send.tab_id, send.id, text)
 
       sends.value = sends.value.map((item) => (item.id === saved.id ? { ...item, note: saved.note } : item))
 

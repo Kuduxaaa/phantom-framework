@@ -1,5 +1,5 @@
 /**
- * Findings of the active vault, with triage actions.
+ * Findings of the active workspace, with triage actions.
  */
 
 import { defineStore } from 'pinia'
@@ -9,7 +9,7 @@ import { realtime } from '@/api/realtime'
 import { findingsApi } from '@/api/resources'
 import type { Finding as FindingDto, Severity as ApiSeverity } from '@/api/types'
 import type { Finding, FindingStatus, Severity } from '@/types'
-import { useVaultsStore } from './vaults'
+import { useWorkspaceStore } from './workspace'
 
 const SEVERITY_RANK: Record<Severity, number> = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3, INFO: 4 }
 
@@ -46,7 +46,7 @@ function reason(error: unknown): string {
 }
 
 export const useFindingsStore = defineStore('findings', () => {
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
 
   const items = ref<Finding[]>([])
   const inspectedId = ref<number | null>(null)
@@ -55,38 +55,25 @@ export const useFindingsStore = defineStore('findings', () => {
 
   const inspected = computed<Finding | null>(() => items.value.find((finding) => finding.id === inspectedId.value) ?? null)
 
-  let loadedVault: number | null = null
-
   /**
-   * Load the active vault's list. Switching vaults clears it at once;
-   * reloading the same vault (after a reconnect) keeps what is shown, and
+   * Load the list. Reloading (after a reconnect) keeps what is shown, and
    * the current selection, until fresh data arrives.
    */
   async function load(): Promise<void> {
-    const vaultId = vaults.activeId
-
-    if (vaultId !== loadedVault) {
-      items.value = []
-      inspectedId.value = null
-      loadedVault = vaultId
-    }
-
-    if (vaultId === null) {
+    if (!workspace.ready) {
       return
     }
 
     loading.value = true
 
     try {
-      const list = (await findingsApi.list(vaultId)).map(toFinding)
+      const list = (await findingsApi.list()).map(toFinding)
 
-      if (vaultId === vaults.activeId) {
-        items.value = list
-        error.value = null
+      items.value = list
+      error.value = null
 
-        if (inspectedId.value !== null && !list.some((finding) => finding.id === inspectedId.value)) {
-          inspectedId.value = null
-        }
+      if (inspectedId.value !== null && !list.some((finding) => finding.id === inspectedId.value)) {
+        inspectedId.value = null
       }
     } catch (failure) {
       error.value = reason(failure)
@@ -106,10 +93,8 @@ export const useFindingsStore = defineStore('findings', () => {
   }
 
   async function create(input: FindingInput): Promise<Finding> {
-    const vaultId = requireVault()
-
     const finding = toFinding(
-      await findingsApi.create(vaultId, {
+      await findingsApi.create({
         target_id:    input.target_id,
         title:        input.title,
         severity:     lower<ApiSeverity>(input.severity),
@@ -119,18 +104,14 @@ export const useFindingsStore = defineStore('findings', () => {
       }),
     )
 
-    if (vaultId === vaults.activeId) {
-      upsert(finding)
-    }
+    upsert(finding)
 
     return finding
   }
 
   async function update(id: number, patch: FindingPatch): Promise<Finding> {
-    const vaultId = requireVault()
-
     const finding = toFinding(
-      await findingsApi.update(vaultId, id, {
+      await findingsApi.update(id, {
         status:        patch.status ? toFindingStatus(patch.status) : undefined,
         severity:      patch.severity ? lower<ApiSeverity>(patch.severity) : undefined,
         bounty_amount: patch.bounty_amount,
@@ -147,9 +128,7 @@ export const useFindingsStore = defineStore('findings', () => {
       }),
     )
 
-    if (vaultId === vaults.activeId) {
-      upsert(finding)
-    }
+    upsert(finding)
 
     return finding
   }
@@ -159,17 +138,14 @@ export const useFindingsStore = defineStore('findings', () => {
    * reload the list; resolves to how many were updated.
    */
   async function batch(ids: number[], patch: Pick<FindingPatch, 'status' | 'severity' | 'assignee'>): Promise<number> {
-    const vaultId = requireVault()
-    const result = await findingsApi.batch(vaultId, {
+    const result = await findingsApi.batch({
       ids,
       status:   patch.status ? toFindingStatus(patch.status) : undefined,
       severity: patch.severity ? lower<ApiSeverity>(patch.severity) : undefined,
       ...(patch.assignee !== undefined ? { assignee: patch.assignee ?? '' } : {}),
     })
 
-    if (vaultId === vaults.activeId) {
-      await load()
-    }
+    await load()
 
     return result.updated
   }
@@ -179,23 +155,17 @@ export const useFindingsStore = defineStore('findings', () => {
    * list reloads, since a merge can re-point other duplicates too.
    */
   async function merge(id: number, intoId: number): Promise<Finding> {
-    const vaultId = requireVault()
-    const finding = toFinding(await findingsApi.merge(vaultId, id, intoId))
+    const finding = toFinding(await findingsApi.merge(id, intoId))
 
-    if (vaultId === vaults.activeId) {
-      await load()
-    }
+    await load()
 
     return finding
   }
 
   async function split(id: number): Promise<Finding> {
-    const vaultId = requireVault()
-    const finding = toFinding(await findingsApi.split(vaultId, id))
+    const finding = toFinding(await findingsApi.split(id))
 
-    if (vaultId === vaults.activeId) {
-      upsert(finding)
-    }
+    upsert(finding)
 
     return finding
   }
@@ -204,32 +174,17 @@ export const useFindingsStore = defineStore('findings', () => {
    * Accept a finding's risk until a date, or end the acceptance (null).
    */
   async function risk(id: number, input: { reason: string; approved_by: string; until: string } | null): Promise<Finding> {
-    const vaultId = requireVault()
-    const finding = toFinding(input ? await findingsApi.acceptRisk(vaultId, id, input) : await findingsApi.revokeRisk(vaultId, id))
+    const finding = toFinding(input ? await findingsApi.acceptRisk(id, input) : await findingsApi.revokeRisk(id))
 
-    if (vaultId === vaults.activeId) {
-      upsert(finding)
-    }
+    upsert(finding)
 
     return finding
   }
 
   async function remove(id: number): Promise<void> {
-    const vaultId = requireVault()
+    await findingsApi.remove(id)
 
-    await findingsApi.remove(vaultId, id)
-
-    if (vaultId === vaults.activeId) {
-      drop(id)
-    }
-  }
-
-  function requireVault(): number {
-    if (vaults.activeId === null) {
-      throw new Error('The workspace is not ready yet')
-    }
-
-    return vaults.activeId
+    drop(id)
   }
 
   function upsert(finding: Finding): void {
@@ -252,16 +207,16 @@ export const useFindingsStore = defineStore('findings', () => {
     }
   }
 
-  function belongs(vaultId: number | null): boolean {
-    return vaultId !== null && vaultId === vaults.activeId
+  function belongs(): boolean {
+    return workspace.ready
   }
 
-  realtime.on('finding.created', (m) => belongs(m.vault_id) && upsert(toFinding(m.data as FindingDto)))
-  realtime.on('finding.updated', (m) => belongs(m.vault_id) && upsert(toFinding(m.data as FindingDto)))
-  realtime.on('finding.deleted', (m) => belongs(m.vault_id) && drop((m.data as { id: number }).id))
+  realtime.on('finding.created', (m) => belongs() && upsert(toFinding(m.data as FindingDto)))
+  realtime.on('finding.updated', (m) => belongs() && upsert(toFinding(m.data as FindingDto)))
+  realtime.on('finding.deleted', (m) => belongs() && drop((m.data as { id: number }).id))
   realtime.on('reconnected', () => void load())
 
-  watch(() => vaults.activeId, load, { immediate: true })
+  watch(() => workspace.ready, load, { immediate: true })
 
   return { items, inspectedId, inspected, loading, error, load, inspect, byTarget, create, update, batch, merge, split, risk, remove }
 })

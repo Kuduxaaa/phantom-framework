@@ -13,43 +13,43 @@ from app.api.deps import Notes
 from app.schemas.notes import FolderCreate, FolderRead, FolderUpdate
 
 
-router = APIRouter(prefix='/vaults/{vault_id}/notes/folders', tags=['notes'])
+router = APIRouter(prefix='/notes/folders', tags=['notes'])
 
 
 @router.get('', response_model=List[FolderRead])
-async def list_folders(vault_id: int, notes: Notes) -> List[FolderRead]:
+async def list_folders(notes: Notes) -> List[FolderRead]:
     """
-    Every folder of the vault by name, with `parent_id` to build the tree
+    Every folder of the workspace by name, with `parent_id` to build the tree
     and the active notes each holds directly.
     """
 
-    return await notes.folders.list(vault_id)
+    return await notes.folders.list()
 
 
 @router.post('', response_model=FolderRead, status_code=http.HTTP_201_CREATED)
-async def create_folder(vault_id: int, payload: FolderCreate, notes: Notes) -> FolderRead:
+async def create_folder(payload: FolderCreate, notes: Notes) -> FolderRead:
     """
     Create a folder; names are unique among siblings (409 otherwise).
     """
 
-    return await notes.folders.create(vault_id, payload)
+    return await notes.folders.create(payload)
 
 
 @router.patch('/{folder_id}', response_model=FolderRead)
-async def update_folder(vault_id: int, folder_id: int, payload: FolderUpdate, notes: Notes) -> FolderRead:
+async def update_folder(folder_id: int, payload: FolderUpdate, notes: Notes) -> FolderRead:
     """
     Rename a folder or move it with everything inside it.
     """
 
-    return await notes.folders.update(vault_id, folder_id, payload)
+    return await notes.folders.update(folder_id, payload)
 
 
 @router.delete('/{folder_id}', status_code=http.HTTP_204_NO_CONTENT)
-async def delete_folder(vault_id: int, folder_id: int, notes: Notes) -> Response:
+async def delete_folder(folder_id: int, notes: Notes) -> Response:
     """
     Delete a folder; its notes and subfolders move to its parent.
     """
 
-    await notes.folders.delete(vault_id, folder_id)
+    await notes.folders.delete(folder_id)
 
     return Response(status_code=http.HTTP_204_NO_CONTENT)

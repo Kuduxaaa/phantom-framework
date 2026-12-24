@@ -15,7 +15,7 @@ from app.core.agents.permissions import Action, Resource
 from app.models import ScanStatus
 from app.mcp.disclosure import RevealSecrets
 from app.mcp.toolkit import Toolkit
-from app.mcp.tools.params import ScanId, TargetId, VaultId
+from app.mcp.tools.params import ScanId, TargetId
 from app.schemas.scan import EngineInfo, ScanConfig, ScanCreate
 from app.schemas.scan_research import Said
 from app.services.scan_research import ScanResearchService
@@ -33,7 +33,7 @@ def register(toolkit: Toolkit) -> None:
         toolkit: Tool registry bound to the runtime.
     """
 
-    @toolkit.tool('engine_list', requires=(Resource.TESTING, Action.READ), vault='none', read_only=True)
+    @toolkit.tool('engine_list', requires=(Resource.TESTING, Action.READ), read_only=True)
     async def engine_list() -> List[EngineInfo]:
         """
         List the scan engines that can be used in a scan pipeline.
@@ -48,14 +48,13 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return services.scans.engines()
 
-    @toolkit.tool('scan_list', requires=(Resource.VAULT_META, Action.READ), read_only=True)
+    @toolkit.tool('scan_list', requires=(Resource.ENGAGEMENT, Action.READ), read_only=True)
     async def scan_list(
-        vault_id:  VaultId,
         target_id: Annotated[Optional[int], Field(description='Only scans of this target.')] = None,
         status:    Annotated[Optional[ScanStatus], Field(description='Only scans in this state.')] = None,
     ) -> List[Dict[str, Any]]:
         """
-        List the scans of a vault, newest first.
+        List the scans of a workspace, newest first.
 
         Returns:
             [Scan] with id, target_id, target_identifier, status, config,
@@ -65,11 +64,10 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            return disclosure.scans(await services.scans.list(vault_id, target_id, status))
+            return disclosure.scans(await services.scans.list(target_id, status))
 
     @toolkit.tool('scan_start', requires=(Resource.TESTING, Action.EXECUTE), open_world=True)
     async def scan_start(
-        vault_id:  VaultId,
         target_id: TargetId,
         url:       Annotated[Optional[str], Field(description='Start URL; defaults to https://<target>. Must be in scope.', max_length=2048)] = None,
         config:    Annotated[Optional[ScanConfig], Field(description=(
@@ -81,7 +79,7 @@ def register(toolkit: Toolkit) -> None:
         """
         Queue a scan of a target; it starts as soon as a worker is free.
 
-        The start URL must be in the vault scope and the target must not be a
+        The start URL must be in the workspace scope and the target must not be a
         wildcard. Every request the engines send is checked against the scope
         too. Follow it with scan_get / scan_logs; findings appear in
         finding_list as they are found.
@@ -103,10 +101,10 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            return disclosure.scan(await services.scans.create(vault_id, payload))
+            return disclosure.scan(await services.scans.create(payload))
 
-    @toolkit.tool('scan_get', requires=(Resource.VAULT_META, Action.READ), read_only=True)
-    async def scan_get(vault_id: VaultId, scan_id: ScanId) -> Dict[str, Any]:
+    @toolkit.tool('scan_get', requires=(Resource.ENGAGEMENT, Action.READ), read_only=True)
+    async def scan_get(scan_id: ScanId) -> Dict[str, Any]:
         """
         Status and live progress of a scan, without its log.
 
@@ -120,16 +118,15 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            detail = await services.scans.detail(vault_id, scan_id)
+            detail = await services.scans.detail(scan_id)
 
         result = disclosure.scan(detail.model_dump(mode='json', exclude={'log'}))
         result['log_lines'] = len(detail.log)
 
         return result
 
-    @toolkit.tool('scan_logs', requires=(Resource.VAULT_META, Action.READ), read_only=True)
+    @toolkit.tool('scan_logs', requires=(Resource.ENGAGEMENT, Action.READ), read_only=True)
     async def scan_logs(
-        vault_id:       VaultId,
         scan_id:        ScanId,
         tail:           Annotated[int, Field(ge=1, le=5000, description='Number of most recent lines to return.')] = 200,
         reveal_secrets: RevealSecrets = None,
@@ -145,7 +142,7 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure(reveal_secrets)
 
         async with toolkit.services() as services:
-            detail = await services.scans.detail(vault_id, scan_id)
+            detail = await services.scans.detail(scan_id)
 
         return {
             'id':     detail.id,
@@ -156,7 +153,7 @@ def register(toolkit: Toolkit) -> None:
         }
 
     @toolkit.tool('scan_research', requires=(Resource.TESTING, Action.READ), read_only=True)
-    async def scan_research(vault_id: VaultId, scan_id: ScanId) -> Dict[str, Any]:
+    async def scan_research(scan_id: ScanId) -> Dict[str, Any]:
         """
         What the research of a scan is thinking and doing: its hypotheses, what it was told and its newest steps.
 
@@ -171,11 +168,10 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            return await research_of(services.scans).overview(vault_id, scan_id)
+            return await research_of(services.scans).overview(scan_id)
 
     @toolkit.tool('scan_steer', requires=(Resource.TESTING, Action.EXECUTE), open_world=True)
     async def scan_steer(
-        vault_id:      VaultId,
         scan_id:       ScanId,
         message:       Annotated[Optional[Said], Field(description='What the research should do, in plain words, e.g. "Focus on the login and sessions".')] = None,
         hypothesis_id: Annotated[Optional[int], Field(ge=1, description='A hypothesis from scan_research, together with action.')] = None,
@@ -195,10 +191,10 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            return await research_of(services.scans).steer(vault_id, scan_id, message, hypothesis_id, action)
+            return await research_of(services.scans).steer(scan_id, message, hypothesis_id, action)
 
     @toolkit.tool('scan_cancel', requires=(Resource.TESTING, Action.EXECUTE))
-    async def scan_cancel(vault_id: VaultId, scan_id: ScanId) -> Dict[str, Any]:
+    async def scan_cancel(scan_id: ScanId) -> Dict[str, Any]:
         """
         Cancel a queued or running scan.
 
@@ -211,10 +207,10 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            return disclosure.scan(await services.scans.cancel(vault_id, scan_id))
+            return disclosure.scan(await services.scans.cancel(scan_id))
 
     @toolkit.tool('scan_pause', requires=(Resource.TESTING, Action.EXECUTE))
-    async def scan_pause(vault_id: VaultId, scan_id: ScanId) -> Dict[str, Any]:
+    async def scan_pause(scan_id: ScanId) -> Dict[str, Any]:
         """
         Pause a running scan before its next request; it keeps its place until scan_resume or scan_cancel.
 
@@ -229,10 +225,10 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            return disclosure.scan(await services.scans.pause(vault_id, scan_id))
+            return disclosure.scan(await services.scans.pause(scan_id))
 
     @toolkit.tool('scan_resume', requires=(Resource.TESTING, Action.EXECUTE))
-    async def scan_resume(vault_id: VaultId, scan_id: ScanId) -> Dict[str, Any]:
+    async def scan_resume(scan_id: ScanId) -> Dict[str, Any]:
         """
         Resume a paused scan.
 
@@ -245,10 +241,10 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            return disclosure.scan(await services.scans.resume(vault_id, scan_id))
+            return disclosure.scan(await services.scans.resume(scan_id))
 
     @toolkit.tool('scan_delete', requires=(Resource.TESTING, Action.DELETE), destructive=True)
-    async def scan_delete(vault_id: VaultId, scan_id: ScanId) -> Dict[str, Any]:
+    async def scan_delete(scan_id: ScanId) -> Dict[str, Any]:
         """
         Delete a finished scan; its findings are kept.
 
@@ -259,6 +255,6 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            await services.scans.delete(vault_id, scan_id)
+            await services.scans.delete(scan_id)
 
         return {'deleted': scan_id}

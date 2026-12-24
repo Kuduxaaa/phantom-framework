@@ -1,19 +1,19 @@
 """
 Request admission under engagement rules (`docs/design/engagement-safety.md`).
 
-Every request Phantom originates for a vault asks `admit` first: the
-emergency stop, then the vault's rules (active testing, dates, windows),
-then its daily budget. Admitted requests are counted per vault and
-engagement day in memory, so the check costs nothing on a hot path, and
+Every request Phantom originates for a workspace asks `admit` first: the
+emergency stop, then the workspace's rules (active testing, dates, windows),
+then its daily budget. Admitted requests are counted per engagement day
+in memory, so the check costs nothing on a hot path, and
 written to `engagement_usage` every few seconds and on stop. A job primes
-its vault's count for today before its first request, so a restart in
+its workspace's count for today before its first request, so a restart in
 the middle of a day keeps counting from where it was.
 """
 
 import asyncio
 
 from datetime import date, datetime, timezone
-from typing import Any, Callable, Dict, Optional, Set, Tuple
+from typing import Any, Callable, Dict, Optional, Set
 
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -22,7 +22,7 @@ from app.core.agents.context import current_principal
 from app.core.engagement import EngagementRules, Refusal, rules_from
 from app.core.exceptions import EngagementRefusedError
 from app.core.scope import extract_host
-from app.models import AuthorizationDecision, EngagementUsage, Vault
+from app.models import AuthorizationDecision, EngagementUsage, Workspace
 from app.runtime.safety import EngagementHaltedError, SafetyRuntime
 from app.services.agent_approvals import gate
 from app.utils.logger import logger
@@ -34,8 +34,6 @@ DECISIONS_KEPT = 50_000
 
 PRUNE_EVERY = 500
 
-Key = Tuple[int, date]
-
 
 class EngagementRuntime:
     """
@@ -46,8 +44,8 @@ class EngagementRuntime:
         self._session_factory = session_factory
         self._safety = safety
         self._clock = clock
-        self._counts: Dict[Key, int] = {}
-        self._dirty: Set[Key] = set()
+        self._counts: Dict[date, int] = {}
+        self._dirty: Set[date] = set()
         self._task: Optional[asyncio.Task] = None
         self._recorded = 0
         self._bus = bus
@@ -56,29 +54,29 @@ class EngagementRuntime:
     def now(self) -> datetime:
         return self._clock()
 
-    async def prime(self, vault_id: int, rules: EngagementRules) -> None:
+    async def prime(self, rules: EngagementRules) -> None:
         """
-        Load the vault's count for today once, before its first request.
+        Load the workspace's count for today once, before its first request.
         """
 
-        key = (vault_id, rules.day(self.now()))
+        key = rules.day(self.now())
 
         if key in self._counts:
             return
 
         async with self._session_factory() as session:
-            stored = (await session.execute(select(EngagementUsage.requests).where(EngagementUsage.vault_id == vault_id, EngagementUsage.day == key[1]))).scalar_one_or_none()
+            stored = (await session.execute(select(EngagementUsage.requests).where(EngagementUsage.day == key))).scalar_one_or_none()
 
         self._counts.setdefault(key, int(stored or 0))
 
-    def used(self, vault_id: int, rules: EngagementRules) -> int:
+    def used(self, rules: EngagementRules) -> int:
         """
-        Requests counted for the vault today.
+        Requests counted for the workspace today.
         """
 
-        return self._counts.get((vault_id, rules.day(self.now())), 0)
+        return self._counts.get(rules.day(self.now()), 0)
 
-    def refusal(self, vault_id: int, rules: EngagementRules) -> Optional[Refusal]:
+    def refusal(self, rules: EngagementRules) -> Optional[Refusal]:
         """
         Why a request would be refused now, without counting it.
         """
@@ -86,61 +84,61 @@ class EngagementRuntime:
         if self._safety.halted:
             return Refusal('halted', 'The emergency stop is on')
 
-        return rules.refusal(self.now(), self.used(vault_id, rules))
+        return rules.refusal(self.now(), self.used(rules))
 
-    def admit(self, vault_id: int, rules: EngagementRules, count: int = 1) -> Optional[Refusal]:
+    def admit(self, rules: EngagementRules, count: int = 1) -> Optional[Refusal]:
         """
         Admit and count requests, or say why not.
         """
 
-        refused = self.refusal(vault_id, rules)
+        refused = self.refusal(rules)
 
         if refused is not None:
             return refused
 
-        key = (vault_id, rules.day(self.now()))
+        key = rules.day(self.now())
         self._counts[key] = self._counts.get(key, 0) + count
         self._dirty.add(key)
 
         return None
 
-    def release(self, vault_id: int, rules: EngagementRules, count: int) -> None:
+    def release(self, rules: EngagementRules, count: int) -> None:
         """
         Give back admitted requests that were never sent (a worker's unused
         lease).
         """
 
-        key = (vault_id, rules.day(self.now()))
+        key = rules.day(self.now())
 
         if key in self._counts:
             self._counts[key] = max(0, self._counts[key] - count)
             self._dirty.add(key)
 
-    def admitter(self, vault_id: int, rules: EngagementRules) -> Callable[[], Optional[str]]:
+    def admitter(self, rules: EngagementRules) -> Callable[[], Optional[str]]:
         """
         A per-request check for a running job: None to send, or the reason.
         """
 
         def check() -> Optional[str]:
-            refused = self.admit(vault_id, rules)
+            refused = self.admit(rules)
 
             return None if refused is None else f'{refused.message}; the request was not sent'
 
         return check
 
-    async def authorize(self, vault: Vault, operation: str, host: Optional[str], count: int = 0) -> EngagementRules:
+    async def authorize(self, workspace: Workspace, operation: str, host: Optional[str], count: int = 0) -> EngagementRules:
         """
         Decide on an active job before it starts, and record the decision.
 
         Args:
-            vault: The vault, scope already checked.
+            workspace: The workspace, scope already checked.
             operation: `scan`, `attack`, `repeater` or `replay`.
             host: Destination host.
             count: Requests the job sends at once (1 for a Repeater send
                 or a replay, 0 for jobs counted request by request).
 
         Returns:
-            The vault's rules, for the job's per-request checks.
+            The workspace's rules, for the job's per-request checks.
 
         Raises:
             EngagementHaltedError: The emergency stop is on.
@@ -149,27 +147,27 @@ class EngagementRuntime:
                 user (`app/services/agent_approvals.py`).
         """
 
-        rules = rules_from(vault.engagement)
+        rules = rules_from(workspace.engagement)
 
-        await self.prime(vault.id, rules)
+        await self.prime(rules)
 
-        refused = self.admit(vault.id, rules, count) if count else self.refusal(vault.id, rules)
+        refused = self.admit(rules, count) if count else self.refusal(rules)
 
-        await self.record(vault, operation, host, refused)
+        await self.record(workspace, operation, host, refused)
 
         if refused is None:
-            await gate(self._session_factory, self._bus, self._approvals, vault.id, operation, extract_host(host) if host else None)
+            await gate(self._session_factory, self._bus, self._approvals, operation, extract_host(host) if host else None)
 
             return rules
 
-        details = {'reason': refused.code, 'operation': operation, 'policy_version': vault.policy_version}
+        details = {'reason': refused.code, 'operation': operation, 'policy_version': workspace.policy_version}
 
         if refused.code == 'halted':
             raise EngagementHaltedError('The emergency stop is on: no traffic is sent to targets until it is lifted', details=details)
 
         raise EngagementRefusedError(refused.message, details=details)
 
-    async def record(self, vault: Vault, operation: str, host: Optional[str], refused: Optional[Refusal]) -> None:
+    async def record(self, workspace: Workspace, operation: str, host: Optional[str], refused: Optional[Refusal]) -> None:
         """
         Keep a decision, in its own transaction so a refusal is kept even
         though the request that asked fails; the newest are kept.
@@ -181,12 +179,11 @@ class EngagementRuntime:
         try:
             async with self._session_factory() as session:
                 session.add(AuthorizationDecision(
-                    vault_id       = vault.id,
                     actor          = 'agent' if agent else 'user',
                     agent_id       = principal.agent_id if agent else None,
                     operation      = operation,
                     host           = (extract_host(host) if host else None) or None,
-                    policy_version = vault.policy_version or 1,
+                    policy_version = workspace.policy_version or 1,
                     outcome        = 'refused' if refused else 'allowed',
                     reason         = refused.code if refused else None,
                     message        = refused.message[:255] if refused else None,
@@ -207,8 +204,8 @@ class EngagementRuntime:
 
     async def flush(self) -> None:
         """
-        Write changed counts; those of a vault deleted meanwhile are
-        dropped.
+        Write changed counts; after a failed write they are tried again
+        later.
         """
 
         if not self._dirty:
@@ -218,48 +215,20 @@ class EngagementRuntime:
 
         try:
             async with self._session_factory() as session:
-                existing = set((await session.execute(select(Vault.id).where(Vault.id.in_({vault_id for vault_id, _day in dirty})))).scalars())
-
-                for vault_id, day in dirty:
-                    if vault_id not in existing:
-                        self._counts.pop((vault_id, day), None)
-                        continue
-
-                    row = (await session.execute(select(EngagementUsage).where(EngagementUsage.vault_id == vault_id, EngagementUsage.day == day))).scalar_one_or_none()
+                for day in dirty:
+                    row = (await session.execute(select(EngagementUsage).where(EngagementUsage.day == day))).scalar_one_or_none()
 
                     if row is None:
-                        session.add(EngagementUsage(vault_id=vault_id, day=day, requests=self._counts[(vault_id, day)]))
+                        session.add(EngagementUsage(day=day, requests=self._counts[day]))
 
                     else:
-                        row.requests = self._counts[(vault_id, day)]
+                        row.requests = self._counts[day]
 
                 await session.commit()
 
         except Exception:
             logger.warning('Could not record engagement request counts', exc_info=True)
-            await self.keep_existing(dirty)
-
-    async def keep_existing(self, dirty: Set[Key]) -> None:
-        """
-        After a failed write, retry later only the counts of vaults that
-        still exist; a deleted vault's counts are dropped.
-        """
-
-        try:
-            async with self._session_factory() as session:
-                existing = set((await session.execute(select(Vault.id).where(Vault.id.in_({vault_id for vault_id, _day in dirty})))).scalars())
-
-        except Exception:
             self._dirty |= dirty
-
-            return
-
-        for key in dirty:
-            if key[0] in existing:
-                self._dirty.add(key)
-
-            else:
-                self._counts.pop(key, None)
 
     async def start(self) -> None:
         self._task = asyncio.get_running_loop().create_task(self._flush_forever())

@@ -2,11 +2,9 @@
 Capability manifest entries of the Skills Engine
 (`docs/design/skills-engine.md`).
 
-The Skills page (phase 2) calls both trees: the global library through
-`skillsApi` and the active vault's view through `vaultSkillsApi`. The
-composer's Skills menu suggests skills for the view and attaches
-picked ones as `skill` references. Every
-route exists on the global library and on a vault's view of it.
+The Skills page calls the library through `skillsApi`. The composer's
+Skills menu suggests skills for the view and attaches picked ones as
+`skill` references.
 """
 
 from typing import Tuple
@@ -19,37 +17,34 @@ PAGE = ('gui', 'Skills page (rail, G K): library, overview, SKILL.md editor, ver
 
 def gui(*functions: str) -> Tuple[str, ...]:
     """
-    One set of interface calls on both libraries.
+    Interface calls of the skill library.
 
     Args:
-        *functions: Function names shared by `skillsApi` and `vaultSkillsApi`.
+        *functions: Function names of `skillsApi`.
 
     Returns:
-        The calls of both groups.
+        The calls.
     """
 
-    return tuple(f'{group}.{function}' for group in ('skillsApi', 'vaultSkillsApi') for function in functions)
-
-TREES = ('/skills', '/vaults/{vault_id}/skills')
+    return tuple(f'skillsApi.{function}' for function in functions)
 
 
 def skill_routes(*routes: str) -> Tuple[str, ...]:
     """
-    One set of skill routes on both trees.
+    Routes of the skill library.
 
     Args:
-        *routes: `METHOD /path` below the tree prefix ('' for the tree).
+        *routes: `METHOD /path` below `/skills` (none for the library itself).
 
     Returns:
-        Every route on both trees.
+        The full routes.
     """
 
     found = []
 
-    for tree in TREES:
-        for route in routes:
-            method, path = route.split(' ', 1) if ' ' in route else (route, '')
-            found.append(f'{method} {tree}{path}')
+    for route in routes:
+        method, path = route.split(' ', 1) if ' ' in route else (route, '')
+        found.append(f'{method} /skills{path}')
 
     return tuple(found)
 
@@ -63,9 +58,9 @@ SKILLS = (
         mcp    = ('skill_list', 'phantom://skills', 'phantom://skills/{skill_id}'),
         gui    = gui('list', 'categories', 'get'),
         tests  = ('test_skills_api.py', 'test_mcp_skills.py'),
-        policy = 'Read-only for agents (skills.read); workspace skills need the workspace; references resolved through the reader\'s grants',
+        policy = 'Read-only for agents (skills.read); references resolved through the reader\'s grants',
         notes  = (
-            ('mcp', 'metadata; resources cover built-in and global skills, workspace skills through the tools'),
+            ('mcp', 'metadata; resources cover every skill'),
             PAGE,
         ),
     ),
@@ -92,7 +87,7 @@ SKILLS = (
         policy = 'User only (agent transports and agent calls refused); built-in skills read-only; every save a new immutable version',
         notes  = (
             ('mcp', 'user actions; no tool'),
-            ('gui', 'New, Customize (copy a built-in skill into the library), Copy to workspace, the on switch (per workspace in a workspace view), delete in the row or head'),
+            ('gui', 'New, Customize (copy a built-in skill into the library), the on switch, delete in the row or head'),
         ),
     ),
     Capability(
@@ -112,7 +107,7 @@ SKILLS = (
     Capability(
         name   = 'Skill validation, import and export (SKILL.md)',
         rest   = skill_routes('POST /validate', 'POST /import', 'GET /{skill_id}/export'),
-        gui    = (*gui('validate', 'import'), 'link:library:/skills/{}/export', 'link:library:/vaults/{}/skills/{}/export'),
+        gui    = (*gui('validate', 'import'), 'link:library:/skills/{}/export'),
         tests  = TESTS,
         policy = 'Imports untrusted: schema, limits, references, active content and instruction scanning; critical flags refused; no executable content',
         notes  = (

@@ -20,7 +20,6 @@ from app.core.notes.templates import NoteTemplate
 from app.mcp.disclosure import RevealSecrets
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.note_params import AppendText, FolderId, MarkdownText, NoteId, NoteTagIds, TitleText, refuse_masked_text
-from app.mcp.tools.params import VaultId
 from app.mcp.tools.payload_params import optional
 from app.repositories import NoteFilter
 from app.schemas.notes import NoteCreate, NoteUpdate
@@ -47,7 +46,6 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('note_list', requires=(Resource.NOTES, Action.READ), read_only=True)
     async def note_list(
-        vault_id:  VaultId,
         search:    Optional[SearchText] = None,
         folder_id: Annotated[Optional[FolderId], Field(description='Only notes of this folder.')] = None,
         recursive: Annotated[bool, Field(description='With folder_id, include its subfolders.')] = False,
@@ -59,7 +57,7 @@ def register(toolkit: Toolkit) -> None:
         limit:     Annotated[int, Field(ge=1, le=MAX_PAGE, description='Page size.')] = DEFAULT_PAGE,
     ) -> Dict[str, Any]:
         """
-        List or search the vault's notes without their bodies; with search, notes whose title holds more of the words come first.
+        List or search the workspace's notes without their bodies; with search, notes whose title holds more of the words come first.
 
         Returns:
             {items: [{id, title, excerpt, folder_id, tag_ids, pinned,
@@ -79,12 +77,12 @@ def register(toolkit: Toolkit) -> None:
         )
 
         async with toolkit.services() as services:
-            page = await services.notes.notes.list(vault_id, criteria, folder_id, recursive, search)
+            page = await services.notes.notes.list(criteria, folder_id, recursive, search)
 
         return {**disclosure.notes(page), **disclosure.marker}
 
     @toolkit.tool('note_get', requires=(Resource.NOTES, Action.READ), read_only=True)
-    async def note_get(vault_id: VaultId, note_id: NoteId, reveal_secrets: RevealSecrets = None) -> Dict[str, Any]:
+    async def note_get(note_id: NoteId, reveal_secrets: RevealSecrets = None) -> Dict[str, Any]:
         """
         One note with its Markdown body, its references resolved ({kind, id, label, exists}) and the notes that reference it.
 
@@ -96,13 +94,12 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure(reveal_secrets)
 
         async with toolkit.services() as services:
-            note = await services.notes.notes.get(vault_id, note_id)
+            note = await services.notes.notes.get(note_id)
 
         return {**disclosure.notes(note), **disclosure.marker}
 
     @toolkit.tool('note_create', requires=(Resource.NOTES, Action.CREATE))
     async def note_create(
-        vault_id:  VaultId,
         title:     Optional[TitleText] = None,
         body:      Optional[MarkdownText] = None,
         template:  Template = None,
@@ -123,13 +120,12 @@ def register(toolkit: Toolkit) -> None:
         payload = NoteCreate.model_validate(optional(title=title, body=body, template=template, folder_id=folder_id, tag_ids=tag_ids, pinned=pinned))
 
         async with toolkit.services() as services:
-            note = await services.notes.notes.create(vault_id, payload)
+            note = await services.notes.notes.create(payload)
 
         return {**disclosure.notes(note), **disclosure.marker}
 
     @toolkit.tool('note_update', requires=(Resource.NOTES, Action.UPDATE))
     async def note_update(
-        vault_id:  VaultId,
         note_id:   NoteId,
         title:     Optional[TitleText] = None,
         body:      Optional[MarkdownText] = None,
@@ -156,6 +152,6 @@ def register(toolkit: Toolkit) -> None:
         payload = NoteUpdate.model_validate(values)
 
         async with toolkit.services() as services:
-            note = await services.notes.notes.update(vault_id, note_id, payload, append)
+            note = await services.notes.notes.update(note_id, payload, append)
 
         return {**disclosure.notes(note), **disclosure.marker}

@@ -25,7 +25,6 @@ from app.schemas.websocket import WsSessionSummary
 
 def flow_values(
     exchange: CapturedExchange,
-    vault_id: int,
     policy:   ScopePolicy,
     source:   FlowSource = FlowSource.PROXY,
     label:    Optional[str] = None,
@@ -35,8 +34,7 @@ def flow_values(
 
     Args:
         exchange: Finished exchange.
-        vault_id: Vault the flow belongs to.
-        policy: Vault scope used to flag the flow.
+        policy: Workspace scope used to flag the flow.
         source: Proxy capture or replay.
         label: Session label in effect when the exchange finished.
 
@@ -45,7 +43,6 @@ def flow_values(
     """
 
     return {
-        'vault_id':           vault_id,
         'source':             source,
         'method':             exchange.method[:16],
         'scheme':             exchange.scheme,

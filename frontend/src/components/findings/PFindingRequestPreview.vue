@@ -13,13 +13,13 @@ import { proxyApi } from '@/api/resources'
 import type { FlowDetail } from '@/api/types'
 import { useOpenObject } from '@/composables/useOpenObject'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { curlCommand, requestHead, responseHead } from '@/utils/httpMessage'
 import { maskText } from '@/utils/secrets'
 
 const props = defineProps<{ flowId: number }>()
 
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const ui = useUiStore()
 const openObject = useOpenObject()
 
@@ -28,10 +28,10 @@ const missing = ref<boolean>(false)
 const part = ref<'request' | 'response'>('response')
 
 onMounted(async () => {
-  if (vaults.activeId === null) return
+  if (!workspace.ready) return
 
   try {
-    flow.value = await proxyApi.flow(vaults.activeId, props.flowId)
+    flow.value = await proxyApi.flow(props.flowId)
   } catch {
     missing.value = true
   }

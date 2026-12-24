@@ -12,18 +12,16 @@ from app.schemas.common import UTCDateTime
 
 class EnvironmentCreate(BaseModel):
     """
-    An environment to approve: its name, the vaults it may scan and the
+    An environment to approve: its name, the workspace it may scan and the
     networks (CIDR or single addresses) it may send requests to.
     """
 
     name:      str = Field(min_length=1, max_length=80)
-    vault_ids: List[int] = Field(min_length=1, max_length=100)
     networks:  List[str] = Field(min_length=1, max_length=32)
 
 
 class EnvironmentUpdate(BaseModel):
     name:      Optional[str] = Field(default=None, min_length=1, max_length=80)
-    vault_ids: Optional[List[int]] = Field(default=None, min_length=1, max_length=100)
     networks:  Optional[List[str]] = Field(default=None, min_length=1, max_length=32)
     enabled:   Optional[bool] = None
 
@@ -37,7 +35,6 @@ class EnvironmentRead(BaseModel):
     id:           int
     name:         str
     token_prefix: str
-    vault_ids:    List[int]
     networks:     List[str]
     enabled:      bool
     last_seen_at: Optional[UTCDateTime] = None
@@ -57,12 +54,11 @@ class EnvironmentSecret(BaseModel):
 
 class WorkerClaim(BaseModel):
     """
-    A scan handed to a worker: what to scan, the vault's scope rules, the
+    A scan handed to a worker: what to scan, the workspace's scope rules, the
     environment's networks, prepared signatures and a first request lease.
     """
 
     scan_id:    int
-    vault_id:   int
     base_url:   str
     config:     Dict[str, Any]
     scope:      Dict[str, Any]

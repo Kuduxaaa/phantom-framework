@@ -15,12 +15,12 @@ from app.models import RepeaterSend, RepeaterTab
 API = '/api/v1'
 
 
-def tabs_url(vault_id: int) -> str:
+def tabs_url() -> str:
     """
-    The tab routes of a vault.
+    The tab routes of a workspace.
     """
 
-    return f'{API}/vaults/{vault_id}/repeater/tabs'
+    return f'{API}/repeater/tabs'
 
 
 def raw(path: str, method: str = 'GET', headers: Optional[List[str]] = None, body: str = '', host: str = '127.0.0.1') -> str:
@@ -33,68 +33,68 @@ def raw(path: str, method: str = 'GET', headers: Optional[List[str]] = None, bod
     return '\r\n'.join(lines) + '\r\n\r\n' + body
 
 
-def create(client: TestClient, vault_id: int, status: int = 201, **fields: Any) -> Dict[str, Any]:
+def create(client: TestClient, status: int = 201, **fields: Any) -> Dict[str, Any]:
     """
     Open a tab.
     """
 
-    response = client.post(tabs_url(vault_id), json=fields)
+    response = client.post(tabs_url(), json=fields)
 
     assert response.status_code == status, response.text
 
     return response.json()
 
 
-def target_tab(client: TestClient, vault_id: int, target: Any, path: str = '/echo', **fields: Any) -> Dict[str, Any]:
+def target_tab(client: TestClient, target: Any, path: str = '/echo', **fields: Any) -> Dict[str, Any]:
     """
     Open a tab aimed at the local target server.
     """
 
-    return create(client, vault_id, raw=fields.pop('raw', raw(path)), scheme='http', host='127.0.0.1', port=target.port, **fields)
+    return create(client, raw=fields.pop('raw', raw(path)), scheme='http', host='127.0.0.1', port=target.port, **fields)
 
 
-def patch(client: TestClient, vault_id: int, tab_id: int, status: int = 200, **fields: Any) -> Dict[str, Any]:
+def patch(client: TestClient, tab_id: int, status: int = 200, **fields: Any) -> Dict[str, Any]:
     """
     Change a tab.
     """
 
-    response = client.patch(f'{tabs_url(vault_id)}/{tab_id}', json=fields)
+    response = client.patch(f'{tabs_url()}/{tab_id}', json=fields)
 
     assert response.status_code == status, response.text
 
     return response.json()
 
 
-def verb(client: TestClient, vault_id: int, tab_id: int, name: str, status: int = 200, **body: Any) -> Dict[str, Any]:
+def verb(client: TestClient, tab_id: int, name: str, status: int = 200, **body: Any) -> Dict[str, Any]:
     """
     POST /tabs/{id}/<name> (send, cancel, close, reopen, duplicate).
     """
 
-    response = client.post(f'{tabs_url(vault_id)}/{tab_id}/{name}', json=body or None)
+    response = client.post(f'{tabs_url()}/{tab_id}/{name}', json=body or None)
 
     assert response.status_code == status, response.text
 
     return response.json()
 
 
-def listing(client: TestClient, vault_id: int, **query: Any) -> List[Dict[str, Any]]:
+def listing(client: TestClient, **query: Any) -> List[Dict[str, Any]]:
     """
     GET /tabs.
     """
 
-    response = client.get(tabs_url(vault_id), params=query)
+    response = client.get(tabs_url(), params=query)
 
     assert response.status_code == 200, response.text
 
     return response.json()
 
 
-def sends(client: TestClient, vault_id: int, tab_id: int, **query: Any) -> Dict[str, Any]:
+def sends(client: TestClient, tab_id: int, **query: Any) -> Dict[str, Any]:
     """
     A page of a tab's sends.
     """
 
-    response = client.get(f'{tabs_url(vault_id)}/{tab_id}/sends', params=query)
+    response = client.get(f'{tabs_url()}/{tab_id}/sends', params=query)
 
     assert response.status_code == 200, response.text
 

@@ -2,7 +2,7 @@
 Sending one request of an access check as one account.
 
 A send goes through the same path as the replay tool
-(`app.services.proxy_service.ProxyService.replay`): the vault scope, the
+(`app.services.proxy_service.ProxyService.replay`): the workspace scope, the
 upstream TLS policy, the engagement rules and the emergency stop all
 apply, the request is recorded in history with the account's label, and a
 refusal (out of scope, the rules, the stop) raises instead of being
@@ -11,7 +11,6 @@ plane, exactly like an agent's replay. The stored flow is then read back
 as the raw answer the check compares.
 """
 
-import dataclasses
 
 from typing import List, Optional, Tuple
 from urllib.parse import urlsplit
@@ -68,7 +67,7 @@ class Sender:
 
         return flow.method, flow.url, headers, body.decode('utf-8', 'replace') if body else None
 
-    async def send(self, vault_id: int, flow: ProxyFlow, label: str, values: Optional[ProfileValues]) -> Tuple[Optional[int], Answer]:
+    async def send(self, flow: ProxyFlow, label: str, values: Optional[ProfileValues]) -> Tuple[Optional[int], Answer]:
         """
         Send a captured request as one account.
 
@@ -94,7 +93,7 @@ class Sender:
             service = ProxyService(session, self._bus, self._safety, self._engagement)
 
             try:
-                detail = await service.replay(vault_id, ReplayRequest(method=method, url=url, headers=headers, body=body, timeout=30))
+                detail = await service.replay(ReplayRequest(method=method, url=url, headers=headers, body=body, timeout=30))
 
             except (EngagementHaltedError, EngagementRefusedError) as error:
                 raise Halted(getattr(error, 'message', str(error))) from error

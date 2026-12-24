@@ -1,7 +1,7 @@
 """
 The agent audit trail: recording operations and reading them back.
 
-A row says who (actor, agent, token), where (vault), what (operation,
+A row says who (actor, agent, token), where (workspace), what (operation,
 resource, action, object ids) and the outcome (`ok`, `denied`, `error`
 with its code). Arguments, content and credentials are never recorded.
 The trail is bounded: every `PRUNE_EVERY` rows, rows beyond the newest
@@ -38,7 +38,6 @@ class AuditService(AgentAccess):
         outcome:    str,
         resource:   Optional[str] = None,
         action:     Optional[str] = None,
-        vault_id:   Optional[int] = None,
         error_code: Optional[str] = None,
         refs:       Optional[Dict[str, Any]] = None,
     ) -> AgentAudit:
@@ -52,7 +51,6 @@ class AuditService(AgentAccess):
             outcome: `ok`, `denied` or `error`.
             resource: Resource of the requirement.
             action: Action of the requirement.
-            vault_id: Vault touched.
             error_code: Error code when the outcome is not `ok`.
             refs: Ids of the objects involved.
 
@@ -64,7 +62,6 @@ class AuditService(AgentAccess):
             actor       = principal.kind.value if principal is not None else 'user',
             agent_id    = principal.agent_id if principal is not None else None,
             token_id    = principal.token_id if principal is not None else None,
-            vault_id    = vault_id,
             transport   = principal.transport if principal is not None else 'rest',
             operation   = operation[:64],
             resource    = resource,
@@ -123,7 +120,6 @@ class AuditService(AgentAccess):
                 agent_id    = agents[row.agent_id].public_id if row.agent_id in agents else None,
                 agent_name  = agents[row.agent_id].display_name if row.agent_id in agents else None,
                 token_id    = row.token_id,
-                vault_id    = row.vault_id,
                 transport   = row.transport,
                 operation   = row.operation,
                 resource    = row.resource,

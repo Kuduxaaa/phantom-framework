@@ -57,12 +57,11 @@ class FindingRepository(BaseRepository[Finding]):
 
     model = Finding
 
-    async def list_for_vault(self, vault_id: int, criteria: FindingFilter) -> List[Finding]:
+    async def list_all(self, criteria: FindingFilter) -> List[Finding]:
         """
-        List the findings of a vault, most severe and newest first.
+        List the findings of a workspace, most severe and newest first.
 
         Args:
-            vault_id: Owning vault.
             criteria: Filter criteria.
 
         Returns:
@@ -72,7 +71,6 @@ class FindingRepository(BaseRepository[Finding]):
         query = (
             select(Finding)
             .join(Target, Finding.target_id == Target.id)
-            .where(Target.vault_id == vault_id)
             .options(selectinload(Finding.target))
             .order_by(SEVERITY_RANK, Finding.created_at.desc(), Finding.id.desc())
         )

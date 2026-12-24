@@ -5,7 +5,7 @@
  * than one); on the right its preset,
  * the resource × action matrix and, for a provider, what runs without
  * asking. Below, the rules no grant can override, as the backend lists
- * them. Access is global: every connection works across all vaults.
+ * them. Access is global: every connection works across all workspaces.
  * Each connection in the list has the same right-click actions as its
  * row in Connections.
  */

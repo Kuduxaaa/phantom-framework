@@ -39,7 +39,7 @@ class ProgramViewQuery(Schema):
     account_id:   Optional[int] = None
     visibility:   Optional[Literal['public', 'private', 'invited', 'unknown']] = None
     listed:       Optional[bool] = None
-    vault:        Optional[bool] = None
+    in_use:       Optional[bool] = None
     reported:     Optional[bool] = None
     flags:        Optional[List[Literal['triage_active', 'fast_payments', 'safe_harbor', 'open_scope']]] = Field(default=None, max_length=4)
     asset_type:   Optional[AssetType] = None

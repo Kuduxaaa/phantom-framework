@@ -18,23 +18,22 @@ class ReportRepository(BaseRepository[Report]):
 
     model = Report
 
-    async def of_vault(self, vault_id: int) -> List[Report]:
+    async def of_workspace(self) -> List[Report]:
         """
-        A vault's reports, most recently changed first.
+        A workspace's reports, most recently changed first.
         """
 
         return await self.all(
             select(Report)
-            .where(Report.vault_id == vault_id)
             .order_by(func.coalesce(Report.updated_at, Report.created_at).desc(), Report.id.desc())
         )
 
-    async def count_in(self, vault_id: int) -> int:
+    async def count_in(self) -> int:
         """
-        Reports of a vault.
+        Reports of a workspace.
         """
 
-        return await self.count(Report.vault_id == vault_id)
+        return await self.count()
 
     async def touch(self, report: Report, actor: str) -> None:
         """

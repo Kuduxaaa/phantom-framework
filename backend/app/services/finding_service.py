@@ -15,7 +15,7 @@ from app.core.exceptions import InvalidValueError, NotFoundError, PermissionDeni
 from app.core.findings.cvss import VectorError, score_vector, severity_of
 from app.core.findings.normalize import CONFIDENCE, normal_cwe, normal_title
 from app.core.reports.severity import rank
-from app.models import AnnotationKind, Finding, FindingEvent, FindingStatus, Severity, Vault
+from app.models import AnnotationKind, Finding, FindingEvent, FindingStatus, Severity, Workspace, current_workspace
 from app.repositories import AnnotationRepository, FileAttachmentRepository, FindingFilter, FindingRepository
 from app.schemas.finding import FindingBatch, FindingCreate, FindingEventRead, FindingRead, FindingUpdate, RiskAcceptance
 from app.services.base import BaseService
@@ -121,20 +121,20 @@ def history_rows(finding: Finding, changes: Dict[str, Any]) -> List[FindingEvent
     return rows
 
 
-def scope_values(vault: Optional[Vault], url: Optional[str]) -> Dict[str, Any]:
+def scope_values(workspace: Optional[Workspace], url: Optional[str]) -> Dict[str, Any]:
     """
-    The vault scope in effect as a finding is recorded: its policy
+    The workspace scope in effect as a finding is recorded: its policy
     version, its rules, and whether the affected URL was in scope then
     (None without a URL).
     """
 
-    if vault is None:
+    if workspace is None:
         return {}
 
     return {
-        'scope_version': vault.policy_version,
-        'scope_rules':   vault.effective_scope,
-        'scope_in':      vault.scope.allows(url) if url else None,
+        'scope_version': workspace.policy_version,
+        'scope_rules':   workspace.effective_scope,
+        'scope_in':      workspace.scope.allows(url) if url else None,
     }
 
 
@@ -167,60 +167,55 @@ class FindingService(BaseService):
 
         return FindingRead.model_validate(finding).model_copy(update={'target_identifier': identifier})
 
-    async def get(self, vault_id: int, finding_id: int) -> Finding:
+    async def get(self, finding_id: int) -> Finding:
         """
-        Fetch a finding that belongs to a vault.
+        Fetch a finding that belongs to a workspace.
 
         Args:
-            vault_id: Owning vault.
             finding_id: Finding primary key.
 
         Returns:
             The finding with its target loaded.
 
         Raises:
-            NotFoundError: If the finding does not exist in this vault.
+            NotFoundError: If the finding does not exist in this workspace.
         """
 
         finding = await self.findings.get_with_target(finding_id)
 
-        if finding is None or finding.target.vault_id != vault_id:
+        if finding is None:
             raise NotFoundError('Finding', finding_id)
 
         return finding
 
-    async def list(self, vault_id: int, criteria: FindingFilter) -> List[FindingRead]:
+    async def list(self, criteria: FindingFilter) -> List[FindingRead]:
         """
-        List the findings of a vault.
+        List the findings of a workspace.
 
         Args:
-            vault_id: Owning vault.
             criteria: Filters.
 
         Returns:
             Findings, most severe first.
         """
 
-        await self.ensure_vault(vault_id)
+        return [self.serialize(f) for f in await self.findings.list_all(criteria)]
 
-        return [self.serialize(f) for f in await self.findings.list_for_vault(vault_id, criteria)]
-
-    async def create(self, vault_id: int, payload: FindingCreate) -> FindingRead:
+    async def create(self, payload: FindingCreate) -> FindingRead:
         """
         Record a finding manually.
 
         Args:
-            vault_id: Owning vault.
             payload: Validated input.
 
         Returns:
             The created finding.
         """
 
-        await TargetService(self.session, self.bus).get(vault_id, payload.target_id)
+        await TargetService(self.session, self.bus).get(payload.target_id)
 
         values = {**payload.model_dump(), 'source': 'agent' if in_agent_call() else 'manual', 'app_version': settings.VERSION}
-        values.update(scope_values(await self.session.get(Vault, vault_id), payload.affected_url))
+        values.update(scope_values(await current_workspace(self.session), payload.affected_url))
 
         if payload.cvss_vector is not None:
             values.update(cvss_columns(payload.cvss_vector, payload.cvss_score))
@@ -231,14 +226,13 @@ class FindingService(BaseService):
         finding = await self.findings.create(values)
         await self.commit()
 
-        return await self._announce_created(vault_id, finding.id)
+        return await self._announce_created(finding.id)
 
-    async def update(self, vault_id: int, finding_id: int, payload: FindingUpdate) -> FindingRead:
+    async def update(self, finding_id: int, payload: FindingUpdate) -> FindingRead:
         """
         Triage or edit a finding.
 
         Args:
-            vault_id: Owning vault.
             finding_id: Finding primary key.
             payload: Fields to change.
 
@@ -246,7 +240,7 @@ class FindingService(BaseService):
             The updated finding.
         """
 
-        finding = await self.get(vault_id, finding_id)
+        finding = await self.get(finding_id)
         changes = payload.model_dump(exclude_unset=True, exclude={'cvss_vector', 'cvss_score'})
 
         if 'cvss_vector' in payload.model_fields_set:
@@ -274,12 +268,12 @@ class FindingService(BaseService):
         await self.findings.update(finding, changes)
         await self.commit()
 
-        result = self.serialize(await self.get(vault_id, finding_id))
-        await self.announce('finding.updated', result.model_dump(mode='json'), vault_id=vault_id)
+        result = self.serialize(await self.get(finding_id))
+        await self.announce('finding.updated', result.model_dump(mode='json'))
 
         return result
 
-    async def accept_risk(self, vault_id: int, finding_id: int, payload: RiskAcceptance) -> FindingRead:
+    async def accept_risk(self, finding_id: int, payload: RiskAcceptance) -> FindingRead:
         """
         Record a risk acceptance (the user only).
 
@@ -296,7 +290,7 @@ class FindingService(BaseService):
         if not today < payload.until <= today + timedelta(days=MAX_ACCEPTANCE_DAYS):
             raise InvalidValueError(f'An acceptance ends after today and within {MAX_ACCEPTANCE_DAYS} days', details={'field': 'until'})
 
-        finding = await self.get(vault_id, finding_id)
+        finding = await self.get(finding_id)
         approver = ' '.join(payload.approved_by.split())
 
         self.session.add(FindingEvent(finding_id=finding.id, field='risk', before=self.risk_text(finding), after=f'accepted until {payload.until.isoformat()} by {approver}'[:500], actor='user'))
@@ -308,9 +302,9 @@ class FindingService(BaseService):
         })
         await self.commit()
 
-        return await self.changed(vault_id, finding_id)
+        return await self.changed(finding_id)
 
-    async def revoke_risk(self, vault_id: int, finding_id: int) -> FindingRead:
+    async def revoke_risk(self, finding_id: int) -> FindingRead:
         """
         End a risk acceptance before its expiry (the user only).
         """
@@ -318,14 +312,14 @@ class FindingService(BaseService):
         if in_agent_call():
             raise PermissionDeniedError('Only the user can revoke a risk acceptance')
 
-        finding = await self.get(vault_id, finding_id)
+        finding = await self.get(finding_id)
 
         if finding.risk_accepted_until is not None:
             self.session.add(FindingEvent(finding_id=finding.id, field='risk', before=self.risk_text(finding), after='revoked', actor='user'))
             await self.findings.update(finding, {'risk_accepted_reason': None, 'risk_accepted_by': None, 'risk_accepted_until': None, 'risk_accepted_at': None})
             await self.commit()
 
-        return await self.changed(vault_id, finding_id)
+        return await self.changed(finding_id)
 
     @staticmethod
     def risk_text(finding: Finding) -> Optional[str]:
@@ -338,34 +332,34 @@ class FindingService(BaseService):
 
         return f'accepted until {finding.risk_accepted_until.isoformat()} by {finding.risk_accepted_by}'[:500]
 
-    async def changed(self, vault_id: int, finding_id: int) -> FindingRead:
+    async def changed(self, finding_id: int) -> FindingRead:
         """
         Read a finding back and announce the change.
         """
 
-        result = self.serialize(await self.get(vault_id, finding_id))
-        await self.announce('finding.updated', result.model_dump(mode='json'), vault_id=vault_id)
+        result = self.serialize(await self.get(finding_id))
+        await self.announce('finding.updated', result.model_dump(mode='json'))
 
         return result
 
-    async def history(self, vault_id: int, finding_id: int) -> List[FindingEventRead]:
+    async def history(self, finding_id: int) -> List[FindingEventRead]:
         """
         A finding's changes of status, severity, CVSS and rationale,
         oldest first.
         """
 
-        finding = await self.get(vault_id, finding_id)
+        finding = await self.get(finding_id)
         rows = (await self.session.execute(select(FindingEvent).where(FindingEvent.finding_id == finding.id).order_by(FindingEvent.id))).scalars().all()
 
         return [FindingEventRead.model_validate(row) for row in rows]
 
-    async def batch(self, vault_id: int, payload: FindingBatch) -> int:
+    async def batch(self, payload: FindingBatch) -> int:
         """
-        Set one status, severity or assignee on many findings of a vault.
+        Set one status, severity or assignee on many findings of a workspace.
 
         Raises:
             InvalidValueError: Nothing to set.
-            NotFoundError: An id is not a finding of this vault.
+            NotFoundError: An id is not a finding of this workspace.
         """
 
         assigning = 'assignee' in payload.model_fields_set
@@ -373,7 +367,7 @@ class FindingService(BaseService):
         if payload.status is None and payload.severity is None and not assigning:
             raise InvalidValueError('Give a status, a severity or an assignee', details={'field': 'status'})
 
-        rows = [await self.get(vault_id, finding_id) for finding_id in dict.fromkeys(payload.ids)]
+        rows = [await self.get(finding_id) for finding_id in dict.fromkeys(payload.ids)]
         now = datetime.now(timezone.utc)
 
         for finding in rows:
@@ -397,28 +391,27 @@ class FindingService(BaseService):
         await self.commit()
 
         for finding in rows:
-            await self.announce('finding.updated', self.serialize(await self.get(vault_id, finding.id)).model_dump(mode='json'), vault_id=vault_id)
+            await self.announce('finding.updated', self.serialize(await self.get(finding.id)).model_dump(mode='json'))
 
         return len(rows)
 
-    async def delete(self, vault_id: int, finding_id: int) -> None:
+    async def delete(self, finding_id: int) -> None:
         """
         Delete a finding with its annotation and file attachments, in one
         transaction.
 
         Args:
-            vault_id: Owning vault.
             finding_id: Finding primary key.
         """
 
-        finding = await self.get(vault_id, finding_id)
+        finding = await self.get(finding_id)
 
         await AnnotationRepository(self.session).forget(AnnotationKind.FINDING, [finding.id])
-        await FileAttachmentRepository(self.session).drop_objects(vault_id, 'finding', [finding.id])
+        await FileAttachmentRepository(self.session).drop_objects('finding', [finding.id])
         await self.findings.delete(finding)
         await self.commit()
 
-        await self.announce('finding.deleted', {'id': finding_id}, vault_id=vault_id)
+        await self.announce('finding.deleted', {'id': finding_id})
 
     @staticmethod
     def _has_reflection(evidence: Optional[Dict[str, Any]]) -> bool:
@@ -462,7 +455,6 @@ class FindingService(BaseService):
 
     async def record_from_engine(
         self,
-        vault_id:     int,
         target_id:    int,
         scan_id:      int,
         signature_id: Optional[int],
@@ -477,7 +469,6 @@ class FindingService(BaseService):
         rather than appearing to find nothing on the second run.
 
         Args:
-            vault_id: Owning vault.
             target_id: Scanned target.
             scan_id: Producing scan.
             signature_id: Signature primary key, if a signature matched.
@@ -496,7 +487,7 @@ class FindingService(BaseService):
         )
 
         if duplicate is not None:
-            return await self._confirm_existing(vault_id, duplicate, scan_id)
+            return await self._confirm_existing(duplicate, scan_id)
 
         try:
             weakness = normal_cwe(values.get('cwe_id'))
@@ -516,11 +507,11 @@ class FindingService(BaseService):
                 if same_weakness.status not in CLOSED:
                     await self._merge_weakness(same_weakness, values)
 
-                return await self._confirm_existing(vault_id, same_weakness, scan_id)
+                return await self._confirm_existing(same_weakness, scan_id)
 
         finding = await self.findings.create({
             **values,
-            **scope_values(await self.session.get(Vault, vault_id), values.get('affected_url')),
+            **scope_values(await current_workspace(self.session), values.get('affected_url')),
             'title':        normal_title(values['title'])[:500],
             'cwe_id':       weakness,
             'source':       'scan',
@@ -535,11 +526,11 @@ class FindingService(BaseService):
 
         await self.commit()
 
-        created = await self._announce_created(vault_id, finding.id)
+        created = await self._announce_created(finding.id)
 
         return EngineRecord(finding=created, created=True, confirmed=True)
 
-    async def _confirm_existing(self, vault_id: int, existing: Finding, scan_id: int) -> EngineRecord:
+    async def _confirm_existing(self, existing: Finding, scan_id: int) -> EngineRecord:
         """
         Re-confirm a weakness the scan already tracks: re-link it to this
         scan so the run reports it again (the earlier scan still lists it
@@ -547,7 +538,6 @@ class FindingService(BaseService):
         dismissed (resolved, duplicate, false positive or won't-fix).
 
         Args:
-            vault_id: Owning vault.
             existing: The finding this match duplicates.
             scan_id: The scan observing it now.
 
@@ -563,38 +553,37 @@ class FindingService(BaseService):
 
             # Tell live views it changed scan, or a re-scan's result list
             # stays empty while the finding still shows under the old scan.
-            await self.announce_updated(vault_id, finding_id)
+            await self.announce_updated(finding_id)
 
-        fresh = await self.get(vault_id, finding_id)
+        fresh = await self.get(finding_id)
 
         if fresh.status in CLOSED:
             return EngineRecord(finding=None, created=False, confirmed=False)
 
         return EngineRecord(finding=self.serialize(fresh), created=False, confirmed=True)
 
-    async def _announce_created(self, vault_id: int, finding_id: int) -> FindingRead:
+    async def _announce_created(self, finding_id: int) -> FindingRead:
         """
         Reload a new finding, publish it and return its representation.
 
         Args:
-            vault_id: Owning vault.
             finding_id: New finding id.
 
         Returns:
             API representation of the finding.
         """
 
-        result = self.serialize(await self.get(vault_id, finding_id))
-        await self.announce('finding.created', result.model_dump(mode='json'), vault_id=vault_id)
+        result = self.serialize(await self.get(finding_id))
+        await self.announce('finding.created', result.model_dump(mode='json'))
 
         return result
 
-    async def announce_updated(self, vault_id: int, finding_id: int) -> None:
+    async def announce_updated(self, finding_id: int) -> None:
         """
         Publish that a finding changed, so live views pick up the new state
         — above all a re-linked scan id, or a client still shows it under
         the scan that first found it.
         """
 
-        result = self.serialize(await self.get(vault_id, finding_id))
-        await self.announce('finding.updated', result.model_dump(mode='json'), vault_id=vault_id)
+        result = self.serialize(await self.get(finding_id))
+        await self.announce('finding.updated', result.model_dump(mode='json'))

@@ -8,16 +8,12 @@ reviewed with comments, made final with a frozen snapshot. One backend
 service (`app/services/reports/`) serves REST and MCP; the interface is
 the Reports page (see Interface).
 
-Everything is vault-scoped: a report, section, comment or snapshot of
-another vault answers exactly like one that does not exist, and a report
-can only reach its own vault's findings, requests and notes.
-
 Phantom never submits a report anywhere. External submission is a
 separate, planned capability that will need explicit approval.
 
 ## Model
 
-**Report** (`reports`, cascades from the vault)
+**Report** (`reports`, cascades from the workspace)
 
 | Field | Notes |
 |---|---|
@@ -71,7 +67,7 @@ file as it is now, and they count as evidence for `no_evidence`.
 | Template | Sections (required in bold) | Required details |
 |---|---|---|
 | `bug_bounty` | **Summary**, **Severity** (findings table), finding sections, **Impact**, Remediation | program, version |
-| `pentest` | **Executive summary**, **Scope** (from the vault's scope), **Methodology** (OWASP WSTG), **Findings overview**, finding sections, **Limitations**, What to fix first, Retest summary (excluded), Appendix | client, tester, start_date, end_date, version |
+| `pentest` | **Executive summary**, **Scope** (from the workspace's scope), **Methodology** (OWASP WSTG), **Findings overview**, finding sections, **Limitations**, What to fix first, Retest summary (excluded), Appendix | client, tester, start_date, end_date, version |
 | `executive` | **Summary**, **Risk overview**, Business impact, Recommendations | client, version |
 | `custom` | Summary, Findings | version |
 
@@ -97,7 +93,7 @@ warns while it is unchanged.
   ones only;
 - each chosen note embedded as a section before the appendix.
 
-A finding, request or note outside the vault is refused (`422` naming
+A finding, request or note outside the workspace is refused (`422` naming
 the ids) and nothing is stored.
 
 ## Rendering
@@ -212,7 +208,7 @@ interface, masked like the export unless the policy is `reveal` (show HTML only 
 
 ## REST
 
-Paths are under `/api/v1/vaults/{vault_id}/reports`.
+Paths are under `/api/v1/reports`.
 
 | Route | Body / query | Response |
 |---|---|---|
@@ -245,7 +241,7 @@ carries its resolved `links` and, for a finding section, `finding:
 comment text); actions `created`, `updated`, `section_created`,
 `section_updated`, `section_deleted`, `sections_reordered`,
 `comment_created`, `comment_updated`, `comment_deleted`,
-`snapshot_created`, `status_changed`. `report.deleted` `{id, vault_id}`.
+`snapshot_created`, `status_changed`. `report.deleted` `{id}`.
 
 ## MCP
 
@@ -261,7 +257,7 @@ comments and delete have no tools.
 
 ## Limits
 
-`app/core/reports/limits.py`: 500 reports per vault, 300 sections per
+`app/core/reports/limits.py`: 500 reports per workspace, 300 sections per
 report, 256 KiB per body, 200 findings and 50 notes per report, 20
 evidence requests per finding, 2,000 comments, 200 snapshots, 200
 characters per detail.

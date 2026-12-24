@@ -40,7 +40,7 @@ def now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-async def notify(session: Any, bus: Any, vault_id: Optional[int], kind: str, title: str, body: Optional[str], link: Optional[str], key: str) -> int:
+async def notify(session: Any, bus: Any, kind: str, title: str, body: Optional[str], link: Optional[str], key: str) -> int:
     """
     Record a change, folding a repeat into the recent unread one with
     the same key; the notification id.
@@ -58,7 +58,7 @@ async def notify(session: Any, bus: Any, vault_id: Optional[int], kind: str, tit
         existing.title, existing.body, existing.link, existing.updated_at = title[:200], body, link, moment
         row = existing
     else:
-        row = Notification(vault_id=vault_id, kind=kind, title=title[:200], body=body, link=link, dedupe_key=key[:200], created_at=moment, updated_at=moment, held_until=hold)
+        row = Notification(kind=kind, title=title[:200], body=body, link=link, dedupe_key=key[:200], created_at=moment, updated_at=moment, held_until=hold)
         session.add(row)
 
     await session.execute(delete(Notification).where(or_(
@@ -68,7 +68,7 @@ async def notify(session: Any, bus: Any, vault_id: Optional[int], kind: str, tit
     await session.commit()
 
     if bus is not None and (row.held_until is None or row.held_until <= moment):
-        await bus.emit(EVENT, {'id': row.id, 'kind': kind, 'vault_id': vault_id}, vault_id=vault_id)
+        await bus.emit(EVENT, {'id': row.id, 'kind': kind})
 
     return row.id
 

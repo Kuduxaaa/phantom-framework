@@ -17,27 +17,26 @@ class NoteFolderRepository(BaseRepository[NoteFolder]):
 
     model = NoteFolder
 
-    async def list_for_vault(self, vault_id: int) -> List[NoteFolder]:
+    async def list_all(self) -> List[NoteFolder]:
         """
-        A vault's folders by name.
-        """
-
-        return await self.list(NoteFolder.vault_id == vault_id, order_by=(func.lower(NoteFolder.name), NoteFolder.id))
-
-    async def count_for_vault(self, vault_id: int) -> int:
-        """
-        Folders of a vault.
+        A workspace's folders by name.
         """
 
-        return await self.count(NoteFolder.vault_id == vault_id)
+        return await self.list(order_by=(func.lower(NoteFolder.name), NoteFolder.id))
 
-    async def name_taken(self, vault_id: int, parent_id: Optional[int], name: str, exclude_id: Optional[int] = None) -> bool:
+    async def count_all(self) -> int:
+        """
+        Folders of a workspace.
+        """
+
+        return await self.count()
+
+    async def name_taken(self, parent_id: Optional[int], name: str, exclude_id: Optional[int] = None) -> bool:
         """
         Whether a sibling already has this name (case-insensitive).
         """
 
         conditions = [
-            NoteFolder.vault_id == vault_id,
             NoteFolder.parent_id.is_(None) if parent_id is None else NoteFolder.parent_id == parent_id,
             func.lower(NoteFolder.name) == name.lower(),
         ]
@@ -47,14 +46,14 @@ class NoteFolderRepository(BaseRepository[NoteFolder]):
 
         return await self.count(*conditions) > 0
 
-    async def note_counts(self, vault_id: int) -> Dict[int, int]:
+    async def note_counts(self) -> Dict[int, int]:
         """
-        Active notes directly inside each folder of a vault.
+        Active notes directly inside each folder of a workspace.
         """
 
         result = await self.session.execute(
             select(Note.folder_id, func.count())
-            .where(Note.vault_id == vault_id, Note.folder_id.is_not(None), Note.archived_at.is_(None))
+            .where(Note.folder_id.is_not(None), Note.archived_at.is_(None))
             .group_by(Note.folder_id)
         )
 

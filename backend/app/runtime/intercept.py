@@ -11,7 +11,7 @@ InterceptQueue and announces held and released messages on the event bus:
   (InterceptState without `held`).
 
 All three are global events, like `proxy.status`, and carry the capture
-vault in their payload. The options are persisted under the
+workspace in their payload. The options are persisted under the
 `proxy.intercept` setting and the filter rules under
 `proxy.intercept.rules`. The switch itself is not persisted and always
 starts off, so a restart never silently holds browser traffic.
@@ -34,6 +34,7 @@ from pydantic import ValidationError
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.models import current_workspace
 from app.core.events import EventBus
 from app.core.exceptions import ConflictError, NotFoundError
 from app.core.proxy.constants import HOLD_TIMEOUT
@@ -54,7 +55,6 @@ from app.core.proxy.intercept import (
 )
 from app.core.proxy.rewrite import RewriteSet
 from app.core.scope_patterns import join_port
-from app.models import Vault
 from app.runtime.flows import present_body
 from app.schemas.intercept import (
     InterceptItemDetail,
@@ -83,9 +83,9 @@ class InterceptOptions:
     Attributes:
         requests: Hold requests.
         responses: Hold responses.
-        in_scope_only: Hold only hosts in the capture vault's scope.
+        in_scope_only: Hold only hosts in the capture workspace's scope.
         block_out_of_scope: Refuse every request to a host outside the
-            capture vault's scope (strict scope), whether intercept is on
+            capture workspace's scope (strict scope), whether intercept is on
             or not.
     """
 
@@ -112,12 +112,10 @@ class InterceptRuntime:
         self,
         session_factory: async_sessionmaker[AsyncSession],
         bus:             EventBus,
-        vault_id:        Callable[[], Optional[int]],
         timeout:         float = HOLD_TIMEOUT,
     ):
         self._session_factory = session_factory
         self._bus = bus
-        self._vault_id = vault_id
 
         self.queue = InterceptQueue(timeout=timeout, observer=self)
         self.enabled = False
@@ -317,7 +315,7 @@ class InterceptRuntime:
         """
         Interceptor contract: decide which sides of an exchange are held.
 
-        The vault scope is read when the switch is on, so scope changes
+        The workspace scope is read when the switch is on, so scope changes
         apply to the next exchange.
 
         A side is read whole when the intercept would hold it or a match
@@ -338,9 +336,7 @@ class InterceptRuntime:
 
         if not holding and not rewrites.rules:
             return None
-
-        vault_id = self._vault_id()
-        in_scope = await self._in_scope(vault_id, host, port)
+        in_scope = await self._in_scope(host, port)
 
         hold_requests = self._wanted('request', in_scope)
         hold_responses = self._wanted('response', in_scope)
@@ -357,7 +353,6 @@ class InterceptRuntime:
             port     = port,
             in_scope = in_scope,
             tunnel   = tunnel,
-            vault_id = vault_id,
         )
 
         return InterceptPlan(
@@ -371,37 +366,31 @@ class InterceptRuntime:
     async def refuses(self, host: str, port: int) -> bool:
         """
         Interceptor contract: whether strict scope refuses a request to
-        `host` on `port` (outside the capture vault's scope while the option is on).
-        Without a capture vault nothing is refused.
+        `host` on `port` (outside the capture workspace's scope while the option is on).
+        Without a capture workspace nothing is refused.
         """
 
         if not self.options.block_out_of_scope:
             return False
 
-        vault_id = self._vault_id()
+        return not await self._in_scope(host, port)
 
-        return vault_id is not None and not await self._in_scope(vault_id, host, port)
-
-    async def _in_scope(self, vault_id: Optional[int], host: str, port: int) -> bool:
+    async def _in_scope(self, host: str, port: int) -> bool:
         """
-        Check a host against the capture vault's scope.
+        Check a host against the capture workspace's scope.
 
         Args:
-            vault_id: Capture vault.
             host: Upstream host.
             port: Upstream port.
 
         Returns:
-            True when the vault exists and its scope covers them.
+            True when the workspace exists and its scope covers them.
         """
 
-        if vault_id is None:
-            return False
-
         async with self._session_factory() as session:
-            vault = await session.get(Vault, vault_id)
+            workspace = await current_workspace(session)
 
-            return vault is not None and vault.scope.covers_host(join_port(host, port))
+            return workspace is not None and workspace.scope.covers_host(join_port(host, port))
 
     def selects(
         self,
@@ -699,7 +688,6 @@ def item_summary(item: HeldItem) -> InterceptItemSummary:
     return InterceptItemSummary(
         id            = item.id,
         direction     = item.direction,
-        vault_id      = item.context.vault_id,
         method        = item.request.method,
         url           = item.request.url,
         scheme        = item.context.scheme,
@@ -767,7 +755,6 @@ def released_record(item: HeldItem, decision: Decision) -> InterceptReleased:
     return InterceptReleased(
         id        = item.id,
         direction = item.direction,
-        vault_id  = item.context.vault_id,
         decision  = decision.action.value,
         reason    = decision.reason.value,
         edited    = decision.edited,

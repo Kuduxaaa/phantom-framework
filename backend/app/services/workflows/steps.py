@@ -2,7 +2,7 @@
 What each workflow node does (`app/core/workflows/nodes.py`).
 
 Every node goes through the same application services as the interface,
-so the checks there apply when the step runs: vault isolation, scope,
+so the checks there apply when the step runs: workspace isolation, scope,
 the engagement rules, the emergency stop. A dry run calls `simulate`
 for nodes that change data, which passes findings through and reports
 what would happen without doing it.
@@ -37,16 +37,15 @@ RANK = {severity.value: index for index, severity in enumerate((Severity.INFO, S
 @dataclass
 class StepContext:
     container: Any
-    vault_id:  int
     run_id:    int
     step_id:   str
 
 
-async def severities(session: Any, vault_id: int, ids: List[int]) -> Dict[int, str]:
+async def severities(session: Any, ids: List[int]) -> Dict[int, str]:
     if not ids:
         return {}
 
-    rows = await session.execute(select(Finding.id, Finding.severity).join(Target, Finding.target_id == Target.id).where(Target.vault_id == vault_id, Finding.id.in_(ids)))
+    rows = await session.execute(select(Finding.id, Finding.severity).join(Target, Finding.target_id == Target.id).where(Finding.id.in_(ids)))
 
     return {ident: (severity.value if hasattr(severity, 'value') else str(severity)) for ident, severity in rows}
 
@@ -70,24 +69,24 @@ async def execute(kind: str, context: StepContext, params: Dict[str, Any], input
         bus = container.bus
 
         if kind == 'findings.select':
-            listed = await FindingService(session, bus).list(context.vault_id, FindingFilter(severities=values.severities, statuses=values.statuses, search=values.search))
+            listed = await FindingService(session, bus).list(FindingFilter(severities=values.severities, statuses=values.statuses, search=values.search))
 
             return {'findings': [item.id for item in listed][:values.limit]}
 
         if kind == 'findings.minimum':
-            found = await severities(session, context.vault_id, inputs['findings'])
+            found = await severities(session, inputs['findings'])
             floor = RANK[values.minimum.value]
 
             return {'findings': [ident for ident in inputs['findings'] if RANK.get(found.get(ident, ''), -1) >= floor]}
 
         if kind == 'findings.set_status':
             if inputs['findings']:
-                await FindingService(session, bus).batch(context.vault_id, FindingBatch(ids=inputs['findings'][:500], status=values.status))
+                await FindingService(session, bus).batch(FindingBatch(ids=inputs['findings'][:500], status=values.status))
 
             return {'findings': inputs['findings']}
 
         if kind == 'findings.summarize':
-            found = await severities(session, context.vault_id, inputs['findings'])
+            found = await severities(session, inputs['findings'])
 
             return {'count': len(found), 'text': summary(found)}
 
@@ -95,20 +94,20 @@ async def execute(kind: str, context: StepContext, params: Dict[str, Any], input
             if not inputs['findings']:
                 raise InvalidValueError('No findings reached this step, so there is nothing to report')
 
-            report = await ReportService(session, bus).create(context.vault_id, ReportCreate(title=values.title, template=values.template, finding_ids=inputs['findings'][:200]))
+            report = await ReportService(session, bus).create(ReportCreate(title=values.title, template=values.template, finding_ids=inputs['findings'][:200]))
 
             return {'report': report.id}
 
         if kind == 'notify':
-            await notify(session, bus, context.vault_id, 'workflow', values.title, inputs.get('text'), f'/vaults/{context.vault_id}/workflows', f'workflow:{context.run_id}:{context.step_id}')
+            await notify(session, bus, 'workflow', values.title, inputs.get('text'), '/workflows', f'workflow:{context.run_id}:{context.step_id}')
 
             return {}
 
         if kind == 'program.refresh':
-            program = (await session.execute(select(BountyProgram).where(BountyProgram.vault_id == context.vault_id).limit(1))).scalar_one_or_none()
+            program = (await session.execute(select(BountyProgram).limit(1))).scalar_one_or_none()
 
             if program is None:
-                raise NotFoundError('Program linked to this workspace', context.vault_id)
+                raise NotFoundError('Program', 'linked')
 
             service = BountyService(session, bus, container.settings, transport=getattr(container, 'bounty_transport', None))
             snapshot = await service.refresh_scope(program.id)
@@ -116,12 +115,12 @@ async def execute(kind: str, context: StepContext, params: Dict[str, Any], input
             return {'text': 'Scope widened; it waits for you to adopt it' if snapshot.widened else 'Scope read; nothing waits for you'}
 
         if kind == 'scan.start':
-            target = await TargetService(session, bus).targets.find_by_identifier(context.vault_id, values.target)
+            target = await TargetService(session, bus).targets.find_by_identifier(values.target)
 
             if target is None:
                 raise NotFoundError('Target', values.target)
 
-            scan = await ScanService(session, bus, container.runner, container.registry).create(context.vault_id, ScanCreate(target_id=target.id, url=values.url))
+            scan = await ScanService(session, bus, container.runner, container.registry).create(ScanCreate(target_id=target.id, url=values.url))
 
             return {'scan': scan.id}
 

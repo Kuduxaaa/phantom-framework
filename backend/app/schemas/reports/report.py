@@ -73,7 +73,6 @@ class ReportSummary(ReadSchema):
     """
 
     id:             int
-    vault_id:       int
     title:          str
     template:       ReportTemplate
     status:         ReportStatus

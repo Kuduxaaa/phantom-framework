@@ -1,12 +1,12 @@
 """
-Engagement rules of a vault (`docs/design/engagement-safety.md`, slice B).
+Engagement rules of a workspace (`docs/design/engagement-safety.md`, slice B).
 
-What a vault allows beyond its scope: whether active testing is allowed
+What a workspace allows beyond its scope: whether active testing is allowed
 at all, the windows it may happen in (days of the week and hours in the
 engagement's time zone), the dates the engagement runs, and how many
 requests Phantom may originate per day. Rules are plain data stored on
-the vault; `refusal` is the one decision every sender asks. Empty rules
-allow everything, which is what every vault had before rules existed.
+the workspace; `refusal` is the one decision every sender asks. Empty rules
+allow everything, as before rules existed.
 """
 
 from dataclasses import dataclass, field
@@ -67,7 +67,7 @@ class Refusal:
 @dataclass(frozen=True)
 class EngagementRules:
     """
-    The rules of one vault.
+    The rules of the engagement.
 
     Attributes:
         active_testing: Whether Phantom may originate traffic at all.

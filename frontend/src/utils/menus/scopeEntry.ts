@@ -14,15 +14,15 @@ const MARKS: ScopeEligibility[] = ['eligible', 'ineligible', 'unknown']
 export function scopeEntryMenu(entry: ScopeEntry): MenuItem<ScopeEntryAction>[] {
   return grouped<ScopeEntryAction>(
     [
-      { id: 'edit', label: t('vaults.scope.menu.edit'), icon: 'decoder' },
+      { id: 'edit', label: t('workspace.scope.menu.edit'), icon: 'decoder' },
       {
         id:       'eligibility',
-        label:    t('vaults.scope.menu.eligibility'),
+        label:    t('workspace.scope.menu.eligibility'),
         icon:     'star',
-        children: MARKS.map((mark) => ({ id: `eligibility:${mark}` as const, label: t(`vaults.scope.eligibility.${mark}`), checked: entry.eligibility === mark })),
+        children: MARKS.map((mark) => ({ id: `eligibility:${mark}` as const, label: t(`workspace.scope.eligibility.${mark}`), checked: entry.eligibility === mark })),
       },
     ],
-    [{ id: 'copy', label: t('vaults.scope.menu.copy'), icon: 'copy' }],
-    [{ id: 'remove', label: t('vaults.scope.menu.remove'), icon: 'trash', danger: true, shortcut: 'Del' }],
+    [{ id: 'copy', label: t('workspace.scope.menu.copy'), icon: 'copy' }],
+    [{ id: 'remove', label: t('workspace.scope.menu.remove'), icon: 'trash', danger: true, shortcut: 'Del' }],
   )
 }

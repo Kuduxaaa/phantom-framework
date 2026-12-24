@@ -62,9 +62,8 @@ working. Agents can never change this switch.
 ## 2. Create a token
 
 Settings → AI & Agents → **Add connection** → **Bridge** → **Claude Code**
-(recommended). Name it and pick a preset; the token reaches every vault
-(AI access is global). Full access is literally everything a grant can
-allow, including scope changes, deleting history and vaults, finalising
+(recommended). Name it and pick a preset. Full access is literally everything a grant can
+allow, including scope changes, deleting history, finalising
 and exporting reports:
 
 | Preset | Good for |
@@ -132,7 +131,7 @@ write. Attach flows, notes or findings as references if you like. The
 message arrives in the session as:
 
 ```text
-<channel source="phantom" conversation_id="3" message_id="41" vault_id="1" sender="phantom_user">
+<channel source="phantom" conversation_id="3" message_id="41" sender="phantom_user">
 Look at the login flow
 
 Attached: flow:812

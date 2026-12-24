@@ -1,10 +1,10 @@
 /**
  * What a conversation rests on: the references its replies cite, checked
- * against the vault, and the references the user attached, folded into
+ * against the workspace, and the references the user attached, folded into
  * one ledger for the evidence panel (`PAgentEvidencePanel`).
  *
  * Each object appears once, with how many replies cite it; cited objects
- * that do not exist in the vault come first, so unsupported claims are
+ * that do not exist in the workspace come first, so unsupported claims are
  * the first thing the user sees.
  */
 

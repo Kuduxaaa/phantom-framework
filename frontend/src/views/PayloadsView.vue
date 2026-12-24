@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Payload library: reusable lists of test values, in a vault or in the
- * global library shared by every vault. Collections are filled by hand,
+ * Payload library: reusable lists of test values, in a workspace or in the
+ * global library shared by every workspace. Collections are filled by hand,
  * by import, or from any text selected in a message viewer, and feed
  * other tools (Intruder, scans) later.
  */

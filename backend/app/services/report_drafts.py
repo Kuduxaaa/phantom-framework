@@ -3,7 +3,7 @@ Platform report drafts (`docs/guides/programs.md`).
 
 A draft is prepared from a finding: its title, affected asset,
 weakness, severity, description and severity rationale start the
-fields, and the vault's bug bounty program (if any) is the destination.
+fields, and the workspace's bug bounty program (if any) is the destination.
 Readiness is checked live (`core/bounty/readiness.py`), and the preview
 is the Markdown to paste on the platform with the finding's linked
 requests and attached files listed as evidence. Phantom never sends a
@@ -87,11 +87,11 @@ class ReportDraftService(BaseService):
     Prepare, check and hand off platform report drafts.
     """
 
-    async def finding(self, vault_id: int, finding_id: int) -> Finding:
-        return await FindingService(self.session, self.bus).get(vault_id, finding_id)
+    async def finding(self, finding_id: int) -> Finding:
+        return await FindingService(self.session, self.bus).get(finding_id)
 
-    async def program(self, vault_id: int) -> Optional[BountyProgram]:
-        return (await self.session.execute(select(BountyProgram).where(BountyProgram.vault_id == vault_id).order_by(BountyProgram.id).limit(1))).scalar_one_or_none()
+    async def program(self) -> Optional[BountyProgram]:
+        return (await self.session.execute(select(BountyProgram).order_by(BountyProgram.id).limit(1))).scalar_one_or_none()
 
     async def scope_items(self, program: Optional[BountyProgram]) -> List[Dict[str, Any]]:
         if program is None:
@@ -103,7 +103,7 @@ class ReportDraftService(BaseService):
 
         return list(latest.items or []) if latest is not None else []
 
-    async def evidence(self, vault_id: int, finding_id: int) -> Tuple[List[Tuple[str, str, Optional[int]]], List[str]]:
+    async def evidence(self, finding_id: int) -> Tuple[List[Tuple[str, str, Optional[int]]], List[str]]:
         """
         The finding's linked requests (method, URL, status) and attached
         file names.
@@ -112,7 +112,7 @@ class ReportDraftService(BaseService):
         flows = (await self.session.execute(
             select(ProxyFlow.method, ProxyFlow.scheme, ProxyFlow.host, ProxyFlow.port, ProxyFlow.path, ProxyFlow.query, ProxyFlow.status_code)
             .join(FindingRequest, FindingRequest.flow_id == ProxyFlow.id)
-            .where(FindingRequest.finding_id == finding_id, ProxyFlow.vault_id == vault_id)
+            .where(FindingRequest.finding_id == finding_id)
             .order_by(FindingRequest.id)
         )).all()
         requests = []
@@ -121,14 +121,14 @@ class ReportDraftService(BaseService):
             requests.append((method, f'{scheme}://{netloc(scheme, host, port)}{path}{"?" + query if query else ""}', status))
 
         files = (await self.session.execute(
-            select(FileAttachment.name).where(FileAttachment.vault_id == vault_id, FileAttachment.object_kind == 'finding', FileAttachment.object_id == finding_id).order_by(FileAttachment.id)
+            select(FileAttachment.name).where(FileAttachment.object_kind == 'finding', FileAttachment.object_id == finding_id).order_by(FileAttachment.id)
         )).scalars().all()
 
         return requests, list(files)
 
     async def read(self, draft: ReportDraft, finding: Finding) -> DraftRead:
         program = await self.session.get(BountyProgram, draft.program_id) if draft.program_id else None
-        requests, files = await self.evidence(draft.vault_id, draft.finding_id)
+        requests, files = await self.evidence(draft.finding_id)
         program_facts = {'name': program.name, 'provider': program.provider, 'submissions': program.submissions} if program is not None else None
         values = {field: getattr(draft, field) for field in ('title', 'asset', 'weakness', 'severity', 'summary', 'steps', 'impact')}
         checks = readiness(values, program_facts, await self.scope_items(program), len(requests), len(files))
@@ -136,7 +136,6 @@ class ReportDraftService(BaseService):
         return DraftRead(
             id                 = draft.id,
             finding_id         = draft.finding_id,
-            vault_id           = draft.vault_id,
             program_id         = draft.program_id,
             program_name       = program.name if program is not None else None,
             provider           = program.provider if program is not None else None,
@@ -151,23 +150,22 @@ class ReportDraftService(BaseService):
             updated_at         = draft.updated_at,
         )
 
-    async def get(self, vault_id: int, finding_id: int) -> DraftRead:
+    async def get(self, finding_id: int) -> DraftRead:
         """
         The finding's draft, prepared from the finding the first time.
         """
 
-        require(Resource.FINDINGS, Action.READ, vault_id)
+        require(Resource.FINDINGS, Action.READ)
 
-        finding = await self.finding(vault_id, finding_id)
+        finding = await self.finding(finding_id)
         draft = (await self.session.execute(select(ReportDraft).where(ReportDraft.finding_id == finding.id))).scalar_one_or_none()
 
         if draft is None:
             target = await self.session.get(Target, finding.target_id)
-            program = await self.program(vault_id)
+            program = await self.program()
             severity = finding.severity.value if hasattr(finding.severity, 'value') else str(finding.severity)
             draft = ReportDraft(
                 finding_id = finding.id,
-                vault_id   = vault_id,
                 program_id = program.id if program is not None else None,
                 title      = finding.title[:300],
                 asset      = finding.affected_url or (target.identifier if target is not None else None),
@@ -183,16 +181,16 @@ class ReportDraftService(BaseService):
 
         return await self.read(draft, finding)
 
-    async def update(self, vault_id: int, finding_id: int, payload: DraftUpdate) -> DraftRead:
+    async def update(self, finding_id: int, payload: DraftUpdate) -> DraftRead:
         """
         Change a draft's fields.
         """
 
-        require(Resource.FINDINGS, Action.UPDATE, vault_id)
+        require(Resource.FINDINGS, Action.UPDATE)
 
-        await self.get(vault_id, finding_id)
+        await self.get(finding_id)
 
-        finding = await self.finding(vault_id, finding_id)
+        finding = await self.finding(finding_id)
         draft = (await self.session.execute(select(ReportDraft).where(ReportDraft.finding_id == finding.id))).scalar_one()
 
         for field in payload.model_fields_set:
@@ -205,11 +203,11 @@ class ReportDraftService(BaseService):
 
         await self.commit()
         await self.session.refresh(draft)
-        await self.announce(EVENT, {'finding_id': finding_id}, vault_id=vault_id)
+        await self.announce(EVENT, {'finding_id': finding_id})
 
         return await self.read(draft, finding)
 
-    async def hand_off(self, vault_id: int, finding_id: int, payload: DraftHandoff) -> DraftRead:
+    async def hand_off(self, finding_id: int, payload: DraftHandoff) -> DraftRead:
         """
         Record that the user submitted the report on the platform
         themselves (user only). Nothing is sent.
@@ -217,14 +215,14 @@ class ReportDraftService(BaseService):
 
         refuse_agents('report_draft.hand_off')
 
-        await self.get(vault_id, finding_id)
+        await self.get(finding_id)
 
-        finding = await self.finding(vault_id, finding_id)
+        finding = await self.finding(finding_id)
         draft = (await self.session.execute(select(ReportDraft).where(ReportDraft.finding_id == finding.id))).scalar_one()
         draft.status, draft.handed_off_at = 'handed_off', datetime.now(timezone.utc)
 
         await self.commit()
         await self.session.refresh(draft)
-        await self.announce(EVENT, {'finding_id': finding_id}, vault_id=vault_id)
+        await self.announce(EVENT, {'finding_id': finding_id})
 
         return await self.read(draft, finding)

@@ -14,7 +14,7 @@
  */
 
 export type IconName =
-  | 'vault'
+  | 'workspace'
   | 'compose'
   | 'folder'
   | 'folder-open'
@@ -96,7 +96,7 @@ export type IconName =
   | 'send'
 
 export const ICON_PATHS: Record<IconName, string> = {
-  vault: '<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3 9h18"/><path d="M8 14h.01"/><path d="M12 14h4"/>',
+  workspace: '<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3 9h18"/><path d="M8 14h.01"/><path d="M12 14h4"/>',
   target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
   finding: '<path d="M12 3v3"/><path d="M12 18v3"/><path d="M5 12H2"/><path d="M22 12h-3"/><circle cx="12" cy="12" r="5"/>',
   scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M3 12h18"/>',

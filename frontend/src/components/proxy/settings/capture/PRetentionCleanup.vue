@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Cleanup of the active vault with the limits being edited: a preview
+ * Cleanup of the active workspace with the limits being edited: a preview
  * (dry run) of what would be deleted, then "Clean up now" with an
  * in-place confirmation. The preview and the real run match exactly;
  * annotated flows are kept unless included.

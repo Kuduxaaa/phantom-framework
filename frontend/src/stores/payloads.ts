@@ -1,6 +1,6 @@
 /**
- * Payload library: the collections reachable from the active vault (its
- * own and the global ones), the open collection and its items.
+ * Payload library: the user's collections and the built-in ones, the open
+ * collection and its items.
  *
  * The backend owns every collection and item; this store mirrors what
  * the page shows and reloads on `payload.*` events, so changes made by
@@ -13,13 +13,13 @@ import { computed, ref, watch } from 'vue'
 import { realtime } from '@/api/realtime'
 import { payloadsApi } from '@/api/resources'
 import type { PayloadCollection, PayloadItem } from '@/api/payloadTypes'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 const PAGE = 500
 const RELOAD_LIMIT = 5000
 
 export const usePayloadsStore = defineStore('payloads', () => {
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
 
   const collections = ref<PayloadCollection[]>([])
   const loading = ref<boolean>(false)
@@ -34,30 +34,19 @@ export const usePayloadsStore = defineStore('payloads', () => {
   const itemsLoading = ref<boolean>(false)
   const itemsError = ref<string | null>(null)
   const search = ref<string>('')
-
-  const vaultId = computed<number | null>(() => vaults.activeId)
   const active = computed<PayloadCollection | null>(() => collections.value.find((item) => item.id === activeId.value) ?? null)
-  const own = computed(() => collections.value.filter((item) => item.scope === 'vault' && !item.builtin))
-  const global = computed(() => collections.value.filter((item) => item.scope === 'global' && !item.builtin))
+  const own = computed(() => collections.value.filter((item) => !item.builtin))
   const builtin = computed(() => collections.value.filter((item) => item.builtin))
 
-  function requireVault(): number {
-    if (vaultId.value === null) {
-      throw new Error('The workspace is not ready yet')
-    }
-
-    return vaultId.value
-  }
-
   async function load(): Promise<void> {
-    if (vaultId.value === null) {
+    if (!workspace.ready) {
       return
     }
 
     loading.value = true
 
     try {
-      collections.value = await payloadsApi.collections(vaultId.value, { archived: showArchived.value ? 'include' : 'exclude', builtin: 'include' })
+      collections.value = await payloadsApi.collections({ archived: showArchived.value ? 'include' : 'exclude', builtin: 'include' })
       error.value = null
       loaded.value = true
 
@@ -111,7 +100,7 @@ export const usePayloadsStore = defineStore('payloads', () => {
   async function reloadItems(count = Math.max(items.value.length, PAGE)): Promise<void> {
     const collectionId = activeId.value
 
-    if (collectionId === null || vaultId.value === null) {
+    if (collectionId === null || !workspace.ready) {
       return
     }
 
@@ -124,7 +113,7 @@ export const usePayloadsStore = defineStore('payloads', () => {
       let first = true
 
       while (first || (cursor && loadedItems.length < Math.min(count, RELOAD_LIMIT))) {
-        const page = await payloadsApi.items(vaultId.value, collectionId, cursor, PAGE, search.value || null)
+        const page = await payloadsApi.items(collectionId, cursor, PAGE, search.value || null)
 
         if (first) {
           start.value = page.start
@@ -148,14 +137,14 @@ export const usePayloadsStore = defineStore('payloads', () => {
   }
 
   async function loadMore(): Promise<void> {
-    if (!nextCursor.value || itemsLoading.value || activeId.value === null || vaultId.value === null) {
+    if (!nextCursor.value || itemsLoading.value || activeId.value === null || !workspace.ready) {
       return
     }
 
     itemsLoading.value = true
 
     try {
-      const page = await payloadsApi.items(vaultId.value, activeId.value, nextCursor.value, PAGE, search.value || null)
+      const page = await payloadsApi.items(activeId.value, nextCursor.value, PAGE, search.value || null)
 
       items.value = [...items.value, ...page.items]
       nextCursor.value = page.next_cursor
@@ -191,7 +180,7 @@ export const usePayloadsStore = defineStore('payloads', () => {
     scheduleReload(data.collection_id === activeId.value)
   })
 
-  watch(vaultId, () => {
+  watch(() => workspace.ready, () => {
     close()
     collections.value = []
     loaded.value = false
@@ -215,7 +204,6 @@ export const usePayloadsStore = defineStore('payloads', () => {
 
   return {
     collections, loading, loaded, error, showArchived, search,
-    activeId, active, own, global, builtin, items, start, nextCursor, itemsLoading, itemsError, vaultId,
-    requireVault, load, upsert, open, close, reloadItems, loadMore,
+    activeId, active, own, builtin, items, start, nextCursor, itemsLoading, itemsError, load, upsert, open, close, reloadItems, loadMore,
   }
 })

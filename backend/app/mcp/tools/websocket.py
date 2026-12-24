@@ -17,7 +17,7 @@ from app.core.websocket.limits import MCP_PAGE_MAX, MCP_PAYLOAD_CHARS, MCP_PAYLO
 from app.mcp.disclosure import RevealSecrets
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.flow_views import clipped_body
-from app.mcp.tools.params import FlowId, VaultId
+from app.mcp.tools.params import FlowId
 from app.repositories import FrameFilter
 from app.schemas.websocket import FrameDirection, FrameOpcode, WsFrameRead
 
@@ -56,7 +56,6 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('ws_frames_list', requires=(Resource.HTTP_EVIDENCE, Action.READ), read_only=True)
     async def ws_frames_list(
-        vault_id:          VaultId,
         flow_id:           Annotated[int, Field(description='Flow id of a WebSocket session (flow_list with kind "websocket").')],
         after_seq:         Annotated[int, Field(ge=0, description='Cursor: only frames with a larger seq (use next_after_seq).')] = 0,
         limit:             Annotated[int, Field(ge=1, le=MCP_PAGE_MAX, description='Page size.')] = 50,
@@ -95,7 +94,7 @@ def register(toolkit: Toolkit) -> None:
         )
 
         async with toolkit.services() as services:
-            page = await services.ws_frames.page(vault_id, flow_id, criteria, max(max_payload_chars, 1) * 4, not disclosure.reveal)
+            page = await services.ws_frames.page(flow_id, criteria, max(max_payload_chars, 1) * 4, not disclosure.reveal)
 
         return {
             'flow_id':        page.flow_id,
@@ -106,7 +105,6 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('ws_frame_get', requires=(Resource.HTTP_EVIDENCE, Action.READ), read_only=True)
     async def ws_frame_get(
-        vault_id:          VaultId,
         flow_id:           FlowId,
         seq:               Annotated[int, Field(ge=1, description='Sequence number of the message (from ws_frames_list).')],
         max_payload_chars: PayloadChars = MCP_PAYLOAD_CHARS,
@@ -127,6 +125,6 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure(reveal_secrets)
 
         async with toolkit.services() as services:
-            frame = await services.ws_frames.frame(vault_id, flow_id, seq, not disclosure.reveal)
+            frame = await services.ws_frames.frame(flow_id, seq, not disclosure.reveal)
 
         return {**frame_result(frame, max_payload_chars), **disclosure.marker}

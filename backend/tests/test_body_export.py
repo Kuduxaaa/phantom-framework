@@ -80,24 +80,24 @@ def lab() -> Iterator[Lab]:
         server.server_close()
 
 
-def replay(client: TestClient, vault: dict, url: str, headers: list | None = None) -> dict:
+def replay(client: TestClient, workspace: dict, url: str, headers: list | None = None) -> dict:
     """
     Replay a GET and return the recorded flow.
     """
 
-    response = client.post(f'/api/v1/vaults/{vault["id"]}/replay', json={'method': 'GET', 'url': url, 'headers': headers or []})
+    response = client.post('/api/v1/replay', json={'method': 'GET', 'url': url, 'headers': headers or []})
 
     assert response.status_code == 200, response.text
 
     return response.json()
 
 
-def download(client: TestClient, vault: dict, flow: dict, **params):
+def download(client: TestClient, workspace: dict, flow: dict, **params):
     """
     Download the response body of a flow.
     """
 
-    return client.get(f'/api/v1/vaults/{vault["id"]}/flows/{flow["id"]}/body/response', params=params)
+    return client.get(f'/api/v1/flows/{flow["id"]}/body/response', params=params)
 
 
 def set_export(client: TestClient, mode: str) -> None:
@@ -108,29 +108,29 @@ def set_export(client: TestClient, mode: str) -> None:
     assert client.put('/api/v1/settings/redaction', json={'export': {'mode': mode}}).status_code == 200
 
 
-def test_download_is_redacted_by_default(client: TestClient, vault: dict, lab: Lab) -> None:
+def test_download_is_redacted_by_default(client: TestClient, workspace: dict, lab: Lab) -> None:
     """
     The default export policy masks credentials in downloads and says so.
     """
 
-    flow = replay(client, vault, f'{lab.url}/plain')
-    response = download(client, vault, flow)
+    flow = replay(client, workspace, f'{lab.url}/plain')
+    response = download(client, workspace, flow)
 
     assert response.status_code == 200
     assert response.headers['x-phantom-redacted'] == 'true'
     assert SECRET.encode() not in response.content
     assert b'alice' in response.content
-    assert download(client, vault, flow, reveal='true').status_code == 403
+    assert download(client, workspace, flow, reveal='true').status_code == 403
 
 
-def test_coded_body_is_served_decoded_when_redacted(client: TestClient, vault: dict, lab: Lab) -> None:
+def test_coded_body_is_served_decoded_when_redacted(client: TestClient, workspace: dict, lab: Lab) -> None:
     """
     Raw gzip bytes cannot be masked in place, so a redacted download of
     a coded body is decoded first.
     """
 
-    flow = replay(client, vault, f'{lab.url}/gzip')
-    response = download(client, vault, flow)
+    flow = replay(client, workspace, f'{lab.url}/gzip')
+    response = download(client, workspace, flow)
 
     assert response.headers['x-phantom-redacted'] == 'true'
     assert response.headers['content-type'].startswith('application/json')
@@ -138,7 +138,7 @@ def test_coded_body_is_served_decoded_when_redacted(client: TestClient, vault: d
     assert SECRET.encode() not in response.content
 
 
-def test_reveal_policy_serves_stored_bytes(client: TestClient, vault: dict, lab: Lab) -> None:
+def test_reveal_policy_serves_stored_bytes(client: TestClient, workspace: dict, lab: Lab) -> None:
     """
     With exports set to reveal, downloads are the stored bytes, and a
     single download can still ask for redaction.
@@ -146,15 +146,15 @@ def test_reveal_policy_serves_stored_bytes(client: TestClient, vault: dict, lab:
 
     set_export(client, 'reveal')
 
-    flow = replay(client, vault, f'{lab.url}/gzip')
-    raw = download(client, vault, flow)
+    flow = replay(client, workspace, f'{lab.url}/gzip')
+    raw = download(client, workspace, flow)
 
     assert raw.headers['x-phantom-redacted'] == 'false'
     assert gzip.decompress(raw.content) == DOCUMENT
-    assert SECRET.encode() not in download(client, vault, flow, reveal='false').content
+    assert SECRET.encode() not in download(client, workspace, flow, reveal='false').content
 
 
-def test_ask_policy_needs_a_choice(client: TestClient, vault: dict, lab: Lab) -> None:
+def test_ask_policy_needs_a_choice(client: TestClient, workspace: dict, lab: Lab) -> None:
     """
     With exports set to ask, a download without a choice is refused with
     a conflict; either explicit choice is served.
@@ -162,29 +162,29 @@ def test_ask_policy_needs_a_choice(client: TestClient, vault: dict, lab: Lab) ->
 
     set_export(client, 'ask')
 
-    flow = replay(client, vault, f'{lab.url}/plain')
-    refused = download(client, vault, flow)
+    flow = replay(client, workspace, f'{lab.url}/plain')
+    refused = download(client, workspace, flow)
 
     assert refused.status_code == 409
     assert refused.json()['error']['code'] == 'conflict'
-    assert SECRET.encode() in download(client, vault, flow, reveal='true').content
-    assert SECRET.encode() not in download(client, vault, flow, reveal='false').content
+    assert SECRET.encode() in download(client, workspace, flow, reveal='true').content
+    assert SECRET.encode() not in download(client, workspace, flow, reveal='false').content
 
 
-def test_replay_sends_non_ascii_header_values_as_utf8(client: TestClient, vault: dict, lab: Lab) -> None:
+def test_replay_sends_non_ascii_header_values_as_utf8(client: TestClient, workspace: dict, lab: Lab) -> None:
     """
     A non-ASCII header value is sent as UTF-8 bytes instead of failing,
     and a non-ASCII header name is refused as an invalid value.
     """
 
-    flow = replay(client, vault, f'{lab.url}/plain', headers=[['X-Name', 'José ✓']])
+    flow = replay(client, workspace, f'{lab.url}/plain', headers=[['X-Name', 'José ✓']])
 
     assert flow['error'] is None
     assert flow['status_code'] == 200
     assert lab.raw_headers[-1] == 'José ✓'.encode('utf-8')
 
     refused = client.post(
-        f'/api/v1/vaults/{vault["id"]}/replay',
+        '/api/v1/replay',
         json={'method': 'GET', 'url': f'{lab.url}/plain', 'headers': [['X-Naïve', 'a']]},
     )
 

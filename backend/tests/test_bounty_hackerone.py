@@ -3,7 +3,7 @@ The HackerOne adapter against recorded API shapes: basic auth, pages
 followed through `links.next` (never off the API), engagement states kept
 distinct, scope items with submission and bounty eligibility apart,
 rate limits retried, and refusals mapped to stable codes. Scope items map
-to vault entries without treating missing information as permission,
+to workspace entries without treating missing information as permission,
 and snapshot diffs say when scope widened.
 """
 

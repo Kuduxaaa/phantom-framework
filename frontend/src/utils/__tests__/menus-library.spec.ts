@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PayloadCollection } from '@/api/payloadTypes'
 import type { Tag } from '@/api/annotationTypes'
-import type { SignatureTemplate, Vault } from '@/types'
+import type { SignatureTemplate, Workspace } from '@/types'
 import { collectionMenu, exportOf, payloadItemMenu, PAYLOAD_EXPORTS } from '../menus/payloads'
 import { signatureCopy, signatureMenu } from '../menus/signature'
 import { tagMenu, tagObjectMenu } from '../menus/tags'
@@ -12,7 +12,7 @@ function signature(over: Partial<SignatureTemplate> = {}): SignatureTemplate {
 }
 
 function collection(over: Partial<PayloadCollection> = {}): PayloadCollection {
-  return { id: 7, name: 'XSS', scope: 'vault', archived: false, item_count: 12, ...over } as PayloadCollection
+  return { id: 7, name: 'XSS', scope: 'workspace', archived: false, item_count: 12, ...over } as PayloadCollection
 }
 
 describe('signature menu', () => {
@@ -34,9 +34,8 @@ describe('payload menus', () => {
     expect(menuIds(collectionMenu(collection(), false))).not.toContain('rename')
   })
 
-  it('duplicates across libraries and restores archived collections', () => {
-    expect(menuIds(collectionMenu(collection({ scope: 'global', archived: true }), true))).toEqual(expect.arrayContaining(['dup:same', 'dup:vault', 'restore']))
-    expect(menuIds(collectionMenu(collection(), true))).toContain('dup:global')
+  it('duplicates and restores archived collections', () => {
+    expect(menuIds(collectionMenu(collection({ archived: true }), true))).toEqual(expect.arrayContaining(['duplicate', 'restore']))
   })
 
   it('lists every export and disables it for an empty collection', () => {

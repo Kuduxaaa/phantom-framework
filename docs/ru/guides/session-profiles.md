@@ -63,7 +63,7 @@
   требовать код ответа и брать из ответа значения для следующих шагов:
   заголовок ответа, поле JSON (`data.token`, `items.0.id`) или первую
   группу регулярного выражения (CSRF-токен в форме). Cookie из ответов
-  попадают в хранилище cookie учётной записи и отправляются следующими
+  попадают в рабочем пространстве cookie учётной записи и отправляются следующими
   шагами.
 - **Заголовки после входа** собираются из секретов и взятых значений,
   например `Authorization: Bearer {{token}}`.
@@ -106,18 +106,18 @@ password, OTP и подобные в теле формы или JSON, а так�
 
 | Маршрут | Что делает |
 |---|---|
-| `GET /api/v1/vaults/{id}/session-profiles` | Учётные записи по имени, без значений |
-| `POST /api/v1/vaults/{id}/session-profiles` | Добавить: `name`, `role`, `headers` `[{name, value}]`, `cookies` `[{name, value, domain, path, host_only}]`, `check` `{method, url, expect_status, expect_text}` |
-| `PATCH /api/v1/vaults/{id}/session-profiles/{pid}` | Изменить; `headers` или `cookies`, если переданы, — это весь новый набор, а `value: null` сохраняет хранимое значение |
-| `DELETE /api/v1/vaults/{id}/session-profiles/{pid}` | Удалить |
-| `POST /api/v1/vaults/{id}/session-profiles/{pid}/check` | Выполнить проверку и записать состояние |
-| `PATCH /api/v1/vaults/{id}/repeater/tabs/{tid}` | `session_profile_id` отправляет вкладку от имени учётной записи; `null` отключает |
-| `GET /api/v1/vaults/{id}/session-profiles/{pid}/login` | Рецепт, имена секретов и незаполненные ссылки `unresolved` |
-| `PUT /api/v1/vaults/{id}/session-profiles/{pid}/login` | `{recipe, secrets: [{name, value}]}`: заменить оба; `value: null` сохраняет хранимое значение, пропущенный секрет удаляется |
-| `POST /api/v1/vaults/{id}/session-profiles/{pid}/login/draft` | `{flow_ids}`: заменить шаги черновиками записанных запросов |
-| `POST /api/v1/vaults/{id}/session-profiles/{pid}/login/run` | Войти: `{ok, steps: [{name, flow_id, status, extracted, error}], profile}` |
+| `GET /api/v1/session-profiles` | Учётные записи по имени, без значений |
+| `POST /api/v1/session-profiles` | Добавить: `name`, `role`, `headers` `[{name, value}]`, `cookies` `[{name, value, domain, path, host_only}]`, `check` `{method, url, expect_status, expect_text}` |
+| `PATCH /api/v1/session-profiles/{pid}` | Изменить; `headers` или `cookies`, если переданы, — это весь новый набор, а `value: null` сохраняет хранимое значение |
+| `DELETE /api/v1/session-profiles/{pid}` | Удалить |
+| `POST /api/v1/session-profiles/{pid}/check` | Выполнить проверку и записать состояние |
+| `PATCH /api/v1/repeater/tabs/{tid}` | `session_profile_id` отправляет вкладку от имени учётной записи; `null` отключает |
+| `GET /api/v1/session-profiles/{pid}/login` | Рецепт, имена секретов и незаполненные ссылки `unresolved` |
+| `PUT /api/v1/session-profiles/{pid}/login` | `{recipe, secrets: [{name, value}]}`: заменить оба; `value: null` сохраняет хранимое значение, пропущенный секрет удаляется |
+| `POST /api/v1/session-profiles/{pid}/login/draft` | `{flow_ids}`: заменить шаги черновиками записанных запросов |
+| `POST /api/v1/session-profiles/{pid}/login/run` | Войти: `{ok, steps: [{name, flow_id, status, extracted, error}], profile}` |
 
-В хранилище не больше 50 учётных записей. Имена заголовков должны быть
+В рабочем пространстве не больше 50 учётных записей. Имена заголовков должны быть
 HTTP-токенами, а значения не могут содержать перевод строки, поэтому
 учётная запись никогда не добавит свой заголовок и не разделит запрос.
 

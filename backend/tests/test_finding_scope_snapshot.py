@@ -1,17 +1,17 @@
 """
-A finding keeps the vault scope in effect when it was recorded: the
+A finding keeps the workspace scope in effect when it was recorded: the
 policy version, the rules, and whether its URL was in scope then; a
 later scope change does not rewrite it. Imported findings keep it too.
 """
 
 from fastapi.testclient import TestClient
 
-from tests.annotations_support import target, vault_url
+from tests.annotations_support import target, workspace_url
 
 
-def test_findings_keep_the_scope_they_were_recorded_under(client: TestClient, vault: dict) -> None:
-    host = target(client, vault['id'], '127.0.0.1')
-    base = f'{vault_url(vault["id"])}/findings'
+def test_findings_keep_the_scope_they_were_recorded_under(client: TestClient, workspace: dict) -> None:
+    host = target(client, '127.0.0.1')
+    base = f'{workspace_url()}/findings'
 
     inside = client.post(base, json={'target_id': host['id'], 'title': 'In', 'affected_url': 'http://127.0.0.1/a'}).json()
     outside = client.post(base, json={'target_id': host['id'], 'title': 'Out', 'affected_url': 'http://elsewhere.test/'}).json()
@@ -20,7 +20,7 @@ def test_findings_keep_the_scope_they_were_recorded_under(client: TestClient, va
     assert (inside['scope_in'], outside['scope_in'], bare['scope_in']) == (True, False, None)
     assert isinstance(inside['scope_version'], int) and '127.0.0.1' in inside['scope_rules']['in']
 
-    client.patch(vault_url(vault['id']), json={'scope_rules': {'in': ['127.0.0.1', 'elsewhere.test'], 'out': []}})
+    client.patch('/api/v1/workspace', json={'scope_rules': {'in': ['127.0.0.1', 'elsewhere.test'], 'out': []}})
 
     assert client.get(f'{base}/{outside["id"]}').json()['scope_in'] is False
 

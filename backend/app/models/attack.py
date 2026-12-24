@@ -1,7 +1,7 @@
 """
 Intruder attacks and their results (`docs/guides/intruder.md`).
 
-An attack belongs to a vault (ON DELETE CASCADE) and its results to the
+An attack belongs to a workspace (ON DELETE CASCADE) and its results to the
 attack. Status, strategy and actor are stored as their values, so the
 columns need no database enum types. Configuration is kept as the JSON
 the API accepted; `app.core.intruder.build_plan` compiles it.
@@ -60,8 +60,6 @@ class Attack(BaseModel):
 
     __tablename__ = 'attacks'
 
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False)
-
     name = Column(String(255), nullable=False)
     status = Column(String(16), default=AttackStatus.DRAFT.value, server_default=AttackStatus.DRAFT.value, nullable=False)
     actor = Column(String(8), default='user', server_default='user', nullable=False)
@@ -89,7 +87,6 @@ class Attack(BaseModel):
     error = Column(Text, nullable=True)
 
     __table_args__ = (
-        Index('ix_attack_vault_id_desc', 'vault_id', 'id'),
         Index('ix_attack_status', 'status'),
     )
 

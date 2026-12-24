@@ -55,9 +55,8 @@ def frame_filter(
     )
 
 
-@router.get('/vaults/{vault_id}/flows/{flow_id}/frames', response_model=WsFramePage)
+@router.get('/flows/{flow_id}/frames', response_model=WsFramePage)
 async def list_frames(
-    vault_id:  int,
     flow_id:   int,
     frames:    WsFrames,
     after_seq: int = Query(default=0, ge=0),
@@ -74,17 +73,16 @@ async def list_frames(
     payload. Each payload shows its first 4 KiB (`clipped`) as text when
     it is UTF-8, else base64. Pass `next_after_seq` back as `after_seq`
     for the next page. 404 when the flow is not a WebSocket session of
-    this vault.
+    this workspace.
     """
 
     criteria = frame_filter(direction, opcode, search, after_seq, limit)
 
-    return await frames.page(vault_id, flow_id, criteria)
+    return await frames.page(flow_id, criteria)
 
 
-@router.get('/vaults/{vault_id}/flows/{flow_id}/frames/export.jsonl', response_class=StreamingResponse)
+@router.get('/flows/{flow_id}/frames/export.jsonl', response_class=StreamingResponse)
 async def export_frames(
-    vault_id:  int,
     flow_id:   int,
     frames:    WsFrames,
     direction: Directions = None,
@@ -102,7 +100,7 @@ async def export_frames(
     """
 
     criteria = frame_filter(direction, opcode, search)
-    export = await frames.export(vault_id, flow_id, criteria, reveal)
+    export = await frames.export(flow_id, criteria, reveal)
 
     async def body():
         """
@@ -124,9 +122,8 @@ async def export_frames(
     )
 
 
-@router.get('/vaults/{vault_id}/flows/{flow_id}/frames/{seq}', response_model=WsFrameRead)
+@router.get('/flows/{flow_id}/frames/{seq}', response_model=WsFrameRead)
 async def get_frame(
-    vault_id: int,
     flow_id:  int,
     frames:   WsFrames,
     seq:      int = Path(ge=1),
@@ -135,4 +132,4 @@ async def get_frame(
     One message of a session with its whole stored payload.
     """
 
-    return await frames.frame(vault_id, flow_id, seq)
+    return await frames.frame(flow_id, seq)

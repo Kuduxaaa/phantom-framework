@@ -9,13 +9,13 @@ import { realtime } from '@/api/realtime'
 import type { ScanResearch } from '@/api/researchTypes'
 import { bridgeApi, researchApi } from '@/api/resources'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import type { ScanRecord } from '@/types'
 
 const SETTLE_MS = 300
 
 export function useScanResearch(scan: () => ScanRecord) {
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const ui = useUiStore()
 
   const data = ref<ScanResearch | null>(null)
@@ -36,10 +36,8 @@ export function useScanResearch(scan: () => ScanRecord) {
   }
 
   async function load(): Promise<void> {
-    const vaultId = vaults.activeId
-
-    if (vaultId !== null && scan().engines.includes('research')) {
-      await researchApi.get(vaultId, scan().id).then(keep).catch(() => undefined)
+    if (workspace.ready && scan().engines.includes('research')) {
+      await researchApi.get(scan().id).then(keep).catch(() => undefined)
     }
   }
 
@@ -55,15 +53,15 @@ export function useScanResearch(scan: () => ScanRecord) {
    *
    * @returns Whether it worked.
    */
-  async function act(work: (vaultId: number, scanId: number) => Promise<ScanResearch>): Promise<boolean> {
-    if (vaults.activeId === null || busy.value) {
+  async function act(work: (scanId: number) => Promise<ScanResearch>): Promise<boolean> {
+    if (!workspace.ready || busy.value) {
       return false
     }
 
     busy.value = true
 
     try {
-      keep(await work(vaults.activeId, scan().id))
+      keep(await work(scan().id))
 
       return true
     } catch (error) {
@@ -76,14 +74,14 @@ export function useScanResearch(scan: () => ScanRecord) {
     }
   }
 
-  const say = (text: string) => act((vaultId, id) => researchApi.say(vaultId, id, text))
-  const change = (hypothesisId: number, action: 'next' | 'drop') => act((vaultId, id) => researchApi.change(vaultId, id, hypothesisId, action))
-  const answer = (hypothesisId: number, text: string) => act((vaultId, id) => researchApi.answer(vaultId, id, hypothesisId, text))
+  const say = (text: string) => act((id) => researchApi.say(id, text))
+  const change = (hypothesisId: number, action: 'next' | 'drop') => act((id) => researchApi.change(id, hypothesisId, action))
+  const answer = (hypothesisId: number, text: string) => act((id) => researchApi.answer(id, hypothesisId, text))
 
-  const decide = (approvalId: number, decision: 'approve' | 'deny') => act(async (vaultId, id) => {
+  const decide = (approvalId: number, decision: 'approve' | 'deny') => act(async (id) => {
     await bridgeApi.decide(approvalId, decision)
 
-    return researchApi.get(vaultId, id)
+    return researchApi.get(id)
   })
 
   const stops = [
@@ -100,7 +98,7 @@ export function useScanResearch(scan: () => ScanRecord) {
     }
   })
 
-  watch(() => [scan().id, scan().status, vaults.activeId], ([id], before) => {
+  watch(() => [scan().id, scan().status, workspace.ready], ([id], before) => {
     if (before === undefined || before[0] !== id) {
       data.value = null
     }

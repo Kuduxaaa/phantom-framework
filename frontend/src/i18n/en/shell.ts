@@ -1,6 +1,6 @@
 /**
  * English: the app shell. The navigation rail and its tooltips, the
- * sidebar frame, the vault switcher, the offline state, toasts and the
+ * sidebar frame, the offline state, toasts and the
  * small shared pieces with text of their own (row confirmation, inline
  * editor, selection menu, filter lists).
  */
@@ -11,7 +11,7 @@ const shell = {
   nav: {
     label:      'Primary navigation',
     home:       'Phantom home',
-    vaults:     'Overview',
+    overview:   'Overview',
     proxy:      'Proxy',
     targets:    'Targets',
     scans:      'Scans',
@@ -90,7 +90,6 @@ const shell = {
     palette:     'Search and commands',
     proxyOff:    'Proxy stopped · click to capture',
     proxyHere:   'Capturing on {address} · click to stop',
-    proxyOther:  'Capturing into another workspace · click to capture here',
   },
 
   table: {
@@ -100,7 +99,6 @@ const shell = {
 
   channels: {
     overview: 'Overview',
-    manage: 'Rename or delete in Workspaces',
     live: 'live',
   },
 

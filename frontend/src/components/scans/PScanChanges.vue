@@ -15,7 +15,7 @@ import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { scansApi } from '@/api/resources'
 import type { ComparedIssue, ScanComparison } from '@/api/types'
 import { useScansStore } from '@/stores/scans'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import type { ScanRecord, Severity } from '@/types'
 import { comparedMenu, type ComparedAction } from '@/utils/menus/scan'
 import { onMenuKey } from '@/utils/menuKey'
@@ -31,7 +31,7 @@ const props = defineProps<Props>()
 const emit = defineEmits<{ open: [findingId: number] }>()
 
 const scans = useScansStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 
 const other = ref<string>('')
 const result = ref<ScanComparison | null>(null)
@@ -53,14 +53,14 @@ const groups = computed(() => (result.value ? GROUPS.map((group) => ({ ...group,
 let request = 0
 
 async function load(): Promise<void> {
-  if (vaults.activeId === null) return
+  if (!workspace.ready) return
 
   const mine = ++request
 
   failed.value = ''
 
   try {
-    const next = await scansApi.compare(vaults.activeId, props.scan.id, other.value ? Number(other.value) : undefined)
+    const next = await scansApi.compare(props.scan.id, other.value ? Number(other.value) : undefined)
 
     if (mine === request) {
       result.value = next

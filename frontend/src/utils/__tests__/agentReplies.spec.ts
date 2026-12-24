@@ -8,7 +8,7 @@ import { parseMarkdown } from '@/utils/notes/markdown'
 
 function message(id: number, sender: Message['sender']['kind'], type: Message['type'], extra: Partial<Message> = {}): Message {
   return {
-    id, seq: id, conversation_id: 1, vault_id: 1, sender: { kind: sender, agent_id: sender === 'user' ? null : 'agt_1' }, type, content: `m${id}`,
+    id, seq: id, conversation_id: 1, sender: { kind: sender, agent_id: sender === 'user' ? null : 'agt_1' }, type, content: `m${id}`,
     refs: [], task_id: null, delivery: 'delivered', failed_reason: null, streaming: false, attempts: 0,
     created_at: '2026-11-28T10:00:00Z', delivered_at: null, failed_at: null, ...extra,
   }

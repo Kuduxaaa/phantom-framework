@@ -1,5 +1,5 @@
 /**
- * Session profiles, as returned by `/vaults/{id}/session-profiles`
+ * Session profiles, as returned by `/session-profiles`
  * (`docs/guides/session-profiles.md`). Values go in and never come out:
  * reads carry names, scopes and the last four characters of long values.
  */
@@ -16,7 +16,6 @@ export interface ProfileCheck {
 export interface SessionProfile {
   has_login?: boolean
   id:                number
-  vault_id:          number
   name:              string
   role:              string | null
   description:       string | null

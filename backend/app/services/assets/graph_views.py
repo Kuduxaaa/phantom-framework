@@ -2,7 +2,7 @@
 Saved asset graph views and investigation snapshots
 (`docs/guides/assets.md`, "Saved views and snapshots").
 
-A view is a name and the graph's state; a vault keeps at most
+A view is a name and the graph's state; a workspace keeps at most
 `MAX_VIEWS`. A snapshot is the graph as it is now, with its state and
 time, as one JSON document under the export redaction policy: labels and
 edge details are masked like an asset export when the policy redacts.
@@ -45,13 +45,12 @@ def masked_graph(graph: GraphRead) -> Dict[str, Any]:
     return data
 
 
-def snapshot_document(vault_id: int, graph: GraphRead, state: Dict[str, Any], redact: bool, name: Optional[str]) -> bytes:
+def snapshot_document(graph: GraphRead, state: Dict[str, Any], redact: bool, name: Optional[str]) -> bytes:
     """
     The investigation snapshot: when, what was asked, and the graph.
     """
 
     document = {
-        'vault_id':    vault_id,
         'exported_at': datetime.now(timezone.utc).isoformat(),
         'view':        name,
         'state':       state,
@@ -66,37 +65,37 @@ def snapshot_document(vault_id: int, graph: GraphRead, state: Dict[str, Any], re
 
 class GraphViewService(BaseService):
     """
-    Saved graph views of a vault.
+    Saved graph views of a workspace.
     """
 
-    async def owned(self, vault_id: int, view_id: int) -> AssetGraphView:
+    async def owned(self, view_id: int) -> AssetGraphView:
         row = await self.session.get(AssetGraphView, view_id)
 
-        if row is None or row.vault_id != vault_id:
+        if row is None:
             raise NotFoundError('Graph view', view_id)
 
         return row
 
-    async def list(self, vault_id: int) -> List[GraphViewRead]:
-        rows = (await self.session.execute(select(AssetGraphView).where(AssetGraphView.vault_id == vault_id).order_by(func.lower(AssetGraphView.name)))).scalars().all()
+    async def list(self) -> List[GraphViewRead]:
+        rows = (await self.session.execute(select(AssetGraphView).order_by(func.lower(AssetGraphView.name)))).scalars().all()
 
         return [GraphViewRead.model_validate(row) for row in rows]
 
-    async def create(self, vault_id: int, payload: GraphViewCreate) -> GraphViewRead:
-        count = (await self.session.execute(select(func.count()).select_from(AssetGraphView).where(AssetGraphView.vault_id == vault_id))).scalar_one()
+    async def create(self, payload: GraphViewCreate) -> GraphViewRead:
+        count = (await self.session.execute(select(func.count()).select_from(AssetGraphView))).scalar_one()
 
         if count >= MAX_VIEWS:
             raise ConflictError(f'A workspace keeps at most {MAX_VIEWS} graph views', details={'limit': MAX_VIEWS})
 
-        row = AssetGraphView(vault_id=vault_id, name=payload.name, state=payload.state.model_dump(mode='json', exclude_none=True))
+        row = AssetGraphView(name=payload.name, state=payload.state.model_dump(mode='json', exclude_none=True))
         self.session.add(row)
-        await self.saved(vault_id, row.name)
-        await self.announce(EVENT, {'action': 'created', 'id': row.id}, vault_id=vault_id)
+        await self.saved(row.name)
+        await self.announce(EVENT, {'action': 'created', 'id': row.id})
 
         return GraphViewRead.model_validate(row)
 
-    async def update(self, vault_id: int, view_id: int, payload: GraphViewUpdate) -> GraphViewRead:
-        row = await self.owned(vault_id, view_id)
+    async def update(self, view_id: int, payload: GraphViewUpdate) -> GraphViewRead:
+        row = await self.owned(view_id)
 
         if payload.name is not None:
             row.name = payload.name
@@ -105,18 +104,18 @@ class GraphViewService(BaseService):
             row.state = payload.state.model_dump(mode='json', exclude_none=True)
 
         row.updated_at = datetime.now(timezone.utc)
-        await self.saved(vault_id, row.name)
-        await self.announce(EVENT, {'action': 'updated', 'id': row.id}, vault_id=vault_id)
+        await self.saved(row.name)
+        await self.announce(EVENT, {'action': 'updated', 'id': row.id})
 
         return GraphViewRead.model_validate(row)
 
-    async def delete(self, vault_id: int, view_id: int) -> None:
-        row = await self.owned(vault_id, view_id)
+    async def delete(self, view_id: int) -> None:
+        row = await self.owned(view_id)
         await self.session.delete(row)
         await self.commit()
-        await self.announce(EVENT, {'action': 'deleted', 'id': view_id}, vault_id=vault_id)
+        await self.announce(EVENT, {'action': 'deleted', 'id': view_id})
 
-    async def saved(self, vault_id: int, name: str) -> None:
+    async def saved(self, name: str) -> None:
         try:
             await self.commit()
         except IntegrityError as error:

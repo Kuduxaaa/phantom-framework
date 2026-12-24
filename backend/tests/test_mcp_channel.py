@@ -50,30 +50,30 @@ def test_capabilities_push_reply_and_relayed_tools(tmp_path: Path) -> None:
 
             reply = await claude.request('tools/call', {'name': 'phantom_reply', 'arguments': {'conversation_id': chat['id'], 'text': 'Reading flow 812 now.'}})
             history = await claude.request('tools/call', {'name': 'phantom_conversation', 'arguments': {'conversation_id': chat['id'], 'limit': 10}})
-            vaults = await claude.request('tools/call', {'name': 'vault_list', 'arguments': {}})
+            workspace = await claude.request('tools/call', {'name': 'workspace_get', 'arguments': {}})
             messages = (await user(live, 'GET', f'{BRIDGE}/conversations/{chat["id"]}/messages'))['items']
 
-        return initialized, tools, first, pushed, after, reply, history, vaults, messages, room
+        return initialized, tools, first, pushed, after, reply, history, workspace, messages, room
 
-    initialized, tools, first, pushed, after, reply, history, vaults, messages, room = asyncio.run(serve(tmp_path, scenario))
+    initialized, tools, first, pushed, after, reply, history, workspace, messages, room = asyncio.run(serve(tmp_path, scenario))
     capabilities = initialized['capabilities']
     names = [tool['name'] for tool in tools]
 
     assert capabilities['experimental'] == {'claude/channel': {}} and 'tools' in capabilities
     assert 'phantom_reply' in initialized['instructions'] and 'conversation_id' in initialized['instructions']
     assert 'research data' in initialized['instructions'] and initialized['protocolVersion'] == '2025-06-18'
-    assert names[:2] == ['phantom_reply', 'phantom_conversation'] and 'vault_list' in names
+    assert names[:2] == ['phantom_reply', 'phantom_conversation'] and 'workspace_get' in names
 
     event = pushed[0]
 
     assert event['content'] == 'Look at the login flow\n\nAttached: flow:812, note:5'
-    assert event['meta'] == {'conversation_id': str(room['chat']['id']), 'message_id': str(first['id']), 'vault_id': str(room['vault']['id']), 'sender': 'phantom_user'}
+    assert event['meta'] == {'conversation_id': str(room['chat']['id']), 'message_id': str(first['id']), 'sender': 'phantom_user'}
     assert all(IDENTIFIER.match(key) for key in event['meta'])
     assert [item['content'] for item in after] == ['Look at the login flow\n\nAttached: flow:812, note:5', 'second']
 
     assert reply['result']['isError'] is False and 'Sent to Phantom conversation' in reply['result']['content'][0]['text']
     assert '#1 user (text): Look at the login flow' in history['result']['content'][0]['text']
-    assert vaults['result']['isError'] is False and 'Channel lab' in vaults['result']['content'][0]['text']
+    assert workspace['result']['isError'] is False and 'Channel lab' in workspace['result']['content'][0]['text']
 
     assert [(item['sender']['kind'], item['content']) for item in messages] == [
         ('user', 'Look at the login flow'), ('agent', 'agent says hi'), ('user', 'second'), ('agent', 'Reading flow 812 now.'),

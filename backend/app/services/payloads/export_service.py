@@ -11,7 +11,7 @@ from typing import Any, AsyncIterator, Callable, Dict, List, Optional
 from app.core.payloads import MEDIA_TYPES, ExportFormat, SeparatorName, renderer, resolve
 from app.core.redaction.structures import as_record
 from app.schemas.payloads import CollectionRead, ItemRead
-from app.services.payloads.access import PayloadAccess, PayloadScope
+from app.services.payloads.access import PayloadAccess
 from app.services.payloads.item_service import item_read
 
 
@@ -72,7 +72,6 @@ class PayloadExportService(PayloadAccess):
 
     async def export(
         self,
-        scope:         PayloadScope,
         collection_id: int,
         format:        ExportFormat = 'txt',
         separator:     SeparatorName = 'newline',
@@ -84,7 +83,6 @@ class PayloadExportService(PayloadAccess):
         raised before the first byte is sent.
 
         Args:
-            scope: Context of the call.
             collection_id: Collection primary key.
             format: `txt`, `json` or `csv`.
             separator: TXT separator preset, or `custom`.
@@ -96,7 +94,7 @@ class PayloadExportService(PayloadAccess):
             The export with a lazy chunk iterator.
         """
 
-        collection = await self.collection(scope, collection_id)
+        collection = await self.collection(collection_id)
         meta = self.serialize(collection)
         writer = renderer(format, resolve(separator, delimiter) if format == 'txt' else '\n')
 

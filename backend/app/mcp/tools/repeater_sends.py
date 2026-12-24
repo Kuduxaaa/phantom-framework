@@ -1,7 +1,7 @@
 """
 Repeater send tools: send a tab and read its send history.
 
-Sends are recorded with actor `agent` and follow the vault scope and
+Sends are recorded with actor `agent` and follow the workspace scope and
 Host header checks; they never reach the workstation's own settings,
 retention or MCP endpoints. A raw request passed to repeater_send
 replaces the draft first, with masked values it left unchanged restored
@@ -18,7 +18,7 @@ from app.core.repeater.limits import DEFAULT_SEND_PAGE, MAX_SEND_PAGE
 from app.mcp.disclosure import RevealSecrets
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.flow_views import BODY_CHARS, flow_result
-from app.mcp.tools.params import BodyChars, TabId, TextArgument, VaultId
+from app.mcp.tools.params import BodyChars, TabId, TextArgument
 from app.mcp.tools.repeater_views import refuse_masked_raw, restore_raw, send_record, tab_result
 from app.schemas.repeater import SendRequest
 
@@ -33,14 +33,13 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('repeater_send', requires=(Resource.TESTING, Action.EXECUTE), open_world=True)
     async def repeater_send(
-        vault_id:       VaultId,
         tab_id:         TabId,
         raw:            Annotated[TextArgument, Field(description='Replace the draft first (masked values are restored); omit to send the draft as is.')] = None,
         max_body_chars: BodyChars = BODY_CHARS,
         reveal_secrets: RevealSecrets = None,
     ) -> Dict[str, Any]:
         """
-        Send a Repeater tab's draft and record it in the tab's history and the vault's HTTP history.
+        Send a Repeater tab's draft and record it in the tab's history and the workspace's HTTP history.
 
         Network failures are reported in the send's `error` and the flow,
         not as a tool error. Fails with "out_of_scope" when the target or
@@ -61,14 +60,14 @@ def register(toolkit: Toolkit) -> None:
             payload = None
 
             if raw is not None:
-                raw = restore_raw(raw, (await services.repeater.tabs.get(vault_id, tab_id)).raw)
+                raw = restore_raw(raw, (await services.repeater.tabs.get(tab_id)).raw)
 
                 if not disclosure.reveal:
                     refuse_masked_raw(raw)
 
                 payload = SendRequest(raw=raw)
 
-            result = await services.repeater.sender.send(vault_id, tab_id, payload)
+            result = await services.repeater.sender.send(tab_id, payload)
 
         return {
             'send': send_record(result.send.model_dump(mode='json'), disclosure.reveal),
@@ -79,7 +78,6 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('repeater_sends_list', requires=(Resource.HTTP_EVIDENCE, Action.READ), read_only=True)
     async def repeater_sends_list(
-        vault_id:  VaultId,
         tab_id:    TabId,
         before_id: Annotated[Optional[int], Field(description='Cursor: only sends with a smaller id (use next_before_id).')] = None,
         limit:     Annotated[int, Field(ge=1, le=MAX_SEND_PAGE, description='Page size.')] = DEFAULT_SEND_PAGE,
@@ -96,7 +94,7 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            page = await services.repeater.history.page(vault_id, tab_id, before_id, limit)
+            page = await services.repeater.history.page(tab_id, before_id, limit)
 
         record = page.model_dump(mode='json')
         record['items'] = [send_record(item, disclosure.reveal) for item in record['items']]
@@ -105,7 +103,6 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('repeater_send_get', requires=(Resource.HTTP_EVIDENCE, Action.READ), read_only=True)
     async def repeater_send_get(
-        vault_id:       VaultId,
         tab_id:         TabId,
         send_id:        Annotated[int, Field(description='Send id (from repeater_sends_list).')],
         reveal_secrets: RevealSecrets = None,
@@ -120,6 +117,6 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure(reveal_secrets)
 
         async with toolkit.services() as services:
-            send = await services.repeater.history.get(vault_id, tab_id, send_id)
+            send = await services.repeater.history.get(tab_id, send_id)
 
         return {**send_record(send.model_dump(mode='json'), disclosure.reveal), **disclosure.marker}

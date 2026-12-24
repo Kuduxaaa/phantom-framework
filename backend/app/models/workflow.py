@@ -1,12 +1,10 @@
 import enum
 
-from typing import Optional
 
 from sqlalchemy import (
     Column,
     String,
     Integer,
-    ForeignKey,
     Text,
     JSON,
     Enum as SaEnum,
@@ -14,7 +12,6 @@ from sqlalchemy import (
     DateTime
 )
 
-from sqlalchemy.orm import relationship, backref
 from app.models.base import BaseModel
 
 
@@ -41,9 +38,6 @@ class Workflow(BaseModel):
     
     name = Column(String(255), unique=True, nullable=False)
     description = Column(Text, nullable=True)
-    
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=True)
-    vault = relationship('Vault', backref='workflows')
     
     steps = Column(JSON, nullable=False)
     triggers = Column(JSON, default=list)

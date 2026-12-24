@@ -17,17 +17,15 @@ class TargetRepository(BaseRepository[Target]):
 
     model = Target
 
-    async def list_for_vault(
+    async def list_all(
         self,
-        vault_id: int,
         status:   Optional[TargetStatus] = None,
         search:   Optional[str] = None,
     ) -> List[Target]:
         """
-        List the targets of a vault.
+        List the targets of a workspace.
 
         Args:
-            vault_id: Owning vault.
             status: Optional status filter.
             search: Optional case-insensitive identifier substring.
 
@@ -35,7 +33,7 @@ class TargetRepository(BaseRepository[Target]):
             Targets ordered by identifier.
         """
 
-        conditions = [Target.vault_id == vault_id]
+        conditions = []
 
         if status is not None:
             conditions.append(Target.status == status)
@@ -45,12 +43,11 @@ class TargetRepository(BaseRepository[Target]):
 
         return await self.list(*conditions, order_by=(Target.identifier,))
 
-    async def find_by_identifier(self, vault_id: int, identifier: str) -> Optional[Target]:
+    async def find_by_identifier(self, identifier: str) -> Optional[Target]:
         """
-        Find a target by its identifier inside a vault.
+        Find a target by its identifier inside a workspace.
 
         Args:
-            vault_id: Owning vault.
             identifier: Exact, case-insensitive identifier.
 
         Returns:
@@ -58,7 +55,6 @@ class TargetRepository(BaseRepository[Target]):
         """
 
         query = select(Target).where(
-            Target.vault_id == vault_id,
             func.lower(Target.identifier) == identifier.lower(),
         )
 

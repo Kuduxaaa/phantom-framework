@@ -1,9 +1,9 @@
 /**
  * Checking the `[[kind:id]]` references an agent's or a model's reply
- * cites against its vault (`docs/agents/ai-evaluation.md`).
+ * cites against the stored objects (`docs/agents/ai-evaluation.md`).
  *
  * Replies are checked once they are complete: requests made in the same
- * moment are sent together (one backend call per vault), and each
+ * moment are sent together (one backend call), and each
  * message's result is kept, so scrolling a thread does not ask again.
  * `summary` turns the result into what the reply's evidence line says.
  */
@@ -21,7 +21,7 @@ interface Pending {
 const REFERENCE = /\[\[[a-z_]+:\d+(?:\|[^\]\n]*)?\]\]/
 
 const results = new Map<string, NoteLink[]>()
-const waiting = new Map<number, Pending[]>()
+let waiting: Pending[] = []
 
 export interface EvidenceSummary {
   found:   number
@@ -36,13 +36,13 @@ export function cites(text: string): boolean {
   return REFERENCE.test(text)
 }
 
-async function flush(vaultId: number): Promise<void> {
-  const batch = waiting.get(vaultId) ?? []
+async function flush(): Promise<void> {
+  const batch = waiting
 
-  waiting.delete(vaultId)
+  waiting = []
 
   try {
-    const { results: found } = await referencesApi.resolve(vaultId, batch.map((item) => item.text))
+    const { results: found } = await referencesApi.resolve(batch.map((item) => item.text))
 
     batch.forEach((item, index) => {
       const links = found[index] ?? []
@@ -56,10 +56,10 @@ async function flush(vaultId: number): Promise<void> {
 }
 
 /**
- * The references of one complete reply, checked in its vault.
+ * The references of one complete reply.
  */
-export function checkEvidence(vaultId: number, messageId: number, text: string): Promise<NoteLink[]> {
-  const key = `${vaultId}:${messageId}:${text.length}`
+export function checkEvidence(messageId: number, text: string): Promise<NoteLink[]> {
+  const key = `${messageId}:${text.length}`
   const known = results.get(key)
 
   if (known) {
@@ -67,16 +67,11 @@ export function checkEvidence(vaultId: number, messageId: number, text: string):
   }
 
   return new Promise((resolve, reject) => {
-    const queue = waiting.get(vaultId)
+    waiting.push({ key, text, resolve, reject })
 
-    if (queue) {
-      queue.push({ key, text, resolve, reject })
-
-      return
+    if (waiting.length === 1) {
+      window.setTimeout(() => void flush(), 30)
     }
-
-    waiting.set(vaultId, [{ key, text, resolve, reject }])
-    window.setTimeout(() => void flush(vaultId), 30)
   })
 }
 

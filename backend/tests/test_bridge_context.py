@@ -1,6 +1,6 @@
 """
 Workspace Context Service: the WebSocket context op (schema, versions,
-size bounds), the view an agent receives (grants, vaults, redaction,
+size bounds), the view an agent receives (grants, workspace, redaction,
 sharing switch, untrusted marking, navigation history) and persistence.
 """
 
@@ -12,19 +12,18 @@ from pydantic import ValidationError
 from app.core.bridge.context_schema import ContextOp
 from app.core.bridge.context_view import shape_view
 from app.runtime.workspace_context import ContextStore
-from tests.bridge_support import BRIDGE, connect, conversation, vault_of
+from tests.bridge_support import BRIDGE, connect, conversation
 
 
 JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhbGljZSJ9.c2lnbmF0dXJlLXZhbHVlLWhlcmU'
 
 
-def history_context(vault_id: int) -> dict:
+def history_context() -> dict:
     """
     What History publishes: filters, visible rows, a selection with text.
     """
 
     return {
-        'vault_id':  vault_id,
         'module':    'proxy',
         'page':      'proxy/history',
         'open':      [{'kind': 'flow', 'id': 812}, {'kind': 'note', 'id': 4}],
@@ -85,7 +84,7 @@ def test_context_schema_is_bounded() -> None:
     with pytest.raises(ValidationError):
         ContextOp.model_validate({**base, 'replace': {'selection': {'text': {'text': 'x' * 4001, 'source': {'kind': 'note', 'id': 1}}}}})
 
-    assert ContextOp.model_validate({**base, 'replace': history_context(1)}).replace.visible.total == 730
+    assert ContextOp.model_validate({**base, 'replace': history_context()}).replace.visible.total == 730
 
 
 def test_versions_patches_and_total_size() -> None:
@@ -99,7 +98,7 @@ def test_versions_patches_and_total_size() -> None:
     op = lambda version, **change: ContextOp.model_validate({'op': 'context', 'window': 'w', 'version': version, **change})
 
     assert store.apply(op(1, patch={'module': 'notes'}))[0] == 'resync'
-    assert store.apply(op(1, replace=history_context(1)))[0] == 'ok'
+    assert store.apply(op(1, replace=history_context()))[0] == 'ok'
     assert store.apply(op(1, patch={'module': 'notes'}))[0] == 'stale'
     assert store.apply(op(3, patch={'module': 'notes'}))[0] == 'resync'
 
@@ -124,16 +123,15 @@ def test_view_filters_by_grants_and_redacts() -> None:
     """
     An agent without http_evidence sees no flows, no History rows or
     filters and no text selected in a flow; credentials are masked in
-    what it does see; another vault gives nothing; the user sees all.
+    what it does see; the user sees all.
     """
 
     from app.core.agents.permissions import GrantSet
     from app.core.agents.principal import Principal, PrincipalKind
 
-    stored = {**history_context(1), 'previous': None}
-    notes_only = Principal(PrincipalKind.AGENT, grants=GrantSet.parse({'notes': ['read'], 'bridge': ['read']}), vault_ids=frozenset({1}), agent_id=7)
-    evidence = Principal(PrincipalKind.AGENT, grants=GrantSet.parse({'http_evidence': ['read'], 'bridge': ['read']}), vault_ids=frozenset({1}), agent_id=8)
-    elsewhere = Principal(PrincipalKind.AGENT, grants=GrantSet.everything(), vault_ids=frozenset({2}), agent_id=9)
+    stored = {**history_context(), 'previous': None}
+    notes_only = Principal(PrincipalKind.AGENT, grants=GrantSet.parse({'notes': ['read'], 'bridge': ['read']}), agent_id=7)
+    evidence = Principal(PrincipalKind.AGENT, grants=GrantSet.parse({'http_evidence': ['read'], 'bridge': ['read']}), agent_id=8)
 
     limited = shape_view(stored, notes_only, False)
 
@@ -146,7 +144,6 @@ def test_view_filters_by_grants_and_redacts() -> None:
     assert JWT not in seen['visible']['items'][0]['summary']['path'] and seen['visible']['items'][0]['summary']['host'] == 'api.example.com'
     assert seen['open'] == [{'kind': 'flow', 'id': 812}]
 
-    assert shape_view(stored, elsewhere, False) is None
     assert JWT in shape_view(stored, None, True)['selection']['text']['text']
 
 
@@ -157,18 +154,16 @@ def test_websocket_context_and_agent_view(client: TestClient) -> None:
     sharing (or having no conversation) gives none; the UI gets
     context.updated.
     """
-
-    vault_id = vault_of(client)
     sharing = connect(client, 'sharing', grants={'bridge': ['read', 'create'], 'http_evidence': ['read']})
     lonely = connect(client, 'lonely')
-    chat = conversation(client, vault_id, sharing)
+    chat = conversation(client, sharing)
 
     with client.websocket_connect('/api/v1/ws') as socket:
         socket.receive_json()
-        socket.send_json({'op': 'subscribe', 'vault_id': vault_id})
+        socket.send_json({'op': 'subscribe'})
 
         seen: list = []
-        replaced = publish(socket, seen, window='w-main', version=1, replace=history_context(vault_id))
+        replaced = publish(socket, seen, window='w-main', version=1, replace=history_context())
         patched = publish(socket, seen, window='w-main', version=2, patch={'state': {'tab': 'request'}})
         gap = publish(socket, seen, window='w-main', version=9, patch={'state': {}})
         invalid = publish(socket, seen, window='w-main', version=10, replace={'open': [{'kind': 'bogus', 'id': 1}]})
@@ -181,7 +176,7 @@ def test_websocket_context_and_agent_view(client: TestClient) -> None:
     assert replaced['data'] == {'status': 'ok', 'window': 'w-main', 'version': 1}
     assert patched['data']['status'] == 'ok' and gap['type'] == 'context.resync'
     assert invalid['type'] == 'context.error' and invalid['data']['code'] == 'invalid_value'
-    assert event['vault_id'] == vault_id and event['data']['window'] == 'w-main' and 'selection' not in event['data']
+    assert event['data']['window'] == 'w-main' and 'selection' not in event['data']
 
     view = client.get(f'{BRIDGE}/context', headers=sharing.headers).json()
 
@@ -205,20 +200,18 @@ def test_websocket_context_and_agent_view(client: TestClient) -> None:
     assert paused['shared'] is False and paused['context'] is None and named['shared'] is False
 
 
-def test_last_context_per_vault_is_persisted(client: TestClient) -> None:
+def test_last_context_per_workspace_is_persisted(client: TestClient) -> None:
     """
-    The flush writes the last context of each vault; after the in-memory
+    The flush writes the last context of each workspace; after the in-memory
     windows are gone (a restart) the view falls back to it.
     """
-
-    vault_id = vault_of(client)
     agent = connect(client)
 
-    conversation(client, vault_id, agent)
+    conversation(client, agent)
 
     with client.websocket_connect('/api/v1/ws') as socket:
         socket.receive_json()
-        publish(socket, window='w-1', version=1, replace={'vault_id': vault_id, 'module': 'notes', 'page': 'notes', 'open': [{'kind': 'note', 'id': 3}]})
+        publish(socket, window='w-1', version=1, replace={'module': 'notes', 'page': 'notes', 'open': [{'kind': 'note', 'id': 3}]})
 
     container = client.app.state.container
 

@@ -15,7 +15,6 @@ const overview = {
     noClient:      'No client yet',
     custom:        'Custom',
     withoutAsking: '{count} without asking',
-    limitedVaults: 'limited workspaces',
   },
 
   status: {

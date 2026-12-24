@@ -12,7 +12,6 @@ from app.core.agents.permissions import Action, Resource
 from app.core.redaction import redact_text
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.note_params import refuse_masked_text
-from app.mcp.tools.params import VaultId
 from app.schemas.collections import CollectionCreate, ItemInput
 
 
@@ -25,21 +24,21 @@ def register(toolkit: Toolkit) -> None:
     """
 
     @toolkit.tool('collection_list', requires=(Resource.HTTP_EVIDENCE, Action.READ), read_only=True)
-    async def collection_list(vault_id: VaultId) -> Dict[str, Any]:
+    async def collection_list() -> Dict[str, Any]:
         """
-        The vault's request collections with their request counts.
+        The workspace's request collections with their request counts.
 
         Returns:
             {collections: [{id, name, description, item_count}]}.
         """
 
         async with toolkit.services() as services:
-            rows = await services.collections.list(vault_id)
+            rows = await services.collections.list()
 
         return {'collections': [row.model_dump(mode='json') for row in rows]}
 
     @toolkit.tool('collection_get', requires=(Resource.HTTP_EVIDENCE, Action.READ), read_only=True)
-    async def collection_get(vault_id: VaultId, collection_id: Annotated[int, Field(ge=1)]) -> Dict[str, Any]:
+    async def collection_get(collection_id: Annotated[int, Field(ge=1)]) -> Dict[str, Any]:
         """
         A collection with its request definitions in order (raw request, scheme, host, port, settings, note). Open one with repeater_tab_create to send it.
 
@@ -51,7 +50,7 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            detail = (await services.collections.get(vault_id, collection_id)).model_dump(mode='json')
+            detail = (await services.collections.get(collection_id)).model_dump(mode='json')
 
         if not disclosure.reveal:
             for item in detail['items']:
@@ -62,7 +61,6 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('collection_create', requires=(Resource.HTTP_EVIDENCE, Action.UPDATE))
     async def collection_create(
-        vault_id:    VaultId,
         name:        Annotated[str, Field(min_length=1, max_length=120)],
         description: Annotated[Optional[str], Field(max_length=500)] = None,
     ) -> Dict[str, Any]:
@@ -74,11 +72,10 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            return (await services.collections.create(vault_id, CollectionCreate(name=name, description=description))).model_dump(mode='json')
+            return (await services.collections.create(CollectionCreate(name=name, description=description))).model_dump(mode='json')
 
     @toolkit.tool('collection_add', requires=(Resource.HTTP_EVIDENCE, Action.UPDATE))
     async def collection_add(
-        vault_id:      VaultId,
         collection_id: Annotated[int, Field(ge=1)],
         name:          Annotated[str, Field(min_length=1, max_length=255)],
         raw:           Annotated[str, Field(max_length=10_000_000, description='The request as text: request line, headers, blank line, body.')],
@@ -99,4 +96,4 @@ def register(toolkit: Toolkit) -> None:
         payload = ItemInput(name=name, raw=raw, scheme=scheme, host=host, port=port, note=note)
 
         async with toolkit.services() as services:
-            return (await services.collections.add_item(vault_id, collection_id, payload)).model_dump(mode='json')
+            return (await services.collections.add_item(collection_id, payload)).model_dump(mode='json')

@@ -11,7 +11,7 @@ vi.mock('@/stores/findings', () => ({
     { id: 2, title: 'Info', severity: 'INFO', status: 'NEW', affected_url: '', target_identifier: 'a' },
   ] }),
 }))
-vi.mock('@/stores/vaults', () => ({ useVaultsStore: () => ({ activeId: null }) }))
+vi.mock('@/stores/workspace', () => ({ useWorkspaceStore: () => ({ activeId: null }) }))
 vi.mock('@/api/resources', () => ({ notesApi: { list: async () => ({ items: [] }) } }))
 
 const { useNewReportForm } = await import('@/composables/useNewReportForm')

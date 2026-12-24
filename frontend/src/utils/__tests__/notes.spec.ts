@@ -142,10 +142,10 @@ describe('tasks', () => {
 
 describe('folders', () => {
   const folders: NoteFolder[] = [
-    { id: 1, vault_id: 1, parent_id: null, name: 'recon', note_count: 0, created_at: null, updated_at: null },
-    { id: 2, vault_id: 1, parent_id: 1, name: 'api', note_count: 0, created_at: null, updated_at: null },
-    { id: 3, vault_id: 1, parent_id: 2, name: 'auth', note_count: 0, created_at: null, updated_at: null },
-    { id: 4, vault_id: 1, parent_id: null, name: 'Attacks', note_count: 0, created_at: null, updated_at: null },
+    { id: 1, parent_id: null, name: 'recon', note_count: 0, created_at: null, updated_at: null },
+    { id: 2, parent_id: 1, name: 'api', note_count: 0, created_at: null, updated_at: null },
+    { id: 3, parent_id: 2, name: 'auth', note_count: 0, created_at: null, updated_at: null },
+    { id: 4, parent_id: null, name: 'Attacks', note_count: 0, created_at: null, updated_at: null },
   ]
 
   it('nests and orders folders', () => {

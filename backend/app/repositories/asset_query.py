@@ -84,12 +84,12 @@ def like_pattern(text: str) -> str:
     return f'%{escaped}%'
 
 
-def conditions(vault_id: int, criteria: AssetFilter) -> List[Any]:
+def conditions(criteria: AssetFilter) -> List[Any]:
     """
     The WHERE clauses of a filter, without the cursor.
     """
 
-    found: List[Any] = [ResearchAsset.vault_id == vault_id]
+    found: List[Any] = []
 
     for column, values in ((ResearchAsset.asset_type, criteria.types), (ResearchAsset.review, criteria.reviews), (ResearchAsset.scope, criteria.scopes), (ResearchAsset.id, criteria.ids)):
         if values:

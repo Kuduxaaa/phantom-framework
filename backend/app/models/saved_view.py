@@ -1,6 +1,6 @@
 import enum
 
-from sqlalchemy import Boolean, Column, Enum as SaEnum, ForeignKey, Index, Integer, JSON, String, false
+from sqlalchemy import Boolean, Column, Enum as SaEnum, Index, JSON, String, false
 
 from app.models.base import BaseModel
 
@@ -24,8 +24,6 @@ class SavedView(BaseModel):
 
     __tablename__ = 'saved_views'
 
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False, index=True)
-
     module = Column(SaEnum(ViewModule), nullable=False)
     name = Column(String(64), nullable=False)
     query = Column(JSON, nullable=False)
@@ -33,7 +31,7 @@ class SavedView(BaseModel):
     pinned = Column(Boolean, nullable=False, default=False, server_default=false())
 
     __table_args__ = (
-        Index('ix_saved_view_vault_module', 'vault_id', 'module'),
+        Index('ix_saved_view_module', 'module'),
     )
 
     def __repr__(self) -> str:
@@ -41,4 +39,4 @@ class SavedView(BaseModel):
         Text representation of a saved view.
         """
 
-        return f'<SavedView {self.module} "{self.name}" (workspace {self.vault_id})>'
+        return f'<SavedView {self.module} "{self.name}">'

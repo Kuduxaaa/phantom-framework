@@ -68,7 +68,6 @@ def tab_summary(tab: RepeaterTab, sending: bool, last: Optional[RepeaterSend], c
 
     return TabSummary(
         id             = tab.id,
-        vault_id       = tab.vault_id,
         name           = tab.name,
         position       = tab.position,
         closed_at      = tab.closed_at,

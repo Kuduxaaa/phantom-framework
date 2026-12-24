@@ -13,13 +13,12 @@ status into chat. Set them up in **Settings › Integrations**.
 | `finding.deleted` | a finding is deleted |
 | `scan.completed` | a scan finishes |
 | `report.updated` | a report changes (status, sections, approval) |
-| `vault.scope_change` | a vault's scope changes |
-| `vault.testing_suspended` | active testing is suspended in a vault |
-| `engagement.updated` | a vault's engagement rules change |
+| `workspace.scope_change` | a workspace's scope changes |
+| `workspace.testing_suspended` | active testing is suspended in a workspace |
+| `engagement.updated` | a workspace's engagement rules change |
 | `bounty.updated` | a bounty program is refreshed |
 
-A webhook subscribes to some of them, from every vault or from the vaults
-you choose. Live interface events (traffic, scan progress, logs) are
+A webhook subscribes to some of them. Live interface events (traffic, scan progress, logs) are
 never sent.
 
 ## Payload
@@ -29,7 +28,7 @@ never sent.
   "id": "0f8c…",
   "type": "finding.created",
   "created_at": "2026-12-11T10:00:00+00:00",
-  "vault_id": 3,
+  
   "data": { "id": 41, "title": "Open redirect on /login", "severity": "medium" }
 }
 ```
@@ -43,7 +42,7 @@ is in `Phantom-Event`.
 A webhook can post to a chat instead: choose **Slack**, **Microsoft
 Teams** or **Discord** as its format and paste the channel's incoming
 webhook URL. Each event then arrives as one line, for example
-`Phantom · finding.created in vault 3: Open redirect on /login (severity
+`Phantom · finding.created in workspace 3: Open redirect on /login (severity
 medium)`, with credentials masked. Slack and Teams receive
 `{"text": …}`, Discord `{"content": …}`. Chat services ignore the
 signature headers; the delivery log, retries and **Send again** work the

@@ -7,7 +7,7 @@ whichever interface the request came through.
 
 MAX_SAVED = 500
 """
-Saved comparisons one vault may keep (the working comparison is not
+Saved comparisons that may be kept (the working comparison is not
 counted).
 """
 

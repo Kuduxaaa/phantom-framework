@@ -4,7 +4,7 @@ Where an attack request may go.
 Every request (and, with `follow_redirects`, every hop) is checked
 before it is sent:
 
-- the destination host must be in the vault scope, read again with
+- the destination host must be in the workspace scope, read again with
   every result write, so a narrowed scope applies while the attack runs;
 - a Host header must name an in-scope host too, so a payload cannot
   move the request to another virtual host out of scope;
@@ -45,7 +45,7 @@ class Destinations:
     The destination checks of one run.
 
     Attributes:
-        scope: Vault scope in effect.
+        scope: Workspace scope in effect.
     """
 
     def __init__(self, scope: ScopePolicy, agent: bool, api_prefix: str, admission: Optional[Callable[[], Optional[str]]] = None):

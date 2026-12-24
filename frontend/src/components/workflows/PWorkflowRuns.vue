@@ -13,7 +13,7 @@ import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { workflowsApi } from '@/api/resources'
 import type { WorkflowRun } from '@/api/workflowTypes'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { useWorkflowsStore } from '@/stores/workflows'
 import { onMenuKey } from '@/utils/menuKey'
 import { runMenu, type RunAction } from '@/utils/menus/workflow'
@@ -26,7 +26,7 @@ const LABEL: Record<WorkflowRun['status'], string> = {
 }
 
 const store = useWorkflowsStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const ui = useUiStore()
 
 const chosenId = ref<number | null>(null)
@@ -35,16 +35,14 @@ const chosen = computed<WorkflowRun | undefined>(() => store.runs.find((run) => 
 watch(chosen, (run) => emit('focus', run ?? null), { immediate: true })
 
 async function act(action: RunAction, run: WorkflowRun): Promise<void> {
-  const vaultId = vaults.activeId
-
-  if (vaultId === null) {
+  if (!workspace.ready) {
     return
   }
 
   try {
     const call = { approve: workflowsApi.approve, cancel: workflowsApi.cancel, resume: workflowsApi.resume }[action]
 
-    store.upsertRun(await call(vaultId, run.id))
+    store.upsertRun(await call(run.id))
   } catch (error) {
     ui.fail(error)
   }

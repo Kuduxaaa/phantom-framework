@@ -1,5 +1,5 @@
 /**
- * Comparison shapes, as returned by `/vaults/{id}/comparisons`
+ * Comparison shapes, as returned by `/comparisons`
  * (`docs/guides/comparer.md`). The backend stores which flows are compared and
  * how; the diff itself is computed in the interface.
  */
@@ -34,7 +34,6 @@ export interface ComparisonFlow {
 
 export interface Comparison {
   id:            number
-  vault_id:      number
   title:         string | null
   saved:         boolean
   pinned:        boolean
@@ -72,8 +71,7 @@ export interface ComparisonUpdate extends WorkingUpdate {
 
 export interface ComparisonEvent {
   action?:     string
-  comparison?: { id: number; vault_id: number; saved: boolean }
+  comparison?: { id: number; saved: boolean }
   id?:         number
-  vault_id?:   number
   saved?:      boolean
 }

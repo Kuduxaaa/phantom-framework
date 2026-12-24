@@ -118,7 +118,7 @@ class BridgeRuntime:
 
     async def flush(self) -> int:
         """
-        Persist the last context of the vaults that changed.
+        Persist the last context of the workspace that changed.
         """
 
         try:

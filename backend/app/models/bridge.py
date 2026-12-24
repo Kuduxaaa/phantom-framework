@@ -1,7 +1,7 @@
 """
 Agent Bridge conversations and messages (`docs/agents/bridge-protocol.md`).
 
-A conversation belongs to one vault and has at most one counterpart: a
+A conversation has at most one counterpart: a
 registry agent or a model provider (Phase D). Messages are ordered by a
 per-conversation `seq` with no gaps: the conversation's `last_seq` is
 incremented in the transaction that stores the message, and
@@ -28,12 +28,10 @@ from app.models.base import BaseModel
 
 class AgentConversation(BaseModel):
     """
-    A persistent, vault-scoped conversation.
+    A persistent, workspace-scoped conversation.
     """
 
     __tablename__ = 'agent_conversations'
-
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False)
     title = Column(String(200), nullable=False)
 
     agent_id = Column(Integer, ForeignKey('agents.id', ondelete='SET NULL'), nullable=True)
@@ -59,8 +57,8 @@ class AgentConversation(BaseModel):
     last_message_at = Column(DateTime(timezone=True), nullable=True)
 
     __table_args__ = (
-        Index('ix_agent_conversations_vault', 'vault_id', 'archived_at', 'last_message_at'),
-        Index('ix_agent_conversations_agent', 'agent_id', 'vault_id'),
+        Index('ix_agent_conversations_recent', 'archived_at', 'last_message_at'),
+        Index('ix_agent_conversations_agent', 'agent_id'),
     )
 
 
@@ -72,7 +70,6 @@ class AgentMessage(BaseModel):
     __tablename__ = 'agent_messages'
 
     conversation_id = Column(Integer, ForeignKey('agent_conversations.id', ondelete='CASCADE'), nullable=False)
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False)
     seq = Column(Integer, nullable=False)
 
     sender_kind = Column(String(8), nullable=False)

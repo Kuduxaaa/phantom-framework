@@ -1,8 +1,8 @@
 /**
  * Proxy store: control of the embedded proxy and HTTP history of the active
- * vault, streamed live over the realtime channel.
+ * workspace, streamed live over the realtime channel.
  *
- * `paused` mirrors the real proxy state (not capturing into this vault means
+ * `paused` mirrors the real proxy state (not capturing into this workspace means
  * paused). Intercept (hold, edit, forward, drop) is not built yet, so
  * `intercepted` is always empty. Live captures are merged in batches
  * (`api/realtimeBatch`), so a burst of traffic updates the history a few
@@ -19,13 +19,13 @@ import type { FlowClearResult } from '@/api/proxyTypes'
 import type { FlowDetail, FlowSummary, HostSummary, ProxyStatus, ReplayInput } from '@/api/types'
 import type { ProxyEntry } from '@/types'
 import { countHosts, prependFlows } from '@/utils/flowMerge'
-import { useVaultsStore } from './vaults'
+import { useWorkspaceStore } from './workspace'
 
 const PAGE_SIZE = 200
 const MAX_ROWS = 5000
 
 export const useProxyStore = defineStore('proxy', () => {
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
 
   const items = ref<ProxyEntry[]>([])
   const hosts = ref<HostSummary[]>([])
@@ -39,7 +39,7 @@ export const useProxyStore = defineStore('proxy', () => {
   const selected = computed<ProxyEntry | undefined>(() => items.value.find((entry) => entry.id === selectedId.value))
   const intercepted = computed<ProxyEntry[]>(() => [])
   const errors = computed<number>(() => items.value.filter((entry) => entry.status >= 400 || entry.error).length)
-  const capturingHere = computed(() => Boolean(status.value?.running && status.value.vault_id === vaults.activeId))
+  const capturingHere = computed(() => Boolean(status.value?.running))
   const paused = computed<boolean>(() => !capturingHere.value)
 
   let requestSeq = 0
@@ -48,38 +48,25 @@ export const useProxyStore = defineStore('proxy', () => {
     status.value = await proxyApi.status()
   }
 
-  let loadedVault: number | null = null
-
   /**
    * Reload the newest page of history and the host list.
    *
-   * Switching vaults clears the view at once. Reloading the same vault
-   * (after a reconnect) keeps what is shown until fresh data arrives, so a
+   * Reloading (after a reconnect) keeps what is shown until fresh data arrives, so a
    * backend restart never leaves an empty history behind.
    */
   async function load(): Promise<void> {
-    const vaultId = vaults.activeId
     const seq = ++requestSeq
 
-    if (vaultId !== loadedVault) {
-      items.value = []
-      hosts.value = []
-      selectedId.value = null
-      detail.value = null
-      exhausted.value = false
-      loadedVault = vaultId
-    }
-
-    if (vaultId === null) {
+    if (!workspace.ready) {
       return
     }
 
     loading.value = true
 
     try {
-      const [page, seen] = await Promise.all([proxyApi.flows(vaultId, { limit: PAGE_SIZE }), proxyApi.hosts(vaultId)])
+      const [page, seen] = await Promise.all([proxyApi.flows({ limit: PAGE_SIZE }), proxyApi.hosts()])
 
-      if (seq === requestSeq && vaultId === vaults.activeId) {
+      if (seq === requestSeq) {
         items.value = page.map(toProxyEntry)
         hosts.value = seen
         exhausted.value = page.length < PAGE_SIZE
@@ -99,24 +86,21 @@ export const useProxyStore = defineStore('proxy', () => {
   }
 
   async function loadOlder(): Promise<void> {
-    const vaultId = vaults.activeId
     const oldest = items.value[items.value.length - 1]
 
-    if (vaultId === null || !oldest || exhausted.value || loading.value) {
+    if (!workspace.ready || !oldest || exhausted.value || loading.value) {
       return
     }
 
     loading.value = true
 
     try {
-      const page = await proxyApi.flows(vaultId, { limit: PAGE_SIZE, before_id: oldest.id })
+      const page = await proxyApi.flows({ limit: PAGE_SIZE, before_id: oldest.id })
 
-      if (vaultId === vaults.activeId) {
-        const known = new Set(items.value.map((entry) => entry.id))
+      const known = new Set(items.value.map((entry) => entry.id))
 
-        items.value.push(...page.map(toProxyEntry).filter((entry) => !known.has(entry.id)))
-        exhausted.value = page.length < PAGE_SIZE
-      }
+      items.value.push(...page.map(toProxyEntry).filter((entry) => !known.has(entry.id)))
+      exhausted.value = page.length < PAGE_SIZE
     } finally {
       loading.value = false
     }
@@ -128,12 +112,12 @@ export const useProxyStore = defineStore('proxy', () => {
   async function select(id: number | null): Promise<void> {
     selectedId.value = id
 
-    if (id === null || vaults.activeId === null) {
+    if (id === null || !workspace.ready) {
       detail.value = null
       return
     }
 
-    const flow = await proxyApi.flow(vaults.activeId, id)
+    const flow = await proxyApi.flow(id)
 
     if (selectedId.value === id) {
       detail.value = flow
@@ -146,47 +130,32 @@ export const useProxyStore = defineStore('proxy', () => {
   }
 
   /**
-   * Start capturing into the active vault, or stop the proxy.
+   * Start capturing, or stop the proxy.
    */
   async function togglePause(): Promise<void> {
-    const vaultId = requireVault()
-
     if (capturingHere.value) {
       status.value = await proxyApi.stop()
-    } else if (status.value?.running) {
-      status.value = await proxyApi.setVault(vaultId)
     } else {
-      status.value = await proxyApi.start(vaultId)
+      status.value = await proxyApi.start()
     }
   }
 
   async function clear(): Promise<FlowClearResult> {
-    const vaultId = requireVault()
-    const result = await proxyApi.clear(vaultId)
+    const result = await proxyApi.clear()
 
-    if (vaultId === vaults.activeId) {
-      items.value = []
-      hosts.value = []
-      clearSelection()
+    items.value = []
+    hosts.value = []
+    clearSelection()
 
-      if (result.kept) {
-        await load()
-      }
+    if (result.kept) {
+      await load()
     }
 
     return result
   }
 
   function replay(input: ReplayInput): Promise<FlowDetail> {
-    return proxyApi.replay(requireVault(), input)
-  }
-
-  function requireVault(): number {
-    if (vaults.activeId === null) {
-      throw new Error('The workspace is not ready yet')
-    }
-
-    return vaults.activeId
+    return proxyApi.replay(input)
   }
 
   realtime.on('proxy.status', (m) => {
@@ -195,7 +164,7 @@ export const useProxyStore = defineStore('proxy', () => {
 
   const captures = onBatched<FlowSummary>(realtime, 'proxy.flow', (messages) => {
     const incoming = messages
-      .filter((m) => m.vault_id !== null && m.vault_id === vaults.activeId)
+      .filter((m) => workspace.ready)
       .map((m) => toProxyEntry(m.data))
 
     if (!incoming.length) {
@@ -215,19 +184,17 @@ export const useProxyStore = defineStore('proxy', () => {
   realtime.on('proxy.cleared', (m) => {
     captures.flush()
 
-    if (m.vault_id === vaults.activeId) {
-      items.value = []
-      hosts.value = []
+    items.value = []
+    hosts.value = []
 
-      if ((m.data as { kept?: number }).kept) {
-        void load()
-      }
+    if ((m.data as { kept?: number }).kept) {
+      void load()
     }
   })
 
   realtime.on('reconnected', () => void load())
 
-  watch(() => vaults.activeId, load, { immediate: true })
+  watch(() => workspace.ready, load, { immediate: true })
 
   return {
     items,

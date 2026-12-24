@@ -17,15 +17,15 @@ from tests.payloads_support import events
 from tests.repeater_support import API, create, raw, stored_sends, tabs_url, target_tab, verb
 
 
-def flows(client: TestClient, vault_id: int) -> List[Dict[str, Any]]:
+def flows(client: TestClient, ) -> List[Dict[str, Any]]:
     """
-    The vault's history.
+    The workspace's history.
     """
 
-    return client.get(f'{API}/vaults/{vault_id}/flows').json()
+    return client.get(f'{API}/flows').json()
 
 
-def test_send_records_flow_send_and_timing(client: TestClient, vault: dict) -> None:
+def test_send_records_flow_send_and_timing(client: TestClient, workspace: dict) -> None:
     """
     A send goes out exactly as written (no client default headers),
     records a replay flow and a completed send with the request revision,
@@ -36,8 +36,8 @@ def test_send_records_flow_send_and_timing(client: TestClient, vault: dict) -> N
     subscription = client.app.state.container.bus.subscribe()
 
     with target_server() as target:
-        tab = target_tab(client, vault['id'], target, raw=raw('/echo?q=1', 'POST', ['X-Test: é'], 'hello'))
-        result = verb(client, vault['id'], tab['id'], 'send')
+        tab = target_tab(client, target, raw=raw('/echo?q=1', 'POST', ['X-Test: é'], 'hello'))
+        result = verb(client, tab['id'], 'send')
         received = target.received[-1]
 
     announced = [event for event in events(client, subscription) if event['type'] in ('repeater.updated', 'repeater.sent', 'proxy.flow')]
@@ -55,77 +55,77 @@ def test_send_records_flow_send_and_timing(client: TestClient, vault: dict) -> N
     assert send['duration_ms'] >= 0 and send['response_size'] == flow['response_size'] and send['flow_id'] == flow['id']
     assert flow['source'] == 'replay' and flow['status_code'] == 200 and flow['in_scope'] is True
     assert result['tab']['send_count'] == 1 and result['tab']['last_send']['id'] == send['id'] and result['tab']['sending'] is False
-    assert [item['id'] for item in flows(client, vault['id'])] == [flow['id']]
+    assert [item['id'] for item in flows(client)] == [flow['id']]
     assert [event['type'] for event in announced] == ['repeater.updated', 'repeater.updated', 'proxy.flow', 'repeater.sent']
     assert announced[1]['data']['action'] == 'sending' and announced[1]['data']['tab']['sending'] is True
     assert announced[3]['data']['tab_id'] == tab['id'] and announced[3]['data']['send']['id'] == send['id']
     assert 'raw' not in announced[3]['data']['send'] and 'raw' not in announced[1]['data']['tab']
 
 
-def test_refused_connection_is_a_failed_send(client: TestClient, vault: dict) -> None:
+def test_refused_connection_is_a_failed_send(client: TestClient, workspace: dict) -> None:
     """
     A network error is a result, not an HTTP error: the send is failed
     with the error and the flow records it too.
     """
 
-    tab = create(client, vault['id'], raw=raw('/'), scheme='http', host='127.0.0.1', port=free_port(), settings={'timeout': 3})
-    result = verb(client, vault['id'], tab['id'], 'send')
+    tab = create(client, raw=raw('/'), scheme='http', host='127.0.0.1', port=free_port(), settings={'timeout': 3})
+    result = verb(client, tab['id'], 'send')
 
     assert result['send']['status'] == 'failed' and 'Connect' in result['send']['error']
     assert result['send']['status_code'] is None and result['send']['response_size'] is None
     assert result['flow']['error'] == result['send']['error'] and result['flow']['status_code'] is None
 
 
-def test_out_of_scope_and_invalid_drafts_send_nothing(client: TestClient, vault: dict) -> None:
+def test_out_of_scope_and_invalid_drafts_send_nothing(client: TestClient, workspace: dict) -> None:
     """
     An out-of-scope destination or Host header is refused before sending
     and records nothing; so are malformed drafts and closed tabs.
     """
 
     with target_server() as target:
-        outside = create(client, vault['id'], raw=raw('/', host='evil.test'), scheme='http', host='evil.test', port=80)
-        host_header = target_tab(client, vault['id'], target, raw=raw('/', host='evil.test'))
-        absolute = target_tab(client, vault['id'], target, raw='GET http://evil.test/x HTTP/1.1\n\n')
-        malformed = target_tab(client, vault['id'], target, raw='GET / HTTP/1.1\nno colon here\n\n')
-        empty = create(client, vault['id'])
-        closed = target_tab(client, vault['id'], target)
-        verb(client, vault['id'], closed['id'], 'close')
+        outside = create(client, raw=raw('/', host='evil.test'), scheme='http', host='evil.test', port=80)
+        host_header = target_tab(client, target, raw=raw('/', host='evil.test'))
+        absolute = target_tab(client, target, raw='GET http://evil.test/x HTTP/1.1\n\n')
+        malformed = target_tab(client, target, raw='GET / HTTP/1.1\nno colon here\n\n')
+        empty = create(client)
+        closed = target_tab(client, target)
+        verb(client, closed['id'], 'close')
 
         codes = [
-            verb(client, vault['id'], outside['id'], 'send', status=422)['error']['code'],
-            verb(client, vault['id'], host_header['id'], 'send', status=422)['error']['code'],
-            verb(client, vault['id'], absolute['id'], 'send', status=422)['error']['code'],
-            verb(client, vault['id'], malformed['id'], 'send', status=422)['error']['code'],
-            verb(client, vault['id'], empty['id'], 'send', status=422)['error']['code'],
-            verb(client, vault['id'], closed['id'], 'send', status=409)['error']['code'],
+            verb(client, outside['id'], 'send', status=422)['error']['code'],
+            verb(client, host_header['id'], 'send', status=422)['error']['code'],
+            verb(client, absolute['id'], 'send', status=422)['error']['code'],
+            verb(client, malformed['id'], 'send', status=422)['error']['code'],
+            verb(client, empty['id'], 'send', status=422)['error']['code'],
+            verb(client, closed['id'], 'send', status=409)['error']['code'],
         ]
 
         received = list(target.received)
 
     assert codes == ['out_of_scope', 'out_of_scope', 'out_of_scope', 'invalid_value', 'invalid_value', 'invalid_state']
-    assert received == [] and stored_sends(client) == [] and flows(client, vault['id']) == []
+    assert received == [] and stored_sends(client) == [] and flows(client) == []
 
 
-def test_target_from_host_header_and_draft_changes_on_send(client: TestClient, vault: dict) -> None:
+def test_target_from_host_header_and_draft_changes_on_send(client: TestClient, workspace: dict) -> None:
     """
     Without a target host the Host header names it; draft changes given
     with the send are saved first.
     """
 
     with target_server() as target:
-        tab = create(client, vault['id'], raw=raw('/one', host=f'127.0.0.1:{target.port}'), scheme='http')
-        first = verb(client, vault['id'], tab['id'], 'send')
-        second = verb(client, vault['id'], tab['id'], 'send', raw=raw('/two', host=f'127.0.0.1:{target.port}'))
+        tab = create(client, raw=raw('/one', host=f'127.0.0.1:{target.port}'), scheme='http')
+        first = verb(client, tab['id'], 'send')
+        second = verb(client, tab['id'], 'send', raw=raw('/two', host=f'127.0.0.1:{target.port}'))
         paths = target.paths()
 
-    saved = client.get(f'{tabs_url(vault["id"])}/{tab["id"]}').json()
+    saved = client.get(f'{tabs_url()}/{tab["id"]}').json()
 
     assert paths == ['/one', '/two']
     assert first['send']['url'].endswith('/one') and second['send']['url'].endswith('/two')
     assert saved['raw'] == second['send']['raw'] and '/two' in saved['raw']
 
 
-def test_redirects_and_content_length_settings(client: TestClient, vault: dict) -> None:
+def test_redirects_and_content_length_settings(client: TestClient, workspace: dict) -> None:
     """
     Redirects are followed only when asked, every hop scope-checked; a
     refused hop fails the send. Content-Length is recomputed unless the
@@ -134,20 +134,20 @@ def test_redirects_and_content_length_settings(client: TestClient, vault: dict) 
 
     with target_server() as target:
         inside = f'/redirect?to=http://127.0.0.1:{target.port}/landed'
-        plain = target_tab(client, vault['id'], target, path=inside)
-        follow = target_tab(client, vault['id'], target, path=inside, settings={'follow_redirects': True})
-        outside = target_tab(client, vault['id'], target, path='/redirect?to=http://evil.test/', settings={'follow_redirects': True})
+        plain = target_tab(client, target, path=inside)
+        follow = target_tab(client, target, path=inside, settings={'follow_redirects': True})
+        outside = target_tab(client, target, path='/redirect?to=http://evil.test/', settings={'follow_redirects': True})
 
-        stay = verb(client, vault['id'], plain['id'], 'send')['send']
-        landed = verb(client, vault['id'], follow['id'], 'send')['send']
-        refused = verb(client, vault['id'], outside['id'], 'send')['send']
+        stay = verb(client, plain['id'], 'send')['send']
+        landed = verb(client, follow['id'], 'send')['send']
+        refused = verb(client, outside['id'], 'send')['send']
 
         wrong = raw('/len', 'POST', ['Content-Length: 99'], 'abcd')
-        fixed = target_tab(client, vault['id'], target, raw=wrong)
-        kept = target_tab(client, vault['id'], target, raw=raw('/len', 'POST', ['Content-Length: 4'], 'abcd'), settings={'update_content_length': False})
+        fixed = target_tab(client, target, raw=wrong)
+        kept = target_tab(client, target, raw=raw('/len', 'POST', ['Content-Length: 4'], 'abcd'), settings={'update_content_length': False})
 
-        verb(client, vault['id'], fixed['id'], 'send')
-        verb(client, vault['id'], kept['id'], 'send')
+        verb(client, fixed['id'], 'send')
+        verb(client, kept['id'], 'send')
         lengths = [dict(item['headers']).get('Content-Length') for item in target.received if item['path'] == '/len']
 
     assert stay['status_code'] == 302 and landed['status_code'] == 200
@@ -155,7 +155,7 @@ def test_redirects_and_content_length_settings(client: TestClient, vault: dict) 
     assert lengths == ['4', '4']
 
 
-def test_cancel_a_send_in_flight(client: TestClient, vault: dict) -> None:
+def test_cancel_a_send_in_flight(client: TestClient, workspace: dict) -> None:
     """
     A send in flight shows on the tab, refuses a second send, and is
     recorded as cancelled with no flow when cancelled; cancelling an
@@ -165,36 +165,36 @@ def test_cancel_a_send_in_flight(client: TestClient, vault: dict) -> None:
     outcome: Dict[str, Any] = {}
 
     with target_server() as target:
-        tab = target_tab(client, vault['id'], target, path='/hang')
+        tab = target_tab(client, target, path='/hang')
 
         def run() -> None:
             """
             Send in the background.
             """
 
-            outcome['result'] = verb(client, vault['id'], tab['id'], 'send')
+            outcome['result'] = verb(client, tab['id'], 'send')
 
         worker = threading.Thread(target=run)
         worker.start()
 
         deadline = time.monotonic() + 5
 
-        while not client.get(f'{tabs_url(vault["id"])}/{tab["id"]}').json()['sending']:
+        while not client.get(f'{tabs_url()}/{tab["id"]}').json()['sending']:
             assert time.monotonic() < deadline
 
             time.sleep(0.02)
 
-        busy = verb(client, vault['id'], tab['id'], 'send', status=409)
-        cancelled = verb(client, vault['id'], tab['id'], 'cancel')
+        busy = verb(client, tab['id'], 'send', status=409)
+        cancelled = verb(client, tab['id'], 'cancel')
 
         worker.join(10)
 
-    idle = verb(client, vault['id'], tab['id'], 'cancel')
+    idle = verb(client, tab['id'], 'cancel')
     send = outcome['result']['send']
 
     assert busy['error']['code'] == 'invalid_state'
     assert cancelled == {'tab_id': tab['id'], 'cancelled': True} and idle == {'tab_id': tab['id'], 'cancelled': False}
     assert send['status'] == 'cancelled' and send['flow_id'] is None and send['status_code'] is None
     assert send['error'] == 'Cancelled before the response was complete' and send['duration_ms'] < 3000
-    assert outcome['result']['flow'] is None and flows(client, vault['id']) == []
+    assert outcome['result']['flow'] is None and flows(client) == []
     assert outcome['result']['tab']['sending'] is False

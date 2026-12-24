@@ -18,7 +18,7 @@ from app.schemas.intruder import ResultDetail, ResultPage, ResultSort, SortOrder
 from app.schemas.proxy import FlowDetail
 
 
-router = APIRouter(prefix='/vaults/{vault_id}/attacks/{attack_id}/results', tags=['intruder'])
+router = APIRouter(prefix='/attacks/{attack_id}/results', tags=['intruder'])
 
 Statuses = Annotated[Optional[List[int]], Query(max_length=50, description='Status codes; 0 = no response.')]
 
@@ -51,7 +51,6 @@ def result_filter(
 
 @router.get('', response_model=ResultPage)
 async def list_results(
-    vault_id:  int,
     attack_id: int,
     intruder:  Intruder,
     after:     Optional[str] = Query(default=None, max_length=64),
@@ -74,12 +73,11 @@ async def list_results(
 
     criteria = result_filter(sort, order, status, matched, error, search, limit)
 
-    return await intruder.results.page(vault_id, attack_id, criteria, cursor or after)
+    return await intruder.results.page(attack_id, criteria, cursor or after)
 
 
 @router.get('/export', response_class=StreamingResponse)
 async def export_results(
-    vault_id:  int,
     attack_id: int,
     intruder:  Intruder,
     format:    Literal['csv', 'jsonl'] = 'csv',
@@ -99,7 +97,7 @@ async def export_results(
     """
 
     criteria = result_filter(sort, order, status, matched, error, search)
-    export = await intruder.exports.export(vault_id, attack_id, criteria, format, reveal)
+    export = await intruder.exports.export(attack_id, criteria, format, reveal)
 
     async def body():
         """
@@ -122,29 +120,29 @@ async def export_results(
 
 
 @router.get('/original', response_model=ResultDetail)
-async def get_original(vault_id: int, attack_id: int, intruder: Intruder) -> ResultDetail:
+async def get_original(attack_id: int, intruder: Intruder) -> ResultDetail:
     """
     The baseline ("Original") request: the template with its base values,
     sent when the attack started. 404 when the attack has no baseline.
     """
 
-    return await intruder.results.original(vault_id, attack_id)
+    return await intruder.results.original(attack_id)
 
 
 @router.get('/{index}', response_model=ResultDetail)
-async def get_result(vault_id: int, attack_id: int, intruder: Intruder, index: int = Path(ge=0)) -> ResultDetail:
+async def get_result(attack_id: int, intruder: Intruder, index: int = Path(ge=0)) -> ResultDetail:
     """
     One result with the request sent and the response received.
     """
 
-    return await intruder.results.detail(vault_id, attack_id, index)
+    return await intruder.results.detail(attack_id, index)
 
 
 @router.post('/{index}/save', response_model=FlowDetail, status_code=http.HTTP_201_CREATED)
-async def save_result(vault_id: int, attack_id: int, intruder: Intruder, index: int = Path(ge=0)) -> FlowDetail:
+async def save_result(attack_id: int, intruder: Intruder, index: int = Path(ge=0)) -> FlowDetail:
     """
     Save a result to history as a flow (`source = intruder`); announces
     `proxy.flow`. 409 when the request was never sent.
     """
 
-    return await intruder.results.save(vault_id, attack_id, index)
+    return await intruder.results.save(attack_id, index)

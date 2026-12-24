@@ -1,10 +1,10 @@
 """
-Engagement rules of a vault and the gate's decisions
+Engagement rules of a workspace and the gate's decisions
 (`docs/design/engagement-safety.md`).
 
-Reading needs the vault's metadata grant. Changing the rules is the
+Reading needs the workspace's metadata grant. Changing the rules is the
 user's alone: an agent could otherwise widen when and how much it may
-test. Every change bumps the vault's policy version, recorded with every
+test. Every change bumps the workspace's policy version, recorded with every
 decision after it.
 """
 
@@ -20,7 +20,7 @@ from app.runtime.engagement import EngagementRuntime
 from app.schemas.engagement import DecisionRead, EngagementInput, EngagementRead
 from app.services.agents.access import refuse_agents
 from app.services.base import BaseService
-from app.services.vault_service import VaultService
+from app.services.workspace_service import WorkspaceService
 
 
 EVENT = 'engagement.updated'
@@ -37,31 +37,31 @@ class EngagementService(BaseService):
         super().__init__(session, bus)
 
         self.runtime = runtime
-        self.vaults = VaultService(session, bus)
+        self.workspace = WorkspaceService(session, bus)
 
-    async def read(self, vault_id: int) -> EngagementRead:
+    async def read(self) -> EngagementRead:
         """
         The rules with today's usage and the decision right now.
         """
 
-        require(Resource.VAULT_META, Action.READ, vault_id)
+        require(Resource.ENGAGEMENT, Action.READ)
 
-        vault = await self.vaults.get(vault_id)
-        rules = rules_from(vault.engagement)
+        workspace = await self.workspace.get()
+        rules = rules_from(workspace.engagement)
 
-        await self.runtime.prime(vault.id, rules)
+        await self.runtime.prime(rules)
 
-        used = self.runtime.used(vault.id, rules)
-        refused = self.runtime.refusal(vault.id, rules)
+        used = self.runtime.used(rules)
+        refused = self.runtime.refusal(rules)
 
         return EngagementRead(
             **rules.to_json(),
-            policy_version = vault.policy_version or 1,
+            policy_version = workspace.policy_version or 1,
             today          = {'day': rules.day(self.runtime.now()), 'used': used, 'remaining': max(rules.daily_budget - used, 0) if rules.daily_budget else None},
             refused_now    = {'code': refused.code, 'message': refused.message} if refused else None,
         )
 
-    async def update(self, vault_id: int, payload: EngagementInput) -> EngagementRead:
+    async def update(self, payload: EngagementInput) -> EngagementRead:
         """
         Replace the rules (user only).
 
@@ -72,28 +72,28 @@ class EngagementService(BaseService):
 
         refuse_agents('engagement.update')
 
-        vault = await self.vaults.get(vault_id)
+        workspace = await self.workspace.get()
         rules = rules_from(payload.model_dump(mode='json'))
 
-        await self.vaults.vaults.update(vault, {'engagement': rules.to_json(), 'policy_version': (vault.policy_version or 1) + 1})
+        await self.workspace.settings.update(workspace, {'engagement': rules.to_json(), 'policy_version': (workspace.policy_version or 1) + 1})
         await self.commit()
 
-        result = await self.read(vault_id)
+        result = await self.read()
 
-        await self.announce(EVENT, {'vault_id': vault_id, 'engagement': result.model_dump(mode='json')}, vault_id=vault_id)
+        await self.announce(EVENT, {'engagement': result.model_dump(mode='json')})
 
         return result
 
-    async def decisions(self, vault_id: int, outcome: Optional[str] = None, limit: int = 100) -> List[DecisionRead]:
+    async def decisions(self, outcome: Optional[str] = None, limit: int = 100) -> List[DecisionRead]:
         """
-        The newest decisions of a vault, optionally only one outcome.
+        The newest decisions of a workspace, optionally only one outcome.
         """
 
-        require(Resource.VAULT_META, Action.READ, vault_id)
+        require(Resource.ENGAGEMENT, Action.READ)
 
-        await self.vaults.get(vault_id)
+        await self.workspace.get()
 
-        query = select(AuthorizationDecision).where(AuthorizationDecision.vault_id == vault_id)
+        query = select(AuthorizationDecision)
 
         if outcome in ('allowed', 'refused'):
             query = query.where(AuthorizationDecision.outcome == outcome)

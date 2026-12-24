@@ -5,9 +5,9 @@ A client engagement or a program without a researcher API is kept by
 hand: its rules, the link to its source, a scope file and the record of
 who authorized the testing and for how long. It lives under one local
 account (provider `manual`) and behaves like any program: its scope is a
-snapshot with differences, a narrowing edit applies to its vault at once
+snapshot with differences, a narrowing edit applies to its workspace at once
 while a widening one waits for Adopt, its policy keeps its versions, and
-a vault made from it takes the authorization dates as its engagement
+a workspace made from it takes the authorization dates as its engagement
 window. Only the user creates or edits one.
 """
 
@@ -68,7 +68,7 @@ class ManualEngagementService(BountyService):
     async def store_scope(self, program: BountyProgram, items: List[ProviderScope]) -> None:
         """
         Keep a new snapshot when the items changed; a narrowing change
-        applies to the linked vault, a widening one waits for Adopt.
+        applies to the linked workspace, a widening one waits for Adopt.
         """
 
         records = [item.to_json() for item in items]
@@ -89,8 +89,8 @@ class ManualEngagementService(BountyService):
         self.session.add(snapshot)
         await self.session.flush()
 
-        if program.vault_id is not None and previous is not None and not snapshot.widened:
-            await self.apply_to_vault(program, snapshot)
+        if program.in_use and previous is not None and not snapshot.widened:
+            await self.apply_to_workspace(program, snapshot)
 
         if diff:
             await self.commit()

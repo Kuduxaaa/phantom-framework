@@ -17,32 +17,30 @@ class SavedViewRepository(BaseRepository[SavedView]):
 
     model = SavedView
 
-    async def list_for_vault(self, vault_id: int, module: Optional[ViewModule] = None) -> List[SavedView]:
+    async def list_all(self, module: Optional[ViewModule] = None) -> List[SavedView]:
         """
-        A vault's views, pinned first, then by name.
+        A workspace's views, pinned first, then by name.
 
         Args:
-            vault_id: Owning vault.
             module: Only views of this module.
 
         Returns:
             Views.
         """
 
-        conditions = [SavedView.vault_id == vault_id]
+        conditions = []
 
         if module is not None:
             conditions.append(SavedView.module == module)
 
         return await self.list(*conditions, order_by=(SavedView.pinned.desc(), func.lower(SavedView.name), SavedView.id))
 
-    async def name_taken(self, vault_id: int, module: ViewModule, name: str, exclude_id: Optional[int] = None) -> bool:
+    async def name_taken(self, module: ViewModule, name: str, exclude_id: Optional[int] = None) -> bool:
         """
-        Whether a vault already has a view of this module and name
+        Whether a workspace already has a view of this module and name
         (case-insensitive).
 
         Args:
-            vault_id: Owning vault.
             module: View module.
             name: Candidate name.
             exclude_id: View being renamed.
@@ -52,7 +50,6 @@ class SavedViewRepository(BaseRepository[SavedView]):
         """
 
         conditions = [
-            SavedView.vault_id == vault_id,
             SavedView.module == module,
             func.lower(SavedView.name) == name.lower(),
         ]
@@ -62,9 +59,9 @@ class SavedViewRepository(BaseRepository[SavedView]):
 
         return await self.count(*conditions) > 0
 
-    async def count_for_module(self, vault_id: int, module: ViewModule) -> int:
+    async def count_for_module(self, module: ViewModule) -> int:
         """
-        Number of views a vault holds for one module.
+        Number of views a workspace holds for one module.
         """
 
-        return await self.count(SavedView.vault_id == vault_id, SavedView.module == module)
+        return await self.count(SavedView.module == module)

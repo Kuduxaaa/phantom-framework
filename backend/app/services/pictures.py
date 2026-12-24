@@ -1,6 +1,6 @@
 """
-Pictures Phantom keeps for programs and vaults (`docs/guides/programs.md`,
-`docs/guides/vaults.md`).
+Pictures Phantom keeps for programs and workspace (`docs/guides/programs.md`,
+`docs/guides/workspace.md`).
 
 A picture is a PNG, JPEG, WebP or GIF of at most `MAX_BYTES`, recognised
 from its bytes, not from what the sender claims. A program's picture is

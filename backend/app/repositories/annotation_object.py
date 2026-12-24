@@ -3,7 +3,7 @@ Lookups of the research objects annotations point at.
 
 An annotation's `object_id` is a polymorphic reference, so the database
 cannot check it. These queries answer, per kind, which ids are objects
-of a vault; the annotation services refuse any other id.
+of a workspace; the annotation services refuse any other id.
 """
 
 from typing import Iterable, Set
@@ -14,28 +14,27 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import AnnotationKind, Finding, ProxyFlow, ResearchAsset, Target
 
 
-def owned(kind: AnnotationKind, vault_id: int) -> Select:
+def owned(kind: AnnotationKind) -> Select:
     """
-    The ids of every object of one kind in a vault, as a subquery.
+    The ids of every object of one kind in a workspace, as a subquery.
 
     Args:
         kind: Object kind.
-        vault_id: Owning vault.
 
     Returns:
         A select of object ids.
     """
 
     if kind == AnnotationKind.FLOW:
-        return select(ProxyFlow.id).where(ProxyFlow.vault_id == vault_id)
+        return select(ProxyFlow.id)
 
     if kind == AnnotationKind.TARGET:
-        return select(Target.id).where(Target.vault_id == vault_id)
+        return select(Target.id)
 
     if kind == AnnotationKind.ASSET:
-        return select(ResearchAsset.id).where(ResearchAsset.vault_id == vault_id)
+        return select(ResearchAsset.id)
 
-    return select(Finding.id).join(Target, Finding.target_id == Target.id).where(Target.vault_id == vault_id)
+    return select(Finding.id).join(Target, Finding.target_id == Target.id)
 
 
 class AnnotationObjectRepository:
@@ -49,17 +48,16 @@ class AnnotationObjectRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    async def existing(self, vault_id: int, kind: AnnotationKind, ids: Iterable[int]) -> Set[int]:
+    async def existing(self, kind: AnnotationKind, ids: Iterable[int]) -> Set[int]:
         """
-        The ids among the given ones that are objects of a vault.
+        The ids among the given ones that are objects of a workspace.
 
         Args:
-            vault_id: Owning vault.
             kind: Object kind.
             ids: Candidate ids.
 
         Returns:
-            The ids that exist in the vault.
+            The ids that exist in the workspace.
         """
 
         candidates = sorted(set(ids))
@@ -67,7 +65,7 @@ class AnnotationObjectRepository:
         if not candidates:
             return set()
 
-        query = owned(kind, vault_id)
+        query = owned(kind)
         column = query.selected_columns[0]
         result = await self.session.execute(query.where(column.in_(candidates)))
 

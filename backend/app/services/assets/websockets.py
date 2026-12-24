@@ -69,23 +69,23 @@ def evidence_for(host: str, scheme: str, port: int, path: str, protocol: Optiona
     return evidence
 
 
-async def find_websockets(facade: Any, vault: Any, engagement: Optional[Any], wanted: Optional[List[str]]) -> Dict[str, Any]:
+async def find_websockets(facade: Any, workspace: Any, engagement: Optional[Any], wanted: Optional[List[str]]) -> Dict[str, Any]:
     """
-    Try the common paths of the vault's web services.
+    Try the common paths of the workspace's web services.
 
     Returns:
         {found: [{host, url, protocol}], skipped: [{host, reason}],
         tried, created}.
     """
 
-    services = await web_services(facade.session, vault.id)
+    services = await web_services(facade.session)
     found: List[Dict[str, Any]] = []
     skipped: List[Dict[str, str]] = []
     items = []
     tried = 0
 
-    for host in await in_scope_hosts(facade.session, vault.id, wanted):
-        if not vault.scope.covers_host(host):
+    for host in await in_scope_hosts(facade.session, wanted):
+        if not workspace.scope.covers_host(host):
             skipped.append({'host': host, 'reason': 'outside the workspace scope'})
             continue
 
@@ -95,20 +95,20 @@ async def find_websockets(facade: Any, vault: Any, engagement: Optional[Any], wa
             skipped.append({'host': host, 'reason': 'does not resolve'})
             continue
 
-        refused = await resolved_refusal(vault.scope, address)
+        refused = await resolved_refusal(workspace.scope, address)
 
         if refused:
             skipped.append({'host': host, 'reason': refused})
             continue
 
         for scheme, port in endpoints(host, services.get(host, [])):
-            if not vault.scope.covers_host(join_port(host, port)):
+            if not workspace.scope.covers_host(join_port(host, port)):
                 skipped.append({'host': f'{host}:{port}', 'reason': 'outside the workspace scope'})
                 continue
 
             if engagement is not None:
                 try:
-                    await engagement.authorize(vault, 'scan', host, len(PATHS))
+                    await engagement.authorize(workspace, 'scan', host, len(PATHS))
 
                 except PhantomError as error:
                     skipped.append({'host': f'{host}:{port}', 'reason': str(error)})
@@ -136,7 +136,7 @@ async def find_websockets(facade: Any, vault: Any, engagement: Optional[Any], wa
     created = 0
 
     if items:
-        writer = AssetWriter(facade.session, vault.id, vault.scope, actor=current_actor(), review=ReviewState.DISCOVERED)
+        writer = AssetWriter(facade.session, workspace.scope, actor=current_actor(), review=ReviewState.DISCOVERED)
         stats = await writer.write(items)
         await facade.session.commit()
         created = len(stats.created_ids)

@@ -20,7 +20,7 @@ from app.config import Settings
 from app.core.config_key import ConfigKeyError, config_fernet, load_key
 from app.core.exceptions import InvalidStateError
 from app.database import build_engine
-from app.models import Finding, FindingStatus, Scan, ScanStatus, Target, Vault
+from app.models import Finding, FindingStatus, Scan, ScanStatus, Target, Workspace
 from app.models.scan import TRANSITIONS
 from app.models.system_config import SystemConfig
 from tests.conftest import _create_schema
@@ -59,12 +59,12 @@ async def test_reported_at_round_trips(tmp_path: Path) -> None:
 
     try:
         async with factory() as session:
-            vault = Vault(name='v', target_domain='example.com')
-            target = Target(identifier='example.com', vault=vault)
+            workspace = Workspace(name='v', target_domain='example.com')
+            target = Target(identifier='example.com')
             finding = Finding(title='t', target=target)
             finding.mark_reported()
 
-            session.add_all([vault, target, finding])
+            session.add_all([workspace, target, finding])
             await session.commit()
 
         async with factory() as session:

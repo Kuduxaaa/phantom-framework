@@ -7,12 +7,12 @@ whichever interface the request came through.
 
 MAX_OPEN_TABS = 200
 """
-Open tabs one vault may keep.
+Open tabs that may be kept.
 """
 
 MAX_CLOSED_TABS = 100
 """
-Closed tabs one vault keeps for reopening; closing another one deletes
+Closed tabs kept for reopening; closing another one deletes
 the oldest closed tab and its send history.
 """
 

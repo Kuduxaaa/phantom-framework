@@ -21,7 +21,7 @@ class ItemSourceInput(Schema):
     Where appended items come from.
 
     `flow` records the selection's message: `id` is the flow id in the
-    route's vault, and `part` the part of the exchange the text was
+    route's workspace, and `part` the part of the exchange the text was
     selected in.
     """
 
@@ -173,7 +173,6 @@ class ItemSourceRead(BaseModel):
 
     kind:     PayloadSource
     ref:      Optional[str] = None
-    vault_id: Optional[int] = None
     flow_id:  Optional[int] = None
     part:     Optional[str] = None
 

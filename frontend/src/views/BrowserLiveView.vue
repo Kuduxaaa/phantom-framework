@@ -12,10 +12,10 @@ import PBrowserWindow from '@/components/browser/PBrowserWindow.vue'
 import PToastStack from '@/components/organisms/PToastStack.vue'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useBrowserDriveStore } from '@/stores/browserDrive'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 const route = useRoute()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const drive = useBrowserDriveStore()
 
 const asked = String(route.params.session ?? '')
@@ -54,7 +54,7 @@ function follow(page: Size, room: Size): void {
 
 onMounted(async () => {
   realtime.connect()
-  await vaults.load()
+  await workspace.load()
 })
 
 onBeforeUnmount(() => realtime.disconnect())

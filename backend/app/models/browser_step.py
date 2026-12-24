@@ -5,7 +5,7 @@ console messages and dialogs it caused. Its picture is a file under the
 browser directory.
 """
 
-from sqlalchemy import Boolean, Column, ForeignKey, Index, Integer, JSON, String, Text, false
+from sqlalchemy import Boolean, Column, Integer, JSON, String, Text, false
 
 from app.models.base import BaseModel
 
@@ -32,8 +32,6 @@ class BrowserStep(BaseModel):
     """
 
     __tablename__ = 'browser_steps'
-
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False)
     session = Column(String(64), nullable=False)
     actor = Column(String(8), nullable=False, default='user', server_default='user')
     agent_label = Column(String(120), nullable=True)
@@ -49,7 +47,3 @@ class BrowserStep(BaseModel):
     proof = Column(String(500), nullable=True)
     picture = Column(Boolean, nullable=False, default=False, server_default=false())
     duration_ms = Column(Integer, nullable=False, default=0, server_default='0')
-
-    __table_args__ = (
-        Index('ix_browser_step_vault', 'vault_id', 'id'),
-    )

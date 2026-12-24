@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Set
 from app.core.payloads import TransformOptions, decide
 from app.models import PayloadCollection, PayloadItem
 from app.schemas.payloads import ItemChange, NormalizeRequest
-from app.services.payloads.access import PayloadAccess, PayloadScope
+from app.services.payloads.access import PayloadAccess
 from app.services.payloads.selection import selected_ids
 
 
@@ -20,7 +20,7 @@ class PayloadNormalizeService(PayloadAccess):
     Transform the items of a collection in place, on request only.
     """
 
-    async def normalize(self, scope: PayloadScope, collection_id: int, payload: NormalizeRequest) -> ItemChange:
+    async def normalize(self, collection_id: int, payload: NormalizeRequest) -> ItemChange:
         """
         Apply the options page by page, keeping the order of what remains.
 
@@ -29,7 +29,6 @@ class PayloadNormalizeService(PayloadAccess):
         removed, and only against each other.
 
         Args:
-            scope: Context of the call.
             collection_id: Collection primary key.
             payload: Transformations and optional selection.
 
@@ -37,7 +36,7 @@ class PayloadNormalizeService(PayloadAccess):
             Number of items changed or removed, and the collection.
         """
 
-        collection = await self.writable(scope, collection_id)
+        collection = await self.writable(collection_id)
         options = TransformOptions(trim=payload.trim, drop_empty=payload.drop_empty, dedupe=payload.dedupe)
         selection = payload.selection
         selected = None if selection is None or selection.all else set(await selected_ids(self.items, collection, selection))

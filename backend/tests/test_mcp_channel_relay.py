@@ -173,7 +173,7 @@ def test_permission_relay_is_off_by_default(tmp_path: Path) -> None:
             await claude.notify('notifications/claude/channel/permission_request', {'request_id': 'abcde', 'tool_name': 'Bash', 'description': 'List files', 'input_preview': '{"command": "ls"}'})
             await asyncio.sleep(1.0)
 
-            approvals = await user(live, 'GET', f'{BRIDGE}/approvals', params={'vault_id': room['vault']['id']})
+            approvals = await user(live, 'GET', f'{BRIDGE}/approvals', params={})
             messages = (await user(live, 'GET', f'{BRIDGE}/conversations/{room["chat"]["id"]}/messages'))['items']
 
         return capabilities, approvals, messages
@@ -216,7 +216,7 @@ def test_permission_relay_when_opted_in(tmp_path: Path) -> None:
                 with anyio.fail_after(10):
                     while not pending:
                         await asyncio.sleep(0.1)
-                        pending = await user(live, 'GET', f'{BRIDGE}/approvals', params={'vault_id': room['vault']['id'], 'state': 'pending'})
+                        pending = await user(live, 'GET', f'{BRIDGE}/approvals', params={'state': 'pending'})
 
                 decided.append(pending[0])
 

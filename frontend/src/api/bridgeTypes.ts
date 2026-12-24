@@ -13,7 +13,7 @@ export interface Participant {
 }
 
 export type BridgeRefKind =
-  | 'vault' | 'target' | 'scan' | 'flow' | 'ws_session' | 'ws_frame' | 'repeater_send' | 'note' | 'note_folder'
+  | 'workspace' | 'target' | 'scan' | 'flow' | 'ws_session' | 'ws_frame' | 'repeater_send' | 'note' | 'note_folder'
   | 'file' | 'finding' | 'report' | 'report_section' | 'payload_collection' | 'asset' | 'comparison' | 'repeater'
   | 'repeater_tab' | 'tag' | 'view' | 'attack' | 'conversation' | 'message' | 'task' | 'skill'
 
@@ -25,7 +25,6 @@ export interface BridgeRef {
 
 export interface Conversation {
   id:                    number
-  vault_id:              number
   title:                 string
   agent_id:              string | null
   provider_id:           string | null
@@ -51,7 +50,6 @@ export interface ConversationPage {
 }
 
 export interface ConversationQuery {
-  vault_id:  number
   search?:   string
   pinned?:   boolean
   archived?: boolean
@@ -60,7 +58,6 @@ export interface ConversationQuery {
 }
 
 export interface ConversationCreate {
-  vault_id:          number
   title?:            string
   agent_id?:         string | null
   share_context?:    boolean
@@ -94,7 +91,6 @@ export type MessageType = 'text' | 'attachment' | 'tool_call' | 'tool_result' | 
 export interface Message {
   id:               number
   conversation_id:  number
-  vault_id:         number
   seq:              number
   sender:           Participant
   type:             MessageType
@@ -129,7 +125,6 @@ export type TaskState = 'queued' | 'delivered' | 'running' | 'awaiting_approval'
 
 export interface Task {
   id:                  number
-  vault_id:            number
   conversation_id:     number | null
   requested_by:        Participant
   assigned_agent_id:   string | null
@@ -158,7 +153,6 @@ export type ApprovalState = 'pending' | 'approved' | 'denied' | 'expired'
 
 export interface Approval {
   id:              number
-  vault_id:        number
   conversation_id: number | null
   task_id:         number | null
   message_id:      number | null
@@ -187,7 +181,6 @@ export interface SelectedText {
 }
 
 export interface WorkspaceContext {
-  vault_id?:  number | null
   module?:    string | null
   page?:      string | null
   open?:      BridgeRef[]

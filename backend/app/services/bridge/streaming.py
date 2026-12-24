@@ -84,7 +84,6 @@ class MessageStreamService(MessageService):
         self.log.transient(Ephemeral(
             type      = EventType.MESSAGE_DELTA.value,
             data      = {'message_id': message.id, 'conversation_id': message.conversation_id, 'offset': len(current), 'text': text},
-            vault_id  = message.vault_id,
             agent_ids = frozenset(agent for agent in (conversation.agent_id,) if agent is not None),
         ))
 
@@ -190,7 +189,6 @@ class MessageStreamService(MessageService):
 
         message = await self.messages.add(AgentMessage(
             conversation_id = conversation.id,
-            vault_id        = conversation.vault_id,
             seq             = seq,
             sender_kind     = 'provider',
             sender_agent_id = conversation.agent_id,

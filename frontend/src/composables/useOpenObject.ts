@@ -15,7 +15,7 @@ import { usePayloadsStore } from '@/stores/payloads'
 import { useComparerStore } from '@/stores/comparer'
 import { useRepeaterStore } from '@/stores/repeater'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { objectRoute } from '@/utils/notes/objects'
 
 export function useOpenObject() {
@@ -28,11 +28,10 @@ export function useOpenObject() {
   const comparer = useComparerStore()
   const notes = useNotesStore()
   const ui = useUiStore()
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
 
   async function openFile(id: number): Promise<void> {
-    const vaultId = vaults.activeId
-    const file = vaultId === null ? null : await filesApi.get(vaultId, id).catch(() => null)
+    const file = !workspace.ready ? null : await filesApi.get(id).catch(() => null)
 
     if (file?.note_id != null) {
       await notes.open(file.note_id)

@@ -1,5 +1,5 @@
 """
-Evidence requests of findings: link a request of the vault's HTTP
+Evidence requests of findings: link a request of the workspace's HTTP
 history to a finding with an optional note, list them with their request
 lines, and unlink them. A request is linked to a finding at most once
 (linking again updates the note and the digest). A link keeps the
@@ -39,20 +39,20 @@ class FindingRequestService(FindingService):
     Requests linked to findings.
     """
 
-    async def flow(self, vault_id: int, flow_id: int) -> ProxyFlow:
+    async def flow(self, flow_id: int) -> ProxyFlow:
         flow = await self.session.get(ProxyFlow, flow_id)
 
-        if flow is None or flow.vault_id != vault_id:
+        if flow is None:
             raise NotFoundError('Request', flow_id)
 
         return flow
 
-    async def requests(self, vault_id: int, finding_id: int) -> List[FindingRequestRead]:
+    async def requests(self, finding_id: int) -> List[FindingRequestRead]:
         """
         The requests linked to a finding, in the order they were linked.
         """
 
-        finding = await self.get(vault_id, finding_id)
+        finding = await self.get(finding_id)
         rows = (await self.session.execute(
             select(FindingRequest, ProxyFlow)
             .join(ProxyFlow, ProxyFlow.id == FindingRequest.flow_id)
@@ -84,18 +84,18 @@ class FindingRequestService(FindingService):
 
         return list((await self.session.execute(select(FindingRequest.flow_id).where(FindingRequest.finding_id == finding_id).order_by(FindingRequest.id))).scalars().all())
 
-    async def link(self, vault_id: int, finding_id: int, flow_id: int, note: Optional[str]) -> List[FindingRequestRead]:
+    async def link(self, finding_id: int, flow_id: int, note: Optional[str]) -> List[FindingRequestRead]:
         """
-        Link a request of the vault to a finding; linking again updates
+        Link a request of the workspace to a finding; linking again updates
         the note.
 
         Raises:
-            NotFoundError: The finding or request is not in the vault.
+            NotFoundError: The finding or request is not in the workspace.
             InvalidValueError: The finding already has 50 requests.
         """
 
-        finding = await self.get(vault_id, finding_id)
-        flow = await self.flow(vault_id, flow_id)
+        finding = await self.get(finding_id)
+        flow = await self.flow(flow_id)
 
         existing = (await self.session.execute(select(FindingRequest).where(FindingRequest.finding_id == finding.id, FindingRequest.flow_id == flow_id))).scalar_one_or_none()
 
@@ -112,29 +112,29 @@ class FindingRequestService(FindingService):
             self.session.add(FindingRequest(finding_id=finding.id, flow_id=flow_id, note=note, actor='agent' if in_agent_call() else 'user', sha256=digest(flow), app_version=settings.VERSION))
 
         await self.commit()
-        await self.changed(vault_id, finding.id)
+        await self.changed(finding.id)
 
-        return await self.requests(vault_id, finding.id)
+        return await self.requests(finding.id)
 
-    async def unlink(self, vault_id: int, finding_id: int, flow_id: int) -> List[FindingRequestRead]:
+    async def unlink(self, finding_id: int, flow_id: int) -> List[FindingRequestRead]:
         """
         Unlink a request from a finding; the request itself stays.
 
         Raises:
-            NotFoundError: The finding is not in the vault, or the request
+            NotFoundError: The finding is not in the workspace, or the request
                 is not linked to it.
         """
 
-        finding = await self.get(vault_id, finding_id)
+        finding = await self.get(finding_id)
         result = await self.session.execute(delete(FindingRequest).where(FindingRequest.finding_id == finding.id, FindingRequest.flow_id == flow_id))
 
         if not result.rowcount:
             raise NotFoundError('Linked request', flow_id)
 
         await self.commit()
-        await self.changed(vault_id, finding.id)
+        await self.changed(finding.id)
 
-        return await self.requests(vault_id, finding.id)
+        return await self.requests(finding.id)
 
-    async def changed(self, vault_id: int, finding_id: int) -> None:
-        await self.announce('finding.updated', self.serialize(await self.get(vault_id, finding_id)).model_dump(mode='json'), vault_id=vault_id)
+    async def changed(self, finding_id: int) -> None:
+        await self.announce('finding.updated', self.serialize(await self.get(finding_id)).model_dump(mode='json'))

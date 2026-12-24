@@ -12,7 +12,7 @@ import type { FlowDetail } from '@/api/types'
 import type { TabCreate, TabRead, TabSettings } from '@/api/repeaterTypes'
 import { useRepeaterStore } from '@/stores/repeater'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { flowToRaw, moveTab, NEW_REQUEST, nextActive } from '@/utils/repeater'
 import { followHost, newRequest, type TargetInput } from '@/utils/repeaterTarget'
 
@@ -21,7 +21,7 @@ const renamingId = ref<number | null>(null)
 export function useRepeaterTabs() {
   const store = useRepeaterStore()
   const ui = useUiStore()
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
 
   async function adopt(created: TabRead): Promise<TabRead> {
     store.details = { ...store.details, [created.id]: created }
@@ -33,7 +33,7 @@ export function useRepeaterTabs() {
 
   async function create(input: TabCreate): Promise<TabRead | null> {
     try {
-      return await adopt(await repeaterApi.create(store.requireVault(), input))
+      return await adopt(await repeaterApi.create(input))
     } catch (error) {
       ui.fail(error)
 
@@ -43,10 +43,10 @@ export function useRepeaterTabs() {
 
   /**
    * Open a tab with given text, or an empty request to the address of
-   * the tab in front or, without one, of the vault's scope.
+   * the tab in front or, without one, of the workspace's scope.
    */
   function newTab(raw?: string): Promise<TabRead | null> {
-    return create(raw === undefined ? newRequest(store.activeDetail, vaults.active?.scope_rules.in ?? []) ?? { raw: NEW_REQUEST } : { raw })
+    return create(raw === undefined ? newRequest(store.activeDetail, workspace.current?.scope_rules.in ?? []) ?? { raw: NEW_REQUEST } : { raw })
   }
 
   /**
@@ -63,7 +63,7 @@ export function useRepeaterTabs() {
     const raw = followHost(detail, target)
 
     try {
-      const saved = await repeaterApi.update(store.requireVault(), id, { ...target, raw })
+      const saved = await repeaterApi.update(id, { ...target, raw })
 
       store.details = { ...store.details, [id]: saved }
       store.dirty = { ...store.dirty, [id]: false }
@@ -80,7 +80,7 @@ export function useRepeaterTabs() {
    */
   async function openFlow(flow: FlowDetail): Promise<TabRead | null> {
     try {
-      return await adopt(await repeaterApi.create(store.requireVault(), { flow_id: flow.id }))
+      return await adopt(await repeaterApi.create({ flow_id: flow.id }))
     } catch (error) {
       if (!(error instanceof ApiError) || error.status !== 422) {
         ui.fail(error)
@@ -96,7 +96,7 @@ export function useRepeaterTabs() {
 
   async function duplicate(id: number): Promise<void> {
     try {
-      await adopt(await repeaterApi.duplicate(store.requireVault(), id))
+      await adopt(await repeaterApi.duplicate(id))
     } catch (error) {
       ui.fail(error)
     }
@@ -106,7 +106,7 @@ export function useRepeaterTabs() {
     const ids = store.tabs.map((tab) => tab.id)
 
     try {
-      store.upsert(await repeaterApi.close(store.requireVault(), id))
+      store.upsert(await repeaterApi.close(id))
       await store.select(nextActive(ids, id, store.activeId))
     } catch (error) {
       ui.fail(error)
@@ -127,7 +127,7 @@ export function useRepeaterTabs() {
         return
       }
 
-      await adopt(await repeaterApi.reopen(store.requireVault(), target))
+      await adopt(await repeaterApi.reopen(target))
     } catch (error) {
       ui.fail(error)
     }
@@ -143,7 +143,7 @@ export function useRepeaterTabs() {
     store.tabs = [...store.tabs].sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
 
     try {
-      for (const summary of await repeaterApi.reorder(store.requireVault(), ids)) {
+      for (const summary of await repeaterApi.reorder(ids)) {
         store.upsert(summary)
       }
     } catch (error) {
@@ -173,7 +173,7 @@ export function useRepeaterTabs() {
 
   async function patch(id: number, input: { name?: string | null; note?: string | null; settings?: Partial<TabSettings>; session_profile_id?: number | null }): Promise<void> {
     try {
-      const detail = await repeaterApi.update(store.requireVault(), id, input)
+      const detail = await repeaterApi.update(id, input)
 
       store.details = { ...store.details, [id]: { ...detail, raw: store.details[id]?.raw ?? detail.raw } }
       store.upsert(detail)

@@ -4,7 +4,7 @@ import { ledger, repliesOf } from '@/utils/agent/evidenceLedger'
 
 function message(fields: Partial<Message>): Message {
   return {
-    id: 1, conversation_id: 1, vault_id: 1, seq: 1, sender: { kind: 'provider', id: '1', name: 'Model' }, type: 'text', content: '',
+    id: 1, conversation_id: 1, seq: 1, sender: { kind: 'provider', id: '1', name: 'Model' }, type: 'text', content: '',
     refs: [], task_id: null, delivery: 'delivered', failed_reason: null, streaming: false, share_sensitive: false, attempts: 0,
     created_at: null, delivered_at: null, failed_at: null, completed_at: null,
     ...fields,

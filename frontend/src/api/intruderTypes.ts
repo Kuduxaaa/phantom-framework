@@ -1,5 +1,5 @@
 /**
- * Intruder attack shapes, as served by `/vaults/{id}/attacks`
+ * Intruder attack shapes, as served by `/attacks`
  * (`docs/guides/intruder.md`).
  */
 
@@ -58,7 +58,6 @@ export interface AttackPosition {
 
 export interface AttackSummary {
   id:             number
-  vault_id:       number
   name:           string
   status:         AttackStatus
   actor:          'user' | 'agent'

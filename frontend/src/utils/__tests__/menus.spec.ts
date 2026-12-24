@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { FileAttachment, VaultFile } from '@/api/fileTypes'
+import type { FileAttachment, ResearchFile } from '@/api/fileTypes'
 import type { Target } from '@/types'
 import { attachedToMenu, attachmentMenu } from '../menus/attachment'
 import { fileMenu } from '../menus/file'
@@ -52,7 +52,7 @@ describe('target menu', () => {
 
 describe('attachmentMenu', () => {
   const base: FileAttachment = {
-    id: 1, vault_id: 1, file_id: 4, kind: 'finding', object_id: 2, object_label: 'XSS', revision: 1, name: 'dump.txt', size: 3,
+    id: 1, file_id: 4, kind: 'finding', object_id: 2, object_label: 'XSS', revision: 1, name: 'dump.txt', size: 3,
     sha256: 'a'.repeat(64), mime: 'text/plain', note: null, actor: 'user', agent_id: null, created_at: '', updated_at: '',
     file_exists: true, file_name: 'dump.txt', file_state: 'active', changed: false,
   }
@@ -75,8 +75,8 @@ describe('attachmentMenu', () => {
 })
 
 describe('fileMenu', () => {
-  const file: VaultFile = {
-    id: 4, vault_id: 1, folder_id: null, note_id: null, name: 'dump.txt', extension: 'txt', mime: 'text/plain', kind: 'text', size: 3,
+  const file: ResearchFile = {
+    id: 4, folder_id: null, note_id: null, name: 'dump.txt', extension: 'txt', mime: 'text/plain', kind: 'text', size: 3,
     sha256: 'a'.repeat(64), revision: 1, version: 1, flags: [], quarantined: false, editable: true, state: 'active', source: 'upload',
     origin: null, pinned: false, tag_ids: [], actor: 'user', agent_id: null, creator: 'user', creator_agent_id: null,
     archived_at: null, trashed_at: null, created_at: null, updated_at: null,

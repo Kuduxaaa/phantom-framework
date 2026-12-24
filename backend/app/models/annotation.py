@@ -7,7 +7,6 @@ from sqlalchemy import (
     Column,
     Enum as SaEnum,
     ForeignKey,
-    Index,
     Integer,
     Table,
     Text,
@@ -62,13 +61,11 @@ class Annotation(BaseModel):
     There is at most one annotation per object. `object_id` is a
     polymorphic reference (a flow, target, finding or asset id) that SQL cannot
     enforce, so the service checks that the object exists in the same
-    vault and deletes the annotation in the same transaction as the
+    workspace and deletes the annotation in the same transaction as the
     object. An annotation with no bookmark, note or tag is deleted.
     """
 
     __tablename__ = 'annotations'
-
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False, index=True)
 
     object_kind = Column(SaEnum(AnnotationKind), nullable=False)
     object_id = Column(Integer, nullable=False)
@@ -81,7 +78,6 @@ class Annotation(BaseModel):
 
     __table_args__ = (
         UniqueConstraint('object_kind', 'object_id', name='uq_annotation_object'),
-        Index('ix_annotation_vault_kind', 'vault_id', 'object_kind', 'object_id'),
     )
 
     @property

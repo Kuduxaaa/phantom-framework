@@ -48,14 +48,14 @@ def mcp_agent(client: TestClient, preset: Optional[str] = 'research_assistant', 
     return plaintext, inbox['agent_id']
 
 
-def share_window(socket, vault_id: int, window: str = 'w1', module: str = 'notes') -> None:
+def share_window(socket, window: str = 'w1', module: str = 'notes') -> None:
     """
     Publish a window's context on a connection and wait for its ack.
     """
 
     socket.receive_json()
-    socket.send_json({'op': 'subscribe', 'vault_id': vault_id})
-    socket.send_json({'op': 'context', 'window': window, 'version': 1, 'replace': {'vault_id': vault_id, 'module': module, 'page': module}})
+    socket.send_json({'op': 'subscribe'})
+    socket.send_json({'op': 'context', 'window': window, 'version': 1, 'replace': {'module': module, 'page': module}})
 
     while socket.receive_json()['type'] != 'context.ack':
         continue

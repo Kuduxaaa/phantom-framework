@@ -1,7 +1,7 @@
 """
 The frames REST API on stored sessions: keyset paging, filters, payload
 search, single frames, the JSON lines export under the export redaction
-policy, history `kind` filtering and vault isolation.
+policy, history `kind` filtering and workspace isolation.
 """
 
 import json
@@ -27,15 +27,15 @@ def conversation() -> list:
     ]
 
 
-def test_paging_filters_and_search(client: TestClient, vault: dict) -> None:
+def test_paging_filters_and_search(client: TestClient, workspace: dict) -> None:
     """
     Pages follow `seq`; direction and opcode filters repeat; search is a
     case-insensitive payload substring; text payloads are UTF-8 and
     binary ones base64.
     """
 
-    flow_id = seed_session(client, vault['id'], conversation())
-    url = frames_url(vault['id'], flow_id)
+    flow_id = seed_session(client, conversation())
+    url = frames_url(flow_id)
 
     first = client.get(url, params={'limit': 4}).json()
     second = client.get(url, params={'limit': 4, 'after_seq': first['next_after_seq']}).json()
@@ -59,7 +59,7 @@ def test_paging_filters_and_search(client: TestClient, vault: dict) -> None:
     assert client.get(url, params={'limit': 0}).status_code == 422
 
 
-def test_frame_read_and_long_payload_preview(client: TestClient, vault: dict) -> None:
+def test_frame_read_and_long_payload_preview(client: TestClient, workspace: dict) -> None:
     """
     A list shows the first 4 KiB of a payload (`clipped`); one frame
     returns all of it, the REST API as stored (unredacted, like flow
@@ -67,8 +67,8 @@ def test_frame_read_and_long_payload_preview(client: TestClient, vault: dict) ->
     """
 
     long = ('x' * 5000).encode()
-    flow_id = seed_session(client, vault['id'], [*conversation(), {'direction': 'server', 'opcode': 1, 'payload': long}])
-    url = frames_url(vault['id'], flow_id)
+    flow_id = seed_session(client, [*conversation(), {'direction': 'server', 'opcode': 1, 'payload': long}])
+    url = frames_url(flow_id)
 
     listed = client.get(url).json()['frames'][-1]['payload']
     single = client.get(f'{url}/7').json()
@@ -82,15 +82,15 @@ def test_frame_read_and_long_payload_preview(client: TestClient, vault: dict) ->
     assert client.get(f'{url}/0').status_code == 422
 
 
-def test_export_follows_the_export_redaction_policy(client: TestClient, vault: dict) -> None:
+def test_export_follows_the_export_redaction_policy(client: TestClient, workspace: dict) -> None:
     """
     JSON lines export: masked by default (JSON field by field), refused
     unmasked under `redact`, a choice required under `ask`, and as stored
     when the user chooses to reveal.
     """
 
-    flow_id = seed_session(client, vault['id'], conversation())
-    url = f'{frames_url(vault["id"], flow_id)}/export.jsonl'
+    flow_id = seed_session(client, conversation())
+    url = f'{frames_url(flow_id)}/export.jsonl'
 
     masked = client.get(url)
     lines = [json.loads(line) for line in masked.text.splitlines()]
@@ -116,42 +116,38 @@ def test_export_follows_the_export_redaction_policy(client: TestClient, vault: d
     assert [json.loads(line)['seq'] for line in filtered.text.splitlines()] == [2, 4]
 
 
-def test_history_kind_filter_and_session_summary(client: TestClient, vault: dict) -> None:
+def test_history_kind_filter_and_session_summary(client: TestClient, workspace: dict) -> None:
     """
     `kind=websocket` lists sessions only, each with its summary; `kind=http`
     leaves them out.
     """
 
-    flow_id = seed_session(client, vault['id'], conversation())
-    replay = client.post(f'{API}/vaults/{vault["id"]}/replay', json={'method': 'GET', 'url': 'http://127.0.0.1:9/'})
+    flow_id = seed_session(client, conversation())
+    replay = client.post(f'{API}/replay', json={'method': 'GET', 'url': 'http://127.0.0.1:9/'})
 
     assert replay.status_code == 200 and replay.json()['kind'] == 'http'
 
-    sessions = client.get(f'{API}/vaults/{vault["id"]}/flows', params={'kind': 'websocket'}).json()
-    plain = client.get(f'{API}/vaults/{vault["id"]}/flows', params={'kind': 'http'}).json()
+    sessions = client.get(f'{API}/flows', params={'kind': 'websocket'}).json()
+    plain = client.get(f'{API}/flows', params={'kind': 'http'}).json()
 
     assert [item['id'] for item in sessions] == [flow_id]
     assert sessions[0]['websocket']['client_frames'] == 4 and sessions[0]['websocket']['server_frames'] == 2
     assert flow_id not in [item['id'] for item in plain] and plain[0]['websocket'] is None
-    assert client.get(f'{API}/vaults/{vault["id"]}/flows', params={'kind': 'grpc'}).status_code == 422
+    assert client.get(f'{API}/flows', params={'kind': 'grpc'}).status_code == 422
 
 
-def test_frames_are_isolated_per_vault_and_need_a_session(client: TestClient, vault: dict) -> None:
+def test_frames_need_a_session(client: TestClient, workspace: dict) -> None:
     """
-    Another vault's session, an HTTP flow and an unknown flow are all 404.
+    An HTTP flow and an unknown flow are all 404.
     """
 
-    other = client.post(f'{API}/vaults', json={'name': 'Other', 'target_domain': 'other.test'}).json()
-    flow_id = seed_session(client, other['id'], conversation())
-    http = client.post(f'{API}/vaults/{vault["id"]}/replay', json={'method': 'GET', 'url': 'http://127.0.0.1:9/'}).json()
+    flow_id = seed_session(client, conversation())
+    http = client.post(f'{API}/replay', json={'method': 'GET', 'url': 'http://127.0.0.1:9/'}).json()
 
-    assert client.get(frames_url(other['id'], flow_id)).status_code == 200
+    assert client.get(frames_url(flow_id)).status_code == 200
 
     for url in (
-        frames_url(vault['id'], flow_id),
-        f'{frames_url(vault["id"], flow_id)}/1',
-        f'{frames_url(vault["id"], flow_id)}/export.jsonl',
-        frames_url(vault['id'], http['id']),
-        frames_url(vault['id'], 999_999),
+        frames_url(http['id']),
+        frames_url(999_999),
     ):
         assert client.get(url).status_code == 404, url

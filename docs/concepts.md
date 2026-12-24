@@ -24,25 +24,19 @@ workspace, and enforces scope and permissions in the backend for every person
 and every agent that touches it. [Why Phantom](./why-phantom.md) sets
 these choices against published research on LLM-assisted testing.
 
-## Workspace and vault
+## Workspace and workspace
 
-A **vault** is one research context: a bug bounty program, a client
+A **workspace** is one research context: a bug bounty program, a client
 engagement or a lab. Everything Phantom records belongs to exactly one
-vault: traffic, targets, scans, findings, notes, tags, payload
+workspace: traffic, targets, scans, findings, notes, tags, payload
 collections, Repeater tabs, comparisons, assets and reports. Deleting a
-vault deletes what it owns.
+workspace deletes what it owns.
 
-The interface works in one vault and calls it your **workspace**: there
-is nothing to create or choose. The API and the database can hold more
-than one, and these pages say "vault" where they describe them.
+Phantom has one **workspace**, made with the database: there is nothing
+to create, choose or name. Everything you capture, find and write is in
+it.
 
-Data never leaks between vaults. An object of another vault answers
-exactly like one that does not exist, for the interface, the REST API and
-agents alike.
-
-## Scope
-
-Each vault carries **scope rules**: hosts that are in scope and hosts that
+The workspace carries **scope rules**: hosts that are in scope and hosts that
 are out of scope. A rule is an exact host (`api.example.com`), a `*.`
 suffix (`*.example.com`, every name below the domain but not the domain
 itself), an IP address, a CIDR range or a URL prefix. `host:port` is kept
@@ -53,7 +47,7 @@ Scope is enforced by the backend, not by convention. It is checked when a
 target is created, when a scan starts, on replay, on every request a scan
 engine sends and on every agent call. Captured traffic is flagged in or
 out of scope, so the history can highlight or filter it. See
-[Workspace and scope](./guides/vaults.md).
+[Workspace and scope](./guides/workspace.md).
 
 ## Research objects and references
 
@@ -109,10 +103,9 @@ the user can change.
 ## Agents and permissions
 
 AI agents are first-class participants, not an afterthought. An agent
-connects with a personal access token that the user issues for chosen
-vaults, with a grant set (read, create, update, delete, export or execute
+connects with a personal access token that the user issues with a grant set (read, create, update, delete, export or execute
 on resources such as traffic, notes, findings or testing) and an expiry.
-Every tool call is checked against those grants and the vault's scope,
+Every tool call is checked against those grants and the workspace's scope,
 and recorded in an audit trail. Some actions are reserved for the user
 whatever the grant, such as issuing tokens or changing the redaction
 policy.
@@ -120,7 +113,7 @@ policy.
 Agents reach Phantom through the built-in [MCP server](./agents/mcp.md),
 and through the [Agent Bridge](./agents/bridge.md) for persistent
 conversations, tasks and approvals. Both call the same services as the
-interface, so a person and an agent always see the same vault.
+interface, so a person and an agent always see the same workspace.
 
 ## A research session, end to end
 
@@ -149,7 +142,7 @@ interface, so a person and an agent always see the same vault.
    from chosen findings and evidence by reference, review it, freeze it
    and export it as Markdown, a printable HTML page or a Word document.
 
-An agent can take part at any step, within the grants and vaults its
+An agent can take part at any step, within the grants its
 token allows, and with secrets redacted unless the user decided
 otherwise.
 

@@ -16,11 +16,11 @@ from app.runtime.scan_history import ScanHistoryRecorder
 from tests.intruder_support import target_server
 
 
-def scan(client: TestClient, vault: dict, record: bool, engines: tuple = ('crawler',)) -> dict:
+def scan(client: TestClient, workspace: dict, record: bool, engines: tuple = ('crawler',)) -> dict:
     with target_server() as server:
-        host = client.post(f'/api/v1/vaults/{vault["id"]}/targets', json={'identifier': '127.0.0.1'})
-        target_id = host.json()['id'] if host.status_code == 201 else client.get(f'/api/v1/vaults/{vault["id"]}/targets').json()[0]['id']
-        base = f'/api/v1/vaults/{vault["id"]}/scans'
+        host = client.post('/api/v1/targets', json={'identifier': '127.0.0.1'})
+        target_id = host.json()['id'] if host.status_code == 201 else client.get('/api/v1/targets').json()[0]['id']
+        base = '/api/v1/scans'
         started = client.post(base, json={
             'target_id': target_id,
             'url':       f'http://127.0.0.1:{server.port}/',
@@ -47,37 +47,37 @@ def scan(client: TestClient, vault: dict, record: bool, engines: tuple = ('crawl
     raise AssertionError('scan did not finish')
 
 
-def history(client: TestClient, vault: dict, query: str) -> list:
-    return client.get(f'/api/v1/vaults/{vault["id"]}/flows', params={'search': query}).json()
+def history(client: TestClient, workspace: dict, query: str) -> list:
+    return client.get('/api/v1/flows', params={'search': query}).json()
 
 
-def test_scan_requests_reach_history_only_when_asked(client: TestClient, vault: dict) -> None:
-    quiet = scan(client, vault, record=False)
+def test_scan_requests_reach_history_only_when_asked(client: TestClient, workspace: dict) -> None:
+    quiet = scan(client, workspace, record=False)
 
     assert quiet['status'] == 'completed'
-    assert history(client, vault, 'source:scan') == []
+    assert history(client, workspace, 'source:scan') == []
 
-    loud = scan(client, vault, record=True)
-    rows = history(client, vault, 'source:scan')
+    loud = scan(client, workspace, record=True)
+    rows = history(client, workspace, 'source:scan')
 
     assert loud['status'] == 'completed'
     assert rows and all(row['source'] == 'scan' for row in rows)
     assert loud['result_summary']['recorded_requests'] == len(rows)
-    assert history(client, vault, 'source:browser') == []
+    assert history(client, workspace, 'source:browser') == []
 
 
-def test_a_scan_with_signatures_keeps_its_requests(client: TestClient, vault: dict) -> None:
+def test_a_scan_with_signatures_keeps_its_requests(client: TestClient, workspace: dict) -> None:
     """
     Counting the signature runs holds the database's write lock until the
     scan ends; the history is written before that, not refused by it.
     """
 
-    done = scan(client, vault, record=True, engines=('crawler', 'signature'))
+    done = scan(client, workspace, record=True, engines=('crawler', 'signature'))
     summary = done['result_summary']
 
     assert done['status'] == 'completed' and summary['signature']['signatures'] > 0
     assert summary['recorded_requests'] > summary['crawler']['pages_crawled'] and 'lost_requests' not in summary
-    assert history(client, vault, 'source:scan')
+    assert history(client, workspace, 'source:scan')
 
 
 def test_blocked_requests_are_not_recorded_and_the_limit_holds() -> None:
@@ -103,7 +103,7 @@ def test_blocked_requests_are_not_recorded_and_the_limit_holds() -> None:
 
 
 def test_the_recorder_keeps_at_most_its_limit() -> None:
-    recorder = ScanHistoryRecorder(session_factory=None, bus=None, vault_id=1, scope=ScopePolicy.from_rules({'in': ['127.0.0.1']}), limit=0)
+    recorder = ScanHistoryRecorder(session_factory=None, bus=None, scope=ScopePolicy.from_rules({'in': ['127.0.0.1']}), limit=0)
 
     asyncio.run(recorder.record({'method': 'GET', 'url': 'http://127.0.0.1/', 'response': {'status_code': 200}}))
 

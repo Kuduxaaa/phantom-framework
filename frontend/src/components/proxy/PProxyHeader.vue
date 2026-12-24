@@ -2,8 +2,7 @@
 /**
  * Header of the proxy sheet.
  *
- * Shows the active tool's title and two independent switches: capture
- * (into this vault, or taking over from another vault) and intercept,
+ * Shows the active tool's title and two independent switches: capture and intercept,
  * the research browser, and the session label stored on captured
  * traffic once there is one (set from the ⋯ menu). On
  * History it also offers clearing the history, which asks for a second
@@ -22,7 +21,7 @@ import type { ProxyTool } from '@/composables/useProxyTools'
 import { useInterceptStore } from '@/stores/intercept'
 import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { requestCount, withKept } from '@/utils/flowDelete'
 
 interface Props {
@@ -39,7 +38,7 @@ const CONFIRM_MS = 4000
 const proxy = useProxyStore()
 const intercept = useInterceptStore()
 const ui = useUiStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 
 const toggling = ref<boolean>(false)
 const confirmingClear = ref<boolean>(false)
@@ -60,21 +59,14 @@ let confirmTimer: number | undefined
 
 const address = computed<string>(() => (proxy.status ? `${proxy.status.host}:${proxy.status.port}` : ''))
 
-const runningElsewhere = computed<boolean>(() => Boolean(proxy.status?.running && !proxy.capturingHere))
-
 const captureLabel = computed<string>(() => {
   if (!proxy.status) return 'Checking proxy'
   if (proxy.capturingHere) return 'Capturing'
-  if (runningElsewhere.value) return 'Capturing into another workspace'
 
   return 'Stopped'
 })
 
-const captureAction = computed<string>(() => {
-  if (proxy.capturingHere) return 'Stop'
-
-  return runningElsewhere.value ? 'Capture here' : 'Start'
-})
+const captureAction = computed<string>(() => (proxy.capturingHere ? 'Stop' : 'Start'))
 
 onBeforeUnmount(() => window.clearTimeout(confirmTimer))
 
@@ -131,8 +123,7 @@ async function clearHistory(): Promise<void> {
 
     <PProxySwitch
       :on="proxy.capturingHere"
-      :other="runningElsewhere"
-      :disabled="toggling || !vaults.active"
+      :disabled="toggling || !workspace.current"
       :title="address ? `${captureAction} capture · ${address}` : `${captureAction} capture`"
       :action="captureAction"
       @toggle="toggleCapture"

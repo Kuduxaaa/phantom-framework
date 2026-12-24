@@ -1,9 +1,9 @@
 # Workflows
 
-A workflow chains a few approved steps inside one vault: select
+A workflow chains a few approved steps: select
 findings, keep the severe ones, mark them for triage, count them and
 tell you. It runs when you start it, on a schedule or when something
-happens in the vault, and it can never do more than the steps it is
+happens in the workspace, and it can never do more than the steps it is
 built from.
 
 ## Steps
@@ -67,7 +67,7 @@ was started with.
   through every step without changing anything: steps that change data
   only report what they would hand on, and approvals are skipped.
 - **On a schedule**, every 15 minutes to every week.
-- **On an event** in the vault: a scan completes, or a finding is
+- **On an event** in the workspace: a scan completes, or a finding is
   created.
 
 A schedule slot or an event starts one run, however often it is
@@ -89,7 +89,7 @@ finishes, nothing after it starts.
 
 Every step is checked when it runs, not when it was saved: the workflow
 must still be on, its definition must still check, and each step goes
-through the same checks as the interface (the vault scope, the
+through the same checks as the interface (the workspace scope, the
 engagement rules, the emergency stop). **Start a scan** stops the run
 until you approve that step, and it is refused in runs started by a
 schedule or an event. At most two runs execute at once, and each step
@@ -108,11 +108,11 @@ followed by a summary. Choosing one copies it, turned off, and opens it.
 | `GET /workflows/nodes` | | the steps and the events |
 | `GET /workflows/templates` | | templates |
 | `POST /workflows/check` | definition | `{problems}` |
-| `GET/POST /vaults/{id}/workflows` | definition | workflows / the new one |
-| `POST /vaults/{id}/workflows/from-template/{key}` | | the copy, turned off |
-| `GET/PATCH/DELETE /vaults/{id}/workflows/{wid}` | changes | the workflow |
-| `GET /vaults/{id}/workflows/{wid}/versions` | | versions |
-| `POST /vaults/{id}/workflows/{wid}/versions/{v}/restore` | | the workflow |
-| `GET/POST /vaults/{id}/workflows/{wid}/runs` | `{dry_run}` | runs / the new run (`409` when off or with problems) |
-| `GET /vaults/{id}/workflow-runs/{rid}` | | the run |
-| `POST /vaults/{id}/workflow-runs/{rid}/approve`, `/cancel`, `/resume` | | the run |
+| `GET/POST /workflows` | definition | workflows / the new one |
+| `POST /workflows/from-template/{key}` | | the copy, turned off |
+| `GET/PATCH/DELETE /workflows/{wid}` | changes | the workflow |
+| `GET /workflows/{wid}/versions` | | versions |
+| `POST /workflows/{wid}/versions/{v}/restore` | | the workflow |
+| `GET/POST /workflows/{wid}/runs` | `{dry_run}` | runs / the new run (`409` when off or with problems) |
+| `GET /workflow-runs/{rid}` | | the run |
+| `POST /workflow-runs/{rid}/approve`, `/cancel`, `/resume` | | the run |

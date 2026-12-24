@@ -20,19 +20,16 @@ const skills: SkillsMessages = {
     all:     'Все',
     builtin: 'Встроенные',
     global:  'Мои',
-    vault:   'Только здесь',
   },
 
   scope: {
     builtin: 'Встроенный · только чтение',
     global:  'Ваша библиотека',
-    vault:   'Это пространство',
   },
 
   scopeWord: {
     builtin: 'встроенный',
     global:  'библиотечный',
-    vault:   'навык пространства',
   },
 
   hero: {
@@ -41,10 +38,7 @@ const skills: SkillsMessages = {
     on:           'Вкл.',
     off:          'Выкл.',
     toggle:       'Навык включён',
-    inVault:      'в этом пространстве',
-    offInLibrary: 'Выключен в вашей библиотеке',
     customize:    'Настроить',
-    copyToVault:  'Копия в пространстве',
     export:       'Экспорт',
     delete:       'Удалить',
     confirm:      'Удалить навык со всеми версиями? В разговорах останется то, что они уже использовали.',
@@ -131,9 +125,6 @@ const skills: SkillsMessages = {
   create: {
     title:    'Новый навык',
     hint:     'Опишите навык в формате SKILL.md: сначала YAML-заголовок, затем методика в Markdown. Текст проверяется по ходу ввода.',
-    where:    'Сохранить в',
-    global:   'Мою библиотеку',
-    vault:    'Это пространство',
     submit:   'Создать навык',
     creating: 'Создание…',
     cancel:   'Отмена',

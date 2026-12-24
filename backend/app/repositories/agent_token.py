@@ -1,12 +1,12 @@
 """
-Personal access token queries, including the permitted-vault links.
+Personal access token queries.
 """
 
-from typing import Dict, Iterable, List, Optional, Set
+from typing import List, Optional
 
-from sqlalchemy import delete, insert, select
+from sqlalchemy import select
 
-from app.models import AgentToken, agent_token_vaults
+from app.models import AgentToken
 from app.repositories.base import BaseRepository
 
 
@@ -39,40 +39,3 @@ class AgentTokenRepository(BaseRepository[AgentToken]):
             query = query.where(AgentToken.purpose == purpose)
 
         return await self.all(query)
-
-    async def vaults_of(self, token_ids: Iterable[int]) -> Dict[int, List[int]]:
-        """
-        Permitted vault ids per token.
-        """
-
-        ids = list(token_ids)
-        found: Dict[int, List[int]] = {token_id: [] for token_id in ids}
-
-        if not ids:
-            return found
-
-        rows = await self.session.execute(
-            select(agent_token_vaults.c.token_id, agent_token_vaults.c.vault_id)
-            .where(agent_token_vaults.c.token_id.in_(ids))
-            .order_by(agent_token_vaults.c.vault_id)
-        )
-
-        for token_id, vault_id in rows:
-            found[token_id].append(vault_id)
-
-        return found
-
-    async def set_vaults(self, token_id: int, vault_ids: Set[int]) -> None:
-        """
-        Replace a token's permitted vaults.
-        """
-
-        await self.session.execute(delete(agent_token_vaults).where(agent_token_vaults.c.token_id == token_id))
-
-        if vault_ids:
-            await self.session.execute(
-                insert(agent_token_vaults),
-                [{'token_id': token_id, 'vault_id': vault_id} for vault_id in sorted(vault_ids)],
-            )
-
-        await self.session.flush()

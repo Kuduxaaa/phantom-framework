@@ -3,7 +3,7 @@ Ready-made workflows (`docs/guides/workflows.md`, "Templates").
 
 Each template states what it does, the capabilities it uses (its node
 kinds, derived from the steps so they cannot drift), where it comes from
-and what it needs in the vault. A template is copied into a vault as an
+and what it needs in the workspace. A template is copied into a workspace as an
 ordinary workflow the user can change; it grants nothing by itself.
 """
 

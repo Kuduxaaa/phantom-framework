@@ -1,5 +1,5 @@
 """
-Vault file endpoints (`docs/files/index.md`).
+Workspace file endpoints (`docs/files/index.md`).
 
 Fixed paths (`/files/stats`, `/files/starter-folders`, `/files/trash`,
 `/files/upload`) are registered before `/files/{file_id}`.

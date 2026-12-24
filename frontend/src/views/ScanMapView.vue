@@ -12,10 +12,10 @@ import PScanMapWindow from '@/components/scans/PScanMapWindow.vue'
 import { t } from '@/i18n'
 import { useScansStore } from '@/stores/scans'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 const route = useRoute()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const scans = useScansStore()
 const ui = useUiStore()
 
@@ -32,7 +32,7 @@ watch(() => scan.value?.target_identifier, (name) => {
 
 onMounted(async () => {
   realtime.connect()
-  await vaults.load()
+  await workspace.load()
 })
 
 onBeforeUnmount(() => realtime.disconnect())

@@ -1,3 +1,3 @@
 """
-Session profiles: per-vault test identities applied to outgoing requests.
+Session profiles: per-workspace test identities applied to outgoing requests.
 """

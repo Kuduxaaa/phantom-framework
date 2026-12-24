@@ -249,11 +249,11 @@ The options are persisted under the `proxy.intercept` setting:
 
 - `requests` (default on): hold a request before it is sent upstream;
 - `responses` (default off): hold a response before it reaches the client;
-- `in_scope_only` (default on): hold only hosts in the capture vault's
+- `in_scope_only` (default on): hold only hosts in the capture workspace's
   scope. The scope is read for every exchange while the switch is on.
 - `block_out_of_scope` (default off), **Block out of scope** in the
   Intercept toolbar: strict scope. While it is on, every request to a
-  host outside the capture vault's scope is refused with `403` and an
+  host outside the capture workspace's scope is refused with `403` and an
   `X-Phantom-Blocked: scope` header, whether the intercept switch is on
   or not: plain requests, WebSocket upgrades and CONNECT tunnels alike.
   Nothing is sent upstream and nothing is recorded. This is how the
@@ -320,10 +320,6 @@ Decisions and releases:
   and nothing is relayed.
 - Deciding on a released message returns 409; unknown ids return 404; of
   two decisions arriving together exactly one applies.
-- Every held message keeps the vault it was captured for. An agent sees
-  and decides only messages of vaults its token reaches, so moving
-  capture to another vault never hands an agent the previous vault's
-  traffic.
 - On the plain path, the upstream total timeout (300 s) still runs while a
   response is held, so a response body larger than the body limit may be
   cut if it is held for longer.
@@ -331,7 +327,7 @@ Decisions and releases:
 History: the stored flow is what was actually sent. `intercepted` marks a
 flow with a held side, `edited` a flow whose held side was changed.
 
-Realtime (global events; the capture vault is in the payload):
+Realtime (global events; the capture workspace is in the payload):
 `intercept.held` (item summary), `intercept.released` (`id`, `direction`,
 `decision`, `reason`, `edited`), `intercept.updated` (switch, options and
 rules). `proxy.status` also carries `intercepting` and `held`.

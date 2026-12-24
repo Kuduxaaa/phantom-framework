@@ -1,10 +1,7 @@
 """
 Lookups, checks and events shared by the note services.
 
-Everything is vault-scoped: a note, folder or tag of another vault is
-reported exactly like one that does not exist.
-
-A note can back a Markdown file of the vault's file workspace
+A note can back a Markdown file of the workspace's file workspace
 (`docs/files/markdown-notes.md`). Every save, move and archive keeps that
 file row in step in the same transaction (`follow_files`), and
 `changed` announces `file.updated` for it next to `note.updated`.
@@ -28,12 +25,12 @@ from app.repositories import (
     NoteRepository,
     NoteRevisionRepository,
     TagRepository,
-    VaultFileRepository,
+    ResearchFileRepository,
 )
 from app.schemas.notes import NoteSummary
 from app.services.base import BaseService
 from app.services.notes.views import note_summary, utcnow
-from app.services.vault_service import VaultService
+from app.services.workspace_service import WorkspaceService
 
 
 EVENT = 'note.updated'
@@ -119,56 +116,56 @@ class NoteAccess(BaseService):
 
         return NoteObjectRepository(self.session)
 
-    async def vault(self, vault_id: int) -> None:
+    async def workspace(self) -> None:
         """
-        Require the vault of the route or tool call.
+        Require the workspace of the route or tool call.
 
         Raises:
-            NotFoundError: The vault does not exist.
+            NotFoundError: The workspace does not exist.
         """
 
-        await VaultService(self.session, self.bus).get(vault_id)
+        await WorkspaceService(self.session, self.bus).get()
 
-    async def owned(self, vault_id: int, note_id: int) -> Note:
+    async def owned(self, note_id: int) -> Note:
         """
-        A note of a vault.
+        A note of a workspace.
 
         Raises:
-            NotFoundError: It does not exist or belongs to another vault.
+            NotFoundError: It does not exist.
         """
 
         note = await self.notes.get(note_id)
 
-        if note is None or note.vault_id != vault_id:
+        if note is None:
             raise NotFoundError('Note', note_id)
 
         return note
 
-    async def folder(self, vault_id: int, folder_id: int) -> NoteFolder:
+    async def folder(self, folder_id: int) -> NoteFolder:
         """
-        A folder of a vault.
+        A folder of a workspace.
 
         Raises:
-            NotFoundError: It does not exist or belongs to another vault.
+            NotFoundError: It does not exist.
         """
 
         folder = await self.folders.get(folder_id)
 
-        if folder is None or folder.vault_id != vault_id:
+        if folder is None:
             raise NotFoundError('Note folder', folder_id)
 
         return folder
 
-    async def vault_tags(self, vault_id: int, tag_ids: Iterable[int]) -> List[Tag]:
+    async def workspace_tags(self, tag_ids: Iterable[int]) -> List[Tag]:
         """
-        Resolve tag ids that must all belong to the vault, in order.
+        Resolve tag ids that must all belong to the workspace, in order.
 
         Raises:
-            InvalidValueError: A tag does not exist in this vault.
+            InvalidValueError: A tag does not exist in this workspace.
         """
 
         requested = list(dict.fromkeys(tag_ids))
-        found = {tag.id: tag for tag in await TagRepository(self.session).of_vault(vault_id, requested)}
+        found = {tag.id: tag for tag in await TagRepository(self.session).of_workspace(requested)}
         missing = [tag_id for tag_id in requested if tag_id not in found]
 
         if missing:
@@ -198,10 +195,10 @@ class NoteAccess(BaseService):
 
         summary = (await self.summaries([(note, '')]))[0].model_dump(mode='json', exclude={'excerpt'})
 
-        await self.announce(EVENT, {'action': action, 'note': summary}, vault_id=note.vault_id)
+        await self.announce(EVENT, {'action': action, 'note': summary})
 
         for file in self.followed:
-            await self.announce(FILE_EVENT, {'action': 'note_changed', 'file': file}, vault_id=file['vault_id'])
+            await self.announce(FILE_EVENT, {'action': 'note_changed', 'file': file})
 
         self.followed = []
 
@@ -215,7 +212,7 @@ class NoteAccess(BaseService):
         agent = principal is not None and principal.is_agent
         checksum = hashlib.sha256(note.body.encode('utf-8')).hexdigest()
 
-        self.followed += await VaultFileRepository(self.session).follow_note(
+        self.followed += await ResearchFileRepository(self.session).follow_note(
             note,
             checksum,
             'agent' if agent else 'user',
@@ -228,12 +225,12 @@ class NoteAccess(BaseService):
         Ids of the files a note backs.
         """
 
-        return [file.id for file in await VaultFileRepository(self.session).for_note(note_id)]
+        return [file.id for file in await ResearchFileRepository(self.session).for_note(note_id)]
 
-    async def files_gone(self, vault_id: int, ids: Iterable[int]) -> None:
+    async def files_gone(self, ids: Iterable[int]) -> None:
         """
         Announce files deleted with their note.
         """
 
         for file_id in ids:
-            await self.announce(FILE_DELETED_EVENT, {'id': file_id, 'vault_id': vault_id}, vault_id=vault_id)
+            await self.announce(FILE_DELETED_EVENT, {'id': file_id})

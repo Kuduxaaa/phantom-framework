@@ -10,7 +10,7 @@
  * shifts the layout, and errors with what went wrong and, on the last
  * one, Try again. A complete reply
  * gets its evidence line (`PAgentEvidence`): the references it cites,
- * checked against the vault, also label the chips in its text.
+ * checked against the workspace, also label the chips in its text.
  */
 
 import { computed, ref } from 'vue'
@@ -96,7 +96,7 @@ const time = computed<string>(() => {
 
     <p v-if="gap" class="p-turn__gap">{{ t('agent.turn.gap') }}</p>
 
-    <PAgentEvidence v-if="!message.streaming && message.type === 'text' && text.trim()" :vault-id="message.vault_id" :message-id="message.id" :text="text" @links="checked" />
+    <PAgentEvidence v-if="!message.streaming && message.type === 'text' && text.trim()" :message-id="message.id" :text="text" @links="checked" />
 
     <div v-if="refs.length" class="p-turn__refs">
       <PAgentRefChip v-for="item in refs" :key="`${item.kind}:${item.id}`" :item="item" />

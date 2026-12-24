@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from app.agents.providers.types import DoneEvent, TextDelta, ToolCall, ToolCallEvent, UsageEvent
 from app.core.bridge.plan import MAX_STEPS
-from tests.bridge_support import BRIDGE, connect, conversation, task, vault_of
+from tests.bridge_support import BRIDGE, connect, conversation, task
 from tests.provider_support import conversation as provider_conversation, create_provider, install, messages, send, task_done, tasks, wait_for
 from tests.test_bridge_tasks import claim
 
@@ -24,11 +24,9 @@ def test_a_bridge_agent_publishes_and_updates_its_plan(client: TestClient) -> No
     by reports that do not send one; a plan that is too long or has an
     unknown state is refused.
     """
-
-    vault_id = vault_of(client)
     agent = connect(client)
-    chat = conversation(client, vault_id, agent)
-    created = task(client, vault_id, conversation_id=chat['id'])
+    chat = conversation(client, agent)
+    created = task(client, conversation_id=chat['id'])
     lease = claim(client, created['id'], agent.headers)['lease_id']
 
     first = progress(client, created['id'], agent.headers, lease_id=lease, text='planning', plan=[
@@ -65,14 +63,13 @@ def test_a_model_shows_its_plan_without_approval_or_tool_rows(client: TestClient
         [ToolCallEvent(ToolCall('call_plan', 'show_plan', {'steps': [{'title': 'List findings', 'state': 'running'}, {'title': 'Summarise', 'state': 'pending'}]})), UsageEvent(10, 2), DoneEvent('tool_calls')],
         [TextDelta('Here is the summary.'), UsageEvent(10, 2), DoneEvent()],
     ])
-    vault_id = vault_of(client)
-    chat = provider_conversation(client, vault_id, create_provider(client))
+    chat = provider_conversation(client, create_provider(client))
 
     send(client, chat['id'], 'Summarise the findings')
-    wait_for(lambda: task_done(client, vault_id))
+    wait_for(lambda: task_done(client))
 
     names = [spec.name for spec in adapter.requests[0].tools]
-    plan = tasks(client, vault_id)[0]['progress']['plan']
+    plan = tasks(client)[0]['progress']['plan']
     kinds = {row['type'] for row in messages(client, chat['id'])}
 
     assert 'show_plan' in names
@@ -91,11 +88,10 @@ def test_a_malformed_plan_is_answered_not_stored(client: TestClient) -> None:
         [ToolCallEvent(ToolCall('call_plan', 'show_plan', {'steps': 'do everything'})), UsageEvent(10, 2), DoneEvent('tool_calls')],
         [TextDelta('ok'), UsageEvent(10, 2), DoneEvent()],
     ])
-    vault_id = vault_of(client)
-    chat = provider_conversation(client, vault_id, create_provider(client))
+    chat = provider_conversation(client, create_provider(client))
 
     send(client, chat['id'], 'go')
-    wait_for(lambda: task_done(client, vault_id))
+    wait_for(lambda: task_done(client))
 
     assert 'plan refused' in adapter.requests[1].messages[-1].text
-    assert (tasks(client, vault_id)[0]['progress'] or {}).get('plan') is None
+    assert (tasks(client)[0]['progress'] or {}).get('plan') is None

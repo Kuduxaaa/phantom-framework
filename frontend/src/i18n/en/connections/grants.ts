@@ -31,16 +31,15 @@ const grants = {
   },
 
   resources: {
-    vault_meta:      { label: 'Workspaces',          hint: 'Create and delete workspaces, change scope; targets, scans' },
+    engagement:      { label: 'Engagement',      hint: 'Targets, the scope and the engagement rules; scans' },
     http_evidence:   { label: 'HTTP evidence',   hint: 'Proxy history, bodies, WebSocket frames, HAR; delete clears and prunes' },
     notes:           { label: 'Notes',           hint: 'Research notes, folders, revisions' },
-    files:           { label: 'Files',           hint: 'Workspace files: upload, read, edit, revisions, trash' },
+    files:           { label: 'Files',           hint: 'Files: upload, read, edit, revisions, trash' },
     skills:          { label: 'Skills',          hint: 'Research methods agents can read; only you create or change them' },
     findings:        { label: 'Findings',        hint: 'Findings and their evidence' },
-    payloads:        { label: 'Payloads',        hint: "The workspace's payload collections" },
-    payloads_global: { label: 'Global payloads', hint: 'The library shared by every workspace' },
+    payloads:        { label: 'Payloads',        hint: 'The payload library' },
     reports:         { label: 'Reports',         hint: 'Drafting, comments; update finalises or reopens, export makes the file' },
-    workspace:       { label: 'Workspace',       hint: 'Tags, bookmarks, views, Repeater tabs, comparisons, assets' },
+    workspace:       { label: 'Research tools',  hint: 'Tags, bookmarks, views, Repeater tabs, comparisons, assets' },
     sensitive:       { label: 'Sensitive data',  hint: 'Unmasked secrets, when your redaction policy allows' },
     testing:         { label: 'Active testing',  hint: 'Replay, Repeater send, intercept, scans, Intruder' },
     bridge:          { label: 'Agent Bridge',    hint: 'Conversations, messages, tasks; execute: control the interface (open, highlight, navigate)' },
@@ -48,9 +47,9 @@ const grants = {
 
   cells: {
     bridgeExecute:      'Control the interface (open, highlight, navigate)',
-    vaultMetaCreate:    'Create workspaces',
-    vaultMetaUpdate:    'Change workspaces and their scope',
-    vaultMetaDelete:    'Delete workspaces',
+    engagementCreate:    'Add targets',
+    engagementUpdate:    'Change the scope and targets',
+    engagementDelete:    'Delete targets',
     httpEvidenceDelete: 'Delete, clear and prune history',
     reportsUpdate:      'Write reports, finalise and reopen them',
     reportsExport:      'Export reports',
@@ -63,7 +62,7 @@ const grants = {
 
     read_only: {
       label:       'Read only',
-      description: 'Reads research data in every workspace; changes nothing.',
+      description: 'Reads research data; changes nothing.',
     },
 
     research_assistant: {
@@ -83,7 +82,7 @@ const grants = {
 
     full_access: {
       label:       'Full access',
-      description: 'Everything: active testing, unmasked secrets, workspace and scope changes, deleting history, finalising and exporting reports.',
+      description: 'Everything: active testing, unmasked secrets, scope changes, deleting history, finalising and exporting reports.',
     },
   },
 

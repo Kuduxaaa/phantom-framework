@@ -49,9 +49,8 @@ library as `collection:<id>`:
 
 When a scan starts, each referenced collection is read once and its
 values (the first 5,000; the scan log says when a collection is larger)
-take the place of the reference. A scan reaches its own vault's
-collections and the global ones. A signature whose reference points at a
-missing, archived or other vault's collection is skipped and the scan log
+take the place of the reference. A signature whose reference points at a
+missing or archived collection is skipped and the scan log
 names it; it never runs with an empty list. Reading payloads from a file
 is not supported.
 
@@ -129,7 +128,7 @@ running. See [Requests](./requests.md#stopping-early).
 
 ## Scope and load
 
-Every payload request is checked against the vault's scope like any other
+Every payload request is checked against the workspace's scope like any other
 scan request. Large clusterbomb attacks are slow and visible to the
 target; prefer a short list of precise values over exhaustive ones, and
 keep wide fuzzing for Intruder, where you can watch and stop an attack as

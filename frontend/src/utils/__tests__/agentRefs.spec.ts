@@ -50,7 +50,7 @@ describe('idempotency key reuse on retry', () => {
 
 describe('approval cards', () => {
   const approval: Approval = {
-    id: 2, vault_id: 1, conversation_id: 3, task_id: 7, message_id: 44, requested_by: { kind: 'agent', agent_id: 'agt_1' },
+    id: 2, conversation_id: 3, task_id: 7, message_id: 44, requested_by: { kind: 'agent', agent_id: 'agt_1' },
     operation: 'Replay request #812 with a modified token', resources: [{ kind: 'flow', id: 812 }], grant: 'testing.execute',
     reason: ' check the session ', state: 'pending', expires_at: '2026-11-28T10:30:00Z', decided_at: null, decided_by: null,
     note: null, created_at: '2026-11-28T10:00:00Z',
@@ -74,7 +74,7 @@ describe('approval cards', () => {
 
 describe('timeline', () => {
   it('places tasks after the messages written before them, then pending sends', () => {
-    const base = { conversation_id: 1, vault_id: 1, sender: { kind: 'user' as const, agent_id: null }, type: 'text' as const, refs: [], task_id: null, delivery: 'delivered' as const, failed_reason: null, streaming: false, attempts: 0, delivered_at: null, failed_at: null, completed_at: null }
+    const base = { conversation_id: 1, sender: { kind: 'user' as const, agent_id: null }, type: 'text' as const, refs: [], task_id: null, delivery: 'delivered' as const, failed_reason: null, streaming: false, attempts: 0, delivered_at: null, failed_at: null, completed_at: null }
     const messages = [{ ...base, id: 1, seq: 1, content: 'a', created_at: '2026-11-28T10:00:00Z' }, { ...base, id: 2, seq: 2, content: 'b', created_at: '2026-11-28T10:02:00Z' }]
     const task = { id: 9, created_at: '2026-11-28T10:01:00Z' } as never
     const rows = timeline(messages, [task], [createPending(1, 'c', [])])

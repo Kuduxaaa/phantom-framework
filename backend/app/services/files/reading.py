@@ -8,7 +8,7 @@ from typing import AsyncIterator, Tuple
 
 from app.core.exceptions import InvalidValueError
 from app.core.files import TEXT_KINDS
-from app.models import VaultFile
+from app.models import ResearchFile
 
 
 @dataclass(frozen=True)
@@ -39,7 +39,7 @@ class Download:
     quarantined: bool
 
     @classmethod
-    def of(cls, file: VaultFile, chunks: AsyncIterator[bytes], mime: str, size: int, sha256: str, inline: bool) -> 'Download':
+    def of(cls, file: ResearchFile, chunks: AsyncIterator[bytes], mime: str, size: int, sha256: str, inline: bool) -> 'Download':
         """
         The download of some content of a file.
         """
@@ -47,7 +47,7 @@ class Download:
         return cls(chunks, file.name, mime, size, sha256, inline, file.kind, tuple(file.flags or ()), file.quarantined)
 
 
-def refuse_unreadable(file: VaultFile) -> None:
+def refuse_unreadable(file: ResearchFile) -> None:
     """
     Refuse to read a file as text unless it is text and not quarantined.
 

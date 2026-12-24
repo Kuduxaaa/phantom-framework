@@ -139,7 +139,7 @@ class TurnBridge:
 
         return view.context, view.notice
 
-    async def start_task(self, principal: Principal, vault_id: int, conversation_id: int, refs: List[dict]) -> Tuple[int, str]:
+    async def start_task(self, principal: Principal, conversation_id: int, refs: List[dict]) -> Tuple[int, str]:
         """
         Create, claim and start the turn's task.
 
@@ -149,7 +149,6 @@ class TurnBridge:
 
         async with self.services() as bridge:
             task = await bridge.tasks.create(principal, TaskCreate(
-                vault_id        = vault_id,
                 conversation_id = conversation_id,
                 action          = 'reply',
                 context_refs    = [Ref(**ref) for ref in refs][:50],

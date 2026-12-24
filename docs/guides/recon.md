@@ -25,7 +25,7 @@ appears as soon as it ends.
 four, so nothing is sent to the host.
 
 Steps that send traffic follow the same rules as a scan: the scope, the
-networks it excludes, the [engagement rules](./vaults.md) and the
+networks it excludes, the [engagement rules](./workspace.md) and the
 emergency stop. Their page requests are recorded in History.
 
 ### Who is told the name

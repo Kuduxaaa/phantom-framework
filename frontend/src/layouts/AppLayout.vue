@@ -44,7 +44,7 @@ import PAgentPanel from '@/components/agent/PAgentPanel.vue'
 import { useFindingsStore } from '@/stores/findings'
 import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { useKeybinding } from '@/composables/useKeybinding'
 import { usePageList } from '@/composables/usePageList'
 import { useAgentPanel, useSidebarPanel } from '@/composables/usePanels'
@@ -56,7 +56,7 @@ import { useWorkspaceContextPublisher } from '@/composables/useWorkspaceContext'
 import { useNavChords } from '@/composables/useNavChords'
 
 const ui = useUiStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const findings = useFindingsStore()
 const proxy = useProxyStore()
 const sidebar = useSidebarPanel()
@@ -165,7 +165,7 @@ onMounted(async () => {
   realtime.connect()
 
   void safety.load()
-  await vaults.load()
+  await workspace.load()
 
   await proxy.loadStatus().catch(() => undefined)
 })
@@ -205,13 +205,13 @@ function skipToContent(): void {
         <a class="p-app__skip" href="#main" @click.prevent="skipToContent">{{ t('shell.skip') }}</a>
         <PHaltBanner />
         <div class="p-app__body">
-          <div v-if="vaults.error && !vaults.items.length" class="p-app__offline">
+          <div v-if="workspace.error && !workspace.ready" class="p-app__offline">
             <PEmptyTorii
               :title="t('shell.offline.title')"
-              :hint="t('shell.offline.hint', { error: vaults.error })"
+              :hint="t('shell.offline.hint', { error: workspace.error })"
             >
               <template #action>
-                <PButton variant="primary" @click="vaults.load()">{{ t('common.actions.retry') }}</PButton>
+                <PButton variant="primary" @click="workspace.load()">{{ t('common.actions.retry') }}</PButton>
               </template>
             </PEmptyTorii>
           </div>
@@ -236,7 +236,7 @@ function skipToContent(): void {
               <div id="p-page-drop" class="p-app__drop" :class="{ 'is-open': listOpen }" :inert="!listOpen" @click="onPagePick" />
             </template>
             <RouterView v-slot="{ Component }">
-              <component :is="Component" :key="vaults.activeId ?? 0" />
+              <component :is="Component" />
             </RouterView>
             <PAgentPanel v-if="routed && !onAgentPage" />
           </template>

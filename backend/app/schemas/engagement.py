@@ -26,7 +26,7 @@ class WindowInput(Schema):
 
 class EngagementInput(Schema):
     """
-    The rules of a vault, replaced as a whole.
+    The rules of a workspace, replaced as a whole.
     """
 
     active_testing: bool = True

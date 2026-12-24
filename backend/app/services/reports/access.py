@@ -1,8 +1,7 @@
 """
 Lookups, checks and events shared by the report services.
 
-Everything is vault-scoped: a report, section, comment or snapshot of
-another vault is reported exactly like one that does not exist. A final
+A final
 report is locked: every change to its content is refused with
 `invalid_state` (409) until a user reopens it.
 """
@@ -24,7 +23,7 @@ from app.schemas.reports import ReportSummary
 from app.services.base import BaseService
 from app.services.notes.access import current_actor
 from app.services.reports.views import report_summary
-from app.services.vault_service import VaultService
+from app.services.workspace_service import WorkspaceService
 
 
 EVENT = 'report.updated'
@@ -81,41 +80,41 @@ class ReportAccess(BaseService):
 
         return ReportSourceRepository(self.session)
 
-    async def vault(self, vault_id: int) -> None:
+    async def workspace(self) -> None:
         """
-        Require the vault of the route or tool call.
+        Require the workspace of the route or tool call.
 
         Raises:
-            NotFoundError: The vault does not exist.
+            NotFoundError: The workspace does not exist.
         """
 
-        await VaultService(self.session, self.bus).get(vault_id)
+        await WorkspaceService(self.session, self.bus).get()
 
-    async def owned(self, vault_id: int, report_id: int) -> Report:
+    async def owned(self, report_id: int) -> Report:
         """
-        A report of a vault.
+        A report of a workspace.
 
         Raises:
-            NotFoundError: It does not exist or belongs to another vault.
+            NotFoundError: It does not exist.
         """
 
         report = await self.reports.get(report_id)
 
-        if report is None or report.vault_id != vault_id:
+        if report is None:
             raise NotFoundError('Report', report_id)
 
         return report
 
-    async def editable(self, vault_id: int, report_id: int) -> Report:
+    async def editable(self, report_id: int) -> Report:
         """
-        A report of a vault whose content may change.
+        A report of a workspace whose content may change.
 
         Raises:
             NotFoundError: The report is not found.
             InvalidStateError: The report is final (locked).
         """
 
-        report = await self.owned(vault_id, report_id)
+        report = await self.owned(report_id)
 
         if report.status == ReportStatus.FINAL.value:
             raise InvalidStateError('This report is final; reopen it to edit', details={'status': report.status})
@@ -214,4 +213,4 @@ class ReportAccess(BaseService):
 
         summary = (await self.summaries([report]))[0].model_dump(mode='json')
 
-        await self.announce(EVENT, {'action': action, 'report': summary}, vault_id=report.vault_id)
+        await self.announce(EVENT, {'action': action, 'report': summary})

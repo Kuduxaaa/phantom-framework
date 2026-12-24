@@ -11,7 +11,7 @@ from app.core.agents.permissions import GrantSet
 from app.core.agents.principal import Principal, PrincipalKind
 from app.runtime.bridge_hub import Ephemeral
 from app.services.bridge import sees
-from tests.bridge_support import BRIDGE, connect, conversation, error, poll, services, vault_of
+from tests.bridge_support import BRIDGE, connect, conversation, error, poll, services
 
 
 def open_stream(client: TestClient, conversation_id: int, headers: dict) -> dict:
@@ -31,11 +31,9 @@ def test_agent_streams_and_finalizes(client: TestClient) -> None:
     Deltas land at increasing offsets, a wrong offset is 409, another
     sender is refused, deltas are not stored, finalize stores the text.
     """
-
-    vault_id = vault_of(client)
     agent = connect(client)
     other = connect(client, 'other')
-    chat = conversation(client, vault_id, agent)
+    chat = conversation(client, agent)
     message = open_stream(client, chat['id'], agent.headers)
 
     assert message['streaming'] is True and message['content'] == '' and message['delivery'] == 'queued'
@@ -67,9 +65,7 @@ def test_provider_runtime_streams_into_a_provider_conversation(client: TestClien
     The service API a provider runtime calls: begin, append, finalize;
     the message is the provider's and reaches the interface as deltas.
     """
-
-    vault_id = vault_of(client)
-    chat = conversation(client, vault_id, None, provider_id='anthropic')
+    chat = conversation(client, None, provider_id='anthropic')
 
     async def run(bridge):
         """
@@ -87,7 +83,7 @@ def test_provider_runtime_streams_into_a_provider_conversation(client: TestClien
 
     with client.websocket_connect('/api/v1/ws') as socket:
         socket.receive_json()
-        socket.send_json({'op': 'subscribe', 'vault_id': vault_id})
+        socket.send_json({'op': 'subscribe'})
 
         while socket.receive_json()['type'] != 'subscribed':
             pass
@@ -105,13 +101,11 @@ def test_provider_runtime_streams_into_a_provider_conversation(client: TestClien
 
 def test_ephemeral_events_reach_only_their_readers() -> None:
     """
-    The user sees every ephemeral event; an agent only those naming it,
-    in its vaults.
+    The user sees every ephemeral event; an agent only those naming it.
     """
 
-    agent = Principal(PrincipalKind.AGENT, grants=GrantSet.parse({'bridge': ['read']}), vault_ids=frozenset({1}), agent_id=5)
-    event = Ephemeral('message.delta', {'text': 'x'}, 1, frozenset({5}))
+    agent = Principal(PrincipalKind.AGENT, grants=GrantSet.parse({'bridge': ['read']}), agent_id=5)
+    event = Ephemeral('message.delta', {'text': 'x'}, frozenset({5}))
 
     assert sees(None, event) and sees(agent, event)
-    assert not sees(agent, Ephemeral('message.delta', {}, 1, frozenset({6})))
-    assert not sees(agent, Ephemeral('message.delta', {}, 2, frozenset({5})))
+    assert not sees(agent, Ephemeral('message.delta', {}, frozenset({6})))

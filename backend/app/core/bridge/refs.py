@@ -17,9 +17,9 @@ from app.core.agents.principal import Principal
 
 
 KIND_RESOURCES: Dict[str, Resource] = {
-    'vault':              Resource.VAULT_META,
-    'target':             Resource.VAULT_META,
-    'scan':               Resource.VAULT_META,
+    'workspace':              Resource.ENGAGEMENT,
+    'target':             Resource.ENGAGEMENT,
+    'scan':               Resource.ENGAGEMENT,
     'flow':               Resource.HTTP_EVIDENCE,
     'ws_session':         Resource.HTTP_EVIDENCE,
     'ws_frame':           Resource.HTTP_EVIDENCE,
@@ -45,9 +45,9 @@ KIND_RESOURCES: Dict[str, Resource] = {
 }
 
 MODULE_RESOURCES: Dict[str, Resource] = {
-    'overview':    Resource.VAULT_META,
-    'targets':     Resource.VAULT_META,
-    'scans':       Resource.VAULT_META,
+    'overview':    Resource.ENGAGEMENT,
+    'targets':     Resource.ENGAGEMENT,
+    'scans':       Resource.ENGAGEMENT,
     'proxy':       Resource.HTTP_EVIDENCE,
     'history':     Resource.HTTP_EVIDENCE,
     'intercept':   Resource.HTTP_EVIDENCE,
@@ -63,11 +63,11 @@ MODULE_RESOURCES: Dict[str, Resource] = {
     'intruder':    Resource.TESTING,
     'signatures':  Resource.TESTING,
     'agent':       Resource.BRIDGE,
-    'settings':    Resource.VAULT_META,
+    'settings':    Resource.ENGAGEMENT,
 }
 """
 The resource whose read grant an agent needs to see a module's filters,
-state and visible rows. Unknown modules need `vault_meta.read`.
+state and visible rows. Unknown modules need `engagement.read`.
 """
 
 
@@ -123,7 +123,7 @@ def module_resource(module: Optional[str]) -> Resource:
     The resource a module's on-screen data belongs to.
     """
 
-    return MODULE_RESOURCES.get((module or '').split('/', 1)[0], Resource.VAULT_META)
+    return MODULE_RESOURCES.get((module or '').split('/', 1)[0], Resource.ENGAGEMENT)
 
 
 def ref_allowed(principal: Optional[Principal], kind: str) -> bool:

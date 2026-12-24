@@ -17,7 +17,6 @@ class ConversationFilter:
     Criteria of a conversation listing.
 
     Attributes:
-        vault_id: Vault.
         agent_id: Only conversations with this agent (agents see theirs only).
         search: Words in the title.
         pinned: Only pinned (True) or unpinned (False).
@@ -25,8 +24,6 @@ class ConversationFilter:
         limit: Page size.
         offset: Rows skipped (the next page starts at `next_offset`).
     """
-
-    vault_id:  int
     agent_id:  Optional[int] = None
     search:    Optional[str] = None
     pinned:    Optional[bool] = None
@@ -44,10 +41,10 @@ class ConversationRepository(BaseRepository[AgentConversation]):
 
     async def page(self, criteria: ConversationFilter) -> List[AgentConversation]:
         """
-        Conversations of a vault: pinned first, then by last activity.
+        Conversations of a workspace: pinned first, then by last activity.
         """
 
-        query = select(AgentConversation).where(AgentConversation.vault_id == criteria.vault_id, AgentConversation.team_run_id.is_(None), AgentConversation.scan_id.is_(None), AgentConversation.parent_id.is_(None))
+        query = select(AgentConversation).where(AgentConversation.team_run_id.is_(None), AgentConversation.scan_id.is_(None), AgentConversation.parent_id.is_(None))
 
         if criteria.agent_id is not None:
             query = query.where(AgentConversation.agent_id == criteria.agent_id)
@@ -89,7 +86,7 @@ class ConversationRepository(BaseRepository[AgentConversation]):
 
         return int(result.scalar_one())
 
-    async def shared_of(self, agent_id: int, vault_ids: Optional[List[int]] = None) -> List[AgentConversation]:
+    async def shared_of(self, agent_id: int) -> List[AgentConversation]:
         """
         An agent's active conversations that share the workspace context.
         """
@@ -99,9 +96,6 @@ class ConversationRepository(BaseRepository[AgentConversation]):
             AgentConversation.archived_at.is_(None),
             AgentConversation.share_context.is_(True),
         )
-
-        if vault_ids is not None:
-            query = query.where(AgentConversation.vault_id.in_(vault_ids))
 
         return await self.all(query)
 

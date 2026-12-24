@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Sequencer: how unpredictable are the tokens an application issues?
- * Tokens come from the vault's history (a cookie its responses set, a
+ * Tokens come from the workspace's history (a cookie its responses set, a
  * response header, or a pattern in response bodies, from the flows a
  * history search finds) or are pasted one per line. The backend returns
  * statistics only, never the tokens, and the report says what statistics
@@ -14,7 +14,7 @@ import PSegmented from '@/components/atoms/PSegmented.vue'
 import { sequencerApi } from '@/api/resources'
 import type { SequencerReport, SequencerSource } from '@/api/types'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import PSequencerReport from './PSequencerReport.vue'
 
 type Origin = 'history' | 'paste'
@@ -31,7 +31,7 @@ const KINDS: { value: SequencerSource['kind']; label: string }[] = [
 ]
 
 const ui = useUiStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 
 const origin = ref<Origin>('history')
 const kind = ref<SequencerSource['kind']>('cookie')
@@ -46,21 +46,21 @@ const report = ref<SequencerReport | null>(null)
 const lines = computed<string[]>(() => pasted.value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean))
 
 const ready = computed<boolean>(() => {
-  if (vaults.activeId === null || running.value) return false
+  if (!workspace.ready || running.value) return false
   if (origin.value === 'paste') return lines.value.length > 0
 
   return kind.value === 'body' ? pattern.value.trim() !== '' : name.value.trim() !== ''
 })
 
 async function run(): Promise<void> {
-  if (!ready.value || vaults.activeId === null) {
+  if (!ready.value || !workspace.ready) {
     return
   }
 
   running.value = true
 
   try {
-    report.value = await sequencerApi.analyze(vaults.activeId, origin.value === 'paste'
+    report.value = await sequencerApi.analyze(origin.value === 'paste'
       ? { samples: lines.value }
       : { source: { kind: kind.value, name: kind.value === 'body' ? null : name.value.trim(), pattern: kind.value === 'body' ? pattern.value : null, search: search.value.trim() || null, limit: limit.value } })
   } catch (error) {

@@ -20,7 +20,7 @@ class FindingData:
     The fields of a finding a report shows.
 
     `exists` is False when the finding was deleted or never belonged to
-    the vault; every other field is then empty.
+    the workspace; every other field is then empty.
     """
 
     id:                 int
@@ -63,7 +63,7 @@ class EvidenceData:
 @dataclass(frozen=True)
 class FileEvidenceData:
     """
-    One vault file attached to a finding as evidence, as it was pinned.
+    One workspace file attached to a finding as evidence, as it was pinned.
 
     `exists` is False when the file was deleted for good; what it was
     stays.
@@ -90,7 +90,7 @@ class DocSection:
         included: Rendered at all.
         finding: Live finding of a `finding` section.
         evidence: Requests listed under it.
-        files: Vault files attached to its finding as evidence.
+        files: Workspace files attached to its finding as evidence.
         note_id: Embedded note, if any.
         note_title: The note's title, None when it is gone.
         note_body: The note's body.
@@ -122,7 +122,7 @@ class ReportDocument:
         meta: client, program, tester, start_date, end_date, version.
         sections: Every section in order, excluded ones too.
         labels: Current label by `kind:id`; None for a missing object.
-        scope: target_domain and in / out patterns of the vault.
+        scope: target_domain and in / out patterns of the workspace.
         generated_at: ISO time of the resolution.
         snapshot: Snapshot number when rendered from one.
     """

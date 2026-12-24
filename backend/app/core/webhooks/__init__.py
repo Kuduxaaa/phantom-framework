@@ -21,8 +21,8 @@ EVENTS: Dict[str, str] = {
     'finding.deleted':         'A finding was deleted',
     'scan.completed':          'A scan finished',
     'report.updated':          'A report changed (status, sections, approval)',
-    'vault.scope_change':      'A workspace\'s scope changed',
-    'vault.testing_suspended': 'Active testing was suspended in a workspace',
+    'workspace.scope_change':      'A workspace\'s scope changed',
+    'workspace.testing_suspended': 'Active testing was suspended in a workspace',
     'engagement.updated':      'A workspace\'s engagement rules changed',
     'bounty.updated':          'A bounty program was refreshed',
 }
@@ -92,7 +92,7 @@ def verify(secret: str, header: str, body: bytes, now: Optional[float] = None, t
 
 def payload(delivery_id: str, kind: str, event: Event) -> Dict[str, Any]:
     """
-    What a delivery carries: its id, the event, when, the vault and the
+    What a delivery carries: its id, the event, when, the workspace and the
     event data with credentials masked.
     """
 
@@ -100,7 +100,6 @@ def payload(delivery_id: str, kind: str, event: Event) -> Dict[str, Any]:
         'id':         delivery_id,
         'type':       kind,
         'created_at': datetime.fromtimestamp(event.ts, timezone.utc).isoformat(),
-        'vault_id':   event.vault_id,
         'data':       redact_data(event.data or {}),
     }
 
@@ -110,15 +109,14 @@ FORMATS = ('phantom', 'slack', 'teams', 'discord')
 
 def headline(body: Dict[str, Any]) -> str:
     """
-    One line for a chat: the event, the vault and what it is about (title,
+    One line for a chat: the event and what it is about (title,
     name, status, severity, as the event carries them), already masked.
     """
 
     data = body.get('data') or {}
     subject = next((str(data[key]) for key in ('title', 'name', 'host', 'target') if data.get(key)), '')
     details = ', '.join(f'{key} {data[key]}' for key in ('severity', 'status', 'state') if data.get(key) not in (None, ''))
-    where = f' in workspace {body["vault_id"]}' if body.get('vault_id') is not None else ''
-    text = f'Phantom · {body.get("type")}{where}'
+    text = f'Phantom · {body.get("type")}'
 
     if subject:
         text += f': {subject[:200]}'

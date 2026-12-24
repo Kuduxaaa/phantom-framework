@@ -48,15 +48,15 @@ class RevocationService(BaseService):
         if not agent_ids:
             return {'attacks': 0, 'scans': 0}
 
-        attacks = (await self.session.execute(select(Attack.id, Attack.vault_id).where(Attack.agent_id.in_(agent_ids), Attack.status == AttackStatus.RUNNING.value))).all()
+        attacks = (await self.session.execute(select(Attack.id).where(Attack.agent_id.in_(agent_ids), Attack.status == AttackStatus.RUNNING.value))).scalars().all()
         scans = (await self.session.execute(select(Scan.id).where(Scan.agent_id.in_(agent_ids), Scan.status.in_(ACTIVE_STATUSES)))).scalars().all()
 
         control = IntruderServices(self.session, self.bus, self.container.intruder).control
         paused = 0
 
-        for attack_id, vault_id in attacks:
+        for attack_id in attacks:
             try:
-                await control.pause(vault_id, attack_id)
+                await control.pause(attack_id)
                 paused += 1
 
             except InvalidStateError:

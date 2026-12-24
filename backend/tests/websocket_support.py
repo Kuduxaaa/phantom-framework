@@ -280,7 +280,7 @@ def run(client: TestClient, coroutine_function: Any, *args: Any) -> Any:
     return client.portal.call(coroutine_function, *args)
 
 
-def seed_session(client: TestClient, vault_id: int, frames: List[Dict[str, Any]], host: str = '127.0.0.1', age_days: float = 0) -> int:
+def seed_session(client: TestClient, frames: List[Dict[str, Any]], host: str = '127.0.0.1', age_days: float = 0) -> int:
     """
     Store a WebSocket session directly: handshake flow, summary, frames.
 
@@ -300,7 +300,6 @@ def seed_session(client: TestClient, vault_id: int, frames: List[Dict[str, Any]]
 
         async with client.app.state.container.session_factory() as session:
             flow = ProxyFlow(
-                vault_id         = vault_id,
                 source           = FlowSource.PROXY,
                 method           = 'GET',
                 scheme           = 'https',
@@ -388,9 +387,9 @@ def count_sessions(client: TestClient) -> int:
     return client.portal.call(load)
 
 
-def frames_url(vault_id: int, flow_id: int) -> str:
+def frames_url(flow_id: int) -> str:
     """
     The frames endpoint of a session.
     """
 
-    return f'{API}/vaults/{vault_id}/flows/{flow_id}/frames'
+    return f'{API}/flows/{flow_id}/frames'

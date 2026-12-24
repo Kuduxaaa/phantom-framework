@@ -33,16 +33,15 @@ class AnnotationBatchService(AnnotationAccess):
     Change many annotations in one transaction.
     """
 
-    async def apply(self, vault_id: int, payload: AnnotationBatch) -> AnnotationBatchResult:
+    async def apply(self, payload: AnnotationBatch) -> AnnotationBatchResult:
         """
         Apply one batch.
 
-        Every id must be an object of the vault and every tag a tag of the
-        vault; otherwise nothing changes. Objects that end up with nothing
+        Every id must be an object of the workspace and every tag a tag of the
+        workspace; otherwise nothing changes. Objects that end up with nothing
         lose their annotation.
 
         Args:
-            vault_id: Owning vault.
             payload: Kind, ids and changes.
 
         Returns:
@@ -53,20 +52,20 @@ class AnnotationBatchService(AnnotationAccess):
                 carry more than `MAX_TAGS_PER_ANNOTATION` tags.
         """
 
-        await self.vault(vault_id)
-        await self.require_objects(vault_id, payload.kind, payload.ids)
+        await self.workspace()
+        await self.require_objects(payload.kind, payload.ids)
 
-        adding = await self.vault_tags(vault_id, payload.add_tag_ids, 'add_tag_ids')
-        await self.vault_tags(vault_id, payload.remove_tag_ids, 'remove_tag_ids')
+        adding = await self.workspace_tags(payload.add_tag_ids, 'add_tag_ids')
+        await self.workspace_tags(payload.remove_tag_ids, 'remove_tag_ids')
 
-        current = {item.object_id: item for item in await self.annotations.for_objects(vault_id, payload.kind, payload.ids)}
+        current = {item.object_id: item for item in await self.annotations.for_objects(payload.kind, payload.ids)}
         changed: List[int] = []
         emptied: List[int] = []
 
         for object_id in payload.ids:
             annotation = current.get(object_id)
             before = state_of(annotation)
-            annotation = annotation or self._new(vault_id, payload.kind, object_id)
+            annotation = annotation or self._new(payload.kind, object_id)
 
             self._change(annotation, payload, adding)
 
@@ -87,8 +86,8 @@ class AnnotationBatchService(AnnotationAccess):
         await self.annotations.delete_ids(emptied)
         await self.commit()
 
-        reads = await self._reads(vault_id, payload.kind, payload.ids)
-        await self.annotations_changed(vault_id, payload.kind, [reads[object_id] for object_id in changed])
+        reads = await self._reads(payload.kind, payload.ids)
+        await self.annotations_changed(payload.kind, [reads[object_id] for object_id in changed])
 
         return AnnotationBatchResult(
             kind        = payload.kind,
@@ -96,12 +95,12 @@ class AnnotationBatchService(AnnotationAccess):
             annotations = [reads[object_id] for object_id in payload.ids],
         )
 
-    def _new(self, vault_id: int, kind: AnnotationKind, object_id: int) -> Annotation:
+    def _new(self, kind: AnnotationKind, object_id: int) -> Annotation:
         """
         A new annotation, staged in the session.
         """
 
-        annotation = Annotation(vault_id=vault_id, object_kind=kind, object_id=object_id, bookmarked=False, tags=[])
+        annotation = Annotation(object_kind=kind, object_id=object_id, bookmarked=False, tags=[])
         self.session.add(annotation)
 
         return annotation
@@ -132,11 +131,11 @@ class AnnotationBatchService(AnnotationAccess):
         if [tag.id for tag in tags] != annotation.tag_ids:
             annotation.tags = tags
 
-    async def _reads(self, vault_id: int, kind: AnnotationKind, ids: List[int]) -> Dict[int, AnnotationRead]:
+    async def _reads(self, kind: AnnotationKind, ids: List[int]) -> Dict[int, AnnotationRead]:
         """
         The state of every object of the batch, read after the commit.
         """
 
-        found = {item.object_id: annotation_read(item) for item in await self.annotations.for_objects(vault_id, kind, ids)}
+        found = {item.object_id: annotation_read(item) for item in await self.annotations.for_objects(kind, ids)}
 
-        return {object_id: found.get(object_id) or empty_read(vault_id, kind, object_id) for object_id in ids}
+        return {object_id: found.get(object_id) or empty_read(kind, object_id) for object_id in ids}

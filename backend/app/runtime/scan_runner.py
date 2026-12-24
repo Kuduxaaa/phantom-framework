@@ -32,7 +32,6 @@ from sqlalchemy import select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.runtime.fair_queue import FairQueue
 from app.services.scan_notices import notice_scan
 from app.runtime.research import Site
 from app.runtime.scan_history import ScanHistoryRecorder
@@ -47,7 +46,7 @@ from app.core.scope import extract_host
 from app.core.sessions.profile import ProfileValues
 from app.engines.http import ScopedHTTPClient, SessionRejected
 from app.engines.registry import EngineRegistry
-from app.models import Finding, Scan, ScanStatus, Signature, SignatureSource, Target, TargetStatus
+from app.models import Finding, Scan, ScanStatus, Signature, SignatureSource, Target, TargetStatus, current_workspace
 from app.models.scan import ACTIVE_STATUSES
 from app.repositories import PayloadCollectionRepository, PayloadItemRepository, ScanRepository, SignatureRepository
 from app.repositories.reach import scan_policy
@@ -75,7 +74,6 @@ class RunState:
 
     Attributes:
         scan_id: Scan primary key.
-        vault_id: Owning vault.
         log: Recent activity lines.
         progress: Latest progress per stage.
         findings: Number of findings recorded.
@@ -91,7 +89,6 @@ class RunState:
     """
 
     scan_id:            int
-    vault_id:           int
     log:                Deque[Dict[str, Any]] = field(default_factory=lambda: deque(maxlen=LOG_LIMIT))
     progress:           Dict[str, Dict[str, int]] = field(default_factory=dict)
     findings:           int = 0
@@ -143,7 +140,7 @@ class ScanRunner:
         self._registry = registry
         self._concurrency = concurrency
 
-        self._queue = FairQueue()
+        self._queue = asyncio.Queue()
         self._workers: List[asyncio.Task] = []
         self._states: Dict[int, RunState] = {}
         self._cancelled_queued: Set[int] = set()
@@ -191,21 +188,18 @@ class ScanRunner:
             'workers':    self._concurrency,
             'alive':      sum(1 for task in self._workers if not task.done()),
             'queued':     self._queue.qsize(),
-            'waiting':    self._queue.waiting(),
             'running':    sum(1 for state in self._states.values() if state.task and not state.task.done()),
         }
 
-    async def submit(self, scan_id: int, vault_id: Optional[int] = None) -> None:
+    async def submit(self, scan_id: int) -> None:
         """
-        Queue a scan for execution, in its vault's line: vaults take turns
-        for the workers (`app.runtime.fair_queue`).
+        Queue a scan for execution.
 
         Args:
             scan_id: Primary key of a scan in the queued status.
-            vault_id: Its vault.
         """
 
-        await self._queue.put(scan_id, vault_id)
+        await self._queue.put(scan_id)
 
     async def cancel(self, scan_id: int) -> bool:
         """
@@ -249,7 +243,7 @@ class ScanRunner:
                 await self._announce_scan(scan)
 
         if not queued and scan_id not in self._states:
-            await self._abandon(scan_id, RunState(scan_id=scan_id, vault_id=0, cancel_requested=True))
+            await self._abandon(scan_id, RunState(scan_id=scan_id, cancel_requested=True))
 
         return True
 
@@ -430,7 +424,7 @@ class ScanRunner:
             scan_id: Scan primary key.
         """
 
-        state = RunState(scan_id=scan_id, vault_id=0, task=asyncio.current_task())
+        state = RunState(scan_id=scan_id, task=asyncio.current_task())
         self._states[scan_id] = state
 
         try:
@@ -468,16 +462,14 @@ class ScanRunner:
 
         Args:
             session: Database session holding the scan.
-            scan: Scan with target and vault loaded.
+            scan: Scan with its target loaded.
             state: Run state of the scan.
         """
 
         target = scan.target
-        vault = target.vault
+        workspace = await current_workspace(session)
         config = scan.config or {}
         http_options = config.get('http', {})
-
-        state.vault_id = vault.id
         state.scan = scan
 
         await self._announce_scan(scan)
@@ -485,18 +477,18 @@ class ScanRunner:
         admission = None
 
         if self.engagement is not None:
-            rules = rules_from(vault.engagement)
-            await self.engagement.prime(vault.id, rules)
-            admission = self.engagement.admitter(vault.id, rules)
+            rules = rules_from(workspace.engagement)
+            await self.engagement.prime(rules)
+            admission = self.engagement.admitter(rules)
 
         profile_id = http_options.get('session_profile_id')
-        profile, missing = await self._profile(session, vault.id, profile_id)
+        profile, missing = await self._profile(session, profile_id)
 
-        history = ScanHistoryRecorder(self._session_factory, self._bus, vault.id, vault.scope) if http_options.get('record_history') else None
+        history = ScanHistoryRecorder(self._session_factory, self._bus, workspace.scope) if http_options.get('record_history') else None
 
-        bounds = scan_policy(vault.scope, extract_host(config['url']))
+        bounds = scan_policy(workspace.scope, extract_host(config['url']))
 
-        traffic = state.traffic = ScanTraffic(self._bus, vault.id, scan.id)
+        traffic = state.traffic = ScanTraffic(self._bus, scan.id)
 
         async def sent(exchange: Dict[str, Any]) -> None:
             exchange['row'] = traffic.exchange(exchange)
@@ -542,7 +534,7 @@ class ScanRunner:
 
             if self.pages is not None and await asyncio.to_thread(self.pages.available):
                 context.inputs['browse'] = lambda start, limit: self.pages.crawl(
-                    vault.id, start, bounds, limit, record=history is not None, headers=dict(http_options.get('headers', {})), profile=profile, admission=admission, gate=state.go.wait,
+                    start, bounds, limit, record=history is not None, headers=dict(http_options.get('headers', {})), profile=profile, admission=admission, gate=state.go.wait,
                 )
 
             engines = self._registry.pipeline(sorted(config.get('engines', []), key=lambda name: name == 'research'))
@@ -550,7 +542,6 @@ class ScanRunner:
             if self.research is not None:
                 context.inputs['research'] = partial(self.research.run, Site(
                     scan_id    = scan.id,
-                    vault_id   = vault.id,
                     target_id  = target.id,
                     url        = config['url'],
                     bounds     = bounds,
@@ -600,7 +591,7 @@ class ScanRunner:
             await self._log(state, 'error', f'Scan failed: {error}')
 
             if isinstance(error, SessionRejected) and profile is not None:
-                await self._expire_profile(vault.id, profile_id, str(error))
+                await self._expire_profile(profile_id, str(error))
 
         finally:
             await http.close()
@@ -665,12 +656,12 @@ class ScanRunner:
 
             await self._announce_scan(scan)
             await self._announce_target(session, target)
-            await notice_scan(session, self._bus, state.vault_id, scan, target.identifier, state.observed, state.findings)
+            await notice_scan(session, self._bus, scan, target.identifier, state.observed, state.findings)
 
         if interrupted and not state.cancel_requested:
             raise asyncio.CancelledError
 
-    async def _profile(self, session: AsyncSession, vault_id: int, profile_id: Optional[int]) -> Tuple[Optional[ProfileValues], bool]:
+    async def _profile(self, session: AsyncSession, profile_id: Optional[int]) -> Tuple[Optional[ProfileValues], bool]:
         """
         The decrypted session account a scan signs in with.
 
@@ -683,12 +674,12 @@ class ScanRunner:
             return None, False
 
         try:
-            return await SessionProfileService(session, self._bus, self.settings).values(vault_id, int(profile_id)), False
+            return await SessionProfileService(session, self._bus, self.settings).values(int(profile_id)), False
 
         except NotFoundError:
             return None, True
 
-    async def _expire_profile(self, vault_id: int, profile_id: int, reason: str) -> None:
+    async def _expire_profile(self, profile_id: int, reason: str) -> None:
         """
         Mark a session account expired after a scan stopped because the
         site kept refusing it.
@@ -696,7 +687,7 @@ class ScanRunner:
 
         try:
             async with self._session_factory() as session:
-                await SessionProfileService(session, self._bus, self.settings).mark(vault_id, int(profile_id), 'expired', f'A scan was refused: {reason[:200]}')
+                await SessionProfileService(session, self._bus, self.settings).mark(int(profile_id), 'expired', f'A scan was refused: {reason[:200]}')
 
         except Exception:
             logger.warning('Could not mark session account %s expired', profile_id, exc_info=True)
@@ -809,7 +800,7 @@ class ScanRunner:
         """
         Put the values of referenced payload collections (`collection:<id>`)
         in a signature, reading each collection once per scan. Only the
-        scan's own vault collections and global ones are reachable.
+        scan's own workspace collections and global ones are reachable.
 
         Returns:
             The resolved definition, or None (logged) when a reference
@@ -821,7 +812,7 @@ class ScanRunner:
         for collection_id in refs - loaded.keys():
             collection = await PayloadCollectionRepository(session).get(collection_id)
 
-            if collection is None or collection.archived_at is not None or collection.vault_id not in (None, state.vault_id):
+            if collection is None or collection.archived_at is not None:
                 loaded[collection_id] = None
                 continue
 
@@ -875,7 +866,7 @@ class ScanRunner:
 
     async def _run_access_sweep(self, state: RunState, config: Dict[str, Any], target: Target) -> Optional[Dict[str, Any]]:
         """
-        Replay the target's captured requests across the vault's saved
+        Replay the target's captured requests across the workspace's saved
         accounts and record authorization leaks, using the same engine as
         the Access check tool. Skipped when no accounts are set up or the
         scan turns it off. A sweep that fails never fails the scan.
@@ -906,7 +897,7 @@ class ScanRunner:
         try:
             async with self._session_factory() as session:
                 prior = {row for (row,) in (await session.execute(select(Finding.id).where(Finding.target_id == target.id))).all()}
-                result = await AccessService(session, self._bus, runtime).sweep(state.vault_id, hosts={target.identifier}, scan_id=state.scan_id)
+                result = await AccessService(session, self._bus, runtime).sweep(hosts={target.identifier}, scan_id=state.scan_id)
 
         except Exception as error:
             logger.exception('Authorization sweep failed for scan %s', state.scan_id)
@@ -980,7 +971,6 @@ class ScanRunner:
         async with state.record_lock:
             async with self._session_factory() as session:
                 record = await FindingService(session, self._bus).record_from_engine(
-                    vault_id     = state.vault_id,
                     target_id    = target_id,
                     scan_id      = state.scan_id,
                     signature_id = report.signature_pk,
@@ -1015,7 +1005,7 @@ class ScanRunner:
         line = {'ts': time.time(), 'level': level, 'text': text}
         state.log.append(line)
 
-        await self._bus.emit('scan.log', {'scan_id': state.scan_id, **line}, vault_id=state.vault_id)
+        await self._bus.emit('scan.log', {'scan_id': state.scan_id, **line})
 
     async def _progress(self, state: RunState, stage: str, done: int, total: int, force: bool = False) -> None:
         """
@@ -1041,7 +1031,6 @@ class ScanRunner:
         await self._bus.emit(
             'scan.progress',
             {'scan_id': state.scan_id, 'stage': stage, 'done': done, 'total': total},
-            vault_id=state.vault_id,
         )
 
     async def _announce_target(self, session: AsyncSession, target: Target) -> None:
@@ -1055,7 +1044,7 @@ class ScanRunner:
 
         result = await TargetService(session, self._bus).read(target)
 
-        await self._bus.emit('target.updated', result.model_dump(mode='json'), vault_id=target.vault_id)
+        await self._bus.emit('target.updated', result.model_dump(mode='json'))
 
     async def _announce_scan(self, scan: Scan) -> None:
         """
@@ -1068,5 +1057,4 @@ class ScanRunner:
         await self._bus.emit(
             'scan.updated',
             ScanRead.from_entity(scan).model_dump(mode='json'),
-            vault_id=scan.target.vault_id,
         )

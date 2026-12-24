@@ -7,7 +7,7 @@ that starts a scan or an Intruder attack is refused with
 `approval_required` and a request is kept for the user, with a
 notification. The user approves or denies it in Settings > Privacy. An
 approval lets the same agent token start the same operation against the
-same host in the same vault once, within `USE_WITHIN` of approving; a
+same host in the same workspace once, within `USE_WITHIN` of approving; a
 pending request lapses after `PENDING_FOR`. A call the user already
 approved in the agent's conversation, or one from a conversation that
 runs without asking, does not ask a second time. The user's own actions never
@@ -57,7 +57,7 @@ async def stored_mode(session: AsyncSession, default: str) -> str:
     return value if value in ('ask', 'allowed') else 'ask'
 
 
-async def gate(session_factory: async_sessionmaker[AsyncSession], bus: Any, default: str, vault_id: int, operation: str, host: Optional[str], detail: Optional[str] = None) -> None:
+async def gate(session_factory: async_sessionmaker[AsyncSession], bus: Any, default: str, operation: str, host: Optional[str], detail: Optional[str] = None) -> None:
     """
     Let an agent's active operation through when it needs no approval or
     holds an unused one (which is spent); otherwise keep a request and
@@ -81,7 +81,7 @@ async def gate(session_factory: async_sessionmaker[AsyncSession], bus: Any, defa
             return
 
         token = TestingApproval.token_id.is_(None) if principal.token_id is None else TestingApproval.token_id == principal.token_id
-        same = (TestingApproval.vault_id == vault_id, TestingApproval.operation == operation, TestingApproval.host == host, token)
+        same = (TestingApproval.operation == operation, TestingApproval.host == host, token)
 
         if detail is not None:
             detail = detail[:300]
@@ -107,7 +107,6 @@ async def gate(session_factory: async_sessionmaker[AsyncSession], bus: Any, defa
         if pending is None:
             label = principal.token_label or (f'agent {principal.agent_id}' if principal.agent_id else 'an agent')
             pending = TestingApproval(
-                vault_id    = vault_id,
                 operation   = operation,
                 host        = host,
                 detail      = detail,
@@ -121,10 +120,10 @@ async def gate(session_factory: async_sessionmaker[AsyncSession], bus: Any, defa
             session.add(pending)
             await session.commit()
 
-            await notify(session, bus, vault_id, 'agent_approval', f'An agent asks to {VERBS[operation]} {host}', f'{f"{detail}. " if detail else ""}{label} is waiting for your approval in Settings > Privacy.', '/settings?section=privacy', f'agent_approval:{pending.id}')
+            await notify(session, bus, 'agent_approval', f'An agent asks to {VERBS[operation]} {host}', f'{f"{detail}. " if detail else ""}{label} is waiting for your approval in Settings > Privacy.', '/settings?section=privacy', f'agent_approval:{pending.id}')
 
             if bus is not None:
-                await bus.emit(EVENT, {'id': pending.id, 'status': 'pending'}, vault_id=vault_id)
+                await bus.emit(EVENT, {'id': pending.id, 'status': 'pending'})
 
         raise ApprovalRequiredError(
             f"{'This step' if operation == 'browser' else f'Starting this {operation}'} needs the user's approval; the request is waiting in Settings > Privacy. Try again once it is approved.",
@@ -208,6 +207,6 @@ class AgentApprovalService(BaseService):
         await self.session.commit()
 
         if self.bus is not None:
-            await self.bus.emit(EVENT, {'id': row.id, 'status': row.status}, vault_id=row.vault_id)
+            await self.bus.emit(EVENT, {'id': row.id, 'status': row.status})
 
         return AgentApprovalRead.model_validate(row)

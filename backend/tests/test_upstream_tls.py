@@ -18,16 +18,16 @@ from tests.test_proxy_settings import build_client
 from tests.tls_server import BODY, tls_server
 
 
-def start_proxy(client: TestClient, vault: dict) -> None:
+def start_proxy(client: TestClient, workspace: dict) -> None:
     """
-    Start capturing into a vault.
+    Start capturing into a workspace.
 
     Args:
         client: API client.
-        vault: Vault fixture.
+        workspace: Workspace fixture.
     """
 
-    assert client.post('/api/v1/proxy/start', json={'vault_id': vault['id']}).status_code == 200
+    assert client.post('/api/v1/proxy/start', json={}).status_code == 200
 
 
 def through_proxy(settings: Settings, url: str) -> httpx.Response:
@@ -88,13 +88,13 @@ def test_settings_are_canonical_and_persist(settings: Settings) -> None:
         assert replaced == {'allow_insecure': True, 'insecure_hosts': [], 'ca_bundle': None, 'verify_default': False}
 
 
-def test_tunnel_refuses_unverified_upstream_and_records_it(client: TestClient, vault: dict, settings: Settings) -> None:
+def test_tunnel_refuses_unverified_upstream_and_records_it(client: TestClient, workspace: dict, settings: Settings) -> None:
     """
     CONNECT to a self-signed server: the client gets a readable 502, the
     request never reaches the server, and the flow carries the failure.
     """
 
-    start_proxy(client, vault)
+    start_proxy(client, workspace)
 
     with tls_server() as server:
         response = through_proxy(settings, f'{server.url}/secret?x=1')
@@ -104,7 +104,7 @@ def test_tunnel_refuses_unverified_upstream_and_records_it(client: TestClient, v
         assert '"127.0.0.1"' in response.text
         assert server.received == []
 
-    flow = latest_flow(client, vault['id'])
+    flow = latest_flow(client)
 
     assert flow['path'] == '/secret'
     assert flow['scheme'] == 'https'
@@ -112,13 +112,13 @@ def test_tunnel_refuses_unverified_upstream_and_records_it(client: TestClient, v
     assert flow['error'].startswith(f'{TLS_FAILURE_PREFIX}: self-signed certificate.')
 
 
-def test_tunnel_passes_with_host_exception(client: TestClient, vault: dict, settings: Settings) -> None:
+def test_tunnel_passes_with_host_exception(client: TestClient, workspace: dict, settings: Settings) -> None:
     """
     A host listed in `insecure_hosts` is relayed without verification; the
     change applies to the running proxy.
     """
 
-    start_proxy(client, vault)
+    start_proxy(client, workspace)
 
     with tls_server() as server:
         assert through_proxy(settings, server.url).status_code == 502
@@ -131,13 +131,13 @@ def test_tunnel_passes_with_host_exception(client: TestClient, vault: dict, sett
         assert server.received == ['/allowed']
 
 
-def test_tunnel_passes_with_ca_bundle(client: TestClient, vault: dict, settings: Settings) -> None:
+def test_tunnel_passes_with_ca_bundle(client: TestClient, workspace: dict, settings: Settings) -> None:
     """
     Trusting the issuing CA through `ca_bundle` keeps verification on and
     lets the request through; another host stays verified.
     """
 
-    start_proxy(client, vault)
+    start_proxy(client, workspace)
 
     with tls_server(issued_by_ca=True) as server:
         assert through_proxy(settings, server.url).text.startswith(f'{TLS_FAILURE_PREFIX}: unable to get local issuer certificate')
@@ -179,13 +179,13 @@ def absolute_get(settings: Settings, url: str, port: int) -> bytes:
     return raw
 
 
-def test_plain_path_https_url_is_verified(client: TestClient, vault: dict, settings: Settings) -> None:
+def test_plain_path_https_url_is_verified(client: TestClient, workspace: dict, settings: Settings) -> None:
     """
     An absolute-form `GET https://...` on the plain path is sent over TLS
     (not downgraded to http) and verified too.
     """
 
-    start_proxy(client, vault)
+    start_proxy(client, workspace)
 
     with tls_server() as server:
         raw = absolute_get(settings, f'{server.url}/plain', server.port)
@@ -194,7 +194,7 @@ def test_plain_path_https_url_is_verified(client: TestClient, vault: dict, setti
         assert f'{TLS_FAILURE_PREFIX}: self-signed certificate.'.encode() in raw
         assert server.received == []
 
-        flow = latest_flow(client, vault['id'])
+        flow = latest_flow(client)
 
         assert flow['path'] == '/plain'
         assert flow['error'].startswith(TLS_FAILURE_PREFIX)
@@ -207,21 +207,21 @@ def test_plain_path_https_url_is_verified(client: TestClient, vault: dict, setti
         assert server.received == ['/plain-ok']
 
 
-def test_replay_is_verified(client: TestClient, vault: dict) -> None:
+def test_replay_is_verified(client: TestClient, workspace: dict) -> None:
     """
     Replay records a verification failure with the shared message and
     succeeds once the host has an exception.
     """
 
     with tls_server() as server:
-        failed = client.post(f'/api/v1/vaults/{vault["id"]}/replay', json={'method': 'GET', 'url': f'{server.url}/r'})
+        failed = client.post('/api/v1/replay', json={'method': 'GET', 'url': f'{server.url}/r'})
 
         assert failed.status_code == 200
         assert failed.json()['error'].startswith(f'{TLS_FAILURE_PREFIX}: self-signed certificate.')
         assert server.received == []
 
         client.put('/api/v1/proxy/tls', json={'insecure_hosts': ['127.0.0.1']})
-        passed = client.post(f'/api/v1/vaults/{vault["id"]}/replay', json={'method': 'GET', 'url': f'{server.url}/r'})
+        passed = client.post('/api/v1/replay', json={'method': 'GET', 'url': f'{server.url}/r'})
 
         assert passed.json()['status_code'] == 200
         assert passed.json()['error'] is None

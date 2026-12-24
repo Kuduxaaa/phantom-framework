@@ -10,7 +10,6 @@ import time
 from typing import Any, Dict, Optional
 from urllib.parse import parse_qs, urlsplit
 
-import pytest
 
 from fastapi.testclient import TestClient
 

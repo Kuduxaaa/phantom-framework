@@ -22,7 +22,7 @@ def builtins(client: TestClient) -> list:
     return client.get(f'{base()}/collections', params={'builtin': 'only'}).json()
 
 
-def test_builtin_lists_are_shipped_read_only_and_out_of_the_normal_listing(client: TestClient, vault: dict) -> None:
+def test_builtin_lists_are_shipped_read_only_and_out_of_the_normal_listing(client: TestClient, workspace: dict) -> None:
     """
     The install ships many global, read-only starter lists with items;
     they stay out of the default listing and appear only when asked for.
@@ -31,18 +31,18 @@ def test_builtin_lists_are_shipped_read_only_and_out_of_the_normal_listing(clien
     shipped = builtins(client)
 
     assert len(shipped) >= 20
-    assert all(item['builtin'] and item['read_only'] and item['scope'] == 'global' for item in shipped)
+    assert all(item['builtin'] and item['read_only'] for item in shipped)
     assert all(item['item_count'] > 0 and item['description'] for item in shipped)
 
     default = client.get(f'{base()}/collections').json()
 
     assert not any(item['builtin'] for item in default)
-    assert any(item['builtin'] for item in client.get(f'{base(vault["id"])}/collections', params={'builtin': 'include'}).json())
+    assert any(item['builtin'] for item in client.get(f'{base()}/collections', params={'builtin': 'include'}).json())
 
 
-def test_builtin_lists_cannot_be_changed_but_can_be_copied_and_hidden(client: TestClient, vault: dict) -> None:
+def test_builtin_lists_cannot_be_changed_but_can_be_copied_and_hidden(client: TestClient, workspace: dict) -> None:
     """
-    A built-in refuses edits and deletion, is copied into a vault as an
+    A built-in refuses edits and deletion, is copied as an
     editable list, and can be hidden (archived) and restored.
     """
 
@@ -55,14 +55,14 @@ def test_builtin_lists_cannot_be_changed_but_can_be_copied_and_hidden(client: Te
     assert client.post(f'{url}/import', json={'content': 'x'}).status_code == 409
     assert client.post(f'{url}/items/normalize', json={'trim': True}).status_code == 409
 
-    copy = client.post(f'{base(vault["id"])}/collections/{one["id"]}/duplicate', json={'name': 'My copy', 'target': 'vault'})
+    copy = client.post(f'{base()}/collections/{one["id"]}/duplicate', json={'name': 'My copy'})
 
     assert copy.status_code == 201
     made = copy.json()
 
-    assert made['builtin'] is False and made['read_only'] is False and made['vault_id'] == vault['id']
+    assert made['builtin'] is False and made['read_only'] is False
     assert made['item_count'] == one['item_count']
-    assert client.post(f'{base(vault["id"])}/collections/{made["id"]}/items', json={'items': ['x']}).status_code == 201
+    assert client.post(f'{base()}/collections/{made["id"]}/items', json={'items': ['x']}).status_code == 201
 
     archived = client.post(f'{url}/archive')
 

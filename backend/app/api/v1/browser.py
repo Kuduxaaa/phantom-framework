@@ -1,7 +1,7 @@
 """
-The research browser of each vault (`docs/guides/research-browser.md`).
+The research browser (`docs/guides/research-browser.md`).
 Launching a browser on the workstation is the user's action: agent
-tokens are refused. Its open tabs, linked to the vault's captured
+tokens are refused. Its open tabs, linked to the workspace's captured
 traffic, and screenshots of them kept as evidence are the user's too.
 """
 
@@ -22,13 +22,11 @@ router = APIRouter(tags=['browser'])
 
 
 def read(session: BrowserSession) -> BrowserSessionRead:
-    return BrowserSessionRead(vault_id=session.vault_id, pid=session.process.pid, profile=str(session.profile), executable=session.executable, started_at=session.started_at)
+    return BrowserSessionRead(pid=session.process.pid, profile=str(session.profile), executable=session.executable, started_at=session.started_at)
 
 
 def status_of(runtime: BrowserRuntime) -> BrowserStatus:
-    profiles = sorted(int(path.name.split('-', 1)[1]) for path in runtime.root.glob('vault-*') if path.is_dir() and path.name.split('-', 1)[1].isdigit()) if runtime.root.is_dir() else []
-
-    return BrowserStatus(executable=runtime.executable(), headless=runtime.headless, sessions=[read(item) for item in runtime.sessions()], profiles=profiles)
+    return BrowserStatus(executable=runtime.executable(), headless=runtime.headless, sessions=[read(item) for item in runtime.sessions()], profile=runtime.profile_of().is_dir())
 
 
 def refuse_agents() -> None:
@@ -40,74 +38,74 @@ def refuse_agents() -> None:
 async def browser_status(container: ContainerDep) -> BrowserStatus:
     """
     The browser that would be launched, the running research browsers and
-    the vaults that have a profile.
+    the workspace that have a profile.
     """
 
     return status_of(container.browser)
 
 
-@router.post('/vaults/{vault_id}/browser', response_model=BrowserSessionRead)
-async def launch_browser(vault_id: int, container: ContainerDep) -> BrowserSessionRead:
+@router.post('/browser', response_model=BrowserSessionRead)
+async def launch_browser(container: ContainerDep) -> BrowserSessionRead:
     """
-    Open the vault's research browser (or return the running one). The
-    proxy must be capturing into this vault.
+    Open the workspace's research browser (or return the running one). The
+    proxy must be capturing into this workspace.
     """
 
     refuse_agents()
-    session = read(container.browser.launch(vault_id))
-    await container.drive.announce(vault_id)
+    session = read(container.browser.launch())
+    await container.drive.announce()
 
     return session
 
 
-@router.delete('/vaults/{vault_id}/browser', status_code=204)
-async def stop_browser(vault_id: int, container: ContainerDep) -> Response:
+@router.delete('/browser', status_code=204)
+async def stop_browser(container: ContainerDep) -> Response:
     """
-    Close the vault's research browser.
+    Close the workspace's research browser.
     """
 
     refuse_agents()
-    await container.drive.forget(vault_id)
-    container.browser.stop(vault_id)
-    await container.drive.announce(vault_id)
+    await container.drive.forget()
+    container.browser.stop()
+    await container.drive.announce()
 
     return Response(status_code=204)
 
 
-@router.delete('/vaults/{vault_id}/browser/profile', status_code=204)
-async def delete_browser_profile(vault_id: int, container: ContainerDep) -> Response:
+@router.delete('/browser/profile', status_code=204)
+async def delete_browser_profile(container: ContainerDep) -> Response:
     """
-    Delete the vault's browser profile (cookies, history, cache); the
+    Delete the workspace's browser profile (cookies, history, cache); the
     browser must be closed.
     """
 
     refuse_agents()
-    container.browser.delete_profile(vault_id)
+    container.browser.delete_profile()
 
     return Response(status_code=204)
 
 
-@router.get('/vaults/{vault_id}/browser/pages', response_model=List[BrowserPage])
-async def browser_pages(vault_id: int, request: Request, session: SessionDep, container: ContainerDep, files: Files) -> List[BrowserPage]:
+@router.get('/browser/pages', response_model=List[BrowserPage])
+async def browser_pages(request: Request, session: SessionDep, container: ContainerDep, files: Files) -> List[BrowserPage]:
     """
-    The open tabs of the vault's research browser, each with its latest
-    captured GET and its host's exchange count in the vault.
+    The open tabs of the workspace's research browser, each with its latest
+    captured GET and its host's exchange count in the workspace.
     """
 
     refuse_agents()
     refuse_agent_transport(request, 'browser', 'The research browser')
 
-    return await BrowserEvidenceService(session, container.bus, container.browser, files).pages(vault_id)
+    return await BrowserEvidenceService(session, container.bus, container.browser, files).pages()
 
 
-@router.post('/vaults/{vault_id}/browser/screenshots', response_model=BrowserCaptureRead, status_code=201)
-async def browser_screenshot(vault_id: int, payload: BrowserCapture, request: Request, session: SessionDep, container: ContainerDep, files: Files) -> BrowserCaptureRead:
+@router.post('/browser/screenshots', response_model=BrowserCaptureRead, status_code=201)
+async def browser_screenshot(payload: BrowserCapture, request: Request, session: SessionDep, container: ContainerDep, files: Files) -> BrowserCaptureRead:
     """
-    Screenshot a tab into the vault's files; with `finding_id`, attach it
+    Screenshot a tab into the workspace's files; with `finding_id`, attach it
     to the finding and link the tab's captured request.
     """
 
     refuse_agents()
     refuse_agent_transport(request, 'browser', 'The research browser')
 
-    return await BrowserEvidenceService(session, container.bus, container.browser, files).capture(vault_id, payload)
+    return await BrowserEvidenceService(session, container.bus, container.browser, files).capture(payload)

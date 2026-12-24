@@ -9,7 +9,7 @@ from typing import Any, Dict, List
 
 from fastapi.testclient import TestClient
 
-from tests.annotations_support import seed_flows, vault_url
+from tests.annotations_support import seed_flows, workspace_url
 
 
 ROWS = [
@@ -23,15 +23,15 @@ ROWS = [
 FIELDS = {'status': 'status_code', 'size': 'response_size', 'duration': 'duration_ms', 'host': 'host', 'method': 'method'}
 
 
-def page(client: TestClient, vault_id: int, **params: Any) -> List[Dict[str, Any]]:
-    response = client.get(f'{vault_url(vault_id)}/flows', params=params)
+def page(client: TestClient, **params: Any) -> List[Dict[str, Any]]:
+    response = client.get(f'{workspace_url()}/flows', params=params)
 
     assert response.status_code == 200, response.text
 
     return response.json()
 
 
-def walk(client: TestClient, vault_id: int, sort: str, order: str, **params: Any) -> List[Dict[str, Any]]:
+def walk(client: TestClient, sort: str, order: str, **params: Any) -> List[Dict[str, Any]]:
     """
     Every page of a sorted listing, two rows at a time.
     """
@@ -40,7 +40,7 @@ def walk(client: TestClient, vault_id: int, sort: str, order: str, **params: Any
     cursor: Dict[str, Any] = {}
 
     while True:
-        batch = page(client, vault_id, sort=sort, order=order, limit=2, **params, **cursor)
+        batch = page(client, sort=sort, order=order, limit=2, **params, **cursor)
         rows.extend(batch)
 
         if len(batch) < 2:
@@ -59,27 +59,27 @@ def expected(ids: List[int], sort: str, descending: bool) -> List[int]:
     return [ids[index] for index in sorted(range(len(ROWS)), key=key, reverse=descending)]
 
 
-def test_every_sort_lists_each_flow_once_in_order(client: TestClient, vault: dict) -> None:
-    ids = seed_flows(client, vault['id'], ROWS)
+def test_every_sort_lists_each_flow_once_in_order(client: TestClient, workspace: dict) -> None:
+    ids = seed_flows(client, ROWS)
 
     for sort in FIELDS:
         for order in ('asc', 'desc'):
-            listed = [row['id'] for row in walk(client, vault['id'], sort, order)]
+            listed = [row['id'] for row in walk(client, sort, order)]
 
             assert listed == expected(ids, sort, order == 'desc'), (sort, order)
 
 
-def test_sorted_pages_respect_filters_and_the_id_order_runs_both_ways(client: TestClient, vault: dict) -> None:
-    ids = seed_flows(client, vault['id'], ROWS)
+def test_sorted_pages_respect_filters_and_the_id_order_runs_both_ways(client: TestClient, workspace: dict) -> None:
+    ids = seed_flows(client, ROWS)
 
-    assert [row['id'] for row in walk(client, vault['id'], 'size', 'desc', method='GET')] == [ids[2], ids[0], ids[4]]
-    assert [row['id'] for row in page(client, vault['id'], sort='id', order='asc')] == ids
-    assert [row['id'] for row in page(client, vault['id'], sort='id', order='asc', before_id=ids[1])] == ids[2:]
+    assert [row['id'] for row in walk(client, 'size', 'desc', method='GET')] == [ids[2], ids[0], ids[4]]
+    assert [row['id'] for row in page(client, sort='id', order='asc')] == ids
+    assert [row['id'] for row in page(client, sort='id', order='asc', before_id=ids[1])] == ids[2:]
 
 
-def test_malformed_sort_cursors_are_refused(client: TestClient, vault: dict) -> None:
-    ids = seed_flows(client, vault['id'], ROWS[:1])
-    url = f'{vault_url(vault["id"])}/flows'
+def test_malformed_sort_cursors_are_refused(client: TestClient, workspace: dict) -> None:
+    ids = seed_flows(client, ROWS[:1])
+    url = f'{workspace_url()}/flows'
 
     assert client.get(url, params={'sort': 'size', 'before_id': ids[0]}).json()['error']['code'] == 'invalid_value'
     assert client.get(url, params={'sort': 'size', 'before_id': ids[0], 'sort_value': 'big'}).json()['error']['code'] == 'invalid_value'

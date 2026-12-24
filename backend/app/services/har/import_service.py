@@ -1,5 +1,5 @@
 """
-HAR import into a vault's history.
+HAR import into a workspace's history.
 """
 
 import uuid
@@ -21,7 +21,7 @@ from app.services.base import BaseService
 from app.services.capture import CaptureService
 from app.services.har.import_report import ImportReport
 from app.services.har.import_websocket import frame_rows, session_values
-from app.services.vault_service import VaultService
+from app.services.workspace_service import WorkspaceService
 
 
 IMPORT_EVENT = 'proxy.imported'
@@ -34,7 +34,7 @@ class HarImportOptions:
 
     Attributes:
         dry_run: Check and count only; store nothing.
-        in_scope_only: Import only entries in the vault's scope.
+        in_scope_only: Import only entries in the workspace's scope.
         preview: Entry summaries to return.
     """
 
@@ -43,7 +43,7 @@ class HarImportOptions:
     preview:       int = 20
 
 
-def flow_row(entry: ImportedEntry, vault_id: int, in_scope: bool, batch: str) -> Dict[str, Any]:
+def flow_row(entry: ImportedEntry, in_scope: bool, batch: str) -> Dict[str, Any]:
     """
     Column values of an imported flow.
 
@@ -52,7 +52,6 @@ def flow_row(entry: ImportedEntry, vault_id: int, in_scope: bool, batch: str) ->
     """
 
     return {
-        'vault_id':           vault_id,
         'source':             FlowSource.IMPORT,
         'method':             entry.method,
         'scheme':             entry.target.scheme,
@@ -94,23 +93,22 @@ class HarImportService(BaseService):
     def __init__(self, session: AsyncSession, bus: EventBus):
         super().__init__(session, bus)
 
-        self.vaults = VaultService(session, bus)
+        self.workspace = WorkspaceService(session, bus)
         self.flows = ProxyFlowRepository(session)
         self.sessions = WsSessionRepository(session)
         self.frames = WsFrameRepository(session)
 
-    async def run(self, vault_id: int, data: bytes, options: HarImportOptions) -> HarImportResult:
+    async def run(self, data: bytes, options: HarImportOptions) -> HarImportResult:
         """
         Import (or, with `dry_run`, preview) a HAR file.
 
         Entries are validated one by one; invalid ones are skipped with a
         reason. Valid entries are stored in the order they ended (the
         order Phantom records flows in), with `source = import`, their
-        original time stamps, `in_scope` from the vault's scope now, and
+        original time stamps, `in_scope` from the workspace's scope now, and
         the id of this import (`batch`).
 
         Args:
-            vault_id: Vault receiving the flows.
             data: HAR file bytes.
             options: Dry run, scope filter and preview size.
 
@@ -118,12 +116,12 @@ class HarImportService(BaseService):
             Counts, hosts, skipped entries and the first summaries.
 
         Raises:
-            NotFoundError: If the vault does not exist.
+            NotFoundError: If the workspace does not exist.
             InvalidValueError: The file is too large, not JSON, not HAR,
                 or has too many entries.
         """
 
-        vault = await self.vaults.get(vault_id)
+        workspace = await self.workspace.get()
         document = load_document(data)
         report = ImportReport(options.preview, options.in_scope_only)
         accepted: List[tuple] = []
@@ -142,7 +140,7 @@ class HarImportService(BaseService):
 
                 continue
 
-            in_scope = vault.scope.covers_host(join_port(entry.target.host, entry.target.port))
+            in_scope = workspace.scope.covers_host(join_port(entry.target.host, entry.target.port))
 
             if report.accept(index, entry, in_scope) and not options.dry_run:
                 accepted.append((entry, in_scope))
@@ -152,24 +150,23 @@ class HarImportService(BaseService):
 
         batch = uuid.uuid4().hex
 
-        await self.store(vault_id, accepted, batch)
+        await self.store(accepted, batch)
         await self.commit()
 
         await self.announce(IMPORT_EVENT, {
             'count': len(accepted),
             'batch': batch,
             'actor': 'agent' if in_agent_call() else 'user',
-        }, vault_id=vault_id)
+        })
 
         return report.result(document, False, batch)
 
-    async def store(self, vault_id: int, accepted: List[tuple], batch: str) -> None:
+    async def store(self, accepted: List[tuple], batch: str) -> None:
         """
         Insert the accepted entries in the order they ended, in batches;
         entries that ended together keep their order in the file.
 
         Args:
-            vault_id: Owning vault.
             accepted: (entry, in_scope) pairs.
             batch: Import id.
         """
@@ -180,12 +177,12 @@ class HarImportService(BaseService):
             chunk = accepted[start:start + IMPORT_BATCH]
 
             if all(entry.websocket is None for entry, _in_scope in chunk):
-                await self.flows.insert_many([flow_row(entry, vault_id, in_scope, batch) for entry, in_scope in chunk])
+                await self.flows.insert_many([flow_row(entry, in_scope, batch) for entry, in_scope in chunk])
 
                 continue
 
             for entry, in_scope in chunk:
-                flow_id = await self.flows.insert_one(flow_row(entry, vault_id, in_scope, batch))
+                flow_id = await self.flows.insert_one(flow_row(entry, in_scope, batch))
 
                 if entry.websocket is not None:
                     await self.store_session(flow_id, entry)

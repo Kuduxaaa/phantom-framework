@@ -12,13 +12,13 @@ import { useLocalStorage } from '@vueuse/core'
 import PButton from '@/components/atoms/PButton.vue'
 import { ApiError } from '@/api/http'
 import { filesApi } from '@/api/resources'
-import type { FileText, VaultFile } from '@/api/fileTypes'
+import type { FileText, ResearchFile } from '@/api/fileTypes'
 import { t, tn } from '@/i18n'
 import { useFilesStore } from '@/stores/files'
 import { useUiStore } from '@/stores/ui'
 
 interface Props {
-  file: VaultFile
+  file: ResearchFile
 }
 
 const props = defineProps<Props>()
@@ -43,7 +43,7 @@ async function load(): Promise<void> {
   conflict.value = false
 
   try {
-    loaded.value = await filesApi.text(props.file.vault_id, props.file.id)
+    loaded.value = await filesApi.text(props.file.id)
     draft.value = loaded.value.text
   } catch (error) {
     ui.fail(error)
@@ -58,7 +58,7 @@ async function save(): Promise<void> {
   saving.value = true
 
   try {
-    const file = await filesApi.saveText(props.file.vault_id, props.file.id, draft.value, loaded.value.version)
+    const file = await filesApi.saveText(props.file.id, draft.value, loaded.value.version)
 
     loaded.value = { ...loaded.value, text: draft.value, version: file.version, revision: file.revision }
     files.replace(file)

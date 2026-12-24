@@ -87,7 +87,7 @@ def service(record: Dict[str, Any]) -> Dict[str, Any]:
     return entry
 
 
-def bom(vault_id: int, records: List[Dict[str, Any]], redacted: bool, version: str) -> Dict[str, Any]:
+def bom(records: List[Dict[str, Any]], redacted: bool, version: str) -> Dict[str, Any]:
     """
     The CycloneDX document of the selected assets.
     """
@@ -110,7 +110,7 @@ def bom(vault_id: int, records: List[Dict[str, Any]], redacted: bool, version: s
         'metadata': {
             'timestamp':  datetime.now(timezone.utc).isoformat(),
             'tools':      {'components': [{'type': 'application', 'name': 'Phantom', 'version': version}]},
-            'properties': [{'name': 'phantom:vault_id', 'value': str(vault_id)}, {'name': 'phantom:redacted', 'value': 'true' if redacted else 'false'}],
+            'properties': [{'name': 'phantom:redacted', 'value': 'true' if redacted else 'false'}],
         },
         'components': built,
         'services':   services,

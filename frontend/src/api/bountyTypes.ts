@@ -44,7 +44,6 @@ export interface BountyProgram {
   offers_bounties:  boolean | null
   currency:         string | null
   listed:           boolean
-  vault_id:         number | null
   scope_fetched_at: string | null
   scope_items:      number
   pending_review:   boolean
@@ -59,7 +58,7 @@ export interface ProgramPage {
 export interface DirectoryQuery {
   search?:   string
   bounties?: boolean
-  vault?:    boolean
+  workspace?:    boolean
   submissions?: string
   limit?:    number
   offset?:   number

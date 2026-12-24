@@ -52,7 +52,7 @@ async function attempt(action: () => Promise<unknown>): Promise<void> {
 
 async function open(item: CollectionItem): Promise<void> {
   try {
-    const tab = await repeaterApi.create(props.collection.vault_id, {
+    const tab = await repeaterApi.create({
       name: item.name, raw: item.raw, scheme: item.scheme, host: item.host, port: item.port, settings: item.settings, note: item.note,
     })
 
@@ -73,17 +73,17 @@ function rename(item: CollectionItem): Promise<void> {
     return Promise.resolve()
   }
 
-  return attempt(() => collectionsApi.updateItem(props.collection.vault_id, props.collection.id, item.id, { name }))
+  return attempt(() => collectionsApi.updateItem(props.collection.id, item.id, { name }))
 }
 
 function move(item: CollectionItem, by: number): Promise<void> {
-  return attempt(() => collectionsApi.updateItem(props.collection.vault_id, props.collection.id, item.id, { position: Math.max(0, item.position + by) }))
+  return attempt(() => collectionsApi.updateItem(props.collection.id, item.id, { position: Math.max(0, item.position + by) }))
 }
 
 function remove(item: CollectionItem): Promise<void> {
   confirming.value = null
 
-  return attempt(() => collectionsApi.removeItem(props.collection.vault_id, props.collection.id, item.id))
+  return attempt(() => collectionsApi.removeItem(props.collection.id, item.id))
 }
 
 function run(item: CollectionItem, action: CollectionItemAction): void {

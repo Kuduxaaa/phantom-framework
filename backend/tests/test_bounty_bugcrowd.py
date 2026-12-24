@@ -4,7 +4,7 @@ the token header; engagements paged by offset with their states kept
 apart; scope where a group's state applies to its targets and an
 unstated one is never read as permission; submissions with Bugcrowd's
 own states; each access problem kept distinct; rate limits retried; a
-later page that fails ends a sync partial; vaults made from an
+later page that fails ends a sync partial; the scope comes from an
 engagement; and nothing but reads ever sent.
 """
 
@@ -100,7 +100,7 @@ def test_each_access_problem_stays_distinct(status: int, code: str, stable: str)
     assert raised.value.code == stable
 
 
-def test_accounts_sync_partial_pages_and_make_vaults(client: TestClient) -> None:
+def test_accounts_sync_partial_pages_and_fill_the_scope(client: TestClient) -> None:
     server = fixture()
     client.app.state.container.bounty_transport = server.transport()
 
@@ -133,10 +133,10 @@ def test_accounts_sync_partial_pages_and_make_vaults(client: TestClient) -> None
 
     assert len(snapshot['items']) == 5
 
-    vault = client.post(f'{BASE}/programs/{acme}/vault', json={'confirm': True}).json()
-    entries = {row['value']: row for row in client.get(f'/api/v1/vaults/{vault["vault_id"]}/scope/entries').json()}
+    client.put(f'{BASE}/programs/{acme}/workspace', json={'confirm': True})
+    entries = {row['value']: row for row in client.get('/api/v1/scope/entries').json()}
 
-    assert entries['api.acme.test']['effect'] == 'include' and entries['*.acme.test']['effect'] == 'include'
+    assert entries['https://api.acme.test/']['effect'] == 'include' and entries['*.acme.test']['effect'] == 'include'
     assert entries['https://status.acme.test/']['effect'] == 'exclude' and entries['https://legacy.acme.test/']['effect'] == 'exclude'
 
     server.scopes['e1'][2] = group('g3', None, [target('t5', 'https://app.acme.test', 'website', in_scope=True), target('t6', 'https://new.acme.test', 'api', in_scope=True)])

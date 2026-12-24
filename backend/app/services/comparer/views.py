@@ -94,7 +94,7 @@ def comparison_read(comparison: Comparison, flows: Dict[int, Dict[str, Any]]) ->
 
     Args:
         comparison: The comparison.
-        flows: Summary columns of the vault's flows it references.
+        flows: Summary columns of the workspace's flows it references.
 
     Returns:
         ComparisonRead.
@@ -104,7 +104,6 @@ def comparison_read(comparison: Comparison, flows: Dict[int, Dict[str, Any]]) ->
 
     return ComparisonRead(
         id            = comparison.id,
-        vault_id      = comparison.vault_id,
         title         = comparison.title,
         saved         = bool(comparison.saved),
         pinned        = bool(comparison.pinned),

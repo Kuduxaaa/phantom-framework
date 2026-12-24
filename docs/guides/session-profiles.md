@@ -101,18 +101,18 @@ masked like any other request.
 
 | Route | Does |
 |---|---|
-| `GET /api/v1/vaults/{id}/session-profiles` | Accounts by name, without values |
-| `POST /api/v1/vaults/{id}/session-profiles` | Add one: `name`, `role`, `headers` `[{name, value}]`, `cookies` `[{name, value, domain, path, host_only}]`, `check` `{method, url, expect_status, expect_text}` |
-| `PATCH /api/v1/vaults/{id}/session-profiles/{pid}` | Change; `headers` or `cookies`, when given, are the whole new set, and a `value` of `null` keeps the stored one |
-| `DELETE /api/v1/vaults/{id}/session-profiles/{pid}` | Delete |
-| `POST /api/v1/vaults/{id}/session-profiles/{pid}/check` | Run the check and record the health |
-| `PATCH /api/v1/vaults/{id}/repeater/tabs/{tid}` | `session_profile_id` sends the tab as an account; `null` stops |
-| `GET /api/v1/vaults/{id}/session-profiles/{pid}/login` | The recipe, secret names and `unresolved` references |
-| `PUT /api/v1/vaults/{id}/session-profiles/{pid}/login` | `{recipe, secrets: [{name, value}]}`: replace both; a `null` value keeps the stored one, a secret left out is removed |
-| `POST /api/v1/vaults/{id}/session-profiles/{pid}/login/draft` | `{flow_ids}`: replace the steps with drafts of captured requests |
-| `POST /api/v1/vaults/{id}/session-profiles/{pid}/login/run` | Sign in: `{ok, steps: [{name, flow_id, status, extracted, error}], profile}` |
+| `GET /api/v1/session-profiles` | Accounts by name, without values |
+| `POST /api/v1/session-profiles` | Add one: `name`, `role`, `headers` `[{name, value}]`, `cookies` `[{name, value, domain, path, host_only}]`, `check` `{method, url, expect_status, expect_text}` |
+| `PATCH /api/v1/session-profiles/{pid}` | Change; `headers` or `cookies`, when given, are the whole new set, and a `value` of `null` keeps the stored one |
+| `DELETE /api/v1/session-profiles/{pid}` | Delete |
+| `POST /api/v1/session-profiles/{pid}/check` | Run the check and record the health |
+| `PATCH /api/v1/repeater/tabs/{tid}` | `session_profile_id` sends the tab as an account; `null` stops |
+| `GET /api/v1/session-profiles/{pid}/login` | The recipe, secret names and `unresolved` references |
+| `PUT /api/v1/session-profiles/{pid}/login` | `{recipe, secrets: [{name, value}]}`: replace both; a `null` value keeps the stored one, a secret left out is removed |
+| `POST /api/v1/session-profiles/{pid}/login/draft` | `{flow_ids}`: replace the steps with drafts of captured requests |
+| `POST /api/v1/session-profiles/{pid}/login/run` | Sign in: `{ok, steps: [{name, flow_id, status, extracted, error}], profile}` |
 
-A vault holds at most 50 accounts. Header names must be HTTP tokens and
+A workspace holds at most 50 accounts. Header names must be HTTP tokens and
 no value may contain a line break, so an account can never add a header
 of its own or split a request.
 

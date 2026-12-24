@@ -79,7 +79,7 @@ hypothesis's steps.
 ## What it cannot do
 
 - Leave the site being scanned. Every request passes the same gate as the
-  rest of the scan: [scope](./vaults.md#scope-rules) when it is on, the
+  rest of the scan: [scope](./workspace.md#scope-rules) when it is on, the
   engagement rules and the emergency stop.
 - Reach the workstation itself.
 - See credentials. It works with masked values, which Phantom fills in
@@ -117,7 +117,7 @@ research.
 | Route | Does |
 |---|---|
 | `GET`, `PUT /api/v1/scan-research-model` | The model scans use. `PUT` takes `provider_id`, `model` and `confirm_sharing`; `provider_id: null` turns research off |
-| `GET /api/v1/vaults/{vault_id}/scans/{scan_id}/research` | Hypotheses, steps, use and waiting approvals |
+| `GET /api/v1/scans/{scan_id}/research` | Hypotheses, steps, use and waiting approvals |
 | `POST .../research/messages` | Tell it something: `{ "text": "…" }` |
 | `PATCH .../research/hypotheses/{id}` | `{ "action": "next" }` or `"drop"` |
 | `POST .../research/hypotheses/{id}/answer` | Answer its question: `{ "text": "…" }` |

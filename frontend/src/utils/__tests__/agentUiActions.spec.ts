@@ -51,7 +51,7 @@ describe('agent action routes', () => {
     expect(pageRoute('notes/graph')).toEqual({ path: '/notes', query: { view: 'graph' } })
     expect(pageRoute('settings/providers')).toEqual({ path: '/settings', query: { section: 'providers' } })
     expect(pageRoute('settings/tokens')).toBeNull()
-    expect(pageRoute('../vaults')).toBeNull()
+    expect(pageRoute('../workspace')).toBeNull()
   })
 
   it('names the agent and what it did', () => {

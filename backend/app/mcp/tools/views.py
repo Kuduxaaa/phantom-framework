@@ -13,7 +13,6 @@ from pydantic import Field
 from app.core.agents.permissions import Action, Resource
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.annotation_params import ViewId
-from app.mcp.tools.params import VaultId
 from app.mcp.tools.payload_params import optional
 from app.models import ViewModule
 from app.schemas.annotations import ViewCreate, ViewUpdate
@@ -39,23 +38,21 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('view_list', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
     async def view_list(
-        vault_id: VaultId,
         module:   Annotated[Optional[ViewModule], Field(description='Only views of this module.')] = None,
     ) -> List[Dict[str, Any]]:
         """
-        The vault's saved views, pinned first, then by name.
+        The workspace's saved views, pinned first, then by name.
 
         Returns:
-            [View {id, vault_id, module, name, query, columns, pinned, created_at, updated_at}].
+            [View {id, module, name, query, columns, pinned, created_at, updated_at}].
         """
 
         async with toolkit.services() as services:
-            return await services.annotations.views.list(vault_id, module)
+            return await services.annotations.views.list(module)
 
     @toolkit.tool('view_create', requires=(Resource.WORKSPACE, Action.CREATE))
     async def view_create(
-        vault_id: VaultId,
-        name:     Annotated[str, Field(description='Name, up to 64 characters, unique per workspace and module.')],
+        name:     Annotated[str, Field(description='Name, up to 64 characters, unique per module.')],
         query:    Query,
         module:   Module = ViewModule.HISTORY,
         columns:  Columns = None,
@@ -71,11 +68,10 @@ def register(toolkit: Toolkit) -> None:
         payload = ViewCreate.model_validate({'module': module, 'name': name, 'query': query, 'columns': columns, 'pinned': pinned})
 
         async with toolkit.services() as services:
-            return await services.annotations.views.create(vault_id, payload)
+            return await services.annotations.views.create(payload)
 
     @toolkit.tool('view_update', requires=(Resource.WORKSPACE, Action.UPDATE), idempotent=True)
     async def view_update(
-        vault_id: VaultId,
         view_id:  ViewId,
         name:     Annotated[Optional[str], Field(description='New name.')] = None,
         query:    Annotated[Optional[Dict[str, Any]], Field(description='New query (replaces the old one).')] = None,
@@ -92,10 +88,10 @@ def register(toolkit: Toolkit) -> None:
         payload = ViewUpdate.model_validate(optional(name=name, query=query, columns=columns, pinned=pinned))
 
         async with toolkit.services() as services:
-            return await services.annotations.views.update(vault_id, view_id, payload)
+            return await services.annotations.views.update(view_id, payload)
 
     @toolkit.tool('view_delete', requires=(Resource.WORKSPACE, Action.DELETE), destructive=True)
-    async def view_delete(vault_id: VaultId, view_id: ViewId) -> Dict[str, Any]:
+    async def view_delete(view_id: ViewId) -> Dict[str, Any]:
         """
         Delete a saved view.
 
@@ -104,6 +100,6 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            await services.annotations.views.delete(vault_id, view_id)
+            await services.annotations.views.delete(view_id)
 
         return {'deleted': view_id}

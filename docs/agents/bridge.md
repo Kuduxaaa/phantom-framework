@@ -9,7 +9,7 @@ providers with function calling. The remote Agent API (mode C below) is
 not built yet.
 
 The Agent Bridge lets people, external agents and model providers work in
-the same vault: talk in persistent conversations, hand over tasks, attach
+the same workspace: talk in persistent conversations, hand over tasks, attach
 research objects, and act through Phantom's own services under one
 permission system. It runs inside the Phantom backend; there is no
 separate service or cloud dependency.
@@ -71,7 +71,7 @@ modes and is documented separately when it does.
 ## What the agent sees of the page
 
 The Workspace Context Service (`design/workspace-context.md`) keeps a
-structured description of what the user is looking at: vault, module,
+structured description of what the user is looking at: workspace, module,
 open resources, selection, visible data, filters and recent navigation.
 Each agent receives only the part its grants allow, redacted and as
 references, so the user never has to explain what is on screen and seeing

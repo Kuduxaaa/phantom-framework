@@ -40,12 +40,11 @@ export interface FlowQuery {
 }
 
 export interface PayloadListQuery {
-  visibility?: 'all' | 'vault' | 'global'
-  search?:     string
-  category?:   string
-  tag?:        string
-  archived?:   'exclude' | 'include' | 'only'
-  builtin?:    'exclude' | 'include' | 'only'
+  search?:   string
+  category?: string
+  tag?:      string
+  archived?: 'exclude' | 'include' | 'only'
+  builtin?:  'exclude' | 'include' | 'only'
 }
 
 /**

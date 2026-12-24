@@ -4,7 +4,7 @@
  * file, preview what it names (rows read, valid, assets, how many exist
  * already, skipped rows with reasons, the first assets), then import.
  * Nothing is saved until Import; imported assets are accepted, since
- * the user brought them, and get scope from the vault as usual.
+ * the user brought them, and get scope from the workspace as usual.
  *
  * For GraphQL, "Ask the endpoint" sends the introspection query to the
  * endpoint URL as a recorded replay (scope and engagement rules apply)
@@ -14,7 +14,7 @@
 
 import { ref } from 'vue'
 import { assetsApi } from '@/api/resources'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import PButton from '@/components/atoms/PButton.vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
 import type { ImportFormat, ImportResult } from '@/composables/useAssetTransfer'
@@ -41,15 +41,13 @@ const preview = ref<ImportResult | null>(null)
 const working = ref<boolean>(false)
 const asked = ref<string | null>(null)
 
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 
 /**
  * Ask the GraphQL endpoint for its schema and import it.
  */
 async function ask(): Promise<void> {
-  const vaultId = vaults.activeId
-
-  if (vaultId === null || !baseUrl.value.trim()) {
+  if (!workspace.ready || !baseUrl.value.trim()) {
     return
   }
 
@@ -57,7 +55,7 @@ async function ask(): Promise<void> {
   asked.value = null
 
   try {
-    const result = await assetsApi.introspect(vaultId, baseUrl.value.trim())
+    const result = await assetsApi.introspect(baseUrl.value.trim())
 
     if (result.imported) {
       emit('done', result.imported.created ?? result.imported.assets)

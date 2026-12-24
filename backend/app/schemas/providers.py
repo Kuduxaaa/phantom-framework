@@ -212,11 +212,9 @@ class PresetCatalog(BaseModel):
 
 class PreviewRequest(ProviderBody):
     """
-    What would be shared by a message: its vault and conversation (none
+    What would be shared by a message: its workspace and conversation (none
     for a new one), its references and whether context is shared.
     """
-
-    vault_id:        int = Field(ge=1)
     conversation_id: Optional[int] = Field(default=None, ge=1)
     refs:            List[Dict[str, object]] = Field(default_factory=list, max_length=50)
     share_context:   bool = True

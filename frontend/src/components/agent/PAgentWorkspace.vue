@@ -4,7 +4,7 @@
  * and the panel (`compact` there): the start of a new conversation (on
  * the page its question and the composer sit together in the middle, with
  * a few first things to ask until there is a conversation), the
- * honest empty state when no agent works in the vault, the rows, the
+ * honest empty state when no agent works in the workspace, the rows, the
  * approvals that wait for the user right over the composer, and the
  * composer that sends, stops and keeps the draft (an archived
  * conversation offers Restore instead). Before a provider conversation
@@ -40,7 +40,7 @@ const composer = ref<InstanceType<typeof PAgentComposer> | null>(null)
 const thread = ref<InstanceType<typeof PAgentThread> | null>(null)
 
 const agentName = computed<string>(() => session.agent.value?.display_name ?? t('agent.composer.theAgent'))
-const noAgents = computed<boolean>(() => session.roster.loaded && !session.roster.forVault.length && !session.active.value)
+const noAgents = computed<boolean>(() => session.roster.loaded && !session.roster.forWorkspace.length && !session.active.value)
 
 const fresh = computed<boolean>(() => !session.rows.value.length && !session.loading.value)
 const first = computed<boolean>(() => fresh.value && session.conversations.loaded && !session.conversations.items.length)

@@ -1,5 +1,5 @@
 /**
- * Recon shapes, as returned by `/vaults/{id}/recon`
+ * Recon shapes, as returned by `/recon`
  * (`docs/guides/recon.md`): one host looked at step by step, what each
  * step learned, and the conclusions made of it.
  */

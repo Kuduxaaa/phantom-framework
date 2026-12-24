@@ -25,18 +25,18 @@ from app.services.annotations import SavedViewService
 from app.services.base import BaseService
 from app.services.capture import CaptureService
 from app.services.upstream_tls_service import UpstreamTLSService
-from app.services.vault_service import VaultService
+from app.services.workspace_service import WorkspaceService
 
 
 class ProxyService(BaseService):
     """
-    Browse, clear and replay a vault's HTTP history.
+    Browse, clear and replay a workspace's HTTP history.
     """
 
     def __init__(self, session: AsyncSession, bus: EventBus, safety: Optional[SafetyRuntime] = None, engagement: Optional[Any] = None):
         super().__init__(session, bus)
 
-        self.vaults = VaultService(session, bus)
+        self.workspace = WorkspaceService(session, bus)
         self.safety = safety
         self.engagement = engagement
 
@@ -56,7 +56,7 @@ class ProxyService(BaseService):
 
         return AnnotationRepository(self.session)
 
-    async def history(self, vault_id: int, criteria: FlowFilter) -> List[FlowSummary]:
+    async def history(self, criteria: FlowFilter) -> List[FlowSummary]:
         """
         Page through HTTP history.
 
@@ -66,90 +66,86 @@ class ProxyService(BaseService):
         more query.
 
         Args:
-            vault_id: Owning vault.
             criteria: Filters and cursor.
 
         Returns:
             Flow summaries, newest first.
 
         Raises:
-            NotFoundError: `view_id` is not a history view of this vault.
+            NotFoundError: `view_id` is not a history view of this workspace.
         """
 
-        await self.vaults.get(vault_id)
+        await self.workspace.get()
 
-        criteria = await self.resolve(vault_id, criteria)
-        flows = await self.flows.page_for_vault(vault_id, criteria)
-        marks = await AnnotationMarkRepository(self.session).marks(vault_id, AnnotationKind.FLOW, [flow.id for flow in flows])
+        criteria = await self.resolve(criteria)
+        flows = await self.flows.page_all(criteria)
+        marks = await AnnotationMarkRepository(self.session).marks(AnnotationKind.FLOW, [flow.id for flow in flows])
         sessions = await WsSessionRepository(self.session).for_flows([flow.id for flow in flows if flow.kind == FlowKind.WEBSOCKET.value])
 
         return [summary(flow, marks.get(flow.id), sessions.get(flow.id)) for flow in flows]
 
-    async def resolve(self, vault_id: int, criteria: FlowFilter) -> FlowFilter:
+    async def resolve(self, criteria: FlowFilter) -> FlowFilter:
         """
         Load the saved view a filter names into its criteria.
 
         Args:
-            vault_id: Owning vault.
             criteria: Filters, possibly with `view_id`.
 
         Returns:
             The same criteria with `views` filled.
 
         Raises:
-            NotFoundError: `view_id` is not a history view of this vault.
+            NotFoundError: `view_id` is not a history view of this workspace.
         """
 
         if criteria.view_id is not None:
-            criteria.views = [await SavedViewService(self.session, self.bus).history_match(vault_id, criteria.view_id)]
+            criteria.views = [await SavedViewService(self.session, self.bus).history_match(criteria.view_id)]
 
         return criteria
 
-    async def owned(self, vault_id: int, flow_id: int) -> ProxyFlow:
+    async def owned(self, flow_id: int) -> ProxyFlow:
         """
-        Load a flow of a vault.
+        Load a flow of a workspace.
 
         Args:
-            vault_id: Owning vault.
             flow_id: Flow primary key.
 
         Returns:
             ProxyFlow entity.
 
         Raises:
-            NotFoundError: If the flow is not in this vault.
+            NotFoundError: If the flow is not in this workspace.
         """
 
         flow = await self.flows.get(flow_id)
 
-        if flow is None or flow.vault_id != vault_id:
+        if flow is None:
             raise NotFoundError('Flow', flow_id)
 
         return flow
 
-    async def get(self, vault_id: int, flow_id: int) -> FlowDetail:
+    async def get(self, flow_id: int) -> FlowDetail:
         """
         Full exchange for one flow.
 
         Args:
-            vault_id: Owning vault.
             flow_id: Flow primary key.
 
         Returns:
             Flow detail.
 
         Raises:
-            NotFoundError: If the flow is not in this vault.
+            NotFoundError: If the flow is not in this workspace.
         """
 
-        flow = await self.owned(vault_id, flow_id)
+        flow = await self.owned(flow_id)
         session = None
 
         if flow.kind == FlowKind.WEBSOCKET.value:
             session = await WsSessionRepository(self.session).for_flow(flow_id)
 
         result = detail(flow, session)
-        found = await self.annotations.for_objects(vault_id, AnnotationKind.FLOW, [flow_id])
+        found = await self.annotations.for_objects(AnnotationKind.FLOW, [flow_id])
 
         if not found:
             return result
@@ -160,12 +156,11 @@ class ProxyService(BaseService):
             'note':       found[0].note,
         })
 
-    async def body(self, vault_id: int, flow_id: int, part: BodyPart, decoded: bool) -> BodyContent:
+    async def body(self, flow_id: int, part: BodyPart, decoded: bool) -> BodyContent:
         """
         Stored bytes of a request or response body, for download.
 
         Args:
-            vault_id: Owning vault.
             flow_id: Flow primary key.
             part: 'request' or 'response'.
             decoded: Remove content codings (bounded) before returning.
@@ -174,63 +169,57 @@ class ProxyService(BaseService):
             Body bytes with media type and file name.
 
         Raises:
-            NotFoundError: If the flow is not in this vault or has no such body.
+            NotFoundError: If the flow is not in this workspace or has no such body.
         """
 
-        content = body_content(await self.owned(vault_id, flow_id), part, decoded)
+        content = body_content(await self.owned(flow_id), part, decoded)
 
         if content is None:
             raise NotFoundError(f'{part.capitalize()} body of flow', flow_id)
 
         return content
 
-    async def hosts(self, vault_id: int) -> List[HostSummary]:
+    async def hosts(self) -> List[HostSummary]:
         """
-        Hosts seen in the vault's history.
-
-        Args:
-            vault_id: Owning vault.
+        Hosts seen in the workspace's history.
 
         Returns:
             Hosts with request counts.
         """
 
-        await self.vaults.get(vault_id)
+        await self.workspace.get()
 
         return [
             HostSummary(host=host, in_scope=in_scope, count=count)
-            for host, in_scope, count in await self.flows.hosts_for_vault(vault_id)
+            for host, in_scope, count in await self.flows.all_hosts()
         ]
 
-    async def clear(self, vault_id: int) -> FlowClearResult:
+    async def clear(self) -> FlowClearResult:
         """
-        Delete the vault's HTTP history and the annotations of its flows,
+        Delete the workspace's HTTP history and the annotations of its flows,
         in one transaction. Flows linked to a finding are its evidence
         and are kept.
-
-        Args:
-            vault_id: Owning vault.
 
         Returns:
             Number of deleted flows and of flows kept as evidence.
 
         Raises:
             PermissionDeniedError: An agent without `http_evidence.delete`
-                on the vault, like deleting single flows.
+                on the workspace, like deleting single flows.
         """
 
-        require(Resource.HTTP_EVIDENCE, Action.DELETE, vault_id)
+        require(Resource.HTTP_EVIDENCE, Action.DELETE)
 
-        await self.vaults.get(vault_id)
+        await self.workspace.get()
 
-        deleted, kept = await self.flows.clear_vault(vault_id)
+        deleted, kept = await self.flows.clear_workspace()
         await self.commit()
 
-        await self.announce('proxy.cleared', {'deleted': deleted, 'kept': kept}, vault_id=vault_id)
+        await self.announce('proxy.cleared', {'deleted': deleted, 'kept': kept})
 
         return FlowClearResult(deleted=deleted, kept=kept)
 
-    async def replay(self, vault_id: int, payload: ReplayRequest, scrub: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None) -> FlowDetail:
+    async def replay(self, payload: ReplayRequest, scrub: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None) -> FlowDetail:
         """
         Send a request from the replay tool and record it in history.
 
@@ -251,7 +240,6 @@ class ProxyService(BaseService):
         recorded: the capture filter applies to proxied traffic only.
 
         Args:
-            vault_id: Owning vault.
             payload: Request to send.
             scrub: Rewrites the flow before it is recorded (a login recipe
                 replaces the credentials it sent with references).
@@ -265,12 +253,12 @@ class ProxyService(BaseService):
             InvalidValueError: If the URL is invalid or a header name is
                 not ASCII.
             EngagementHaltedError: The emergency stop is on.
-            EngagementRefusedError: The vault's engagement rules refuse it.
+            EngagementRefusedError: The workspace's engagement rules refuse it.
         """
 
         refuse_if_halted(self.safety, 'replay')
 
-        vault = await self.vaults.get(vault_id)
+        workspace = await self.workspace.get()
         url = payload.url if '://' in payload.url else f'https://{payload.url}'
 
         try:
@@ -282,19 +270,19 @@ class ProxyService(BaseService):
         if not extract_host(url):
             raise InvalidValueError('The URL names no valid host', details={'field': 'url'})
 
-        if not vault.scope.allows(url):
-            raise ScopeViolationError(extract_host(url) or url, vault.name)
+        if not workspace.scope.allows(url):
+            raise ScopeViolationError(extract_host(url) or url, workspace.name)
 
-        named = next((value for name, value in payload.headers if name.strip().lower() == 'host' and not vault.scope.covers_host(host_of(value) or value)), None)
+        named = next((value for name, value in payload.headers if name.strip().lower() == 'host' and not workspace.scope.covers_host(host_of(value) or value)), None)
 
         if named is not None:
-            raise ScopeViolationError(named, vault.name)
+            raise ScopeViolationError(named, workspace.name)
 
-        if await resolved_refusal(vault.scope, extract_host(url)):
-            raise ScopeViolationError(extract_host(url) or url, vault.name)
+        if await resolved_refusal(workspace.scope, extract_host(url)):
+            raise ScopeViolationError(extract_host(url) or url, workspace.name)
 
         if self.engagement is not None:
-            await self.engagement.authorize(vault, 'replay', url, count=1)
+            await self.engagement.authorize(workspace, 'replay', url, count=1)
 
         body = payload.body.encode('utf-8') if payload.body else b''
         request_headers = [(name, value) for name, value in payload.headers if name.lower() != 'content-length']
@@ -312,11 +300,11 @@ class ProxyService(BaseService):
         policy = await UpstreamTLSService(self.session, self.bus).policy()
         exchange = await perform(call, start_exchange(call, parsed, body_limit), policy)
 
-        values = flow_values(exchange, vault_id, vault.scope, FlowSource.REPLAY)
+        values = flow_values(exchange, workspace.scope, FlowSource.REPLAY)
         flow = await self.flows.add(ProxyFlow(**(scrub(values) if scrub is not None else values)))
         await self.commit()
 
-        await self.announce('proxy.flow', summary(flow).model_dump(mode='json'), vault_id=vault_id)
+        await self.announce('proxy.flow', summary(flow).model_dump(mode='json'))
 
         return detail(flow)
 

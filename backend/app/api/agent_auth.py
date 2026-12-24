@@ -201,6 +201,6 @@ def check_mode(settings: Settings) -> None:
         )
 
     logger.warning(
-        'MCP development mode: requests to /mcp need no token and act with every grant on every vault. '
+        'MCP development mode: requests to /mcp need no token and act with every grant. '
         'Hard user-only rules still apply. Unset PHANTOM_MCP_AUTH to require tokens.'
     )

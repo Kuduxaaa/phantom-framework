@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * "Storage and retention" card: what the active vault's history holds,
- * the retention policy (one for every vault, each limit applied per
- * vault) edited on a draft, the schedule, a cleanup preview and run, and
+ * "Storage and retention" card: what the active workspace's history holds,
+ * the retention policy (one for every workspace, each limit applied per
+ * workspace) edited on a draft, the schedule, a cleanup preview and run, and
  * the last scheduled run.
  */
 
@@ -49,7 +49,7 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <PSettingsCard icon="vault" title="Storage and retention" :text="TEXT">
+  <PSettingsCard icon="workspace" title="Storage and retention" :text="TEXT">
     <PRetentionStats :stats="capture.stats" />
     <PBodyStore />
 
@@ -89,7 +89,7 @@ async function save(): Promise<void> {
       <p v-if="lastRun" class="p-retention__last" :class="{ 'is-error': lastRun.error }">
         Last scheduled run {{ fmtRel(new Date(lastRun.at)) }}:
         <template v-if="lastRun.error">{{ lastRun.error }}</template>
-        <template v-else>{{ flowCount(lastRun.deleted) }} deleted across {{ lastRun.vaults }} {{ lastRun.vaults === 1 ? 'vault' : 'vaults' }}, {{ formatSize(lastRun.bytes) }} freed</template>
+        <template v-else>{{ flowCount(lastRun.deleted) }} deleted, {{ formatSize(lastRun.bytes) }} freed</template>
       </p>
     </template>
 

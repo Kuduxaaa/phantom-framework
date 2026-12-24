@@ -5,7 +5,7 @@
  * `phantom.collection/1` JSON file, right-click to rename, export or
  * delete); the open collection's requests on the right. Saving the
  * active Repeater tab adds a definition; opening one creates a new
- * Repeater tab, where it is sent under the vault's scope and rules.
+ * Repeater tab, where it is sent under the workspace's scope and rules.
  */
 
 import { computed, onUnmounted, ref, watch } from 'vue'
@@ -19,7 +19,7 @@ import { collectionsApi } from '@/api/resources'
 import type { CollectionDetail, CollectionExport, RequestCollection } from '@/api/collectionTypes'
 import { useRepeaterStore } from '@/stores/repeater'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { onMenuKey } from '@/utils/menuKey'
 import { requestCollectionMenu, type CollectionRowAction } from '@/utils/menus/collection'
 import PCollectionItems from './PCollectionItems.vue'
@@ -27,7 +27,7 @@ import PCollectionItems from './PCollectionItems.vue'
 const emit = defineEmits<{ opened: [] }>()
 
 const ui = useUiStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const repeater = useRepeaterStore()
 
 const collections = ref<RequestCollection[]>([])
@@ -43,23 +43,15 @@ const menuItems = requestCollectionMenu()
 
 const canSave = computed<boolean>(() => detail.value !== null && repeater.activeDetail !== undefined)
 
-function vault(): number {
-  if (vaults.activeId === null) {
-    throw new Error('The workspace is not ready yet')
-  }
-
-  return vaults.activeId
-}
-
 async function load(): Promise<void> {
-  if (vaults.activeId === null) {
+  if (!workspace.ready) {
     collections.value = []
     detail.value = null
 
     return
   }
 
-  collections.value = await collectionsApi.list(vaults.activeId)
+  collections.value = await collectionsApi.list()
 
   if (openId.value !== null && !collections.value.some((row) => row.id === openId.value)) {
     openId.value = null
@@ -70,7 +62,7 @@ async function load(): Promise<void> {
 }
 
 async function loadDetail(): Promise<void> {
-  detail.value = openId.value === null || vaults.activeId === null ? null : await collectionsApi.get(vaults.activeId, openId.value)
+  detail.value = openId.value === null || !workspace.ready ? null : await collectionsApi.get(openId.value)
 }
 
 async function attempt(action: () => Promise<unknown>): Promise<void> {
@@ -87,7 +79,7 @@ function create(): Promise<void> {
   return attempt(async () => {
     if (!name) return
 
-    const row = await collectionsApi.create(vault(), { name })
+    const row = await collectionsApi.create({ name })
     creating.value = ''
     openId.value = row.id
     await load()
@@ -105,7 +97,7 @@ function rename(row: RequestCollection): Promise<void> {
 
   return attempt(async () => {
     if (name && name !== row.name) {
-      await collectionsApi.update(vault(), row.id, { name })
+      await collectionsApi.update(row.id, { name })
       await load()
     }
   })
@@ -115,14 +107,14 @@ function remove(row: RequestCollection): Promise<void> {
   confirming.value = null
 
   return attempt(async () => {
-    await collectionsApi.remove(vault(), row.id)
+    await collectionsApi.remove(row.id)
     await load()
   })
 }
 
 function exportOne(row: RequestCollection): Promise<void> {
   return attempt(async () => {
-    const data = await collectionsApi.exportOne(vault(), row.id)
+    const data = await collectionsApi.exportOne(row.id)
     const href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
     const link = document.createElement('a')
 
@@ -142,7 +134,7 @@ function importFile(event: Event): Promise<void> {
     if (!file) return
 
     const data = JSON.parse(await file.text()) as CollectionExport
-    const row = await collectionsApi.importOne(vault(), data)
+    const row = await collectionsApi.importOne(data)
     openId.value = row.id
     await load()
     ui.notify(`Imported ${row.item_count.toLocaleString()} requests into ${row.name}`)
@@ -155,7 +147,7 @@ function saveTab(): Promise<void> {
 
     if (!tab || !detail.value) return
 
-    await collectionsApi.addItem(vault(), detail.value.id, {
+    await collectionsApi.addItem(detail.value.id, {
       name: tab.name || tab.request_line.slice(0, 120) || 'Request', raw: tab.raw, scheme: tab.scheme === 'http' ? 'http' : 'https',
       host: tab.host, port: tab.port, settings: tab.settings, note: tab.note,
     })
@@ -176,7 +168,7 @@ function choose(row: RequestCollection): void {
   void attempt(loadDetail)
 }
 
-watch(() => vaults.activeId, () => {
+watch(() => workspace.ready, () => {
   openId.value = null
   void attempt(load)
 }, { immediate: true })

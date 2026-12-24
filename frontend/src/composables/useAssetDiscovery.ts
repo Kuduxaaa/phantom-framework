@@ -1,6 +1,6 @@
 /**
  * The Assets › Discover actions (`docs/guides/assets.md`): each asks the
- * backend for one active or passive discovery step on the active vault,
+ * backend for one active or passive discovery step on the active workspace,
  * reloads the list and says what it found. `discovering` is true while
  * any of them runs, so the menu waits.
  */
@@ -9,7 +9,7 @@ import { computed, ref, type ComputedRef } from 'vue'
 import { assetsApi } from '@/api/resources'
 import { useAssetsStore } from '@/stores/assets'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 export interface AssetDiscovery {
   discovering:         ComputedRef<boolean>
@@ -24,7 +24,7 @@ export interface AssetDiscovery {
 
 export function useAssetDiscovery(): AssetDiscovery {
   const assets = useAssetsStore()
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const ui = useUiStore()
 
   const resolving = ref<boolean>(false)
@@ -45,19 +45,17 @@ export function useAssetDiscovery(): AssetDiscovery {
   }
 
   /**
-   * Resolve the vault's in-scope names and import their addresses.
+   * Resolve the workspace's in-scope names and import their addresses.
    */
   function resolveNames(): Promise<void> {
-    const vaultId = vaults.activeId
-
-    if (vaultId === null) {
+    if (!workspace.ready) {
       return Promise.resolve()
     }
 
     resolving.value = true
 
     return attempt(async () => {
-      const result = await assetsApi.resolve(vaultId)
+      const result = await assetsApi.resolve()
 
       await assets.load()
 
@@ -73,16 +71,14 @@ export function useAssetDiscovery(): AssetDiscovery {
    * Read the TLS certificates of the in-scope HTTPS services.
    */
   function collectCertificates(): Promise<void> {
-    const vaultId = vaults.activeId
-
-    if (vaultId === null) {
+    if (!workspace.ready) {
       return Promise.resolve()
     }
 
     collecting.value = true
 
     return attempt(async () => {
-      const result = await assetsApi.certificates(vaultId)
+      const result = await assetsApi.certificates()
       const names = new Set(result.certificates.flatMap((item) => item.names))
 
       await assets.load()
@@ -96,16 +92,14 @@ export function useAssetDiscovery(): AssetDiscovery {
    * Try a WebSocket upgrade on common paths of the in-scope web services.
    */
   function findWebSockets(): Promise<void> {
-    const vaultId = vaults.activeId
-
-    if (vaultId === null) {
+    if (!workspace.ready) {
       return Promise.resolve()
     }
 
     handshaking.value = true
 
     return attempt(async () => {
-      const result = await assetsApi.websockets(vaultId)
+      const result = await assetsApi.websockets()
 
       await assets.load()
       ui.notify(result.tried || result.skipped.length
@@ -118,16 +112,14 @@ export function useAssetDiscovery(): AssetDiscovery {
    * Ask each in-scope web service for its front page, then sync.
    */
   function probeServices(): Promise<void> {
-    const vaultId = vaults.activeId
-
-    if (vaultId === null) {
+    if (!workspace.ready) {
       return Promise.resolve()
     }
 
     probing.value = true
 
     return attempt(async () => {
-      const result = await assetsApi.probe(vaultId)
+      const result = await assetsApi.probe()
 
       await assets.load()
       ui.notify(result.answered.length || result.failed.length
@@ -137,19 +129,17 @@ export function useAssetDiscovery(): AssetDiscovery {
   }
 
   /**
-   * Connect-scan common ports of the vault's in-scope hosts.
+   * Connect-scan common ports of the workspace's in-scope hosts.
    */
   function scanPorts(): Promise<void> {
-    const vaultId = vaults.activeId
-
-    if (vaultId === null) {
+    if (!workspace.ready) {
       return Promise.resolve()
     }
 
     scanningPorts.value = true
 
     return attempt(async () => {
-      const result = await assetsApi.ports(vaultId)
+      const result = await assetsApi.ports()
 
       await assets.load()
 
@@ -162,19 +152,17 @@ export function useAssetDiscovery(): AssetDiscovery {
   }
 
   /**
-   * Try common names under the vault's in-scope domains.
+   * Try common names under the workspace's in-scope domains.
    */
   function findSubdomains(): Promise<void> {
-    const vaultId = vaults.activeId
-
-    if (vaultId === null) {
+    if (!workspace.ready) {
       return Promise.resolve()
     }
 
     finding.value = true
 
     return attempt(async () => {
-      const result = await assetsApi.subdomains(vaultId)
+      const result = await assetsApi.subdomains()
 
       await assets.load()
 
@@ -192,16 +180,14 @@ export function useAssetDiscovery(): AssetDiscovery {
    * Read captured scripts for the endpoints they name.
    */
   function analyzeScripts(): Promise<void> {
-    const vaultId = vaults.activeId
-
-    if (vaultId === null) {
+    if (!workspace.ready) {
       return Promise.resolve()
     }
 
     reading.value = true
 
     return attempt(async () => {
-      const result = await assetsApi.scripts(vaultId)
+      const result = await assetsApi.scripts()
 
       await assets.load()
       ui.notify(result.scripts

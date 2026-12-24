@@ -11,7 +11,7 @@
 Content-Length) и заметка. Из коллекции ничего не отправляется.
 Открытие определения (Enter, двойной щелчок или **Открыть в Repeater** в
 его меню) создаёт новую вкладку Repeater, и запрос отправляется оттуда с
-учётом области тестирования хранилища, его правил и аварийной остановки.
+учётом области тестирования рабочего пространства, его правил и аварийной остановки.
 
 Чтобы добавить определение, откройте или измените вкладку Repeater, затем
 нажмите **Save Repeater tab here** в открытой коллекции.
@@ -25,7 +25,7 @@ Content-Length) и заметка. Из коллекции ничего не о�
   скопировать сырой текст или удалить. Delete на строке в фокусе
   предлагает удалить её.
 
-В хранилище не больше 200 коллекций, в коллекции не больше 500 запросов.
+В рабочем пространстве не больше 200 коллекций, в коллекции не больше 500 запросов.
 
 ## Экспорт и импорт
 
@@ -49,11 +49,11 @@ Content-Length) и заметка. Из коллекции ничего не о�
 
 | Маршрут | Что делает |
 |---|---|
-| `GET /api/v1/vaults/{id}/collections` | Коллекции по имени с числом запросов |
-| `POST /api/v1/vaults/{id}/collections` | Создать (`name`, `description`) |
-| `GET /api/v1/vaults/{id}/collections/{cid}` | Коллекция с запросами по порядку |
-| `PATCH`, `DELETE /api/v1/vaults/{id}/collections/{cid}` | Переименовать или описать; удалить вместе с запросами |
-| `GET /api/v1/vaults/{id}/collections/{cid}/export` | Экспорт `phantom.collection/1` |
-| `POST /api/v1/vaults/{id}/collections/import` | Создать коллекцию из экспорта |
-| `POST /api/v1/vaults/{id}/collections/{cid}/items` | Добавить определение в конец |
-| `PATCH`, `DELETE /api/v1/vaults/{id}/collections/{cid}/items/{iid}` | Изменить или переместить (`position`); удалить |
+| `GET /api/v1/collections` | Коллекции по имени с числом запросов |
+| `POST /api/v1/collections` | Создать (`name`, `description`) |
+| `GET /api/v1/collections/{cid}` | Коллекция с запросами по порядку |
+| `PATCH`, `DELETE /api/v1/collections/{cid}` | Переименовать или описать; удалить вместе с запросами |
+| `GET /api/v1/collections/{cid}/export` | Экспорт `phantom.collection/1` |
+| `POST /api/v1/collections/import` | Создать коллекцию из экспорта |
+| `POST /api/v1/collections/{cid}/items` | Добавить определение в конец |
+| `PATCH`, `DELETE /api/v1/collections/{cid}/items/{iid}` | Изменить или переместить (`position`); удалить |

@@ -5,7 +5,7 @@
 # Open http://127.0.0.1:3000. Point your browser's proxy at 127.0.0.1:8080.
 # Only the interface and the intercepting proxy are published, and only on
 # the loopback interface. The database and the API are reachable from the
-# internal network only. The database, vault files, plugins, the proxy's
+# internal network only. The database, workspace files, plugins, the proxy's
 # CA and the configuration key live in named volumes, so they survive a
 # rebuild. Override values in a .env file next to this one.
 

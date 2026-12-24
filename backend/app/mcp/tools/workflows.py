@@ -15,7 +15,6 @@ from app.core.workflows import NODES
 from app.core.workflows.graph import EVENTS, MAX_EVERY, MAX_STEPS, MIN_EVERY
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.note_params import refuse_masked_text
-from app.mcp.tools.params import VaultId
 from app.schemas.workflow import Step, Trigger, WorkflowRead, WorkflowWrite
 
 
@@ -55,9 +54,9 @@ def register(toolkit: Toolkit) -> None:
     """
 
     @toolkit.tool('workflow_list', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
-    async def workflow_list(vault_id: VaultId) -> Dict[str, Any]:
+    async def workflow_list() -> Dict[str, Any]:
         """
-        The vault's workflows (small jobs that run by themselves) with their steps, triggers and problems.
+        The workspace's workflows (small jobs that run by themselves) with their steps, triggers and problems.
 
         Returns:
             {workflows: [{id, name, description, enabled, version, steps,
@@ -66,12 +65,12 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            rows = await services.workflows.list(vault_id)
+            rows = await services.workflows.list()
 
         return {'workflows': [shown(row) for row in rows]}
 
     @toolkit.tool('workflow_options', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
-    async def workflow_options(vault_id: VaultId) -> Dict[str, Any]:
+    async def workflow_options() -> Dict[str, Any]:
         """
         What a workflow can be made of: the step kinds with their typed inputs, outputs and parameters, and what can start one. Read this before workflow_create.
 
@@ -80,7 +79,7 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            await services.vaults.get(vault_id)
+            await services.workspace.get()
 
         return {
             'steps': [spec.describe() for spec in NODES.values() if not spec.kind.startswith('program.')],
@@ -97,7 +96,7 @@ def register(toolkit: Toolkit) -> None:
         }
 
     @toolkit.tool('workflow_create', requires=(Resource.WORKSPACE, Action.CREATE))
-    async def workflow_create(vault_id: VaultId, name: Name, steps: Steps, description: Description = None, triggers: Triggers = None) -> Dict[str, Any]:
+    async def workflow_create(name: Name, steps: Steps, description: Description = None, triggers: Triggers = None) -> Dict[str, Any]:
         """
         Draft a workflow from the step kinds of workflow_options. It is saved turned off for the user to look over and turn on; nothing runs. A definition with problems is refused with the list of them.
 
@@ -108,11 +107,10 @@ def register(toolkit: Toolkit) -> None:
         payload = written(name, description, steps, triggers)
 
         async with toolkit.services() as services:
-            return shown(await services.workflows.draft(vault_id, payload))
+            return shown(await services.workflows.draft(payload))
 
     @toolkit.tool('workflow_update', requires=(Resource.WORKSPACE, Action.UPDATE))
     async def workflow_update(
-        vault_id:    VaultId,
         workflow_id: Annotated[int, Field(ge=1)],
         name:        Name,
         steps:       Steps,
@@ -129,4 +127,4 @@ def register(toolkit: Toolkit) -> None:
         payload = written(name, description, steps, triggers)
 
         async with toolkit.services() as services:
-            return shown(await services.workflows.redraft(vault_id, workflow_id, payload))
+            return shown(await services.workflows.redraft(workflow_id, payload))

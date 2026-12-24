@@ -16,7 +16,7 @@ from tests.test_mcp import tool, tool_error
 from tests.websocket_support import TOKEN
 
 
-def seed_flow(client: TestClient, vault_id: int, port: int) -> int:
+def seed_flow(client: TestClient, port: int) -> int:
     """
     Store a captured GET to the target carrying a bearer token.
     """
@@ -28,7 +28,6 @@ def seed_flow(client: TestClient, vault_id: int, port: int) -> int:
 
         async with client.app.state.container.session_factory() as session:
             flow = ProxyFlow(
-                vault_id        = vault_id,
                 source          = FlowSource.PROXY,
                 method          = 'GET',
                 scheme          = 'http',
@@ -48,7 +47,7 @@ def seed_flow(client: TestClient, vault_id: int, port: int) -> int:
     return client.portal.call(store)
 
 
-def test_agent_edits_and_sends_with_credentials_restored(client: TestClient, vault: dict) -> None:
+def test_agent_edits_and_sends_with_credentials_restored(client: TestClient, workspace: dict) -> None:
     """
     Everything the agent reads is masked; an edit of the masked draft is
     stored and sent with the real credential; tabs and sends record the
@@ -56,21 +55,21 @@ def test_agent_edits_and_sends_with_credentials_restored(client: TestClient, vau
     """
 
     with target_server() as target:
-        flow_id = seed_flow(client, vault['id'], target.port)
+        flow_id = seed_flow(client, target.port)
 
-        created = tool(client, 'repeater_tab_create', vault_id=vault['id'], flow_id=flow_id, name='acct')
-        fetched = tool(client, 'repeater_tab_get', vault_id=vault['id'], tab_id=created['id'])
-        denied = tool_error(client, 'repeater_tab_get', vault_id=vault['id'], tab_id=created['id'], reveal_secrets=True)
+        created = tool(client, 'repeater_tab_create', flow_id=flow_id, name='acct')
+        fetched = tool(client, 'repeater_tab_get', tab_id=created['id'])
+        denied = tool_error(client, 'repeater_tab_get', tab_id=created['id'], reveal_secrets=True)
 
         edited = fetched['raw'].replace('/account', '/account/edited')
-        updated = tool(client, 'repeater_tab_update', vault_id=vault['id'], tab_id=created['id'], raw=edited, timeout=5)
+        updated = tool(client, 'repeater_tab_update', tab_id=created['id'], raw=edited, timeout=5)
         stored = stored_tab(client, created['id'])
 
-        result = tool(client, 'repeater_send', vault_id=vault['id'], tab_id=created['id'], max_body_chars=50)
-        resent = tool(client, 'repeater_send', vault_id=vault['id'], tab_id=created['id'], raw=edited.replace('edited', 'again'))
-        page = tool(client, 'repeater_sends_list', vault_id=vault['id'], tab_id=created['id'])
-        detail = tool(client, 'repeater_send_get', vault_id=vault['id'], tab_id=created['id'], send_id=result['send']['id'])
-        listed = tool(client, 'repeater_tab_list', vault_id=vault['id'])
+        result = tool(client, 'repeater_send', tab_id=created['id'], max_body_chars=50)
+        resent = tool(client, 'repeater_send', tab_id=created['id'], raw=edited.replace('edited', 'again'))
+        page = tool(client, 'repeater_sends_list', tab_id=created['id'])
+        detail = tool(client, 'repeater_send_get', tab_id=created['id'], send_id=result['send']['id'])
+        listed = tool(client, 'repeater_tab_list')
 
         sent = [(item['path'], dict(item['headers']).get('Authorization')) for item in target.received]
 
@@ -88,7 +87,7 @@ def test_agent_edits_and_sends_with_credentials_restored(client: TestClient, vau
     assert all(send.actor == 'agent' and TOKEN in send.raw for send in stored_sends(client, created['id']))
 
 
-def test_agent_placeholders_scope_and_workstation_guard(client: TestClient, vault: dict) -> None:
+def test_agent_placeholders_scope_and_workstation_guard(client: TestClient, workspace: dict) -> None:
     """
     A placeholder that cannot be restored is refused; out-of-scope and
     workstation destinations are refused before sending; close and reopen
@@ -98,25 +97,25 @@ def test_agent_placeholders_scope_and_workstation_guard(client: TestClient, vaul
     masked = redact_text(f'Authorization: Bearer {TOKEN}')
 
     with target_server() as target:
-        user_tab = create(client, vault['id'], raw=raw('/x'), scheme='http', host='127.0.0.1', port=target.port)
+        user_tab = create(client, raw=raw('/x'), scheme='http', host='127.0.0.1', port=target.port)
 
-        fresh = tool_error(client, 'repeater_tab_create', vault_id=vault['id'], raw=raw('/x', headers=[masked]))
-        foreign = tool_error(client, 'repeater_tab_update', vault_id=vault['id'], tab_id=user_tab['id'], raw=raw('/x', headers=[masked]))
-        sending = tool_error(client, 'repeater_send', vault_id=vault['id'], tab_id=user_tab['id'], raw=raw('/x', headers=[masked]))
+        fresh = tool_error(client, 'repeater_tab_create', raw=raw('/x', headers=[masked]))
+        foreign = tool_error(client, 'repeater_tab_update', tab_id=user_tab['id'], raw=raw('/x', headers=[masked]))
+        sending = tool_error(client, 'repeater_send', tab_id=user_tab['id'], raw=raw('/x', headers=[masked]))
 
-        guard = tool(client, 'repeater_tab_create', vault_id=vault['id'], raw=raw('/api/v1/settings/redaction', 'PUT'), scheme='http', host='127.0.0.1', port=target.port)
-        dotted = tool(client, 'repeater_tab_create', vault_id=vault['id'], raw=raw('/x/../api/v1/mcp'), scheme='http', host='127.0.0.1', port=target.port)
-        outside = tool(client, 'repeater_tab_create', vault_id=vault['id'], raw=raw('/', host='evil.test'), scheme='http', host='evil.test')
+        guard = tool(client, 'repeater_tab_create', raw=raw('/api/v1/settings/redaction', 'PUT'), scheme='http', host='127.0.0.1', port=target.port)
+        dotted = tool(client, 'repeater_tab_create', raw=raw('/x/../api/v1/mcp'), scheme='http', host='127.0.0.1', port=target.port)
+        outside = tool(client, 'repeater_tab_create', raw=raw('/', host='evil.test'), scheme='http', host='evil.test')
 
         refused = [
-            tool_error(client, 'repeater_send', vault_id=vault['id'], tab_id=guard['id'])['code'],
-            tool_error(client, 'repeater_send', vault_id=vault['id'], tab_id=dotted['id'])['code'],
-            tool_error(client, 'repeater_send', vault_id=vault['id'], tab_id=outside['id'])['code'],
+            tool_error(client, 'repeater_send', tab_id=guard['id'])['code'],
+            tool_error(client, 'repeater_send', tab_id=dotted['id'])['code'],
+            tool_error(client, 'repeater_send', tab_id=outside['id'])['code'],
         ]
 
-        closed = tool(client, 'repeater_tab_update', vault_id=vault['id'], tab_id=guard['id'], closed=True)
-        recent = tool(client, 'repeater_tab_list', vault_id=vault['id'], closed=True)
-        reopened = tool(client, 'repeater_tab_update', vault_id=vault['id'], tab_id=guard['id'], closed=False)
+        closed = tool(client, 'repeater_tab_update', tab_id=guard['id'], closed=True)
+        recent = tool(client, 'repeater_tab_list', closed=True)
+        reopened = tool(client, 'repeater_tab_update', tab_id=guard['id'], closed=False)
 
         received = list(target.received)
 

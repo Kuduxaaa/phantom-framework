@@ -43,7 +43,7 @@ class AssetDraft:
 
     Attributes:
         type: Asset type.
-        key: Canonical key (dedup identity within the vault and type).
+        key: Canonical key (dedup identity within the workspace and type).
         value: What the interface shows.
         host: Canonical host the asset lives on, for scope and filters.
         attributes: Type-specific facts (port, method, version...).

@@ -1,7 +1,7 @@
 """
 Repeater tab queries.
 
-Open tabs of a vault are ordered by `position`, then id; positions are
+Open tabs of a workspace are ordered by `position`, then id; positions are
 rewritten as 0..n-1 whenever the order changes, so they stay dense.
 Closed tabs are listed newest closed first.
 """
@@ -21,23 +21,22 @@ class RepeaterTabRepository(BaseRepository[RepeaterTab]):
 
     model = RepeaterTab
 
-    async def open_tabs(self, vault_id: int) -> List[RepeaterTab]:
+    async def open_tabs(self) -> List[RepeaterTab]:
         """
-        A vault's open tabs in order.
+        A workspace's open tabs in order.
         """
 
         return await self.all(
             select(RepeaterTab)
-            .where(RepeaterTab.vault_id == vault_id, RepeaterTab.closed_at.is_(None))
+            .where(RepeaterTab.closed_at.is_(None))
             .order_by(RepeaterTab.position, RepeaterTab.id)
         )
 
-    async def closed_tabs(self, vault_id: int, limit: int) -> List[RepeaterTab]:
+    async def closed_tabs(self, limit: int) -> List[RepeaterTab]:
         """
-        A vault's closed tabs, most recently closed first.
+        A workspace's closed tabs, most recently closed first.
 
         Args:
-            vault_id: Owning vault.
             limit: Most tabs returned.
 
         Returns:
@@ -46,25 +45,25 @@ class RepeaterTabRepository(BaseRepository[RepeaterTab]):
 
         return await self.all(
             select(RepeaterTab)
-            .where(RepeaterTab.vault_id == vault_id, RepeaterTab.closed_at.is_not(None))
+            .where(RepeaterTab.closed_at.is_not(None))
             .order_by(RepeaterTab.closed_at.desc(), RepeaterTab.id.desc())
             .limit(limit)
         )
 
-    async def count_open(self, vault_id: int) -> int:
+    async def count_open(self) -> int:
         """
-        Number of open tabs in a vault.
+        Number of open tabs in a workspace.
         """
 
-        return await self.count(RepeaterTab.vault_id == vault_id, RepeaterTab.closed_at.is_(None))
+        return await self.count(RepeaterTab.closed_at.is_(None))
 
-    async def next_position(self, vault_id: int) -> int:
+    async def next_position(self) -> int:
         """
         The position after the last open tab.
         """
 
         result = await self.session.execute(
-            select(func.max(RepeaterTab.position)).where(RepeaterTab.vault_id == vault_id, RepeaterTab.closed_at.is_(None))
+            select(func.max(RepeaterTab.position)).where(RepeaterTab.closed_at.is_(None))
         )
 
         last = result.scalar_one()
@@ -84,14 +83,14 @@ class RepeaterTabRepository(BaseRepository[RepeaterTab]):
                 .execution_options(synchronize_session=False)
             )
 
-    async def closed_beyond(self, vault_id: int, keep: int) -> List[int]:
+    async def closed_beyond(self, keep: int) -> List[int]:
         """
         Ids of the closed tabs past the `keep` most recently closed.
         """
 
         result = await self.session.execute(
             select(RepeaterTab.id)
-            .where(RepeaterTab.vault_id == vault_id, RepeaterTab.closed_at.is_not(None))
+            .where(RepeaterTab.closed_at.is_not(None))
             .order_by(RepeaterTab.closed_at.desc(), RepeaterTab.id.desc())
             .offset(keep)
         )
@@ -115,14 +114,13 @@ class RepeaterTabRepository(BaseRepository[RepeaterTab]):
 
         return int(result.rowcount or 0)
 
-    async def forget_flows(self, vault_id: int, flow_ids: Sequence[int]) -> None:
+    async def forget_flows(self, flow_ids: Sequence[int]) -> None:
         """
         Clear references to flows about to be deleted: the source flow of
         tabs and the recorded flow of sends. Tabs and sends keep their
         request text.
 
         Args:
-            vault_id: Owning vault.
             flow_ids: Flow ids.
         """
 
@@ -131,7 +129,7 @@ class RepeaterTabRepository(BaseRepository[RepeaterTab]):
 
         await self.session.execute(
             update(RepeaterTab)
-            .where(RepeaterTab.vault_id == vault_id, RepeaterTab.source_flow_id.in_(list(flow_ids)))
+            .where(RepeaterTab.source_flow_id.in_(list(flow_ids)))
             .values(source_flow_id=None)
             .execution_options(synchronize_session=False)
         )

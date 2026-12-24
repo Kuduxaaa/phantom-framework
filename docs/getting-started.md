@@ -149,7 +149,7 @@ Appearance → Run setup again**.
 
 ## Explore a sample
 
-To look around before testing anything, send `POST /api/v1/vaults/sample`
+To look around before testing anything, send `POST /api/v1/workspace/sample`
 once. It fills Phantom with research
 scoped to this machine's lab names only (`lab.localhost`, `127.0.0.1`):
 a target, three findings of different severities, a note that links them
@@ -162,7 +162,7 @@ Nothing is sent anywhere.
 
 1. If a client or a program gives you limits, open **Overview** under
    **More** and write the scope rules: the hosts you may test, and the
-   ones you may not ([Workspace and scope](./guides/vaults.md)).
+   ones you may not ([Workspace and scope](./guides/workspace.md)).
 2. Open **Proxy** and turn capture on. Download the CA from the proxy
    settings, trust it in a dedicated browser profile, and set that
    browser's proxy to `127.0.0.1:8080` ([Proxy](./guides/proxy/index.md)).

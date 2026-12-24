@@ -16,45 +16,45 @@ from tests.annotations_support import seed_flows
 from tests.har_support import export, exported
 
 
-def test_entry_limit(client: TestClient, vault: dict, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_entry_limit(client: TestClient, workspace: dict, monkeypatch: pytest.MonkeyPatch) -> None:
     """
     An export over the entry limit is refused before streaming, with a
     message that suggests narrowing it.
     """
 
     monkeypatch.setattr(export_service, 'MAX_EXPORT_ENTRIES', 2)
-    seed_flows(client, vault['id'], [{}, {}, {}])
+    seed_flows(client, [{}, {}, {}])
 
-    refused = export(client, vault['id'])
+    refused = export(client)
 
     assert refused.status_code == 422 and 'filters' in refused.json()['error']['message']
     assert refused.json()['error']['details'] == {'limit': 2, 'matching': 3}
-    assert export(client, vault['id'], method='GET', ids=[1, 2]).status_code == 200
+    assert export(client, method='GET', ids=[1, 2]).status_code == 200
 
 
-def test_large_export_is_read_page_by_page(client: TestClient, vault: dict, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_large_export_is_read_page_by_page(client: TestClient, workspace: dict, monkeypatch: pytest.MonkeyPatch) -> None:
     """
     5,000 flows are exported completely while the database is read in
     pages of at most EXPORT_PAGE flows.
     """
 
-    seed_flows(client, vault['id'], [{'path': f'/item/{index}'} for index in range(5000)])
+    seed_flows(client, [{'path': f'/item/{index}'} for index in range(5000)])
 
     limits: List[int] = []
-    original = ProxyFlowRepository.page_for_vault
+    original = ProxyFlowRepository.page_all
 
-    async def recording(self, vault_id, criteria):
+    async def recording(self, criteria):
         """
         Record each page size before reading the page.
         """
 
         limits.append(criteria.limit)
 
-        return await original(self, vault_id, criteria)
+        return await original(self, criteria)
 
-    monkeypatch.setattr(ProxyFlowRepository, 'page_for_vault', recording)
+    monkeypatch.setattr(ProxyFlowRepository, 'page_all', recording)
 
-    response, document = exported(client, vault['id'])
+    response, document = exported(client)
     paths = [item['request']['url'] for item in document['log']['entries']]
 
     assert len(paths) == 5000 and paths[0].endswith('/item/0') and paths[-1].endswith('/item/4999')

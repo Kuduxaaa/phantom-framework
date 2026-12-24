@@ -19,7 +19,7 @@ without leaving the page.
 ## Agent page (`/agent`, `/` opens it, G A)
 
 The open conversation fills the sheet; the app's one sidebar lists the
-vault's conversations on every page.
+workspace's conversations on every page.
 
 - **Sidebar**: New conversation on top; the conversations, pinned first,
   as single-line rows with a short trailing time (a red dot instead while
@@ -70,7 +70,7 @@ list and composer in a narrower measure, and is resizable and remembered
 like other panels.
 
 - **Workspace context** ([Design: Workspace Context Service](workspace-context.md)): the assistant always
-  knows the vault, module, open resources, selection, visible data and
+  knows the workspace, module, open resources, selection, visible data and
   filters, as references filtered by the agent's grants and redacted. The
   header shows what it sees ("History · request #812 · 3 selected"); one
   click pauses sharing for the conversation.
@@ -110,7 +110,7 @@ selection", "Share this view".
 What the interface builds on ([Agent Bridge protocol](../agents/bridge-protocol.md),
 [Agent Bridge routes](../agents/bridge-routes.md)):
 
-- Sidebar: `GET /bridge/conversations?vault_id=&search=&pinned=&archived=`
+- Sidebar: `GET /bridge/conversations?workspace_id=&search=&pinned=&archived=`
   (pinned first, by last message); `POST /bridge/conversations`;
   `PATCH /bridge/conversations/{id}` for rename, pin, archive and the
   context-sharing switch; agents from `GET /connections/agents`.
@@ -123,9 +123,9 @@ What the interface builds on ([Agent Bridge protocol](../agents/bridge-protocol.
   streaming caret), `bridge.task`, `bridge.approval`, `agent.status` and
   `context.updated`, each with the full object; one store serves the page
   and the panel.
-- Tasks and approvals: `GET /bridge/tasks?vault_id=&conversation_id=`,
+- Tasks and approvals: `GET /bridge/tasks?workspace_id=&conversation_id=`,
   cancel / pause / resume; approval cards from `approval_request` messages
-  and `GET /bridge/approvals?vault_id=&state=pending`, decided with
+  and `GET /bridge/approvals?workspace_id=&state=pending`, decided with
   `POST /bridge/approvals/{id}`.
 - Workspace context: publish with the WebSocket `context` op
   ([Design: Workspace Context Service](workspace-context.md)); the header reads the
@@ -144,7 +144,7 @@ the stores `agentConversations`, `agentMessages`, `agentWork`,
 - **One store, two views.** Page and panel render the same
   `PAgentWorkspace` from the shared stores; nothing is owned by a view, so
   navigation and switching never interrupt a stream, a task or a draft.
-  The open conversation (per vault) and drafts are kept for the tab's life
+  The open conversation (per workspace) and drafts are kept for the tab's life
   (sessionStorage); the panel's width and open state are remembered.
 - **New conversations are drafts** until their first message, which
   creates the conversation (title from the message) and moves the draft.
@@ -169,13 +169,13 @@ the stores `agentConversations`, `agentMessages`, `agentWork`,
 - **Composer**: the note editor (`createNoteEditor`, source mode, with
   extra keys and a compact theme through its new `extensions` option);
   `[[` suggestions open above the caret; attached references are chips;
-  dropping files says Vault Files is still to come instead of pretending.
+  dropping files says Workspace Files is still to come instead of pretending.
 - **Attach to conversation**: History row menu (the row or the selection),
   request panel ("Ask agent"), the text selection menu ("Ask the agent
   about this": a quote plus its source, also shared as the selected text of
   the context), note row menu, finding inspector ("Ask agent"), Report
   Studio outline rows. Each opens the panel unless the Agent page is shown.
-- **Honest states**: no agent for the vault explains connecting an
+- **Honest states**: no agent for the workspace explains connecting an
   external agent (Create a token) and that model providers come later; the
   sidebar states each agent's protocol limit ("MCP only: checks for
   messages", "Bridge: live messages, streamed replies"); an archived
@@ -187,7 +187,7 @@ the stores `agentConversations`, `agentMessages`, `agentWork`,
   edge is a keyboard-resizable separator; motion is a 6 px fade-up and
   respects reduced motion.
 
-Deferred: drag-and-drop files (Vault Files), model providers and the
+Deferred: drag-and-drop files (Workspace Files), model providers and the
 "what will be shared" preview (Phase D), slash commands in the composer,
 per-row tool arguments as structured views (agents send Markdown today),
 unread counts.

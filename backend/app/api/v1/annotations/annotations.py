@@ -14,12 +14,11 @@ from app.repositories import AnnotationFilter
 from app.schemas.annotations import AnnotationBatch, AnnotationBatchResult, AnnotationRead, AnnotationUpsert
 
 
-router = APIRouter(prefix='/vaults/{vault_id}', tags=['annotations'])
+router = APIRouter(tags=['annotations'])
 
 
 @router.get('/annotations', response_model=List[AnnotationRead])
 async def list_annotations(
-    vault_id:    int,
     annotations: Annotations,
     kind:        Optional[AnnotationKind] = None,
     ids:         Annotated[Optional[List[int]], Query(max_length=MAX_BATCH_IDS)] = None,
@@ -43,31 +42,30 @@ async def list_annotations(
         limit      = limit,
     )
 
-    return await annotations.annotations.list(vault_id, criteria)
+    return await annotations.annotations.list(criteria)
 
 
 @router.post('/annotations/batch', response_model=AnnotationBatchResult)
-async def batch_annotations(vault_id: int, payload: AnnotationBatch, annotations: Annotations) -> AnnotationBatchResult:
+async def batch_annotations(payload: AnnotationBatch, annotations: Annotations) -> AnnotationBatchResult:
     """
     Bookmark, add tags to or remove tags from many objects of one kind,
     all or nothing.
     """
 
-    return await annotations.batch.apply(vault_id, payload)
+    return await annotations.batch.apply(payload)
 
 
 @router.get('/annotations/{kind}/{object_id}', response_model=AnnotationRead)
-async def get_annotation(vault_id: int, kind: AnnotationKind, object_id: int, annotations: Annotations) -> AnnotationRead:
+async def get_annotation(kind: AnnotationKind, object_id: int, annotations: Annotations) -> AnnotationRead:
     """
     One object's annotation (the empty state when it has none).
     """
 
-    return await annotations.annotations.get(vault_id, kind, object_id)
+    return await annotations.annotations.get(kind, object_id)
 
 
 @router.put('/annotations/{kind}/{object_id}', response_model=AnnotationRead)
 async def set_annotation(
-    vault_id:    int,
     kind:        AnnotationKind,
     object_id:   int,
     payload:     AnnotationUpsert,
@@ -78,4 +76,4 @@ async def set_annotation(
     and an annotation left with nothing is deleted.
     """
 
-    return await annotations.annotations.set(vault_id, kind, object_id, payload)
+    return await annotations.annotations.set(kind, object_id, payload)

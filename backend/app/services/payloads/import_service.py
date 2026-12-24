@@ -19,7 +19,7 @@ from app.core.payloads import CsvOptions, TransformOptions, check_size, decode, 
 from app.core.payloads.limits import MAX_ITEMS_PER_COLLECTION
 from app.models import PayloadCollection, PayloadSource
 from app.schemas.payloads import ImportPreview, ImportPreviewRequest, ImportRequest, ImportResult, ImportTarget
-from app.services.payloads.access import PayloadAccess, PayloadScope, current_actor
+from app.services.payloads.access import PayloadAccess, current_actor
 from app.services.payloads.writer import ItemWriter, Provenance
 
 
@@ -113,12 +113,11 @@ class PayloadImportService(PayloadAccess):
     Preview and run imports.
     """
 
-    async def preview(self, scope: PayloadScope, payload: ImportPreviewRequest) -> ImportPreview:
+    async def preview(self, payload: ImportPreviewRequest) -> ImportPreview:
         """
         Parse an import without saving anything.
 
         Args:
-            scope: Context of the call.
             payload: Content, format and options; with `collection_id`,
                 values the collection holds are counted too.
 
@@ -126,7 +125,7 @@ class PayloadImportService(PayloadAccess):
             Counts, the first values and whether the result fits.
         """
 
-        collection = await self.collection(scope, payload.collection_id) if payload.collection_id else None
+        collection = await self.collection(payload.collection_id) if payload.collection_id else None
         plan = await self.plan(payload, collection)
         long_values = overlong(plan.values)
         held = (collection.item_count or 0) if collection is not None else 0
@@ -149,13 +148,12 @@ class PayloadImportService(PayloadAccess):
             item_limit          = MAX_ITEMS_PER_COLLECTION,
         )
 
-    async def run(self, scope: PayloadScope, collection_id: int, payload: ImportTarget) -> ImportResult:
+    async def run(self, collection_id: int, payload: ImportTarget) -> ImportResult:
         """
         Import into a collection, appending or replacing its items, in one
         transaction.
 
         Args:
-            scope: Context of the call.
             collection_id: Collection primary key.
             payload: Content, format, options and mode.
 
@@ -163,7 +161,7 @@ class PayloadImportService(PayloadAccess):
             Counts and the collection afterwards.
         """
 
-        collection = await self.writable(scope, collection_id, Action.CREATE)
+        collection = await self.writable(collection_id, Action.CREATE)
         replaced = 0
 
         if payload.mode == 'replace':

@@ -7,7 +7,7 @@ import { computed, ref, watch, type Ref } from 'vue'
 import type { AssetSummary } from '@/api/assetTypes'
 import { assetsApi } from '@/api/resources'
 import { useScansStore } from '@/stores/scans'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import type { Target } from '@/types'
 import { surfaceOf, targetHost } from '@/utils/targetSurface'
 
@@ -15,7 +15,7 @@ const PAGE = 200
 const PAGES = 10
 
 export function useTargetSurface(target: Ref<Target>) {
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const scans = useScansStore()
 
   const assets = ref<AssetSummary[]>([])
@@ -28,10 +28,9 @@ export function useTargetSurface(target: Ref<Target>) {
   let run = 0
 
   async function load(): Promise<void> {
-    const vaultId = vaults.activeId
     const mine = ++run
 
-    if (vaultId === null) {
+    if (!workspace.ready) {
       return
     }
 
@@ -40,7 +39,7 @@ export function useTargetSurface(target: Ref<Target>) {
 
     try {
       for (let page = 0; page < PAGES; page += 1) {
-        const answer = await assetsApi.list(vaultId, { type: ['endpoint'], search: targetHost(target.value.identifier), sort: 'value', limit: PAGE, cursor })
+        const answer = await assetsApi.list({ type: ['endpoint'], search: targetHost(target.value.identifier), sort: 'value', limit: PAGE, cursor })
 
         if (mine !== run) {
           return

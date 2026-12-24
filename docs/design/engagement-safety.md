@@ -1,12 +1,12 @@
 # Design: Engagement safety and authorization
 
 Status: **available** (roadmap M0, POLICY): slices A, B and C, described
-for users in `docs/guides/vaults.md`.
+for users in `docs/guides/workspace.md`.
 
 Phantom sends traffic to systems the researcher does not own. Every
 request it originates must be one the researcher is authorised to send,
 now, under the rules of this engagement, and the researcher must be able
-to stop everything at once. Today each sender checks the vault scope on
+to stop everything at once. Today each sender checks the workspace scope on
 its own; this design gives them one gate.
 
 ## Terms
@@ -26,15 +26,15 @@ its own; this design gives them one gate.
 
 ## The gate
 
-One service, `EngagementGate.authorize(vault, destination, operation,
+One service, `EngagementGate.authorize(workspace, destination, operation,
 actor)`, called by every sender before it sends (scan start and every
 engine request, Repeater, replay, Intruder per request, agent tools
 through the same services). It refuses, in this order:
 
 1. **Emergency stop** is on (slice A).
-2. The vault does not allow **active testing** (slice B).
-3. Outside the vault's **test windows** (slice B).
-4. The vault's **request budget** for the day is spent (slice B).
+2. The workspace does not allow **active testing** (slice B).
+3. Outside the workspace's **test windows** (slice B).
+4. The workspace's **request budget** for the day is spent (slice B).
 5. The destination is **out of scope**: an exclusion matches, no
    inclusion matches, or the inclusion has expired or is not yet in
    effect (slice C). Redirect hops and newly resolved addresses are
@@ -43,7 +43,7 @@ through the same services). It refuses, in this order:
 Decisions are recorded (slice B): every refusal, and every allowed job
 (a scan, a Repeater send, a replay, an attack start), with the actor
 (user, agent id), the operation, the destination host, the policy
-version of the vault (incremented on every scope or rule change) and
+version of the workspace (incremented on every scope or rule change) and
 the outcome. Engine requests inside an allowed scan are counted, not
 recorded one by one.
 
@@ -69,18 +69,18 @@ recorded one by one.
 
 ## Slice B: engagement rules and the decision log (available)
 
-- Per vault: `active_testing` (on by default for existing vaults, so
+- Per workspace: `active_testing` (on by default for existing workspaces, so
   nothing changes on upgrade), test windows (days of the week and hours
   in a time zone, optionally dates), a daily request budget, all
   versioned with the scope.
-- Table `authorization_decisions` (vault, time, actor, agent id,
+- Table `authorization_decisions` (workspace, time, actor, agent id,
   operation, host, policy version, outcome, reason); kept like Bridge
   events, newest N.
 - Attacks and scans record the agent that started them; revoking a
   token pauses that agent's running attacks and cancels its scans, on
   top of the Bridge work it already withdraws.
 - An agent may narrow a scope but never widen it (adding an inclusion or
-  lifting an exclusion is refused), and a vault an agent creates starts
+  lifting an exclusion is refused), and a workspace an agent creates starts
   with active testing off: discovery never turns into authorization.
 - Rule changes apply to jobs that start after them; a running job keeps
   the rules it started with, apart from the emergency stop.
@@ -88,8 +88,8 @@ recorded one by one.
 ## Slice C: typed scope entries (available)
 
 - Table `scope_entries` holds the record (migration `c3e7a1d5f9b2`
-  converts every vault's rules, keeping invalid exclusions as
-  exclusions); `vaults.scope_rules` stays the scope in effect: kind
+  converts every workspace's rules, keeping invalid exclusions as
+  exclusions); `workspaces.scope_rules` stays the scope in effect: kind
   (`host`, `wildcard`, `url_prefix`, `ip`, `cidr`, `app_id`, `other`),
   value as written and normalized, include or exclude, bounty
   eligibility (`eligible`, `ineligible`, `unknown`), the provider's rule

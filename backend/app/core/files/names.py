@@ -9,7 +9,7 @@ characters Windows refuses, no control, format or bidirectional
 override characters (which can disguise `exe.txt` as `txt.exe`), no
 reserved device names, at most 255 UTF-8 bytes.
 
-A path (`Evidence/login/request.txt`) names folders of the vault's tree
+A path (`Evidence/login/request.txt`) names folders of the workspace's tree
 by name. It is always relative: absolute paths, drive letters,
 backslashes and `.` or `..` segments are refused before any lookup.
 """

@@ -2,7 +2,7 @@
 What the proxy records in history (`docs/guides/proxy/capture.md`).
 
 Pure capture filter logic: rules, the static asset preset and the filter
-that combines them with the vault scope. The module has no knowledge of
+that combines them with the workspace scope. The module has no knowledge of
 storage, schemas or the API.
 """
 

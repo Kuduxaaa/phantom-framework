@@ -18,7 +18,7 @@ from typing import AsyncIterator, Callable, Optional
 from app.core.exceptions import InvalidStateError, InvalidValueError
 from app.core.files import INLINE_MIMES, TEXT_KINDS, classify
 from app.core.files.limits import MAX_PREVIEW_BINARY_BYTES, MAX_PREVIEW_TEXT_BYTES, MAX_READ_TEXT_BYTES, MAX_TEXT_BYTES
-from app.models import VaultFile
+from app.models import ResearchFile
 from app.schemas.files import FilePreview, FileRead, FileTextRead, FileTextWrite, FileVerify
 from app.services.files.documents import note_sized
 from app.services.files.reading import Download, chunks_of, refuse_unreadable
@@ -32,7 +32,7 @@ class FileContentService(FileRevisionService):
     Read and change file contents.
     """
 
-    async def whole_text(self, file: VaultFile) -> str:
+    async def whole_text(self, file: ResearchFile) -> str:
         """
         The full text of a text file, checked against its checksum.
 
@@ -49,14 +49,14 @@ class FileContentService(FileRevisionService):
         if file.size > MAX_READ_TEXT_BYTES:
             raise InvalidValueError(f'Text files over {MAX_READ_TEXT_BYTES:,} bytes are downloaded, not read', details={'reason': 'too_large'})
 
-        data = await self.storage.read(file.storage_ref, file.vault_id)
+        data = await self.storage.read(file.storage_ref)
 
         if hashlib.sha256(data).hexdigest() != file.sha256:
             raise InvalidStateError('The stored content no longer matches its checksum', details={'reason': 'integrity'})
 
         return data.decode('utf-8', errors='replace')
 
-    async def read_text(self, vault_id: int, file_id: int, offset: int, length: int, transform: Optional[Callable[[str], str]] = None) -> FileTextRead:
+    async def read_text(self, file_id: int, offset: int, length: int, transform: Optional[Callable[[str], str]] = None) -> FileTextRead:
         """
         A slice of a text file, in characters.
 
@@ -67,7 +67,7 @@ class FileContentService(FileRevisionService):
                 text.
         """
 
-        file = await self.owned(vault_id, file_id)
+        file = await self.owned(file_id)
         text = await self.whole_text(file)
 
         if transform is not None:
@@ -89,20 +89,20 @@ class FileContentService(FileRevisionService):
             truncated   = offset + len(part) < len(text),
         )
 
-    async def preview(self, vault_id: int, file_id: int, offset: int = 0) -> FilePreview:
+    async def preview(self, file_id: int, offset: int = 0) -> FilePreview:
         """
         A bounded preview: the start of the text from a byte offset, or up
         to 64 KiB of raw bytes for a hex view.
         """
 
-        file = await self.owned(vault_id, file_id)
+        file = await self.owned(file_id)
         text_kind = file.kind in TEXT_KINDS and not file.quarantined
 
         if file.note_id is not None:
             data = (await self.text(file)).encode('utf-8')[offset:offset + MAX_PREVIEW_TEXT_BYTES]
 
         else:
-            data = await self.storage.read(file.storage_ref, vault_id, offset, MAX_PREVIEW_TEXT_BYTES if text_kind else MAX_PREVIEW_BINARY_BYTES)
+            data = await self.storage.read(file.storage_ref, offset, MAX_PREVIEW_TEXT_BYTES if text_kind else MAX_PREVIEW_BINARY_BYTES)
 
         values = {'id': file.id, 'kind': file.kind, 'mime': file.mime, 'size': file.size, 'offset': offset, 'length': len(data)}
 
@@ -113,7 +113,7 @@ class FileContentService(FileRevisionService):
 
         return FilePreview(**values, encoding='base64', data=base64.b64encode(data).decode('ascii'), truncated=offset + len(data) < file.size)
 
-    async def download(self, vault_id: int, file_id: int, number: Optional[int], inline: bool, acknowledge: bool) -> Download:
+    async def download(self, file_id: int, number: Optional[int], inline: bool, acknowledge: bool) -> Download:
         """
         A file's current content, or one revision's, to stream.
 
@@ -123,7 +123,7 @@ class FileContentService(FileRevisionService):
                 to display.
         """
 
-        file = await self.owned(vault_id, file_id)
+        file = await self.owned(file_id)
 
         if file.quarantined and not acknowledge:
             raise InvalidStateError('This file is quarantined (executable content); send acknowledge_risk=true to download it', details={'reason': 'quarantined'})
@@ -139,26 +139,26 @@ class FileContentService(FileRevisionService):
         if number is not None:
             revision = await self.stored(file, number)
 
-            return Download.of(file, self.storage.stream(revision.storage_ref, vault_id), revision.mime, revision.size, revision.sha256, inline)
+            return Download.of(file, self.storage.stream(revision.storage_ref), revision.mime, revision.size, revision.sha256, inline)
 
-        return Download.of(file, self.storage.stream(file.storage_ref, vault_id), file.mime, file.size, file.sha256, inline)
+        return Download.of(file, self.storage.stream(file.storage_ref), file.mime, file.size, file.sha256, inline)
 
-    async def verify(self, vault_id: int, file_id: int) -> FileVerify:
+    async def verify(self, file_id: int) -> FileVerify:
         """
         Recompute the checksum of a file's current content.
         """
 
-        file = await self.owned(vault_id, file_id)
+        file = await self.owned(file_id)
 
         if file.note_id is not None:
             actual = sha256_text(await self.text(file))
 
         else:
-            actual = await self.storage.checksum(file.storage_ref, vault_id)
+            actual = await self.storage.checksum(file.storage_ref)
 
         return FileVerify(id=file.id, expected=file.sha256, actual=actual, ok=actual == file.sha256)
 
-    async def write_text(self, vault_id: int, file_id: int, payload: FileTextWrite) -> FileRead:
+    async def write_text(self, file_id: int, payload: FileTextWrite) -> FileRead:
         """
         Save new text as a new revision.
 
@@ -168,7 +168,7 @@ class FileContentService(FileRevisionService):
             ConflictError: The file changed since `expected_version`.
         """
 
-        file = await self.owned(vault_id, file_id)
+        file = await self.owned(file_id)
 
         refuse_unreadable(file)
         check_version(file, payload.expected_version)
@@ -184,11 +184,11 @@ class FileContentService(FileRevisionService):
         if len(data) > MAX_TEXT_BYTES:
             raise self.too_large(MAX_TEXT_BYTES, 'text')
 
-        received = await self.receive(vault_id, single(data), len(data))
+        received = await self.receive(single(data), len(data))
 
         return await self.save(file, received, payload.message, 'updated')
 
-    async def replace(self, vault_id: int, file_id: int, chunks: AsyncIterator[bytes], declared: Optional[int], expected: Optional[int], message: Optional[str]) -> FileRead:
+    async def replace(self, file_id: int, chunks: AsyncIterator[bytes], declared: Optional[int], expected: Optional[int], message: Optional[str]) -> FileRead:
         """
         Replace a file's content with uploaded bytes, as a new revision; a
         note-backed file takes them as its Markdown.
@@ -199,14 +199,14 @@ class FileContentService(FileRevisionService):
             ConflictError: The file changed since `expected`.
         """
 
-        file = await self.owned(vault_id, file_id)
+        file = await self.owned(file_id)
 
         check_version(file, expected)
 
         if file.trashed_at is not None:
             raise InvalidStateError('Restore the file from the trash before changing it', details={'reason': 'trashed'})
 
-        received = await self.receive(vault_id, chunks, declared)
+        received = await self.receive(chunks, declared)
 
         if file.note_id is None:
             return await self.save(file, received, message, 'updated')

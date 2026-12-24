@@ -2,7 +2,7 @@
 Proxy runtime.
 
 Owns the embedded intercepting proxy: starts and stops it and decides which
-vault captured traffic belongs to. Captured exchanges arrive through
+workspace captured traffic belongs to. Captured exchanges arrive through
 `submit` (the FlowSink contract) and are persisted by the `FlowWriter`
 (`app.runtime.flow_writer`); WebSocket handshakes arrive through
 `open_websocket` and their frames are persisted by the `WsWriter`
@@ -34,7 +34,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.browser.launch import free_port
 from app.core.events import EventBus
-from app.core.exceptions import NotFoundError, ServiceUnavailableError
+from app.core.exceptions import ServiceUnavailableError
 from app.core.proxy.capture import CapturedExchange
 from app.core.proxy.certs import CertManager
 from app.core.proxy.config import ProxySettings
@@ -43,7 +43,6 @@ from app.core.proxy.intercept import ReleaseReason
 from app.core.proxy.interfaces import local_address_for
 from app.core.proxy.server import ProxyServer
 from app.core.websocket import WsSessionCapture
-from app.models import Vault
 from app.runtime.capture import CaptureRuntime
 from app.runtime.flow_writer import FlowWriter
 from app.runtime.intercept import InterceptRuntime
@@ -88,7 +87,6 @@ class ProxyRuntime(ListenerMixin):
 
         self._certs: Optional[CertManager] = None
         self._server: Optional[ProxyServer] = None
-        self._vault_id: Optional[int] = None
         self._error: Optional[str] = None
 
         self._lock = asyncio.Lock()
@@ -105,7 +103,6 @@ class ProxyRuntime(ListenerMixin):
         self.intercept = InterceptRuntime(
             session_factory = session_factory,
             bus             = bus,
-            vault_id        = lambda: self._vault_id,
             timeout         = intercept_timeout,
         )
 
@@ -169,7 +166,6 @@ class ProxyRuntime(ListenerMixin):
             port         = self._advertise_port or self._settings.port,
             bind_host    = self._settings.host,
             bind_port    = self._settings.port,
-            vault_id     = self._vault_id,
             ca_cert_url  = self._ca_cert_url,
             error        = self._error,
             intercepting = self.intercept.enabled,
@@ -223,38 +219,28 @@ class ProxyRuntime(ListenerMixin):
         await self._ws.close()
         await self.retention.close()
 
-    async def start(self, vault_id: int) -> ProxyStatus:
+    async def start(self) -> ProxyStatus:
         """
-        Start capturing traffic into a vault.
-
-        Args:
-            vault_id: Vault receiving captured flows.
+        Start capturing traffic into a workspace.
 
         Returns:
             New status.
 
         Raises:
-            NotFoundError: If the vault does not exist.
+            NotFoundError: If the workspace does not exist.
             ServiceUnavailableError: If the listener cannot bind.
         """
 
-        await self._ensure_vault(vault_id)
-
         async with self._lock:
-            return await self._start_locked(vault_id)
+            return await self._start_locked()
 
-    async def _start_locked(self, vault_id: int) -> ProxyStatus:
+    async def _start_locked(self) -> ProxyStatus:
         """
         Start the listener; caller holds the lifecycle lock.
-
-        Args:
-            vault_id: Vault receiving captured flows.
 
         Returns:
             New status.
         """
-
-        self._vault_id = vault_id
 
         if not self.running:
             try:
@@ -317,24 +303,6 @@ class ProxyRuntime(ListenerMixin):
 
         return self.status()
 
-    async def set_vault(self, vault_id: int) -> ProxyStatus:
-        """
-        Route future captured traffic to another vault.
-
-        Args:
-            vault_id: Target vault.
-
-        Returns:
-            New status.
-        """
-
-        await self._ensure_vault(vault_id)
-        self._vault_id = vault_id
-
-        await self._announce()
-
-        return self.status()
-
     def submit(self, exchange: CapturedExchange) -> None:
         """
         FlowSink contract: enqueue a finished exchange without blocking.
@@ -343,12 +311,7 @@ class ProxyRuntime(ListenerMixin):
             exchange: Captured exchange.
         """
 
-        if self._vault_id is None:
-            exchange.release()
-
-            return
-
-        self._writer.submit(self._vault_id, exchange)
+        self._writer.submit(exchange)
 
     def open_websocket(
         self,
@@ -365,54 +328,34 @@ class ProxyRuntime(ListenerMixin):
             protocol: Negotiated subprotocol.
 
         Returns:
-            Session capture to feed, or None without a capture vault.
+            Session capture to feed, or None without a capture workspace.
         """
 
-        if self._vault_id is None:
-            exchange.release()
-
-            return None
-
-        handle = self._ws.open(self._vault_id, extensions, protocol)
-        self._writer.submit(self._vault_id, exchange, handle)
+        handle = self._ws.open(extensions, protocol)
+        self._writer.submit(exchange, handle)
 
         return handle.capture
 
-    async def open_side(self, vault_id: int, label: Optional[str], record: bool = True) -> SideListener:
+    async def open_side(self, label: Optional[str], record: bool = True) -> SideListener:
         """
         Open a loopback listener of its own whose traffic belongs to one
-        browser session: it lands in `vault_id` under `label`, whatever
+        browser session: it is stored under `label`, whatever
         the main listener captures. With `record` off nothing is kept.
         """
 
         settings = replace(self._settings, host='127.0.0.1', port=free_port(), credential=None)
-        side = SideListener(self, vault_id, label, settings.port)
+        side = SideListener(self, label, settings.port)
         side.server = ProxyServer(
             settings,
             certs       = self.certs,
             sink        = side if record else None,
-            interceptor = self.intercept if record and self._vault_id == vault_id else None,
+            interceptor = self.intercept if record else None,
             tls         = lambda: self.tls.policy,
             upstream    = self.upstream_proxy,
         )
         await side.server.start()
 
         return side
-
-    async def _ensure_vault(self, vault_id: int) -> None:
-        """
-        Verify that a vault exists.
-
-        Args:
-            vault_id: Vault primary key.
-
-        Raises:
-            NotFoundError: If it does not exist.
-        """
-
-        async with self._session_factory() as session:
-            if await session.get(Vault, vault_id) is None:
-                raise NotFoundError('Workspace', vault_id)
 
     async def _announce(self) -> None:
         """

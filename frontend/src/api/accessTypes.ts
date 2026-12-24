@@ -1,5 +1,5 @@
 /**
- * Access check shapes, as returned by `/vaults/{id}/access-checks`
+ * Access check shapes, as returned by `/access-checks`
  * (`docs/guides/access-check.md`). A check sends chosen requests as every
  * saved account and signed out, and a row's cells say what each account
  * got compared with the owner's answer.
@@ -78,7 +78,6 @@ export interface AccessRow {
 
 export interface AccessCheckSummary {
   id:          number
-  vault_id:    number
   previous_id: number | null
   name:        string
   status:      CheckStatus

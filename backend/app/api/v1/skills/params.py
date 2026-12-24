@@ -16,7 +16,7 @@ from app.core.skills.document import SLUG
 
 SkillId = Annotated[str, Path(pattern=SLUG, description='Skill id, e.g. finding-validation.')]
 
-Layer = Annotated[Optional[str], Query(pattern=r'^(builtin|global|vault)$', description='A specific scope instead of the visible skill.')]
+Layer = Annotated[Optional[str], Query(pattern=r'^(builtin|global)$', description='A specific scope instead of the visible skill.')]
 
 
 def user_only(request: Request) -> None:

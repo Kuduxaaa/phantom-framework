@@ -28,7 +28,6 @@ class Provenance:
         source: Kind of source.
         actor: User or agent.
         ref: File name of an import.
-        vault_id: Vault of the source flow.
         flow_id: Source flow.
         part: Part of the flow the text was selected in.
     """
@@ -36,7 +35,6 @@ class Provenance:
     source:   PayloadSource
     actor:    PayloadActor
     ref:      Optional[str] = None
-    vault_id: Optional[int] = None
     flow_id:  Optional[int] = None
     part:     Optional[str] = None
 
@@ -180,7 +178,6 @@ class ItemWriter:
             'collection_id':   collection.id,
             'source':          origin.source,
             'source_ref':      origin.ref,
-            'source_vault_id': origin.vault_id,
             'source_flow_id':  origin.flow_id,
             'source_part':     origin.part,
             'actor':           origin.actor,

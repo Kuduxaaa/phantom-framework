@@ -133,8 +133,8 @@ async def resume(request: Request, session: SessionDep, container: ContainerDep)
 @router.get('/setup', response_model=SetupRead)
 async def get_setup(setup: Setup) -> SetupRead:
     """
-    Whether first-run setup is complete, and the vault count. An install
-    that already holds vaults counts as set up.
+    Whether first-run setup is complete, and the workspace count. An install
+    that already holds workspace counts as set up.
     """
 
     return await setup.status()
@@ -155,7 +155,7 @@ async def complete_setup(request: Request, setup: Setup) -> SetupRead:
 @router.get('/usage', response_model=UsageRead)
 async def workspace_usage(request: Request, session: SessionDep, days: int = Query(default=30, ge=1, le=365)) -> UsageRead:
     """
-    What each vault holds and did over the last days: flows, traffic and
+    What the workspace holds and did over the last days: flows, traffic and
     file bytes, findings, scans, requests sent to targets, model tokens
     and estimated cost; totals and the shared body store.
     """

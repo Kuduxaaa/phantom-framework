@@ -21,11 +21,11 @@ import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdow
 import { useBrowserDriveStore } from '@/stores/browserDrive'
 import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 const drive = useBrowserDriveStore()
 const proxy = useProxyStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const ui = useUiStore()
 const router = useRouter()
 
@@ -71,17 +71,17 @@ function live(name = 'main'): void {
 }
 
 function saveAccount(): void {
-  if (main.value && vaults.activeId !== null) {
+  if (main.value && workspace.ready) {
     const input = main.value.profile_id !== null ? {} : { name: 'Browser sign-in' }
 
-    void act(() => driveApi.saveAccount(vaults.activeId!, 'main', input), 'Saved. Scans, Repeater and access checks can use this sign-in now.')
+    void act(() => driveApi.saveAccount('main', input), 'Saved. Scans, Repeater and access checks can use this sign-in now.')
   }
 }
 </script>
 
 <template>
   <PMainPanel>
-    <div v-if="drive.ready && vaults.active" class="p-page">
+    <div v-if="drive.ready && workspace.current" class="p-page">
       <div class="p-page__body p-bview">
         <PPageHead title="Browser" :hint="hint">
           <template v-if="drive.drive.running">
@@ -108,9 +108,9 @@ function saveAccount(): void {
           </section>
         </template>
 
-        <section v-if="vaults.activeId !== null && (drive.drive.running || drive.steps.length)" class="p-bview__steps">
+        <section v-if="workspace.ready && (drive.drive.running || drive.steps.length)" class="p-bview__steps">
           <header class="p-bview__head"><h2>What happened</h2></header>
-          <PBrowserSteps v-if="drive.steps.length" :vault-id="vaults.activeId" :steps="drive.steps" />
+          <PBrowserSteps v-if="drive.steps.length" :steps="drive.steps" />
           <p v-else>Every page the agent opens and button it presses shows up here, with the requests it caused. Your own browsing goes straight to History.</p>
         </section>
       </div>

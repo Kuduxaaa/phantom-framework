@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Re-check on a schedule (`docs/guides/assets.md`): how often the
- * vault's in-scope hosts are checked again and with which Discover
+ * workspace's in-scope hosts are checked again and with which Discover
  * steps, when it runs next, and what the last run did. Each run checks
  * the scope and engagement rules again, host by host; Run now does one
  * run at once. Off until the user picks an interval.
@@ -17,7 +17,6 @@ import { timeFromNow } from '@/i18n/format'
 import { fmtRel } from '@/utils/time'
 
 interface Props {
-  vaultId: number
 }
 
 const props = defineProps<Props>()
@@ -87,11 +86,11 @@ async function attempt(work: () => Promise<RecheckRead>, done?: string): Promise
 }
 
 function save(): Promise<void> {
-  return attempt(() => assetsApi.saveRecheck(props.vaultId, { every_hours: Number(every.value), steps: steps.value }), Number(every.value) ? 'Re-check scheduled' : 'Re-check turned off')
+  return attempt(() => assetsApi.saveRecheck({ every_hours: Number(every.value), steps: steps.value }), Number(every.value) ? 'Re-check scheduled' : 'Re-check turned off')
 }
 
 async function runNow(): Promise<void> {
-  await attempt(() => assetsApi.runRecheck(props.vaultId))
+  await attempt(() => assetsApi.runRecheck())
   const run = plan.value?.last_run
 
   if (run) {
@@ -100,7 +99,7 @@ async function runNow(): Promise<void> {
   }
 }
 
-onMounted(() => attempt(() => assetsApi.recheck(props.vaultId)))
+onMounted(() => attempt(() => assetsApi.recheck()))
 </script>
 
 <template>

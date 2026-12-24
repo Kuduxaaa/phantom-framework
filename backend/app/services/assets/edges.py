@@ -114,7 +114,6 @@ async def write_relations(writer: 'AssetWriter', items: List[Tuple['Source', Evi
 
             if edge is None:
                 edge = AssetRelation(
-                    vault_id          = writer.vault_id,
                     source_asset_id   = start.id,
                     target_asset_id   = target.id if target is not None else None,
                     relation          = draft.relation.value,

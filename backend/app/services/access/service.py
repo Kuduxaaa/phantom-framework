@@ -4,7 +4,7 @@ again with a different owner, record findings and keep expectations
 (`docs/guides/access-check.md`).
 
 Running a check sends traffic, so it needs the testing grant and passes
-through the same gates as every active tool: the vault scope (each
+through the same gates as every active tool: the workspace scope (each
 request, inside the executor), the engagement rules, the agent quotas
 and the emergency stop. By default only safe methods are sent; including
 those that change data is an explicit choice. An agent can run a check
@@ -15,14 +15,14 @@ approval the user already uses, and never creates or changes accounts.
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlsplit
 
-from sqlalchemy import select, update
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access.content import Answer, read_content
 from app.core.access.credentials import carries_credentials, credentials_of, matching_owner
-from app.core.access.judge import ALARMING, row_change, row_facts, row_score, row_state, state_counts
+from app.core.access.judge import ALARMING, row_facts, row_score, row_state, state_counts
 from app.core.findings.remediation import CLOSED
-from app.core.access.limits import MAX_ACCOUNTS, MAX_FLOWS, MAX_ROWS, MAX_RUNNING, MAX_RUNS
+from app.core.access.limits import MAX_FLOWS, MAX_ROWS, MAX_RUNNING, MAX_RUNS
 from app.core.access.selection import request_key, skip_reason
 from app.core.agents.context import require
 from app.core.agents.permissions import Action, Resource
@@ -30,7 +30,6 @@ from app.core.assets.paths import template_path
 from app.core.events import EventBus
 from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundError, PermissionDeniedError
 from app.core.redaction import in_agent_call
-from app.core.scope import extract_host
 from app.core.scope_patterns import netloc
 from app.core.sessions.profile import ProfileValues
 from app.models import AccessCheck, AccessExpectation, AccessRow, AccessStatus, Finding, ProxyFlow
@@ -42,14 +41,14 @@ from app.schemas.access_checks import (
     AccessCheckCreate, AccessCheckRead, AccessCheckSummary, AccessCheckUpdate, AccessExpectationRead, AccessFindingCreate,
     AccessFindingRead, AccessPreview, AccessRowRead, AccessSelection,
 )
-from app.services.access.accounts import SIGNED_OUT, accounts_and_values, key_of, profile_id_of
+from app.services.access.accounts import SIGNED_OUT, accounts_and_values, profile_id_of
 from app.services.access.findings import leaked_to, wording
 from app.services.access.views import read as read_check, row_read, summary
 from app.services.base import BaseService
 from app.services.finding_requests import FindingRequestService
 from app.services.finding_service import FindingService
 from app.services.session_profile_service import SessionProfileService
-from app.services.vault_service import VaultService
+from app.services.workspace_service import WorkspaceService
 from app.schemas.finding import FindingCreate
 from app.schemas.target import TargetCreate
 from app.services.target_service import TargetService
@@ -138,15 +137,15 @@ class AccessService(BaseService):
         self.rows = AccessRowRepository(session)
         self.expectations = AccessExpectationRepository(session)
         self.flows = ProxyFlowRepository(session)
-        self.vaults = VaultService(session, bus)
+        self.workspace = WorkspaceService(session, bus)
         self.profiles = SessionProfileService(session, bus, getattr(runtime, 'settings', None))
 
-    async def _selected(self, vault_id: int, ids: List[int]) -> List[ProxyFlow]:
+    async def _selected(self, ids: List[int]) -> List[ProxyFlow]:
         """
-        The vault's flows among `ids`, in capture order, capped.
+        The workspace's flows among `ids`, in capture order, capped.
         """
 
-        rows = await self.flows.list(ProxyFlow.vault_id == vault_id, ProxyFlow.id.in_(sorted(set(ids))[:MAX_FLOWS]), order_by=[ProxyFlow.id])
+        rows = await self.flows.list(ProxyFlow.id.in_(sorted(set(ids))[:MAX_FLOWS]), order_by=[ProxyFlow.id])
 
         return rows
 
@@ -165,16 +164,16 @@ class AccessService(BaseService):
 
         return match or default_owner
 
-    async def preview(self, vault_id: int, payload: AccessSelection) -> AccessPreview:
+    async def preview(self, payload: AccessSelection) -> AccessPreview:
         """
         What a selection comes to before anything is sent.
         """
 
-        require(Resource.WORKSPACE, Action.READ, vault_id)
+        require(Resource.WORKSPACE, Action.READ)
 
-        vault = await self.vaults.get(vault_id)
-        flows = await self._selected(vault_id, payload.flow_ids)
-        _accounts, values = await accounts_and_values(self.profiles, vault_id, None, [])
+        workspace = await self.workspace.get()
+        flows = await self._selected(payload.flow_ids)
+        _accounts, values = await accounts_and_values(self.profiles, None, [])
 
         kept: List[ProxyFlow] = []
         seen: set = set()
@@ -199,7 +198,7 @@ class AccessService(BaseService):
 
             seen.add(key)
 
-            if not vault.scope.covers_host(flow.host):
+            if not workspace.scope.covers_host(flow.host):
                 out.add(flow.host)
                 skipped['out_of_scope'] = skipped.get('out_of_scope', 0) + 1
 
@@ -249,7 +248,7 @@ class AccessService(BaseService):
 
         return f'{kept} request{"s" if kept != 1 else ""} to check{tail}{cap}.'
 
-    async def create(self, vault_id: int, payload: AccessCheckCreate) -> AccessCheckRead:
+    async def create(self, payload: AccessCheckCreate) -> AccessCheckRead:
         """
         Plan a check and start it.
 
@@ -260,7 +259,7 @@ class AccessService(BaseService):
             InvalidStateError: Too many checks already run.
         """
 
-        require(Resource.TESTING, Action.EXECUTE, vault_id)
+        require(Resource.TESTING, Action.EXECUTE)
 
         if payload.unsafe and in_agent_call():
             raise PermissionDeniedError(
@@ -268,35 +267,35 @@ class AccessService(BaseService):
                 details = {'field': 'unsafe'},
             )
 
-        vault = await self.vaults.get(vault_id)
+        workspace = await self.workspace.get()
 
         async with self.runtime.lock:
-            if await self.checks.running(vault_id) >= MAX_RUNNING:
+            if await self.checks.running() >= MAX_RUNNING:
                 raise InvalidStateError(f'A workspace runs at most {MAX_RUNNING} access checks at once; wait for one to finish', details={'limit': MAX_RUNNING})
 
-            accounts, values = await accounts_and_values(self.profiles, vault_id, payload.profile_ids, payload.trusted)
-            flows = await self._planned(vault_id, vault, payload)
+            accounts, values = await accounts_and_values(self.profiles, payload.profile_ids, payload.trusted)
+            flows = await self._planned(workspace, payload)
 
             if not flows:
                 raise InvalidValueError('None of the selected requests can be checked', details={'field': 'flow_ids'})
 
-            check = await self._store_check(vault_id, payload, accounts)
-            previous = await self._previous_rows(vault_id, check.id)
-            await self._store_rows(vault_id, check, flows, values, payload, previous)
+            check = await self._store_check(payload, accounts)
+            previous = await self._previous_rows(check.id)
+            await self._store_rows(check, flows, values, payload, previous)
             await self.commit()
             await self.session.refresh(check)
 
             self.runtime.launch(check.id, in_agent_call())
 
-        await self.checks.prune(vault_id, MAX_RUNS)
+        await self.checks.prune(MAX_RUNS)
         await self.commit()
         await self._announce('started', check)
 
-        return await self.get(vault_id, check.id)
+        return await self.get(check.id)
 
-    async def sweep(self, vault_id: int, hosts: Optional[set] = None, agent: bool = False, scan_id: Optional[int] = None) -> Optional[Dict[str, Any]]:
+    async def sweep(self, hosts: Optional[set] = None, agent: bool = False, scan_id: Optional[int] = None) -> Optional[Dict[str, Any]]:
         """
-        Run an authorization sweep as part of a scan: replay the vault's
+        Run an authorization sweep as part of a scan: replay the workspace's
         in-scope captured requests across every saved account and record a
         finding for each request another account could read or that was
         served signed out. Uses the same engine and judge as the Access
@@ -310,7 +309,6 @@ class AccessService(BaseService):
         not an administrator whose access is expected.
 
         Args:
-            vault_id: Owning vault.
             hosts: Restrict to captured requests of these hosts (the scanned
                 target); None checks every in-scope host.
             agent: Whether an agent drives the scan.
@@ -324,9 +322,9 @@ class AccessService(BaseService):
             target has no captured request to replay.
         """
 
-        require(Resource.TESTING, Action.EXECUTE, vault_id)
+        require(Resource.TESTING, Action.EXECUTE)
 
-        accounts, values = await accounts_and_values(self.profiles, vault_id, None, [])
+        accounts, values = await accounts_and_values(self.profiles, None, [])
 
         if not any(account['key'] != SIGNED_OUT for account in accounts):
             return {'skipped': 'no_accounts'}
@@ -334,33 +332,33 @@ class AccessService(BaseService):
         trusted = [account['key'] for account in accounts if privileged_role(account.get('role'))]
 
         if trusted:
-            accounts, values = await accounts_and_values(self.profiles, vault_id, None, trusted)
+            accounts, values = await accounts_and_values(self.profiles, None, trusted)
 
-        vault = await self.vaults.get(vault_id)
-        rows = await self.flows.list(ProxyFlow.vault_id == vault_id, order_by=[ProxyFlow.id])
+        workspace = await self.workspace.get()
+        rows = await self.flows.list(order_by=[ProxyFlow.id])
         flow_ids = [flow.id for flow in cover_flows(rows, hosts)]
 
         if not flow_ids:
             return {'skipped': 'no_requests'}
 
         payload = AccessCheckCreate(flow_ids=flow_ids[:MAX_FLOWS], unsafe=False, trusted=trusted, name='Scan authorization sweep')
-        planned = await self._planned(vault_id, vault, payload)
+        planned = await self._planned(workspace, payload)
 
         if not planned:
             return {'skipped': 'no_requests'}
 
-        check = await self._store_check(vault_id, payload, accounts)
-        previous = await self._previous_rows(vault_id, check.id)
-        await self._store_rows(vault_id, check, planned, values, payload, previous)
+        check = await self._store_check(payload, accounts)
+        previous = await self._previous_rows(check.id)
+        await self._store_rows(check, planned, values, payload, previous)
         await self.commit()
         await self.session.refresh(check)
 
         await self.runtime.run_blocking(check.id, agent)
-        finding_ids = await self._record_alarming(vault_id, check.id, scan_id)
+        finding_ids = await self._record_alarming(check.id, scan_id)
 
         return {'check_id': check.id, 'finding_ids': finding_ids}
 
-    async def _record_alarming(self, vault_id: int, check_id: int, scan_id: Optional[int] = None) -> List[int]:
+    async def _record_alarming(self, check_id: int, scan_id: Optional[int] = None) -> List[int]:
         """
         Record a finding for every alarming row of a finished check, and
         attach them to the scan that is running the sweep. Safe to repeat:
@@ -374,7 +372,7 @@ class AccessService(BaseService):
                 continue
 
             try:
-                result = await self.record_finding(vault_id, check_id, row.id, AccessFindingCreate())
+                result = await self.record_finding(check_id, row.id, AccessFindingCreate())
 
             except (InvalidValueError, InvalidStateError, NotFoundError, PermissionDeniedError):
                 continue
@@ -392,21 +390,21 @@ class AccessService(BaseService):
             findings = FindingService(self.session, self.bus)
 
             for finding_id in recorded:
-                await findings.announce_updated(vault_id, finding_id)
+                await findings.announce_updated(finding_id)
 
         return recorded
 
-    async def _planned(self, vault_id: int, vault, payload: AccessSelection) -> List[ProxyFlow]:
+    async def _planned(self, workspace, payload: AccessSelection) -> List[ProxyFlow]:
         """
         The in-scope, non-duplicate, checkable flows of a selection, capped.
         """
 
-        flows = await self._selected(vault_id, payload.flow_ids)
+        flows = await self._selected(payload.flow_ids)
         kept: List[ProxyFlow] = []
         seen: set = set()
 
         for flow in flows:
-            if skip_reason(flow, payload.unsafe) is not None or not vault.scope.covers_host(flow.host):
+            if skip_reason(flow, payload.unsafe) is not None or not workspace.scope.covers_host(flow.host):
                 continue
 
             key = request_key(flow)
@@ -419,15 +417,14 @@ class AccessService(BaseService):
 
         return kept[:MAX_ROWS]
 
-    async def _store_check(self, vault_id: int, payload: AccessCheckCreate, accounts: List[Dict[str, Any]]) -> AccessCheck:
+    async def _store_check(self, payload: AccessCheckCreate, accounts: List[Dict[str, Any]]) -> AccessCheck:
         """
         The check row, before its rows.
         """
 
-        previous = await self.checks.newest(vault_id, 1)
+        previous = await self.checks.newest(1)
         name = payload.name or self._default_name(payload)
         check = AccessCheck(
-            vault_id    = vault_id,
             previous_id = previous[0].id if previous else None,
             name        = name,
             status      = AccessStatus.RUNNING.value,
@@ -448,22 +445,22 @@ class AccessService(BaseService):
 
         return f'Access check of {len(payload.flow_ids)} request{"s" if len(payload.flow_ids) != 1 else ""}'
 
-    async def _previous_rows(self, vault_id: int, check_id: int) -> Dict[str, AccessRow]:
+    async def _previous_rows(self, check_id: int) -> Dict[str, AccessRow]:
         """
         The rows of the most recent earlier check, by request, to say what
         changed.
         """
 
-        earlier = [check for check in await self.checks.newest(vault_id, 2) if check.id != check_id]
+        earlier = [check for check in await self.checks.newest(2) if check.id != check_id]
 
         return await self.rows.by_key(earlier[0].id) if earlier else {}
 
-    async def _store_rows(self, vault_id: int, check: AccessCheck, flows: List[ProxyFlow], values: Dict[str, ProfileValues], payload: AccessCheckCreate, previous: Dict[str, AccessRow]) -> None:
+    async def _store_rows(self, check: AccessCheck, flows: List[ProxyFlow], values: Dict[str, ProfileValues], payload: AccessCheckCreate, previous: Dict[str, AccessRow]) -> None:
         """
         One waiting row per request, with its owner and facts worked out.
         """
 
-        expectations = {(item.method, item.host, item.pattern) for item in await self.expectations.of(vault_id)}
+        expectations = {(item.method, item.host, item.pattern) for item in await self.expectations.of()}
         skipped: Dict[str, int] = {}
 
         for position, flow in enumerate(flows):
@@ -513,45 +510,45 @@ class AccessService(BaseService):
             error     = flow.error,
         ))
 
-    async def list(self, vault_id: int) -> List[AccessCheckSummary]:
+    async def list(self) -> List[AccessCheckSummary]:
         """
-        A vault's checks, newest first.
+        A workspace's checks, newest first.
         """
 
-        require(Resource.WORKSPACE, Action.READ, vault_id)
+        require(Resource.WORKSPACE, Action.READ)
 
-        await self.vaults.get(vault_id)
+        await self.workspace.get()
 
-        return [summary(check) for check in await self.checks.newest(vault_id, MAX_RUNS)]
+        return [summary(check) for check in await self.checks.newest(MAX_RUNS)]
 
-    async def owned(self, vault_id: int, check_id: int) -> AccessCheck:
+    async def owned(self, check_id: int) -> AccessCheck:
         check = await self.checks.get(check_id)
 
-        if check is None or check.vault_id != vault_id:
+        if check is None:
             raise NotFoundError('Access check', check_id)
 
         return check
 
-    async def get(self, vault_id: int, check_id: int) -> AccessCheckRead:
+    async def get(self, check_id: int) -> AccessCheckRead:
         """
         A check with its rows, the ones that matter first.
         """
 
-        require(Resource.WORKSPACE, Action.READ, vault_id)
+        require(Resource.WORKSPACE, Action.READ)
 
-        check = await self.owned(vault_id, check_id)
+        check = await self.owned(check_id)
         rows = await self.rows.of(check_id)
 
         return read_check(check, rows)
 
-    async def cancel(self, vault_id: int, check_id: int) -> AccessCheckSummary:
+    async def cancel(self, check_id: int) -> AccessCheckSummary:
         """
         Stop a running check; its rows so far are kept.
         """
 
-        require(Resource.TESTING, Action.EXECUTE, vault_id)
+        require(Resource.TESTING, Action.EXECUTE)
 
-        check = await self.owned(vault_id, check_id)
+        check = await self.owned(check_id)
 
         if check.status != AccessStatus.RUNNING.value:
             raise InvalidStateError(f'A {check.status} check cannot be cancelled', details={'status': check.status})
@@ -560,15 +557,15 @@ class AccessService(BaseService):
 
         return summary(check)
 
-    async def rerun(self, vault_id: int, check_id: int) -> AccessCheckRead:
+    async def rerun(self, check_id: int) -> AccessCheckRead:
         """
         Run the same requests again, as the same accounts, to see what a
         fix changed.
         """
 
-        require(Resource.TESTING, Action.EXECUTE, vault_id)
+        require(Resource.TESTING, Action.EXECUTE)
 
-        check = await self.owned(vault_id, check_id)
+        check = await self.owned(check_id)
         rows = await self.rows.of(check_id)
         profile_ids = [profile_id_of(account['key']) for account in check.accounts if profile_id_of(account['key']) is not None]
         options = check.options or {}
@@ -583,16 +580,16 @@ class AccessService(BaseService):
             rate        = float(options.get('rate') or 5.0),
         )
 
-        return await self.create(vault_id, payload)
+        return await self.create(payload)
 
-    async def remove(self, vault_id: int, check_id: int) -> None:
+    async def remove(self, check_id: int) -> None:
         """
         Delete a check and its rows.
         """
 
-        require(Resource.TESTING, Action.EXECUTE, vault_id)
+        require(Resource.TESTING, Action.EXECUTE)
 
-        check = await self.owned(vault_id, check_id)
+        check = await self.owned(check_id)
 
         if check.status == AccessStatus.RUNNING.value:
             self.runtime.cancel(check_id)
@@ -601,17 +598,17 @@ class AccessService(BaseService):
 
         await self.checks.remove([check_id])
         await self.commit()
-        await self.announce('access.deleted', {'id': check_id, 'vault_id': vault_id}, vault_id=vault_id)
+        await self.announce('access.deleted', {'id': check_id})
 
-    async def update(self, vault_id: int, check_id: int, payload: AccessCheckUpdate) -> AccessCheckRead:
+    async def update(self, check_id: int, payload: AccessCheckUpdate) -> AccessCheckRead:
         """
         Rename, or read the results again with other trusted accounts
         (nothing is sent).
         """
 
-        require(Resource.WORKSPACE, Action.UPDATE, vault_id)
+        require(Resource.WORKSPACE, Action.UPDATE)
 
-        check = await self.owned(vault_id, check_id)
+        check = await self.owned(check_id)
         fields = payload.model_fields_set
 
         if 'name' in fields and payload.name:
@@ -625,7 +622,7 @@ class AccessService(BaseService):
 
         await self.commit()
 
-        return await self.get(vault_id, check_id)
+        return await self.get(check_id)
 
     async def _rejudge(self, check: AccessCheck) -> None:
         """
@@ -646,26 +643,26 @@ class AccessService(BaseService):
 
         check.counts = state_counts(row.state for row in rows)
 
-    async def mark(self, vault_id: int, row_id: int, expected: bool) -> AccessRowRead:
+    async def mark(self, row_id: int, expected: bool) -> AccessRowRead:
         """
         Mark a row's address as fine for everybody, or take the mark off;
         reruns stay quiet about a marked address.
         """
 
-        require(Resource.WORKSPACE, Action.UPDATE, vault_id)
+        require(Resource.WORKSPACE, Action.UPDATE)
 
         row = await self.rows.get(row_id)
 
         if row is None:
             raise NotFoundError('Access row', row_id)
 
-        check = await self.owned(vault_id, row.check_id)
+        check = await self.owned(row.check_id)
 
         if expected:
-            if await self.expectations.find(vault_id, row.method.upper(), row.host, row.pattern) is None:
-                self.session.add(AccessExpectation(vault_id=vault_id, method=row.method.upper(), host=row.host, pattern=row.pattern[:1024]))
+            if await self.expectations.find(row.method.upper(), row.host, row.pattern) is None:
+                self.session.add(AccessExpectation(method=row.method.upper(), host=row.host, pattern=row.pattern[:1024]))
         else:
-            found = await self.expectations.find(vault_id, row.method.upper(), row.host, row.pattern)
+            found = await self.expectations.find(row.method.upper(), row.host, row.pattern)
 
             if found is not None:
                 await self.session.delete(found)
@@ -685,40 +682,40 @@ class AccessService(BaseService):
 
         return row_read(row)
 
-    async def expectations_of(self, vault_id: int) -> List[AccessExpectationRead]:
+    async def expectations_of(self) -> List[AccessExpectationRead]:
         """
-        Every address marked as fine for everybody in a vault.
+        Every address marked as fine for everybody in a workspace.
         """
 
-        require(Resource.WORKSPACE, Action.READ, vault_id)
+        require(Resource.WORKSPACE, Action.READ)
 
-        await self.vaults.get(vault_id)
+        await self.workspace.get()
 
-        return [AccessExpectationRead(id=item.id, method=item.method, host=item.host, pattern=item.pattern, created_at=item.created_at) for item in await self.expectations.of(vault_id)]
+        return [AccessExpectationRead(id=item.id, method=item.method, host=item.host, pattern=item.pattern, created_at=item.created_at) for item in await self.expectations.of()]
 
-    async def forget_expectation(self, vault_id: int, expectation_id: int) -> None:
+    async def forget_expectation(self, expectation_id: int) -> None:
         """
         Take an expectation off.
         """
 
-        require(Resource.WORKSPACE, Action.UPDATE, vault_id)
+        require(Resource.WORKSPACE, Action.UPDATE)
 
         found = await self.session.get(AccessExpectation, expectation_id)
 
-        if found is None or found.vault_id != vault_id:
+        if found is None:
             raise NotFoundError('Expectation', expectation_id)
 
         await self.session.delete(found)
         await self.commit()
 
-    async def record_finding(self, vault_id: int, check_id: int, row_id: int, payload: AccessFindingCreate) -> AccessFindingRead:
+    async def record_finding(self, check_id: int, row_id: int, payload: AccessFindingCreate) -> AccessFindingRead:
         """
         Record a finding from a row, with both requests as evidence.
         """
 
-        require(Resource.FINDINGS, Action.CREATE, vault_id)
+        require(Resource.FINDINGS, Action.CREATE)
 
-        check = await self.owned(vault_id, check_id)
+        check = await self.owned(check_id)
         row = await self.rows.get(row_id)
 
         if row is None or row.check_id != check_id:
@@ -732,7 +729,7 @@ class AccessService(BaseService):
 
         if row.finding_id is not None:
             try:
-                existing = await FindingService(self.session, self.bus).get(vault_id, row.finding_id)
+                existing = await FindingService(self.session, self.bus).get(row.finding_id)
 
             except NotFoundError:
                 row.finding_id = None
@@ -748,7 +745,7 @@ class AccessService(BaseService):
 
         account = next((item for item in check.accounts if item['key'] == account_key), {'name': account_key, 'role': None})
         title, impact = wording(row, account.get('name', account_key), account.get('role'), account_key == SIGNED_OUT)
-        target_id = await self._target_for(vault_id, row.host)
+        target_id = await self._target_for(row.host)
         signed_out = account_key == SIGNED_OUT
         affected_url = f'{row.scheme}://{netloc(row.scheme, row.host, row.port)}{row.path}'
         cwe = 'CWE-306' if signed_out else 'CWE-639'
@@ -765,7 +762,7 @@ class AccessService(BaseService):
 
             return AccessFindingRead(finding_id=existing.id, title=existing.title, row=row_read(row))
 
-        finding = await findings.create(vault_id, FindingCreate(
+        finding = await findings.create(FindingCreate(
             target_id    = target_id,
             title        = title,
             severity     = 'high',
@@ -782,10 +779,10 @@ class AccessService(BaseService):
         account_flow = (row.cells or {}).get(account_key, {}).get('flow_id')
 
         if owner_flow is not None:
-            await links.link(vault_id, finding.id, owner_flow, 'The owner\'s request and answer')
+            await links.link(finding.id, owner_flow, 'The owner\'s request and answer')
 
         if account_flow is not None:
-            await links.link(vault_id, finding.id, account_flow, f'Sent as {"signed out" if account_key == SIGNED_OUT else account.get("name", account_key)}')
+            await links.link(finding.id, account_flow, f'Sent as {"signed out" if account_key == SIGNED_OUT else account.get("name", account_key)}')
 
         row.finding_id = finding.id
         await self.commit()
@@ -793,20 +790,20 @@ class AccessService(BaseService):
 
         return AccessFindingRead(finding_id=finding.id, title=title, row=row_read(row))
 
-    async def _target_for(self, vault_id: int, host: str) -> int:
+    async def _target_for(self, host: str) -> int:
         """
-        The target for a host, created if the vault has none for it.
+        The target for a host, created if the workspace has none for it.
         """
 
         targets = TargetService(self.session, self.bus)
-        existing = await targets.targets.find_by_identifier(vault_id, host)
+        existing = await targets.targets.find_by_identifier(host)
 
         if existing is not None:
             return existing.id
 
-        created = await targets.create(vault_id, TargetCreate(identifier=host))
+        created = await targets.create(TargetCreate(identifier=host))
 
         return created.id
 
     async def _announce(self, action: str, check: AccessCheck) -> None:
-        await self.announce(EVENT, {'action': action, 'check': summary(check).model_dump(mode='json')}, vault_id=check.vault_id)
+        await self.announce(EVENT, {'action': action, 'check': summary(check).model_dump(mode='json')})

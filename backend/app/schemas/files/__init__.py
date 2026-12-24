@@ -1,5 +1,5 @@
 """
-Vault file schemas (`docs/files/index.md`).
+Workspace file schemas (`docs/files/index.md`).
 """
 
 from app.schemas.files.attachment import AttachmentCreate, AttachmentKind, AttachmentRead, AttachmentUpdate

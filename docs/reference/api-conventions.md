@@ -15,9 +15,8 @@ renaming one fails the contract check first.
 ## Identifiers
 
 Every object has an integer `id`, stable for its whole life and never
-reused for another object of the same kind. Objects that belong to a
-vault are addressed under it (`/vaults/{vault_id}/...`); an id from
-another vault answers `404`, never the other vault's object. Notes and
+reused for another object of the same kind. An unknown id
+answers `404`. Notes and
 reports refer to objects as `[[kind:id]]` (`flow:12`, `finding:3`,
 `file:7`), and the same pair names an object everywhere.
 
@@ -25,8 +24,7 @@ reports refer to objects as `[[kind:id]]` (`flow:12`, `finding:3`,
 
 A list is either **complete** or **paged**:
 
-- **Complete lists** answer every item in a stable order, bounded per
-  vault: vaults, targets, findings, scans, reports, tags, scope entries,
+- **Complete lists** answer every item in a stable order: targets, findings, scans, reports, tags, scope entries,
   engagement decisions (newest first, at most 500).
 - **Paged lists** answer `items` and `next_cursor`, and continue when
   you pass that value back as `cursor`; a null `next_cursor` means the
@@ -60,7 +58,7 @@ that is null or missing means the last page.
 ## Request bodies
 
 Every request body is bounded: 32 MiB by default (`API_MAX_BODY_BYTES`),
-a vault file's limit (`FILES_MAX_BYTES`, 100 MiB by default) for file
+a workspace file's limit (`FILES_MAX_BYTES`, 100 MiB by default) for file
 uploads and content replacement, 50 MiB for a HAR import, each with
 1 MiB of room for multipart framing. A declared `Content-Length` over the
 limit is refused before anything is read; a body sent without one is

@@ -1,5 +1,5 @@
 """
-Helpers shared by the vault file tests: file calls over the REST API,
+Helpers shared by the workspace file tests: file calls over the REST API,
 the storage of the test application, sample contents and applications
 with small limits.
 """
@@ -18,7 +18,7 @@ from app.config import Settings
 from app.core.files import LocalStorage
 from app.database import build_engine
 from app.main import create_app
-from tests.annotations_support import vault_url
+from tests.annotations_support import workspace_url
 from tests.conftest import _create_schema, free_port
 
 
@@ -33,105 +33,105 @@ ZIP = b'PK\x03\x04' + bytes(60)
 HTML = b'<!doctype html><html><body><script>alert(document.cookie)</script></body></html>'
 
 
-def files_url(vault_id: int) -> str:
+def files_url() -> str:
     """
-    The file routes of a vault.
+    The file routes of a workspace.
     """
 
-    return f'{vault_url(vault_id)}/files'
+    return f'{workspace_url()}/files'
 
 
-def upload(client: TestClient, vault_id: int, name: Optional[str], data: bytes, status: int = 201, **params: Any) -> Dict[str, Any]:
+def upload(client: TestClient, name: Optional[str], data: bytes, status: int = 201, **params: Any) -> Dict[str, Any]:
     """
     Upload raw bytes as a file.
     """
 
     query = {'name': name, **params} if name is not None else params
-    response = client.post(f'{files_url(vault_id)}/upload', params=query, content=data, headers={'Content-Type': 'application/octet-stream'})
+    response = client.post(f'{files_url()}/upload', params=query, content=data, headers={'Content-Type': 'application/octet-stream'})
 
     assert response.status_code == status, response.text
 
     return response.json()
 
 
-def create(client: TestClient, vault_id: int, status: int = 201, **fields: Any) -> Dict[str, Any]:
+def create(client: TestClient, status: int = 201, **fields: Any) -> Dict[str, Any]:
     """
     Create a text file.
     """
 
-    response = client.post(files_url(vault_id), json=fields)
+    response = client.post(files_url(), json=fields)
 
     assert response.status_code == status, response.text
 
     return response.json()
 
 
-def patch(client: TestClient, vault_id: int, file_id: int, status: int = 200, **fields: Any) -> Dict[str, Any]:
+def patch(client: TestClient, file_id: int, status: int = 200, **fields: Any) -> Dict[str, Any]:
     """
     Change a file's metadata.
     """
 
-    response = client.patch(f'{files_url(vault_id)}/{file_id}', json=fields)
+    response = client.patch(f'{files_url()}/{file_id}', json=fields)
 
     assert response.status_code == status, response.text
 
     return response.json()
 
 
-def get(client: TestClient, vault_id: int, file_id: int, suffix: str = '', status: int = 200, **params: Any) -> Any:
+def get(client: TestClient, file_id: int, suffix: str = '', status: int = 200, **params: Any) -> Any:
     """
     GET a file route and decode its JSON.
     """
 
-    response = client.get(f'{files_url(vault_id)}/{file_id}{suffix}', params=params)
+    response = client.get(f'{files_url()}/{file_id}{suffix}', params=params)
 
     assert response.status_code == status, response.text
 
     return response.json()
 
 
-def post(client: TestClient, vault_id: int, file_id: int, suffix: str, status: int = 200, **fields: Any) -> Any:
+def post(client: TestClient, file_id: int, suffix: str, status: int = 200, **fields: Any) -> Any:
     """
     POST to a file route.
     """
 
-    response = client.post(f'{files_url(vault_id)}/{file_id}{suffix}', json=fields or None)
+    response = client.post(f'{files_url()}/{file_id}{suffix}', json=fields or None)
 
     assert response.status_code == status, response.text
 
     return response.json() if response.content else None
 
 
-def write(client: TestClient, vault_id: int, file_id: int, text: str, status: int = 200, **fields: Any) -> Dict[str, Any]:
+def write(client: TestClient, file_id: int, text: str, status: int = 200, **fields: Any) -> Dict[str, Any]:
     """
     Save new text.
     """
 
-    response = client.put(f'{files_url(vault_id)}/{file_id}/text', json={'text': text, **fields})
+    response = client.put(f'{files_url()}/{file_id}/text', json={'text': text, **fields})
 
     assert response.status_code == status, response.text
 
     return response.json()
 
 
-def listing(client: TestClient, vault_id: int, **params: Any) -> List[str]:
+def listing(client: TestClient, **params: Any) -> List[str]:
     """
     Names of the first page of the file list.
     """
 
-    response = client.get(files_url(vault_id), params=params)
+    response = client.get(files_url(), params=params)
 
     assert response.status_code == 200, response.text
 
     return [item['name'] for item in response.json()['items']]
 
 
-def content(client: TestClient, vault_id: int, file_id: int, **params: Any):
+def content(client: TestClient, file_id: int, **params: Any):
     """
     The download response of a file.
     """
 
-    return client.get(f'{files_url(vault_id)}/{file_id}/content', params=params)
+    return client.get(f'{files_url()}/{file_id}/content', params=params)
 
 
 def storage(client: TestClient) -> LocalStorage:
@@ -142,12 +142,12 @@ def storage(client: TestClient) -> LocalStorage:
     return client.app.state.container.files.storage
 
 
-def objects(client: TestClient, vault_id: int) -> List[Path]:
+def objects(client: TestClient, ) -> List[Path]:
     """
-    Stored contents of a vault on disk.
+    Stored contents of a workspace on disk.
     """
 
-    root = storage(client).vault_dir(vault_id) / 'objects'
+    root = storage(client).content_dir() / 'objects'
 
     return sorted(path for path in root.glob('*/*') if path.is_file()) if root.is_dir() else []
 
@@ -160,12 +160,12 @@ def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def folder(client: TestClient, vault_id: int, name: str, parent_id: Optional[int] = None) -> Dict[str, Any]:
+def folder(client: TestClient, name: str, parent_id: Optional[int] = None) -> Dict[str, Any]:
     """
     Create a folder of the shared tree.
     """
 
-    response = client.post(f'{vault_url(vault_id)}/notes/folders', json={'name': name, 'parent_id': parent_id})
+    response = client.post(f'{workspace_url()}/notes/folders', json={'name': name, 'parent_id': parent_id})
 
     assert response.status_code == 201, response.text
 

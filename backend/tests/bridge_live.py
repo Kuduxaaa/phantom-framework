@@ -56,10 +56,10 @@ class Live:
 
     async def token(self, name: str = 'live', preset: str = 'research_assistant') -> Any:
         """
-        Issue a token on every vault; the issued token.
+        Issue a token on every workspace; the issued token.
         """
 
-        return await self.agents(lambda services: services.tokens.create(TokenCreate(name=name, all_vaults=True, preset=preset)))
+        return await self.agents(lambda services: services.tokens.create(TokenCreate(name=name, preset=preset)))
 
 
 async def serve(tmp_path: Path, scenario: Callable[[Live], Awaitable[Any]], overrides: Optional[Dict[str, Any]] = None) -> Any:

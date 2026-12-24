@@ -11,7 +11,7 @@ A scope pattern is one of:
 - a host, `*.` suffix or IP literal with a port (`127.0.0.1:8098`,
   `[::1]:8443`): only that port, over http or https.
 
-Nothing else is accepted when a vault is saved, so a pattern can never
+Nothing else is accepted when a workspace is saved, so a pattern can never
 match more than the researcher wrote: `*example.com` would also match
 `evilexample.com` and is refused. Matching ignores case, a trailing dot
 and IPv6 brackets, and compares internationalised names in punycode.

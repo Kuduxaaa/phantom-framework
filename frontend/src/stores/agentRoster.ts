@@ -12,7 +12,6 @@ import { connectionsApi } from '@/api/resources'
 import { realtime } from '@/api/realtime'
 import type { AgentRead, AgentStatus } from '@/api/connectionsTypes'
 import { t } from '@/i18n'
-import { useVaultsStore } from './vaults'
 
 const ONLINE = ['connected', 'connecting', 'degraded']
 
@@ -64,13 +63,9 @@ export const useAgentRosterStore = defineStore('agentRoster', () => {
   const loaded = ref<boolean>(false)
   const error = ref<string | null>(null)
 
-  const vaults = useVaultsStore()
+  const forWorkspace = computed<AgentRead[]>(() => agents.value.filter((agent) => agent.status !== 'revoked'))
 
-  const forVault = computed<AgentRead[]>(() => agents.value.filter((agent) => {
-    return agent.status !== 'revoked' && (agent.all_vaults || (vaults.activeId !== null && agent.vault_ids.includes(vaults.activeId)))
-  }))
-
-  const anyOnline = computed<boolean>(() => forVault.value.some(isOnline))
+  const anyOnline = computed<boolean>(() => forWorkspace.value.some(isOnline))
 
   /**
    * Read the agents.
@@ -114,5 +109,5 @@ export const useAgentRosterStore = defineStore('agentRoster', () => {
     realtime.on(event, () => loaded.value && void load())
   }
 
-  return { agents, loaded, error, forVault, anyOnline, load, byId }
+  return { agents, loaded, error, forWorkspace, anyOnline, load, byId }
 })

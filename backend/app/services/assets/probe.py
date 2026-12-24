@@ -1,12 +1,12 @@
 """
 Probe web services (`docs/guides/assets.md`, "Probe web services").
 
-Sends one `GET /` to each of the vault's in-scope web services (HTTP and
+Sends one `GET /` to each of the workspace's in-scope web services (HTTP and
 HTTPS services in the inventory, at their own ports, such as those Scan
 ports found) and to each in-scope host without one (domains, subdomains
 and addresses, over HTTPS and, when that fails, plain HTTP), or only to
 the hosts asked for; at most MAX_HOSTS targets a run.
-Each request goes out as a replay: the scope, the vault's engagement
+Each request goes out as a replay: the scope, the workspace's engagement
 rules and the emergency stop apply, and it is recorded in history. The
 asset sync then reads those answers, so the technologies their headers
 reveal, the services that answered and their endpoints join the
@@ -18,9 +18,9 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from sqlalchemy import select
 
+from app.models import current_workspace
 from app.core.exceptions import PhantomError
 from app.core.assets.types import AssetType
-from app.models import Vault
 from app.models.research_asset import ResearchAsset
 from app.repositories.reach import own_policy
 from app.schemas.assets import SyncResult
@@ -50,16 +50,15 @@ class Probe:
 WEB = {'http': 'http', 'https': 'https', 'http-proxy': 'http', 'https-alt': 'https'}
 
 
-async def web_services(session: Any, vault_id: int) -> Dict[str, List[str]]:
+async def web_services(session: Any) -> Dict[str, List[str]]:
     """
-    The URLs of the web services the vault may ask by itself, by host.
+    The URLs of the web services the workspace may ask by itself, by host.
     """
 
-    policy = await own_policy(session, await session.get(Vault, vault_id))
+    policy = await own_policy(session, await current_workspace(session))
 
     rows = await session.execute(
         select(ResearchAsset.attributes)
-        .where(ResearchAsset.vault_id == vault_id)
         .where(ResearchAsset.asset_type == AssetType.SERVICE.value)
     )
     found: Dict[str, List[str]] = {}
@@ -80,15 +79,15 @@ async def web_services(session: Any, vault_id: int) -> Dict[str, List[str]]:
     return found
 
 
-async def probe_hosts(proxy: Any, facade: Any, vault_id: int, wanted: Optional[List[str]]) -> Tuple[Probe, SyncResult]:
+async def probe_hosts(proxy: Any, facade: Any, wanted: Optional[List[str]]) -> Tuple[Probe, SyncResult]:
     """
     Ask each web service or host for its front page, then sync the
     inventory.
     """
 
     result = Probe()
-    services = await web_services(facade.session, vault_id)
-    hosts = await in_scope_hosts(facade.session, vault_id, wanted)
+    services = await web_services(facade.session)
+    hosts = await in_scope_hosts(facade.session, wanted)
     targets: List[Tuple[str, List[str]]] = []
 
     for host in hosts:
@@ -104,7 +103,7 @@ async def probe_hosts(proxy: Any, facade: Any, vault_id: int, wanted: Optional[L
 
         for url in urls:
             try:
-                flow = await proxy.replay(vault_id, ReplayRequest(method='GET', url=url, headers=[], timeout=TIMEOUT))
+                flow = await proxy.replay(ReplayRequest(method='GET', url=url, headers=[], timeout=TIMEOUT))
 
             except PhantomError as error:
                 reason = str(error)
@@ -124,6 +123,6 @@ async def probe_hosts(proxy: Any, facade: Any, vault_id: int, wanted: Optional[L
         if not answered:
             result.failed.append((host, reason))
 
-    synced = await facade.sync.sync(vault_id)
+    synced = await facade.sync.sync()
 
     return result, synced

@@ -9,7 +9,6 @@ use a loopback server; nothing else reaches a network.
 import asyncio
 import socket
 
-import httpx
 import pytest
 
 from app.agents.providers.transport import GuardedBackend, guarded_client

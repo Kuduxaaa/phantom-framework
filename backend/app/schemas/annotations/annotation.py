@@ -32,7 +32,7 @@ class AnnotationBatch(Schema):
 
     Attributes:
         kind: Object kind.
-        ids: Object ids, all in the route's vault.
+        ids: Object ids, all in the route's workspace.
         bookmarked: Set (True) or clear (False) the bookmark.
         add_tag_ids: Tags to add.
         remove_tag_ids: Tags to remove.
@@ -68,7 +68,6 @@ class AnnotationRead(BaseModel):
     """
 
     id:          Optional[int] = None
-    vault_id:    int
     object_kind: AnnotationKind
     object_id:   int
     bookmarked:  bool = False

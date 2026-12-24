@@ -20,12 +20,11 @@ stateless endpoint, and what Phantom implements.
 
 | URI | Content | Changes on |
 |---|---|---|
-| `phantom://vaults` | Vault list with scope rules and statistics | `vault.*` |
-| `phantom://vault/{vault_id}` | One vault, live statistics | `vault.*`, `target.*`, `finding.*`, `scan.*` |
-| `phantom://vault/{vault_id}/flows/recent` | 50 newest flow summaries | `proxy.flow`, `proxy.cleared` |
-| `phantom://vault/{vault_id}/findings` | Findings, most severe first | `finding.*` |
-| `phantom://vault/{vault_id}/scan/{scan_id}` | Scan status, progress, last 50 log lines | `scan.updated`, `scan.log`, `scan.deleted` |
-| `phantom://proxy/status` | Listener, capture vault, intercept switch, held count | `proxy.status`, `intercept.*` |
+| `phantom://workspace` | The workspace: scope rules and live statistics | `workspace.*`, `target.*`, `finding.*`, `scan.*` |
+| `phantom://flows/recent` | 50 newest flow summaries | `proxy.flow`, `proxy.cleared` |
+| `phantom://findings` | Findings, most severe first | `finding.*` |
+| `phantom://scan/{scan_id}` | Scan status, progress, last 50 log lines | `scan.updated`, `scan.log`, `scan.deleted` |
+| `phantom://proxy/status` | Listener, capture workspace, intercept switch, held count | `proxy.status`, `intercept.*` |
 | `phantom://intercept/queue` | Intercept options and held messages | `intercept.*` |
 
 All resources are `application/json`, use the REST schemas, and carry the
@@ -33,10 +32,6 @@ same error codes as the tools. An error comes back as a JSON-RPC error
 whose message is the REST error body. Captured data is always redacted in
 resources: the per-call `reveal_secrets` argument exists only on detail
 tools, and only when the user allows it.
-
-Scans are addressed per vault (`/vault/{vault_id}/scan/{scan_id}`), like
-every other scan operation, so a URI never reaches a scan outside its
-vault.
 
 ## Transports and what each can push
 
@@ -93,12 +88,12 @@ deprecated (removed in 2026-07-28). We decided not to add one.
   subscribe capability and still reads resources.
 - Live check over real HTTP (uvicorn on a temporary database, SDK client
   over Streamable HTTP): negotiated `2026-07-28`, `resources.subscribe:
-  true`, `vault_create` produced `ResourceUpdated('phantom://vaults')` on
-  the open listen stream, and the resource read back the new vault.
+  true`, a workspace change produced `ResourceUpdated('phantom://workspace')` on
+  the open listen stream, and the resource read back the change.
 
 ## Polling guidance
 
-Poll the resource or tool that matches the view: `phantom://vault/{id}/scan/{scan_id}`
+Poll the resource or tool that matches the view: `phantom://workspace/{id}/scan/{scan_id}`
 or `scan_get` while a scan runs, `phantom://intercept/queue` or
 `intercept_list` while interception is on, `flow_list` with `before_id`
 paging for history. A listen stream is only a hint to read sooner. On a

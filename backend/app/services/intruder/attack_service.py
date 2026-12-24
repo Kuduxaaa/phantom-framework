@@ -11,7 +11,7 @@ from app.core.agents.context import current_principal
 from app.core.events import EventBus
 from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundError
 from app.core.intruder import Quota, mark, parse_template, suggest
-from app.core.intruder.limits import MAX_ATTACKS_PER_VAULT
+from app.core.intruder.limits import MAX_ATTACKS_PER_WORKSPACE
 from app.core.redaction import in_agent_call
 from app.models import Attack, AttackStatus
 from app.repositories import AttackRepository
@@ -23,7 +23,7 @@ from app.services.intruder.flow_template import flow_template
 from app.services.intruder.views import attack_read, attack_summary, positions_of
 from app.services.payloads import current_actor
 from app.services.proxy_service import ProxyService
-from app.services.vault_service import VaultService
+from app.services.workspace_service import WorkspaceService
 
 
 EVENT = 'attack.updated'
@@ -70,61 +70,61 @@ class AttackService(BaseService):
         self.runtime = runtime
         self.attacks = AttackRepository(session)
         self.compiler = AttackCompiler(session, bus)
-        self.vaults = VaultService(session, bus)
+        self.workspace = WorkspaceService(session, bus)
 
-    async def owned(self, vault_id: int, attack_id: int) -> Attack:
+    async def owned(self, attack_id: int) -> Attack:
         """
-        An attack of a vault.
+        An attack of a workspace.
 
         Raises:
-            NotFoundError: It does not exist or belongs to another vault.
+            NotFoundError: It does not exist.
         """
 
         attack = await self.attacks.get(attack_id)
 
-        if attack is None or attack.vault_id != vault_id:
+        if attack is None:
             raise NotFoundError('Attack', attack_id)
 
         return attack
 
-    async def list(self, vault_id: int, status: Optional[str] = None) -> List[AttackSummary]:
+    async def list(self, status: Optional[str] = None) -> List[AttackSummary]:
         """
-        A vault's attacks, newest first.
+        A workspace's attacks, newest first.
         """
 
-        await self.vaults.get(vault_id)
+        await self.workspace.get()
 
-        return [attack_summary(attack, self.runtime.live(attack.id)) for attack in await self.attacks.for_vault(vault_id, status)]
+        return [attack_summary(attack, self.runtime.live(attack.id)) for attack in await self.attacks.for_workspace(status)]
 
-    async def get(self, vault_id: int, attack_id: int) -> AttackRead:
+    async def get(self, attack_id: int) -> AttackRead:
         """
         One attack with its configuration and live rate.
         """
 
-        attack = await self.owned(vault_id, attack_id)
+        attack = await self.owned(attack_id)
 
         return attack_read(attack, self.runtime.live(attack.id))
 
-    async def create(self, vault_id: int, payload: AttackCreate) -> AttackRead:
+    async def create(self, payload: AttackCreate) -> AttackRead:
         """
         Save a new draft.
 
         Raises:
-            NotFoundError: The vault, flow or a collection is not found.
+            NotFoundError: The workspace, flow or a collection is not found.
             InvalidValueError: The configuration is incomplete or invalid,
-                or the vault holds too many attacks.
+                or the workspace holds too many attacks.
         """
 
-        await self.vaults.get(vault_id)
+        await self.workspace.get()
 
-        if await self.attacks.count(Attack.vault_id == vault_id) >= MAX_ATTACKS_PER_VAULT:
-            raise InvalidValueError(f'A workspace may keep at most {MAX_ATTACKS_PER_VAULT} attacks', details={'limit': MAX_ATTACKS_PER_VAULT})
+        if await self.attacks.count() >= MAX_ATTACKS_PER_WORKSPACE:
+            raise InvalidValueError(f'A workspace may keep at most {MAX_ATTACKS_PER_WORKSPACE} attacks', details={'limit': MAX_ATTACKS_PER_WORKSPACE})
 
         config = {field: dumped(payload, field) for field in CONFIG_FIELDS}
         name = payload.name
 
         if payload.flow_id is not None:
-            source = flow_template(await ProxyService(self.session, self.bus).owned(vault_id, payload.flow_id), payload.auto_mark)
+            source = flow_template(await ProxyService(self.session, self.bus).owned(payload.flow_id), payload.auto_mark)
             config['template'] = config['template'] if config['template'] is not None else source.template
             config['scheme'] = config['scheme'] or source.scheme
             config['host'] = config['host'] or source.host
@@ -140,12 +140,11 @@ class AttackService(BaseService):
             text = parse_template(config['template']).text
             config['template'] = mark(text, [(item.start, item.end) for item in suggest(text)])
 
-        compiled = await self.compiler.compile(vault_id, config)
+        compiled = await self.compiler.compile(config)
 
         principal = current_principal()
 
         attack = await self.attacks.add(Attack(
-            vault_id       = vault_id,
             name           = name or default_name(compiled.plan.template.text, compiled.plan.endpoint.host),
             status         = AttackStatus.DRAFT.value,
             actor          = current_actor().value,
@@ -161,7 +160,7 @@ class AttackService(BaseService):
 
         return attack_read(attack)
 
-    async def update(self, vault_id: int, attack_id: int, payload: AttackUpdate) -> AttackRead:
+    async def update(self, attack_id: int, payload: AttackUpdate) -> AttackRead:
         """
         Rename an attack, or change a draft's configuration.
 
@@ -169,7 +168,7 @@ class AttackService(BaseService):
             InvalidStateError: The configuration of a non-draft changes.
         """
 
-        attack = await self.owned(vault_id, attack_id)
+        attack = await self.owned(attack_id)
         given = payload.model_fields_set
         changes: Dict[str, Any] = {}
 
@@ -183,7 +182,7 @@ class AttackService(BaseService):
                 raise InvalidStateError('Only a draft attack can be reconfigured; create a new attack instead', details={'status': attack.status})
 
             config = {**config_of(attack), **config_changes}
-            compiled = await self.compiler.compile(vault_id, config)
+            compiled = await self.compiler.compile(config)
 
             changes.update(config)
             changes['host'] = str(config['host']).lower()
@@ -197,20 +196,20 @@ class AttackService(BaseService):
 
         return attack_read(attack, self.runtime.live(attack.id))
 
-    async def delete(self, vault_id: int, attack_id: int) -> None:
+    async def delete(self, attack_id: int) -> None:
         """
         Delete an attack and its results; a running attack is stopped first.
         """
 
-        attack = await self.owned(vault_id, attack_id)
+        attack = await self.owned(attack_id)
 
         await self.runtime.stop(attack.id)
         await self.attacks.delete(attack)
         await self.commit()
 
-        await self.announce(EVENT, {'action': 'deleted', 'attack': {'id': attack_id, 'vault_id': vault_id}}, vault_id=vault_id)
+        await self.announce(EVENT, {'action': 'deleted', 'attack': {'id': attack_id}})
 
-    async def positions(self, vault_id: int, payload: PositionsRequest) -> PositionsPreview:
+    async def positions(self, payload: PositionsRequest) -> PositionsPreview:
         """
         Parse a marked template and suggest positions.
 
@@ -218,7 +217,7 @@ class AttackService(BaseService):
             InvalidValueError: The template cannot be parsed.
         """
 
-        await self.vaults.get(vault_id)
+        await self.workspace.get()
 
         plan = plan_of({'template': payload.template})
         text = plan.template.text
@@ -231,13 +230,13 @@ class AttackService(BaseService):
             auto        = mark(text, [(item.start, item.end) for item in suggestions]),
         )
 
-    async def estimate(self, vault_id: int, attack_id: int) -> EstimateRead:
+    async def estimate(self, attack_id: int) -> EstimateRead:
         """
         What an attack would send, under the quota of the caller.
         """
 
-        attack = await self.owned(vault_id, attack_id)
-        compiled = await self.compiler.compile(vault_id, config_of(attack))
+        attack = await self.owned(attack_id)
+        compiled = await self.compiler.compile(config_of(attack))
 
         return estimate_read(compiled, Quota.for_actor(in_agent_call()))
 
@@ -248,5 +247,5 @@ class AttackService(BaseService):
 
         data = {'action': action, 'attack': attack_summary(attack, self.runtime.live(attack.id)).model_dump(mode='json')}
 
-        await self.announce(EVENT, data, vault_id=attack.vault_id)
+        await self.announce(EVENT, data)
 

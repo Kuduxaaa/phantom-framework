@@ -32,7 +32,7 @@ Each exchange is one `ProxyFlow` row (see [Data models](../../reference/models/t
 
 ## Display decoding
 
-`GET /api/v1/vaults/{vault_id}/flows/{flow_id}` returns the flow with
+`GET /api/v1/flows/{flow_id}` returns the flow with
 bodies prepared for display. The stored bytes are never changed.
 
 - Content codings `gzip`, `x-gzip`, `deflate` (zlib or raw), `br` and
@@ -109,9 +109,9 @@ messages above the selected payload and is unchanged.
 
 ## Listing and filtering
 
-`GET /api/v1/vaults/{vault_id}/flows` pages the history, newest first,
+`GET /api/v1/flows` pages the history, newest first,
 with filters for scope, host, method, status class, search text, tags,
-bookmarks and saved views; `GET /api/v1/vaults/{vault_id}/flows/hosts`
+bookmarks and saved views; `GET /api/v1/flows/hosts`
 lists the hosts seen. Tags, bookmarks, notes and saved views are described
 in [Annotations](../annotations.md).
 
@@ -190,7 +190,7 @@ view.
 
 ## Body download
 
-`GET /api/v1/vaults/{vault_id}/flows/{flow_id}/body/{request|response}`
+`GET /api/v1/flows/{flow_id}/body/{request|response}`
 returns the stored bytes as an attachment. With `?decoded=true` it returns
 the bounded decoded copy instead. Bytes that still carry a content coding
 are served as `application/octet-stream`. Every download has
@@ -217,12 +217,11 @@ HAR files can be imported as flows with `source = import`. See
 
 ## Deleting flows
 
-`DELETE /api/v1/vaults/{vault_id}/flows/{flow_id}` deletes one flow (404
-when it is not in that vault). `POST /api/v1/vaults/{vault_id}/flows/delete`
-with `{"ids": [...]}` (1 to 1000 ids, repeats dropped) deletes the vault's
-flows among them; ids of other vaults and unknown ids are ignored. Both
+`DELETE /api/v1/flows/{flow_id}` deletes one flow (404
+when it is not in that workspace). `POST /api/v1/flows/delete`
+with `{"ids": [...]}` (1 to 1000 ids, repeats dropped) deletes those flows; unknown ids are ignored. Both
 answer `{deleted, ids, kept}` with the ids actually deleted, ascending.
-`DELETE /api/v1/vaults/{vault_id}/flows` clears the whole history
+`DELETE /api/v1/flows` clears the whole history
 (`proxy.cleared`) and answers `{deleted, kept}`.
 
 Requests linked to a finding are its evidence and stay: a batch lists them
@@ -234,7 +233,7 @@ One transaction removes the flows, their annotations (notes, bookmarks,
 tag links), their WebSocket summaries and frames, and clears
 `source_flow_id` on Intruder attacks built from a deleted flow (the attack
 keeps its template and endpoint). A live WebSocket session whose flow is
-deleted stops recording. One `proxy.flows.deleted {vault_id, ids}` event
+deleted stops recording. One `proxy.flows.deleted {ids}` event
 follows a delete that removed something.
 
 An agent deletes flows only with the `http_evidence.delete` grant, which
@@ -256,8 +255,8 @@ next row when the open one was deleted, and refreshes the host counts.
 
 ## Replay
 
-`POST /api/v1/vaults/{vault_id}/replay` sends a request, checks it against
-the vault's scope and records it with `source = replay`. Header values are
+`POST /api/v1/replay` sends a request, checks it against
+the workspace's scope and records it with `source = replay`. Header values are
 sent as UTF-8 bytes exactly as written, so non-ASCII values reach the
 target unchanged. Header names must be ASCII; anything else is refused
 with 422 `invalid_value`. The path is sent as written too: `../`, `//` and

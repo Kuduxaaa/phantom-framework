@@ -1,5 +1,5 @@
 """
-Vault file tools: list and search, metadata, create text files, rename,
+Workspace file tools: list and search, metadata, create text files, rename,
 move, tag, trash, folders and storage statistics.
 
 Every tool needs a `files` grant; a Markdown file that is a research note
@@ -19,7 +19,6 @@ from app.core.files.limits import DEFAULT_PAGE, MAX_PAGE, MAX_SEARCH_CHARS
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.file_params import FileFolderId, FileId, FileKind, FileName, FilePath, FileStateArg, FileTagIds, FileTextArg
 from app.mcp.tools.note_params import refuse_masked_text
-from app.mcp.tools.params import VaultId
 from app.mcp.tools.payload_params import optional
 from app.repositories import FileFilter
 from app.schemas.files import FileCreate, FileUpdate
@@ -36,7 +35,6 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('file_list', requires=(Resource.FILES, Action.READ), read_only=True)
     async def file_list(
-        vault_id:  VaultId,
         search:    Annotated[Optional[str], Field(max_length=MAX_SEARCH_CHARS, description='Words that must each appear in the name.')] = None,
         folder_id: Annotated[Optional[FileFolderId], Field(description='Only files of this folder.')] = None,
         recursive: Annotated[bool, Field(description='With folder_id, include its subfolders.')] = False,
@@ -49,7 +47,7 @@ def register(toolkit: Toolkit) -> None:
         limit:     Annotated[int, Field(ge=1, le=MAX_PAGE)] = DEFAULT_PAGE,
     ) -> Dict[str, Any]:
         """
-        List or search the vault's files (metadata only; read text with file_read).
+        List or search the workspace's files (metadata only; read text with file_read).
 
         Returns:
             {items: [{id, name, folder_id, note_id, kind, mime, size,
@@ -70,12 +68,12 @@ def register(toolkit: Toolkit) -> None:
         )
 
         async with toolkit.services() as services:
-            page = await services.files.files.list(vault_id, criteria, folder_id, recursive, search)
+            page = await services.files.files.list(criteria, folder_id, recursive, search)
 
         return {**disclosure.files(page), **disclosure.marker}
 
     @toolkit.tool('file_get', requires=(Resource.FILES, Action.READ), read_only=True)
-    async def file_get(vault_id: VaultId, file_id: FileId) -> Dict[str, Any]:
+    async def file_get(file_id: FileId) -> Dict[str, Any]:
         """
         One file's metadata: type and kind read from its bytes, size, SHA-256, revision, version, flags, provenance and state.
 
@@ -86,13 +84,12 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            file = await services.files.files.get(vault_id, file_id)
+            file = await services.files.files.get(file_id)
 
         return {**disclosure.files(file), **disclosure.marker}
 
     @toolkit.tool('file_create', requires=(Resource.FILES, Action.CREATE))
     async def file_create(
-        vault_id:  VaultId,
         name:      Optional[FileName] = None,
         path:      Optional[FilePath] = None,
         folder_id: Annotated[Optional[FileFolderId], Field(description='Folder for name (or the start of path); omit for the top level.')] = None,
@@ -113,13 +110,12 @@ def register(toolkit: Toolkit) -> None:
         payload = FileCreate.model_validate(optional(name=name, path=path, folder_id=folder_id, text=text, tag_ids=tag_ids, pinned=pinned))
 
         async with toolkit.services() as services:
-            file = await services.files.files.create(vault_id, payload)
+            file = await services.files.files.create(payload)
 
         return {**disclosure.files(file), **disclosure.marker}
 
     @toolkit.tool('file_update', requires=(Resource.FILES, Action.UPDATE))
     async def file_update(
-        vault_id:  VaultId,
         file_id:   FileId,
         name:      Annotated[Optional[FileName], Field(description='New name; omit to keep.')] = None,
         folder_id: Annotated[Optional[int], Field(description='Move to this folder; 0 moves to the top level; omit to keep.')] = None,
@@ -142,12 +138,12 @@ def register(toolkit: Toolkit) -> None:
             values['folder_id'] = folder_id or None
 
         async with toolkit.services() as services:
-            file = await services.files.files.update(vault_id, file_id, FileUpdate.model_validate(values))
+            file = await services.files.files.update(file_id, FileUpdate.model_validate(values))
 
         return {**disclosure.files(file), **disclosure.marker}
 
     @toolkit.tool('file_delete', requires=(Resource.FILES, Action.DELETE), destructive=True)
-    async def file_delete(vault_id: VaultId, file_id: FileId) -> Dict[str, Any]:
+    async def file_delete(file_id: FileId) -> Dict[str, Any]:
         """
         Move a file to the trash; the user can restore it. Purging is a user action.
 
@@ -158,14 +154,14 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            file = await services.files.lifecycle.trash(vault_id, file_id)
+            file = await services.files.lifecycle.trash(file_id)
 
         return {**disclosure.files(file), **disclosure.marker}
 
     @toolkit.tool('file_folder_list', requires=(Resource.FILES, Action.READ), read_only=True)
-    async def file_folder_list(vault_id: VaultId) -> Dict[str, Any]:
+    async def file_folder_list() -> Dict[str, Any]:
         """
-        The vault's folders with parent_id (to build the tree); the same tree as the notes.
+        The workspace's folders with parent_id (to build the tree); the same tree as the notes.
 
         Returns:
             {folders: [{id, parent_id, name, ...}], redacted}.
@@ -174,32 +170,31 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            folders = await services.files.storage.folders(vault_id)
+            folders = await services.files.storage.folders()
 
         return {**disclosure.files({'folders': folders}), **disclosure.marker}
 
     @toolkit.tool('file_folder_create', requires=(Resource.FILES, Action.CREATE))
     async def file_folder_create(
-        vault_id:  VaultId,
         name:      Annotated[FolderName, Field(description='Folder name, no slashes.')],
         parent_id: Annotated[Optional[FileFolderId], Field(description='Parent folder; omit for the top level.')] = None,
     ) -> Dict[str, Any]:
         """
-        Create a folder of the vault's tree (shared with notes).
+        Create a folder of the workspace's tree (shared with notes).
 
         Returns:
             The folder.
         """
 
         async with toolkit.services() as services:
-            folder = await services.files.storage.create_folder(vault_id, name, parent_id)
+            folder = await services.files.storage.create_folder(name, parent_id)
 
         return folder.model_dump(mode='json')
 
     @toolkit.tool('file_stats', requires=(Resource.FILES, Action.READ), read_only=True)
-    async def file_stats(vault_id: VaultId) -> Dict[str, Any]:
+    async def file_stats() -> Dict[str, Any]:
         """
-        File storage of the vault: counts, sizes, revision storage, largest files and the configured limits.
+        File storage of the workspace: counts, sizes, revision storage, largest files and the configured limits.
 
         Returns:
             The statistics with `redacted`.
@@ -208,6 +203,6 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            stats = await services.files.storage.stats(vault_id)
+            stats = await services.files.storage.stats()
 
         return {**disclosure.files(stats), **disclosure.marker}

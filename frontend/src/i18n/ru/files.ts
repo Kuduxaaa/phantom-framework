@@ -166,8 +166,8 @@ const files: FilesMessages = {
     noMatch:     'Нет файлов с таким именем',
     trash:       'Корзина пуста',
     archived:    'В архиве ничего нет',
-    noVault:     'Пока ничего нет',
-    noVaultHint: 'Сначала укажите цель.',
+    noWorkspace:     'Пока ничего нет',
+    noWorkspaceHint: 'Сначала укажите цель.',
   },
 
   attached: {
@@ -194,7 +194,7 @@ const files: FilesMessages = {
   },
 
   errors: {
-    noVault: 'Сначала выберите пространство',
+    noWorkspace: 'Phantom ещё запускается',
   },
 
   done: {

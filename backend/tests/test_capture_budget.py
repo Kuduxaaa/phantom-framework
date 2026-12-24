@@ -65,7 +65,7 @@ def test_a_lost_buffer_returns_its_reservation() -> None:
     assert budget.used == 0
 
 
-def test_body_limit_setting_applies_to_capture_and_replay(client: TestClient, vault: dict, settings: Settings) -> None:
+def test_body_limit_setting_applies_to_capture_and_replay(client: TestClient, workspace: dict, settings: Settings) -> None:
     """
     `max_body_bytes` replaces PROXY_BODY_LIMIT for proxied and replayed
     flows; the original size and the truncation are recorded.
@@ -81,23 +81,23 @@ def test_body_limit_setting_applies_to_capture_and_replay(client: TestClient, va
     assert client.put(f'{API}/proxy/capture', json={'max_body_bytes': 4 * MIB, 'memory_budget_bytes': 2 * MIB}).status_code == 422
 
     with sized_server() as base:
-        start_proxy(client, vault['id'])
+        start_proxy(client)
 
         assert through_proxy(settings, f'{base}/bytes/10000').content == payload(10000)
 
-        wait_until(lambda: stored_flows(client, vault['id']))
+        wait_until(lambda: stored_flows(client))
 
-        replay = client.post(f'{API}/vaults/{vault["id"]}/replay', json={'method': 'GET', 'url': f'{base}/bytes/5000'})
+        replay = client.post(f'{API}/replay', json={'method': 'GET', 'url': f'{base}/bytes/5000'})
 
         assert replay.status_code == 200, replay.text
 
-    proxied, replayed = stored_flows(client, vault['id'])
+    proxied, replayed = stored_flows(client)
 
     assert proxied.response_body == payload(2048) and proxied.response_size == 10000 and proxied.response_truncated
     assert replayed.response_body == payload(2048) and replayed.response_size == 5000 and replayed.response_truncated
 
 
-def test_memory_budget_bounds_concurrent_large_bodies(client: TestClient, vault: dict, settings: Settings) -> None:
+def test_memory_budget_bounds_concurrent_large_bodies(client: TestClient, workspace: dict, settings: Settings) -> None:
     """
     Six responses of 320 KiB are in flight at once against a 1 MiB
     budget: clients receive every byte, some stored bodies are cut short
@@ -109,7 +109,7 @@ def test_memory_budget_bounds_concurrent_large_bodies(client: TestClient, vault:
     parties = 6
 
     put_capture(client, max_body_bytes=512 * 1024, memory_budget_bytes=1 * MIB)
-    start_proxy(client, vault['id'])
+    start_proxy(client)
 
     with sized_server(parties=parties, split=256 * 1024) as base:
         with ThreadPoolExecutor(max_workers=parties) as pool:
@@ -117,7 +117,7 @@ def test_memory_budget_bounds_concurrent_large_bodies(client: TestClient, vault:
 
     assert all(response.content == payload(size) for response in responses)
 
-    flows = wait_until(lambda: (lambda rows: rows if len(rows) == parties else None)(stored_flows(client, vault['id'])))
+    flows = wait_until(lambda: (lambda rows: rows if len(rows) == parties else None)(stored_flows(client)))
     cut = [flow for flow in flows if flow.response_truncated]
 
     assert cut, 'the budget never cut a body'
@@ -133,7 +133,7 @@ def test_memory_budget_bounds_concurrent_large_bodies(client: TestClient, vault:
     assert counters['budget_truncations'] >= len(cut) >= 1
 
 
-def test_moving_the_listener_keeps_capture_settings(client: TestClient, vault: dict, settings: Settings) -> None:
+def test_moving_the_listener_keeps_capture_settings(client: TestClient, workspace: dict, settings: Settings) -> None:
     """
     The capture settings keep applying after the listener moves: the
     settings object is shared, never replaced.

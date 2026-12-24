@@ -18,7 +18,7 @@ import { isOnline, useAgentRosterStore } from '@/stores/agentRoster'
 import { useAgentShareStore } from '@/stores/agentShare'
 import { useAgentWorkStore } from '@/stores/agentWork'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { messageRefs } from '@/utils/agent/refs'
 import { confirmReason, isProviderAgent, onlyUploads, sensitiveRefs } from '@/utils/agent/sharing'
 import { timeline, titleFrom, type TimelineRow } from '@/utils/agent/timeline'
@@ -31,7 +31,7 @@ export function useAgentSession() {
   const composer = useAgentComposerStore()
   const ui = useUiStore()
   const share = useAgentShareStore()
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
 
   const active = computed<Conversation | null>(() => conversations.active)
   const agent = computed(() => roster.byId(conversations.agentId))
@@ -79,7 +79,7 @@ export function useAgentSession() {
     const provider = agent.value?.provider
     const reason = confirmReason(active.value, refs)
 
-    if (!provider || !isProviderAgent(agent.value) || reason === null || vaults.activeId === null) {
+    if (!provider || !isProviderAgent(agent.value) || reason === null || !workspace.ready) {
       return { send: true, sensitive: false }
     }
 
@@ -89,7 +89,6 @@ export function useAgentSession() {
 
     try {
       const preview = await providersApi.preview(provider.id, {
-        vault_id:        vaults.activeId,
         conversation_id: active.value?.id ?? null,
         refs:            refs.map(({ kind, id }) => ({ kind, id })),
         share_context:   active.value?.share_context ?? true,

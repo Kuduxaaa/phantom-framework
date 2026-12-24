@@ -44,7 +44,7 @@ class SignatureOptions(Schema):
 
 class AccessOptions(Schema):
     """
-    Whether a scan ends by replaying captured requests as the vault's
+    Whether a scan ends by replaying captured requests as the workspace's
     other accounts to look for broken access control.
     """
 
@@ -55,7 +55,7 @@ class HttpOptions(Schema):
     """
     HTTP behaviour shared by all engines in a scan.
 
-    `session_profile_id` signs every request in as one of the vault's
+    `session_profile_id` signs every request in as one of the workspace's
     session accounts (its headers and cookie jar, applied like in
     Repeater); `headers` are added on top.
     """
@@ -274,7 +274,6 @@ class ScheduleRead(ReadSchema):
     """
 
     id:           int
-    vault_id:     int
     target_id:    int
     name:         str
     url:          Optional[str] = None

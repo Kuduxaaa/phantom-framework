@@ -76,10 +76,10 @@ def nmap(port: int, name: str) -> str:
     )
 
 
-def test_certificates_join_the_inventory(client: TestClient, vault: dict, tls_port: int) -> None:
-    client.post(f'/api/v1/vaults/{vault["id"]}/assets/import', json={'format': 'nmap', 'content': nmap(tls_port, 'https'), 'dry_run': False})
+def test_certificates_join_the_inventory(client: TestClient, workspace: dict, tls_port: int) -> None:
+    client.post('/api/v1/assets/import', json={'format': 'nmap', 'content': nmap(tls_port, 'https'), 'dry_run': False})
 
-    result = client.post(f'/api/v1/vaults/{vault["id"]}/assets/certificates', json={})
+    result = client.post('/api/v1/assets/certificates', json={})
 
     assert result.status_code == 200, result.text
 
@@ -90,24 +90,24 @@ def test_certificates_join_the_inventory(client: TestClient, vault: dict, tls_po
     assert 'admin.example.test' in body['certificates'][0]['names']
     assert body['created'] >= 3
 
-    certificates = client.get(f'/api/v1/vaults/{vault["id"]}/assets', params={'type': 'certificate'}).json()['items']
+    certificates = client.get('/api/v1/assets', params={'type': 'certificate'}).json()['items']
 
     assert len(certificates) == 1 and len(certificates[0]['key'] if 'key' in certificates[0] else certificates[0]['value']) > 0
 
-    hosts = {item['value'] for item in client.get(f'/api/v1/vaults/{vault["id"]}/assets', params={'limit': 100}).json()['items']}
+    hosts = {item['value'] for item in client.get('/api/v1/assets', params={'limit': 100}).json()['items']}
 
     assert 'admin.example.test' in hosts and 'cdn.example.test' in hosts
 
 
-def test_plain_service_is_reported(client: TestClient, vault: dict) -> None:
+def test_plain_service_is_reported(client: TestClient, workspace: dict) -> None:
     plain = socket.socket()
     plain.bind(('127.0.0.1', 0))
     plain.listen(4)
     port = plain.getsockname()[1]
 
     try:
-        client.post(f'/api/v1/vaults/{vault["id"]}/assets/import', json={'format': 'nmap', 'content': nmap(port, 'https'), 'dry_run': False})
-        body = client.post(f'/api/v1/vaults/{vault["id"]}/assets/certificates', json={}).json()
+        client.post('/api/v1/assets/import', json={'format': 'nmap', 'content': nmap(port, 'https'), 'dry_run': False})
+        body = client.post('/api/v1/assets/certificates', json={}).json()
 
     finally:
         plain.close()

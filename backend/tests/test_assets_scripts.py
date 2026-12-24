@@ -37,20 +37,20 @@ def test_extraction_keeps_endpoints_and_drops_noise() -> None:
 
 
 def test_analysis_adds_endpoints_from_history(client: TestClient) -> None:
-    vault = client.post('/api/v1/vaults', json={'name': 'Scripts', 'target_domain': 'app.test', 'scope_enabled': True}).json()
-    seed_flows(client, vault['id'], [
+    client.patch('/api/v1/workspace', json={'name': 'Scripts', 'target_domain': 'app.test', 'scope_enabled': True, 'scope_rules': {'in': ['app.test', '*.app.test'], 'out': []}})
+    seed_flows(client, [
         {'path': '/static/main.js', 'mime_type': 'application/javascript', 'response_headers': [['Content-Encoding', 'gzip']], 'response_body': gzip.compress(SCRIPT.encode())},
         {'path': '/index.html', 'mime_type': 'text/html', 'response_body': b'<script>fetch("/api/hidden")</script>'},
     ])
 
-    result = client.post(f'/api/v1/vaults/{vault["id"]}/assets/scripts')
+    result = client.post('/api/v1/assets/scripts')
 
     assert result.status_code == 200, result.text
     assert result.json()['scripts'] == 1
     assert result.json()['endpoints'] >= 5
     assert result.json()['created'] >= 5
 
-    items = client.get(f'/api/v1/vaults/{vault["id"]}/assets', params={'type': 'endpoint', 'limit': 100}).json()['items']
+    items = client.get('/api/v1/assets', params={'type': 'endpoint', 'limit': 100}).json()['items']
     values = {item['value']: item for item in items}
 
     assert any('/api/v1/users' in value for value in values)
@@ -61,6 +61,6 @@ def test_analysis_adds_endpoints_from_history(client: TestClient) -> None:
     assert other['scope'] == 'out'
     assert other['review'] == 'discovered'
 
-    again = client.post(f'/api/v1/vaults/{vault["id"]}/assets/scripts').json()
+    again = client.post('/api/v1/assets/scripts').json()
 
     assert again['created'] == 0

@@ -1,15 +1,14 @@
 <script setup lang="ts">
 /**
  * Settings › Execution environments: approve scan workers that run in
- * other networks, for chosen vaults and networks. A new or rotated
+ * other networks, for chosen networks. A new or rotated
  * token is shown once with the command that starts the worker. Each
- * environment shows its token prefix, networks, vaults, last report and
+ * environment shows its token prefix, networks, last report and
  * queued or running scans; right click for its actions.
  */
 
 import { computed, onMounted, ref } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
-import PFilterChip from '@/components/atoms/PFilterChip.vue'
 import PFormField from '@/components/atoms/PFormField.vue'
 import PInput from '@/components/atoms/PInput.vue'
 import PTextarea from '@/components/atoms/PTextarea.vue'
@@ -20,7 +19,6 @@ import { environmentsApi } from '@/api/resources'
 import type { ExecutionEnvironment } from '@/api/types'
 import { t } from '@/i18n'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
 import { onMenuKey } from '@/utils/menuKey'
 import type { MenuItem } from '@/utils/menus/types'
 import { fmtRel } from '@/utils/time'
@@ -28,18 +26,15 @@ import { fmtRel } from '@/utils/time'
 type Action = 'edit' | 'toggle' | 'rotate' | 'remove'
 
 const ui = useUiStore()
-const vaults = useVaultsStore()
 
 const items = ref<ExecutionEnvironment[] | null>(null)
 const editing = ref<ExecutionEnvironment | 'new' | null>(null)
 const name = ref<string>('')
 const networks = ref<string>('')
-const chosen = ref<number[]>([])
 const busy = ref<boolean>(false)
 const secret = ref<{ name: string; token: string } | null>(null)
 
-const vaultList = computed(() => vaults.items)
-const ready = computed<boolean>(() => Boolean(name.value.trim() && networks.value.trim() && chosen.value.length))
+const ready = computed<boolean>(() => Boolean(name.value.trim() && networks.value.trim()))
 const command = computed<string>(() => `PHANTOM_WORKER_TOKEN=${secret.value?.token ?? ''} python -m scripts.scan_worker --server ${window.location.origin}`)
 
 function menu(item: ExecutionEnvironment): MenuItem<Action>[] {
@@ -65,11 +60,6 @@ function open(item: ExecutionEnvironment | 'new'): void {
   editing.value = item
   name.value = item === 'new' ? '' : item.name
   networks.value = item === 'new' ? '' : item.networks.join('\n')
-  chosen.value = item === 'new' ? (vaults.activeId !== null ? [vaults.activeId] : []) : [...item.vault_ids]
-}
-
-function pick(vaultId: number): void {
-  chosen.value = chosen.value.includes(vaultId) ? chosen.value.filter((id) => id !== vaultId) : [...chosen.value, vaultId]
 }
 
 /**
@@ -78,7 +68,7 @@ function pick(vaultId: number): void {
 async function save(): Promise<void> {
   busy.value = true
 
-  const input = { name: name.value.trim(), vault_ids: chosen.value, networks: networks.value.split(/[\s,]+/).filter(Boolean) }
+  const input = { name: name.value.trim(), networks: networks.value.split(/[\s,]+/).filter(Boolean) }
 
   try {
     if (editing.value === 'new') {
@@ -126,10 +116,6 @@ async function copy(): Promise<void> {
   await navigator.clipboard.writeText(command.value)
   ui.notify(t('settings.environments.copied'))
 }
-
-function vaultName(id: number): string {
-  return vaultList.value.find((vault) => vault.id === id)?.name ?? `#${id}`
-}
 </script>
 
 <template>
@@ -147,11 +133,6 @@ function vaultName(id: number): string {
       <PFormField :label="t('settings.environments.name')"><PInput v-model="name" placeholder="Client lab segment" /></PFormField>
       <PFormField :label="t('settings.environments.networks')" :hint="t('settings.environments.networksHint')">
         <PTextarea v-model="networks" :rows="3" mono placeholder="10.20.0.0/16" />
-      </PFormField>
-      <PFormField :label="t('settings.environments.vaults')">
-        <div class="p-envs__chips">
-          <PFilterChip v-for="vault in vaultList" :key="vault.id" :active="chosen.includes(vault.id)" @click="pick(vault.id)">{{ vault.name }}</PFilterChip>
-        </div>
       </PFormField>
       <div class="p-envs__actions">
         <PButton size="sm" type="submit" :disabled="busy || !ready">{{ editing === 'new' ? t('settings.environments.approve') : t('settings.environments.save') }}</PButton>
@@ -177,7 +158,7 @@ function vaultName(id: number): string {
                 <code>{{ item.token_prefix }}…</code>
                 <span class="p-envs__state">{{ item.enabled ? t('settings.environments.on') : t('settings.environments.off') }}</span>
               </header>
-              <p>{{ item.networks.join(', ') }} · {{ item.vault_ids.map(vaultName).join(', ') }}</p>
+              <p>{{ item.networks.join(', ') }}</p>
               <p class="p-envs__meta">
                 {{ item.last_seen_at ? t('settings.environments.seen', { when: fmtRel(new Date(item.last_seen_at)) }) : t('settings.environments.never') }}
                 · {{ t('settings.environments.work', { queued: item.queued, running: item.running }) }}

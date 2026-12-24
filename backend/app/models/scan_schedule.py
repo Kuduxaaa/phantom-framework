@@ -16,7 +16,6 @@ class ScanSchedule(Base):
     __tablename__ = 'scan_schedules'
 
     id = Column(Integer, primary_key=True)
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False)
     target_id = Column(Integer, ForeignKey('targets.id', ondelete='CASCADE'), nullable=False)
     name = Column(String(120), nullable=False)
     url = Column(String(2048), nullable=True)

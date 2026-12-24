@@ -109,7 +109,7 @@ export function tokenRow(token: TokenRead, agents: AgentRead[], presets: Preset[
     detail:       token.prefix,
     status:       tokenStatus(token, Boolean(online), Boolean(degraded), own.length > 0),
     preset:       presetName(token.grants, presets),
-    access:       [summarize(token.grants, presets), token.all_vaults ? '' : t('connections.overview.rows.limitedVaults')].filter(Boolean).join(' · '),
+    access:       summarize(token.grants, presets),
     lastActivity: latest(token.last_used_at, ...own.map((agent) => agent.last_seen_at)),
     provider:     null,
     token,

@@ -31,7 +31,7 @@ async function load(): Promise<void> {
   loading.value = true
 
   try {
-    const result = await reportsApi.render(props.report.vault_id, props.report.id, 'html', props.view)
+    const result = await reportsApi.render(props.report.id, 'html', props.view)
 
     if (ticket === latest) {
       rendered.value = result

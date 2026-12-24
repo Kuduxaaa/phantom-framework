@@ -5,7 +5,6 @@ import { groupByKind, historyLink, idParam, joinObjects, noteExcerpt, tagPath } 
 function annotation(kind: Annotation['object_kind'], id: number, note: string | null = null): Annotation {
   return {
     id:          id,
-    vault_id:    1,
     object_kind: kind,
     object_id:   id,
     bookmarked:  false,

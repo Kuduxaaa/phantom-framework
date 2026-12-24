@@ -39,7 +39,7 @@ from app.services.setting_service import SettingService
 from app.services.signature_service import SignatureService
 from app.services.skills import SkillServices
 from app.services.target_service import TargetService
-from app.services.vault_service import VaultService
+from app.services.workspace_service import WorkspaceService
 from app.services.websocket import WsFrameService
 from app.services.workflows.definitions import WorkflowService
 
@@ -58,12 +58,12 @@ class Services:
         self.container = container
 
     @property
-    def vaults(self) -> VaultService:
+    def workspace(self) -> WorkspaceService:
         """
-        Vault use cases.
+        Workspace use cases.
         """
 
-        return VaultService(self.session, self.container.bus)
+        return WorkspaceService(self.session, self.container.bus)
 
     @property
     def targets(self) -> TargetService:
@@ -260,7 +260,7 @@ class Services:
     @property
     def files(self) -> FileServices:
         """
-        Vault files, contents, revisions and storage.
+        Workspace files, contents, revisions and storage.
         """
 
         return FileServices(self.session, self.container.bus, self.container.files)

@@ -18,7 +18,7 @@ from app.core.skills.disclosure import NOTICE, core_text, fit, section_list, wra
 from app.core.skills.limits import CONVERSATION_BUDGET, DEFAULT_BUDGET, MAX_BUDGET, MIN_BUDGET
 from app.models import AgentConversation, SkillUsage
 from app.schemas.skills import ContentRead, UsageRead
-from app.services.skills.access import Entry, Library, SkillAccess
+from app.services.skills.access import Entry, SkillAccess
 from app.services.skills.checks import ReferenceResolver, checks
 from app.services.skills.views import usage_read
 
@@ -38,14 +38,13 @@ class SkillContentService(SkillAccess):
     Disclosure and usage.
     """
 
-    async def conversation(self, conversation_id: int, library: Library) -> AgentConversation:
+    async def conversation(self, conversation_id: int) -> AgentConversation:
         """
         The conversation a disclosure is recorded for.
 
         Raises:
             NotFoundError: Unknown, or another agent's conversation.
-            InvalidValueError: It belongs to another vault than the library.
-            PermissionDeniedError: The reader lacks the vault or bridge.read.
+            PermissionDeniedError: The reader lacks bridge.read.
         """
 
         found = await self.session.get(AgentConversation, conversation_id)
@@ -54,16 +53,12 @@ class SkillContentService(SkillAccess):
         if found is None or (principal is not None and principal.is_agent and found.agent_id != principal.agent_id):
             raise NotFoundError('Conversation', conversation_id)
 
-        if library.vault_id is not None and found.vault_id != library.vault_id:
-            raise InvalidValueError('The conversation belongs to another workspace', details={'field': 'conversation_id'})
-
-        require(Resource.BRIDGE, Action.READ, found.vault_id)
+        require(Resource.BRIDGE, Action.READ)
 
         return found
 
     async def content(
         self,
-        library:         Library,
         slug:            str,
         part:            str = 'core',
         max_tokens:      Optional[int] = None,
@@ -75,7 +70,6 @@ class SkillContentService(SkillAccess):
         One part of a skill under a budget, wrapped as reference material.
 
         Args:
-            library: The library.
             slug: Skill id.
             part: `metadata`, `core` or `section:<name>`.
             max_tokens: Budget asked for (bounded by the engine).
@@ -89,20 +83,19 @@ class SkillContentService(SkillAccess):
             InvalidValueError: The part is not valid.
         """
 
-        conversation = await self.conversation(conversation_id, library) if conversation_id is not None else None
-        library = Library(conversation.vault_id) if conversation is not None else library
-        entry = await self.entry(library, slug, scope)
+        conversation = await self.conversation(conversation_id) if conversation_id is not None else None
+        entry = await self.entry(slug, scope)
 
         if in_agent_call() and not entry.enabled:
             raise InvalidStateError(f'Skill {slug} is turned off here', details={'id': slug})
 
         document = entry.document
-        visible = {item.skill.slug: item for item in await self.entries(library)}
+        visible = {item.skill.slug: item for item in await self.entries()}
         budget = max(MIN_BUDGET, min(max_tokens or DEFAULT_BUDGET, MAX_BUDGET))
         spent = await self.usage.tokens_of(conversation.id) if conversation is not None else 0
         budget = min(budget, CONVERSATION_BUDGET - spent) if conversation is not None else budget
 
-        references = await ReferenceResolver(self.session).resolve(document, entry.skill.vault_id or library.vault_id, visible)
+        references = await ReferenceResolver(self.session).resolve(document, visible)
         result = ContentRead(
             id             = entry.skill.slug,
             scope          = entry.skill.scope,
@@ -172,7 +165,6 @@ class SkillContentService(SkillAccess):
         self.session.add(SkillUsage(
             conversation_id = conversation.id,
             skill_id        = entry.skill.id,
-            vault_id        = conversation.vault_id,
             slug            = entry.skill.slug,
             scope           = entry.skill.scope,
             number          = entry.version.number,
@@ -184,11 +176,11 @@ class SkillContentService(SkillAccess):
         ))
         await self.commit()
 
-    async def used(self, library: Library, conversation_id: int) -> List[UsageRead]:
+    async def used(self, conversation_id: int) -> List[UsageRead]:
         """
         The skill parts a conversation received, oldest first.
         """
 
-        conversation = await self.conversation(conversation_id, library)
+        conversation = await self.conversation(conversation_id)
 
         return [usage_read(row) for row in await self.usage.of_conversation(conversation.id)]

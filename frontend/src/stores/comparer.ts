@@ -2,7 +2,7 @@
  * The comparison open in the Comparer, kept by the backend
  * (`docs/guides/comparer.md`).
  *
- * Every vault has one working comparison that picking flows fills; it is
+ * One working comparison is filled by picking flows; it is
  * restored on reload. A saved comparison can be opened instead and its
  * sides and options changed in place; picking a flow from another tool
  * always goes to the working comparison, so a saved one is never
@@ -13,11 +13,11 @@
  *
  * Options are written to the comparison (debounced) and remembered as
  * the starting options of new comparisons. The last opened comparison
- * per vault is a UI preference.
+ * is a UI preference.
  */
 
 import { defineStore } from 'pinia'
-import { useLocalStorage } from '@vueuse/core'
+import { StorageSerializers, useLocalStorage } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
 import { realtime } from '@/api/realtime'
 import { comparerApi, proxyApi } from '@/api/resources'
@@ -25,7 +25,7 @@ import type { Comparison, ComparisonEvent, ComparisonFlow, ComparisonOptions, Co
 import type { FlowDetail } from '@/api/types'
 import { useComparisonsStore } from '@/stores/comparisons'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { DEFAULT_OPTIONS, withDefaults } from '@/utils/comparerOptions'
 
 export type ComparerSide = 'left' | 'right'
@@ -35,20 +35,18 @@ const SIDES: ComparerSide[] = ['left', 'right']
 const OPTIONS_DELAY = 400
 
 export const useComparerStore = defineStore('comparer', () => {
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const saved = useComparisonsStore()
   const ui = useUiStore()
 
   const remembered = useLocalStorage<ComparisonOptions>('phantom.comparer.defaults', { ...DEFAULT_OPTIONS }, { mergeDefaults: true })
-  const opened = useLocalStorage<Record<string, number>>('phantom.comparer.open', {})
+  const opened = useLocalStorage<number | null>('phantom.comparer.open', null, { serializer: StorageSerializers.number })
 
   const current = ref<Comparison | null>(null)
   const left = ref<FlowDetail | null>(null)
   const right = ref<FlowDetail | null>(null)
   const ids = ref<Record<ComparerSide, number | null>>({ left: null, right: null })
   const loading = ref<boolean>(false)
-
-  const vaultId = computed<number | null>(() => vaults.activeId)
   const options = computed<ComparisonOptions>(() => withDefaults(current.value?.options ?? remembered.value))
   const details = { left, right }
 
@@ -71,10 +69,9 @@ export const useComparerStore = defineStore('comparer', () => {
    * use), one write at a time.
    */
   function write(input: ComparisonUpdate): Promise<void> {
-    const vault = vaultId.value
     const target = current.value
 
-    if (vault === null) {
+    if (!workspace.ready) {
       return queue
     }
 
@@ -83,10 +80,10 @@ export const useComparerStore = defineStore('comparer', () => {
 
       try {
         const result = target?.saved
-          ? await comparerApi.update(vault, target.id, input)
-          : await comparerApi.saveWorking(vault, target ? input : { ...input, options: { ...options.value, ...input.options } })
+          ? await comparerApi.update(target.id, input)
+          : await comparerApi.saveWorking(target ? input : { ...input, options: { ...options.value, ...input.options } })
 
-        if (vaultId.value === vault && (current.value === null ? !result.saved : current.value.id === result.id)) {
+        if ((current.value === null ? !result.saved : current.value.id === result.id)) {
           current.value = { ...result, options: withDefaults({ ...result.options, ...pending }) }
         }
 
@@ -105,13 +102,12 @@ export const useComparerStore = defineStore('comparer', () => {
     ids.value = { ...ids.value, [side]: flow && flow.id > 0 ? flow.id : null }
   }
 
-  async function sideDetail(vault: number, side: ComparisonFlow | null): Promise<FlowDetail | null> {
-    return side && !side.missing ? proxyApi.flow(vault, side.id).catch(() => null) : null
+  async function sideDetail(side: ComparisonFlow | null): Promise<FlowDetail | null> {
+    return side && !side.missing ? proxyApi.flow(side.id).catch(() => null) : null
   }
 
   async function apply(comparison: Comparison | null): Promise<void> {
-    const vault = vaultId.value
-    const [a, b] = vault === null ? [null, null] : await Promise.all([sideDetail(vault, comparison?.left ?? null), sideDetail(vault, comparison?.right ?? null)])
+    const [a, b] = !workspace.ready ? [null, null] : await Promise.all([sideDetail(comparison?.left ?? null), sideDetail(comparison?.right ?? null)])
 
     current.value = comparison
     left.value = a
@@ -140,17 +136,12 @@ export const useComparerStore = defineStore('comparer', () => {
    * Open a saved comparison, or the working one (`null`).
    */
   async function open(id: number | null): Promise<void> {
-    const vault = saved.requireVault()
-
     await flushOptions()
     loading.value = true
 
     try {
-      await apply(id === null ? await comparerApi.working(vault) : await comparerApi.get(vault, id))
-
-      const { [vault]: _previous, ...rest } = opened.value
-
-      opened.value = id === null ? rest : { ...rest, [vault]: id }
+      await apply(id === null ? await comparerApi.working() : await comparerApi.get(id))
+      opened.value = id
     } finally {
       loading.value = false
     }
@@ -159,13 +150,11 @@ export const useComparerStore = defineStore('comparer', () => {
   async function load(): Promise<void> {
     await apply(null)
 
-    const vault = vaultId.value
-
-    if (vault === null) {
+    if (!workspace.ready) {
       return
     }
 
-    await open(opened.value[vault] ?? null).catch(() => open(null)).catch(ui.fail)
+    await open(opened.value).catch(() => open(null)).catch(ui.fail)
   }
 
   /**
@@ -233,7 +222,7 @@ export const useComparerStore = defineStore('comparer', () => {
     const created = await saved.create({ title, note, ...sides(), options: options.value })
 
     current.value = created
-    opened.value = { ...opened.value, [created.vault_id]: created.id }
+    opened.value = created.id
 
     return created
   }
@@ -259,9 +248,8 @@ export const useComparerStore = defineStore('comparer', () => {
 
   function onUpdated(event: ComparisonEvent): void {
     const target = event.comparison
-    const vault = vaultId.value
 
-    if (!target || vault === null || target.vault_id !== vault) {
+    if (!target || !workspace.ready) {
       return
     }
 
@@ -271,7 +259,7 @@ export const useComparerStore = defineStore('comparer', () => {
       return
     }
 
-    comparerApi.get(vault, target.id).then((comparison) => {
+    comparerApi.get(target.id).then((comparison) => {
       saved.upsert(comparison)
 
       if (current.value?.id !== comparison.id || timer) {
@@ -289,7 +277,7 @@ export const useComparerStore = defineStore('comparer', () => {
   realtime.on('comparison.deleted', (message) => {
     const event = message.data as ComparisonEvent
 
-    if (event.vault_id !== vaultId.value || event.id === undefined) {
+    if (event.id === undefined) {
       return
     }
 
@@ -300,7 +288,7 @@ export const useComparerStore = defineStore('comparer', () => {
     }
   })
 
-  watch(vaultId, () => void load(), { immediate: true })
+  watch(() => workspace.ready, () => void load(), { immediate: true })
 
   return {
     left, right, current, ids, options, missing, loading,

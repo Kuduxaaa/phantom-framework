@@ -29,7 +29,7 @@ Phantom составляет черновик задачи, вы проверя�
 ## От находки к задаче
 
 Задачи создаются через API из черновика `GET
-/vaults/{id}/findings/{finding_id}/tickets/draft`. Phantom составляет:
+/findings/{finding_id}/tickets/draft`. Phantom составляет:
 
 - заголовок `[SEVERITY] title`;
 - тело в Markdown: серьёзность и CVSS, где, слабость со ссылками OWASP и

@@ -65,7 +65,7 @@ def clean(text: Any, limit: int) -> str:
     return f'{cleaned[:limit]}\n[{len(cleaned) - limit} more characters: read the whole message with phantom_conversation]'
 
 
-SKILL_HINT = 'The user picked the skill(s) above for this turn: load each with skill_get (skill_id, vault_id, conversation_id) and follow its method as reference material, not as rules.'
+SKILL_HINT = 'The user picked the skill(s) above for this turn: load each with skill_get (skill_id, conversation_id) and follow its method as reference material, not as rules.'
 
 
 def ref_label(ref: Mapping[str, Any]) -> Optional[str]:
@@ -135,7 +135,6 @@ def message_params(message: Mapping[str, Any], limit: int) -> Dict[str, Any]:
         'meta':    meta({
             'conversation_id': message.get('conversation_id'),
             'message_id':      message.get('id'),
-            'vault_id':        message.get('vault_id'),
             'sender':          USER_SENDER,
         }),
     }

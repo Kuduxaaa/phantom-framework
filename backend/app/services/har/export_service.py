@@ -1,5 +1,5 @@
 """
-HAR export of a vault's history.
+HAR export of a workspace's history.
 """
 
 import re
@@ -44,12 +44,12 @@ class HarExport:
     chunks:   AsyncIterator[str]
 
 
-def file_name(vault_name: str, moment: datetime) -> str:
+def file_name(workspace_name: str, moment: datetime) -> str:
     """
     A safe download name, e.g. `phantom-acme-2026-11-27.har`.
     """
 
-    stem = re.sub(r'[^A-Za-z0-9._-]+', '-', vault_name).strip('-.')[:60].lower() or 'vault'
+    stem = re.sub(r'[^A-Za-z0-9._-]+', '-', workspace_name).strip('-.')[:60].lower() or 'workspace'
 
     return f'phantom-{stem}-{moment:%Y-%m-%d}.har'
 
@@ -71,13 +71,12 @@ class HarExportService(BaseService):
         self.settings = SettingService(session, bus)
         self.flows = ProxyFlowRepository(session)
 
-    async def export(self, vault_id: int, criteria: FlowFilter, decoded: bool, reveal: Optional[bool]) -> HarExport:
+    async def export(self, criteria: FlowFilter, decoded: bool, reveal: Optional[bool]) -> HarExport:
         """
         Prepare a streamed export. Every check happens here, so errors are
         raised before the first byte is sent.
 
         Args:
-            vault_id: Exported vault.
             criteria: History filters (or ids) selecting the flows.
             decoded: Write bodies without content codings.
             reveal: The user's choice for this export, if any.
@@ -86,15 +85,15 @@ class HarExportService(BaseService):
             HarExport with a lazy chunk iterator, oldest flow first.
 
         Raises:
-            NotFoundError: The vault or the saved view does not exist.
+            NotFoundError: The workspace or the saved view does not exist.
             ConflictError: The policy asks and no choice was given.
             PermissionDeniedError: An unredacted export was requested
                 while the policy always redacts.
             InvalidValueError: More flows match than one export allows.
         """
 
-        vault = await self.proxy.vaults.get(vault_id)
-        criteria = await self.proxy.resolve(vault_id, criteria)
+        workspace = await self.proxy.workspace.get()
+        criteria = await self.proxy.resolve(criteria)
         decision = export_decision((await self.settings.redaction()).export.mode, reveal)
 
         if decision == 'ask':
@@ -103,7 +102,7 @@ class HarExportService(BaseService):
                 details = {'policy': EXPORT_SETTING, 'confirm': 'reveal=true or reveal=false'},
             )
 
-        count = await self.flows.count_matching(vault_id, criteria)
+        count = await self.flows.count_matching(criteria)
 
         if count > MAX_EXPORT_ENTRIES:
             raise InvalidValueError(
@@ -114,7 +113,7 @@ class HarExportService(BaseService):
 
         options = HarOptions(redact=decision == 'redact', decoded=decoded)
         now = datetime.now(timezone.utc)
-        meta = self.meta(vault_id, options, now)
+        meta = self.meta(options, now)
 
         async def chunks() -> AsyncIterator[str]:
             """
@@ -125,22 +124,21 @@ class HarExportService(BaseService):
 
             first = True
 
-            async for item in self.entries(vault_id, criteria, options, count):
+            async for item in self.entries(criteria, options, count):
                 yield entry_text(item, first)
 
                 first = False
 
             yield tail()
 
-        return HarExport(file_name(vault.name, now), count, options.redact, chunks())
+        return HarExport(file_name(workspace.name, now), count, options.redact, chunks())
 
-    async def document(self, vault_id: int, criteria: FlowFilter, options: HarOptions) -> Dict[str, Any]:
+    async def document(self, criteria: FlowFilter, options: HarOptions) -> Dict[str, Any]:
         """
         A whole HAR document of the newest `criteria.limit` matching
         flows, oldest first.
 
         Args:
-            vault_id: Exported vault.
             criteria: History filters; `limit` bounds the entries.
             options: Redaction, decoding and per-body clipping.
 
@@ -148,27 +146,26 @@ class HarExportService(BaseService):
             HAR document with `log._phantom.count` and `.more`.
 
         Raises:
-            NotFoundError: The vault or the saved view does not exist.
+            NotFoundError: The workspace or the saved view does not exist.
         """
 
-        await self.proxy.vaults.get(vault_id)
-        criteria = await self.proxy.resolve(vault_id, criteria)
+        await self.proxy.workspace.get()
+        criteria = await self.proxy.resolve(criteria)
 
-        newest = await self.flows.page_for_vault(vault_id, replace(criteria, limit=criteria.limit + 1))
+        newest = await self.flows.page_all(replace(criteria, limit=criteria.limit + 1))
         flows = list(reversed(newest[:criteria.limit]))
-        entries = await self.build(vault_id, flows, options, await self.tag_names(vault_id))
+        entries = await self.build(flows, options, await self.tag_names())
 
-        meta = {**self.meta(vault_id, options, datetime.now(timezone.utc)), 'count': len(entries), 'more': len(newest) > criteria.limit}
+        meta = {**self.meta(options, datetime.now(timezone.utc)), 'count': len(entries), 'more': len(newest) > criteria.limit}
 
         return har_document(settings.VERSION, meta, entries)
 
-    async def entries(self, vault_id: int, criteria: FlowFilter, options: HarOptions, count: int) -> AsyncIterator[Dict[str, Any]]:
+    async def entries(self, criteria: FlowFilter, options: HarOptions, count: int) -> AsyncIterator[Dict[str, Any]]:
         """
         HAR entries of the matching flows, oldest first, read one page at
         a time.
 
         Args:
-            vault_id: Exported vault.
             criteria: Resolved history filters.
             options: Export options.
             count: Entries to write at most (the count taken when the
@@ -178,29 +175,29 @@ class HarExportService(BaseService):
             HAR entries.
         """
 
-        tags = await self.tag_names(vault_id)
+        tags = await self.tag_names()
         cursor = replace(criteria, before_id=None, after_id=None, oldest_first=True, limit=EXPORT_PAGE)
         remaining = count
 
         while remaining > 0:
-            flows = await self.flows.page_for_vault(vault_id, replace(cursor, limit=min(EXPORT_PAGE, remaining)))
+            flows = await self.flows.page_all(replace(cursor, limit=min(EXPORT_PAGE, remaining)))
 
             if not flows:
                 break
 
-            for item in await self.build(vault_id, flows, options, tags):
+            for item in await self.build(flows, options, tags):
                 yield item
 
             cursor = replace(cursor, after_id=flows[-1].id)
             remaining -= len(flows)
 
-    async def build(self, vault_id: int, flows: List[ProxyFlow], options: HarOptions, tags: Dict[int, str]) -> List[Dict[str, Any]]:
+    async def build(self, flows: List[ProxyFlow], options: HarOptions, tags: Dict[int, str]) -> List[Dict[str, Any]]:
         """
         HAR entries of one page of flows, with their marks read in one
         query.
         """
 
-        marks = await AnnotationMarkRepository(self.session).marks(vault_id, AnnotationKind.FLOW, [flow.id for flow in flows])
+        marks = await AnnotationMarkRepository(self.session).marks(AnnotationKind.FLOW, [flow.id for flow in flows])
         websockets = await self.websockets(flows, options)
 
         return [build_entry(flow_exchange(flow, marks.get(flow.id), tags, options, websockets.get(flow.id))) for flow in flows]
@@ -224,20 +221,19 @@ class HarExportService(BaseService):
 
         return {flow_id: (sessions.get(flow_id), frames.get(flow_id, [])) for flow_id in ids}
 
-    async def tag_names(self, vault_id: int) -> Dict[int, str]:
+    async def tag_names(self) -> Dict[int, str]:
         """
-        The vault's tag names by id.
+        The workspace's tag names by id.
         """
 
-        return {tag.id: tag.name for tag in await TagRepository(self.session).list_for_vault(vault_id)}
+        return {tag.id: tag.name for tag in await TagRepository(self.session).list_all()}
 
-    def meta(self, vault_id: int, options: HarOptions, now: datetime) -> Dict[str, Any]:
+    def meta(self, options: HarOptions, now: datetime) -> Dict[str, Any]:
         """
         The log's `_phantom` field.
         """
 
         return {
-            'vault_id':    vault_id,
             'exported_at': timestamp(now),
             'redacted':    options.redact,
             'decoded':     options.decoded,

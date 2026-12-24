@@ -35,21 +35,21 @@ class NoteLinkRepository:
 
         if pairs:
             await self.session.execute(insert(NoteLink), [
-                {'note_id': note.id, 'kind': kind.value, 'object_id': object_id, 'vault_id': note.vault_id}
+                {'note_id': note.id, 'kind': kind.value, 'object_id': object_id}
                 for kind, object_id in pairs
             ])
 
-    async def backlinks(self, vault_id: int, kind: LinkKind, object_id: int, limit: int) -> List[int]:
+    async def backlinks(self, kind: LinkKind, object_id: int, limit: int) -> List[int]:
         """
-        Ids of the notes of a vault that reference one object, most
+        Ids of the notes of a workspace that reference one object, most
         recently changed first.
         """
 
-        return await self.citing(vault_id, [(kind, object_id)], limit)
+        return await self.citing([(kind, object_id)], limit)
 
-    async def citing(self, vault_id: int, targets: Sequence[Tuple[LinkKind, int]], limit: int) -> List[int]:
+    async def citing(self, targets: Sequence[Tuple[LinkKind, int]], limit: int) -> List[int]:
         """
-        Ids of the notes of a vault that reference any of several objects
+        Ids of the notes of a workspace that reference any of several objects
         (one document under its names), most recently changed first, each
         once.
         """
@@ -62,7 +62,7 @@ class NoteLinkRepository:
         result = await self.session.execute(
             select(NoteLink.note_id)
             .join(Note, Note.id == NoteLink.note_id)
-            .where(NoteLink.vault_id == vault_id, named)
+            .where(named)
             .group_by(NoteLink.note_id, Note.updated_at)
             .order_by(Note.updated_at.desc(), NoteLink.note_id.desc())
             .limit(limit)
@@ -86,12 +86,11 @@ class NoteLinkRepository:
 
         return {int(note_id): int(count) for note_id, count in result.all()}
 
-    async def edges(self, vault_id: int, include_archived: bool, limit: int) -> List[Tuple[int, str, int]]:
+    async def edges(self, include_archived: bool, limit: int) -> List[Tuple[int, str, int]]:
         """
-        References of a vault's notes as (note id, kind, object id).
+        References of a workspace's notes as (note id, kind, object id).
 
         Args:
-            vault_id: Owning vault.
             include_archived: Take archived notes' references too.
             limit: Most edges returned.
 
@@ -102,7 +101,6 @@ class NoteLinkRepository:
         query = (
             select(NoteLink.note_id, NoteLink.kind, NoteLink.object_id)
             .join(Note, Note.id == NoteLink.note_id)
-            .where(NoteLink.vault_id == vault_id)
             .order_by(NoteLink.note_id, NoteLink.kind, NoteLink.object_id)
             .limit(limit)
         )

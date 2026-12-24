@@ -7,7 +7,7 @@ from typing import List, Optional
 
 from app.core.conflicts import changed_since
 from app.core.exceptions import ConflictError, InvalidValueError
-from app.core.notes.limits import MAX_NOTES_PER_VAULT, MAX_SEARCH_TERMS
+from app.core.notes.limits import MAX_NOTES_PER_WORKSPACE, MAX_SEARCH_TERMS
 from app.core.notes.links import LinkKind
 from app.core.notes.templates import TEMPLATES
 from app.models import Note
@@ -16,7 +16,7 @@ from app.schemas.notes import NoteCreate, NotePage, NoteRead, NoteRef, NoteUpdat
 from app.services.notes.access import DELETED_EVENT, current_actor, current_agent_id
 from app.services.notes.backing import attach_file
 from app.services.notes.content import NoteContent
-from app.services.notes.folder_service import NoteFolderService, tree_lock
+from app.services.notes.folder_service import TREE_LOCK, NoteFolderService
 from app.services.notes.link_service import NoteLinkService
 from app.services.notes.views import encode_cursor, note_summary, utcnow
 
@@ -40,7 +40,7 @@ def appended(body: str, text: str) -> str:
 
 class NoteService(NoteContent):
     """
-    Notes of a vault.
+    Notes of a workspace.
     """
 
     @staticmethod
@@ -53,17 +53,15 @@ class NoteService(NoteContent):
 
     async def list(
         self,
-        vault_id:  int,
         criteria:  NoteFilter,
         folder_id: Optional[int] = None,
         recursive: bool = False,
         search:    Optional[str] = None,
     ) -> NotePage:
         """
-        One page of a vault's notes, best match and newest change first.
+        One page of a workspace's notes, best match and newest change first.
 
         Args:
-            vault_id: Owning vault.
             criteria: Filters and cursor (folders and terms are filled in).
             folder_id: Only notes of this folder.
             recursive: Include the folder's subfolders.
@@ -73,30 +71,30 @@ class NoteService(NoteContent):
             Summaries and the next cursor.
 
         Raises:
-            NotFoundError: The vault or the folder is not found.
+            NotFoundError: The workspace or the folder is not found.
         """
 
-        await self.vault(vault_id)
+        await self.workspace()
 
         if folder_id is not None:
-            await self.folder(vault_id, folder_id)
+            await self.folder(folder_id)
 
             folders = NoteFolderService(self.session, self.bus)
-            criteria.folder_ids = folders.descendants(await folders.tree(vault_id), folder_id) if recursive else [folder_id]
+            criteria.folder_ids = folders.descendants(await folders.tree(), folder_id) if recursive else [folder_id]
 
         criteria.terms = search_terms(search)
-        rows = await self.notes.search(vault_id, criteria)
+        rows = await self.notes.search(criteria)
         items = await self.summaries([(note, head) for note, head, _ in rows])
         last = rows[-1] if len(rows) == criteria.limit else None
 
         return NotePage(items=items, next_cursor=encode_cursor(last[2], last[0]) if last else None)
 
-    async def get(self, vault_id: int, note_id: int) -> NoteRead:
+    async def get(self, note_id: int) -> NoteRead:
         """
         One note with its body, resolved references and backlinks.
         """
 
-        return await self.read(await self.owned(vault_id, note_id))
+        return await self.read(await self.owned(note_id))
 
     async def read(self, note: Note) -> NoteRead:
         """
@@ -104,9 +102,9 @@ class NoteService(NoteContent):
         """
 
         linker = NoteLinkService(self.session, self.bus)
-        links = await linker.resolve(note.vault_id, note.body)
-        citing = await linker.citing(note.vault_id, LinkKind.NOTE, note.id)
-        cited_by = await self.notes.titles(note.vault_id, citing)
+        links = await linker.resolve(note.body)
+        citing = await linker.citing(LinkKind.NOTE, note.id)
+        cited_by = await self.notes.titles(citing)
         refs = [NoteRef(id=note_id, title=title, archived_at=archived_at) for note_id, title, archived_at in cited_by]
 
         return NoteRead(
@@ -115,47 +113,46 @@ class NoteService(NoteContent):
             links          = links,
             backlinks      = refs,
             revision_count = await self.revisions.count_for(note.id),
-            file_id        = next(iter(await self.objects.note_files(note.vault_id, note.id)), None),
+            file_id        = next(iter(await self.objects.note_files(note.id)), None),
         )
 
-    async def create(self, vault_id: int, payload: NoteCreate) -> NoteRead:
+    async def create(self, payload: NoteCreate) -> NoteRead:
         """
         Create a note, from a built-in template when one is named, and
         the Markdown file it backs in the same transaction.
 
         Raises:
-            NotFoundError: The vault or the folder is not found.
+            NotFoundError: The workspace or the folder is not found.
             InvalidValueError: Too many notes, a foreign tag, or a body over
                 the bounds.
         """
 
-        await self.vault(vault_id)
+        await self.workspace()
 
-        if await self.notes.count_for_vault(vault_id) >= MAX_NOTES_PER_VAULT:
-            raise InvalidValueError(f'A workspace may keep at most {MAX_NOTES_PER_VAULT:,} notes', details={'limit': MAX_NOTES_PER_VAULT})
+        if await self.notes.count_all() >= MAX_NOTES_PER_WORKSPACE:
+            raise InvalidValueError(f'A workspace may keep at most {MAX_NOTES_PER_WORKSPACE:,} notes', details={'limit': MAX_NOTES_PER_WORKSPACE})
 
         if payload.folder_id is not None:
-            await self.folder(vault_id, payload.folder_id)
+            await self.folder(payload.folder_id)
 
         now = utcnow()
         actor = current_actor()
         start = TEMPLATES[payload.template].render(now) if payload.template else {'title': 'Untitled', 'body': ''}
 
         note = Note(
-            vault_id   = vault_id,
             folder_id  = payload.folder_id,
             pinned     = payload.pinned,
             template   = payload.template.value if payload.template else None,
             actor      = actor,
             created_at = now,
             updated_at = now,
-            tags       = await self.vault_tags(vault_id, payload.tag_ids),
+            tags       = await self.workspace_tags(payload.tag_ids),
         )
 
         title = payload.title or start['title']
         body = payload.body if payload.body is not None else start['body']
 
-        async with tree_lock(vault_id):
+        async with TREE_LOCK:
             await self.write(note, title, body, actor, now)
 
             file = await attach_file(self.session, note, current_agent_id(), now)
@@ -163,13 +160,13 @@ class NoteService(NoteContent):
             await self.commit()
 
         if file is not None:
-            self.followed.append({'id': file.id, 'vault_id': file.vault_id, 'note_id': note.id, 'version': file.version})
+            self.followed.append({'id': file.id, 'note_id': note.id, 'version': file.version})
 
         await self.changed('created', note)
 
         return await self.read(note)
 
-    async def update(self, vault_id: int, note_id: int, payload: NoteUpdate, append: Optional[str] = None) -> NoteRead:
+    async def update(self, note_id: int, payload: NoteUpdate, append: Optional[str] = None) -> NoteRead:
         """
         Change a note; omitted fields are unchanged. `append` adds text as
         a new paragraph at the end of the stored body (agents' journals).
@@ -180,7 +177,7 @@ class NoteService(NoteContent):
                 body over the bounds.
         """
 
-        note = await self.owned(vault_id, note_id)
+        note = await self.owned(note_id)
         sent = payload.model_fields_set
 
         if payload.base_updated_at is not None and (payload.title is not None or payload.body is not None) and changed_since(note.updated_at, payload.base_updated_at):
@@ -194,7 +191,7 @@ class NoteService(NoteContent):
 
         if 'folder_id' in sent:
             if payload.folder_id is not None:
-                await self.folder(vault_id, payload.folder_id)
+                await self.folder(payload.folder_id)
 
             note.folder_id = payload.folder_id
 
@@ -205,7 +202,7 @@ class NoteService(NoteContent):
             note.template = payload.template.value if payload.template else None
 
         if 'tag_ids' in sent:
-            note.tags = await self.vault_tags(vault_id, payload.tag_ids or [])
+            note.tags = await self.workspace_tags(payload.tag_ids or [])
 
         now = utcnow()
         actor = current_actor()
@@ -222,12 +219,12 @@ class NoteService(NoteContent):
 
         return await self.read(note)
 
-    async def archive(self, vault_id: int, note_id: int, archived: bool) -> NoteRead:
+    async def archive(self, note_id: int, archived: bool) -> NoteRead:
         """
         Archive a note (left out of default lists) or restore it.
         """
 
-        note = await self.owned(vault_id, note_id)
+        note = await self.owned(note_id)
         now = utcnow()
 
         note.archived_at = now if archived else None
@@ -241,18 +238,18 @@ class NoteService(NoteContent):
 
         return await self.read(note)
 
-    async def delete(self, vault_id: int, note_id: int) -> None:
+    async def delete(self, note_id: int) -> None:
         """
         Delete a note with its revisions, references and tag links, and
         the file it backs. Notes that reference it keep the reference,
         read as missing.
         """
 
-        note = await self.owned(vault_id, note_id)
+        note = await self.owned(note_id)
         files = await self.backed_files(note.id)
 
         await self.notes.delete(note)
         await self.commit()
 
-        await self.announce(DELETED_EVENT, {'id': note_id, 'vault_id': vault_id}, vault_id=vault_id)
-        await self.files_gone(vault_id, files)
+        await self.announce(DELETED_EVENT, {'id': note_id})
+        await self.files_gone(files)

@@ -1,16 +1,12 @@
 <script setup lang="ts">
 /**
  * The skill's SKILL.md. An owned skill is edited in place, checked by
- * the backend while typing, and saved as a new version or reverted;
- * a new skill also picks the library it goes to and is created from
- * here. Built-in skills are read-only, with Customize as the way to edit.
+ * the backend while typing, and saved as a new version or reverted; a new skill is created from here. Built-in skills are read-only, with Customize as the way to edit.
  */
 
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
-import PSegmented from '@/components/atoms/PSegmented.vue'
 import PYamlEditor, { type YamlStatus } from '@/components/organisms/PYamlEditor.vue'
-import type { SkillLibrary } from '@/api/skillTypes'
 import { t } from '@/i18n'
 
 interface Props {
@@ -20,13 +16,11 @@ interface Props {
   saving:    boolean
   busy:      boolean
   status:    YamlStatus
-  vaultId:   SkillLibrary
 }
 
 defineProps<Props>()
 
 const draft = defineModel<string>({ required: true })
-const target = defineModel<SkillLibrary>('target', { required: true })
 
 const emit = defineEmits<{
   save:      []
@@ -41,15 +35,6 @@ const emit = defineEmits<{
     <header>
       <template v-if="creating">
         <span class="p-skill-src__state">{{ t('skills.create.hint') }}</span>
-        <div v-if="vaultId !== null" class="p-skill-src__where">
-          <span>{{ t('skills.create.where') }}</span>
-          <PSegmented
-            :model-value="target === null ? 'global' : 'vault'"
-            :options="[{ value: 'global', label: t('skills.create.global') }, { value: 'vault', label: t('skills.create.vault') }]"
-            :label="t('skills.create.where')"
-            @update:model-value="(value: string) => target = value === 'vault' ? vaultId : null"
-          />
-        </div>
         <PButton variant="ghost" :disabled="saving" @click="emit('cancel')">{{ t('skills.create.cancel') }}</PButton>
         <PButton variant="primary" :disabled="saving || status.state !== 'valid'" @click="emit('save')">
           <template #icon><PIcon name="check" :size="12" /></template>

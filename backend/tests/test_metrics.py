@@ -9,9 +9,9 @@ from fastapi.testclient import TestClient
 from tests.reports_support import finding, target
 
 
-def test_metrics_are_prometheus_text_with_totals_only(client: TestClient, vault: dict) -> None:
-    host = target(client, vault['id'], '127.0.0.1')
-    finding(client, vault['id'], host['id'], title='Secret path /admin-7f3a', severity='high')
+def test_metrics_are_prometheus_text_with_totals_only(client: TestClient, workspace: dict) -> None:
+    host = target(client, '127.0.0.1')
+    finding(client, host['id'], title='Secret path /admin-7f3a', severity='high')
 
     response = client.get('/api/v1/system/metrics')
     text = response.text

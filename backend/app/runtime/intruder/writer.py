@@ -9,9 +9,9 @@ buffers go back to the capture memory budget once written.
 Each write announces `attack.results {attack_id, added, sent, errors,
 matched, last_index}` (counts only, never payloads), and at most every
 `EVENT_INTERVAL` an `attack.updated` progress event with the live rate.
-The vault's scope is re-read with every write, so narrowing the scope
+The workspace's scope is re-read with every write, so narrowing the scope
 takes effect while the attack runs. When the attack row is gone
-(deleted with its vault), `gone` is set and the run stops.
+(deleted with its workspace), `gone` is set and the run stops.
 """
 
 import asyncio
@@ -26,7 +26,8 @@ from app.core.events import EventBus
 from app.core.intruder.limits import EVENT_INTERVAL, FLUSH_INTERVAL, FLUSH_ROWS
 from app.core.proxy.capture import BodyBuffer
 from app.core.scope import ScopePolicy
-from app.repositories import AttackRepository, AttackResultRepository, VaultRepository
+from app.models import current_workspace
+from app.repositories import AttackRepository, AttackResultRepository
 from app.runtime.intruder.rate import RateMeter
 from app.utils.logger import logger
 
@@ -147,7 +148,7 @@ class ResultWriter:
                     return
 
                 await AttackResultRepository(session).insert_many(rows)
-                vault = await VaultRepository(session).get(self._attack['vault_id'])
+                workspace = await current_workspace(session)
                 await session.commit()
 
         except SQLAlchemyError:
@@ -159,8 +160,7 @@ class ResultWriter:
         finally:
             self._release(buffers)
 
-        if vault is not None:
-            self._on_scope(vault.scope)
+        self._on_scope(workspace.scope)
 
         self.sent += len(rows)
         self.errors += errors
@@ -174,8 +174,6 @@ class ResultWriter:
         Counts of a write, and throttled progress.
         """
 
-        vault_id = self._attack['vault_id']
-
         await self._bus.emit('attack.results', {
             'attack_id':  self._attack['id'],
             'added':      len(rows),
@@ -183,13 +181,13 @@ class ResultWriter:
             'errors':     self.errors,
             'matched':    self.matched,
             'last_index': max(row['idx'] for row in rows),
-        }, vault_id=vault_id)
+        })
 
         now = time.monotonic()
 
         if now - self._last_event >= EVENT_INTERVAL:
             self._last_event = now
-            await self._bus.emit('attack.updated', {'action': 'progress', 'attack': self.progress('running')}, vault_id=vault_id)
+            await self._bus.emit('attack.updated', {'action': 'progress', 'attack': self.progress('running')})
 
     def progress(self, status: str) -> Dict[str, Any]:
         """
@@ -198,7 +196,6 @@ class ResultWriter:
 
         return {
             'id':       self._attack['id'],
-            'vault_id': self._attack['vault_id'],
             'status':   status,
             'total':    self._attack['total'],
             'sent':     self.sent,

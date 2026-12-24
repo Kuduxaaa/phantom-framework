@@ -27,13 +27,13 @@ def test_documents_get_a_cursor_only_when_they_continue_by_number() -> None:
     assert with_cursor([1, 2]) is None
 
 
-def test_repeater_sends_continue_with_cursor(client: TestClient, vault: dict) -> None:
-    tab = create(client, vault['id'], name='T', raw=raw('/'))
-    page = client.get(f'{tabs_url(vault["id"])}/{tab["id"]}/sends', params={'limit': 1})
+def test_repeater_sends_continue_with_cursor(client: TestClient, workspace: dict) -> None:
+    tab = create(client, name='T', raw=raw('/'))
+    page = client.get(f'{tabs_url()}/{tab["id"]}/sends', params={'limit': 1})
 
     assert page.status_code == 200, page.text
     assert 'next_cursor' in page.json() and page.json()['next_cursor'] is None
 
     token = encode('before_id', 10 ** 6)
 
-    assert client.get(f'{tabs_url(vault["id"])}/{tab["id"]}/sends', params={'cursor': token}).status_code == 200
+    assert client.get(f'{tabs_url()}/{tab["id"]}/sends', params={'cursor': token}).status_code == 200

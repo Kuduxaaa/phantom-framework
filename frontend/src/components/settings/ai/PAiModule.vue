@@ -6,7 +6,7 @@
  * model providers and external agents in one list), Agents (the team the user set up), Access (what each may do, and the rules no grant overrides)
  * and Activity (audit trail and model usage).
  *
- * AI access is global: providers and agents work across every vault.
+ * AI access is global: providers and agents work across every workspace.
  * The module loads the connection data once and owns the one composer
  * every flow opens in.
  */

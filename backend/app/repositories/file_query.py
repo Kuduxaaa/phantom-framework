@@ -7,7 +7,7 @@ from typing import Any, List, Optional
 
 from sqlalchemy import exists, select
 
-from app.models import VaultFile, file_tags
+from app.models import ResearchFile, file_tags
 
 
 STATES = ('active', 'archived', 'trashed', 'all')
@@ -58,49 +58,49 @@ def state_conditions(state: str) -> List[Any]:
     """
 
     if state == 'trashed':
-        return [VaultFile.trashed_at.is_not(None)]
+        return [ResearchFile.trashed_at.is_not(None)]
 
     if state == 'archived':
-        return [VaultFile.trashed_at.is_(None), VaultFile.archived_at.is_not(None)]
+        return [ResearchFile.trashed_at.is_(None), ResearchFile.archived_at.is_not(None)]
 
     if state == 'all':
-        return [VaultFile.trashed_at.is_(None)]
+        return [ResearchFile.trashed_at.is_(None)]
 
-    return [VaultFile.trashed_at.is_(None), VaultFile.archived_at.is_(None)]
+    return [ResearchFile.trashed_at.is_(None), ResearchFile.archived_at.is_(None)]
 
 
-def filter_conditions(vault_id: int, criteria: FileFilter) -> List[Any]:
+def filter_conditions(criteria: FileFilter) -> List[Any]:
     """
     SQL conditions of a filter.
     """
 
-    conditions: List[Any] = [VaultFile.vault_id == vault_id, *state_conditions(criteria.state)]
+    conditions: List[Any] = [*state_conditions(criteria.state)]
 
     if criteria.folder_ids is not None:
-        conditions.append(VaultFile.folder_id.in_(criteria.folder_ids or [-1]))
+        conditions.append(ResearchFile.folder_id.in_(criteria.folder_ids or [-1]))
 
     if criteria.unfiled:
-        conditions.append(VaultFile.folder_id.is_(None))
+        conditions.append(ResearchFile.folder_id.is_(None))
 
     if criteria.kinds:
-        conditions.append(VaultFile.kind.in_(criteria.kinds))
+        conditions.append(ResearchFile.kind.in_(criteria.kinds))
 
     if criteria.pinned is not None:
-        conditions.append(VaultFile.pinned.is_(criteria.pinned))
+        conditions.append(ResearchFile.pinned.is_(criteria.pinned))
 
     if criteria.quarantined is not None:
-        conditions.append(VaultFile.quarantined.is_(criteria.quarantined))
+        conditions.append(ResearchFile.quarantined.is_(criteria.quarantined))
 
     if criteria.actor is not None:
-        conditions.append(VaultFile.actor == criteria.actor)
+        conditions.append(ResearchFile.actor == criteria.actor)
 
     if criteria.tag_ids:
         conditions.append(exists(
-            select(file_tags.c.file_id).where(file_tags.c.file_id == VaultFile.id, file_tags.c.tag_id.in_(criteria.tag_ids))
+            select(file_tags.c.file_id).where(file_tags.c.file_id == ResearchFile.id, file_tags.c.tag_id.in_(criteria.tag_ids))
         ))
 
     for term in criteria.terms:
-        conditions.append(VaultFile.name_key.contains(term, autoescape=True))
+        conditions.append(ResearchFile.name_key.contains(term, autoescape=True))
 
     return conditions
 
@@ -111,14 +111,14 @@ def ordering(criteria: FileFilter) -> List[Any]:
     """
 
     column = {
-        'name':    VaultFile.name_key,
-        'updated': VaultFile.updated_at,
-        'created': VaultFile.created_at,
-        'size':    VaultFile.size,
-        'kind':    VaultFile.kind,
+        'name':    ResearchFile.name_key,
+        'updated': ResearchFile.updated_at,
+        'created': ResearchFile.created_at,
+        'size':    ResearchFile.size,
+        'kind':    ResearchFile.kind,
     }[criteria.sort]
 
     if criteria.descending:
-        return [column.desc(), VaultFile.id.desc()]
+        return [column.desc(), ResearchFile.id.desc()]
 
-    return [column.asc(), VaultFile.id.asc()]
+    return [column.asc(), ResearchFile.id.asc()]

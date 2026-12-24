@@ -7,12 +7,12 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import type { AccountInput, BountyAccount, BountyProgram, DirectoryQuery, SyncResult } from '@/api/bountyTypes'
 import { bountyApi } from '@/api/resources'
-import { useVaultsStore } from './vaults'
+import { useWorkspaceStore } from './workspace'
 
 const PAGE = 50
 
 export const useBountyStore = defineStore('bounty', () => {
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
 
   const accounts = ref<BountyAccount[]>([])
   const programs = ref<BountyProgram[]>([])
@@ -23,7 +23,7 @@ export const useBountyStore = defineStore('bounty', () => {
   let turn = 0
   let query: DirectoryQuery = {}
 
-  const inUse = computed<BountyProgram | null>(() => programs.value.find((item) => item.vault_id !== null && item.vault_id === vaults.activeId) ?? null)
+  const inUse = computed<BountyProgram | null>(() => programs.value.find((item) => workspace.ready) ?? null)
 
   async function loadAccounts(): Promise<void> {
     accounts.value = await bountyApi.accounts()

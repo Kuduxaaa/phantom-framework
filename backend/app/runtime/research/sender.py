@@ -59,7 +59,6 @@ class Site:
     """
 
     scan_id:    int
-    vault_id:   int
     target_id:  int
     url:        str
     bounds:     ScopePolicy
@@ -175,7 +174,7 @@ class Sender:
     async def account(self, profile_id: int) -> ProfileValues:
         async with self.runtime.sessions() as session:
             try:
-                return await SessionProfileService(session, self.runtime.bus, self.runtime.settings).values(self.site.vault_id, profile_id)
+                return await SessionProfileService(session, self.runtime.bus, self.runtime.settings).values(profile_id)
 
             except PhantomError as error:
                 raise Refused(f'Account {profile_id}: {error.message}') from error
@@ -201,7 +200,7 @@ class Sender:
             payload = ReplayRequest(method=request.method, url=url, headers=headers, body=request.body, timeout=self.site.timeout)
 
             async with self.runtime.sessions() as session:
-                flow = await ProxyService(session, self.runtime.bus, self.runtime.safety, self.runtime.engagement).replay(self.site.vault_id, payload)
+                flow = await ProxyService(session, self.runtime.bus, self.runtime.safety, self.runtime.engagement).replay(payload)
 
         except PhantomError as error:
             self.sent -= 1

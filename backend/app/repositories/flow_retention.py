@@ -74,16 +74,13 @@ def evidence_flow() -> ColumnElement:
 @dataclass(frozen=True)
 class PruneMatch:
     """
-    The flows of one vault a prune deletes.
+    The flows a prune deletes.
 
     Attributes:
-        vault_id: Vault.
         include_annotated: Annotated flows may be deleted.
         cutoff: Flows recorded before this time.
         boundary: Flows with an id up to this one.
     """
-
-    vault_id:          int
     include_annotated: bool = False
     cutoff:            Optional[datetime] = None
     boundary:          Optional[int] = None
@@ -93,10 +90,10 @@ class PruneMatch:
         Conditions on the flows a prune may delete at all.
 
         Returns:
-            Vault and annotation conditions.
+            Workspace and annotation conditions.
         """
 
-        conditions: List[ColumnElement] = [ProxyFlow.vault_id == self.vault_id]
+        conditions: List[ColumnElement] = []
 
         if not self.include_annotated:
             conditions.append(~annotated_flow())
@@ -152,12 +149,9 @@ class FlowRetentionRepository(BaseRepository[ProxyFlow]):
 
     model = ProxyFlow
 
-    async def totals(self, vault_id: int) -> Tuple[int, int, int, Optional[datetime], Optional[datetime]]:
+    async def totals(self) -> Tuple[int, int, int, Optional[datetime], Optional[datetime]]:
         """
-        Size of a vault's history.
-
-        Args:
-            vault_id: Vault.
+        Size of a workspace's history.
 
         Returns:
             (flows, request body bytes, response body bytes, oldest
@@ -171,19 +165,16 @@ class FlowRetentionRepository(BaseRepository[ProxyFlow]):
                 func.coalesce(func.sum(RESPONSE_BYTES), 0),
                 func.min(ProxyFlow.created_at),
                 func.max(ProxyFlow.created_at),
-            ).where(ProxyFlow.vault_id == vault_id)
+            )
         )
 
         flows, request_bytes, response_bytes, oldest, newest = result.one()
 
         return int(flows), int(request_bytes), int(response_bytes), oldest, newest
 
-    async def by_source(self, vault_id: int) -> Dict[str, int]:
+    async def by_source(self) -> Dict[str, int]:
         """
         Flows per source.
-
-        Args:
-            vault_id: Vault.
 
         Returns:
             {source value: count} for sources present.
@@ -191,24 +182,20 @@ class FlowRetentionRepository(BaseRepository[ProxyFlow]):
 
         result = await self.session.execute(
             select(ProxyFlow.source, func.count(ProxyFlow.id))
-            .where(ProxyFlow.vault_id == vault_id)
             .group_by(ProxyFlow.source)
         )
 
         return {source.value: int(count) for source, count in result.all()}
 
-    async def annotated(self, vault_id: int) -> int:
+    async def annotated(self) -> int:
         """
-        Flows of a vault that carry an annotation.
-
-        Args:
-            vault_id: Vault.
+        Flows of a workspace that carry an annotation.
 
         Returns:
             Count.
         """
 
-        return await self.count(ProxyFlow.vault_id == vault_id, annotated_flow())
+        return await self.count(annotated_flow())
 
     async def measure(self, conditions: Optional[List[ColumnElement]]) -> Tuple[int, int]:
         """

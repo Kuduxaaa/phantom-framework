@@ -23,11 +23,11 @@ class Capability:
 
     Attributes:
         name: Capability name as shown in the matrix.
-        rest: REST routes, e.g. `GET /vaults/{vault_id}`.
+        rest: REST routes, e.g. `GET /workspace`.
         mcp: MCP tool names and resource URIs (templates as registered).
         protocol: MCP protocol methods that serve it without a tool, e.g.
             `subscriptions/listen`.
-        gui: Interface calls (`vaultsApi.list`, `link:PProxyDetail:/vaults/{}/...`).
+        gui: Interface calls (`workspaceApi.get`, `link:PProxyDetailMessages:/flows/{}/...`).
         tests: Test modules that cover it (under backend/tests or
             frontend/src/**/__tests__).
         policy: Policy that applies across interfaces.
@@ -55,27 +55,22 @@ class Capability:
         return dict(self.notes)
 
 
-PAYLOAD_TREES = ('/payloads', '/vaults/{vault_id}/payloads')
-
-
 def payload_routes(*routes: str) -> Tuple[str, ...]:
     """
-    One set of payload routes on both trees: the global library and a
-    vault's view (`docs/guides/payloads.md`).
+    Routes of the payload library (`docs/guides/payloads.md`).
 
     Args:
-        *routes: `METHOD /path` below the tree prefix.
+        *routes: `METHOD /path` below `/payloads`.
 
     Returns:
-        Every route on both trees.
+        The full routes.
     """
 
     found = []
 
-    for tree in PAYLOAD_TREES:
-        for route in routes:
-            method, path = route.split(' ', 1)
-            found.append(f'{method} {tree}{path}')
+    for route in routes:
+        method, path = route.split(' ', 1)
+        found.append(f'{method} /payloads{path}')
 
     return tuple(found)
 
@@ -101,10 +96,10 @@ CAPABILITIES: Tuple[Capability, ...] = (
         rest   = ('GET /system/setup', 'POST /system/setup/complete'),
         gui    = ('systemApi.setup', 'systemApi.completeSetup'),
         tests  = ('test_setup.py', 'setupGuard.spec.ts', 'onboardingSteps.spec.ts'),
-        policy = 'User only; an install that already holds vaults counts as set up; agents refused',
+        policy = 'User only; an install that already holds workspace counts as set up; agents refused',
         notes  = (
             ('mcp', 'not exposed: setup is a user interface concern'),
-            ('gui', 'full-screen onboarding at /welcome (language, theme, first vault, agent connection, done); Settings > Appearance > Run setup again'),
+            ('gui', 'full-screen onboarding at /welcome (language, theme, first workspace, agent connection, done); Settings > Appearance > Run setup again'),
         ),
     ),
     Capability(
@@ -132,11 +127,11 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'Request collections',
         rest   = (
-            'GET /vaults/{vault_id}/collections', 'POST /vaults/{vault_id}/collections', 'POST /vaults/{vault_id}/collections/import',
-            'GET /vaults/{vault_id}/collections/{collection_id}', 'PATCH /vaults/{vault_id}/collections/{collection_id}',
-            'DELETE /vaults/{vault_id}/collections/{collection_id}', 'GET /vaults/{vault_id}/collections/{collection_id}/export',
-            'POST /vaults/{vault_id}/collections/{collection_id}/items', 'PATCH /vaults/{vault_id}/collections/{collection_id}/items/{item_id}',
-            'DELETE /vaults/{vault_id}/collections/{collection_id}/items/{item_id}',
+            'GET /collections', 'POST /collections', 'POST /collections/import',
+            'GET /collections/{collection_id}', 'PATCH /collections/{collection_id}',
+            'DELETE /collections/{collection_id}', 'GET /collections/{collection_id}/export',
+            'POST /collections/{collection_id}/items', 'PATCH /collections/{collection_id}/items/{item_id}',
+            'DELETE /collections/{collection_id}/items/{item_id}',
         ),
         mcp    = ('collection_list', 'collection_get', 'collection_create', 'collection_add'),
         gui    = ('collectionsApi.list', 'collectionsApi.create', 'collectionsApi.importOne', 'collectionsApi.get', 'collectionsApi.update', 'collectionsApi.remove', 'collectionsApi.exportOne', 'collectionsApi.addItem', 'collectionsApi.updateItem', 'collectionsApi.removeItem'),
@@ -149,7 +144,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
     ),
     Capability(
         name   = 'Sequencer (token randomness)',
-        rest   = ('POST /vaults/{vault_id}/sequencer/analyze',),
+        rest   = ('POST /sequencer/analyze',),
         mcp    = ('sequencer_analyze',),
         gui    = ('sequencerApi.analyze',),
         tests  = ('test_sequencer_stats.py', 'test_sequencer_api.py'),
@@ -160,69 +155,50 @@ CAPABILITIES: Tuple[Capability, ...] = (
     ),
     Capability(
         name   = 'Typed scope entries',
-        rest   = ('GET /vaults/{vault_id}/scope/entries', 'POST /vaults/{vault_id}/scope/entries', 'PATCH /vaults/{vault_id}/scope/entries/{entry_id}', 'DELETE /vaults/{vault_id}/scope/entries/{entry_id}'),
-        mcp    = ('scope_entries', 'scope_exclude', 'scope_entry_remove', 'phantom://vault/{vault_id}/scope'),
+        rest   = ('GET /scope/entries', 'POST /scope/entries', 'PATCH /scope/entries/{entry_id}', 'DELETE /scope/entries/{entry_id}'),
+        mcp    = ('scope_entries', 'scope_exclude', 'scope_entry_remove', 'phantom://scope'),
         gui    = ('scopeApi.list', 'scopeApi.add', 'scopeApi.update', 'scopeApi.remove'),
         tests  = ('test_scope_api.py', 'test_scope_entries.py', 'scopeEntries.spec.ts'),
-        policy = 'vault_meta.read to list, vault_meta.update to change; agents only narrow (add exclusions, remove inclusions); the scope in effect is recomputed from the entries and their dates, bumping the policy version',
+        policy = 'engagement.read to list, engagement.update to change; agents only narrow (add exclusions, remove inclusions); the scope in effect is recomputed from the entries and their dates, bumping the policy version',
         notes  = (
             ('mcp', 'no tool adds an inclusion, lifts an exclusion or edits an entry: widening is the user decision'),
-            ('gui', 'Scope card on the vault page: entries with kind, eligibility, dates and wording, add with details, edit, eligibility, copy and remove from the row menu'),
+            ('gui', 'Scope card on the workspace page: entries with kind, eligibility, dates and wording, add with details, edit, eligibility, copy and remove from the row menu'),
         ),
     ),
     Capability(
         name   = 'Engagement rules and decisions',
-        rest   = ('GET /vaults/{vault_id}/engagement', 'PUT /vaults/{vault_id}/engagement', 'GET /vaults/{vault_id}/engagement/decisions'),
+        rest   = ('GET /engagement', 'PUT /engagement', 'GET /engagement/decisions'),
         mcp    = ('engagement_get', 'engagement_decisions'),
         gui    = ('engagementApi.get', 'engagementApi.update', 'engagementApi.decisions'),
         tests  = ('test_engagement.py', 'test_engagement_rules.py', 'engagement.spec.ts'),
-        policy = 'Reading needs vault_meta.read; changing the rules is user only and bumps the policy version; every scan, attack, Repeater send and replay asks the gate (active testing, dates, windows, daily budget counted per request) and is recorded',
+        policy = 'Reading needs engagement.read; changing the rules is user only and bumps the policy version; every scan, attack, Repeater send and replay asks the gate (active testing, dates, windows, daily budget counted per request) and is recorded',
         notes  = (
             ('mcp', 'read only: agents check the rules before planning; a refused send fails with engagement_refused'),
-            ('gui', 'Engagement rules card on the vault page: active testing switch, daily budget with the count of today, time zone, dates, testing windows, recent decisions'),
+            ('gui', 'Engagement rules card on the workspace page: active testing switch, daily budget with the count of today, time zone, dates, testing windows, recent decisions'),
         ),
     ),
     Capability(
-        name   = 'Vault list / details',
-        rest   = ('GET /vaults', 'GET /vaults/{vault_id}'),
-        mcp    = ('vault_list', 'vault_get', 'phantom://vaults', 'phantom://vault/{vault_id}'),
-        gui    = ('vaultsApi.list', 'vaultsApi.get'),
+        name   = 'Workspace details',
+        rest   = ('GET /workspace',),
+        mcp    = ('workspace_get', 'phantom://workspace'),
+        gui    = ('workspaceApi.get',),
         tests  = ('test_api.py', 'test_mcp.py', 'test_mcp_resources.py'),
     ),
     Capability(
-        name   = 'Vault lifecycle',
-        rest   = ('POST /vaults', 'DELETE /vaults/{vault_id}'),
-        mcp    = ('vault_create', 'vault_delete'),
-        gui    = ('vaultsApi.create', 'vaultsApi.remove'),
-        tests  = ('test_api.py', 'test_mcp.py', 'test_agent_permissions.py'),
-        policy = 'Delete flagged destructive; agents need vault_meta.create / vault_meta.delete',
-    ),
-    Capability(
-        name   = 'Vault appearance',
-        rest   = ('GET /vaults/{vault_id}/avatar', 'PUT /vaults/{vault_id}/avatar', 'POST /vaults/{vault_id}/avatar/program', 'DELETE /vaults/{vault_id}/avatar'),
-        gui    = ('vaultsApi.setAvatar', 'vaultsApi.avatarFromProgram', 'vaultsApi.removeAvatar'),
-        tests  = ('test_vault_avatars.py',),
-        policy = 'User only; images recognised from their bytes and limited to 256 KB; program pictures downloaded once over HTTPS only',
-        notes  = (
-            ('mcp', 'not exposed: how a vault looks is the user\'s choice'),
-            ('gui', 'New vault form and the vault tile menu (Change appearance); colour through vaultsApi.update'),
-        ),
-    ),
-    Capability(
         name   = 'Scope and policy review',
-        rest   = ('PATCH /vaults/{vault_id}',),
-        mcp    = ('vault_update',),
-        gui    = ('vaultsApi.update',),
+        rest   = ('PATCH /workspace',),
+        mcp    = ('workspace_update',),
+        gui    = ('workspaceApi.update',),
         tests  = ('test_scope.py', 'test_mcp.py', 'test_agent_permissions.py'),
-        policy = 'Enforced on backend; agents change scope with vault_meta.update',
+        policy = 'Enforced on backend; agents change scope with engagement.update',
     ),
     Capability(
         name   = 'Targets',
         rest   = (
-            'GET /vaults/{vault_id}/targets',
-            'POST /vaults/{vault_id}/targets',
-            'PATCH /vaults/{vault_id}/targets/{target_id}',
-            'DELETE /vaults/{vault_id}/targets/{target_id}',
+            'GET /targets',
+            'POST /targets',
+            'PATCH /targets/{target_id}',
+            'DELETE /targets/{target_id}',
         ),
         mcp    = ('target_list', 'target_get', 'target_create', 'target_update', 'target_delete'),
         gui    = ('targetsApi.list', 'targetsApi.create', 'targetsApi.update', 'targetsApi.remove'),
@@ -235,17 +211,16 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'GET /proxy/status',
             'POST /proxy/start',
             'POST /proxy/stop',
-            'PUT /proxy/vault',
             'GET /proxy/settings',
             'PUT /proxy/settings',
             'GET /proxy/ca.pem',
         ),
         mcp    = (
-            'proxy_status', 'proxy_start', 'proxy_stop', 'proxy_set_vault', 'proxy_settings_get',
+            'proxy_status', 'proxy_start', 'proxy_stop', 'proxy_settings_get',
             'proxy_settings_update', 'proxy_ca_certificate', 'phantom://proxy/status',
         ),
         gui    = (
-            'proxyApi.status', 'proxyApi.start', 'proxyApi.stop', 'proxyApi.setVault',
+            'proxyApi.status', 'proxyApi.start', 'proxyApi.stop', 
             'proxyApi.settings', 'proxyApi.saveSettings',
         ),
         tests  = ('test_proxy_settings.py', 'test_mcp.py'),
@@ -299,16 +274,16 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'Capture inspection',
         rest   = (
-            'GET /vaults/{vault_id}/flows',
-            'GET /vaults/{vault_id}/flows/hosts',
-            'GET /vaults/{vault_id}/flows/{flow_id}',
-            'GET /vaults/{vault_id}/flows/{flow_id}/body/{part}',
-            'DELETE /vaults/{vault_id}/flows',
+            'GET /flows',
+            'GET /flows/hosts',
+            'GET /flows/{flow_id}',
+            'GET /flows/{flow_id}/body/{part}',
+            'DELETE /flows',
         ),
-        mcp    = ('flow_list', 'flow_hosts', 'flow_get', 'flow_body', 'flow_clear', 'phantom://vault/{vault_id}/flows/recent'),
+        mcp    = ('flow_list', 'flow_hosts', 'flow_get', 'flow_body', 'flow_clear', 'phantom://flows/recent'),
         gui    = (
             'proxyApi.flows', 'proxyApi.flow', 'proxyApi.hosts', 'proxyApi.clear',
-            'link:PProxyDetailMessages:/vaults/{}/flows/{}/body/{}',
+            'link:PProxyDetailMessages:/flows/{}/body/{}',
         ),
         tests  = ('test_proxy_content.py', 'test_mcp.py', 'test_mcp_redaction.py'),
         policy = 'Masked in GUI; MCP redacted by policy; clearing refused for agents',
@@ -316,10 +291,10 @@ CAPABILITIES: Tuple[Capability, ...] = (
     ),
     Capability(
         name   = 'Research browser',
-        rest   = ('GET /browser', 'POST /vaults/{vault_id}/browser', 'DELETE /vaults/{vault_id}/browser', 'DELETE /vaults/{vault_id}/browser/profile', 'GET /vaults/{vault_id}/browser/pages', 'POST /vaults/{vault_id}/browser/screenshots'),
+        rest   = ('GET /browser', 'POST /browser', 'DELETE /browser', 'DELETE /browser/profile', 'GET /browser/pages', 'POST /browser/screenshots'),
         gui    = ('browserApi.status', 'browserApi.launch', 'browserApi.stop', 'browserApi.deleteProfile', 'browserApi.pages', 'browserApi.screenshot'),
         tests  = ('test_research_browser.py', 'test_browser_evidence.py'),
-        policy = 'Opened and closed by the user; launched only while the proxy captures into the vault; dedicated profile per vault; certificates accepted by pin; DevTools on loopback and never reported',
+        policy = 'Opened and closed by the user; launched only while the proxy captures into the workspace; a dedicated profile; certificates accepted by pin; DevTools on loopback and never reported',
         notes  = (
             ('mcp', 'agents drive it with the browser_* tools (Browser sessions and driving)'),
             ('gui', 'Proxy header: Browser menu to open, close and delete the profile'),
@@ -328,16 +303,16 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'Browser sessions and driving',
         rest   = (
-            'GET /vaults/{vault_id}/browser/sessions', 'POST /vaults/{vault_id}/browser/sessions', 'DELETE /vaults/{vault_id}/browser/sessions/{name}',
-            'POST /vaults/{vault_id}/browser/sessions/{name}/control', 'POST /vaults/{vault_id}/browser/sessions/{name}/open', 'POST /vaults/{vault_id}/browser/sessions/{name}/act',
-            'GET /vaults/{vault_id}/browser/sessions/{name}/screen', 'POST /vaults/{vault_id}/browser/sessions/{name}/input', 'POST /vaults/{vault_id}/browser/sessions/{name}/account',
-            'GET /vaults/{vault_id}/browser/steps', 'GET /vaults/{vault_id}/browser/steps/{step_id}/picture', 'POST /vaults/{vault_id}/browser/steps/{step_id}/evidence',
-            'POST /vaults/{vault_id}/findings/{finding_id}/browser-proof',
+            'GET /browser/sessions', 'POST /browser/sessions', 'DELETE /browser/sessions/{name}',
+            'POST /browser/sessions/{name}/control', 'POST /browser/sessions/{name}/open', 'POST /browser/sessions/{name}/act',
+            'GET /browser/sessions/{name}/screen', 'POST /browser/sessions/{name}/input', 'POST /browser/sessions/{name}/account',
+            'GET /browser/steps', 'GET /browser/steps/{step_id}/picture', 'POST /browser/steps/{step_id}/evidence',
+            'POST /findings/{finding_id}/browser-proof',
         ),
         mcp    = ('browser_open', 'browser_act', 'browser_read', 'browser_sessions', 'browser_steps', 'browser_evidence', 'browser_prove'),
         gui    = (
-            'driveApi.state', 'driveApi.openSession', 'driveApi.closeSession', 'driveApi.control', 'driveApi.open', 'driveApi.act', 'link:resources:/vaults/{}/browser/sessions/{}/screen', 'driveApi.input', 'driveApi.saveAccount',
-            'driveApi.steps', 'link:resources:/vaults/{}/browser/steps/{}/picture', 'driveApi.evidence', 'driveApi.prove',
+            'driveApi.state', 'driveApi.openSession', 'driveApi.closeSession', 'driveApi.control', 'driveApi.open', 'driveApi.act', 'link:resources:/browser/sessions/{}/screen', 'driveApi.input', 'driveApi.saveAccount',
+            'driveApi.steps', 'link:resources:/browser/steps/{}/picture', 'driveApi.evidence', 'driveApi.prove',
         ),
         tests  = ('test_browser_guard.py', 'test_browser_drive.py', 'browserDrive.spec.ts'),
         policy = (
@@ -352,9 +327,9 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'Session profiles (test accounts)',
         rest   = (
-            'GET /vaults/{vault_id}/session-profiles', 'POST /vaults/{vault_id}/session-profiles',
-            'GET /vaults/{vault_id}/session-profiles/{profile_id}', 'PATCH /vaults/{vault_id}/session-profiles/{profile_id}',
-            'DELETE /vaults/{vault_id}/session-profiles/{profile_id}', 'POST /vaults/{vault_id}/session-profiles/{profile_id}/check',
+            'GET /session-profiles', 'POST /session-profiles',
+            'GET /session-profiles/{profile_id}', 'PATCH /session-profiles/{profile_id}',
+            'DELETE /session-profiles/{profile_id}', 'POST /session-profiles/{profile_id}/check',
         ),
         mcp    = ('session_profile_list', 'session_profile_check'),
         gui    = ('sessionProfilesApi.list', 'sessionProfilesApi.create', 'sessionProfilesApi.update', 'sessionProfilesApi.remove', 'sessionProfilesApi.check'),
@@ -362,21 +337,21 @@ CAPABILITIES: Tuple[Capability, ...] = (
         policy = 'Values encrypted with the configuration key and never returned; only the user creates, changes or deletes; agents see names, roles and health and run checks under scope and the engagement rules',
         notes  = (
             ('mcp', 'no create, update or delete: identities are credentials only the user provides'),
-            ('gui', 'Vault page: Test accounts card with health, check, edit and delete; Repeater tab settings: Send as'),
+            ('gui', 'Workspace page: Test accounts card with health, check, edit and delete; Repeater tab settings: Send as'),
         ),
     ),
     Capability(
         name   = 'Session login recipes',
         rest   = (
-            'GET /vaults/{vault_id}/session-profiles/{profile_id}/login', 'PUT /vaults/{vault_id}/session-profiles/{profile_id}/login',
-            'POST /vaults/{vault_id}/session-profiles/{profile_id}/login/draft', 'POST /vaults/{vault_id}/session-profiles/{profile_id}/login/run',
+            'GET /session-profiles/{profile_id}/login', 'PUT /session-profiles/{profile_id}/login',
+            'POST /session-profiles/{profile_id}/login/draft', 'POST /session-profiles/{profile_id}/login/run',
         ),
         gui    = ('sessionProfilesApi.login', 'sessionProfilesApi.saveLogin', 'sessionProfilesApi.draftLogin', 'sessionProfilesApi.runLogin'),
         tests  = ('test_session_login.py',),
         policy = 'Credentials only as named references in recipes, their values encrypted and never returned; steps sent through the replay tool and recorded with credentials scrubbed; only the user saves, drafts or runs a recipe; a failed scheduled refresh pauses until the user runs it again',
         notes  = (
             ('mcp', 'not exposed: recipes handle credentials only the user provides'),
-            ('gui', 'Vault page: Test accounts, Login recipe panel of each account'),
+            ('gui', 'Workspace page: Test accounts, Login recipe panel of each account'),
         ),
     ),
     Capability(
@@ -418,8 +393,8 @@ CAPABILITIES: Tuple[Capability, ...] = (
         rest   = (
             'GET /proxy/retention',
             'PUT /proxy/retention',
-            'GET /vaults/{vault_id}/flows/stats',
-            'POST /vaults/{vault_id}/flows/prune',
+            'GET /flows/stats',
+            'POST /flows/prune',
             'GET /proxy/bodies',
             'POST /proxy/bodies/verify',
         ),
@@ -435,8 +410,8 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'History flow delete',
         rest   = (
-            'DELETE /vaults/{vault_id}/flows/{flow_id}',
-            'POST /vaults/{vault_id}/flows/delete',
+            'DELETE /flows/{flow_id}',
+            'POST /flows/delete',
         ),
         mcp    = ('flow_delete',),
         gui    = ('proxyApi.deleteFlow', 'proxyApi.deleteFlows'),
@@ -450,12 +425,12 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'HAR import and export',
         rest   = (
-            'GET /vaults/{vault_id}/flows/export.har',
-            'GET /vaults/{vault_id}/flows/export.har/review',
-            'POST /vaults/{vault_id}/flows/import',
+            'GET /flows/export.har',
+            'GET /flows/export.har/review',
+            'POST /flows/import',
         ),
         mcp    = ('flow_export_har', 'flow_import_har'),
-        gui    = ('proxyApi.importHar', 'link:har:/vaults/{}/flows/export.har', 'link:har:/vaults/{}/flows/export.har/review'),
+        gui    = ('proxyApi.importHar', 'link:har:/flows/export.har', 'link:har:/flows/export.har/review'),
         tests  = (
             'test_har_export.py', 'test_har_export_limits.py', 'test_har_import.py', 'test_har_roundtrip.py',
             'test_har_parsing.py', 'test_mcp_har.py', 'test_har_export_review.py', 'har.spec.ts',
@@ -469,12 +444,12 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'WebSocket sessions and frames',
         rest   = (
-            'GET /vaults/{vault_id}/flows/{flow_id}/frames',
-            'GET /vaults/{vault_id}/flows/{flow_id}/frames/export.jsonl',
-            'GET /vaults/{vault_id}/flows/{flow_id}/frames/{seq}',
+            'GET /flows/{flow_id}/frames',
+            'GET /flows/{flow_id}/frames/export.jsonl',
+            'GET /flows/{flow_id}/frames/{seq}',
         ),
         mcp    = ('ws_frames_list', 'ws_frame_get'),
-        gui    = ('wsApi.frames', 'wsApi.frame', 'link:websocket:/vaults/{}/flows/{}/frames/export.jsonl'),
+        gui    = ('wsApi.frames', 'wsApi.frame', 'link:websocket:/flows/{}/frames/export.jsonl'),
         tests  = (
             'test_websocket_capture.py', 'test_websocket_parser.py', 'test_websocket_api.py',
             'test_websocket_har.py', 'test_websocket_retention.py', 'test_mcp_websocket.py',
@@ -489,13 +464,13 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'Intruder attacks (drafts, positions, estimate)',
         rest   = (
-            'GET /vaults/{vault_id}/attacks',
-            'POST /vaults/{vault_id}/attacks',
-            'POST /vaults/{vault_id}/attacks/positions',
-            'GET /vaults/{vault_id}/attacks/{attack_id}',
-            'PATCH /vaults/{vault_id}/attacks/{attack_id}',
-            'DELETE /vaults/{vault_id}/attacks/{attack_id}',
-            'POST /vaults/{vault_id}/attacks/{attack_id}/estimate',
+            'GET /attacks',
+            'POST /attacks',
+            'POST /attacks/positions',
+            'GET /attacks/{attack_id}',
+            'PATCH /attacks/{attack_id}',
+            'DELETE /attacks/{attack_id}',
+            'POST /attacks/{attack_id}/estimate',
         ),
         mcp    = ('attack_create', 'attack_estimate', 'attack_get'),
         gui    = (
@@ -506,7 +481,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'test_intruder_template.py', 'test_intruder_strategies.py', 'test_intruder_processing.py',
             'test_intruder_api.py', 'test_intruder_isolation.py', 'test_mcp_intruder.py', 'intruder.spec.ts',
         ),
-        policy = 'Vault-isolated; collections reachable by the payload rules; limits enforced on backend',
+        policy = 'Workspace-isolated; collections reachable by the payload rules; limits enforced on backend',
         notes  = (
             ('mcp', 'redacted; masked placeholders refused'),
             ('gui', 'Proxy > Intruder: template editor with § marking and Auto, strategies, payload sets, processing, matchers, options, live estimate; Send to Intruder from History, the request panel and Repeater'),
@@ -515,10 +490,10 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'Intruder run control',
         rest   = (
-            'POST /vaults/{vault_id}/attacks/{attack_id}/start',
-            'POST /vaults/{vault_id}/attacks/{attack_id}/pause',
-            'POST /vaults/{vault_id}/attacks/{attack_id}/resume',
-            'POST /vaults/{vault_id}/attacks/{attack_id}/cancel',
+            'POST /attacks/{attack_id}/start',
+            'POST /attacks/{attack_id}/pause',
+            'POST /attacks/{attack_id}/resume',
+            'POST /attacks/{attack_id}/cancel',
         ),
         mcp    = ('attack_start', 'attack_pause', 'attack_cancel'),
         gui    = ('intruderApi.start', 'intruderApi.pause', 'intruderApi.resume', 'intruderApi.cancel'),
@@ -532,16 +507,16 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'Intruder results',
         rest   = (
-            'GET /vaults/{vault_id}/attacks/{attack_id}/results',
-            'GET /vaults/{vault_id}/attacks/{attack_id}/results/export',
-            'GET /vaults/{vault_id}/attacks/{attack_id}/results/original',
-            'GET /vaults/{vault_id}/attacks/{attack_id}/results/{index}',
-            'POST /vaults/{vault_id}/attacks/{attack_id}/results/{index}/save',
+            'GET /attacks/{attack_id}/results',
+            'GET /attacks/{attack_id}/results/export',
+            'GET /attacks/{attack_id}/results/original',
+            'GET /attacks/{attack_id}/results/{index}',
+            'POST /attacks/{attack_id}/results/{index}/save',
         ),
         mcp    = ('attack_results', 'attack_result_get'),
         gui    = (
             'intruderApi.results', 'intruderApi.result', 'intruderApi.original', 'intruderApi.saveResult',
-            'link:intruderQuery:/vaults/{}/attacks/{}/results/export',
+            'link:intruderQuery:/attacks/{}/results/export',
         ),
         tests  = ('test_intruder_results.py', 'test_intruder_isolation.py', 'test_mcp_intruder.py'),
         policy = 'Export redaction policy (REST export); MCP redaction policy (MCP); saved to history on demand only',
@@ -565,12 +540,12 @@ CAPABILITIES: Tuple[Capability, ...] = (
         name   = 'Workflows',
         rest   = (
             'GET /workflows/nodes', 'GET /workflows/templates', 'POST /workflows/check',
-            'GET /vaults/{vault_id}/workflows', 'POST /vaults/{vault_id}/workflows', 'POST /vaults/{vault_id}/workflows/from-template/{key}',
-            'GET /vaults/{vault_id}/workflows/{workflow_id}', 'PATCH /vaults/{vault_id}/workflows/{workflow_id}', 'DELETE /vaults/{vault_id}/workflows/{workflow_id}',
-            'GET /vaults/{vault_id}/workflows/{workflow_id}/versions', 'POST /vaults/{vault_id}/workflows/{workflow_id}/versions/{version}/restore',
-            'GET /vaults/{vault_id}/workflows/{workflow_id}/runs', 'POST /vaults/{vault_id}/workflows/{workflow_id}/runs',
-            'GET /vaults/{vault_id}/workflow-runs/{run_id}', 'POST /vaults/{vault_id}/workflow-runs/{run_id}/approve',
-            'POST /vaults/{vault_id}/workflow-runs/{run_id}/cancel', 'POST /vaults/{vault_id}/workflow-runs/{run_id}/resume',
+            'GET /workflows', 'POST /workflows', 'POST /workflows/from-template/{key}',
+            'GET /workflows/{workflow_id}', 'PATCH /workflows/{workflow_id}', 'DELETE /workflows/{workflow_id}',
+            'GET /workflows/{workflow_id}/versions', 'POST /workflows/{workflow_id}/versions/{version}/restore',
+            'GET /workflows/{workflow_id}/runs', 'POST /workflows/{workflow_id}/runs',
+            'GET /workflow-runs/{run_id}', 'POST /workflow-runs/{run_id}/approve',
+            'POST /workflow-runs/{run_id}/cancel', 'POST /workflow-runs/{run_id}/resume',
         ),
         gui    = (
             'workflowsApi.nodes', 'workflowsApi.templates', 'workflowsApi.check', 'workflowsApi.list', 'workflowsApi.create', 'workflowsApi.fromTemplate',
@@ -628,15 +603,15 @@ CAPABILITIES: Tuple[Capability, ...] = (
         policy = 'User only; documented events only, payloads masked; HMAC-SHA256 signature with a timestamp and delivery id; https to other machines, local receivers confirmed by host and port, metadata and Phantom ports refused, no redirects; retried with backoff, newest 200 deliveries kept',
         notes  = (
             ('mcp', 'not exposed: a webhook sends workspace events off the machine, which is the user\'s decision'),
-            ('gui', 'Settings > Integrations: webhooks with events and vaults, secret shown once, ping, delivery log with send again, rotate, turn off, delete'),
+            ('gui', 'Settings > Integrations: webhooks with events and workspace, secret shown once, ping, delivery log with send again, rotate, turn off, delete'),
         ),
     ),
     Capability(
         name   = 'Evidence check',
-        rest   = ('POST /vaults/{vault_id}/references/resolve',),
+        rest   = ('POST /references/resolve',),
         gui    = ('referencesApi.resolve',),
         tests  = ('test_ai_evaluation.py', 'evidence.spec.ts'),
-        policy = 'User only; resolves [[kind:id]] references of replies in one vault, stores nothing',
+        policy = 'User only; resolves [[kind:id]] references of replies, stores nothing',
         notes  = (
             ('mcp', 'not exposed: agents read objects through their own grants; the check is for the user reading their answers'),
             ('gui', 'Agent page: evidence line under each complete reply, labels and missing state on its references'),
@@ -652,7 +627,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'POST /plugins/{plugin_id}/disable',
             'PATCH /plugins/{plugin_id}',
             'DELETE /plugins/{plugin_id}',
-            'GET /vaults/{vault_id}/flows/{flow_id}/body/{part}/render',
+            'GET /flows/{flow_id}/body/{part}/render',
         ),
         gui    = (
             'pluginsApi.list', 'pluginsApi.contributions', 'pluginsApi.install', 'pluginsApi.enable', 'pluginsApi.disable',
@@ -684,7 +659,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
         gui    = ('environmentsApi.list', 'environmentsApi.create', 'environmentsApi.update', 'environmentsApi.rotate', 'environmentsApi.remove'),
         tests  = ('test_execution_environments.py',),
-        policy = 'User only; a token per environment shown once and stored as a hash; scans only for approved vaults; the worker checks vault scope, the environment networks and leased engagement admission before every request; cancels and the emergency stop reach it',
+        policy = 'User only; a token per environment shown once and stored as a hash; scans only for approved workspace; the worker checks workspace scope, the environment networks and leased engagement admission before every request; cancels and the emergency stop reach it',
         notes  = (
             ('mcp', 'not exposed: approving where scans run is a decision for the user alone'),
             ('gui', 'Settings > Execution environments; Where to run in the scan dialog'),
@@ -695,7 +670,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
         rest   = ('GET /system/usage',),
         gui    = ('systemApi.usage',),
         tests  = ('test_usage.py',),
-        policy = 'User only; counts and sizes per vault over 1 to 365 days, nothing about targets or content',
+        policy = 'User only; counts and sizes over 1 to 365 days, nothing about targets or content',
         notes  = (
             ('mcp', 'not exposed: an overview of the whole workstation for its owner'),
             ('gui', 'Settings > Diagnostics > Usage'),
@@ -764,7 +739,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
     ),
     Capability(
         name   = 'Manual request workspace (replay)',
-        rest   = ('POST /vaults/{vault_id}/replay',),
+        rest   = ('POST /replay',),
         mcp    = ('flow_replay',),
         gui    = ('proxyApi.replay',),
         tests  = ('test_proxy_content.py', 'test_mcp.py', 'test_mcp_redaction.py'),
@@ -774,35 +749,35 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'Repeater tabs (persistent workspace)',
         rest   = (
-            'GET /vaults/{vault_id}/repeater/tabs',
-            'POST /vaults/{vault_id}/repeater/tabs',
-            'GET /vaults/{vault_id}/repeater/tabs/{tab_id}',
-            'PATCH /vaults/{vault_id}/repeater/tabs/{tab_id}',
-            'POST /vaults/{vault_id}/repeater/tabs/{tab_id}/close',
-            'POST /vaults/{vault_id}/repeater/tabs/{tab_id}/reopen',
+            'GET /repeater/tabs',
+            'POST /repeater/tabs',
+            'GET /repeater/tabs/{tab_id}',
+            'PATCH /repeater/tabs/{tab_id}',
+            'POST /repeater/tabs/{tab_id}/close',
+            'POST /repeater/tabs/{tab_id}/reopen',
         ),
         mcp    = ('repeater_tab_list', 'repeater_tab_get', 'repeater_tab_create', 'repeater_tab_update'),
         gui    = (
             'repeaterApi.tabs', 'repeaterApi.create', 'repeaterApi.tab', 'repeaterApi.update',
             'repeaterApi.close', 'repeaterApi.reopen',
         ),
-        tests  = ('test_repeater_tabs.py', 'test_repeater_isolation.py', 'test_mcp_repeater.py', 'repeater.spec.ts'),
-        policy = 'Vault-isolated; limits enforced on backend',
+        tests  = ('test_repeater_tabs.py', 'test_mcp_repeater.py', 'repeater.spec.ts'),
+        policy = 'Workspace-isolated; limits enforced on backend',
         notes  = (
             ('mcp', 'redacted; masked values restored on edit, placeholders refused; close and reopen through repeater_tab_update'),
-            ('gui', 'Proxy > Repeater: tabs kept with the vault, draft autosave, rename in place, settings and note popover, recently closed menu (Alt T, Alt W, Alt Shift T)'),
+            ('gui', 'Proxy > Repeater: tabs kept with the workspace, draft autosave, rename in place, settings and note popover, recently closed menu (Alt T, Alt W, Alt Shift T)'),
         ),
     ),
     Capability(
         name   = 'Repeater tab layout (reorder, duplicate, delete)',
         rest   = (
-            'POST /vaults/{vault_id}/repeater/tabs/reorder',
-            'POST /vaults/{vault_id}/repeater/tabs/{tab_id}/duplicate',
-            'DELETE /vaults/{vault_id}/repeater/tabs/{tab_id}',
+            'POST /repeater/tabs/reorder',
+            'POST /repeater/tabs/{tab_id}/duplicate',
+            'DELETE /repeater/tabs/{tab_id}',
         ),
         gui    = ('repeaterApi.reorder', 'repeaterApi.duplicate'),
         tests  = ('test_repeater_tabs.py', 'repeater.spec.ts'),
-        policy = 'Vault-isolated',
+        policy = 'Workspace-isolated',
         notes  = (
             ('mcp', 'not exposed: arranging and deleting tabs is left to the user'),
             ('gui', 'drag tabs to reorder, duplicate from the tab menu; no delete: closed tabs are kept and the oldest dropped past 100'),
@@ -811,19 +786,19 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'Repeater send and revision history',
         rest   = (
-            'POST /vaults/{vault_id}/repeater/tabs/{tab_id}/send',
-            'POST /vaults/{vault_id}/repeater/tabs/{tab_id}/cancel',
-            'GET /vaults/{vault_id}/repeater/tabs/{tab_id}/sends',
-            'GET /vaults/{vault_id}/repeater/tabs/{tab_id}/sends/{send_id}',
-            'PATCH /vaults/{vault_id}/repeater/tabs/{tab_id}/sends/{send_id}',
-            'POST /vaults/{vault_id}/repeater/tabs/{tab_id}/sends/{send_id}/restore',
+            'POST /repeater/tabs/{tab_id}/send',
+            'POST /repeater/tabs/{tab_id}/cancel',
+            'GET /repeater/tabs/{tab_id}/sends',
+            'GET /repeater/tabs/{tab_id}/sends/{send_id}',
+            'PATCH /repeater/tabs/{tab_id}/sends/{send_id}',
+            'POST /repeater/tabs/{tab_id}/sends/{send_id}/restore',
         ),
         mcp    = ('repeater_send', 'repeater_sends_list', 'repeater_send_get'),
         gui    = (
             'repeaterApi.send', 'repeaterApi.cancel', 'repeaterApi.sends', 'repeaterApi.sendDetail',
             'repeaterApi.noteSend', 'repeaterApi.restore',
         ),
-        tests  = ('test_repeater_send.py', 'test_repeater_history.py', 'test_repeater_isolation.py', 'test_mcp_repeater.py', 'repeater.spec.ts'),
+        tests  = ('test_repeater_send.py', 'test_repeater_history.py', 'test_mcp_repeater.py', 'repeater.spec.ts'),
         policy = 'Scope and Host header checked; upstream TLS policy; workstation guard for agents; bounded history',
         notes  = (
             ('mcp', 'redacted, bounded bodies; masked values restored; cancel, notes and restore are user actions'),
@@ -833,13 +808,13 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'Comparer (persistent and saved comparisons)',
         rest   = (
-            'GET /vaults/{vault_id}/comparisons',
-            'POST /vaults/{vault_id}/comparisons',
-            'GET /vaults/{vault_id}/comparisons/working',
-            'PUT /vaults/{vault_id}/comparisons/working',
-            'GET /vaults/{vault_id}/comparisons/{comparison_id}',
-            'PATCH /vaults/{vault_id}/comparisons/{comparison_id}',
-            'DELETE /vaults/{vault_id}/comparisons/{comparison_id}',
+            'GET /comparisons',
+            'POST /comparisons',
+            'GET /comparisons/working',
+            'PUT /comparisons/working',
+            'GET /comparisons/{comparison_id}',
+            'PATCH /comparisons/{comparison_id}',
+            'DELETE /comparisons/{comparison_id}',
         ),
         mcp    = ('comparison_list', 'comparison_get', 'comparison_create'),
         gui    = (
@@ -847,7 +822,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'comparerApi.get', 'comparerApi.update', 'comparerApi.remove',
         ),
         tests  = ('test_comparisons_api.py', 'test_comparisons_isolation.py', 'test_mcp_comparisons.py', 'comparer.spec.ts', 'comparerViews.spec.ts'),
-        policy = 'Vault-isolated; flows by reference (a deleted flow reads as missing); limits enforced on backend; diff computed in the interface',
+        policy = 'Workspace-isolated; flows by reference (a deleted flow reads as missing); limits enforced on backend; diff computed in the interface',
         notes  = (
             ('mcp', 'redacted titles, notes and paths, actor agent; no bodies (read them with flow_get); change and delete are user actions'),
             ('gui', 'Proxy > Comparer: working comparison restored on reload, Split / Unified / Bytes views, N / P next and previous change, X swap, Save as panel, saved list in the sidebar with open, rename, pin, note and delete (confirmed)'),
@@ -856,12 +831,12 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'Recon (what is known about a host)',
         rest   = (
-            'GET /vaults/{vault_id}/recon',
-            'POST /vaults/{vault_id}/recon',
-            'GET /vaults/{vault_id}/recon/{run_id}',
-            'POST /vaults/{vault_id}/recon/{run_id}/cancel',
-            'DELETE /vaults/{vault_id}/recon/{run_id}',
-            'POST /vaults/{vault_id}/recon/{run_id}/findings',
+            'GET /recon',
+            'POST /recon',
+            'GET /recon/{run_id}',
+            'POST /recon/{run_id}/cancel',
+            'DELETE /recon/{run_id}',
+            'POST /recon/{run_id}/findings',
         ),
         mcp    = ('recon_start', 'recon_list', 'recon_get', 'recon_cancel', 'recon_finding'),
         gui    = ('reconApi.list', 'reconApi.start', 'reconApi.get', 'reconApi.cancel', 'reconApi.remove', 'reconApi.recordFinding'),
@@ -879,9 +854,9 @@ CAPABILITIES: Tuple[Capability, ...] = (
         name   = 'Agent team',
         rest   = (
             'GET /team/agents', 'POST /team/agents', 'POST /team/agents/restore', 'PATCH /team/agents/{agent_id}', 'DELETE /team/agents/{agent_id}',
-            'GET /vaults/{vault_id}/team/runs', 'POST /vaults/{vault_id}/team/runs', 'GET /vaults/{vault_id}/team/runs/{run_id}',
-            'POST /vaults/{vault_id}/team/runs/{run_id}/stop', 'POST /vaults/{vault_id}/team/runs/{run_id}/messages',
-            'POST /vaults/{vault_id}/team/runs/{run_id}/claims/{claim_id}/finding', 'DELETE /vaults/{vault_id}/team/runs/{run_id}',
+            'GET /team/runs', 'POST /team/runs', 'GET /team/runs/{run_id}',
+            'POST /team/runs/{run_id}/stop', 'POST /team/runs/{run_id}/messages',
+            'POST /team/runs/{run_id}/claims/{claim_id}/finding', 'DELETE /team/runs/{run_id}',
         ),
         gui    = (
             'teamApi.agents', 'teamApi.addAgent', 'teamApi.restore', 'teamApi.saveAgent', 'teamApi.removeAgent',
@@ -896,7 +871,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
     ),
     Capability(
         name   = 'Observations (what recorded traffic shows)',
-        rest   = ('GET /vaults/{vault_id}/observations', 'POST /vaults/{vault_id}/observations/finding', 'POST /vaults/{vault_id}/observations/tokens'),
+        rest   = ('GET /observations', 'POST /observations/finding', 'POST /observations/tokens'),
         mcp    = ('observation_list', 'observation_record', 'jwt_check'),
         gui    = ('observationsApi.list', 'observationsApi.record', 'observationsApi.tokens'),
         tests  = ('test_observations.py',),
@@ -906,19 +881,19 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'Access check (broken access control)',
         rest   = (
-            'POST /vaults/{vault_id}/access-checks/preview',
-            'GET /vaults/{vault_id}/access-checks',
-            'POST /vaults/{vault_id}/access-checks',
-            'GET /vaults/{vault_id}/access-checks/{check_id}',
-            'PATCH /vaults/{vault_id}/access-checks/{check_id}',
-            'POST /vaults/{vault_id}/access-checks/{check_id}/cancel',
-            'POST /vaults/{vault_id}/access-checks/{check_id}/rerun',
-            'DELETE /vaults/{vault_id}/access-checks/{check_id}',
-            'POST /vaults/{vault_id}/access-checks/{check_id}/rows/{row_id}/finding',
-            'POST /vaults/{vault_id}/access-checks/{check_id}/rows/{row_id}/expected',
-            'DELETE /vaults/{vault_id}/access-checks/{check_id}/rows/{row_id}/expected',
-            'GET /vaults/{vault_id}/access-expectations',
-            'DELETE /vaults/{vault_id}/access-expectations/{expectation_id}',
+            'POST /access-checks/preview',
+            'GET /access-checks',
+            'POST /access-checks',
+            'GET /access-checks/{check_id}',
+            'PATCH /access-checks/{check_id}',
+            'POST /access-checks/{check_id}/cancel',
+            'POST /access-checks/{check_id}/rerun',
+            'DELETE /access-checks/{check_id}',
+            'POST /access-checks/{check_id}/rows/{row_id}/finding',
+            'POST /access-checks/{check_id}/rows/{row_id}/expected',
+            'DELETE /access-checks/{check_id}/rows/{row_id}/expected',
+            'GET /access-expectations',
+            'DELETE /access-expectations/{expectation_id}',
         ),
         mcp    = ('access_check_preview', 'access_check_run', 'access_check_list', 'access_check_get', 'access_check_cancel', 'access_check_finding'),
         gui    = (
@@ -978,10 +953,10 @@ CAPABILITIES: Tuple[Capability, ...] = (
         notes  = (('mcp', 'not exposed: installing detection content is for the user'),),
     ),
     Capability(
-        name   = 'Vault data policy',
-        rest   = ('GET /vaults/{vault_id}/data-policy', 'PUT /vaults/{vault_id}/data-policy'),
-        gui    = ('vaultsApi.dataPolicy', 'vaultsApi.setDataPolicy'),
-        tests  = ('test_vault_data_policy.py',),
+        name   = 'Workspace data policy',
+        rest   = ('GET /workspace/data-policy', 'PUT /workspace/data-policy'),
+        gui    = ('workspaceApi.dataPolicy', 'workspaceApi.setDataPolicy'),
+        tests  = ('test_data_policy.py',),
         policy = 'Changing it is user only; annotated flows and finding evidence are never pruned; secure deletion overwrites stored contents before removal',
         notes  = (('mcp', 'not exposed: retention and deletion are for the user'),),
     ),
@@ -989,22 +964,22 @@ CAPABILITIES: Tuple[Capability, ...] = (
         name   = 'Scan job lifecycle',
         rest   = (
             'GET /engines',
-            'GET /vaults/{vault_id}/scans',
-            'POST /vaults/{vault_id}/scans',
-            'GET /vaults/{vault_id}/scans/{scan_id}',
-            'POST /vaults/{vault_id}/scans/{scan_id}/cancel',
-            'DELETE /vaults/{vault_id}/scans/{scan_id}',
-            'GET /vaults/{vault_id}/scans/{scan_id}/compare',
-            'POST /vaults/{vault_id}/scans/{scan_id}/pause',
-            'POST /vaults/{vault_id}/scans/{scan_id}/resume',
-            'POST /vaults/{vault_id}/scans/{scan_id}/rerun',
-            'GET /vaults/{vault_id}/scans/{scan_id}/diagnostics',
-            'GET /vaults/{vault_id}/scans/{scan_id}/traffic',
-            'GET /vaults/{vault_id}/scan-schedules',
-            'POST /vaults/{vault_id}/scan-schedules',
-            'PATCH /vaults/{vault_id}/scan-schedules/{schedule_id}',
-            'POST /vaults/{vault_id}/scan-schedules/{schedule_id}/run',
-            'DELETE /vaults/{vault_id}/scan-schedules/{schedule_id}',
+            'GET /scans',
+            'POST /scans',
+            'GET /scans/{scan_id}',
+            'POST /scans/{scan_id}/cancel',
+            'DELETE /scans/{scan_id}',
+            'GET /scans/{scan_id}/compare',
+            'POST /scans/{scan_id}/pause',
+            'POST /scans/{scan_id}/resume',
+            'POST /scans/{scan_id}/rerun',
+            'GET /scans/{scan_id}/diagnostics',
+            'GET /scans/{scan_id}/traffic',
+            'GET /scan-schedules',
+            'POST /scan-schedules',
+            'PATCH /scan-schedules/{schedule_id}',
+            'POST /scan-schedules/{schedule_id}/run',
+            'DELETE /scan-schedules/{schedule_id}',
             'GET /scan-retention',
             'PUT /scan-retention',
             'GET /scan-defaults',
@@ -1012,9 +987,9 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
         mcp    = (
             'engine_list', 'scan_list', 'scan_start', 'scan_get', 'scan_logs', 'scan_pause', 'scan_resume', 'scan_cancel', 'scan_delete',
-            'phantom://vault/{vault_id}/scan/{scan_id}',
+            'phantom://scan/{scan_id}',
         ),
-        gui    = ('scansApi.engines', 'scansApi.list', 'scansApi.get', 'scansApi.create', 'scansApi.pause', 'scansApi.resume', 'scansApi.cancel', 'scansApi.remove', 'scansApi.traffic', 'scansApi.compare', 'scansApi.rerun', 'scansApi.schedules', 'scansApi.createSchedule', 'scansApi.updateSchedule', 'scansApi.runSchedule', 'scansApi.deleteSchedule', 'scansApi.retention', 'scansApi.setRetention', 'scansApi.defaults', 'scansApi.setDefaults', 'link:PScanHero:/vaults/{}/scans/{}/diagnostics'),
+        gui    = ('scansApi.engines', 'scansApi.list', 'scansApi.get', 'scansApi.create', 'scansApi.pause', 'scansApi.resume', 'scansApi.cancel', 'scansApi.remove', 'scansApi.traffic', 'scansApi.compare', 'scansApi.rerun', 'scansApi.schedules', 'scansApi.createSchedule', 'scansApi.updateSchedule', 'scansApi.runSchedule', 'scansApi.deleteSchedule', 'scansApi.retention', 'scansApi.setRetention', 'scansApi.defaults', 'scansApi.setDefaults', 'link:PScanHero:/scans/{}/diagnostics'),
         tests  = ('test_lifecycle_e2e.py', 'test_engines.py', 'test_mcp.py', 'test_scan_compare.py', 'test_scan_benchmark.py', 'test_scan_schedules.py', 'test_scan_retention.py', 'test_scan_pause.py', 'test_scan_accounts.py', 'test_scan_defaults.py', 'test_scan_traffic.py', 'scanSite.spec.ts'),
         policy = 'Scope-checked',
         notes  = (('mcp', 'headers and logs redacted; comparing, re-running, diagnostics, live traffic and schedules are in the interface (scan_start re-runs through the same checks; agents never set up repeated testing)'),),
@@ -1025,10 +1000,10 @@ CAPABILITIES: Tuple[Capability, ...] = (
         rest   = (
             'GET /scan-research-model',
             'PUT /scan-research-model',
-            'GET /vaults/{vault_id}/scans/{scan_id}/research',
-            'POST /vaults/{vault_id}/scans/{scan_id}/research/messages',
-            'PATCH /vaults/{vault_id}/scans/{scan_id}/research/hypotheses/{hypothesis_id}',
-            'POST /vaults/{vault_id}/scans/{scan_id}/research/hypotheses/{hypothesis_id}/answer',
+            'GET /scans/{scan_id}/research',
+            'POST /scans/{scan_id}/research/messages',
+            'PATCH /scans/{scan_id}/research/hypotheses/{hypothesis_id}',
+            'POST /scans/{scan_id}/research/hypotheses/{hypothesis_id}/answer',
         ),
         gui    = ('researchApi.model', 'researchApi.setModel', 'researchApi.get', 'researchApi.say', 'researchApi.change', 'researchApi.answer'),
         tests  = ('test_scan_research.py', 'scanResearch.spec.ts'),
@@ -1050,11 +1025,11 @@ CAPABILITIES: Tuple[Capability, ...] = (
         notes  = (('mcp', 'not exposed: notifications are for the user'),),
     ),
     Capability(
-        name   = 'Sample lab vault',
-        rest   = ('POST /vaults/sample',),
-        gui    = ('vaultsApi.sample',),
-        tests  = ('test_sample_vault.py',),
-        policy = 'User only; scope on lab.localhost and 127.0.0.1 only; built through the normal services, named as sample data, deleted with the vault; once per workstation (409 after)',
+        name   = 'Sample lab workspace',
+        rest   = ('POST /workspace/sample',),
+        gui    = ('workspaceApi.sample',),
+        tests  = ('test_sample_data.py',),
+        policy = 'User only; scope on lab.localhost and 127.0.0.1 only; built through the normal services, named as sample data, deleted with the workspace; once per workstation (409 after)',
         notes  = (
             ('mcp', 'not exposed: onboarding is the user\'s'),
             ('gui', 'no page: made through the API'),
@@ -1062,7 +1037,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
     ),
     Capability(
         name   = 'Regression gate',
-        rest   = ('GET /vaults/{vault_id}/findings/gate',),
+        rest   = ('GET /findings/gate',),
         gui    = (),
         tests  = ('test_regression_gate.py',),
         policy = 'Read only; reopened findings, open findings at or above fail_on and, when asked, overdue ones fail it; accepted risks, suspected and closed findings never do',
@@ -1077,10 +1052,10 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'GET /trackers',
             'POST /trackers',
             'DELETE /trackers/{tracker_id}',
-            'GET /vaults/{vault_id}/findings/{finding_id}/tickets',
-            'GET /vaults/{vault_id}/findings/{finding_id}/tickets/draft',
-            'POST /vaults/{vault_id}/findings/{finding_id}/tickets',
-            'POST /vaults/{vault_id}/findings/{finding_id}/tickets/{ticket_id}/sync',
+            'GET /findings/{finding_id}/tickets',
+            'GET /findings/{finding_id}/tickets/draft',
+            'POST /findings/{finding_id}/tickets',
+            'POST /findings/{finding_id}/tickets/{ticket_id}/sync',
         ),
         gui    = (
             'trackersApi.list', 'trackersApi.create', 'trackersApi.remove', 'trackersApi.tickets',
@@ -1095,15 +1070,15 @@ CAPABILITIES: Tuple[Capability, ...] = (
     ),
     Capability(
         name   = 'Executive summary',
-        rest   = ('GET /vaults/{vault_id}/executive-summary', 'GET /vaults/{vault_id}/executive-summary/export'),
-        gui    = ('vaultsApi.executiveSummary', 'link:PVaultExecutive:/vaults/{}/executive-summary/export'),
+        rest   = ('GET /workspace/executive-summary', 'GET /workspace/executive-summary/export'),
+        gui    = ('workspaceApi.executiveSummary', 'link:PWorkspaceExecutive:/workspace/executive-summary/export'),
         tests  = ('test_executive_summary.py', 'executive.spec.ts'),
-        policy = 'Computed from the vault\'s records when asked (open risk, twelve-week trend, remediation, coverage, scope); nothing estimated or stored',
+        policy = 'Computed from the workspace\'s records when asked (open risk, twelve-week trend, remediation, coverage, scope); nothing estimated or stored',
         notes  = (('mcp', 'not exposed as a tool: agents read the same findings, targets and scans directly'),),
     ),
     Capability(
         name   = 'Remediation and risk acceptance',
-        rest   = ('POST /vaults/{vault_id}/findings/{finding_id}/risk-acceptance', 'DELETE /vaults/{vault_id}/findings/{finding_id}/risk-acceptance'),
+        rest   = ('POST /findings/{finding_id}/risk-acceptance', 'DELETE /findings/{finding_id}/risk-acceptance'),
         gui    = ('findingsApi.acceptRisk', 'findingsApi.revokeRisk'),
         tests  = ('test_finding_remediation.py',),
         policy = 'Due dates follow severity when a finding is validated or reported and can be changed; a risk acceptance needs a reason, an approver and an expiry within a year, is user only and is recorded in the history',
@@ -1111,7 +1086,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
     ),
     Capability(
         name   = 'CVE enrichment',
-        rest   = ('GET /vaults/{vault_id}/findings/{finding_id}/cve',),
+        rest   = ('GET /findings/{finding_id}/cve',),
         gui    = ('findingsApi.cve',),
         tests  = ('test_cve_enrichment.py',),
         policy = 'Only for the CVE a finding names; shown beside its own score, never replacing it; fetching is user only, cached a day',
@@ -1120,29 +1095,29 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'Findings and evidence',
         rest   = (
-            'GET /vaults/{vault_id}/findings',
-            'POST /vaults/{vault_id}/findings',
-            'GET /vaults/{vault_id}/findings/{finding_id}',
-            'PATCH /vaults/{vault_id}/findings/{finding_id}',
-            'DELETE /vaults/{vault_id}/findings/{finding_id}',
-            'POST /vaults/{vault_id}/findings/batch',
-            'GET /vaults/{vault_id}/findings/{finding_id}/history',
-            'GET /vaults/{vault_id}/findings/duplicates',
-            'POST /vaults/{vault_id}/findings/{finding_id}/merge',
-            'POST /vaults/{vault_id}/findings/{finding_id}/split',
-            'GET /vaults/{vault_id}/findings/export',
-            'GET /vaults/{vault_id}/findings/export/review',
-            'POST /vaults/{vault_id}/findings/import',
-            'GET /vaults/{vault_id}/findings/{finding_id}/requests',
-            'POST /vaults/{vault_id}/findings/{finding_id}/requests',
-            'DELETE /vaults/{vault_id}/findings/{finding_id}/requests/{flow_id}',
-            'GET /vaults/{vault_id}/findings/{finding_id}/bundle',
+            'GET /findings',
+            'POST /findings',
+            'GET /findings/{finding_id}',
+            'PATCH /findings/{finding_id}',
+            'DELETE /findings/{finding_id}',
+            'POST /findings/batch',
+            'GET /findings/{finding_id}/history',
+            'GET /findings/duplicates',
+            'POST /findings/{finding_id}/merge',
+            'POST /findings/{finding_id}/split',
+            'GET /findings/export',
+            'GET /findings/export/review',
+            'POST /findings/import',
+            'GET /findings/{finding_id}/requests',
+            'POST /findings/{finding_id}/requests',
+            'DELETE /findings/{finding_id}/requests/{flow_id}',
+            'GET /findings/{finding_id}/bundle',
         ),
         mcp    = (
             'finding_list', 'finding_get', 'finding_create', 'finding_update', 'finding_batch_update', 'finding_history', 'finding_duplicates', 'finding_request_link', 'finding_delete',
-            'phantom://vault/{vault_id}/findings',
+            'phantom://findings',
         ),
-        gui    = ('findingsApi.list', 'findingsApi.create', 'findingsApi.update', 'findingsApi.remove', 'findingsApi.batch', 'findingsApi.history', 'findingsApi.duplicates', 'findingsApi.merge', 'findingsApi.split', 'findingsApi.importFindings', 'findingsApi.reviewExport', 'findingsApi.requests', 'findingsApi.linkRequest', 'findingsApi.unlinkRequest', 'link:findingExport:/vaults/{}/findings/export', 'link:PFindingRequests:/vaults/{}/findings/{}/bundle'),
+        gui    = ('findingsApi.list', 'findingsApi.create', 'findingsApi.update', 'findingsApi.remove', 'findingsApi.batch', 'findingsApi.history', 'findingsApi.duplicates', 'findingsApi.merge', 'findingsApi.split', 'findingsApi.importFindings', 'findingsApi.reviewExport', 'findingsApi.requests', 'findingsApi.linkRequest', 'findingsApi.unlinkRequest', 'link:findingExport:/findings/export', 'link:PFindingRequests:/findings/{}/bundle'),
         tests  = ('test_api.py', 'test_mcp.py', 'test_mcp_redaction.py', 'test_finding_scoring.py', 'test_cvss.py', 'test_finding_history.py', 'test_finding_assignment.py', 'test_finding_duplicates.py', 'test_finding_transfer.py', 'test_finding_normalization.py', 'test_finding_requests.py', 'test_evidence_provenance.py', 'test_finding_bundle.py'),
         notes  = (('mcp', 'evidence and PoC redacted; duplicate candidates readable, merge and split are user decisions; import and export are user actions; agents link requests, the interface lists and unlinks them'), ('gui', 'CVSS row with a v3.1 metric picker; Ctrl/Shift selection for bulk status and severity; duplicates panel with merge and split')),
     ),
@@ -1184,7 +1159,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
         policy = 'User only: refused with Authorization or MCP headers and inside agent calls; plaintext shown once',
         notes  = (
             ('mcp', 'deliberately absent: an agent can never mint, widen, extend or revoke a token'),
-            ('gui', 'Settings > AI & Agents > Add connection > Bridge: client, name, grants, expiry (every vault); token shown once with the numbered setup of the client; rotate and revoke from the Connections row'),
+            ('gui', 'Settings > AI & Agents > Add connection > Bridge: client, name, grants, expiry; token shown once with the numbered setup of the client; rotate and revoke from the Connections row'),
         ),
     ),
     Capability(
@@ -1243,7 +1218,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'payloadsApi.remove',
         ),
         tests  = ('test_payload_api.py', 'test_payload_isolation.py', 'test_mcp_payloads.py'),
-        policy = 'Vault-isolated; global reachable everywhere',
+        policy = 'Workspace-isolated; global reachable everywhere',
         notes  = (('gui', 'Payloads page: sidebar, inline create, rename, duplicate, archive, delete'),),
     ),
     Capability(
@@ -1280,7 +1255,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'GET /collections/{collection_id}/export',
         ),
         mcp    = ('payload_import_preview', 'payload_import', 'payload_export'),
-        gui    = ('payloadsApi.preview', 'payloadsApi.importItems', 'link:payloads:/vaults/{}/payloads/collections/{}/export'),
+        gui    = ('payloadsApi.preview', 'payloadsApi.importItems', 'link:payloads:/payloads/collections/{}/export'),
         tests  = ('test_payload_transfer.py', 'test_payload_parsing.py', 'test_mcp_payloads.py', 'payloads.spec.ts'),
         policy = 'Size limits enforced on backend',
         notes  = (('mcp', 'export redacted'), ('gui', 'import panel with live preview; export menu')),
@@ -1288,32 +1263,32 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'Research tags',
         rest   = (
-            'GET /vaults/{vault_id}/tags',
-            'POST /vaults/{vault_id}/tags',
-            'PATCH /vaults/{vault_id}/tags/{tag_id}',
-            'DELETE /vaults/{vault_id}/tags/{tag_id}',
+            'GET /tags',
+            'POST /tags',
+            'PATCH /tags/{tag_id}',
+            'DELETE /tags/{tag_id}',
         ),
         mcp    = ('tag_list', 'tag_create', 'tag_update', 'tag_delete'),
         gui    = ('annotationsApi.tags', 'annotationsApi.createTag', 'annotationsApi.updateTag', 'annotationsApi.deleteTag'),
-        tests  = ('test_annotation_tags.py', 'test_annotation_isolation.py', 'test_mcp_annotations.py', 'annotations.spec.ts'),
-        policy = 'Vault-isolated; limits enforced on backend',
+        tests  = ('test_annotation_tags.py', 'test_mcp_annotations.py', 'annotations.spec.ts'),
+        policy = 'Workspace-isolated; limits enforced on backend',
         notes  = (('gui', 'create from the tag popover; rename, recolour and delete in the tag manager'),),
     ),
     Capability(
         name   = 'Annotations (bookmarks, notes, tags on flows, targets, findings, assets)',
         rest   = (
-            'GET /vaults/{vault_id}/annotations',
-            'GET /vaults/{vault_id}/annotations/{kind}/{object_id}',
-            'PUT /vaults/{vault_id}/annotations/{kind}/{object_id}',
-            'POST /vaults/{vault_id}/annotations/batch',
+            'GET /annotations',
+            'GET /annotations/{kind}/{object_id}',
+            'PUT /annotations/{kind}/{object_id}',
+            'POST /annotations/batch',
         ),
         mcp    = ('annotation_get', 'annotation_set', 'annotation_batch'),
         gui    = ('annotationsApi.list', 'annotationsApi.byTag', 'annotationsApi.set', 'annotationsApi.batch'),
         tests  = (
             'test_annotation_api.py', 'test_annotation_batch.py', 'test_annotation_cascade.py',
-            'test_annotation_isolation.py', 'test_mcp_annotations.py', 'annotationObjects.spec.ts', 'tagPage.spec.ts',
+            'test_mcp_annotations.py', 'annotationObjects.spec.ts', 'tagPage.spec.ts',
         ),
-        policy = 'Vault-isolated; actor recorded; deleted with their object',
+        policy = 'Workspace-isolated; actor recorded; deleted with their object',
         notes  = (
             ('mcp', 'notes redacted by policy'),
             ('gui', 'History: star column, tag chips, B and T, row menu, batch on multi-select, note in the request panel; bookmark, tags and note on target and finding pages; a tag page lists every request, target and finding with the tag'),
@@ -1322,15 +1297,15 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'Saved views and server-side history filters',
         rest   = (
-            'GET /vaults/{vault_id}/views',
-            'POST /vaults/{vault_id}/views',
-            'PATCH /vaults/{vault_id}/views/{view_id}',
-            'DELETE /vaults/{vault_id}/views/{view_id}',
+            'GET /views',
+            'POST /views',
+            'PATCH /views/{view_id}',
+            'DELETE /views/{view_id}',
         ),
         mcp    = ('view_list', 'view_create', 'view_update', 'view_delete'),
         gui    = ('annotationsApi.views', 'annotationsApi.createView', 'annotationsApi.updateView', 'annotationsApi.deleteView', 'proxyApi.flows'),
         tests  = (
-            'test_saved_views.py', 'test_history_filters.py', 'test_annotation_isolation.py', 'test_mcp_annotations.py',
+            'test_saved_views.py', 'test_history_filters.py', 'test_mcp_annotations.py',
             'annotations.spec.ts',
         ),
         policy = 'Versioned query validated and evaluated on backend',
@@ -1342,14 +1317,14 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'Research notes (Markdown notebook, templates, search)',
         rest   = (
-            'GET /vaults/{vault_id}/notes',
-            'POST /vaults/{vault_id}/notes',
-            'GET /vaults/{vault_id}/notes/templates',
-            'GET /vaults/{vault_id}/notes/{note_id}',
-            'PATCH /vaults/{vault_id}/notes/{note_id}',
-            'POST /vaults/{vault_id}/notes/{note_id}/archive',
-            'POST /vaults/{vault_id}/notes/{note_id}/restore',
-            'DELETE /vaults/{vault_id}/notes/{note_id}',
+            'GET /notes',
+            'POST /notes',
+            'GET /notes/templates',
+            'GET /notes/{note_id}',
+            'PATCH /notes/{note_id}',
+            'POST /notes/{note_id}/archive',
+            'POST /notes/{note_id}/restore',
+            'DELETE /notes/{note_id}',
         ),
         mcp    = ('note_list', 'note_get', 'note_create', 'note_update', 'note_templates'),
         gui    = (
@@ -1357,9 +1332,9 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'notesApi.archive', 'notesApi.restore', 'notesApi.remove',
         ),
         tests  = (
-            'test_notes_api.py', 'test_notes_search.py', 'test_notes_isolation.py', 'test_mcp_notes.py', 'notes.spec.ts',
+            'test_notes_api.py', 'test_notes_search.py', 'test_mcp_notes.py', 'notes.spec.ts',
         ),
-        policy = 'Vault-isolated; actor recorded; limits enforced on backend',
+        policy = 'Workspace-isolated; actor recorded; limits enforced on backend',
         notes  = (
             ('mcp', 'redacted by policy, placeholders refused, append for journals; archive and delete are user actions'),
             ('gui', 'Notes: sidebar search and filters, templates, autosaving editor with [[ links, safe preview, tags, pin, archive'),
@@ -1368,12 +1343,12 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'Note revisions',
         rest   = (
-            'GET /vaults/{vault_id}/notes/{note_id}/revisions',
-            'GET /vaults/{vault_id}/notes/{note_id}/revisions/{revision_id}',
-            'POST /vaults/{vault_id}/notes/{note_id}/revisions/{revision_id}/restore',
+            'GET /notes/{note_id}/revisions',
+            'GET /notes/{note_id}/revisions/{revision_id}',
+            'POST /notes/{note_id}/revisions/{revision_id}/restore',
         ),
         gui    = ('notesApi.revisions', 'notesApi.revision', 'notesApi.restoreRevision'),
-        tests  = ('test_notes_revisions.py', 'test_notes_isolation.py'),
+        tests  = ('test_notes_revisions.py',),
         policy = 'Autosaves coalesced; bounded history',
         notes  = (
             ('mcp', 'not exposed: restoring history is left to the user'),
@@ -1383,15 +1358,15 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'Note folders',
         rest   = (
-            'GET /vaults/{vault_id}/notes/folders',
-            'POST /vaults/{vault_id}/notes/folders',
-            'PATCH /vaults/{vault_id}/notes/folders/{folder_id}',
-            'DELETE /vaults/{vault_id}/notes/folders/{folder_id}',
+            'GET /notes/folders',
+            'POST /notes/folders',
+            'PATCH /notes/folders/{folder_id}',
+            'DELETE /notes/folders/{folder_id}',
         ),
         mcp    = ('note_folder_list',),
         gui    = ('notesApi.folders', 'notesApi.createFolder', 'notesApi.updateFolder', 'notesApi.removeFolder'),
-        tests  = ('test_notes_folders.py', 'test_notes_isolation.py', 'test_mcp_notes.py', 'notes.spec.ts'),
-        policy = 'Vault-isolated; deleting a folder keeps its notes',
+        tests  = ('test_notes_folders.py', 'test_mcp_notes.py', 'notes.spec.ts'),
+        policy = 'Workspace-isolated; deleting a folder keeps its notes',
         notes  = (
             ('mcp', 'read-only; agents file notes with folder_id'),
             ('gui', 'folder tree: create, rename, delete in place, drag notes and folders to move'),
@@ -1399,10 +1374,10 @@ CAPABILITIES: Tuple[Capability, ...] = (
     ),
     Capability(
         name   = 'Note references, backlinks and graph',
-        rest   = ('GET /vaults/{vault_id}/notes/backlinks', 'GET /vaults/{vault_id}/notes/graph'),
+        rest   = ('GET /notes/backlinks', 'GET /notes/graph'),
         mcp    = ('note_backlinks', 'note_graph'),
         gui    = ('notesApi.backlinks', 'notesApi.graph'),
-        tests  = ('test_notes_links.py', 'test_notes_isolation.py', 'test_mcp_notes.py', 'notes.spec.ts'),
+        tests  = ('test_notes_links.py', 'test_mcp_notes.py', 'notes.spec.ts'),
         policy = 'Resolved on read, never copied; missing objects flagged',
         notes  = (
             ('mcp', 'labels redacted by policy'),
@@ -1411,9 +1386,9 @@ CAPABILITIES: Tuple[Capability, ...] = (
     ),
     Capability(
         name   = 'Note export (portable Markdown)',
-        rest   = ('GET /vaults/{vault_id}/notes/export', 'GET /vaults/{vault_id}/notes/{note_id}/export', 'GET /vaults/{vault_id}/notes/export/review'),
-        gui    = ('link:useNoteExport:/vaults/{}/notes/export', 'link:useNoteExport:/vaults/{}/notes/{}/export', 'link:useNoteExport:/vaults/{}/notes/export/review'),
-        tests  = ('test_notes_export.py', 'test_notes_isolation.py'),
+        rest   = ('GET /notes/export', 'GET /notes/{note_id}/export', 'GET /notes/export/review'),
+        gui    = ('link:useNoteExport:/notes/export', 'link:useNoteExport:/notes/{}/export', 'link:useNoteExport:/notes/export/review'),
+        tests  = ('test_notes_export.py',),
         policy = 'Export redaction policy; portable mode drops references and ids',
         notes  = (
             ('mcp', 'not exposed: exports are downloads for the user'),
@@ -1423,19 +1398,19 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'Asset inventory (typed assets, review, custom fields, notes)',
         rest   = (
-            'GET /vaults/{vault_id}/assets',
-            'GET /vaults/{vault_id}/assets/counts',
-            'POST /vaults/{vault_id}/assets',
-            'POST /vaults/{vault_id}/assets/review',
-            'GET /vaults/{vault_id}/assets/{asset_id}',
-            'GET /vaults/{vault_id}/assets/{asset_id}/observations',
-            'PATCH /vaults/{vault_id}/assets/{asset_id}',
-            'DELETE /vaults/{vault_id}/assets/{asset_id}',
+            'GET /assets',
+            'GET /assets/counts',
+            'POST /assets',
+            'POST /assets/review',
+            'GET /assets/{asset_id}',
+            'GET /assets/{asset_id}/observations',
+            'PATCH /assets/{asset_id}',
+            'DELETE /assets/{asset_id}',
         ),
-        mcp    = ('asset_list', 'asset_search', 'asset_get', 'asset_create', 'phantom://vault/{vault_id}/assets'),
+        mcp    = ('asset_list', 'asset_search', 'asset_get', 'asset_create', 'phantom://assets'),
         gui    = ('assetsApi.list', 'assetsApi.counts', 'assetsApi.get', 'assetsApi.review', 'assetsApi.update', 'assetsApi.remove'),
         tests  = ('test_assets_api.py', 'test_assets_keys.py', 'test_assets_isolation.py', 'test_mcp_assets.py'),
-        policy = 'Vault-isolated; discovery never implies permission: review is user-only, scope computed from the vault; deletion user-only',
+        policy = 'Workspace-isolated; discovery never implies permission: review is user-only, scope computed from the workspace; deletion user-only',
         notes  = (
             ('mcp', 'redacted values, keys, attributes and details; agents propose (discovered, actor agent) and annotate; review, fields and delete refused'),
             ('gui', 'Assets page: review, scope and type filters with counts, search, sort, bulk review, row menus, inspector with sources, attributes, relations, observations and history'),
@@ -1443,11 +1418,11 @@ CAPABILITIES: Tuple[Capability, ...] = (
     ),
     Capability(
         name   = 'Asset sync from research data (flows, targets, scans, findings)',
-        rest   = ('POST /vaults/{vault_id}/assets/sync', 'POST /vaults/{vault_id}/assets/rebuild'),
+        rest   = ('POST /assets/sync', 'POST /assets/rebuild'),
         mcp    = ('asset_sync',),
         gui    = ('assetsApi.sync',),
         tests  = ('test_assets_sync.py', 'test_assets_fingerprints.py', 'test_mcp_assets.py'),
-        policy = 'Stored data only, no network discovery; incremental watermark per vault; idempotent; off the proxy hot path',
+        policy = 'Stored data only, no network discovery; incremental watermark; idempotent; off the proxy hot path',
         notes  = (
             ('mcp', 'incremental sync only; rebuild is a user action'),
             ('gui', 'Sync on the Assets page; rebuild stays in REST'),
@@ -1455,9 +1430,9 @@ CAPABILITIES: Tuple[Capability, ...] = (
     ),
     Capability(
         name   = 'Asset import and export (CSV, JSON, OpenAPI)',
-        rest   = ('POST /vaults/{vault_id}/assets/import', 'GET /vaults/{vault_id}/assets/export'),
+        rest   = ('POST /assets/import', 'GET /assets/export'),
         mcp    = ('asset_import_preview',),
-        gui    = ('assetsApi.importInventory', 'link:export:/vaults/{}/assets/export'),
+        gui    = ('assetsApi.importInventory', 'link:export:/assets/export'),
         tests  = ('test_assets_imports.py', 'test_assets_export.py', 'test_mcp_assets.py', 'assetExport.spec.ts'),
         policy = 'Dry run first; bounded size and rows; YAML aliases refused; export redaction policy',
         notes  = (
@@ -1467,7 +1442,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
     ),
     Capability(
         name   = 'Asset discovery: DNS, subdomains, ports, GraphQL introspection, scripts, WebSockets',
-        rest   = ('POST /vaults/{vault_id}/assets/resolve', 'POST /vaults/{vault_id}/assets/graphql-introspection', 'POST /vaults/{vault_id}/assets/scripts', 'POST /vaults/{vault_id}/assets/subdomains', 'POST /vaults/{vault_id}/assets/ports', 'POST /vaults/{vault_id}/assets/probe', 'POST /vaults/{vault_id}/assets/certificates', 'POST /vaults/{vault_id}/assets/websockets'),
+        rest   = ('POST /assets/resolve', 'POST /assets/graphql-introspection', 'POST /assets/scripts', 'POST /assets/subdomains', 'POST /assets/ports', 'POST /assets/probe', 'POST /assets/certificates', 'POST /assets/websockets'),
         gui    = ('assetsApi.resolve', 'assetsApi.introspect', 'assetsApi.scripts', 'assetsApi.subdomains', 'assetsApi.ports', 'assetsApi.probe', 'assetsApi.certificates', 'assetsApi.websockets'),
         tests  = ('test_assets_resolve.py', 'test_assets_introspect.py', 'test_assets_scripts.py', 'test_assets_ports.py', 'test_assets_probe.py', 'test_assets_certificates.py', 'test_assets_websockets.py'),
         policy = 'User only; resolution asks only the system resolver for in-scope names (200 a run); introspection is one scope-checked, engagement-admitted replay kept in history',
@@ -1478,7 +1453,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
     ),
     Capability(
         name   = 'Scheduled active re-check of assets',
-        rest   = ('GET /vaults/{vault_id}/assets/recheck', 'PUT /vaults/{vault_id}/assets/recheck', 'POST /vaults/{vault_id}/assets/recheck/run'),
+        rest   = ('GET /assets/recheck', 'PUT /assets/recheck', 'POST /assets/recheck/run'),
         gui    = ('assetsApi.recheck', 'assetsApi.saveRecheck', 'assetsApi.runRecheck'),
         tests  = ('test_assets_recheck.py',),
         policy = 'User only to change or run; off until turned on; every run re-checks scope, excluded networks, engagement rules and the emergency stop host by host through the Discover steps',
@@ -1492,7 +1467,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
         rest   = (
             'GET /asset-providers',
             'PUT /asset-providers/{name}/key',
-            'POST /vaults/{vault_id}/assets/providers/lookup',
+            'POST /assets/providers/lookup',
         ),
         gui    = ('assetProvidersApi.list', 'assetProvidersApi.setKey', 'assetProvidersApi.lookup'),
         tests  = ('test_asset_providers.py',),
@@ -1502,15 +1477,15 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'Attack surface graph',
         rest   = (
-            'GET /vaults/{vault_id}/assets/graph',
-            'GET /vaults/{vault_id}/assets/graph/views',
-            'POST /vaults/{vault_id}/assets/graph/views',
-            'PATCH /vaults/{vault_id}/assets/graph/views/{view_id}',
-            'DELETE /vaults/{vault_id}/assets/graph/views/{view_id}',
-            'GET /vaults/{vault_id}/assets/graph/snapshot',
+            'GET /assets/graph',
+            'GET /assets/graph/views',
+            'POST /assets/graph/views',
+            'PATCH /assets/graph/views/{view_id}',
+            'DELETE /assets/graph/views/{view_id}',
+            'GET /assets/graph/snapshot',
         ),
         mcp    = ('asset_graph',),
-        gui    = ('assetsApi.graph', 'assetsApi.graphViews', 'assetsApi.saveGraphView', 'assetsApi.updateGraphView', 'assetsApi.deleteGraphView', 'link:PAssetGraph:/vaults/{}/assets/graph/snapshot'),
+        gui    = ('assetsApi.graph', 'assetsApi.graphViews', 'assetsApi.saveGraphView', 'assetsApi.updateGraphView', 'assetsApi.deleteGraphView', 'link:PAssetGraph:/assets/graph/snapshot'),
         tests  = ('test_assets_graph.py', 'test_mcp_assets.py', 'assetGraph.spec.ts', 'test_asset_graph_views.py'),
         policy = 'Read-only and bounded (500 nodes, 2,000 edges, depth 3); expanding never sends traffic',
         notes  = (
@@ -1525,17 +1500,17 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'Reports (templates, generation from chosen findings)',
         rest   = (
-            'GET /vaults/{vault_id}/reports',
-            'POST /vaults/{vault_id}/reports',
-            'GET /vaults/{vault_id}/reports/templates',
-            'GET /vaults/{vault_id}/reports/{report_id}',
-            'PATCH /vaults/{vault_id}/reports/{report_id}',
-            'DELETE /vaults/{vault_id}/reports/{report_id}',
+            'GET /reports',
+            'POST /reports',
+            'GET /reports/templates',
+            'GET /reports/{report_id}',
+            'PATCH /reports/{report_id}',
+            'DELETE /reports/{report_id}',
         ),
-        mcp    = ('report_templates', 'report_list', 'report_get', 'report_create', 'phantom://vault/{vault_id}/reports'),
+        mcp    = ('report_templates', 'report_list', 'report_get', 'report_create', 'phantom://reports'),
         gui    = ('reportsApi.list', 'reportsApi.create', 'reportsApi.templates', 'reportsApi.get', 'reportsApi.update', 'reportsApi.remove'),
-        tests  = ('test_reports_api.py', 'test_reports_isolation.py', 'test_mcp_reports.py', 'reports.spec.ts'),
-        policy = 'Vault-isolated; findings, notes and evidence by reference; actor recorded',
+        tests  = ('test_reports_api.py', 'test_mcp_reports.py', 'reports.spec.ts'),
+        policy = 'Workspace-isolated; findings, notes and evidence by reference; actor recorded',
         notes  = (
             ('mcp', 'redacted by policy, actor agent; delete is a user action'),
             ('gui', 'Reports: sidebar by status with search, template gallery, two-step new report (template, then chosen findings, details, notes, auto evidence), title, view, details and branding in place, delete confirmed'),
@@ -1544,20 +1519,20 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'Report sections (structured editor)',
         rest   = (
-            'POST /vaults/{vault_id}/reports/{report_id}/sections',
-            'PUT /vaults/{vault_id}/reports/{report_id}/sections/order',
-            'PATCH /vaults/{vault_id}/reports/{report_id}/sections/{section_id}',
-            'POST /vaults/{vault_id}/reports/{report_id}/sections/{section_id}/refresh',
-            'DELETE /vaults/{vault_id}/reports/{report_id}/sections/{section_id}',
-            'GET /vaults/{vault_id}/reports/{report_id}/sections/{section_id}/revisions',
-            'POST /vaults/{vault_id}/reports/{report_id}/sections/{section_id}/revisions/{revision_id}/restore',
+            'POST /reports/{report_id}/sections',
+            'PUT /reports/{report_id}/sections/order',
+            'PATCH /reports/{report_id}/sections/{section_id}',
+            'POST /reports/{report_id}/sections/{section_id}/refresh',
+            'DELETE /reports/{report_id}/sections/{section_id}',
+            'GET /reports/{report_id}/sections/{section_id}/revisions',
+            'POST /reports/{report_id}/sections/{section_id}/revisions/{revision_id}/restore',
         ),
         mcp    = ('report_section_add', 'report_section_update', 'report_section_revisions'),
         gui    = (
             'reportsApi.addSection', 'reportsApi.reorder', 'reportsApi.updateSection', 'reportsApi.refreshSection', 'reportsApi.removeSection',
             'reportsApi.revisions', 'reportsApi.restoreRevision',
         ),
-        tests  = ('test_reports_sections.py', 'test_reports_isolation.py', 'test_mcp_reports.py', 'test_report_revisions.py', 'reports.spec.ts'),
+        tests  = ('test_reports_sections.py', 'test_mcp_reports.py', 'test_report_revisions.py', 'reports.spec.ts'),
         policy = 'Finding data read live; locked while final',
         notes  = (
             ('mcp', 'placeholders refused, append for drafts, earlier versions readable; reorder, refresh, restore and delete are user actions'),
@@ -1567,22 +1542,22 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'Report review (comments, status, snapshots)',
         rest   = (
-            'GET /vaults/{vault_id}/reports/{report_id}/comments',
-            'POST /vaults/{vault_id}/reports/{report_id}/comments',
-            'PATCH /vaults/{vault_id}/reports/{report_id}/comments/{comment_id}',
-            'DELETE /vaults/{vault_id}/reports/{report_id}/comments/{comment_id}',
-            'POST /vaults/{vault_id}/reports/{report_id}/status',
-            'GET /vaults/{vault_id}/reports/{report_id}/snapshots',
-            'POST /vaults/{vault_id}/reports/{report_id}/snapshots',
-            'GET /vaults/{vault_id}/reports/{report_id}/snapshots/{snapshot_id}',
-            'GET /vaults/{vault_id}/reports/{report_id}/history',
+            'GET /reports/{report_id}/comments',
+            'POST /reports/{report_id}/comments',
+            'PATCH /reports/{report_id}/comments/{comment_id}',
+            'DELETE /reports/{report_id}/comments/{comment_id}',
+            'POST /reports/{report_id}/status',
+            'GET /reports/{report_id}/snapshots',
+            'POST /reports/{report_id}/snapshots',
+            'GET /reports/{report_id}/snapshots/{snapshot_id}',
+            'GET /reports/{report_id}/history',
         ),
         mcp    = ('report_comment_add', 'report_status'),
         gui    = (
             'reportsApi.comments', 'reportsApi.addComment', 'reportsApi.updateComment', 'reportsApi.removeComment',
             'reportsApi.status', 'reportsApi.snapshots', 'reportsApi.createSnapshot', 'reportsApi.history',
         ),
-        tests  = ('test_reports_review.py', 'test_reports_isolation.py', 'test_mcp_reports.py', 'test_report_approvals.py'),
+        tests  = ('test_reports_review.py', 'test_mcp_reports.py', 'test_report_approvals.py'),
         policy = 'Final only from review, validated, snapshotted and locked; agents move the status with reports.update',
         notes  = (
             ('mcp', 'agents comment and move the status (report_status); snapshots and resolving are user actions'),
@@ -1592,17 +1567,17 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'Report validation, preview and export (Markdown, HTML, PDF via print)',
         rest   = (
-            'GET /vaults/{vault_id}/reports/{report_id}/validate',
-            'GET /vaults/{vault_id}/reports/{report_id}/render',
-            'GET /vaults/{vault_id}/reports/{report_id}/export',
-            'GET /vaults/{vault_id}/reports/{report_id}/snapshots/{snapshot_id}/export',
+            'GET /reports/{report_id}/validate',
+            'GET /reports/{report_id}/render',
+            'GET /reports/{report_id}/export',
+            'GET /reports/{report_id}/snapshots/{snapshot_id}/export',
         ),
         mcp    = ('report_validate', 'report_render', 'report_export'),
         gui    = (
             'reportsApi.validate', 'reportsApi.render',
-            'link:exportUrl:/vaults/{}/reports/{}/export', 'link:exportUrl:/vaults/{}/reports/{}/snapshots/{}/export',
+            'link:exportUrl:/reports/{}/export', 'link:exportUrl:/reports/{}/snapshots/{}/export',
         ),
-        tests  = ('test_reports_export.py', 'test_reports_render.py', 'test_reports_isolation.py', 'test_mcp_reports.py', 'reports.spec.ts'),
+        tests  = ('test_reports_export.py', 'test_reports_render.py', 'test_mcp_reports.py', 'reports.spec.ts'),
         policy = 'Export redaction policy; blocking errors refuse export unless forced; safe HTML with no-script CSP',
         notes  = (
             ('mcp', 'preview and validation redacted; report_export needs reports.export (and sensitive.read to keep secrets in the file)'),

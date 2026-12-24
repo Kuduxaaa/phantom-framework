@@ -44,7 +44,6 @@ class ViewRead(BaseModel):
     """
 
     id:         int
-    vault_id:   int
     module:     ViewModule
     name:       str
     query:      Dict[str, Any]

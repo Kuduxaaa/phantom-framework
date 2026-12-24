@@ -5,7 +5,6 @@ import { annotationOf, EMPTY_ANNOTATION, eventTouches, tagIdsFromQuery } from '.
 function annotation(objectId: number, change: Partial<Annotation> = {}): Annotation {
   return {
     id:          objectId * 10,
-    vault_id:    1,
     object_kind: 'target',
     object_id:   objectId,
     bookmarked:  false,

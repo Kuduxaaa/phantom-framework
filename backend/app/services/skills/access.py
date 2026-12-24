@@ -1,13 +1,9 @@
 """
-Shared plumbing of the skill services: repositories, the library a call
-works in, the effective skills of a vault, the user-only guard and
-events.
+Shared plumbing of the skill services: repositories, the effective skills,
+the user-only guard and events.
 
-A library is the global library (`vault_id` None: built-in and global
-skills) or a vault's view of it (its own skills shadow global ones,
-which shadow built-in ones). Reading a vault's view needs the reader to
-reach that vault, so an agent limited to some vaults never sees another
-vault's skills.
+The library holds built-in skills and the user's own (`global`); one of
+the user's shadows the built-in one with the same id.
 """
 
 from dataclasses import dataclass, field
@@ -15,40 +11,19 @@ from typing import Dict, List, Optional
 
 from app.core.agents.context import in_agent_call, require
 from app.core.agents.permissions import Action, Resource
-from app.core.exceptions import InvalidValueError, NotFoundError, PermissionDeniedError
+from app.core.exceptions import NotFoundError, PermissionDeniedError
 from app.core.skills.document import SkillDocument
 from app.core.skills.vocabulary import SkillScope
 from app.models import Skill, SkillVersion
-from app.repositories import SkillRepository, SkillUsageRepository, SkillVaultSettingRepository, SkillVersionRepository
+from app.repositories import SkillRepository, SkillUsageRepository, SkillVersionRepository
 from app.services.base import BaseService
-from app.services.vault_service import VaultService
 
 
 EVENT = 'skill.updated'
 
 DELETED_EVENT = 'skill.deleted'
 
-PRECEDENCE = {SkillScope.VAULT.value: 0, SkillScope.GLOBAL.value: 1, SkillScope.BUILTIN.value: 2}
-
-
-@dataclass(frozen=True)
-class Library:
-    """
-    Where a call works: the global library or one vault's view.
-
-    Attributes:
-        vault_id: The vault, or None for the global library.
-    """
-
-    vault_id: Optional[int] = None
-
-    @property
-    def scope(self) -> str:
-        """
-        The scope new skills of this library are saved in.
-        """
-
-        return SkillScope.VAULT.value if self.vault_id is not None else SkillScope.GLOBAL.value
+PRECEDENCE = {SkillScope.GLOBAL.value: 0, SkillScope.BUILTIN.value: 1}
 
 
 @dataclass
@@ -133,14 +108,6 @@ class SkillAccess(BaseService):
         return SkillVersionRepository(self.session)
 
     @property
-    def switches(self) -> SkillVaultSettingRepository:
-        """
-        Per-vault switches.
-        """
-
-        return SkillVaultSettingRepository(self.session)
-
-    @property
     def usage(self) -> SkillUsageRepository:
         """
         Usage records.
@@ -148,44 +115,37 @@ class SkillAccess(BaseService):
 
         return SkillUsageRepository(self.session)
 
-    async def open(self, library: Library) -> None:
+    async def open(self) -> None:
         """
-        Require the library's vault and the reader's reach.
+        Refuse an agent that may not read skills.
 
         Raises:
-            NotFoundError: The vault does not exist.
-            PermissionDeniedError: An agent without the vault.
+            PermissionDeniedError: The grant is missing.
         """
 
-        if library.vault_id is None:
-            return
+        require(Resource.SKILLS, Action.READ)
 
-        require(Resource.SKILLS, Action.READ, library.vault_id)
-        await VaultService(self.session, self.bus).get(library.vault_id)
-
-    async def entries(self, library: Library, every_layer: bool = False) -> List[Entry]:
+    async def entries(self, every_layer: bool = False) -> List[Entry]:
         """
         The skills a library sees, the narrowest scope of each id first.
 
         Args:
-            library: The library.
             every_layer: Keep shadowed skills too.
 
         Returns:
             Entries ordered by id, then scope precedence.
         """
 
-        await self.open(library)
+        await self.open()
 
-        rows = await self.skills.visible(library.vault_id)
-        switches = await self.switches.of_vault(library.vault_id) if library.vault_id is not None else {}
+        rows = await self.skills.visible()
         rows.sort(key=lambda row: (row[0].slug, PRECEDENCE[row[0].scope]))
 
         found: List[Entry] = []
         by_slug: Dict[str, Entry] = {}
 
         for skill, version in rows:
-            enabled = bool(skill.enabled) if skill.scope == SkillScope.VAULT.value else switches.get(skill.id, bool(skill.enabled))
+            enabled = bool(skill.enabled)
             entry = Entry(skill, version, document_of(skill, version), enabled)
             first = by_slug.get(skill.slug)
 
@@ -201,25 +161,21 @@ class SkillAccess(BaseService):
 
         return found
 
-    async def entry(self, library: Library, slug: str, scope: Optional[str] = None) -> Entry:
+    async def entry(self, slug: str, scope: Optional[str] = None) -> Entry:
         """
         The skill a library sees under an id, or the one of a named scope.
 
         Raises:
             NotFoundError: No such skill in the library.
-            InvalidValueError: The scope cannot be seen from this library.
         """
 
-        if scope == SkillScope.VAULT.value and library.vault_id is None:
-            raise InvalidValueError('Workspace skills are read through their workspace', details={'field': 'scope'})
-
-        for item in await self.entries(library, every_layer=scope is not None):
+        for item in await self.entries(every_layer=scope is not None):
             if item.skill.slug == slug and (scope is None or item.skill.scope == scope):
                 return item
 
         raise NotFoundError('Skill', slug)
 
-    async def owned(self, library: Library, slug: str) -> Skill:
+    async def owned(self, slug: str) -> Skill:
         """
         A skill saved in the library's own scope (the one writes go to).
 
@@ -227,9 +183,9 @@ class SkillAccess(BaseService):
             NotFoundError: No such skill in that scope.
         """
 
-        await self.open(library)
+        await self.open()
 
-        found = await self.skills.find(library.scope, library.vault_id, slug)
+        found = await self.skills.find(SkillScope.GLOBAL.value, slug)
 
         if found is None:
             raise NotFoundError('Skill', slug)
@@ -241,4 +197,4 @@ class SkillAccess(BaseService):
         Announce a change to a skill.
         """
 
-        await self.announce(event, {'id': skill.slug, 'scope': skill.scope, 'vault_id': skill.vault_id}, vault_id=skill.vault_id)
+        await self.announce(event, {'id': skill.slug, 'scope': skill.scope})

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Annotation part of the history row menu: bookmark, a Tags submenu with
- * the vault's tags (checked when every target carries one), "New tag…"
+ * the workspace's tags (checked when every target carries one), "New tag…"
  * and "Note…". Acts on every target, so a right click on a multi-row
  * selection tags or bookmarks all of them in one batch request.
  */

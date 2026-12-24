@@ -14,22 +14,22 @@ Each model is marked with how it is exposed today:
 
 | Model | Table | Exposure |
 |---|---|---|
-| [Vault](workspace.md#vault) | `vaults` | API: `/vaults` |
-| [Target](workspace.md#target) | `targets` | API: `/vaults/{id}/targets` |
-| [Scan](workspace.md#scan) | `scans` | API: `/vaults/{id}/scans`, `/engines` |
-| ScanHypothesis, ScanResearchStep | `scan_hypotheses`, `scan_research_steps` | API: `/vaults/{id}/scans/{scan_id}/research` ([Scan research](../../guides/scan-research.md)) |
+| [Workspace](workspace.md#workspace) | `workspace` (one row) | API: `/workspace` |
+| [Target](workspace.md#target) | `targets` | API: `/targets` |
+| [Scan](workspace.md#scan) | `scans` | API: `/scans`, `/engines` |
+| ScanHypothesis, ScanResearchStep | `scan_hypotheses`, `scan_research_steps` | API: `/scans/{scan_id}/research` ([Scan research](../../guides/scan-research.md)) |
 | [Finding](workspace.md#finding) | `findings` | API: `/findings` |
 | [Signature](workspace.md#signature) | `signatures` | API: `/signatures` |
-| [ProxyFlow](traffic.md#proxyflow) | `proxy_flows` | API: `/vaults/{id}/flows`, `/vaults/{id}/replay` |
-| [WsSession, WsFrame](traffic.md#wssession-wsframe) | `ws_sessions`, `ws_frames` | API: `/vaults/{id}/flows/{flow_id}/frames` ([WebSocket sessions](../../guides/proxy/websocket.md)) |
+| [ProxyFlow](traffic.md#proxyflow) | `proxy_flows` | API: `/flows`, `/replay` |
+| [WsSession, WsFrame](traffic.md#wssession-wsframe) | `ws_sessions`, `ws_frames` | API: `/flows/{flow_id}/frames` ([WebSocket sessions](../../guides/proxy/websocket.md)) |
 | [AppSetting](traffic.md#appsetting) | `app_settings` | Indirect: through `/proxy/settings`, `/proxy/intercept` and `/proxy/intercept/rules` |
-| [ResearchAsset, AssetObservation, AssetRelation, AssetEvent, AssetSyncState](research.md#researchasset-assetobservation-assetrelation-assetevent-assetsyncstate) | `research_assets`, `asset_observations`, `asset_relations`, `asset_events`, `asset_sync_states` | API: `/vaults/{id}/assets` ([Asset Intelligence](../../guides/assets.md)) |
+| [ResearchAsset, AssetObservation, AssetRelation, AssetEvent, AssetSyncState](research.md#researchasset-assetobservation-assetrelation-assetevent-assetsyncstate) | `research_assets`, `asset_observations`, `asset_relations`, `asset_events`, `asset_sync_states` | API: `/assets` ([Asset Intelligence](../../guides/assets.md)) |
 | [Module](research.md#module) | `modules` | Schema only, not exposed yet |
 | [Workflow](research.md#workflow) | `workflows` | Schema only, not exposed yet |
-| [Note, NoteFolder, NoteRevision, NoteLink](research.md#note-notefolder-noterevision-notelink) | `research_notes`, `note_folders`, `note_revisions`, `note_links`, `note_tags` | API: `/vaults/{id}/notes` ([Research notes](../../guides/notes.md)) |
-| [VaultFile, FileRevision, FileAttachment](research.md#vaultfile-filerevision) | `vault_files`, `file_revisions`, `file_tags`, `file_attachments` | API: `/vaults/{id}/files` ([Vault files](../../files/index.md)) |
-| Comparison | `comparisons` | API: `/vaults/{id}/comparisons` ([Comparer](../../guides/comparer.md)) |
-| [AgentToken, Agent, AgentAudit](agents.md#agenttoken-agent-agentaudit) | `agent_tokens`, `agent_token_vaults`, `agents`, `agent_audit` | API: `/connections/...` (user only; [Agent authentication](../../agents/authentication.md)) |
+| [Note, NoteFolder, NoteRevision, NoteLink](research.md#note-notefolder-noterevision-notelink) | `research_notes`, `note_folders`, `note_revisions`, `note_links`, `note_tags` | API: `/notes` ([Research notes](../../guides/notes.md)) |
+| [ResearchFile, FileRevision, FileAttachment](research.md#workspacefile-filerevision) | `research_files`, `file_revisions`, `file_tags`, `file_attachments` | API: `/files` ([Workspace files](../../files/index.md)) |
+| Comparison | `comparisons` | API: `/comparisons` ([Comparer](../../guides/comparer.md)) |
+| [AgentToken, Agent, AgentAudit](agents.md#agenttoken-agent-agentaudit) | `agent_tokens`, `agents`, `agent_audit` | API: `/connections/...` (user only; [Agent authentication](../../agents/authentication.md)) |
 | [Agent Bridge models](agents.md#agent-bridge-models) | `agent_conversations`, `agent_messages`, `agent_tasks`, `agent_approvals`, `agent_events`, `workspace_contexts` | API: `/bridge/...` (agents with `bridge` grants and the user; [Agent Bridge protocol](../../agents/bridge-protocol.md)) |
 | [SystemConfig](agents.md#systemconfig) | `system_configs` | Not in the schema: no migration creates the table |
 
@@ -37,9 +37,9 @@ Each model is marked with how it is exposed today:
 
 | Page | Models |
 |---|---|
-| [Vaults, targets, scans and findings](./workspace.md) | Vault, Target, Scan, Finding, Signature |
+| [Workspace, targets, scans and findings](./workspace.md) | Workspace, Target, Scan, Finding, Signature |
 | [Traffic and settings](./traffic.md) | ProxyFlow, WsSession, WsFrame, AppSetting |
-| [Research objects](./research.md) | ResearchAsset, AssetObservation, AssetRelation, AssetEvent, AssetSyncState, Module, Workflow, Note, NoteFolder, NoteRevision, NoteLink, VaultFile, FileRevision |
+| [Research objects](./research.md) | ResearchAsset, AssetObservation, AssetRelation, AssetEvent, AssetSyncState, Module, Workflow, Note, NoteFolder, NoteRevision, NoteLink, ResearchFile, FileRevision |
 | [Agents and system](./agents.md) | AgentToken, Agent, AgentAudit, Agent Bridge models, SystemConfig |
 
 ## BaseModel
@@ -57,7 +57,7 @@ Each model is marked with how it is exposed today:
 ## Relationship map
 
 ```
-Vault ──┬── Target ──┬── Scan ──── Finding
+Workspace ──┬── Target ──┬── Scan ──── Finding
         │            ├── Finding
         │            └── (self: parent / children)
         ├── ProxyFlow
@@ -75,20 +75,19 @@ Module ──── Scan
 Signature ── Finding
 Finding ──── (self: duplicate_of_id, FK only)
 AppSetting   (standalone key/value)
-AgentToken ──┬── agent_token_vaults ── Vault
-             ├── Agent
-             └── AgentAudit (agent, token SET NULL; vault by id)
-Vault ──┬── AgentConversation ──┬── AgentMessage (seq per conversation)
+AgentToken ──┬── Agent
+             └── AgentAudit (agent, token SET NULL; workspace by id)
+Workspace ──┬── AgentConversation ──┬── AgentMessage (seq per conversation)
         │                       └── (agent SET NULL)
         ├── AgentTask ── (conversation, agents SET NULL)
         ├── AgentApproval ── (task, conversation CASCADE)
-        └── WorkspaceContextRecord (one per vault)
-AgentEvent   (vault, conversation, agent by id; ordered log)
+        └── WorkspaceContextRecord (one per workspace)
+AgentEvent   (workspace, conversation, agent by id; ordered log)
 SystemConfig (standalone, not migrated)
 ```
 
-Delete behaviour: deleting a Vault removes its Targets, ProxyFlows,
-Workflows, Notes and note folders (database `CASCADE`). Deleting a Vault also removes its
+Delete behaviour: deleting a Workspace removes its Targets, ProxyFlows,
+Workflows, Notes and note folders (database `CASCADE`). Deleting a Workspace also removes its
 assets with their observations, relations, history and sync state, and its
 Bridge conversations, messages, tasks, approvals and saved context (Bridge
 events keep plain ids and age out with retention).

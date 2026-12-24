@@ -45,7 +45,6 @@ class MessageService(BridgeAccess):
         row = await self.log.record(
             type,
             {'message_id': message.id, 'conversation_id': message.conversation_id, 'seq': message.seq, 'delivery': message.delivery, **payload},
-            vault_id     = message.vault_id,
             agent_id     = conversation.agent_id,
             conversation = conversation,
         )
@@ -136,7 +135,6 @@ class MessageService(BridgeAccess):
 
         message = await self.messages.add(AgentMessage(
             conversation_id = conversation.id,
-            vault_id        = conversation.vault_id,
             seq             = seq,
             sender_kind     = 'user' if is_user(principal) else 'agent',
             sender_agent_id = None if is_user(principal) else principal.agent_id,
@@ -183,12 +181,12 @@ class MessageService(BridgeAccess):
 
     async def checked_task(self, conversation: AgentConversation, task_id: int) -> None:
         """
-        Refuse a task of another vault or conversation.
+        Refuse a task of another conversation.
         """
 
         task = await self.tasks.get(task_id)
 
-        if task is None or task.vault_id != conversation.vault_id or task.conversation_id not in (None, conversation.id):
+        if task is None or task.conversation_id not in (None, conversation.id):
             raise InvalidValueError(f'Task {task_id} does not belong to this conversation', details={'field': 'task_id'})
 
     async def page(self, principal: Optional[Principal], conversation_id: int, after_seq: int = 0, limit: int = 50) -> MessagePage:

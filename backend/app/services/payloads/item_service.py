@@ -6,7 +6,7 @@ captured message), edit and bulk delete.
 from typing import Dict, Optional
 
 from app.core.agents import Action
-from app.core.exceptions import InvalidValueError, NotFoundError
+from app.core.exceptions import NotFoundError
 from app.core.payloads import Cursor
 from app.models import PayloadItem, PayloadSource
 from app.repositories import ProxyFlowRepository
@@ -19,7 +19,7 @@ from app.schemas.payloads import (
     ItemSelection,
     ItemSourceRead,
 )
-from app.services.payloads.access import PayloadAccess, PayloadScope, current_actor
+from app.services.payloads.access import PayloadAccess, current_actor
 from app.services.payloads.selection import selected_ids
 from app.services.payloads.writer import ItemWriter, Provenance, encoded_size
 
@@ -47,7 +47,6 @@ def item_read(item: PayloadItem) -> ItemRead:
         source        = ItemSourceRead(
             kind     = item.source,
             ref      = item.source_ref,
-            vault_id = item.source_vault_id,
             flow_id  = item.source_flow_id,
             part     = item.source_part,
         ),
@@ -67,12 +66,11 @@ class PayloadItemService(PayloadAccess):
 
         return ItemWriter(self.collections, self.items)
 
-    async def page(self, scope: PayloadScope, collection_id: int, cursor: Optional[str], limit: int, search: Optional[str] = None) -> ItemPage:
+    async def page(self, collection_id: int, cursor: Optional[str], limit: int, search: Optional[str] = None) -> ItemPage:
         """
         One page of a collection in order.
 
         Args:
-            scope: Context of the call.
             collection_id: Collection primary key.
             cursor: `next_cursor` of the previous page, or None.
             limit: Page size.
@@ -82,7 +80,7 @@ class PayloadItemService(PayloadAccess):
             The page.
         """
 
-        collection = await self.collection(scope, collection_id)
+        collection = await self.collection(collection_id)
         start = Cursor.decode(cursor) if cursor else None
         after = (start.position, start.id) if start else None
         rows = await self.items.page(collection.id, after, limit + 1, search or None)
@@ -102,7 +100,7 @@ class PayloadItemService(PayloadAccess):
             next_cursor   = following,
         )
 
-    async def get(self, scope: PayloadScope, collection_id: int, item_id: int) -> PayloadItem:
+    async def get(self, collection_id: int, item_id: int) -> PayloadItem:
         """
         Fetch one item of a reachable collection.
 
@@ -110,7 +108,7 @@ class PayloadItemService(PayloadAccess):
             NotFoundError: The item is not in that collection.
         """
 
-        collection = await self.collection(scope, collection_id)
+        collection = await self.collection(collection_id)
         item = await self.items.get(item_id)
 
         if item is None or item.collection_id != collection.id:
@@ -118,15 +116,14 @@ class PayloadItemService(PayloadAccess):
 
         return item
 
-    async def append(self, scope: PayloadScope, collection_id: int, payload: ItemAppend) -> ItemChange:
+    async def append(self, collection_id: int, payload: ItemAppend) -> ItemChange:
         """
         Add values exactly as given, at the end or before an item.
 
-        A flow source must name a flow of the route's vault; its vault,
+        A flow source must name a flow of the route's workspace; its workspace,
         flow and part are recorded on every item.
 
         Args:
-            scope: Context of the call.
             collection_id: Collection primary key.
             payload: Values, provenance and position.
 
@@ -134,8 +131,8 @@ class PayloadItemService(PayloadAccess):
             Number of items added and the collection.
         """
 
-        collection = await self.writable(scope, collection_id, Action.CREATE)
-        origin = await self._provenance(scope, payload)
+        collection = await self.writable(collection_id, Action.CREATE)
+        origin = await self._provenance(payload)
         added = await self.writer.add(collection, payload.values, origin, payload.before_id)
 
         await self.commit()
@@ -145,12 +142,11 @@ class PayloadItemService(PayloadAccess):
 
         return ItemChange(affected=added, collection=result)
 
-    async def update(self, scope: PayloadScope, collection_id: int, item_id: int, value: str) -> ItemRead:
+    async def update(self, collection_id: int, item_id: int, value: str) -> ItemRead:
         """
         Change one item's value; its provenance is kept.
 
         Args:
-            scope: Context of the call.
             collection_id: Collection primary key.
             item_id: Item primary key.
             value: New value, stored exactly.
@@ -159,19 +155,18 @@ class PayloadItemService(PayloadAccess):
             The item.
         """
 
-        await self.edit(scope, collection_id, ItemBatchEdit.model_validate({'items': [{'id': item_id, 'value': value}]}))
+        await self.edit(collection_id, ItemBatchEdit.model_validate({'items': [{'id': item_id, 'value': value}]}))
 
-        item = await self.get(scope, collection_id, item_id)
+        item = await self.get(collection_id, item_id)
         await self.session.refresh(item)
 
         return item_read(item)
 
-    async def edit(self, scope: PayloadScope, collection_id: int, payload: ItemBatchEdit) -> ItemChange:
+    async def edit(self, collection_id: int, payload: ItemBatchEdit) -> ItemChange:
         """
         Change many items' values at once; all or nothing.
 
         Args:
-            scope: Context of the call.
             collection_id: Collection primary key.
             payload: Item ids and their new values.
 
@@ -182,7 +177,7 @@ class PayloadItemService(PayloadAccess):
             NotFoundError: An id is not an item of the collection.
         """
 
-        collection = await self.writable(scope, collection_id, Action.UPDATE)
+        collection = await self.writable(collection_id, Action.UPDATE)
         wanted: Dict[int, str] = {edit.id: edit.value for edit in payload.items}
         found = {item.id: item for item in await self.items.in_collection(collection.id, list(wanted))}
         missing = [identifier for identifier in wanted if identifier not in found]
@@ -206,12 +201,11 @@ class PayloadItemService(PayloadAccess):
 
         return ItemChange(affected=len(changes), collection=result)
 
-    async def delete(self, scope: PayloadScope, collection_id: int, selection: ItemSelection) -> ItemChange:
+    async def delete(self, collection_id: int, selection: ItemSelection) -> ItemChange:
         """
         Delete the selected items.
 
         Args:
-            scope: Context of the call.
             collection_id: Collection primary key.
             selection: Ids, index ranges, or all.
 
@@ -219,7 +213,7 @@ class PayloadItemService(PayloadAccess):
             Number of items deleted and the collection.
         """
 
-        collection = await self.writable(scope, collection_id, Action.DELETE)
+        collection = await self.writable(collection_id, Action.DELETE)
 
         if selection.all:
             removed = collection.item_count or 0
@@ -241,14 +235,14 @@ class PayloadItemService(PayloadAccess):
 
         return ItemChange(affected=removed, collection=result)
 
-    async def _provenance(self, scope: PayloadScope, payload: ItemAppend) -> Provenance:
+    async def _provenance(self, payload: ItemAppend) -> Provenance:
         """
         Provenance of appended values, with a flow source checked against
-        the scope's vault.
+        the scope's workspace.
 
         Raises:
-            InvalidValueError: A flow source outside a vault route.
-            NotFoundError: The flow is not in the route's vault.
+            InvalidValueError: A flow source outside a workspace route.
+            NotFoundError: The flow is not in the history.
         """
 
         source = payload.source
@@ -257,21 +251,14 @@ class PayloadItemService(PayloadAccess):
         if source.kind != 'flow':
             return Provenance(source=PayloadSource(source.kind), actor=actor)
 
-        if scope.vault_id is None:
-            raise InvalidValueError(
-                'Adding a selection from a flow needs the workspace: use the workspace\'s payload routes',
-                details = {'field': 'source'},
-            )
-
         flow = await ProxyFlowRepository(self.session).get(source.id)
 
-        if flow is None or flow.vault_id != scope.vault_id:
+        if flow is None:
             raise NotFoundError('Flow', source.id)
 
         return Provenance(
             source   = PayloadSource.FLOW,
             actor    = actor,
-            vault_id = scope.vault_id,
             flow_id  = flow.id,
             part     = source.part,
         )

@@ -15,7 +15,7 @@ TERMINAL = {'completed', 'failed', 'cancelled'}
 
 def test_scan_lifecycle_streams_events_and_records_findings(
     client:     TestClient,
-    vault:      dict,
+    workspace:      dict,
     lab_server: str,
 ) -> None:
     """
@@ -23,15 +23,15 @@ def test_scan_lifecycle_streams_events_and_records_findings(
     the findings it produces.
     """
 
-    target = client.post(f'/api/v1/vaults/{vault["id"]}/targets', json={'identifier': '127.0.0.1'}).json()
+    target = client.post('/api/v1/targets', json={'identifier': '127.0.0.1'}).json()
     seen = []
 
     with client.websocket_connect('/api/v1/ws') as ws:
         ws.receive_json()
-        ws.send_json({'op': 'subscribe', 'vault_id': vault['id']})
+        ws.send_json({'op': 'subscribe'})
         ws.receive_json()
 
-        created = client.post(f'/api/v1/vaults/{vault["id"]}/scans', json={
+        created = client.post('/api/v1/scans', json={
             'target_id': target['id'],
             'url':       f'{lab_server}/',
             'config':    {'signatures': {'tags': ['xss']}},
@@ -54,22 +54,22 @@ def test_scan_lifecycle_streams_events_and_records_findings(
     assert 'scan.log' in seen
     assert 'finding.created' in seen
 
-    findings = client.get(f'/api/v1/vaults/{vault["id"]}/findings').json()
-    detail = client.get(f'/api/v1/vaults/{vault["id"]}/scans/{created.json()["id"]}').json()
+    findings = client.get('/api/v1/findings').json()
+    detail = client.get(f'/api/v1/scans/{created.json()["id"]}').json()
 
     assert any('/search' in (finding['affected_url'] or '') for finding in findings)
     assert detail['log'][-1]['text'].startswith('Scan completed')
-    assert client.post(f'/api/v1/vaults/{vault["id"]}/scans/{final["id"]}/cancel').status_code == 409
+    assert client.post(f'/api/v1/scans/{final["id"]}/cancel').status_code == 409
 
 
-def test_scan_rejects_out_of_scope_url(client: TestClient, vault: dict) -> None:
+def test_scan_rejects_out_of_scope_url(client: TestClient, workspace: dict) -> None:
     """
     The start URL of a scan must be in scope.
     """
 
-    target = client.post(f'/api/v1/vaults/{vault["id"]}/targets', json={'identifier': '127.0.0.1'}).json()
+    target = client.post('/api/v1/targets', json={'identifier': '127.0.0.1'}).json()
 
-    response = client.post(f'/api/v1/vaults/{vault["id"]}/scans', json={
+    response = client.post('/api/v1/scans', json={
         'target_id': target['id'],
         'url':       'http://example.com/',
     })
@@ -78,13 +78,13 @@ def test_scan_rejects_out_of_scope_url(client: TestClient, vault: dict) -> None:
     assert response.json()['error']['code'] == 'out_of_scope'
 
 
-def test_proxy_captures_traffic_and_replays(client: TestClient, vault: dict, lab_server: str, settings) -> None:
+def test_proxy_captures_traffic_and_replays(client: TestClient, workspace: dict, lab_server: str, settings) -> None:
     """
-    Traffic through the proxy is stored in the vault's history with scope
+    Traffic through the proxy is stored in the workspace's history with scope
     flags, and the replay tool records its own flows.
     """
 
-    status = client.post('/api/v1/proxy/start', json={'vault_id': vault['id']}).json()
+    status = client.post('/api/v1/proxy/start', json={}).json()
 
     assert status['running'] is True
     assert status['host'] == '127.0.0.1'
@@ -95,7 +95,7 @@ def test_proxy_captures_traffic_and_replays(client: TestClient, vault: dict, lab
     flows = []
 
     for _ in range(50):
-        flows = client.get(f'/api/v1/vaults/{vault["id"]}/flows').json()
+        flows = client.get('/api/v1/flows').json()
 
         if flows:
             break
@@ -105,11 +105,11 @@ def test_proxy_captures_traffic_and_replays(client: TestClient, vault: dict, lab
     assert flows[0]['path'] == '/search'
     assert flows[0]['in_scope'] is True
 
-    detail = client.get(f'/api/v1/vaults/{vault["id"]}/flows/{flows[0]["id"]}').json()
+    detail = client.get(f'/api/v1/flows/{flows[0]["id"]}').json()
 
     assert 'captured' in detail['response_body']['content']
 
-    replayed = client.post(f'/api/v1/vaults/{vault["id"]}/replay', json={
+    replayed = client.post('/api/v1/replay', json={
         'method': 'GET',
         'url':    f'{lab_server}/?q=replayed',
     }).json()
@@ -117,7 +117,7 @@ def test_proxy_captures_traffic_and_replays(client: TestClient, vault: dict, lab
     assert replayed['source'] == 'replay'
     assert 'replayed' in replayed['response_body']['content']
 
-    out_of_scope = client.post(f'/api/v1/vaults/{vault["id"]}/replay', json={'method': 'GET', 'url': 'http://example.com/'})
+    out_of_scope = client.post('/api/v1/replay', json={'method': 'GET', 'url': 'http://example.com/'})
 
     assert out_of_scope.status_code == 422
     assert client.post('/api/v1/proxy/stop').json()['running'] is False

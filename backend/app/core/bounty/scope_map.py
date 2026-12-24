@@ -1,5 +1,5 @@
 """
-Provider scope items as vault scope entries.
+Provider scope items as workspace scope entries.
 
 Each item becomes one entry, kept as written in the note with the
 provider's instructions. Network assets (`URL` items that are a host or

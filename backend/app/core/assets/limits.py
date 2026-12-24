@@ -5,9 +5,9 @@ They are constants on purpose: the backend enforces every value here,
 whichever interface the request came through.
 """
 
-MAX_ASSETS_PER_VAULT = 50_000
+MAX_ASSETS_PER_WORKSPACE = 50_000
 """
-Assets one vault may hold; a sync or import past it skips new assets and
+Assets that may exist; a sync or import past it skips new assets and
 reports how many.
 """
 

@@ -246,13 +246,12 @@ def held(client: TestClient, count: int = 1) -> List[dict]:
     ))
 
 
-def latest_flow(client: TestClient, vault_id: int, count: int = 1) -> dict:
+def latest_flow(client: TestClient, count: int = 1) -> dict:
     """
     Wait for stored flows and return the newest one.
 
     Args:
         client: API client.
-        vault_id: Vault.
         count: Number of flows to wait for.
 
     Returns:
@@ -260,26 +259,26 @@ def latest_flow(client: TestClient, vault_id: int, count: int = 1) -> dict:
     """
 
     flows = wait_until(lambda: (lambda rows: rows if len(rows) >= count else None)(
-        client.get(f'/api/v1/vaults/{vault_id}/flows').json()
+        client.get('/api/v1/flows').json()
     ))
 
     return flows[0]
 
 
-def start(client: TestClient, vault: dict, **options) -> dict:
+def start(client: TestClient, workspace: dict, **options) -> dict:
     """
     Start the proxy and switch interception on.
 
     Args:
         client: API client.
-        vault: Capture vault.
+        workspace: Capture workspace.
         **options: Intercept options.
 
     Returns:
         Intercept state.
     """
 
-    assert client.post('/api/v1/proxy/start', json={'vault_id': vault['id']}).json()['running'] is True
+    assert client.post('/api/v1/proxy/start', json={}).json()['running'] is True
 
     response = client.put('/api/v1/proxy/intercept', json={'enabled': True, **options})
     assert response.status_code == 200
@@ -340,7 +339,7 @@ def test_state_defaults_validation_and_persistence(settings: Settings) -> None:
 
 def test_forward_edited_request(
     client:   TestClient,
-    vault:    dict,
+    workspace:    dict,
     echo:     EchoServer,
     settings: Settings,
     pool:     ThreadPoolExecutor,
@@ -350,7 +349,7 @@ def test_forward_edited_request(
     and history records what was sent.
     """
 
-    start(client, vault)
+    start(client, workspace)
 
     pending = browse(pool, settings, 'POST', f'{echo.url}/submit', content=b'original', headers={'X-Test': 'a'})
     item = held(client)[0]
@@ -387,12 +386,12 @@ def test_forward_edited_request(
     assert client.get(f'/api/v1/proxy/intercept/items/{item["id"]}').status_code == 404
     assert client.post('/api/v1/proxy/intercept/items/9999/drop').status_code == 404
 
-    flow = latest_flow(client, vault['id'])
+    flow = latest_flow(client)
 
     assert flow['intercepted'] is True
     assert flow['edited'] is True
 
-    stored = client.get(f'/api/v1/vaults/{vault["id"]}/flows/{flow["id"]}').json()
+    stored = client.get(f'/api/v1/flows/{flow["id"]}').json()
 
     assert stored['request_body']['content'] == 'edited body'
     assert header(stored['request_headers'], 'x-test') == 'edited'
@@ -400,7 +399,7 @@ def test_forward_edited_request(
 
 def test_forward_unchanged_is_not_edited(
     client:   TestClient,
-    vault:    dict,
+    workspace:    dict,
     echo:     EchoServer,
     settings: Settings,
     pool:     ThreadPoolExecutor,
@@ -409,7 +408,7 @@ def test_forward_unchanged_is_not_edited(
     Forwarding without changes (or with identical values) is not an edit.
     """
 
-    start(client, vault)
+    start(client, workspace)
 
     pending = browse(pool, settings, 'GET', f'{echo.url}/same')
     item = held(client)[0]
@@ -419,7 +418,7 @@ def test_forward_unchanged_is_not_edited(
     assert released['edited'] is False
     assert pending.result(timeout=10).status_code == 200
 
-    flow = latest_flow(client, vault['id'])
+    flow = latest_flow(client)
 
     assert flow['intercepted'] is True
     assert flow['edited'] is False
@@ -427,7 +426,7 @@ def test_forward_unchanged_is_not_edited(
 
 def test_edit_validation(
     client:   TestClient,
-    vault:    dict,
+    workspace:    dict,
     echo:     EchoServer,
     settings: Settings,
     pool:     ThreadPoolExecutor,
@@ -436,7 +435,7 @@ def test_edit_validation(
     Edits that do not fit the message are rejected and leave it held.
     """
 
-    start(client, vault)
+    start(client, workspace)
 
     pending = browse(pool, settings, 'GET', f'{echo.url}/validate')
     item_id = held(client)[0]['id']
@@ -454,7 +453,7 @@ def test_edit_validation(
 
 def test_hold_and_edit_response(
     client:   TestClient,
-    vault:    dict,
+    workspace:    dict,
     echo:     EchoServer,
     settings: Settings,
     pool:     ThreadPoolExecutor,
@@ -463,7 +462,7 @@ def test_hold_and_edit_response(
     A held response is edited before it reaches the client.
     """
 
-    start(client, vault, requests=False, responses=True)
+    start(client, workspace, requests=False, responses=True)
 
     pending = browse(pool, settings, 'GET', f'{echo.url}/page')
     item = held(client)[0]
@@ -487,7 +486,7 @@ def test_hold_and_edit_response(
     assert response.status_code == 201
     assert response.text == 'patched'
 
-    flow = latest_flow(client, vault['id'])
+    flow = latest_flow(client)
 
     assert flow['status_code'] == 201
     assert flow['edited'] is True
@@ -495,7 +494,7 @@ def test_hold_and_edit_response(
 
 def test_drop_request_and_response(
     client:   TestClient,
-    vault:    dict,
+    workspace:    dict,
     echo:     EchoServer,
     settings: Settings,
     pool:     ThreadPoolExecutor,
@@ -505,7 +504,7 @@ def test_drop_request_and_response(
     reaches the client. Both are recorded with the drop as error.
     """
 
-    start(client, vault, responses=True)
+    start(client, workspace, responses=True)
 
     pending = browse(pool, settings, 'GET', f'{echo.url}/drop-me')
     item = held(client)[0]
@@ -514,7 +513,7 @@ def test_drop_request_and_response(
     assert pending.result(timeout=10).status_code == 502
     assert echo.received == []
 
-    flow = latest_flow(client, vault['id'])
+    flow = latest_flow(client)
 
     assert flow['error'] == 'Dropped in intercept'
     assert flow['status_code'] is None
@@ -532,7 +531,7 @@ def test_drop_request_and_response(
     assert pending.result(timeout=10).status_code == 502
     assert len(echo.received) == 1
 
-    flow = latest_flow(client, vault['id'], count=2)
+    flow = latest_flow(client, count=2)
 
     assert flow['error'] == 'Dropped in intercept'
     assert flow['status_code'] == 200
@@ -540,7 +539,7 @@ def test_drop_request_and_response(
 
 def test_in_scope_only_skips_out_of_scope_hosts(
     client:   TestClient,
-    vault:    dict,
+    workspace:    dict,
     echo:     EchoServer,
     settings: Settings,
     pool:     ThreadPoolExecutor,
@@ -549,14 +548,14 @@ def test_in_scope_only_skips_out_of_scope_hosts(
     With in_scope_only, out-of-scope hosts pass through without holding.
     """
 
-    start(client, vault)
+    start(client, workspace)
 
     out_of_scope = echo.url.replace('127.0.0.1', 'localhost')
 
     assert browse(pool, settings, 'GET', f'{out_of_scope}/free').result(timeout=10).status_code == 200
     assert client.get('/api/v1/proxy/intercept').json()['held'] == []
 
-    flow = latest_flow(client, vault['id'])
+    flow = latest_flow(client)
 
     assert flow['in_scope'] is False
     assert flow['intercepted'] is False
@@ -575,7 +574,7 @@ def test_in_scope_only_skips_out_of_scope_hosts(
 
 def test_disabling_releases_held_messages(
     client:   TestClient,
-    vault:    dict,
+    workspace:    dict,
     echo:     EchoServer,
     settings: Settings,
     pool:     ThreadPoolExecutor,
@@ -585,7 +584,7 @@ def test_disabling_releases_held_messages(
     announced on the event bus that feeds the realtime channel.
     """
 
-    start(client, vault)
+    start(client, workspace)
 
     subscription = client.app.state.container.bus.subscribe()
 
@@ -620,8 +619,6 @@ def test_disabling_releases_held_messages(
     released_events = [message for message in seen if message['type'] == 'intercept.released']
 
     assert len(held_events) == 2
-    assert held_events[0]['vault_id'] is None
-    assert held_events[0]['data']['vault_id'] == vault['id']
     assert {event['data']['reason'] for event in released_events} == {'disabled'}
     assert {event['data']['decision'] for event in released_events} == {'forward'}
     assert any(message['type'] == 'proxy.status' and message['data']['held'] == 2 for message in seen)
@@ -645,8 +642,8 @@ def test_hold_timeout_forwards_unchanged(
     )
 
     with build_client(settings) as client:
-        vault = client.post('/api/v1/vaults', json={'name': 'Timeout', 'target_domain': '127.0.0.1'}).json()
-        assert start(client, vault)['timeout'] == 0.5
+        workspace = client.patch('/api/v1/workspace', json={'name': 'Timeout', 'target_domain': '127.0.0.1'}).json()
+        assert start(client, workspace)['timeout'] == 0.5
 
         began = time.time()
         response = browse(pool, settings, 'GET', f'{echo.url}/slow').result(timeout=10)
@@ -655,7 +652,7 @@ def test_hold_timeout_forwards_unchanged(
         assert time.time() - began >= 0.5
         assert client.get('/api/v1/proxy/intercept').json()['held'] == []
 
-        flow = latest_flow(client, vault['id'])
+        flow = latest_flow(client)
 
         assert flow['intercepted'] is True
         assert flow['edited'] is False
@@ -663,7 +660,7 @@ def test_hold_timeout_forwards_unchanged(
 
 def test_stop_releases_held_messages(
     client:   TestClient,
-    vault:    dict,
+    workspace:    dict,
     echo:     EchoServer,
     settings: Settings,
     pool:     ThreadPoolExecutor,
@@ -672,7 +669,7 @@ def test_stop_releases_held_messages(
     Stopping the proxy forwards held messages instead of leaving them hanging.
     """
 
-    start(client, vault)
+    start(client, workspace)
 
     pending = browse(pool, settings, 'GET', f'{echo.url}/stopping')
     held(client)
@@ -687,7 +684,7 @@ def test_stop_releases_held_messages(
 
 def test_tunnel_request_and_response_edits_keep_alive(
     client:   TestClient,
-    vault:    dict,
+    workspace:    dict,
     tls_echo: EchoServer,
     settings: Settings,
     pool:     ThreadPoolExecutor,
@@ -698,7 +695,7 @@ def test_tunnel_request_and_response_edits_keep_alive(
     """
 
     trust(client, tls_echo)
-    start(client, vault, responses=True)
+    start(client, workspace, responses=True)
 
     def two_requests() -> List[httpx.Response]:
         """
@@ -743,7 +740,7 @@ def test_tunnel_request_and_response_edits_keep_alive(
     assert tls_echo.received[0]['path'] == '/rewritten?x=1'
     assert tls_echo.received[0]['body'] == 'longer body'
 
-    flow = latest_flow(client, vault['id'], count=2)
+    flow = latest_flow(client, count=2)
 
     assert flow['path'] == '/second'
     assert flow['intercepted'] is True
@@ -779,9 +776,9 @@ def test_large_tunnel_bodies_are_held_headers_only(
             yield b'y' * 10
 
     with build_client(settings) as client:
-        vault = client.post('/api/v1/vaults', json={'name': 'Large', 'target_domain': '127.0.0.1'}).json()
+        workspace = client.patch('/api/v1/workspace', json={'name': 'Large', 'target_domain': '127.0.0.1'}).json()
         trust(client, tls_echo)
-        start(client, vault)
+        start(client, workspace)
 
         pending = browse(pool, settings, 'POST', f'{tls_echo.url}/upload', content=payload)
         item = held(client)[0]
@@ -815,45 +812,9 @@ def test_large_tunnel_bodies_are_held_headers_only(
         assert pending.result(timeout=10).json()['body'] == 'y' * 100
 
 
-def test_held_messages_stay_in_their_vault(
-    client:   TestClient,
-    vault:    dict,
-    echo:     EchoServer,
-    settings: Settings,
-    pool:     ThreadPoolExecutor,
-) -> None:
-    """
-    A message held for one vault never reaches an agent of another, even
-    after the capture vault changed; the user still decides it.
-    """
-
-    from app.core.agents.presets import FULL_ACCESS
-    from tests.agent_support import issue_token
-    from tests.test_agent_permissions import call
-
-    start(client, vault)
-
-    pending = browse(pool, settings, 'GET', f'{echo.url}/kept')
-    item = held(client)[0]
-    other = client.post('/api/v1/vaults', json={'name': 'Other', 'target_domain': '127.0.0.1'}).json()
-
-    assert client.post('/api/v1/proxy/start', json={'vault_id': other['id']}).status_code == 200
-
-    stranger, _token = issue_token(client, 'Other vault agent', grants=FULL_ACCESS.to_json(), all_vaults=False, vault_ids=[other['id']])
-
-    assert call(client, stranger, 'intercept_list') == []
-    assert call(client, stranger, 'intercept_forward', item_id=item['id'])['error']['code'] == 'not_found'
-    assert call(client, stranger, 'intercept_drop', item_id=item['id'])['error']['code'] == 'not_found'
-    assert call(client, stranger, 'intercept_release_all') == {'released': 0}
-
-    released = client.post(f'/api/v1/proxy/intercept/items/{item["id"]}/forward', json={})
-
-    assert released.status_code == 200 and pending.result(timeout=10).status_code == 200
-
-
 def test_two_decisions_on_one_message_race_safely(
     client:   TestClient,
-    vault:    dict,
+    workspace:    dict,
     echo:     EchoServer,
     settings: Settings,
     pool:     ThreadPoolExecutor,
@@ -863,7 +824,7 @@ def test_two_decisions_on_one_message_race_safely(
     conflict, and the request is relayed once.
     """
 
-    start(client, vault)
+    start(client, workspace)
 
     pending = browse(pool, settings, 'GET', f'{echo.url}/race')
     item = held(client)[0]
@@ -879,7 +840,7 @@ def test_two_decisions_on_one_message_race_safely(
 
 def test_a_client_that_gives_up_releases_its_message(
     client:   TestClient,
-    vault:    dict,
+    workspace:    dict,
     echo:     EchoServer,
     settings: Settings,
     pool:     ThreadPoolExecutor,
@@ -889,7 +850,7 @@ def test_a_client_that_gives_up_releases_its_message(
     message out of the queue; deciding it afterwards changes nothing.
     """
 
-    start(client, vault)
+    start(client, workspace)
 
     pending = browse(pool, settings, 'GET', f'{echo.url}/gone', timeout=1.5)
     item = held(client)[0]

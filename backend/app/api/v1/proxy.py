@@ -32,7 +32,6 @@ from app.schemas.proxy import (
     FlowDetail,
     FlowSummary,
     HostSummary,
-    ProxyControl,
     ProxyListenSettings,
     ProxyListenUpdate,
     ProxyCaInfo,
@@ -56,12 +55,12 @@ async def proxy_status(container: ContainerDep) -> ProxyStatus:
 
 
 @router.post('/proxy/start', response_model=ProxyStatus)
-async def start_proxy(payload: ProxyControl, container: ContainerDep) -> ProxyStatus:
+async def start_proxy(container: ContainerDep) -> ProxyStatus:
     """
-    Start capturing traffic into a vault.
+    Start capturing traffic.
     """
 
-    return await container.proxy.start(payload.vault_id)
+    return await container.proxy.start()
 
 
 @router.post('/proxy/stop', response_model=ProxyStatus)
@@ -71,15 +70,6 @@ async def stop_proxy(container: ContainerDep) -> ProxyStatus:
     """
 
     return await container.proxy.stop()
-
-
-@router.put('/proxy/vault', response_model=ProxyStatus)
-async def set_proxy_vault(payload: ProxyControl, container: ContainerDep) -> ProxyStatus:
-    """
-    Route captured traffic to another vault.
-    """
-
-    return await container.proxy.set_vault(payload.vault_id)
 
 
 @router.get('/proxy/settings', response_model=ProxyListenSettings)
@@ -258,9 +248,8 @@ async def regenerate_ca(container: ContainerDep) -> ProxyCaInfo:
     return ProxyCaInfo(**asdict(info))
 
 
-@router.get('/vaults/{vault_id}/flows', response_model=List[FlowSummary])
+@router.get('/flows', response_model=List[FlowSummary])
 async def list_flows(
-    vault_id:     int,
     proxy:        Proxy,
     before_id:    Optional[int] = None,
     in_scope:     Optional[bool] = None,
@@ -314,30 +303,29 @@ async def list_flows(
         limit          = limit,
     )
 
-    return await proxy.history(vault_id, criteria)
+    return await proxy.history(criteria)
 
 
-@router.get('/vaults/{vault_id}/flows/hosts', response_model=List[HostSummary])
-async def list_hosts(vault_id: int, proxy: Proxy) -> List[HostSummary]:
+@router.get('/flows/hosts', response_model=List[HostSummary])
+async def list_hosts(proxy: Proxy) -> List[HostSummary]:
     """
     Hosts seen in HTTP history.
     """
 
-    return await proxy.hosts(vault_id)
+    return await proxy.hosts()
 
 
-@router.get('/vaults/{vault_id}/flows/{flow_id}', response_model=FlowDetail)
-async def get_flow(vault_id: int, flow_id: int, proxy: Proxy) -> FlowDetail:
+@router.get('/flows/{flow_id}', response_model=FlowDetail)
+async def get_flow(flow_id: int, proxy: Proxy) -> FlowDetail:
     """
     Full request and response of one flow.
     """
 
-    return await proxy.get(vault_id, flow_id)
+    return await proxy.get(flow_id)
 
 
-@router.get('/vaults/{vault_id}/flows/{flow_id}/body/{part}', response_class=Response)
+@router.get('/flows/{flow_id}/body/{part}', response_class=Response)
 async def download_body(
-    vault_id: int,
     flow_id:  int,
     part:     BodyPart,
     exports:  BodyExports,
@@ -357,7 +345,7 @@ async def download_body(
     in the workstation's origin.
     """
 
-    body, redacted = await exports.download(vault_id, flow_id, part, decoded, reveal)
+    body, redacted = await exports.download(flow_id, part, decoded, reveal)
 
     return Response(
         content    = body.data,
@@ -372,19 +360,19 @@ async def download_body(
     )
 
 
-@router.delete('/vaults/{vault_id}/flows', response_model=FlowClearResult)
-async def clear_flows(vault_id: int, proxy: Proxy) -> FlowClearResult:
+@router.delete('/flows', response_model=FlowClearResult)
+async def clear_flows(proxy: Proxy) -> FlowClearResult:
     """
-    Delete the vault's HTTP history, except evidence of findings.
+    Delete the workspace's HTTP history, except evidence of findings.
     """
 
-    return await proxy.clear(vault_id)
+    return await proxy.clear()
 
 
-@router.post('/vaults/{vault_id}/replay', response_model=FlowDetail)
-async def replay(vault_id: int, payload: ReplayRequest, proxy: Proxy) -> FlowDetail:
+@router.post('/replay', response_model=FlowDetail)
+async def replay(payload: ReplayRequest, proxy: Proxy) -> FlowDetail:
     """
     Send a request from the replay tool; it is recorded in history.
     """
 
-    return await proxy.replay(vault_id, payload)
+    return await proxy.replay(payload)

@@ -22,14 +22,6 @@ const menus: MenusMessages = {
     export:        'Экспорт',
   },
 
-  vault: {
-    openActive: 'Открыто (активное пространство)',
-    switchTo:   'Переключиться на это пространство',
-    domain:     'Копировать домен программы',
-    program:    'Открыть страницу программы',
-    delete:     'Удалить пространство…',
-  },
-
   conversation: {
     pauseSharing: 'Приостановить передачу контекста',
     shareAgain:   'Снова делиться этим видом',
@@ -74,9 +66,6 @@ const menus: MenusMessages = {
   },
 
   payloads: {
-    dupSame:      'Рядом с этой',
-    dupVault:     'В это пространство',
-    dupGlobal:    'В глобальную библиотеку',
     makeCopy:     'Сделать копию',
     hide:         'Скрыть',
     deleteColl:   'Удалить коллекцию…',
@@ -119,7 +108,6 @@ const menus: MenusMessages = {
     refresh:  'Обновить скоуп',
     watch:    'Следить',
     unwatch:  'Не следить',
-    vault:    'Открыть его пространство',
     provider: 'Открыть на платформе',
     copy:     'Копировать ссылку на программу',
     review:   'Посмотреть изменение',
@@ -232,7 +220,6 @@ const menus: MenusMessages = {
 
   skill: {
     customize:   'Настроить (копия в мою библиотеку)',
-    copyToVault: 'Копировать в это пространство',
     enable:      'Включить',
     disable:     'Выключить',
     export:      'Экспорт SKILL.md',

@@ -18,7 +18,6 @@ from app.core.agents.permissions import Action, Resource
 from app.core.reports.kinds import ReportStatus
 from app.mcp.disclosure import RevealSecrets
 from app.mcp.toolkit import Toolkit
-from app.mcp.tools.params import VaultId
 from app.mcp.tools.report_params import Format, ReportId, View
 from app.schemas.reports import StatusChange
 
@@ -36,7 +35,6 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('report_status', requires=(Resource.REPORTS, Action.UPDATE), idempotent=True)
     async def report_status(
-        vault_id:  VaultId,
         report_id: ReportId,
         status:    Annotated[ReportStatus, Field(description='draft, in_review or final; draft reopens a final report.')],
         force:     Force = False,
@@ -51,13 +49,12 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            report = await services.reports.review.move(vault_id, report_id, StatusChange(status=status, force=force))
+            report = await services.reports.review.move(report_id, StatusChange(status=status, force=force))
 
         return {**disclosure.reports(report), **disclosure.marker}
 
     @toolkit.tool('report_export', requires=(Resource.REPORTS, Action.EXPORT), read_only=True)
     async def report_export(
-        vault_id:       VaultId,
         report_id:      ReportId,
         format:         Format,
         view:           View = None,
@@ -75,7 +72,7 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure(reveal_secrets)
 
         async with toolkit.services() as services:
-            export = await services.reports.renders.export(vault_id, report_id, format, view, keep_secrets, force)
+            export = await services.reports.renders.export(report_id, format, view, keep_secrets, force)
 
         record = {
             'filename':         export.filename,

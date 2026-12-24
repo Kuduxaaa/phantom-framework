@@ -1,5 +1,5 @@
 """
-Vault files core (`docs/files/index.md`): pure rules and the storage
+Workspace files core (`docs/files/index.md`): pure rules and the storage
 adapter, no database.
 
 | Module | Concern |

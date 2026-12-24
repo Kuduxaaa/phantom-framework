@@ -21,7 +21,6 @@ class AuditFilter:
     Attributes:
         agent_id: Only this agent.
         token_id: Only this token.
-        vault_id: Only this vault.
         outcome: Only this outcome (`ok`, `denied`, `error`).
         before_id: Rows older than this id (the next page).
         limit: Most rows returned.
@@ -29,7 +28,6 @@ class AuditFilter:
 
     agent_id:  Optional[int] = None
     token_id:  Optional[int] = None
-    vault_id:  Optional[int] = None
     outcome:   Optional[str] = None
     before_id: Optional[int] = None
     limit:     int = 50
@@ -55,9 +53,6 @@ class AgentAuditRepository(BaseRepository[AgentAudit]):
 
         if where.token_id is not None:
             conditions.append(AgentAudit.token_id == where.token_id)
-
-        if where.vault_id is not None:
-            conditions.append(AgentAudit.vault_id == where.vault_id)
 
         if where.outcome is not None:
             conditions.append(AgentAudit.outcome == where.outcome)

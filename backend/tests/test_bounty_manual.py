@@ -1,7 +1,7 @@
 """
 Private engagements: scope files in three forms; an engagement recorded
 by hand with its authorization lives under a local account, never
-reaches a platform, makes a vault whose engagement window is the
+reaches a platform, makes a workspace whose engagement window is the
 authorization's dates, keeps policy versions, and applies a narrowing
 scope edit at once while a widening one waits for Adopt.
 """
@@ -46,7 +46,7 @@ def test_scope_files_in_lines_csv_and_json() -> None:
         parse_scope('[{"in_scope": true}]')
 
 
-def test_a_private_engagement_becomes_a_vault_with_its_window(client: TestClient) -> None:
+def test_a_private_engagement_becomes_a_workspace_with_its_window(client: TestClient) -> None:
     created = client.post(f'{BASE}/engagements', json={
         'name': 'Acme client test', 'url': 'https://tickets.acme.test/SEC-42', 'policy': '# Rules\n\nNo denial of service.', 'scope': SCOPE,
         'authorization': {'granted_by': 'Jane Roe, CISO', 'reference': 'SOW 2026-11', 'starts_on': '2026-12-01', 'ends_on': '2026-12-31'},
@@ -64,17 +64,18 @@ def test_a_private_engagement_becomes_a_vault_with_its_window(client: TestClient
     assert client.post(f'{BASE}/programs/{program["id"]}/refresh').status_code == 422
     assert client.post(f'{BASE}/accounts/{accounts[0]["id"]}/sync').json()['error']['details']['code'] == 'manual'
 
-    vault = client.post(f'{BASE}/programs/{program["id"]}/vault', json={'confirm': True}).json()
-    engagement = client.get(f'/api/v1/vaults/{vault["vault_id"]}/engagement').json()
+    assert client.put(f'{BASE}/programs/{program["id"]}/workspace', json={'confirm': True}).json()['in_use'] is True
+
+    engagement = client.get('/api/v1/engagement').json()
 
     assert engagement['starts_on'] == '2026-12-01' and engagement['ends_on'] == '2026-12-31'
 
-    entries = {row['value']: row['effect'] for row in client.get(f'/api/v1/vaults/{vault["vault_id"]}/scope/entries').json()}
+    entries = {row['value']: row['effect'] for row in client.get('/api/v1/scope/entries').json()}
 
     assert entries['*.acme.test'] == 'include' and entries['legacy.acme.test'] == 'exclude'
 
     narrowed = client.patch(f'{BASE}/engagements/{program["id"]}', json={'scope': SCOPE.replace('*.acme.test\n', ''), 'policy': '# Rules\n\nNo denial of service. No phishing.'}).json()
-    entries = {row['value'] for row in client.get(f'/api/v1/vaults/{vault["vault_id"]}/scope/entries').json() if row['source'] == 'import:manual'}
+    entries = {row['value'] for row in client.get('/api/v1/scope/entries').json() if row['source'] == 'import:manual'}
 
     assert '*.acme.test' not in entries and 'https://app.acme.test/admin' in entries
     assert len(client.get(f'{BASE}/programs/{program["id"]}/policy-history').json()) == 2
@@ -82,7 +83,7 @@ def test_a_private_engagement_becomes_a_vault_with_its_window(client: TestClient
 
     client.patch(f'{BASE}/engagements/{program["id"]}', json={'scope': SCOPE.replace('*.acme.test\n', 'new.acme.test\n')})
     snapshots = client.get(f'{BASE}/programs/{program["id"]}/snapshots').json()
-    entries = {row['value'] for row in client.get(f'/api/v1/vaults/{vault["vault_id"]}/scope/entries').json()}
+    entries = {row['value'] for row in client.get('/api/v1/scope/entries').json()}
 
     assert snapshots[0]['widened'] is True and 'new.acme.test' not in entries
 

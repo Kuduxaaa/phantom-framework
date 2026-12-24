@@ -23,14 +23,14 @@ class FileRedactedCopies(FileContentService):
     Make redacted copies of text files.
     """
 
-    async def redacted_name(self, vault_id: int, folder_id: Optional[int], name: str) -> str:
+    async def redacted_name(self, folder_id: Optional[int], name: str) -> str:
         """
         `<name> (redacted).<ext>`, numbered when taken.
         """
 
         suffix = extension(name)
         base = f'{stem(name)} (redacted)'
-        taken = await self.files.keys_in(vault_id, folder_id)
+        taken = await self.files.keys_in(folder_id)
         number = 1
 
         while True:
@@ -42,34 +42,34 @@ class FileRedactedCopies(FileContentService):
 
             number += 1
 
-    async def redacted_copy(self, vault_id: int, file_id: int) -> RedactedCopyRead:
+    async def redacted_copy(self, file_id: int) -> RedactedCopyRead:
         """
         Copy a text file with its credentials masked; the original is not
         changed.
 
         Raises:
-            NotFoundError: The file is not in the vault.
+            NotFoundError: The file is not in the workspace.
             InvalidValueError: Not a text file, or too large to read.
             InvalidStateError: The stored bytes no longer match.
         """
 
-        source = await self.owned(vault_id, file_id)
+        source = await self.owned(file_id)
         text = await self.whole_text(source)
         masked = redact_text(text)
-        name = await self.redacted_name(vault_id, source.folder_id, source.name)
+        name = await self.redacted_name(source.folder_id, source.name)
         origin = f'file:{source.id}'
 
         if source.note_id is not None or (extension(name) in ('md', 'markdown') and note_sized(masked)):
-            created = await self.create_note_file(vault_id, source.folder_id, name, masked, 'redacted', origin)
+            created = await self.create_note_file(source.folder_id, name, masked, 'redacted', origin)
         else:
             data = masked.encode('utf-8')
 
             if len(data) > MAX_TEXT_BYTES:
                 raise self.too_large(MAX_TEXT_BYTES, 'text')
 
-            await self.ensure_room(vault_id)
+            await self.ensure_room()
 
-            received = await self.receive(vault_id, single(data), len(data))
-            created = await self.store(vault_id, source.folder_id, name, received, 'redacted', origin=origin)
+            received = await self.receive(single(data), len(data))
+            created = await self.store(source.folder_id, name, received, 'redacted', origin=origin)
 
         return RedactedCopyRead(file=created, original_id=source.id, original_sha256=source.sha256, changed=masked != text)

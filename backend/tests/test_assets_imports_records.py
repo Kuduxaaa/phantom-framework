@@ -8,7 +8,7 @@ import json
 
 from fastapi.testclient import TestClient
 
-from tests.annotations_support import vault_url
+from tests.annotations_support import workspace_url
 
 
 ZONE = """$ORIGIN acme.test.
@@ -43,37 +43,37 @@ GRAPHQL = json.dumps({'data': {'__schema': {
 }}})
 
 
-def values(client: TestClient, vault_id: int, kind: str) -> set:
-    rows = client.get(f'{vault_url(vault_id)}/assets', params={'type': kind, 'review': ['discovered', 'accepted', 'ignored']}).json()['items']
+def values(client: TestClient, kind: str) -> set:
+    rows = client.get(f'{workspace_url()}/assets', params={'type': kind, 'review': ['discovered', 'accepted', 'ignored']}).json()['items']
 
     return {row['value'] for row in rows}
 
 
-def test_dns_zone_records(client: TestClient, vault: dict) -> None:
-    result = client.post(f'{vault_url(vault["id"])}/assets/import', json={'format': 'dns', 'content': ZONE, 'dry_run': False})
+def test_dns_zone_records(client: TestClient, workspace: dict) -> None:
+    result = client.post(f'{workspace_url()}/assets/import', json={'format': 'dns', 'content': ZONE, 'dry_run': False})
 
     assert result.status_code == 200, result.text
     assert (result.json()['rows'], result.json()['valid']) == (6, 6)
 
-    assert {'api.acme.test', 'www.acme.test', 'mx.acme.test', 'ns1.acme.test'} <= values(client, vault['id'], 'subdomain')
-    assert {'10.0.0.5', '2001:db8::5'} <= values(client, vault['id'], 'ip')
+    assert {'api.acme.test', 'www.acme.test', 'mx.acme.test', 'ns1.acme.test'} <= values(client, 'subdomain')
+    assert {'10.0.0.5', '2001:db8::5'} <= values(client, 'ip')
 
 
-def test_nmap_xml_services(client: TestClient, vault: dict) -> None:
-    client.post(f'{vault_url(vault["id"])}/assets/import', json={'format': 'nmap', 'content': NMAP, 'dry_run': False})
+def test_nmap_xml_services(client: TestClient, workspace: dict) -> None:
+    client.post(f'{workspace_url()}/assets/import', json={'format': 'nmap', 'content': NMAP, 'dry_run': False})
 
-    services = values(client, vault['id'], 'service')
+    services = values(client, 'service')
 
     assert any(value.startswith('10.0.0.5:443') for value in services)
     assert not any(':22' in value for value in services)
 
     hostile = '<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "b">]><nmaprun>&a;</nmaprun>'
 
-    assert client.post(f'{vault_url(vault["id"])}/assets/import', json={'format': 'nmap', 'content': hostile}).status_code == 422
+    assert client.post(f'{workspace_url()}/assets/import', json={'format': 'nmap', 'content': hostile}).status_code == 422
 
 
-def test_graphql_introspection(client: TestClient, vault: dict) -> None:
-    preview = client.post(f'{vault_url(vault["id"])}/assets/import', json={'format': 'graphql', 'content': GRAPHQL, 'base_url': 'https://api.acme.test/graphql'}).json()
+def test_graphql_introspection(client: TestClient, workspace: dict) -> None:
+    preview = client.post(f'{workspace_url()}/assets/import', json={'format': 'graphql', 'content': GRAPHQL, 'base_url': 'https://api.acme.test/graphql'}).json()
 
     assert preview['api']['operations'] == 3
-    assert client.post(f'{vault_url(vault["id"])}/assets/import', json={'format': 'graphql', 'content': GRAPHQL}).status_code == 422
+    assert client.post(f'{workspace_url()}/assets/import', json={'format': 'graphql', 'content': GRAPHQL}).status_code == 422

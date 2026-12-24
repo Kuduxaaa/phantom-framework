@@ -1,5 +1,5 @@
 /**
- * The agents the user set up, and what they work on in the active vault.
+ * The agents the user set up, and what they work on in the active workspace.
  * `team.updated` keeps the list and the open run current; a burst of
  * events reads the run once.
  */
@@ -10,12 +10,12 @@ import { realtime } from '@/api/realtime'
 import { bridgeApi, teamApi } from '@/api/resources'
 import type { TeamAgent, TeamAgentInput, TeamRun, TeamRunInput, TeamRunSummary } from '@/api/teamTypes'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 const SETTLE_MS = 250
 
 export const useTeamStore = defineStore('team', () => {
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const ui = useUiStore()
 
   const agents = ref<TeamAgent[]>([])
@@ -24,39 +24,25 @@ export const useTeamStore = defineStore('team', () => {
   const openId = ref<number | null>(null)
   const ready = ref<boolean>(false)
 
-  const vaultId = computed<number | null>(() => vaults.activeId)
-
   let timer: number | null = null
-
-  function requireVault(): number {
-    if (vaultId.value === null) {
-      throw new Error('The workspace is not ready yet')
-    }
-
-    return vaultId.value
-  }
 
   async function loadAgents(): Promise<void> {
     agents.value = await teamApi.agents()
   }
 
   async function load(): Promise<void> {
-    const id = vaultId.value
-
-    if (id === null) {
+    if (!workspace.ready) {
       return
     }
 
     try {
-      const [found] = await Promise.all([teamApi.runs(id), loadAgents()])
+      const [found] = await Promise.all([teamApi.runs(), loadAgents()])
 
-      if (id === vaultId.value) {
-        runs.value = found
-      }
+      runs.value = found
     } catch (error) {
       ui.fail(error)
     } finally {
-      ready.value = id === vaultId.value
+      ready.value = true
     }
   }
 
@@ -76,33 +62,33 @@ export const useTeamStore = defineStore('team', () => {
     }
 
     if (id !== null) {
-      keep(await teamApi.run(requireVault(), id))
+      keep(await teamApi.run(id))
     }
   }
 
   async function start(input: TeamRunInput): Promise<TeamRun> {
-    const run = await teamApi.start(requireVault(), input)
+    const run = await teamApi.start(input)
 
     keep(run)
 
     return run
   }
 
-  const stop = async (id: number): Promise<void> => keep(await teamApi.stop(requireVault(), id))
-  const say = async (id: number, text: string, to: string): Promise<void> => keep(await teamApi.say(requireVault(), id, text, to))
+  const stop = async (id: number): Promise<void> => keep(await teamApi.stop(id))
+  const say = async (id: number, text: string, to: string): Promise<void> => keep(await teamApi.say(id, text, to))
 
   async function decide(approvalId: number, decision: 'approve' | 'deny'): Promise<void> {
     await bridgeApi.decide(approvalId, decision)
 
     if (current.value) {
-      keep(await teamApi.run(requireVault(), current.value.id))
+      keep(await teamApi.run(current.value.id))
     }
   }
 
   async function record(runId: number, claimId: number): Promise<number> {
-    const { finding_id: id } = await teamApi.record(requireVault(), runId, claimId)
+    const { finding_id: id } = await teamApi.record(runId, claimId)
 
-    keep(await teamApi.run(requireVault(), runId))
+    keep(await teamApi.run(runId))
 
     return id
   }
@@ -112,7 +98,7 @@ export const useTeamStore = defineStore('team', () => {
   }
 
   async function remove(id: number): Promise<void> {
-    await teamApi.remove(requireVault(), id)
+    await teamApi.remove(id)
     forget(id)
   }
 
@@ -148,8 +134,8 @@ export const useTeamStore = defineStore('team', () => {
 
       const id = openId.value
 
-      if (id !== null && vaultId.value !== null) {
-        teamApi.run(vaultId.value, id).then(keep).catch(() => undefined)
+      if (id !== null && workspace.ready) {
+        teamApi.run(id).then(keep).catch(() => undefined)
       }
     }, SETTLE_MS)
   }
@@ -179,7 +165,7 @@ export const useTeamStore = defineStore('team', () => {
     }
   })
 
-  watch(vaultId, () => {
+  watch(() => workspace.ready, () => {
     runs.value = []
     current.value = null
     ready.value = false

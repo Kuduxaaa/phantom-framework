@@ -1,7 +1,7 @@
 """
 Analyze scripts (`docs/guides/assets.md`, "Analyze scripts").
 
-Reads the JavaScript responses already in a vault's history (the newest
+Reads the JavaScript responses already in a workspace's history (the newest
 MAX_SCRIPTS, each up to MAX_SCRIPT_BYTES once decoded), finds the
 endpoints they name (`app/core/assets/scripts.py`) and adds them to the
 inventory as `discovered` endpoints of their origin, linked to the host
@@ -13,7 +13,7 @@ scope. Running it again finds nothing new unless new scripts were
 captured; a rebuild clears what it added, like other proxy evidence.
 """
 
-from datetime import datetime, timezone
+from datetime import timezone
 from typing import Any, Dict, List, Tuple
 
 from sqlalchemy import or_, select
@@ -62,9 +62,9 @@ def script_evidence(flow: Any, text: str) -> Tuple[Evidence, int]:
     return evidence, count
 
 
-async def analyze_scripts(session: Any, vault: Any) -> Dict[str, int]:
+async def analyze_scripts(session: Any, workspace: Any) -> Dict[str, int]:
     """
-    Read the vault's captured scripts and add the endpoints they name.
+    Read the workspace's captured scripts and add the endpoints they name.
 
     Returns:
         {scripts, endpoints, created}: scripts read, endpoints named,
@@ -73,7 +73,6 @@ async def analyze_scripts(session: Any, vault: Any) -> Dict[str, int]:
 
     rows = await session.execute(
         select(ProxyFlow)
-        .where(ProxyFlow.vault_id == vault.id)
         .where(ProxyFlow.status_code == 200)
         .where(or_(ProxyFlow.mime_type.ilike('%javascript%'), ProxyFlow.mime_type.ilike('%ecmascript%'), ProxyFlow.path.ilike('%.js'), ProxyFlow.path.ilike('%.mjs')))
         .order_by(ProxyFlow.id.desc())
@@ -101,7 +100,7 @@ async def analyze_scripts(session: Any, vault: Any) -> Dict[str, int]:
     if not items:
         return {'scripts': scripts, 'endpoints': 0, 'created': 0}
 
-    writer = AssetWriter(session, vault.id, vault.scope, actor=current_actor(), review=ReviewState.DISCOVERED)
+    writer = AssetWriter(session, workspace.scope, actor=current_actor(), review=ReviewState.DISCOVERED)
     stats = await writer.write(items)
     await session.commit()
 

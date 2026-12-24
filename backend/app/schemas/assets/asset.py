@@ -39,7 +39,6 @@ class AssetSummary(BaseModel):
     """
 
     id:                int
-    vault_id:          int
     type:              TypeName
     key:               str
     value:             str
@@ -80,7 +79,7 @@ class AssetPage(BaseModel):
 
 class AssetCounts(BaseModel):
     """
-    A vault's inventory at a glance, and how far its sync has read.
+    A workspace's inventory at a glance, and how far its sync has read.
 
     Attributes:
         pending_flows: Flows captured since the last sync.
@@ -180,7 +179,7 @@ class AssetLinks(BaseModel):
 
 class ProgramScopeItem(BaseModel):
     """
-    A scope item of the vault's bug bounty program that names the
+    A scope item of the workspace's bug bounty program that names the
     asset's host, as the latest snapshot states it.
     """
 
@@ -248,7 +247,7 @@ class AssetUpdate(Schema):
 
 class BulkReview(Schema):
     """
-    One review decision for many assets of the vault.
+    One review decision for many assets of the workspace.
     """
 
     ids:    AssetIds

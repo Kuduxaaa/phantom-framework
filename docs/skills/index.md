@@ -27,13 +27,12 @@ permissions.
 | Kind | Where it lives | Who changes it |
 |---|---|---|
 | Built-in | ships with Phantom | updated with Phantom; copy it to customize |
-| Custom | your library, every vault | you |
-| Vault | one vault, e.g. a program's rules | you; removed with the vault |
+| Custom | your library | you |
 
 ## Using skills
 
 - **Skills page.** Open it from **More › Library › Skills** or with `G`
-  then `K`. The list on the left follows the current workspace: its skills, your
+  then `K`. The list on the left shows your
   own and the built-in ones, by category, with a filter for each kind.
   A skill opens on three tabs:
   - **Overview**: the checklist, the method, the sections an agent loads
@@ -47,9 +46,7 @@ permissions.
   - **Versions**: every saved version, what changed since an older one,
     and Restore, which saves the old text again as a new version.
 
-  The switch in the head turns a skill on or off; in a vault it applies
-  to that vault only. **New** starts from a valid template and lets you
-  save to your library or to the vault, **Import** (the arrow in the
+  The switch in the head turns a skill on or off. **New** starts from a valid template, **Import** (the arrow in the
   library header) reads a `SKILL.md` file into your library, and
   **Export** downloads one. Every row has the same actions on right-click.
 - **With the agent.** You do not pick skills in the composer: the agent
@@ -68,20 +65,20 @@ permissions.
 - Run code, install anything or fetch from the network.
 - Grant an agent access. A skill can mention sending a request; only the
   agent's permissions and your approvals decide whether it may.
-- Override scope, redaction, vault isolation or approvals.
+- Override scope, redaction or approvals.
 
 ## Built-in skills
 
 | Skill | For |
 |---|---|
-| Authorization and scope validation | Checking the authorization, the vault scope, ownership and the rules of engagement before you test |
+| Authorization and scope validation | Checking the authorization, the workspace scope, ownership and the rules of engagement before you test |
 | Finding validation | Proving a suspected issue with a baseline, a marker and reproducible evidence; common false positives |
 | Severity assessment | Rating a validated finding from what was demonstrated, its preconditions and its reach, with a written rationale |
 | Research methodology | Planning and running an engagement: its type, the recon to record loop, time boxes, coverage and when to stop |
 | Threat modeling | Mapping assets, trust boundaries, data flows and entry points to decide what to test first |
 | Asset classification | Judging who owns an asset, its environment and sensitivity, with a recorded confidence |
 | Defensive application security | What each common control is meant to do, so a missing or misapplied one is recognised and the right defence named |
-| Secure code review | Tracing untrusted data from entry points to sinks in vault files and confirming suspicions against the target |
+| Secure code review | Tracing untrusted data from entry points to sinks in workspace files and confirming suspicions against the target |
 | Evidence integrity | Collecting the minimum, redacting, keeping provenance and never altering captured evidence |
 | Duplicate review | Telling a new root cause from a variant of a known one before reporting, and linking duplicates |
 | Remediation guidance | Concrete, testable fixes for the root cause, with interim mitigations and how to verify them |
@@ -91,8 +88,7 @@ permissions.
 
 ## For integrations
 
-The registry is served at `/api/v1/skills` (built-in and global skills)
-and `/api/v1/vaults/{id}/skills` (a vault's view): list, search,
+The registry is served at `/api/v1/skills`: list, search,
 categories, one skill with its checks, content by part under a token
 budget, suggestions for a context, versions, diff, validate, import and
 export. Agents use the read-only MCP tools `skill_list`, `skill_get` and

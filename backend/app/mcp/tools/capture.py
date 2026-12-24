@@ -2,7 +2,7 @@
 Capture settings, retention and storage statistics tools.
 
 Agents can read what the proxy records, the retention policy and a
-vault's storage statistics, and preview a prune. Running a real prune is
+workspace's storage statistics, and preview a prune. Running a real prune is
 its own destructive tool and needs the `http_evidence.delete` grant.
 Changing the capture settings or the retention policy stays a user
 decision, like the redaction policies (`docs/guides/proxy/capture.md`).
@@ -15,7 +15,6 @@ from pydantic import Field
 from app.core.agents.permissions import Action, Resource
 from app.core.capture.limits import MAX_RETAINED_BODY_BYTES, MAX_RETAINED_FLOWS, MAX_RETENTION_DAYS
 from app.mcp.toolkit import Toolkit
-from app.mcp.tools.params import VaultId
 from app.schemas.capture import CaptureSettings
 from app.schemas.retention import FlowStats, PruneRequest, PruneResult, RetentionLimits, RetentionSettings
 
@@ -39,7 +38,7 @@ def register(toolkit: Toolkit) -> None:
 
     runtime = toolkit.container.proxy
 
-    @toolkit.tool('proxy_capture_get', requires=(Resource.VAULT_META, Action.READ), vault='none', read_only=True)
+    @toolkit.tool('proxy_capture_get', requires=(Resource.ENGAGEMENT, Action.READ), read_only=True)
     async def proxy_capture_get() -> CaptureSettings:
         """
         What the proxy records in history and how many body bytes it keeps.
@@ -57,12 +56,12 @@ def register(toolkit: Toolkit) -> None:
 
         return runtime.capture.settings()
 
-    @toolkit.tool('proxy_retention_get', requires=(Resource.VAULT_META, Action.READ), vault='none', read_only=True)
+    @toolkit.tool('proxy_retention_get', requires=(Resource.ENGAGEMENT, Action.READ), read_only=True)
     async def proxy_retention_get() -> RetentionSettings:
         """
         The history retention policy and the last scheduled run.
 
-        Limits apply to each vault separately; annotated flows are kept
+        Annotated flows are kept
         unless include_annotated is set.
 
         Returns:
@@ -73,18 +72,18 @@ def register(toolkit: Toolkit) -> None:
         return runtime.retention.settings()
 
     @toolkit.tool('flow_stats', requires=(Resource.HTTP_EVIDENCE, Action.READ), read_only=True)
-    async def flow_stats(vault_id: VaultId) -> FlowStats:
+    async def flow_stats() -> FlowStats:
         """
-        Storage statistics of a vault's HTTP history.
+        Storage statistics of a workspace's HTTP history.
 
         Returns:
-            {vault_id, flows, body_bytes, request_body_bytes,
+            {flows, body_bytes, request_body_bytes,
             response_body_bytes, oldest_at, newest_at, by_source, annotated,
             skipped_by_filter, skipped_by_reason}.
         """
 
         async with toolkit.services() as services:
-            return await services.retention.stats(vault_id)
+            return await services.retention.stats()
 
     def limits_of(
         max_flows:         Optional[int],
@@ -108,48 +107,46 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('flow_prune', requires=(Resource.HTTP_EVIDENCE, Action.READ), read_only=True)
     async def flow_prune(
-        vault_id:          VaultId,
         max_flows:         MaxFlows = None,
         max_body_bytes:    MaxBodyBytes = None,
         max_age_days:      MaxAgeDays = None,
         include_annotated: IncludeAnnotated = None,
     ) -> PruneResult:
         """
-        Preview which flows retention limits would delete from a vault; nothing is deleted.
+        Preview which flows retention limits would delete from a workspace; nothing is deleted.
 
         Without any limit argument the saved policy's limits are used.
         flow_prune_apply runs the same prune for real.
 
         Returns:
-            {vault_id, dry_run, deleted, bytes, by_reason {age, count,
+            {dry_run, deleted, bytes, by_reason {age, count,
             bytes}, annotated_kept, remaining_flows, remaining_bytes, limits}.
         """
 
         limits = limits_of(max_flows, max_body_bytes, max_age_days, include_annotated)
 
         async with toolkit.services() as services:
-            return await services.retention.prune(vault_id, PruneRequest(dry_run=True, limits=limits))
+            return await services.retention.prune(PruneRequest(dry_run=True, limits=limits))
 
     @toolkit.tool('flow_prune_apply', requires=(Resource.HTTP_EVIDENCE, Action.DELETE), destructive=True)
     async def flow_prune_apply(
-        vault_id:          VaultId,
         max_flows:         MaxFlows = None,
         max_body_bytes:    MaxBodyBytes = None,
         max_age_days:      MaxAgeDays = None,
         include_annotated: IncludeAnnotated = None,
     ) -> PruneResult:
         """
-        Delete the flows retention limits select from a vault's history, with their annotations; this cannot be undone.
+        Delete the flows retention limits select from a workspace's history, with their annotations; this cannot be undone.
 
         Without any limit argument the saved policy's limits are used.
         Preview the same call with flow_prune first.
 
         Returns:
-            {vault_id, dry_run, deleted, bytes, by_reason, annotated_kept,
+            {dry_run, deleted, bytes, by_reason, annotated_kept,
             remaining_flows, remaining_bytes, limits}.
         """
 
         limits = limits_of(max_flows, max_body_bytes, max_age_days, include_annotated)
 
         async with toolkit.services() as services:
-            return await services.retention.prune(vault_id, PruneRequest(dry_run=False, limits=limits))
+            return await services.retention.prune(PruneRequest(dry_run=False, limits=limits))

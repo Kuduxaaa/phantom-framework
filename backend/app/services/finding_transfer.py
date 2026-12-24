@@ -7,10 +7,10 @@ export redaction policy: `redact` masks credentials in every text,
 `reveal` keeps them, `ask` needs an explicit choice.
 
 Import reads the same mappings. A row needs a title and a target: its
-`target` (an identifier of the vault), else the host of its URL, else
+`target` (an identifier of the workspace), else the host of its URL, else
 the default target given with the import; targets are never created by
 an import. A row whose duplicate key matches a finding already in the
-vault is counted as existing and not created again. A dry run reports
+workspace is counted as existing and not created again. A dry run reports
 the same counts without saving.
 """
 
@@ -34,7 +34,7 @@ from app.core.findings.normalize import CONFIDENCE
 from app.core.redaction import redact_data, redact_text
 from app.core.redaction.spans import find_secrets
 from app.core.redaction.policy import EXPORT_SETTING, export_decision
-from app.models import Finding, FindingStatus, Severity, Target, Vault
+from app.models import Finding, FindingStatus, Severity, Target, current_workspace
 from app.repositories import FindingFilter
 from app.schemas.finding import FindingCreate
 from app.schemas.finding_transfer import MAX_IMPORT_ROWS, ExportReview, ExportReviewItem, FindingImport, FindingImportResult, ImportPreview, ImportRowError
@@ -141,17 +141,15 @@ class FindingTransferService(FindingService):
 
         return decision == 'redact'
 
-    async def export(self, vault_id: int, criteria: FindingFilter, format: str, reveal: Optional[bool], version: str) -> FindingExport:
+    async def export(self, criteria: FindingFilter, format: str, reveal: Optional[bool], version: str) -> FindingExport:
         """
         The filtered findings as a JSON, CSV or SARIF file.
         """
 
         user_only('Exporting findings')
 
-        await self.ensure_vault(vault_id)
-
         redact = await self.redacts(reveal)
-        rows = [record(finding) for finding in await self.findings.list_for_vault(vault_id, criteria)]
+        rows = [record(finding) for finding in await self.findings.list_all(criteria)]
         rows = [masked(row) for row in rows] if redact else rows
         stamp = f'{datetime.now(timezone.utc):%Y%m%d-%H%M%S}'
 
@@ -162,12 +160,12 @@ class FindingTransferService(FindingService):
             data = json.dumps(to_sarif(rows, version), ensure_ascii=False, indent=2)
             extension = 'sarif'
         else:
-            data = to_json(rows, {'vault_id': vault_id, 'exported_at': datetime.now(timezone.utc).isoformat(), 'redacted': redact})
+            data = to_json(rows, {'exported_at': datetime.now(timezone.utc).isoformat(), 'redacted': redact})
             extension = 'json'
 
-        return FindingExport(f'findings-{vault_id}-{stamp}.{extension}', MEDIA[format], data.encode('utf-8'), len(rows), redact)
+        return FindingExport(f'findings-{stamp}.{extension}', MEDIA[format], data.encode('utf-8'), len(rows), redact)
 
-    async def review(self, vault_id: int, criteria: FindingFilter) -> ExportReview:
+    async def review(self, criteria: FindingFilter) -> ExportReview:
         """
         Detect credentials in what an export of these findings would
         carry, before anything is exported.
@@ -176,7 +174,7 @@ class FindingTransferService(FindingService):
         user_only('Reviewing a finding export')
 
         policy = await SettingService(self.session, self.bus).redaction()
-        rows = [record(finding) for finding in await self.findings.list_for_vault(vault_id, criteria)]
+        rows = [record(finding) for finding in await self.findings.list_all(criteria)]
         by_kind: Dict[str, int] = {}
         by_field: Dict[str, int] = {}
         items: List[ExportReviewItem] = []
@@ -229,8 +227,8 @@ class FindingTransferService(FindingService):
 
         return rows
 
-    async def targets(self, vault_id: int) -> Dict[str, Target]:
-        rows = (await self.session.execute(select(Target).where(Target.vault_id == vault_id))).scalars().all()
+    async def targets(self) -> Dict[str, Target]:
+        rows = (await self.session.execute(select(Target))).scalars().all()
 
         return {row.identifier.strip().lower(): row for row in rows}
 
@@ -289,20 +287,20 @@ class FindingTransferService(FindingService):
 
         return values
 
-    async def run(self, vault_id: int, payload: FindingImport) -> FindingImportResult:
+    async def run(self, payload: FindingImport) -> FindingImportResult:
         """
         Import findings, or preview the import (`dry_run`).
 
         Raises:
             PermissionDeniedError: Inside an agent call.
             InvalidValueError: Unreadable text, too many rows, or a
-                default target that is not in the vault.
+                default target that is not in the workspace.
         """
 
         user_only('Importing findings')
 
         rows = self.parse(payload)
-        targets = await self.targets(vault_id)
+        targets = await self.targets()
         default = None
 
         if payload.target_id is not None:
@@ -311,10 +309,10 @@ class FindingTransferService(FindingService):
             if default is None:
                 raise InvalidValueError('The default target is not in this workspace', details={'field': 'target_id'})
 
-        vault = await self.session.get(Vault, vault_id)
+        workspace = await current_workspace(self.session)
         known = {
             duplicate_key(item.target_id, item.signature_id, item.title, item.affected_url, item.affected_parameter)
-            for item in await self.findings.list_for_vault(vault_id, FindingFilter())
+            for item in await self.findings.list_all(FindingFilter())
         }
         errors: List[ImportRowError] = []
         preview: List[ImportPreview] = []
@@ -323,7 +321,7 @@ class FindingTransferService(FindingService):
 
         for number, row in enumerate(rows, start=1):
             try:
-                if row.get('tool') and row.get('affected_url') and vault is not None and not vault.scope.allows(str(row['affected_url'])):
+                if row.get('tool') and row.get('affected_url') and workspace is not None and not workspace.scope.allows(str(row['affected_url'])):
                     raise ValueError(f'{row["affected_url"]} is outside this workspace\'s scope; results of other scanners are imported only in scope')
 
                 target = self.target_of(row, targets, default)
@@ -350,10 +348,10 @@ class FindingTransferService(FindingService):
 
         if not payload.dry_run and fresh:
             for values in fresh:
-                await self.findings.create({**values, **scope_values(vault, values.get('affected_url'))})
+                await self.findings.create({**values, **scope_values(workspace, values.get('affected_url'))})
 
             await self.commit()
-            await self.announce('findings.imported', {'vault_id': vault_id, 'created': len(fresh)}, vault_id=vault_id)
+            await self.announce('findings.imported', {'created': len(fresh)})
 
         return FindingImportResult(
             rows        = len(rows),

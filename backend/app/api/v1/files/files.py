@@ -14,7 +14,7 @@ from app.repositories import FileFilter
 from app.schemas.files import FileCreate, FileDuplicate, FilePage, FileRead, FileUpdate, RedactedCopyRead
 
 
-router = APIRouter(prefix='/vaults/{vault_id}/files', tags=['files'])
+router = APIRouter(prefix='/files', tags=['files'])
 
 Kind = Literal['markdown', 'text', 'image', 'pdf', 'archive', 'executable', 'binary']
 
@@ -31,7 +31,6 @@ def declared_size(request: Request) -> Optional[int]:
 
 @router.get('', response_model=FilePage)
 async def list_files(
-    vault_id:    int,
     files:       Files,
     folder_id:   Optional[int] = None,
     recursive:   bool = False,
@@ -70,23 +69,22 @@ async def list_files(
         limit       = limit,
     )
 
-    return await files.files.list(vault_id, criteria, folder_id, recursive, search)
+    return await files.files.list(criteria, folder_id, recursive, search)
 
 
 @router.post('', response_model=FileRead, status_code=http.HTTP_201_CREATED)
-async def create_file(vault_id: int, payload: FileCreate, files: Files) -> FileRead:
+async def create_file(payload: FileCreate, files: Files) -> FileRead:
     """
     Create a text file from `text`, by `name` (in `folder_id`) or by a
     relative `path` through existing folders. A Markdown file of at most
     1 MiB is a research note. Announces `file.updated` (created).
     """
 
-    return await files.files.create(vault_id, payload)
+    return await files.files.create(payload)
 
 
 @router.post('/upload', response_model=FileRead, status_code=http.HTTP_201_CREATED)
 async def upload_file(
-    vault_id:  int,
     request:   Request,
     files:     Files,
     name:      Annotated[Optional[str], Query(max_length=MAX_NAME_INPUT_CHARS)] = None,
@@ -96,67 +94,67 @@ async def upload_file(
     """
     Upload one file: the request body is the raw content
     (`Content-Type: application/octet-stream`), streamed to storage and
-    refused with 413 past the file limit or the vault's quota. Name it
+    refused with 413 past the file limit or the workspace's quota. Name it
     with `name` (in `folder_id`) or `path`. The type is read from the
     bytes; executables are quarantined.
     """
 
-    return await files.files.upload(vault_id, name, folder_id, request.stream(), declared_size(request), path)
+    return await files.files.upload(name, folder_id, request.stream(), declared_size(request), path)
 
 
 @router.get('/{file_id}', response_model=FileRead)
-async def get_file(vault_id: int, file_id: int, files: Files) -> FileRead:
+async def get_file(file_id: int, files: Files) -> FileRead:
     """
     One file's metadata: type, size, SHA-256, revision, version, flags,
     provenance and lifecycle state.
     """
 
-    return await files.files.get(vault_id, file_id)
+    return await files.files.get(file_id)
 
 
 @router.patch('/{file_id}', response_model=FileRead)
-async def update_file(vault_id: int, file_id: int, payload: FileUpdate, files: Files) -> FileRead:
+async def update_file(file_id: int, payload: FileUpdate, files: Files) -> FileRead:
     """
     Rename, move (`folder_id: null` for the top level), tag or bookmark a
     file. References use the id, so they survive renames and moves.
     """
 
-    return await files.files.update(vault_id, file_id, payload)
+    return await files.files.update(file_id, payload)
 
 
 @router.post('/{file_id}/duplicate', response_model=FileRead, status_code=http.HTTP_201_CREATED)
-async def duplicate_file(vault_id: int, file_id: int, files: Files, payload: Optional[FileDuplicate] = None) -> FileRead:
+async def duplicate_file(file_id: int, files: Files, payload: Optional[FileDuplicate] = None) -> FileRead:
     """
     Copy a file (`<name> copy` by default, the body is optional); stored
     content is shared, not copied.
     """
 
-    return await files.files.duplicate(vault_id, file_id, payload or FileDuplicate())
+    return await files.files.duplicate(file_id, payload or FileDuplicate())
 
 
 @router.post('/{file_id}/redacted-copy', response_model=RedactedCopyRead, status_code=http.HTTP_201_CREATED)
-async def redacted_copy(vault_id: int, file_id: int, files: Files) -> RedactedCopyRead:
+async def redacted_copy(file_id: int, files: Files) -> RedactedCopyRead:
     """
     Copy a text file with credentials masked, next to the original; the
     original is not changed.
     """
 
-    return await files.redaction.redacted_copy(vault_id, file_id)
+    return await files.redaction.redacted_copy(file_id)
 
 
 @router.post('/{file_id}/archive', response_model=FileRead)
-async def archive_file(vault_id: int, file_id: int, files: Files) -> FileRead:
+async def archive_file(file_id: int, files: Files) -> FileRead:
     """
     Archive a file: left out of default lists, still readable.
     """
 
-    return await files.files.archive(vault_id, file_id, True)
+    return await files.files.archive(file_id, True)
 
 
 @router.post('/{file_id}/unarchive', response_model=FileRead)
-async def unarchive_file(vault_id: int, file_id: int, files: Files) -> FileRead:
+async def unarchive_file(file_id: int, files: Files) -> FileRead:
     """
     Bring an archived file back to the default lists.
     """
 
-    return await files.files.archive(vault_id, file_id, False)
+    return await files.files.archive(file_id, False)

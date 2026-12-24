@@ -1,20 +1,15 @@
 /**
- * The skill library as the Skills page shows it: the active vault's view
- * (its own skills, then the user's, then the built-in ones) or, without a
- * vault, the global library. Holds the list, the categories, the open
- * skill with its `SKILL.md` text, and whether a new skill is being
- * written. Changes are saved in the library the skill lives in.
+ * The skill library as the Skills page shows it: the user's own skills,
+ * then the built-in ones. Holds the list, the categories, the open skill
+ * with its `SKILL.md` text, and whether a new skill is being written.
  */
 
 import { defineStore } from 'pinia'
-import { computed, ref, watch } from 'vue'
-import type { Skill, SkillCategory, SkillLibrary, SkillSummary } from '@/api/skillTypes'
-import { useVaultsStore } from '@/stores/vaults'
-import { homeOf, skillLibrary } from '@/utils/skills/library'
+import { computed, ref } from 'vue'
+import { skillsApi } from '@/api/resources'
+import type { Skill, SkillCategory, SkillSummary } from '@/api/skillTypes'
 
 export const useSkillsStore = defineStore('skills', () => {
-  const vaults = useVaultsStore()
-
   const items = ref<SkillSummary[]>([])
   const categories = ref<SkillCategory[]>([])
   const activeId = ref<string>('')
@@ -24,7 +19,6 @@ export const useSkillsStore = defineStore('skills', () => {
   const loading = ref<boolean>(false)
   const loaded = ref<boolean>(false)
 
-  const library = computed<SkillLibrary>(() => vaults.activeId)
   const active = computed<SkillSummary | undefined>(() => items.value.find((item) => item.id === activeId.value))
   const labels = computed<Map<string, string>>(() => new Map(categories.value.map((category) => [category.id, category.label])))
 
@@ -34,8 +28,7 @@ export const useSkillsStore = defineStore('skills', () => {
     loading.value = true
 
     try {
-      const api = skillLibrary(library.value)
-      const [page, found] = await Promise.all([api.list(), api.categories()])
+      const [page, found] = await Promise.all([skillsApi.list(), skillsApi.categories()])
 
       items.value = page.items
       categories.value = found
@@ -70,10 +63,9 @@ export const useSkillsStore = defineStore('skills', () => {
       return
     }
 
-    const api = skillLibrary(library.value)
     const [skill, version] = await Promise.all([
-      api.get(id, summary.scope),
-      api.version(id, summary.number, summary.scope),
+      skillsApi.get(id, summary.scope),
+      skillsApi.version(id, summary.number, summary.scope),
     ])
 
     if (ticket === selection) {
@@ -83,25 +75,23 @@ export const useSkillsStore = defineStore('skills', () => {
   }
 
   /**
-   * Turn a skill on or off. In a vault's view this applies to that vault
-   * alone, unless the skill is the vault's own.
+   * Turn a skill on or off.
    */
   async function setEnabled(skill: SkillSummary, enabled: boolean): Promise<void> {
-    const changed = await skillLibrary(library.value).setEnabled(skill.id, enabled, skill.scope)
+    const changed = await (enabled ? skillsApi.enable(skill.id, skill.scope) : skillsApi.disable(skill.id, skill.scope))
 
-    items.value = items.value.map((item) => (item.id === skill.id ? { ...item, enabled: changed.enabled, library_enabled: changed.library_enabled } : item))
+    items.value = items.value.map((item) => (item.id === skill.id ? { ...item, enabled: changed.enabled } : item))
 
     if (detail.value?.id === skill.id) {
-      detail.value = { ...detail.value, enabled: changed.enabled, library_enabled: changed.library_enabled }
+      detail.value = { ...detail.value, enabled: changed.enabled }
     }
   }
 
   /**
-   * Copy a skill into a library (a built-in one into the user's, to change
-   * it) under the same id, which then shadows the original.
+   * Copy a built-in skill into the user's library, to change it, under the same id, which then shadows the original.
    */
-  async function copy(skill: SkillSummary, target: SkillLibrary): Promise<Skill> {
-    const copied = await skillLibrary(target).copy(skill.id, skill.scope)
+  async function copy(skill: SkillSummary): Promise<Skill> {
+    const copied = await skillsApi.copy(skill.id, skill.scope)
 
     await load()
     await select(copied.id)
@@ -110,7 +100,7 @@ export const useSkillsStore = defineStore('skills', () => {
   }
 
   async function save(skill: SkillSummary, text: string): Promise<Skill> {
-    const saved = await skillLibrary(homeOf(skill)).save(skill.id, text)
+    const saved = await skillsApi.save(skill.id, text)
 
     await load()
     await select(saved.id)
@@ -118,8 +108,8 @@ export const useSkillsStore = defineStore('skills', () => {
     return saved
   }
 
-  async function create(text: string, target: SkillLibrary): Promise<Skill> {
-    const created = await skillLibrary(target).create(text)
+  async function create(text: string): Promise<Skill> {
+    const created = await skillsApi.create(text)
 
     creating.value = false
     await load()
@@ -128,8 +118,8 @@ export const useSkillsStore = defineStore('skills', () => {
     return created
   }
 
-  async function importSkill(text: string, target: SkillLibrary, replace = false): Promise<Skill> {
-    const imported = await skillLibrary(target).import(text, replace)
+  async function importSkill(text: string, replace = false): Promise<Skill> {
+    const imported = await skillsApi.import(text, replace)
 
     creating.value = false
     await load()
@@ -142,7 +132,7 @@ export const useSkillsStore = defineStore('skills', () => {
    * Delete a skill of its own library. A skill it shadowed becomes visible again.
    */
   async function remove(skill: SkillSummary): Promise<void> {
-    await skillLibrary(homeOf(skill)).remove(skill.id)
+    await skillsApi.remove(skill.id)
 
     if (activeId.value === skill.id) {
       activeId.value = ''
@@ -152,7 +142,7 @@ export const useSkillsStore = defineStore('skills', () => {
   }
 
   async function restore(skill: SkillSummary, number: number): Promise<Skill> {
-    const restored = await skillLibrary(homeOf(skill)).restore(skill.id, number)
+    const restored = await skillsApi.restore(skill.id, number)
 
     await load()
     await select(restored.id)
@@ -180,12 +170,6 @@ export const useSkillsStore = defineStore('skills', () => {
     return labels.value.get(category) ?? category
   }
 
-  watch(library, () => {
-    if (loaded.value) {
-      void load()
-    }
-  })
-
   return {
     items,
     categories,
@@ -196,7 +180,6 @@ export const useSkillsStore = defineStore('skills', () => {
     creating,
     loading,
     loaded,
-    library,
     load,
     select,
     setEnabled,

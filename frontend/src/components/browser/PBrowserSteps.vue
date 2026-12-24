@@ -17,7 +17,6 @@ import { mainRequests, requestPath, stepTitle } from '@/utils/browserSteps'
 import { fmtRel } from '@/utils/time'
 
 interface Props {
-  vaultId: number
   steps:   BrowserStep[]
 }
 
@@ -48,7 +47,7 @@ async function toggle(step: BrowserStep): Promise<void> {
     return
   }
 
-  const blob = await driveApi.picture(props.vaultId, step.id).catch(() => null)
+  const blob = await driveApi.picture(step.id).catch(() => null)
 
   if (blob && openId.value === step.id) {
     picture.value = URL.createObjectURL(blob)
@@ -63,7 +62,7 @@ function openFlow(id: number | undefined): void {
 
 async function keep(step: BrowserStep, findingId: number): Promise<void> {
   try {
-    const kept = await driveApi.evidence(props.vaultId, step.id, findingId)
+    const kept = await driveApi.evidence(step.id, findingId)
 
     ui.notify(`Kept with the finding${kept.linked_flow_ids.length ? `, ${kept.linked_flow_ids.length} ${kept.linked_flow_ids.length === 1 ? 'request' : 'requests'} linked` : ''}`)
   } catch (error) {

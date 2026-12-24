@@ -8,7 +8,6 @@ from pydantic import Field
 
 from app.core.agents.permissions import Action, Resource
 from app.mcp.toolkit import Toolkit
-from app.mcp.tools.params import VaultId
 from app.schemas.sequencer import SequencerRequest, SequencerSource
 
 
@@ -22,7 +21,6 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('sequencer_analyze', requires=(Resource.HTTP_EVIDENCE, Action.READ), read_only=True)
     async def sequencer_analyze(
-        vault_id: VaultId,
         kind:     Annotated[Optional[Literal['cookie', 'header', 'body']], Field(description='Read tokens from history: a Set-Cookie cookie, a response header, or a body pattern.')] = None,
         name:     Annotated[Optional[str], Field(max_length=200, description='Cookie or header name.')] = None,
         pattern:  Annotated[Optional[str], Field(max_length=200, description='Regular expression for body tokens; group 1 when it has one.')] = None,
@@ -43,4 +41,4 @@ def register(toolkit: Toolkit) -> None:
         request = SequencerRequest(samples=samples if source is None else None, source=source)
 
         async with toolkit.services() as services:
-            return (await services.sequencer.analyze(vault_id, request)).model_dump(mode='json')
+            return (await services.sequencer.analyze(request)).model_dump(mode='json')

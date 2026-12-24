@@ -1,5 +1,5 @@
 /**
- * The asset inventory, as returned by `/vaults/{id}/assets`
+ * The asset inventory, as returned by `/assets`
  * (`docs/guides/assets.md`).
  */
 
@@ -21,7 +21,6 @@ export interface AssetSource {
 
 export interface AssetSummary {
   id:                number
-  vault_id:          number
   type:              AssetType
   key:               string
   value:             string
@@ -220,7 +219,6 @@ export interface GraphViewState {
 
 export interface GraphView {
   id:         number
-  vault_id:   number
   name:       string
   state:      GraphViewState
   created_at: string | null

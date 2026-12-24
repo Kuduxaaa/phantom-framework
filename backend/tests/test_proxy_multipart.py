@@ -82,16 +82,16 @@ def header(headers: list, name: str) -> str:
     return next(value for key, value in headers if key.lower() == name.lower())
 
 
-def test_multipart_upload_and_response_are_stored_byte_for_byte(client: TestClient, vault: dict, settings: Settings) -> None:
+def test_multipart_upload_and_response_are_stored_byte_for_byte(client: TestClient, workspace: dict, settings: Settings) -> None:
     body = form(FILE)
 
     with echo_server() as base:
-        start_proxy(client, vault['id'])
+        start_proxy(client)
         answer = post(settings, f'{base}/upload', body)
 
     assert answer.status_code == 200 and answer.content == body
 
-    flow = wait_until(lambda: (stored_flows(client, vault['id']) or [None])[0])
+    flow = wait_until(lambda: (stored_flows(client) or [None])[0])
 
     assert flow.request_body == body and flow.request_size == len(body) and not flow.request_truncated
     assert flow.response_body == body and not flow.response_truncated
@@ -99,16 +99,16 @@ def test_multipart_upload_and_response_are_stored_byte_for_byte(client: TestClie
     assert header(flow.response_headers, 'Content-Type') == f'multipart/mixed; boundary={BOUNDARY}'
 
 
-def test_large_multipart_upload_is_relayed_whole_and_stored_as_a_flagged_prefix(client: TestClient, vault: dict, settings: Settings) -> None:
+def test_large_multipart_upload_is_relayed_whole_and_stored_as_a_flagged_prefix(client: TestClient, workspace: dict, settings: Settings) -> None:
     body = form(payload(3 * 1024 * 1024))
 
     with echo_server() as base:
-        start_proxy(client, vault['id'])
+        start_proxy(client)
         answer = post(settings, f'{base}/upload', body)
 
     assert answer.status_code == 200 and answer.headers['X-Received'] == str(len(body)) and answer.content == body
 
-    flow = wait_until(lambda: (stored_flows(client, vault['id']) or [None])[0])
+    flow = wait_until(lambda: (stored_flows(client) or [None])[0])
 
     assert flow.request_size == len(body) and flow.request_truncated
     assert len(flow.request_body) == settings.PROXY_BODY_LIMIT and body.startswith(flow.request_body)

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
- * "New target" modal: adds a host, URL, or wildcard to the active vault.
+ * "New target" modal: adds a host, URL, or wildcard to the active workspace.
  *
  * Can open with an `identifier` and `type` filled in, for an asset Phantom
  * discovered. Submits via the targets store and shows backend errors (such as a target
- * outside the vault scope) inline. Two-way bound via `v-model:open`.
+ * outside the workspace scope) inline. Two-way bound via `v-model:open`.
  */
 import { computed, ref, watch } from 'vue'
 import PComposer from './PComposer.vue'
@@ -46,9 +46,7 @@ const TYPE_OPTIONS = [
 
 const canSubmit = computed<boolean>(() => identifier.value.trim() !== '' && !submitting.value)
 
-watch(
-  () => props.open,
-  (open) => {
+watch(() => props.open, (open) => {
     if (open) {
       error.value = null
     }

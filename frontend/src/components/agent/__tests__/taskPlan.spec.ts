@@ -8,7 +8,7 @@ import PAgentTask from '@/components/agent/PAgentTask.vue'
 
 function task(fields: Partial<Task> = {}): Task {
   return {
-    id: 4, vault_id: 1, conversation_id: 2, action: 'reply', state: 'running', state_reason: null,
+    id: 4, conversation_id: 2, action: 'reply', state: 'running', state_reason: null,
     progress: { percent: null, text: 'Checking', plan: [
       { title: 'Read the login flows', state: 'done' },
       { title: 'Check the redirect parameter', state: 'running' },

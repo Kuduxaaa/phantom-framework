@@ -74,7 +74,7 @@ class CaptureSettingsUpdate(Schema):
     filter by accident.
 
     Attributes:
-        in_scope_only: Record only hosts in the capture vault's scope.
+        in_scope_only: Record only hosts in the capture workspace's scope.
         exclude_static: Skip images, fonts, style sheets and media.
         rules: Include and exclude rules, in display order.
         max_body_bytes: Bytes kept per request or response body; None

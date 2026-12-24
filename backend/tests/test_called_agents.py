@@ -14,7 +14,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.team.mentions import mentioned
-from tests.provider_support import BRIDGE, ScriptedAdapter, approvals, create_provider, install, set_grants, vault_of, wait_for
+from tests.provider_support import BRIDGE, ScriptedAdapter, approvals, create_provider, install, set_grants, workspace_of, wait_for
 from tests.test_team import call, say
 
 
@@ -48,19 +48,20 @@ def talk(client: TestClient, scripts: Dict[str, List[List[Any]]], text: str, gra
     install(client, [])
     chat = Chat(scripts)
     client.app.state.container.providers.state.adapter_factory = lambda _kind, _config: chat
-    vault_id, provider = vault_of(client, 'Shop'), create_provider(client)
+    workspace_of(client, 'Shop')
+    provider = create_provider(client)
 
     if grants is not None:
         set_grants(client, provider['id'], grants=grants)
 
     assert client.get('/api/v1/team/agents').status_code == 200
 
-    made = client.post(f'{BRIDGE}/conversations', json={'vault_id': vault_id, 'agent_id': provider['agent_id'], 'title': 'Chat', 'confirm_sharing': True}).json()
+    made = client.post(f'{BRIDGE}/conversations', json={'agent_id': provider['agent_id'], 'title': 'Chat', 'confirm_sharing': True}).json()
     sent = client.post(f'{BRIDGE}/conversations/{made["id"]}/messages', json={'content': text, 'type': 'text'}, headers={'Idempotency-Key': 'one'})
 
     assert sent.status_code in (200, 201), sent.text
 
-    return chat, vault_id, made['id']
+    return chat, made['id']
 
 
 def rows(client: TestClient, conversation_id: int) -> List[dict]:
@@ -94,7 +95,7 @@ def test_only_names_that_start_a_word_call(text: str, expected: List[str]) -> No
 
 
 def test_the_user_calls_an_agent_with_at(client: TestClient) -> None:
-    chat, vault_id, talk_id = talk(client, {'Researcher': [say('Order 2 is open to anyone')], 'main': [say('It is broken')]}, '@Researcher is order 2 safe?')
+    chat, talk_id = talk(client, {'Researcher': [say('Order 2 is open to anyone')], 'main': [say('It is broken')]}, '@Researcher is order 2 safe?')
     child = child_of(answered(client, talk_id, 'It is broken'))
 
     assert 'is order 2 safe?' in chat.seen['Researcher'][0].messages[0].text
@@ -102,23 +103,23 @@ def test_the_user_calls_an_agent_with_at(client: TestClient) -> None:
     assert 'agent_call' in {spec.name for spec in chat.seen['main'][0].tools} and 'agent_call' not in {spec.name for spec in chat.seen['Researcher'][0].tools}
     assert all(f'- {name} (' in chat.seen['main'][0].system for name in NAMES)
 
-    listed = client.get(f'{BRIDGE}/conversations?vault_id={vault_id}').json()['items']
+    listed = client.get(f'{BRIDGE}/conversations').json()['items']
 
     assert child not in [item['id'] for item in listed] and client.get(f'{BRIDGE}/conversations/{child}').json()['parent_id'] == talk_id
 
 
 def test_the_model_calls_an_agent_itself_and_may_not_invent_one(client: TestClient) -> None:
-    chat, _vault, talk_id = talk(
+    chat, talk_id = talk(
         client, {'main': [call('agent_call', agent='Nobody', task='x'), call('agent_call', agent='Verifier', task='Check order 2'), say('Checked')], 'Verifier': [say('Refuted')]}, 'Is order 2 safe?',
     )
     answered(client, talk_id, 'Checked')
 
-    assert 'Nobody is called Nobody' in chat.seen['main'][1].messages[-1].text and 'Refuted' in chat.seen['main'][2].messages[-1].text
+    assert 'is called Nobody' in chat.seen['main'][1].messages[-1].text and 'Refuted' in chat.seen['main'][2].messages[-1].text
     assert chat.seen['Verifier'][0].messages[0].text == 'Your task:\nCheck order 2'
 
 
 def test_a_called_agent_has_no_more_rights_than_its_caller(client: TestClient) -> None:
-    chat, _vault, talk_id = talk(client, {'main': [say('Done')]}, '@Researcher test it', {'http_evidence': ['read']})
+    chat, talk_id = talk(client, {'main': [say('Done')]}, '@Researcher test it', {'http_evidence': ['read']})
     answered(client, talk_id, 'Done')
     offered = {spec.name for spec in chat.seen['Researcher'][0].tools}
 
@@ -127,10 +128,10 @@ def test_a_called_agent_has_no_more_rights_than_its_caller(client: TestClient) -
 
 def test_approvals_of_a_called_agent_wait_in_the_conversation(client: TestClient) -> None:
     grants = {'http_evidence': ['read'], 'testing': ['read', 'create', 'update', 'execute'], 'workspace': ['read', 'create', 'update']}
-    _chat, vault_id, talk_id = talk(client, {'Researcher': [call('flow_replay', flow_id=1), say('Could not send')], 'main': [say('Not sent')]}, '@Researcher replay it', grants)
+    _chat, talk_id = talk(client, {'Researcher': [call('flow_replay', flow_id=1), say('Could not send')], 'main': [say('Not sent')]}, '@Researcher replay it', grants)
 
     def waiting() -> Any:
-        return [row for row in approvals(client, vault_id) if row['state'] == 'pending'] or None
+        return [row for row in approvals(client) if row['state'] == 'pending'] or None
 
     approval = wait_for(waiting, timeout=25)[0]
 
@@ -143,7 +144,7 @@ def test_approvals_of_a_called_agent_wait_in_the_conversation(client: TestClient
 
 
 def test_stopping_the_conversation_stops_the_agent(client: TestClient) -> None:
-    _chat, _vault, talk_id = talk(client, {'Researcher': [[asyncio.Event()]]}, '@Researcher take your time')
+    _chat, talk_id = talk(client, {'Researcher': [[asyncio.Event()]]}, '@Researcher take your time')
     turns = client.app.state.container.providers.state.turns
     wait_for(lambda: len(turns) == 2 and all(handle.task_id for handle in turns.values()) or None, timeout=25)
 

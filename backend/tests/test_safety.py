@@ -29,9 +29,9 @@ def halted_code(response) -> str:
     return response.json()['error']['code']
 
 
-def test_the_stop_pauses_attacks_cancels_scans_and_refuses_new_work(client: TestClient, vault: dict) -> None:
+def test_the_stop_pauses_attacks_cancels_scans_and_refuses_new_work(client: TestClient, workspace: dict) -> None:
     container = client.app.state.container
-    target_id = target(client, vault['id'], '127.0.0.1')['id']
+    target_id = target(client, '127.0.0.1')['id']
 
     async def queued_scan() -> int:
         async with container.session_factory() as session:
@@ -43,13 +43,13 @@ def test_the_stop_pauses_attacks_cancels_scans_and_refuses_new_work(client: Test
 
     with target_server() as server:
         attack = create(
-            client, vault['id'], server,
+            client, server,
             template     = template('/slow?ms=200&i=§0§'),
             payload_sets = [{'source': {'kind': 'numbers', 'start': 0, 'stop': 39}}],
             options      = {'concurrency': 1, 'rate': 50, 'retries': 0},
         )
-        action(client, vault['id'], attack['id'], 'start')
-        wait_for(client, vault['id'], attack['id'], lambda item: item['sent'] >= 1)
+        action(client, attack['id'], 'start')
+        wait_for(client, attack['id'], lambda item: item['sent'] >= 1)
 
         scan_id = client.portal.call(queued_scan)
         stopped = client.post(f'{SYSTEM}/halt', json={'reason': 'Client asked to pause testing'})
@@ -57,14 +57,14 @@ def test_the_stop_pauses_attacks_cancels_scans_and_refuses_new_work(client: Test
         assert stopped.status_code == 200, stopped.text
         assert stopped.json()['halted'] is True and stopped.json()['stopped']['attacks'] == 1 and stopped.json()['stopped']['scans'] >= 1
 
-        paused = wait_for(client, vault['id'], attack['id'], lambda item: item['status'] == 'paused')
-        tab = target_tab(client, vault['id'], server)
+        paused = wait_for(client, attack['id'], lambda item: item['status'] == 'paused')
+        tab = target_tab(client, server)
 
         refused = [
-            client.post(f'/api/v1/vaults/{vault["id"]}/scans', json={'target_id': target_id}),
-            client.post(f'/api/v1/vaults/{vault["id"]}/repeater/tabs/{tab["id"]}/send'),
-            client.post(f'/api/v1/vaults/{vault["id"]}/replay', json={'method': 'GET', 'url': f'http://127.0.0.1:{server.port}/', 'headers': []}),
-            client.post(f'/api/v1/vaults/{vault["id"]}/attacks/{attack["id"]}/resume'),
+            client.post('/api/v1/scans', json={'target_id': target_id}),
+            client.post(f'/api/v1/repeater/tabs/{tab["id"]}/send'),
+            client.post('/api/v1/replay', json={'method': 'GET', 'url': f'http://127.0.0.1:{server.port}/', 'headers': []}),
+            client.post(f'/api/v1/attacks/{attack["id"]}/resume'),
         ]
 
         assert [halted_code(response) for response in refused] == ['engagement_halted'] * 4
@@ -82,8 +82,8 @@ def test_the_stop_pauses_attacks_cancels_scans_and_refuses_new_work(client: Test
 
         assert client.post(f'{SYSTEM}/resume').json()['halted'] is False
 
-        action(client, vault['id'], attack['id'], 'resume')
-        verb(client, vault['id'], tab['id'], 'send')
+        action(client, attack['id'], 'resume')
+        verb(client, tab['id'], 'send')
 
 
 def test_the_stop_survives_a_restart(client: TestClient) -> None:

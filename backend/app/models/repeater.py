@@ -1,7 +1,7 @@
 """
 Repeater tabs and their sends (`docs/guides/repeater.md`).
 
-A tab belongs to a vault (ON DELETE CASCADE) and its sends to the tab.
+A tab belongs to a workspace (ON DELETE CASCADE) and its sends to the tab.
 The flow a tab was opened from and the flow each send produced are
 foreign keys with ON DELETE SET NULL: deleting or pruning history keeps
 tabs and send rows, with their request text, and drops only the link.
@@ -44,8 +44,6 @@ class RepeaterTab(BaseModel):
 
     __tablename__ = 'repeater_tabs'
 
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False)
-
     name = Column(String(255), nullable=True)
     position = Column(Integer, default=0, server_default='0', nullable=False)
     closed_at = Column(DateTime(timezone=True), nullable=True)
@@ -65,7 +63,7 @@ class RepeaterTab(BaseModel):
     session_profile_id = Column(Integer, ForeignKey('session_profiles.id', ondelete='SET NULL'), nullable=True)
 
     __table_args__ = (
-        Index('ix_repeater_tab_order', 'vault_id', 'closed_at', 'position'),
+        Index('ix_repeater_tab_order', 'closed_at', 'position'),
         Index('ix_repeater_tab_source', 'source_flow_id'),
     )
 

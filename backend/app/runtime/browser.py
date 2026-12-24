@@ -1,10 +1,10 @@
 """
-The research browser of each vault (`docs/guides/research-browser.md`).
+The research browser (`docs/guides/research-browser.md`).
 
-At most one browser runs per vault, each with its own profile directory
+At most one browser runs, with its own profile directory
 under BROWSER_DIR, sending its traffic through Phantom's proxy. It is
-launched only while the proxy captures into that vault, so what the
-researcher does in it lands in that vault's history. Stopping it ends
+launched only while the proxy captures into that workspace, so what the
+researcher does in it lands in that workspace's history. Stopping it ends
 the process; deleting the profile removes its directory (cookies,
 history, cache), only while it is stopped. The workstation stops every
 browser it started when it shuts down.
@@ -18,7 +18,7 @@ import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import List, Optional
 
 from app.core.browser.launch import arguments, find_executable, free_port, has_display
 from app.core.exceptions import InvalidStateError, ServiceUnavailableError
@@ -32,7 +32,6 @@ START_URL = 'http://phantom/'
 
 @dataclass
 class BrowserSession:
-    vault_id:   int
     process:    subprocess.Popen
     debug_port: int
     profile:    Path
@@ -49,7 +48,7 @@ class BrowserRuntime:
     Launches and tracks the research browsers.
 
     Attributes:
-        root: Directory holding one profile directory per vault.
+        root: Directory holding the profile directory.
         explicit: The configured executable (PHANTOM_BROWSER), if any.
         headless: Launch without a window (servers and tests).
     """
@@ -59,45 +58,45 @@ class BrowserRuntime:
         self.explicit = explicit
         self.headless = headless
         self.proxy = proxy
-        self._sessions: Dict[int, BrowserSession] = {}
+        self._session: Optional[BrowserSession] = None
 
     def executable(self) -> Optional[str]:
         return find_executable(self.explicit)
 
-    def profile_of(self, vault_id: int) -> Path:
-        return self.root / f'vault-{vault_id}'
+    def profile_of(self) -> Path:
+        return self.root / 'research'
 
-    def session(self, vault_id: int) -> Optional[BrowserSession]:
-        current = self._sessions.get(vault_id)
+    def session(self) -> Optional[BrowserSession]:
+        current = self._session
 
         if current is not None and not current.running:
-            self._sessions.pop(vault_id, None)
+            self._session = None
 
             return None
 
         return current
 
     def sessions(self) -> List[BrowserSession]:
-        return [session for vault_id in list(self._sessions) if (session := self.session(vault_id)) is not None]
+        return [session] if (session := self.session()) is not None else []
 
-    def launch(self, vault_id: int, start_url: str = START_URL) -> BrowserSession:
+    def launch(self, start_url: str = START_URL) -> BrowserSession:
         """
-        Start the vault's browser, or return the one already running.
+        Start the workspace's browser, or return the one already running.
 
         Raises:
-            InvalidStateError: The proxy is not capturing into this vault.
+            InvalidStateError: The proxy is not capturing into this workspace.
             ServiceUnavailableError: No browser found, or no display.
         """
 
-        running = self.session(vault_id)
+        running = self.session()
 
         if running is not None:
             return running
 
         status = self.proxy.status()
 
-        if not status.running or status.vault_id != vault_id:
-            raise InvalidStateError('Start capturing into this workspace first: the research browser sends its traffic through the proxy', details={'vault_id': vault_id})
+        if not status.running:
+            raise InvalidStateError('Start capturing into this workspace first: the research browser sends its traffic through the proxy', details={})
 
         executable = self.executable()
 
@@ -107,25 +106,25 @@ class BrowserRuntime:
         if not self.headless and not has_display():
             raise ServiceUnavailableError('No display to show a browser window on (set DISPLAY, or run Phantom on a desktop)')
 
-        profile = self.profile_of(vault_id)
+        profile = self.profile_of()
         profile.mkdir(parents=True, exist_ok=True)
 
         port = free_port()
         command = [executable, *arguments(profile, f'127.0.0.1:{status.bind_port}', port, self.proxy.certs.leaf_pin, start_url, self.headless)]
         process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
-        session = BrowserSession(vault_id, process, port, profile, executable, datetime.now(timezone.utc))
-        self._sessions[vault_id] = session
-        logger.info('Research browser for vault %d started (pid %d)', vault_id, process.pid)
+        session = BrowserSession(process, port, profile, executable, datetime.now(timezone.utc))
+        self._session = session
+        logger.info('Research browser started (pid %d)', process.pid)
 
         return session
 
-    def stop(self, vault_id: int) -> bool:
+    def stop(self) -> bool:
         """
-        End the vault's browser; False when none was running.
+        End the workspace's browser; False when none was running.
         """
 
-        session = self._sessions.pop(vault_id, None)
+        session, self._session = self._session, None
 
         if session is None or not session.running:
             return False
@@ -141,18 +140,18 @@ class BrowserRuntime:
 
         return True
 
-    def delete_profile(self, vault_id: int) -> bool:
+    def delete_profile(self) -> bool:
         """
-        Remove the vault's profile directory; False when there was none.
+        Remove the workspace's profile directory; False when there was none.
 
         Raises:
             InvalidStateError: The browser is still running.
         """
 
-        if self.session(vault_id) is not None:
-            raise InvalidStateError('Close the research browser before deleting its profile', details={'vault_id': vault_id})
+        if self.session() is not None:
+            raise InvalidStateError('Close the research browser before deleting its profile', details={})
 
-        profile = self.profile_of(vault_id)
+        profile = self.profile_of()
 
         if not profile.is_dir() or profile.parent != self.root:
             return False
@@ -175,5 +174,4 @@ class BrowserRuntime:
         Stop every browser this workstation started.
         """
 
-        for vault_id in list(self._sessions):
-            await asyncio.to_thread(self.stop, vault_id)
+        await asyncio.to_thread(self.stop)

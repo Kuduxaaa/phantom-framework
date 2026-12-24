@@ -1,5 +1,5 @@
 """
-Vault file use cases (`docs/files/index.md`), shared by REST and MCP.
+Workspace file use cases (`docs/files/index.md`), shared by REST and MCP.
 
 | Module | Concern |
 |---|---|

@@ -11,7 +11,7 @@ from app.schemas.common import ReadSchema, Schema
 
 class SequencerSource(Schema):
     """
-    Where to take tokens from in the vault's history: a cookie set by the
+    Where to take tokens from in the workspace's history: a cookie set by the
     responses, a response header, or the first group of a pattern in the
     response bodies (decoded), from the flows a search finds or the ids
     given.

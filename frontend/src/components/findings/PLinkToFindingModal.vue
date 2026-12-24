@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Link requests of the HTTP history to a finding as its evidence: search
- * the vault's findings, add an optional note (what the request shows),
+ * the workspace's findings, add an optional note (what the request shows),
  * pick one. Every chosen request is linked; linking a request again only
  * updates its note. Opened from the history row menu.
  */
@@ -13,7 +13,7 @@ import PComposer from '@/components/organisms/PComposer.vue'
 import { toFinding } from '@/api/adapters'
 import { findingsApi } from '@/api/resources'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import type { Finding } from '@/types'
 
 interface Props {
@@ -27,7 +27,7 @@ const props = withDefaults(defineProps<Props>(), { label: '' })
 const emit = defineEmits<{ 'update:open': [value: boolean] }>()
 
 const ui = useUiStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 
 const query = ref<string>('')
 const note = ref<string>('')
@@ -38,9 +38,7 @@ const field = ref<HTMLInputElement | null>(null)
 const title = computed<string>(() => (props.flowIds.length === 1 ? 'Link request to a finding' : `Link ${props.flowIds.length} requests to a finding`))
 
 async function search(): Promise<void> {
-  const vaultId = vaults.activeId
-
-  found.value = vaultId === null ? [] : (await findingsApi.list(vaultId, { search: query.value.trim() || undefined }).catch(() => [])).slice(0, 30).map(toFinding)
+  found.value = !workspace.ready ? [] : (await findingsApi.list({ search: query.value.trim() || undefined }).catch(() => [])).slice(0, 30).map(toFinding)
 }
 
 watchDebounced(query, () => void search(), { debounce: 200 })
@@ -54,15 +52,13 @@ onMounted(async () => {
 watch(() => props.open, (open) => open && void search())
 
 async function link(finding: Finding): Promise<void> {
-  const vaultId = vaults.activeId
-
-  if (vaultId === null || busy.value) return
+  if (!workspace.ready || busy.value) return
 
   busy.value = true
 
   try {
     for (const flowId of props.flowIds) {
-      await findingsApi.linkRequest(vaultId, finding.id, flowId, note.value.trim() || null)
+      await findingsApi.linkRequest(finding.id, flowId, note.value.trim() || null)
     }
 
     ui.notify(`${props.flowIds.length === 1 ? 'Request' : `${props.flowIds.length} requests`} linked to #${finding.id} ${finding.title}`)

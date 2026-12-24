@@ -103,7 +103,6 @@ class AttackResultExport(AttackResultService):
 
     async def export(
         self,
-        vault_id:  int,
         attack_id: int,
         criteria:  ResultFilter,
         format:    ExportFormat,
@@ -113,12 +112,12 @@ class AttackResultExport(AttackResultService):
         Prepare an export. Every check happens here, before the first byte.
 
         Raises:
-            NotFoundError: The attack is not in this vault.
+            NotFoundError: The attack is not in this workspace.
             ConflictError: The policy asks and no choice was given.
             PermissionDeniedError: Reveal requested while the policy redacts.
         """
 
-        attack = await self.owned(vault_id, attack_id)
+        attack = await self.owned(attack_id)
         decision = export_decision((await SettingService(self.session, self.bus).redaction()).export.mode, reveal)
 
         if decision == 'ask':

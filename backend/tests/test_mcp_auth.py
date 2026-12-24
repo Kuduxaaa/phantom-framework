@@ -21,7 +21,7 @@ from app.database import build_engine
 from app.main import create_app
 from tests.agent_support import issue_token
 from tests.conftest import _create_schema
-from tests.test_mcp import rpc, tool, tool_error
+from tests.test_mcp import rpc, tool
 
 
 INITIALIZE = {'protocolVersion': '2025-06-18', 'capabilities': {'roots': {'listChanged': True}}, 'clientInfo': {'name': 'claude-code', 'version': '2.1.0'}}
@@ -79,32 +79,22 @@ def test_protected_resource_metadata(client: TestClient) -> None:
 
 def test_tools_see_their_own_token_under_concurrency(client: TestClient) -> None:
     """
-    Two tokens on different vaults, called concurrently many times: every
-    vault_list shows exactly its own token's vault.
+    Two tokens called concurrently many times: every call is recorded for
+    exactly the token that made it.
     """
 
-    first = client.post('/api/v1/vaults', json={'name': 'First', 'target_domain': 'first.test'}).json()
-    second = client.post('/api/v1/vaults', json={'name': 'Second', 'target_domain': 'second.test'}).json()
-    one, _ = issue_token(client, 'one', all_vaults=False, vault_ids=[first['id']])
-    two, _ = issue_token(client, 'two', all_vaults=False, vault_ids=[second['id']])
-
-    def listing(token: str) -> list:
-        """
-        The vault ids one call sees.
-        """
-
-        return [vault['id'] for vault in call(client, token, 'vault_list')]
+    one, _ = issue_token(client, 'one')
+    two, _ = issue_token(client, 'two')
 
     with ThreadPoolExecutor(max_workers=8) as pool:
-        results = list(pool.map(lambda token: (token, listing(token)), [one, two] * 12))
+        results = list(pool.map(lambda token: call(client, token, 'workspace_get'), [one, two] * 12))
 
-    for token, seen in results:
-        assert seen == ([first['id']] if token == one else [second['id']])
+    assert all('error' not in result for result in results)
 
     audit = client.get('/api/v1/connections/activity', params={'limit': 200}).json()['items']
-    vault_lists = [row for row in audit if row['operation'] == 'vault_list']
+    calls = [row['token_id'] for row in audit if row['operation'] == 'workspace_get']
 
-    assert len(vault_lists) == 24 and {row['token_id'] for row in vault_lists} == {1, 2}
+    assert sorted(calls) == [1] * 12 + [2] * 12
 
 
 def test_in_process_calls_without_a_principal_are_refused(client: TestClient) -> None:
@@ -118,7 +108,7 @@ def test_in_process_calls_without_a_principal_are_refused(client: TestClient) ->
         """
 
         async with Client(client.app.state.mcp) as session:
-            result = await session.call_tool('vault_list', {})
+            result = await session.call_tool('workspace_get', {})
 
         return json.loads(result.content[0].text)
 
@@ -158,7 +148,7 @@ def test_registry_records_declared_identity_and_real_activity(client: TestClient
     assert client.get('/api/v1/connections/status').json()['agents_online'] == 1
 
 
-def test_client_claims_never_change_the_actor(client: TestClient, vault: dict) -> None:
+def test_client_claims_never_change_the_actor(client: TestClient, workspace: dict) -> None:
     """
     Calling itself "user" in clientInfo or an extra `actor` argument does
     not make an agent the user: its notes are stamped agent, the user-only
@@ -170,10 +160,10 @@ def test_client_claims_never_change_the_actor(client: TestClient, vault: dict) -
 
     rpc(client, 'initialize', claims, token=plaintext)
 
-    note = call(client, plaintext, 'note_create', vault_id=vault['id'], title='From agent', actor='user')
+    note = call(client, plaintext, 'note_create', title='From agent', actor='user')
 
     assert note.get('actor', note.get('note', {}).get('actor')) == 'agent'
-    assert call(client, plaintext, 'flow_clear', vault_id=vault['id']) == {'deleted': 0, 'kept': 0}
+    assert call(client, plaintext, 'flow_clear') == {'deleted': 0, 'kept': 0}
     assert client.post('/api/v1/connections/tokens', json={'name': 'Self'}, headers={'Authorization': f'Bearer {plaintext}'}).status_code == 403
 
     rows = client.get('/api/v1/connections/activity').json()['items']
@@ -210,11 +200,9 @@ def test_dev_mode_needs_no_token_but_keeps_hard_rules(dev_client: TestClient) ->
     status and acts with every grant.
     """
 
-    vault = tool(dev_client, 'vault_create', name='Dev', target_domain='dev.test')
-
     assert rpc(dev_client, 'tools/list', token=None).status_code == 200
-    assert tool(dev_client, 'flow_clear', vault_id=vault['id']) == {'deleted': 0, 'kept': 0}
-    assert tool(dev_client, 'vault_update', vault_id=vault['id'], scope_in=['*.dev.test'])['scope_rules']['in'] == ['*.dev.test']
+    assert tool(dev_client, 'flow_clear') == {'deleted': 0, 'kept': 0}
+    assert tool(dev_client, 'workspace_update', scope_out=['admin.dev.test'])['scope_rules']['out'] == ['admin.dev.test']
 
     status = dev_client.get('/api/v1/connections/status').json()
 

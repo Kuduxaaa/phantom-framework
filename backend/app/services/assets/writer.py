@@ -4,7 +4,7 @@ history out.
 
 Every ingestion (sync, import, manual entry, agent proposal) goes
 through `AssetWriter.write`. An asset is matched on (type, canonical
-key) within the vault; a source record (`Source`) that already showed an
+key) within the workspace; a source record (`Source`) that already showed an
 asset adds nothing the second time, so every ingestion is idempotent.
 Proxy observations are stored up to a bound per asset; past it they
 still count. The writer only flushes: the calling service commits.
@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.assets.drafts import AssetDraft, Evidence, Identity
-from app.core.assets.limits import MAX_ASSETS_PER_VAULT, MAX_ENDPOINTS_PER_HOST, MAX_EVENTS_PER_ASSET, MAX_OBSERVATIONS_PER_SOURCE
+from app.core.assets.limits import MAX_ASSETS_PER_WORKSPACE, MAX_ENDPOINTS_PER_HOST, MAX_EVENTS_PER_ASSET, MAX_OBSERVATIONS_PER_SOURCE
 from app.core.assets.scoring import scope_state, source_confidence
 from app.core.assets.types import Actor, AssetType, EventKind, ReviewState, SourceKind
 from app.core.scope import ScopePolicy
@@ -29,7 +29,7 @@ from app.services.assets.records import Source, WriteStats, clean
 
 class AssetWriter:
     """
-    Turns drafts into rows for one vault.
+    Turns drafts into rows.
 
     Attributes:
         resolved: Assets by identity, filled by `write`.
@@ -39,14 +39,12 @@ class AssetWriter:
     def __init__(
         self,
         session:  AsyncSession,
-        vault_id: int,
         policy:   ScopePolicy,
         actor:    Actor = Actor.SYSTEM,
         review:   ReviewState = ReviewState.DISCOVERED,
         quiet:    bool = False,
     ):
         self.session = session
-        self.vault_id = vault_id
         self.policy = policy
         self.actor = actor
         self.review = review
@@ -64,7 +62,7 @@ class AssetWriter:
         Add a history entry.
         """
 
-        self.session.add(AssetEvent(asset_id=asset.id, vault_id=self.vault_id, kind=kind.value, actor=self.actor.value, details=clean(details)))
+        self.session.add(AssetEvent(asset_id=asset.id, kind=kind.value, actor=self.actor.value, details=clean(details)))
         self.stats.touched.add(asset.id)
 
     async def write(self, items: List[Tuple[Source, Evidence]]) -> WriteStats:
@@ -84,7 +82,7 @@ class AssetWriter:
             for draft in evidence.assets:
                 firsts.setdefault(draft.identity, (source, draft))
 
-        self.resolved.update(await self.assets.by_identities(self.vault_id, [identity for identity in firsts if identity not in self.resolved]))
+        self.resolved.update(await self.assets.by_identities([identity for identity in firsts if identity not in self.resolved]))
         await self.create([pair for identity, pair in firsts.items() if identity not in self.resolved])
         await self.observe_all(items)
         await write_relations(self, items)
@@ -102,13 +100,13 @@ class AssetWriter:
             return
 
         if self.total is None:
-            self.total = await self.assets.count(ResearchAsset.vault_id == self.vault_id)
+            self.total = await self.assets.count()
 
-        hosts = await self.assets.endpoint_counts(self.vault_id, [draft.host for _source, draft in pairs if draft.type == AssetType.ENDPOINT and draft.host])
+        hosts = await self.assets.endpoint_counts([draft.host for _source, draft in pairs if draft.type == AssetType.ENDPOINT and draft.host])
         fresh: List[Tuple[Source, ResearchAsset]] = []
 
         for source, draft in pairs:
-            if self.total >= MAX_ASSETS_PER_VAULT or (draft.type == AssetType.ENDPOINT and hosts.get(draft.host or '', 0) >= MAX_ENDPOINTS_PER_HOST):
+            if self.total >= MAX_ASSETS_PER_WORKSPACE or (draft.type == AssetType.ENDPOINT and hosts.get(draft.host or '', 0) >= MAX_ENDPOINTS_PER_HOST):
                 self.stats.skipped_limit += 1
 
                 continue
@@ -117,7 +115,6 @@ class AssetWriter:
                 hosts[draft.host or ''] = hosts.get(draft.host or '', 0) + 1
 
             asset = ResearchAsset(
-                vault_id          = self.vault_id,
                 asset_type        = draft.type.value,
                 key               = draft.key,
                 value             = draft.value,
@@ -180,7 +177,6 @@ class AssetWriter:
                     stored[asset.id] = stored.get(asset.id, 0) + 1
                     self.session.add(AssetObservation(
                         asset_id    = asset.id,
-                        vault_id    = self.vault_id,
                         source_kind = source.kind.value,
                         source_ref  = source.ref,
                         source_id   = source.source_id,

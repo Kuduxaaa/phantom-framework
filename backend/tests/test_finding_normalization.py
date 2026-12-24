@@ -8,7 +8,7 @@ defaults to firm, can change, and its changes are in the history.
 from fastapi.testclient import TestClient
 
 from app.core.findings.normalize import normal_cve, normal_cwe
-from tests.annotations_support import target, vault_url
+from tests.annotations_support import target, workspace_url
 from tests.test_mcp import tool
 
 
@@ -25,9 +25,9 @@ def test_spellings() -> None:
         raise AssertionError(bad)
 
 
-def test_fields_take_normal_forms_and_record_their_source(client: TestClient, vault: dict) -> None:
-    host = target(client, vault['id'], '127.0.0.1')
-    base = f'{vault_url(vault["id"])}/findings'
+def test_fields_take_normal_forms_and_record_their_source(client: TestClient, workspace: dict) -> None:
+    host = target(client, '127.0.0.1')
+    base = f'{workspace_url()}/findings'
 
     made = client.post(base, json={'target_id': host['id'], 'title': '  Reflected   XSS ', 'cwe_id': 'cwe-79', 'cve_id': 'cve-2021-44228'}).json()
 
@@ -36,7 +36,7 @@ def test_fields_take_normal_forms_and_record_their_source(client: TestClient, va
     assert client.post(base, json={'target_id': host['id'], 'title': 'x', 'cve_id': 'CVE-21-1'}).status_code == 422
     assert client.post(base, json={'target_id': host['id'], 'title': '   '}).status_code == 422
 
-    by_agent = tool(client, 'finding_create', vault_id=vault['id'], target_id=host['id'], title='Open redirect', confidence='tentative')
+    by_agent = tool(client, 'finding_create', target_id=host['id'], title='Open redirect', confidence='tentative')
 
     assert (by_agent['source'], by_agent['confidence']) == ('agent', 'tentative')
 

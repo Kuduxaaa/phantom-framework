@@ -35,7 +35,7 @@ watch(() => props.collection, (value) => {
 
 onMounted(async () => {
   try {
-    const list = await payloadsApi.categories(store.requireVault())
+    const list = await payloadsApi.categories()
 
     suggestions.value = [...new Set([...list.in_use, ...list.suggested])]
   } catch {

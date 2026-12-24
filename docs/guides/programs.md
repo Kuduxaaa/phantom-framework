@@ -15,7 +15,7 @@ Open **Programs** under More.
    reports.
 3. Open a program for its scope, what is off limits, and its rules.
 4. **Use this scope** puts that scope to work and turns
-   [scope](./vaults.md#scope-rules) on. Entries you added yourself stay.
+   [scope](./workspace.md#scope-rules) on. Entries you added yourself stay.
    One program is followed at a time.
 
 Accounts are managed in **Settings › Programs**: add another, sync, or
@@ -32,13 +32,13 @@ reached through the [routes](#rest).
 Phantom can connect your researcher account on a bug
 bounty platform and list the programs that account can see. You can
 read a program's rules and scope, follow how the scope changes, and
-create a vault from it. Phantom only reads through the platform's
+create a workspace from it. Phantom only reads through the platform's
 official researcher API. It never writes to the platform and never
 submits a report.
 
 A program listing is not permission to test. What you may test is set
-by the program's rules and by the vault's scope, and you confirm that
-you read the rules before a vault is created.
+by the program's rules and by the workspace's scope, and you confirm that
+you read the rules before a workspace is created.
 
 ## Accounts
 
@@ -68,7 +68,7 @@ account's status changes to match.
 Right click an account (or press Shift+F10) to sync its programs, check
 its access, replace its token (the new token is checked first), or
 remove it. Removing an account removes its token, programs and
-snapshots. Vaults created from its programs stay. You can connect
+snapshots. Workspace created from its programs stay. You can connect
 several accounts, and each keeps its own programs and snapshots.
 
 ## Private engagements
@@ -90,9 +90,9 @@ The asset type is guessed when not given (wildcard, CIDR range, IP
 address, URL or domain). Private engagements live under one local
 account, **Private engagements**, and are never sent anywhere. They work
 like any program: the scope is a snapshot with differences, the rules
-keep their versions, and a vault made from one takes the authorization's
+keep their versions, and a workspace made from one takes the authorization's
 dates as its engagement window. **Edit engagement** in the program
-changes any of it; a narrowing scope edit reaches the vault at once, a
+changes any of it; a narrowing scope edit reaches the workspace at once, a
 widening one waits for **Adopt**.
 
 ## Directory
@@ -124,7 +124,7 @@ The directory is a table, read a page at a time (25, 50 or 100 rows).
 Its columns are the program and handle, submissions, rewards, the year
 it started accepting reports, your reports (valid of all), what you
 earned, the size of its latest scope snapshot, the platform's badges and
-the linked vault. Click **Program**, **Since**, **Reports**, **Earned**
+the linked workspace. Click **Program**, **Since**, **Reports**, **Earned**
 or **Scope** to sort, and click again to reverse. Programs without a
 value sort last.
 
@@ -135,25 +135,18 @@ value sort last.
 | OS | Open scope: reports on assets outside the listed scope are considered |
 | TR | Triage by the platform is active |
 
-The sidebar has quick views: all programs, watched, with a vault, and
+The sidebar has quick views: all programs, watched, in use, and
 the ones you reported to. Above the table, chips filter by submissions,
 rewards, visibility, asset type (programs whose latest scope has that
 kind of asset: URL, wildcard domain, CIDR range, mobile app, source
-code…), scope (changed this week or month, or a widened scope awaiting
-review in its vault) and badges (every checked badge must be present);
+code…), scope (changed this week or month, or a widened scope awaiting your review) and badges (every checked badge must be present);
 **Clear** resets them. **Views** saves the current filters, sort and
 search under a name, applies a saved view, pins it to the top or
 deletes it. Search matches the name
 or handle. A page you have already seen shows at once and is read again
-in the background after a minute. Syncing, watching or making a vault
-reads it fresh.
+in the background after a minute. Syncing, watching or using a scope reads it fresh.
 
-Tick programs to act on several at once: **Watch**, **Unwatch** or
-**Import as vaults…**. Importing asks you once to confirm that you read
-the rules of every picked program and may test their scope. It reads
-each program's scope when it never was, then makes its vault from that
-snapshot. Programs that already have a vault, or whose scope lists no
-web destination, are skipped and the reason is shown. Right click a row
+Tick programs to act on several at once: **Watch** or **Unwatch**. Right click a row
 (or press Shift+F10) for its own menu.
 
 ### Pictures
@@ -212,13 +205,14 @@ removed and changed, and whether a widening change waits for adoption.
 clears the item, but a widening change still waits until you adopt it
 (`GET /bounty/inbox`, `POST /bounty/inbox/seen` `{snapshot_ids}`).
 
-## Vaults from programs
+## Using a program's scope
 
-**Create vault from this scope** needs you to confirm that you read the
-program's rules and may test what its scope lists. The vault takes the
-program's name, platform and link, and a primary domain from the first
-included web destination. If the scope lists no web destination, create
-the vault by hand. Each scope item becomes one scope entry with source
+**Use this scope** puts the program's latest scope to work and turns the
+scope on. It needs you to confirm that you read the program's rules and
+may test what its scope lists. One program is in use at a time: using
+another takes out the entries of the one before, and your own entries
+stay. A scope that lists nothing testable over the network is refused.
+Each scope item becomes one scope entry with source
 `import:hackerone`, as follows:
 
 - Web assets (hosts, wildcards, URLs, CIDR ranges, IP addresses) become
@@ -233,14 +227,13 @@ the vault by hand. Each scope item becomes one scope entry with source
 
 Missing information is never read as permission.
 
-When a linked program's scope changes, the change reaches the vault in
+When the scope of the program in use changes, the change reaches yours in
 one of two ways:
 
-- **Narrowing changes** (items removed, items no longer accepted) apply
-  to the vault right away.
+- **Narrowing changes** (items removed, items no longer accepted) apply right away.
 - **Widening changes** (items added, items newly accepted) wait. The
-  program shows **Review scope**, and the vault keeps its current scope
-  until you read the snapshot and choose **Adopt into the vault**.
+  program shows **Review scope**, and your scope stays as it is until you read the snapshot and choose
+  **Use the new scope**.
 
 Entries that came from elsewhere (yours, or other imports) are never
 touched.
@@ -248,13 +241,11 @@ touched.
 ## Research cockpit
 
 A program's panel opens with its dashboard: the scope version (how many
-snapshots it has had) and its latest change, and, when it has a vault,
-the engagement rules in force there (active testing, or why it is off,
+snapshots it has had) and its latest change, and, when it is in use, the engagement rules in force there (active testing, or why it is off,
 the window and the daily budget) and the research done (targets,
 findings by status, report drafts, last activity).
 
-**Research** at the top of the Programs page lists every program with a
-vault, most recent activity first, with its findings by status, report
+**Research** at the top of the Programs page shows the program in use with its findings by status, report
 drafts and the start of your notes; a row opens the program. Above it
 are your outcomes from your accounts' own data: reports by the
 platform's states, how many were accepted (triaged, resolved or
@@ -267,7 +258,7 @@ the platform reported it.
 Open a finding and choose **Prepare report…** under **Platform
 report**. The draft starts from the finding (title, affected URL,
 weakness, severity, description and severity rationale) and is for the
-vault's program. Checks run as you edit:
+workspace's program. Checks run as you edit:
 
 | Check | Blocks when |
 |---|---|
@@ -290,14 +281,14 @@ platform's state. Why Phantom does not write to platforms is in
 
 ## When authorization is withdrawn
 
-Phantom stops testing a vault when the platform no longer confirms you
+Phantom stops testing a workspace when the platform no longer confirms you
 may test it: its program closes to submissions, stops being listed for
 your account, or the account itself is refused. Active testing is then
-turned off in the vault's engagement rules, with the reason, so every
+turned off in the workspace's engagement rules, with the reason, so every
 new scan, attack, Repeater send and replay is refused and says why;
-scans and attacks already running in that vault are stopped; and a
+scans and attacks already running in that workspace are stopped; and a
 notification links to the program. It happens once per change, and
-only you turn active testing back on, in the vault's engagement rules,
+only you turn active testing back on, in the workspace's engagement rules,
 after checking the program. A widened scope never applies on its own
 either: it waits for **Adopt**.
 
@@ -317,7 +308,7 @@ to the report it was submitted as through the API. Phantom never submits,
 edits or comments on a report. Submission stays a separate step on the
 platform (`POST /bounty/accounts/{id}/reports/sync`,
 `GET /bounty/reports`,
-`PUT /bounty/findings/{vault_id}/{finding_id}/report` `{report_id}`).
+`PUT /bounty/findings/{finding_id}/report` `{report_id}`).
 
 ## Platforms and reports
 
@@ -358,19 +349,19 @@ are refused, and there are no MCP tools for this.
 | `POST /bounty/accounts/{id}/check` | | `Account` |
 | `POST /bounty/accounts/{id}/sync` | | `{account, added, updated, unlisted}` |
 | `DELETE /bounty/accounts/{id}` | | `204` |
-| `GET /vaults/{vid}/findings/{fid}/report-draft` / `PATCH` | `{title?, asset?, weakness?, severity?, summary?, steps?, impact?}` | `Draft` with `checks`, `ready`, `markdown`, `submit_url`, `status` |
-| `POST /vaults/{vid}/findings/{fid}/report-draft/hand-off` | `{confirm: true}` (user only) | `Draft` with `status: handed_off` |
-| `GET /bounty/programs/{id}/dashboard` | | scope version and latest change; with a vault, engagement rules and research |
+| `GET /findings/{fid}/report-draft` / `PATCH` | `{title?, asset?, weakness?, severity?, summary?, steps?, impact?}` | `Draft` with `checks`, `ready`, `markdown`, `submit_url`, `status` |
+| `POST /findings/{fid}/report-draft/hand-off` | `{confirm: true}` (user only) | `Draft` with `status: handed_off` |
+| `GET /bounty/programs/{id}/dashboard` | | scope version and latest change; when in use, engagement rules and research |
 | `GET /bounty/programs/{id}/hacktivity` | | disclosed reports (HackerOne; `409` elsewhere), not stored |
 | `GET /bounty/accounts/{id}/earnings` | | `{balance, earnings, payouts, currency}` (HackerOne; `409` elsewhere), not stored |
 | `GET /bounty/reports/{id}/activity` | | `{state, severity, activities: [{at, kind, detail}]}` read from the platform, not stored |
-| `GET /bounty/overview` | | programs with a vault: activity, findings, drafts, notes |
+| `GET /bounty/overview` | | the program in use: activity, findings, drafts, notes |
 | `GET /bounty/analytics` | `account_id?` | report counts by state and severity, `accepted`, `duplicates`, `earned` and `earned_totals` as recorded by the platforms |
 | `POST /bounty/engagements` | `{name, url?, policy?, scope, authorization: {granted_by, reference?, starts_on?, ends_on?, note?}}` | `201 Program` (provider `manual`) |
 | `PATCH /bounty/engagements/{id}` | the same fields, all optional; `scope` keeps a new snapshot | `Program` (`409` for a platform program) |
 | `GET /bounty/accounts/{id}/runs` | `limit` (≤ 200) | `[{kind, program_id, trigger, outcome, counts, error_code, error, drift, started_at, finished_at}]` newest first |
 | `GET /bounty/programs` | `search`, `submissions`, `bounties`, `watched`, `account_id` | `[Program]` |
-| `GET /bounty/directory` | the same, plus `visibility`, `listed`, `vault`, `reported`, `flags` (repeatable), `asset_type`, `changed_days` (1 to 365), `review`, `sort` (`name`, `started`, `reports`, `earned`, `scope`, `synced`), `order`, `limit` (≤ 200), `offset` | `{items: [Program], total}`; each program has `asset_types`, `scope_changed_at` and `has_picture` |
+| `GET /bounty/directory` | the same, plus `visibility`, `listed`, `workspace`, `reported`, `flags` (repeatable), `asset_type`, `changed_days` (1 to 365), `review`, `sort` (`name`, `started`, `reports`, `earned`, `scope`, `synced`), `order`, `limit` (≤ 200), `offset` | `{items: [Program], total}`; each program has `asset_types`, `scope_changed_at` and `has_picture` |
 | `GET /bounty/programs/{id}` / `PATCH` | `{watched?, notes?}` (an empty `notes` clears them) | `Program` with `policy`, `raw` and `notes` |
 | `GET /bounty/programs/{id}/picture` | | the stored picture (`404` when there is none or it could not be downloaded) |
 | `GET /bounty/programs/{id}/policy-history` | | `[{id, text, checksum, fetched_at}]` newest first |
@@ -378,9 +369,8 @@ are refused, and there are no MCP tools for this.
 | `PATCH /bounty/views/{id}` / `DELETE` | `{name?, query?, pinned?}` | `View` / `204` |
 | `GET /bounty/programs/{id}/snapshots` | | `[Snapshot]` newest first |
 | `POST /bounty/programs/{id}/refresh` | | `Snapshot` (the latest, new only when changed) |
-| `POST /bounty/programs/{id}/snapshots/{sid}/adopt` | | `Snapshot` (only the latest; needs a linked vault) |
-| `POST /bounty/programs/{id}/vault` | `{confirm: true, name?}` | `201 Program` with `vault_id` |
-| `PUT /bounty/programs/{id}/workspace` | `{vault_id, confirm: true}` | use its latest scope in an existing vault and turn the scope on |
+| `POST /bounty/programs/{id}/snapshots/{sid}/adopt` | | `Snapshot` (only the latest; needs the program in use) |
+| `PUT /bounty/programs/{id}/workspace` | `{confirm: true}` | use its latest scope and turn the scope on |
 | `DELETE /bounty/programs/{id}/workspace` | | Stop using it; its entries leave, the scope stays on |
 
 

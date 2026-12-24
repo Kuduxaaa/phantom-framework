@@ -26,7 +26,7 @@ def call(client, token, name, **arguments):
     return payload
 
 
-def wait_tool(client, token, vault_id, check_id, seconds=20.0):
+def wait_tool(client, token, check_id, seconds=20.0):
     """
     Read a check over MCP until it stops running.
     """
@@ -36,7 +36,7 @@ def wait_tool(client, token, vault_id, check_id, seconds=20.0):
     deadline = time.monotonic() + seconds
 
     while time.monotonic() < deadline:
-        check = call(client, token, 'access_check_get', vault_id=vault_id, check_id=check_id)
+        check = call(client, token, 'access_check_get', check_id=check_id)
 
         if check['status'] != 'running':
             return check
@@ -52,31 +52,31 @@ def app():
         yield running
 
 
-def test_agent_runs_reads_and_reports(client, vault, app):
-    make_account(client, vault['id'], 'Alice', 'alice-token', 'customer')
-    bob = make_account(client, vault['id'], 'Bob', 'bob-token', 'customer')
-    captured = capture(client, vault['id'], app, '/api/invoices/1', 'alice-token', {'invoice': 'INV-1001', 'owner': 'alice@example.com', 'amount': 4210.75})
+def test_agent_runs_reads_and_reports(client, workspace, app):
+    make_account(client, 'Alice', 'alice-token', 'customer')
+    bob = make_account(client, 'Bob', 'bob-token', 'customer')
+    captured = capture(client, app, '/api/invoices/1', 'alice-token', {'invoice': 'INV-1001', 'owner': 'alice@example.com', 'amount': 4210.75})
 
     token, _ = issue_token(client, preset='full_access')
-    started = call(client, token, 'access_check_run', vault_id=vault['id'], flow_ids=[captured], owner=f'p1')
-    check = wait_tool(client, token, vault['id'], started['id'])
+    started = call(client, token, 'access_check_run', flow_ids=[captured], owner='p1')
+    check = wait_tool(client, token, started['id'])
     row = check['rows'][0]
 
     assert row['state'] == 'exposed'
     assert row['cells'][f'p{bob}']['verdict'] == 'same'
 
-    finding = call(client, token, 'access_check_finding', vault_id=vault['id'], check_id=check['id'], row_id=row['id'], account=f'p{bob}')
+    finding = call(client, token, 'access_check_finding', check_id=check['id'], row_id=row['id'], account=f'p{bob}')
 
     assert finding['finding_id']
 
 
-def test_preview_counts_and_skips(client, vault, app):
-    make_account(client, vault['id'], 'Alice', 'alice-token', 'customer')
-    kept = capture(client, vault['id'], app, '/api/invoices/1', 'alice-token', {'invoice': 'INV-1001', 'amount': 10})
-    logout = capture(client, vault['id'], app, '/logout', 'alice-token', {'ok': True})
+def test_preview_counts_and_skips(client, workspace, app):
+    make_account(client, 'Alice', 'alice-token', 'customer')
+    kept = capture(client, app, '/api/invoices/1', 'alice-token', {'invoice': 'INV-1001', 'amount': 10})
+    logout = capture(client, app, '/logout', 'alice-token', {'ok': True})
 
     token, _ = issue_token(client, preset='full_access')
-    preview = call(client, token, 'access_check_preview', vault_id=vault['id'], flow_ids=[kept, logout])
+    preview = call(client, token, 'access_check_preview', flow_ids=[kept, logout])
 
     assert preview['requests'] == 1
     assert preview['skipped'].get('sign_out') == 1

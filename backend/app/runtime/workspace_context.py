@@ -6,8 +6,8 @@ The interface sends replacements and patches with increasing versions per
 window. A patch applies only on top of the version just before it; on a
 gap (or an unknown window after a restart) the store answers `resync` and
 the interface sends a replacement. Windows are bounded in number and
-forgotten after a time without updates. The contexts of vaults that
-changed are taken by the Bridge sweep and persisted, last one per vault.
+forgotten after a time without updates. The contexts of workspace that
+changed are taken by the Bridge sweep and the last one is persisted.
 """
 
 import json
@@ -16,7 +16,7 @@ import time
 from collections import OrderedDict
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any, Dict, Iterable, List, Literal, Optional, Tuple
+from typing import Any, Dict, List, Literal, Optional, Tuple
 
 from app.core.bridge.context_schema import MAX_CONTEXT_BYTES, ContextOp, WorkspaceContext
 from app.core.bridge.context_view import summary_of
@@ -49,14 +49,6 @@ class WindowContext:
     updated_at: datetime
     touched:    float
 
-    @property
-    def vault_id(self) -> Optional[int]:
-        """
-        The vault the window shows.
-        """
-
-        return self.context.get('vault_id')
-
 
 class ContextStore:
     """
@@ -67,7 +59,7 @@ class ContextStore:
         self.max_windows = max_windows
         self.ttl = ttl
         self._windows: 'OrderedDict[str, WindowContext]' = OrderedDict()
-        self._dirty: Dict[int, WindowContext] = {}
+        self._dirty: Optional[WindowContext] = None
 
     def expire(self) -> None:
         """
@@ -126,8 +118,7 @@ class ContextStore:
         while len(self._windows) > self.max_windows:
             self._windows.popitem(last=False)
 
-        if entry.vault_id is not None:
-            self._dirty[entry.vault_id] = entry
+        self._dirty = entry
 
         return 'ok', entry
 
@@ -155,37 +146,30 @@ class ContextStore:
 
         return self._windows.get(window)
 
-    def latest(self, vault_ids: Optional[Iterable[int]] = None) -> Optional[WindowContext]:
+    def latest(self) -> Optional[WindowContext]:
         """
-        The most recently updated window, optionally among some vaults.
-        """
-
-        self.expire()
-
-        allowed = None if vault_ids is None else set(vault_ids)
-
-        for entry in reversed(self._windows.values()):
-            if allowed is None or entry.vault_id in allowed:
-                return entry
-
-        return None
-
-    def of_vault(self, vault_id: int) -> List[WindowContext]:
-        """
-        The windows showing a vault, most recently updated first.
+        The most recently updated window.
         """
 
         self.expire()
 
-        return [entry for entry in reversed(self._windows.values()) if entry.vault_id == vault_id]
+        return next(reversed(self._windows.values()), None)
 
-    def take_dirty(self) -> List[WindowContext]:
+    def newest_first(self) -> List[WindowContext]:
         """
-        The contexts of vaults changed since the last call.
+        The windows, most recently updated first.
         """
 
-        dirty = list(self._dirty.values())
-        self._dirty.clear()
+        self.expire()
+
+        return list(reversed(self._windows.values()))
+
+    def take_dirty(self) -> Optional[WindowContext]:
+        """
+        The newest context changed since the last call.
+        """
+
+        dirty, self._dirty = self._dirty, None
 
         return dirty
 

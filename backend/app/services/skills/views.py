@@ -79,7 +79,6 @@ def summary(entry: Entry) -> SkillSummary:
     return SkillSummary(
         id              = entry.skill.slug,
         scope           = entry.skill.scope,
-        vault_id        = entry.skill.vault_id,
         name            = document.name,
         summary         = document.summary,
         category        = document.category,

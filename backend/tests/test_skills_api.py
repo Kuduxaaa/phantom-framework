@@ -1,14 +1,13 @@
 """
 Skill registry REST tests: the seeded built-in collection, discovery and
 categories, create and save with versions, diff and restore, built-in
-skills read-only and copied, switches per vault, vault isolation and the
+skills read-only and copied, switches and the
 user-only guard.
 """
 
 from fastapi.testclient import TestClient
 
 from tests.agent_support import bearer, default_token
-from tests.annotations_support import two_vaults
 from tests.skills_support import BUILTINS, create, skill_md, skills_path
 
 
@@ -124,48 +123,18 @@ def test_builtin_skills_are_copied_not_changed(client: TestClient) -> None:
     assert client.get(f'{skills_path()}/finding-validation').json()['scope'] == 'builtin'
 
 
-def test_switches_per_library_and_per_vault(client: TestClient, vault: dict) -> None:
+def test_a_skill_is_switched_off_and_on(client: TestClient) -> None:
     """
-    Turning a library skill off for a vault leaves the library alone;
-    turning it off in the library applies everywhere without a switch.
+    The switch applies everywhere and filters the list.
     """
 
-    off_here = client.post(f'{skills_path(vault["id"])}/severity-assessment/disable').json()
-    library = client.get(f'{skills_path()}/severity-assessment').json()
-    listed = {item['id']: item['enabled'] for item in client.get(skills_path(vault['id'])).json()['items']}
+    off = client.post(f'{skills_path()}/severity-assessment/disable').json()
+    listed = {item['id']: item['enabled'] for item in client.get(skills_path()).json()['items']}
 
-    assert off_here['enabled'] is False and off_here['library_enabled'] is True and library['enabled'] is True
+    assert off['enabled'] is False
     assert listed['severity-assessment'] is False and listed['finding-validation'] is True
-
-    client.post(f'{skills_path()}/finding-validation/disable')
-
-    assert client.get(f'{skills_path(vault["id"])}/finding-validation').json()['enabled'] is False
-    assert client.get(skills_path(), params={'enabled': 'false'}).json()['items'][0]['id'] == 'finding-validation'
-    assert client.post(f'{skills_path(vault["id"])}/severity-assessment/enable').json()['enabled'] is True
-
-
-def test_vault_skills_stay_in_their_vault(client: TestClient) -> None:
-    """
-    A vault's skill is invisible from the library and from other vaults,
-    shadows a library skill only there, and goes with its vault.
-    """
-
-    first, second = two_vaults(client)
-    create(client, skill_md(id='program-rules'), first)
-    create(client, skill_md(id='finding-validation', category='finding-validation'), first)
-
-    assert client.get(f'{skills_path(first)}/program-rules').status_code == 200
-    assert client.get(f'{skills_path(second)}/program-rules').status_code == 404
-    assert client.get(f'{skills_path()}/program-rules').status_code == 404
-    assert client.get(f'{skills_path(first)}/finding-validation').json()['scope'] == 'vault'
-    assert client.get(f'{skills_path(second)}/finding-validation').json()['scope'] == 'builtin'
-    assert client.get(skills_path(), params={'q': 'program'}).json()['total'] == 0
-    assert client.get(skills_path(9999)).status_code == 404
-
-    client.delete(f'/api/v1/vaults/{first}')
-
-    assert client.get(skills_path(), params={'scope': 'vault'}).status_code == 200
-    assert {item['id'] for item in client.get(skills_path(second)).json()['items']} == BUILTINS
+    assert client.get(skills_path(), params={'enabled': 'false'}).json()['items'][0]['id'] == 'severity-assessment'
+    assert client.post(f'{skills_path()}/severity-assessment/enable').json()['enabled'] is True
 
 
 def test_changes_through_an_agent_transport_are_refused(client: TestClient) -> None:

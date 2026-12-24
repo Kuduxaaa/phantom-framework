@@ -51,7 +51,7 @@ class TabUpdate(Schema):
 
 class TabReorder(Schema):
     """
-    Every open tab id of the vault, in the new order.
+    Every open tab id of the workspace, in the new order.
     """
 
     ids: List[int] = Field(min_length=1, max_length=MAX_OPEN_TABS)
@@ -66,7 +66,6 @@ class TabSummary(ReadSchema):
     """
 
     id:             int
-    vault_id:       int
     name:           Optional[str] = None
     position:       int
     closed_at:      Optional[UTCDateTime] = None

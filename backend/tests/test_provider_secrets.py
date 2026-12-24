@@ -99,8 +99,8 @@ def test_mcp_tools_and_resources_never_show_it(client):
 
         return response.text
 
-    calls = [('tools/call', {'name': name, 'arguments': {}}) for name in ('system_info', 'vault_list', 'proxy_settings_get', 'proxy_status')]
-    calls += [('resources/read', {'uri': 'phantom://vaults'}), ('tools/list', {}), ('resources/list', {})]
+    calls = [('tools/call', {'name': name, 'arguments': {}}) for name in ('system_info', 'workspace_get', 'proxy_settings_get', 'proxy_status')]
+    calls += [('resources/read', {'uri': 'phantom://workspace'}), ('tools/list', {}), ('resources/list', {})]
 
     for ident, (method, params) in enumerate(calls, start=1):
         assert SECRET not in rpc(method, params, ident)

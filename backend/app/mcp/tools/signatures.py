@@ -32,7 +32,7 @@ def register(toolkit: Toolkit) -> None:
         toolkit: Tool registry bound to the runtime.
     """
 
-    @toolkit.tool('signature_list', requires=(Resource.TESTING, Action.READ), vault='none', read_only=True)
+    @toolkit.tool('signature_list', requires=(Resource.TESTING, Action.READ), read_only=True)
     async def signature_list(
         search:   Annotated[Optional[str], Field(description='Name or template id substring.', max_length=255)] = None,
         category: Annotated[Optional[str], Field(description='Category, e.g. "injection".', max_length=100)] = None,
@@ -50,7 +50,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return await services.signatures.list(search, category, source, active)
 
-    @toolkit.tool('signature_get', requires=(Resource.TESTING, Action.READ), vault='none', read_only=True)
+    @toolkit.tool('signature_get', requires=(Resource.TESTING, Action.READ), read_only=True)
     async def signature_get(signature_pk: SignaturePk) -> SignatureDetail:
         """
         Get a signature with its YAML template and parsed matchers.
@@ -62,7 +62,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return SignatureDetail.model_validate(await services.signatures.get(signature_pk))
 
-    @toolkit.tool('signature_validate', requires=(Resource.TESTING, Action.READ), vault='none', read_only=True)
+    @toolkit.tool('signature_validate', requires=(Resource.TESTING, Action.READ), read_only=True)
     async def signature_validate(template: Template) -> ValidationReport:
         """
         Parse and validate a YAML template with the backend engine without saving it.
@@ -76,7 +76,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return services.signatures.validate(template)
 
-    @toolkit.tool('signature_create', requires=(Resource.TESTING, Action.CREATE), vault='all')
+    @toolkit.tool('signature_create', requires=(Resource.TESTING, Action.CREATE), workstation=True)
     async def signature_create(template: Template) -> SignatureDetail:
         """
         Create a user signature from a YAML template; it is enabled at once.
@@ -93,7 +93,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return await services.signatures.create(payload)
 
-    @toolkit.tool('signature_update', requires=(Resource.TESTING, Action.UPDATE), vault='all', idempotent=True)
+    @toolkit.tool('signature_update', requires=(Resource.TESTING, Action.UPDATE), workstation=True, idempotent=True)
     async def signature_update(signature_pk: SignaturePk, template: Template) -> SignatureDetail:
         """
         Replace the YAML template of a user signature.
@@ -109,7 +109,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return await services.signatures.update(signature_pk, payload)
 
-    @toolkit.tool('signature_set_active', requires=(Resource.TESTING, Action.UPDATE), vault='all', idempotent=True)
+    @toolkit.tool('signature_set_active', requires=(Resource.TESTING, Action.UPDATE), workstation=True, idempotent=True)
     async def signature_set_active(
         signature_pk: SignaturePk,
         active:       Annotated[bool, Field(description='true enables the signature for scans, false disables it.')],
@@ -126,7 +126,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return await services.signatures.update(signature_pk, payload)
 
-    @toolkit.tool('signature_delete', requires=(Resource.TESTING, Action.DELETE), vault='all', destructive=True)
+    @toolkit.tool('signature_delete', requires=(Resource.TESTING, Action.DELETE), workstation=True, destructive=True)
     async def signature_delete(signature_pk: SignaturePk) -> Dict[str, Any]:
         """
         Delete a user signature. Built-in signatures cannot be deleted; disable them.

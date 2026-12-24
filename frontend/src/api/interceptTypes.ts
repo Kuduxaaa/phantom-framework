@@ -10,7 +10,6 @@ export type InterceptDirection = 'request' | 'response'
 export interface InterceptItemSummary {
   id: number
   direction: InterceptDirection
-  vault_id: number | null
   method: string
   url: string
   scheme: string
@@ -85,7 +84,6 @@ export interface InterceptEdit {
 export interface InterceptReleased {
   id: number
   direction: InterceptDirection
-  vault_id: number | null
   decision: 'forward' | 'drop'
   reason: 'user' | 'release' | 'disabled' | 'timeout' | 'stopped' | 'cancelled'
   edited: boolean

@@ -3,7 +3,7 @@ Runtime container.
 
 Holds the long-lived components of a running workstation (event bus, scan
 runner, proxy runtime, Intruder executor, Repeater sends in flight,
-engine registry, agent runtime, Agent Bridge, model provider turns, vault
+engine registry, agent runtime, Agent Bridge, model provider turns, workspace
 file storage) and manages their lifecycle. One container is created
 per application instance, which keeps tests isolated and avoids
 module-level singletons.
@@ -18,6 +18,7 @@ from app.core.events import EventBus, InMemoryEventBus
 from app.core.proxy.config import ProxySettings
 from app.engines import engine_registry
 from app.engines.registry import EngineRegistry
+from app.models import current_workspace
 from app.runtime.agents import AgentRuntime
 from app.runtime.bridge import BridgeRuntime
 from app.runtime.browser import BrowserRuntime
@@ -60,10 +61,10 @@ class Container:
         agents: Token pepper, MCP authentication mode, open agent streams.
         bridge: Agent Bridge recovery, sweeps and in-memory state.
         providers: Model provider turns, egress ports, the tool registry.
-        files: Vault file storage, limits and housekeeping.
+        files: Workspace file storage, limits and housekeeping.
         safety: The emergency stop of all active work.
         engagement: Engagement rules, daily request counts and decisions.
-        browser: The research browsers, one per vault.
+        browser: The research browser.
         drive: Their sessions, and who drives them.
         recon: The recon runs being carried out.
         team: Agents working on a goal together.
@@ -197,9 +198,14 @@ class Container:
 
     async def start(self) -> None:
         """
-        Sync built-in signatures and skills, give every note its Markdown
-        file, and start background components.
+        Make the workspace on a first run, sync built-in signatures and
+        skills, give every note its Markdown file, and start background
+        components.
         """
+
+        async with self.session_factory() as session:
+            await current_workspace(session)
+            await session.commit()
 
         if self.settings.TEMPLATES_DIR.is_dir():
             async with self.session_factory() as session:
@@ -239,4 +245,3 @@ class Container:
         await self.proxy.close()
         await self.runner.stop()
         await self.engagement.stop()
-        await self.files.stop()

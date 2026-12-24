@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Settings › Webhooks: the webhooks with their events, vaults and how
+ * Settings › Webhooks: the webhooks with their events, workspaces and how
  * their deliveries went, the form to add one, the signing secret shown
  * once after creating or rotating, and each webhook's delivery log.
  * Every webhook has the same actions on right click.
@@ -117,7 +117,7 @@ async function act(action: WebhookAction, hook: Webhook): Promise<void> {
                 <PButton size="sm" variant="ghost" :aria-expanded="open === hook.id" @click="act('deliveries', hook)">{{ t('settings.webhooks.deliveries') }}</PButton>
               </header>
               <p class="p-webhooks__url">{{ hook.url }}</p>
-              <p class="p-webhooks__events"><template v-if="hook.format !== 'phantom'">{{ hook.format }} · </template>{{ hook.events.join(' · ') }}<template v-if="hook.vault_ids"> — {{ hook.vault_ids.length }} {{ t('settings.webhooks.vaults').toLowerCase() }}</template></p>
+              <p class="p-webhooks__events"><template v-if="hook.format !== 'phantom'">{{ hook.format }} · </template>{{ hook.events.join(' · ') }}</p>
               <PWebhookDeliveries v-if="open === hook.id" :webhook="hook" />
             </article>
           </ContextMenuTrigger>

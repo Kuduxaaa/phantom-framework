@@ -16,7 +16,7 @@ from app.core.skills.markdown import render_file
 from app.core.skills.validation import parse_source
 from app.core.skills.vocabulary import SkillScope
 from app.schemas.skills import SkillImport, SkillRead, SkillSource, ValidationRead
-from app.services.skills.access import Library, document_of, refuse_agents
+from app.services.skills.access import document_of, refuse_agents
 from app.services.skills.change_service import SkillChangeService
 from app.services.skills.views import validation_read
 from app.services.skills.writer import refuse_invalid
@@ -41,33 +41,32 @@ class SkillTransferService(SkillChangeService):
     Validation without saving, import and export.
     """
 
-    async def validate(self, library: Library, source: SkillSource) -> ValidationRead:
+    async def validate(self, source: SkillSource) -> ValidationRead:
         """
         Everything a save would check, without saving; content with the
         id of an existing skill is compared with its current version.
 
         Args:
-            library: Where the skill would be saved.
             source: Content.
 
         Returns:
             The report, the registry checks and the parsed document.
         """
 
-        await self.open(library)
+        await self.open()
 
         document, report = parse_source(source.markdown, source.document)
 
         if document is None:
             return validation_read(report, None)
 
-        existing = await self.skills.find(library.scope, library.vault_id, document.id)
-        previous = (await self.entry(library, document.id, existing.scope)).document if existing else None
-        report, checks = await self.examine(library, document, library.scope, previous, report)
+        existing = await self.skills.find(SkillScope.GLOBAL.value, document.id)
+        previous = (await self.entry(document.id, existing.scope)).document if existing else None
+        report, checks = await self.examine(document, SkillScope.GLOBAL.value, previous, report)
 
         return validation_read(report, document, checks)
 
-    async def import_skill(self, library: Library, payload: SkillImport) -> SkillRead:
+    async def import_skill(self, payload: SkillImport) -> SkillRead:
         """
         Import a `SKILL.md` into the library's own scope.
 
@@ -82,22 +81,22 @@ class SkillTransferService(SkillChangeService):
         """
 
         refuse_agents('skill_import')
-        await self.open(library)
+        await self.open()
 
-        document, report, _ = await self.review(library, payload, library.scope)
+        document, report, _ = await self.review(payload, SkillScope.GLOBAL.value)
         refuse_invalid(report)
 
-        existing = await self.skills.find(library.scope, library.vault_id, document.id)
+        existing = await self.skills.find(SkillScope.GLOBAL.value, document.id)
 
         if existing is None:
-            return await self.create(library, payload, defaults={})
+            return await self.create(payload, defaults={})
 
         if not payload.replace:
             raise ConflictError(f'A skill with id {document.id} already exists here; import with replace to add a version', details={'id': document.id})
 
-        return await self.save(library, document.id, payload)
+        return await self.save(document.id, payload)
 
-    async def export(self, library: Library, slug: str, number: Optional[int] = None, scope: Optional[str] = None) -> SkillExport:
+    async def export(self, slug: str, number: Optional[int] = None, scope: Optional[str] = None) -> SkillExport:
         """
         A skill (its current version, or one by number) as `SKILL.md`.
 
@@ -105,13 +104,12 @@ class SkillTransferService(SkillChangeService):
             NotFoundError: No such skill or version.
         """
 
-        entry = await self.entry(library, slug, scope)
+        entry = await self.entry(slug, scope)
         version = entry.version if number is None else await self.versions.number(entry.skill.id, number)
 
         if version is None:
             raise NotFoundError('Skill version', number)
 
         document = document_of(entry.skill, version)
-        suffix = '' if entry.skill.scope != SkillScope.VAULT.value else f'-vault-{entry.skill.vault_id}'
 
-        return SkillExport(filename=f'{slug}{suffix}-{version.version}.SKILL.md', text=render_file(document))
+        return SkillExport(filename=f'{slug}-{version.version}.SKILL.md', text=render_file(document))

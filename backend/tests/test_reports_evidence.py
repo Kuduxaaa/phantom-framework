@@ -83,15 +83,15 @@ def test_empty_sections_are_not_printed() -> None:
     assert 'Unwritten' not in render_markdown(document) and 'Unwritten' not in render_html(document) and 'Written' in render_html(document)
 
 
-def test_a_new_report_prints_no_guidance_and_shows_its_evidence(client: TestClient, vault: dict) -> None:
+def test_a_new_report_prints_no_guidance_and_shows_its_evidence(client: TestClient, workspace: dict) -> None:
     """
     Hints come beside the text; the preview holds the evidence exchange;
     an old section still holding the guidance reads as empty.
     """
 
-    data = engagement(client, vault)
-    report = create_report(client, vault['id'], template='bug_bounty', finding_ids=[data['high']['id']])
-    url = report_url(vault['id'], report['id'])
+    data = engagement(client, workspace)
+    report = create_report(client, template='bug_bounty', finding_ids=[data['high']['id']])
+    url = report_url(report['id'])
     remediation = sections_of(report, 'remediation')[0]
     section = sections_of(report, 'finding')[0]
 
@@ -107,7 +107,7 @@ def test_a_new_report_prints_no_guidance_and_shows_its_evidence(client: TestClie
 
     preview = call(client, 'GET', f'{url}/render?format=markdown')['content']
 
-    assert sections_of(get_report(client, vault['id'], report['id']), 'remediation')[0]['body'] == ''
+    assert sections_of(get_report(client, report['id']), 'remediation')[0]['body'] == ''
     assert 'Recommend the fix' not in preview and '\n## Remediation' not in preview
     assert '#### Evidence' in preview and '```http\n' in preview and 'HTTP/1.1' in preview
 

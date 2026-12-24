@@ -2,7 +2,7 @@
 The regression gate a pipeline asks before it ships
 (`docs/guides/ci.md`).
 
-It answers whether a vault passes: no finding was reopened (a resolved
+It answers whether a workspace passes: no finding was reopened (a resolved
 finding a retest showed is back), no open finding is at or above the
 severity the pipeline fails on, and, when asked, nothing is overdue. The
 answer lists every reason, so the failing step says why. Suspected,
@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.findings.remediation import CLOSED, acceptance_active, overdue
 from app.models import Finding, FindingStatus, Severity, Target
-from app.services.vault_service import VaultService
+from app.services.workspace_service import WorkspaceService
 
 
 RANK = {Severity.INFO: 0, Severity.LOW: 1, Severity.MEDIUM: 2, Severity.HIGH: 3, Severity.CRITICAL: 4}
@@ -49,12 +49,12 @@ class RegressionGate:
         self.session = session
         self.bus = bus
 
-    async def check(self, vault_id: int, fail_on: Optional[Severity], fail_on_overdue: bool) -> GateResult:
-        await VaultService(self.session, self.bus).get(vault_id)
+    async def check(self, fail_on: Optional[Severity], fail_on_overdue: bool) -> GateResult:
+        await WorkspaceService(self.session, self.bus).get()
         today = date.today()
 
         rows = list((await self.session.execute(
-            select(Finding).join(Target, Finding.target_id == Target.id).where(Target.vault_id == vault_id).order_by(Finding.id)
+            select(Finding).join(Target, Finding.target_id == Target.id).order_by(Finding.id)
         )).scalars())
 
         live = [

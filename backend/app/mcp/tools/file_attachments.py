@@ -17,7 +17,6 @@ from app.core.exceptions import InvalidValueError
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.file_params import FileId
 from app.mcp.tools.note_params import refuse_masked_text
-from app.mcp.tools.params import VaultId
 from app.schemas.files import AttachmentCreate
 
 
@@ -40,7 +39,6 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('file_attachments', requires=(Resource.FILES, Action.READ), read_only=True)
     async def file_attachments(
-        vault_id:  VaultId,
         file_id:   Annotated[Optional[int], Field(description='Where this file is attached; instead of kind and object_id.')] = None,
         kind:      Optional[ObjectKind] = None,
         object_id: Optional[ObjectId] = None,
@@ -59,15 +57,14 @@ def register(toolkit: Toolkit) -> None:
 
         async with toolkit.services() as services:
             if file_id is not None:
-                rows = await services.files.attachments.of_file(vault_id, file_id)
+                rows = await services.files.attachments.of_file(file_id)
             else:
-                rows = await services.files.attachments.of_object(vault_id, kind, object_id)
+                rows = await services.files.attachments.of_object(kind, object_id)
 
         return {**disclosure.files({'attachments': rows}), **disclosure.marker}
 
     @toolkit.tool('file_attach', requires=(Resource.FILES, Action.UPDATE), idempotent=True)
     async def file_attach(
-        vault_id:  VaultId,
         file_id:   FileId,
         kind:      ObjectKind,
         object_id: ObjectId,
@@ -86,12 +83,12 @@ def register(toolkit: Toolkit) -> None:
         payload = AttachmentCreate(file_id=file_id, kind=kind, object_id=object_id, note=note)
 
         async with toolkit.services() as services:
-            attachment, created = await services.files.attachments.attach(vault_id, payload)
+            attachment, created = await services.files.attachments.attach(payload)
 
         return {**disclosure.files({'attachment': attachment, 'created': created}), **disclosure.marker}
 
     @toolkit.tool('file_detach', requires=(Resource.FILES, Action.UPDATE), destructive=True)
-    async def file_detach(vault_id: VaultId, attachment_id: AttachmentId) -> Dict[str, Any]:
+    async def file_detach(attachment_id: AttachmentId) -> Dict[str, Any]:
         """
         Detach a file from its finding or report (needs findings.update or reports.update). The file itself stays.
 
@@ -100,6 +97,6 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            await services.files.attachments.detach(vault_id, attachment_id)
+            await services.files.attachments.detach(attachment_id)
 
         return {'detached': attachment_id}

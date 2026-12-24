@@ -51,23 +51,22 @@ class WsFrameService(BaseService):
         self.settings = SettingService(session, bus)
         self.frames = WsFrameRepository(session)
 
-    async def session_flow(self, vault_id: int, flow_id: int) -> ProxyFlow:
+    async def session_flow(self, flow_id: int) -> ProxyFlow:
         """
-        The handshake flow of a session in a vault.
+        The handshake flow of a session in a workspace.
 
         Args:
-            vault_id: Owning vault.
             flow_id: Flow primary key.
 
         Returns:
             The flow.
 
         Raises:
-            NotFoundError: The flow is not in this vault or is not a
+            NotFoundError: The flow is not in this workspace or is not a
                 WebSocket session.
         """
 
-        flow = await self.proxy.owned(vault_id, flow_id)
+        flow = await self.proxy.owned(flow_id)
 
         if flow.kind != FlowKind.WEBSOCKET.value:
             raise NotFoundError('WebSocket session of flow', flow_id)
@@ -76,7 +75,6 @@ class WsFrameService(BaseService):
 
     async def page(
         self,
-        vault_id: int,
         flow_id:  int,
         criteria: FrameFilter,
         preview:  int = PREVIEW_BYTES,
@@ -86,7 +84,6 @@ class WsFrameService(BaseService):
         One page of frames in sequence order.
 
         Args:
-            vault_id: Owning vault.
             flow_id: Session flow.
             criteria: Filters and cursor.
             preview: Payload bytes shown per frame.
@@ -96,10 +93,10 @@ class WsFrameService(BaseService):
             WsFramePage with the next cursor.
 
         Raises:
-            NotFoundError: The session is not in this vault.
+            NotFoundError: The session is not in this workspace.
         """
 
-        await self.session_flow(vault_id, flow_id)
+        await self.session_flow(flow_id)
 
         frames = await self.frames.page(flow_id, criteria)
         more = len(frames) == criteria.limit
@@ -110,12 +107,11 @@ class WsFrameService(BaseService):
             next_after_seq = frames[-1].seq if more else None,
         )
 
-    async def frame(self, vault_id: int, flow_id: int, seq: int, redact: bool = False) -> WsFrameRead:
+    async def frame(self, flow_id: int, seq: int, redact: bool = False) -> WsFrameRead:
         """
         One frame with its whole stored payload.
 
         Args:
-            vault_id: Owning vault.
             flow_id: Session flow.
             seq: Sequence number.
             redact: Mask credentials (MCP policy).
@@ -127,7 +123,7 @@ class WsFrameService(BaseService):
             NotFoundError: The session or the frame does not exist.
         """
 
-        await self.session_flow(vault_id, flow_id)
+        await self.session_flow(flow_id)
 
         frame = await self.frames.by_seq(flow_id, seq)
 
@@ -136,13 +132,12 @@ class WsFrameService(BaseService):
 
         return frame_read(frame, redact=redact)
 
-    async def export(self, vault_id: int, flow_id: int, criteria: FrameFilter, reveal: Optional[bool]) -> FrameExport:
+    async def export(self, flow_id: int, criteria: FrameFilter, reveal: Optional[bool]) -> FrameExport:
         """
         Prepare a JSON lines export of a session's frames. Every check
         happens here, before the first byte is sent.
 
         Args:
-            vault_id: Owning vault.
             flow_id: Session flow.
             criteria: Frame filters (the cursor and page size are ignored).
             reveal: The user's choice for this export, if any.
@@ -151,13 +146,13 @@ class WsFrameService(BaseService):
             FrameExport streaming one JSON object per line.
 
         Raises:
-            NotFoundError: The session is not in this vault.
+            NotFoundError: The session is not in this workspace.
             ConflictError: The policy asks and no choice was given.
             PermissionDeniedError: An unredacted export was requested
                 while the policy always redacts.
         """
 
-        await self.session_flow(vault_id, flow_id)
+        await self.session_flow(flow_id)
 
         decision = export_decision((await self.settings.redaction()).export.mode, reveal)
 

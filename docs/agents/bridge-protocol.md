@@ -15,7 +15,7 @@ All routes live under `/api/v1/bridge`. JSON everywhere; times are ISO
 | `Authorization: Bearer phm_pat_…` | The token's agent. The token is verified on every request (revocation applies to the next one). `X-Phantom-Agent: agt_…` (the `agent_id` hello returned) picks the token's agent; it must belong to the token (`403`). Without it, the token's agent seen most recently. |
 | No `Authorization` | The user of the interface, under the loopback trust boundary of the whole REST API ([Agent authentication](authentication.md#remaining-trust-boundary)). |
 
-Agents need the `bridge` grant for the action and the vault of the object:
+Agents need the `bridge` grant for the action and the workspace of the object:
 
 | Action | Operations |
 |---|---|
@@ -24,7 +24,7 @@ Agents need the `bridge` grant for the action and the vault of the object:
 | `bridge.update` | acknowledge or fail messages, claim a task and report on it under its lease |
 
 An agent only sees conversations it takes part in and tasks assigned to
-it (or unassigned) in its vaults; anything else answers `404 not_found`,
+it (or unassigned); anything else answers `404 not_found`,
 exactly like an id that does not exist. **User only**: rename, pin,
 archive and context sharing of a conversation, retrying a failed message,
 pausing and resuming tasks, deciding approvals (`403 permission_denied`,
@@ -43,7 +43,6 @@ stored as declared under `bridge`), marks it connected and records
 ```json
 { "agent_id": "agt_7f3c…", "protocol": "1",
   "granted": {"bridge": ["read", "create", "update"], "notes": ["read"]},
-  "vaults": [1], "all_vaults": false,
   "server_capabilities": ["messages", "tasks", "streaming", "approvals", "polling", "context"],
   "resume_after": 4812, "oldest_event_id": 1,
   "heartbeat_seconds": 15, "lease_seconds": 60 }
@@ -126,7 +125,7 @@ update from the state read, so two concurrent changes never both win.
   **Pause / resume**: the user; pausing ends the lease.
 - Assignment: the user names `assigned_agent_id` or the task goes to the
   conversation's agent; an agent's own tasks are assigned to itself; an
-  unassigned task is claimable by any agent of the vault. Agents see a
+  unassigned task is claimable by any agent of the workspace. Agents see a
   task's `context_refs` filtered by their grants.
 
 **Restart recovery** (at start, before the first sweep): non-sensitive
@@ -135,8 +134,7 @@ update from the state read, so two concurrent changes never both win.
 person**; tasks past their deadline expire; pending approvals past their
 expiry expire; open streams fail.
 
-**Authorization change**: revoking or rotating a token, changing its
-grants or vaults, or disconnecting an agent cancels that agent's open
+**Authorization change**: revoking or rotating a token, changing its grants, or disconnecting an agent cancels that agent's open
 tasks (reason `authorization_changed`), expires its pending approvals,
 fails messages still queued for it (`failed_reason:
 authorization_changed`) and closes its Bridge streams (`stream.closed`).
@@ -171,14 +169,14 @@ reused (the resume cursor). Stored types:
 | `agent.status` | `agent_id` (public), `status` (`connected`, `disconnected`) | |
 
 Ephemeral (no id, never stored, not in polling): `message.delta`,
-`context.updated {window, version, vault_id}`. Stream control:
+`context.updated {window, version}`. Stream control:
 `stream.reset {cursor, reason: retention}` (the cursor is older than the
 oldest kept event: refetch, then continue) and `stream.closed {reason}`
 (`token_revoked`, `token_rotated`, `authorization_changed`,
 `disconnected`).
 
 The user reads every event; an agent the events of its conversations,
-tasks and approvals (and its own `agent.status`) in its vaults.
+tasks and approvals (and its own `agent.status`).
 
 - `GET /bridge/events?after=<id>`: Server-Sent Events. Each stored event is
   `id: <id>`, `event: <type>`, `data: <the event object>`. `Last-Event-ID`
@@ -193,7 +191,7 @@ will need a commit horizon on reads (see deferred work in
 [Agent Bridge](bridge.md)).
 
 Phantom's interface receives the same events on `/api/v1/ws`, filtered by
-its subscribed vault: `bridge.conversation`, `bridge.message`,
+its subscribed workspace: `bridge.conversation`, `bridge.message`,
 `bridge.task`, `bridge.approval`, `agent.status`, `bridge.delta`,
 `context.updated`. Each carries `{event_id, type, …payload, <object>}`
 (ephemeral ones without `event_id`). After reconnecting it refetches
@@ -206,7 +204,7 @@ The REST error body: `{"error": {"code", "message", "details"}}`.
 | Status | Code | When |
 |---|---|---|
 | 401 | `unauthenticated`, `invalid_token`, `token_expired`, `token_revoked` | Credential refused |
-| 403 | `permission_denied` | Grant or vault missing (`details {resource, action, vault_id, reason}`), user-only or agent-only operation (`reason`) |
+| 403 | `permission_denied` | Grant or workspace missing (`details {resource, action, reason}`), user-only or agent-only operation (`reason`) |
 | 404 | `not_found` | Unknown, or not visible to this agent |
 | 409 | `conflict` | Duplicate claim, stale lease, offset mismatch, a concurrent change |
 | 409 | `invalid_state` | Transition not allowed, archived conversation, decided approval |

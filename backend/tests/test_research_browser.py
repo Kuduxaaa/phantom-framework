@@ -2,8 +2,8 @@
 The research browser: its command line (dedicated profile, Phantom's
 proxy with loopback included, certificates accepted by pin, DevTools on
 loopback, Chrome's background traffic off), refusals (no capture into
-the vault, agents, deleting a running profile), and a real launch with
-a Chromium found on the machine whose page load lands in the vault's
+the workspace, agents, deleting a running profile), and a real launch with
+a Chromium found on the machine whose page load lands in the workspace's
 history (skipped where no browser is installed).
 """
 
@@ -29,9 +29,9 @@ API = '/api/v1'
 
 
 def test_the_command_line_isolates_and_routes_the_browser(tmp_path: Path) -> None:
-    args = arguments(tmp_path / 'vault-3', '127.0.0.1:8080', 9333, 'PIN=', 'http://phantom/')
+    args = arguments(tmp_path / 'workspace-3', '127.0.0.1:8080', 9333, 'PIN=', 'http://phantom/')
 
-    assert f'--user-data-dir={tmp_path / "vault-3"}' in args
+    assert f'--user-data-dir={tmp_path / "workspace-3"}' in args
     assert '--proxy-server=http://127.0.0.1:8080' in args and '--proxy-bypass-list=<-loopback>' in args
     assert '--ignore-certificate-errors-spki-list=PIN=' in args
     assert '--remote-debugging-port=9333' in args and '--remote-debugging-address=127.0.0.1' in args
@@ -41,15 +41,15 @@ def test_the_command_line_isolates_and_routes_the_browser(tmp_path: Path) -> Non
     assert find_executable(str(tmp_path / 'missing')) is None
 
 
-def test_launch_needs_capture_into_the_vault_and_the_user(client: TestClient, vault: dict) -> None:
-    refused = client.post(f'{API}/vaults/{vault["id"]}/browser')
+def test_launch_needs_capture_into_the_workspace_and_the_user(client: TestClient, workspace: dict) -> None:
+    refused = client.post(f'{API}/browser')
 
     assert refused.status_code == 409 and 'capturing' in refused.json()['error']['message']
 
     status = client.get(f'{API}/browser').json()
 
-    assert status['sessions'] == [] and isinstance(status['profiles'], list)
-    assert client.delete(f'{API}/vaults/{vault["id"]}/browser').status_code == 204
+    assert status['sessions'] == [] and status['profile'] is False
+    assert client.delete(f'{API}/browser').status_code == 204
 
 
 @pytest.fixture
@@ -78,28 +78,27 @@ def headless(tmp_path: Path):
         yield client, settings
 
 
-def test_a_launched_browser_is_captured_into_its_vault(headless) -> None:
+def test_a_launched_browser_is_captured_into_its_workspace(headless) -> None:
     client, settings = headless
-    vault = client.post(f'{API}/vaults', json={'name': 'Lab', 'target_domain': '127.0.0.1'}).json()
+    client.patch(f'{API}/workspace', json={'name': 'Lab', 'target_domain': '127.0.0.1'})
 
     with sized_server() as base:
-        start_proxy(client, vault['id'])
+        start_proxy(client)
         runtime = client.app.state.container.browser
-        session = runtime.launch(vault['id'], start_url=f'{base}/from-the-browser')
+        session = runtime.launch(start_url=f'{base}/from-the-browser')
 
         try:
             deadline = time.monotonic() + 30
 
-            while time.monotonic() < deadline and not any(flow.path == '/from-the-browser' for flow in stored_flows(client, vault['id'])):
+            while time.monotonic() < deadline and not any(flow.path == '/from-the-browser' for flow in stored_flows(client)):
                 time.sleep(0.3)
 
-            assert any(flow.path == '/from-the-browser' and flow.source.value == 'proxy' for flow in stored_flows(client, vault['id']))
-            assert client.get(f'{API}/browser').json()['sessions'][0]['vault_id'] == vault['id']
-            assert client.delete(f'{API}/vaults/{vault["id"]}/browser/profile').status_code == 409
+            assert any(flow.path == '/from-the-browser' and flow.source.value == 'proxy' for flow in stored_flows(client))
+            assert client.delete(f'{API}/browser/profile').status_code == 409
 
         finally:
-            runtime.stop(vault['id'])
+            runtime.stop()
 
     assert not session.running
-    assert client.delete(f'{API}/vaults/{vault["id"]}/browser/profile').status_code == 204
-    assert not (settings.BROWSER_DIR / f'vault-{vault["id"]}').exists()
+    assert client.delete(f'{API}/browser/profile').status_code == 204
+    assert not (settings.BROWSER_DIR / 'workspace').exists()

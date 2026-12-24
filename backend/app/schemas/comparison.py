@@ -63,7 +63,7 @@ class ComparisonOptions(Schema):
 
 class ComparisonCreate(Schema):
     """
-    A new saved comparison of two flows of the vault; either side may be
+    A new saved comparison of two flows of the workspace; either side may be
     empty.
     """
 
@@ -126,7 +126,6 @@ class ComparisonRead(ReadSchema):
     """
 
     id:            int
-    vault_id:      int
     title:         Optional[str] = None
     saved:         bool
     pinned:        bool

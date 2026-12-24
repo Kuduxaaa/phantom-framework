@@ -1,7 +1,7 @@
 """
-Tag tools: list, create, rename or recolour, and delete a vault's tags.
+Tag tools: list, create, rename or recolour, and delete a workspace's tags.
 
-Tags are vault-scoped labels for flows, targets and findings
+Tags are workspace-scoped labels for flows, targets and findings
 (annotation_set, annotation_batch) and filter history (flow_list `tag`).
 """
 
@@ -12,13 +12,12 @@ from pydantic import Field
 from app.core.agents.permissions import Action, Resource
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.annotation_params import Color, TagId
-from app.mcp.tools.params import VaultId
 from app.mcp.tools.payload_params import optional
 from app.models import TagColor
 from app.schemas.annotations import TagCreate, TagUpdate
 
 
-TagName = Annotated[str, Field(description='Name, up to 48 characters, unique per workspace (case-insensitive); no commas.')]
+TagName = Annotated[str, Field(description='Name, up to 48 characters, unique (case-insensitive); no commas.')]
 
 
 def register(toolkit: Toolkit) -> None:
@@ -30,21 +29,21 @@ def register(toolkit: Toolkit) -> None:
     """
 
     @toolkit.tool('tag_list', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
-    async def tag_list(vault_id: VaultId) -> List[Dict[str, Any]]:
+    async def tag_list() -> List[Dict[str, Any]]:
         """
-        The vault's tags by name, with how many objects carry each.
+        The workspace's tags by name, with how many objects carry each.
 
         Returns:
-            [Tag {id, vault_id, name, color, count, created_at, updated_at}].
+            [Tag {id, name, color, count, created_at, updated_at}].
         """
 
         async with toolkit.services() as services:
-            return await services.annotations.tags.list(vault_id)
+            return await services.annotations.tags.list()
 
     @toolkit.tool('tag_create', requires=(Resource.WORKSPACE, Action.CREATE))
-    async def tag_create(vault_id: VaultId, name: TagName, color: Color = TagColor.GRAY) -> Dict[str, Any]:
+    async def tag_create(name: TagName, color: Color = TagColor.GRAY) -> Dict[str, Any]:
         """
-        Create a tag in the vault.
+        Create a tag in the workspace.
 
         Returns:
             The created tag.
@@ -53,11 +52,10 @@ def register(toolkit: Toolkit) -> None:
         payload = TagCreate.model_validate({'name': name, 'color': color})
 
         async with toolkit.services() as services:
-            return await services.annotations.tags.create(vault_id, payload)
+            return await services.annotations.tags.create(payload)
 
     @toolkit.tool('tag_update', requires=(Resource.WORKSPACE, Action.UPDATE), idempotent=True)
     async def tag_update(
-        vault_id: VaultId,
         tag_id:   TagId,
         name:     Annotated[Optional[str], Field(description='New name.')] = None,
         color:    Annotated[Optional[TagColor], Field(description='New colour.')] = None,
@@ -72,10 +70,10 @@ def register(toolkit: Toolkit) -> None:
         payload = TagUpdate.model_validate(optional(name=name, color=color))
 
         async with toolkit.services() as services:
-            return await services.annotations.tags.update(vault_id, tag_id, payload)
+            return await services.annotations.tags.update(tag_id, payload)
 
     @toolkit.tool('tag_delete', requires=(Resource.WORKSPACE, Action.DELETE), destructive=True)
-    async def tag_delete(vault_id: VaultId, tag_id: TagId) -> Dict[str, Any]:
+    async def tag_delete(tag_id: TagId) -> Dict[str, Any]:
         """
         Delete a tag. It leaves every flow, target, finding and saved view that used it.
 
@@ -84,6 +82,6 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            await services.annotations.tags.delete(vault_id, tag_id)
+            await services.annotations.tags.delete(tag_id)
 
         return {'deleted': tag_id}

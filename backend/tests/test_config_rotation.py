@@ -32,11 +32,11 @@ def stored(client: TestClient) -> tuple:
     return client.portal.call(load)
 
 
-def test_rotation_moves_secrets_to_the_new_key(client: TestClient, vault: dict, settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_rotation_moves_secrets_to_the_new_key(client: TestClient, workspace: dict, settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
     created = client.post('/api/v1/webhooks', json={'name': 'Hook', 'url': 'https://hooks.example.com/x', 'events': ['finding.created']})
 
     assert created.status_code == 201, created.text
-    assert client.post(f'/api/v1/vaults/{vault["id"]}/session-profiles', json={'name': 'A', 'headers': [{'name': 'Authorization', 'value': 'Bearer old-key-secret'}]}).status_code == 201
+    assert client.post('/api/v1/session-profiles', json={'name': 'A', 'headers': [{'name': 'Authorization', 'value': 'Bearer old-key-secret'}]}).status_code == 201
 
     old = settings.CONFIG_KEY_FILE.read_bytes().strip()
     new = Fernet.generate_key()

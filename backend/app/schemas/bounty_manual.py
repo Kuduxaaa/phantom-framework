@@ -14,7 +14,7 @@ from app.schemas.common import Schema
 class Authorization(Schema):
     """
     Who authorized the testing and for how long. The dates become the
-    engagement window of a vault made from it.
+    engagement window of a workspace made from it.
     """
 
     granted_by: Annotated[str, StringConstraints(min_length=1, max_length=200, strip_whitespace=True)]

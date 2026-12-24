@@ -26,15 +26,13 @@ class Event:
     Attributes:
         type: Dotted event name, e.g. 'scan.updated' or 'proxy.flow'.
         data: JSON-serialisable payload.
-        vault_id: Vault the event belongs to, or None for global events.
         ts: Unix timestamp of publication.
         window: Browser window the event is for, or None for every
-            connection of the vault (`ui.action`, agent interface control).
+            connection of the workspace (`ui.action`, agent interface control).
     """
 
     type: str
     data: Dict[str, Any]
-    vault_id: Optional[int] = None
     ts: float = field(default_factory=time.time)
     window: Optional[str] = None
 
@@ -48,7 +46,6 @@ class Event:
 
         return {
             'type':     self.type,
-            'vault_id': self.vault_id,
             'ts':       self.ts,
             'data':     self.data,
         }
@@ -149,18 +146,16 @@ class EventBus(ABC):
         self,
         type:     str,
         data:     Dict[str, Any],
-        vault_id: Optional[int] = None,
-    ) -> None:
+        ) -> None:
         """
         Convenience wrapper that builds and publishes an Event.
 
         Args:
             type: Event name.
             data: Event payload.
-            vault_id: Owning vault, if any.
         """
 
-        await self.publish(Event(type=type, data=data, vault_id=vault_id))
+        await self.publish(Event(type=type, data=data))
 
 
 class InMemoryEventBus(EventBus):

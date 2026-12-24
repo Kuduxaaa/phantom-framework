@@ -26,13 +26,13 @@ import { workflowsApi } from '@/api/resources'
 import type { Workflow, WorkflowRun } from '@/api/workflowTypes'
 import { t } from '@/i18n'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { useWorkflowsStore } from '@/stores/workflows'
 import type { WorkflowAction } from '@/utils/menus/workflow'
 import { problemsOf } from '@/utils/workflowGraph'
 
 const store = useWorkflowsStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const ui = useUiStore()
 const route = useRoute()
 const router = useRouter()
@@ -103,12 +103,12 @@ watch(() => store.items, (now, before) => {
 })
 
 async function create(): Promise<void> {
-  if (vaults.activeId === null) {
+  if (!workspace.ready) {
     return
   }
 
   try {
-    const made = await workflowsApi.create(vaults.activeId, { name: 'New workflow', steps: [{ id: 'select', kind: 'findings.select' }], enabled: false })
+    const made = await workflowsApi.create({ name: 'New workflow', steps: [{ id: 'select', kind: 'findings.select' }], enabled: false })
 
     store.upsert(made)
     show(made.id)
@@ -118,12 +118,12 @@ async function create(): Promise<void> {
 }
 
 async function useTemplate(key: string): Promise<void> {
-  if (vaults.activeId === null) {
+  if (!workspace.ready) {
     return
   }
 
   try {
-    const made = await workflowsApi.fromTemplate(vaults.activeId, key)
+    const made = await workflowsApi.fromTemplate(key)
 
     store.upsert(made)
     show(made.id)
@@ -159,7 +159,7 @@ async function save(): Promise<void> {
 
 async function run(workflow: Workflow, dry: boolean): Promise<void> {
   try {
-    store.upsertRun(await workflowsApi.start(workflow.vault_id, workflow.id, dry))
+    store.upsertRun(await workflowsApi.start(workflow.id, dry))
     tab.value = 'runs'
   } catch (error) {
     ui.fail(error)
@@ -177,7 +177,7 @@ async function act(action: WorkflowAction, workflow: Workflow): Promise<void> {
 
       await run(workflow, action === 'dry')
     } else if (action === 'toggle') {
-      store.upsert(await workflowsApi.update(workflow.vault_id, workflow.id, { enabled: !workflow.enabled }))
+      store.upsert(await workflowsApi.update(workflow.id, { enabled: !workflow.enabled }))
     } else {
       confirming.value = workflow.id
     }
@@ -188,7 +188,7 @@ async function act(action: WorkflowAction, workflow: Workflow): Promise<void> {
 
 async function remove(workflow: Workflow): Promise<void> {
   try {
-    await workflowsApi.remove(workflow.vault_id, workflow.id)
+    await workflowsApi.remove(workflow.id)
     confirming.value = null
     store.items = store.items.filter((item) => item.id !== workflow.id)
 
@@ -209,7 +209,7 @@ async function rename(name: string): Promise<void> {
   }
 
   try {
-    store.upsert(await workflowsApi.update(workflow.vault_id, workflow.id, { name: name.trim() }))
+    store.upsert(await workflowsApi.update(workflow.id, { name: name.trim() }))
   } catch (error) {
     ui.fail(error)
   }

@@ -27,16 +27,16 @@ STEPS_TOLD = 30
 
 class ScanResearchService(ScanService):
     """
-    The research of the scans of a vault.
+    The research of the scans of a workspace.
     """
 
-    async def read(self, vault_id: int, scan_id: int) -> ScanResearch:
+    async def read(self, scan_id: int) -> ScanResearch:
         """
         Everything the research thought and did.
         """
 
         refuse_agents('scans.research')
-        scan = await self.get(vault_id, scan_id)
+        scan = await self.get(scan_id)
         runtime = self.runner.research
         live = runtime is not None and runtime.work(scan_id) is not None
         options = ScanConfig.model_validate({'research': (scan.config or {}).get('research') or {}}).research
@@ -61,13 +61,13 @@ class ScanResearchService(ScanService):
             approvals    = [approval_read(row, public) for row in approvals],
         )
 
-    async def overview(self, vault_id: int, scan_id: int) -> Dict[str, Any]:
+    async def overview(self, scan_id: int) -> Dict[str, Any]:
         """
         The research as an agent reads it: the hypotheses, what was said
         and the newest steps, with credentials masked.
         """
 
-        scan = await self.get(vault_id, scan_id)
+        scan = await self.get(scan_id)
         live = self.runner.research is not None and self.runner.research.work(scan_id) is not None
         rows = await self._rows(select(ScanHypothesis).where(ScanHypothesis.scan_id == scan_id).order_by(ScanHypothesis.id))
         steps = await self._rows(select(ScanResearchStep).where(ScanResearchStep.scan_id == scan_id).order_by(ScanResearchStep.id.desc()).limit(STEPS_TOLD))
@@ -88,7 +88,7 @@ class ScanResearchService(ScanService):
 
         return {key: redact_text(value) if isinstance(value, str) else value for key, value in record.items()}
 
-    async def steer(self, vault_id: int, scan_id: int, text: Optional[str] = None, hypothesis_id: Optional[int] = None, action: Optional[str] = None) -> Dict[str, Any]:
+    async def steer(self, scan_id: int, text: Optional[str] = None, hypothesis_id: Optional[int] = None, action: Optional[str] = None) -> Dict[str, Any]:
         """
         An agent's say in the running research: a message, a hypothesis to
         test next or leave out, or both. The scan's own limits hold.
@@ -102,7 +102,7 @@ class ScanResearchService(ScanService):
         if (hypothesis_id is None) != (action is None) or (text is None and action is None):
             raise InvalidValueError('Give a message, or a hypothesis_id together with an action, or both')
 
-        work = await self._work(vault_id, scan_id)
+        work = await self._work(scan_id)
         research = self.runner.research
 
         if hypothesis_id is not None:
@@ -116,7 +116,7 @@ class ScanResearchService(ScanService):
 
         self.session.expire_all()
 
-        return await self.overview(vault_id, scan_id)
+        return await self.overview(scan_id)
 
     @staticmethod
     def _shown(row: ScanHypothesis, live: bool) -> HypothesisRead:
@@ -131,7 +131,7 @@ class ScanResearchService(ScanService):
     async def _rows(self, query: Any) -> List[Any]:
         return list((await self.session.execute(query)).scalars())
 
-    async def _going(self, vault_id: int, scan_id: int) -> Any:
+    async def _going(self, scan_id: int) -> Any:
         """
         The running research of a scan.
 
@@ -141,10 +141,10 @@ class ScanResearchService(ScanService):
 
         refuse_agents('scans.research')
         
-        return await self._work(vault_id, scan_id)
+        return await self._work(scan_id)
 
-    async def _work(self, vault_id: int, scan_id: int) -> Any:
-        await self.get(vault_id, scan_id)
+    async def _work(self, scan_id: int) -> Any:
+        await self.get(scan_id)
         work = self.runner.research.work(scan_id) if self.runner.research is not None else None
 
         if work is None:
@@ -160,12 +160,12 @@ class ScanResearchService(ScanService):
 
         return row
 
-    async def say(self, vault_id: int, scan_id: int, text: str) -> ScanResearch:
-        await self.runner.research.say(await self._going(vault_id, scan_id), text)
+    async def say(self, scan_id: int, text: str) -> ScanResearch:
+        await self.runner.research.say(await self._going(scan_id), text)
 
-        return await self.read(vault_id, scan_id)
+        return await self.read(scan_id)
 
-    async def change(self, vault_id: int, scan_id: int, hypothesis_id: int, action: str) -> ScanResearch:
+    async def change(self, scan_id: int, hypothesis_id: int, action: str) -> ScanResearch:
         """
         Test a hypothesis next, or leave it out.
 
@@ -173,7 +173,7 @@ class ScanResearchService(ScanService):
             InvalidStateError: It is settled already.
         """
 
-        work = await self._going(vault_id, scan_id)
+        work = await self._going(scan_id)
         row = await self._hypothesis(scan_id, hypothesis_id)
         research = self.runner.research
 
@@ -182,9 +182,9 @@ class ScanResearchService(ScanService):
 
         self.session.expire_all()
 
-        return await self.read(vault_id, scan_id)
+        return await self.read(scan_id)
 
-    async def answer(self, vault_id: int, scan_id: int, hypothesis_id: int, text: str) -> ScanResearch:
+    async def answer(self, scan_id: int, hypothesis_id: int, text: str) -> ScanResearch:
         """
         Answer what a test asked.
 
@@ -192,11 +192,11 @@ class ScanResearchService(ScanService):
             InvalidStateError: Nothing is asked.
         """
 
-        work = await self._going(vault_id, scan_id)
+        work = await self._going(scan_id)
 
         if not await self.runner.research.answer(work, await self._hypothesis(scan_id, hypothesis_id), text):
             raise InvalidStateError('This hypothesis does not wait for an answer')
 
         self.session.expire_all()
 
-        return await self.read(vault_id, scan_id)
+        return await self.read(scan_id)

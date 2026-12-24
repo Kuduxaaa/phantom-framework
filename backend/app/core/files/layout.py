@@ -2,12 +2,12 @@
 Where stored contents live, and reading them back safely.
 
     <root>/tmp/<random>                      uploads being received
-    <root>/v<vault_id>/objects/ab/<sha256>    immutable contents
+    <root>/content/objects/ab/<sha256>    immutable contents
 
-A storage reference is `local:v<vault_id>/<sha256>`. It is produced only
+A storage reference is `local:<sha256>`. It is produced only
 by the storage and parsed back with a strict pattern, so neither a file
-name nor a crafted reference can reach a path outside the vault's
-directory. A resolved path must also stay under the root after following
+name nor a crafted reference can reach a path outside the
+storage. A resolved path must also stay under the root after following
 links, and symbolic links are never opened (`O_NOFOLLOW`).
 """
 
@@ -23,17 +23,17 @@ from app.core.exceptions import InvalidStateError, NotFoundError
 from app.core.files.limits import CHUNK_BYTES
 
 
-REFERENCE = re.compile(r'^local:v(?P<vault>[1-9][0-9]{0,11})/(?P<sha>[0-9a-f]{64})$')
+REFERENCE = re.compile(r'^local:(?P<sha>[0-9a-f]{64})$')
 
 OPEN_FLAGS = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_BINARY', 0)
 
 
-def reference(vault_id: int, sha256: str) -> str:
+def reference(sha256: str) -> str:
     """
-    The storage reference of a vault's content.
+    The storage reference of content.
     """
 
-    return f'local:v{vault_id}/{sha256}'
+    return f'local:{sha256}'
 
 
 class StorageLayout:
@@ -55,35 +55,34 @@ class StorageLayout:
 
         return self.root / 'tmp'
 
-    def vault_dir(self, vault_id: int) -> Path:
+    def content_dir(self) -> Path:
         """
-        A vault's directory.
-        """
-
-        return self.root / f'v{int(vault_id)}'
-
-    def object_path(self, vault_id: int, sha256: str) -> Path:
-        """
-        Where a vault's content with a checksum lives.
+        The directory of the stored content.
         """
 
-        return self.vault_dir(vault_id) / 'objects' / sha256[:2] / sha256
+        return self.root / 'content'
 
-    def resolve(self, ref: str, vault_id: int) -> Path:
+    def object_path(self, sha256: str) -> Path:
         """
-        The path of a reference that must belong to a vault.
+        Where content with a checksum lives.
+        """
+
+        return self.content_dir() / 'objects' / sha256[:2] / sha256
+
+    def resolve(self, ref: str) -> Path:
+        """
+        The path of a reference in this storage.
 
         Raises:
-            NotFoundError: The reference is malformed, belongs to another
-                vault, or leads outside the storage root.
+            NotFoundError: The reference is malformed or leads outside the storage root.
         """
 
         match = REFERENCE.match(ref or '')
 
-        if match is None or int(match['vault']) != int(vault_id):
+        if match is None:
             raise NotFoundError('File content', ref)
 
-        path = self.object_path(vault_id, match['sha'])
+        path = self.object_path(match['sha'])
         root = os.path.realpath(self.root)
 
         if path.is_symlink() or not os.path.realpath(path).startswith(root + os.sep):
@@ -91,16 +90,16 @@ class StorageLayout:
 
         return path
 
-    def open(self, ref: str, vault_id: int) -> BinaryIO:
+    def open(self, ref: str) -> BinaryIO:
         """
-        Open a vault's content for reading, never through a link.
+        Open stored content for reading, never through a link.
 
         Raises:
             NotFoundError: The reference is refused.
             InvalidStateError: The content is missing from storage.
         """
 
-        path = self.resolve(ref, vault_id)
+        path = self.resolve(ref)
 
         try:
             return os.fdopen(os.open(path, OPEN_FLAGS), 'rb')
@@ -111,13 +110,12 @@ class StorageLayout:
         except OSError:
             raise NotFoundError('File content', ref) from None
 
-    async def read(self, ref: str, vault_id: int, offset: int = 0, length: Optional[int] = None) -> bytes:
+    async def read(self, ref: str, offset: int = 0, length: Optional[int] = None) -> bytes:
         """
-        Bytes of a vault's content.
+        Bytes of stored content.
 
         Args:
             ref: Storage reference.
-            vault_id: Owning vault.
             offset: First byte.
             length: Most bytes; None for the rest.
         """
@@ -127,16 +125,16 @@ class StorageLayout:
             Read in a worker thread.
             """
 
-            with self.open(ref, vault_id) as handle:
+            with self.open(ref) as handle:
                 handle.seek(offset)
 
                 return handle.read() if length is None else handle.read(length)
 
         return await asyncio.to_thread(run)
 
-    def stream(self, ref: str, vault_id: int) -> AsyncIterator[bytes]:
+    def stream(self, ref: str) -> AsyncIterator[bytes]:
         """
-        A vault's content in pieces, for downloads. The content is opened
+        Stored content in pieces, for downloads. The content is opened
         before anything is sent, so a refused or missing content fails
         the request instead of a response already under way.
 
@@ -145,16 +143,16 @@ class StorageLayout:
             InvalidStateError: The content is missing from storage.
         """
 
-        return pieces(self.open(ref, vault_id))
+        return pieces(self.open(ref))
 
-    async def checksum(self, ref: str, vault_id: int) -> str:
+    async def checksum(self, ref: str) -> str:
         """
         The SHA-256 of stored content as it is on disk now.
         """
 
         digest = hashlib.sha256()
 
-        async for chunk in self.stream(ref, vault_id):
+        async for chunk in self.stream(ref):
             digest.update(chunk)
 
         return digest.hexdigest()

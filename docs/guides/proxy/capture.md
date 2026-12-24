@@ -20,7 +20,7 @@ their default).
 
 | Field | Default | Meaning |
 | --- | --- | --- |
-| `in_scope_only` | `false` | Record only hosts in the capture vault's scope |
+| `in_scope_only` | `false` | Record only hosts in the capture workspace's scope |
 | `exclude_static` | `false` | Skip images, fonts, style sheets, audio and video (preset below) |
 | `rules` | `[]` | Include / exclude rules, at most 200 |
 | `max_body_bytes` | `null` = `PROXY_BODY_LIMIT` (512 KiB) | Bytes kept per request or response body; 1 KiB to 64 MiB |
@@ -65,8 +65,7 @@ legacy font types. `GET /proxy/capture` lists them in `static_preset`.
 (not recorded by the filter), `dropped` (write queue full),
 `buffered_bytes` (body bytes in memory now), `budget_truncations`. They
 count since the backend started and are not persisted. `GET
-/proxy/status` carries `skipped`; the vault statistics carry the
-per-vault numbers.
+/proxy/status` carries `skipped`; so do the workspace statistics.
 
 ## Bounded buffering
 
@@ -87,16 +86,15 @@ transfer buffers.
 
 ## Retention (`proxy.retention`)
 
-One global policy; every limit applies to each vault's history
-separately. `GET /api/v1/proxy/retention` returns `{policy, last_run}`;
+One global policy; `GET /api/v1/proxy/retention` returns `{policy, last_run}`;
 `PUT` replaces the policy.
 
 | Field | Default | Meaning |
 | --- | --- | --- |
 | `enabled` | `false` | Enforce on a schedule |
 | `interval_minutes` | `10` | Minutes between runs (1 to 1440) |
-| `max_flows` | `null` | Flows kept per vault |
-| `max_body_bytes` | `null` | Stored request + response body bytes kept per vault |
+| `max_flows` | `null` | Flows kept per workspace |
+| `max_body_bytes` | `null` | Stored request + response body bytes kept per workspace |
 | `max_age_days` | `null` | Flows recorded longer ago are deleted |
 | `include_annotated` | `false` | Annotated flows may be deleted too |
 
@@ -104,31 +102,30 @@ Limits apply in order, each to what the previous left, oldest first:
 age (by recording time; imported flows keep their original time, so an
 old HAR import is pruned by age at once), then count (by id), then bytes
 (by id). Flows with a bookmark, note or tag count towards the limits but
-are kept unless `include_annotated`, so a vault can stay above a limit.
+are kept unless `include_annotated`, so a workspace can stay above a limit.
 Deleted flows lose their annotations and tag links in the same
 transaction; tags stay.
 
 **Scheduled.** While enabled with at least one limit, a background task
-prunes every vault each interval, each vault in its own transaction.
-Saving a policy restarts the interval. `last_run` reports `{at, vaults,
-deleted, bytes, error}`.
+prunes the history each interval.
+Saving a policy restarts the interval. `last_run` reports `{at, deleted, bytes, error}`.
 
-**On demand.** `POST /api/v1/vaults/{vault_id}/flows/prune` with
+**On demand.** `POST /api/v1/flows/prune` with
 `{dry_run, limits?}` (the saved limits when `limits` is omitted, enabled
 or not). The result is the same for a dry run and the real run:
 
 ```json
-{"vault_id": 1, "dry_run": true, "deleted": 120, "bytes": 5242880,
+{"dry_run": true, "deleted": 120, "bytes": 5242880,
  "by_reason": {"age": 100, "count": 20, "bytes": 0}, "annotated_kept": 3,
  "remaining_flows": 400, "remaining_bytes": 9437184, "limits": {...}}
 ```
 
 A real prune that deleted flows emits one `proxy.pruned` event
-`{vault_id, deleted, bytes}`; dry runs and empty prunes emit nothing.
+`{deleted, bytes}`; dry runs and empty prunes emit nothing.
 
 ## Storage statistics
 
-`GET /api/v1/vaults/{vault_id}/flows/stats`: `flows`, `body_bytes`,
+`GET /api/v1/flows/stats`: `flows`, `body_bytes`,
 `request_body_bytes`, `response_body_bytes`, `frame_bytes`,
 `websocket_sessions`, `oldest_at`, `newest_at`, `by_source` (`proxy`,
 `replay`, `import`, `intruder`, `scan`), `annotated`, `skipped_by_filter` and
@@ -148,7 +145,7 @@ counts toward each of them in the statistics above, since pruning one
 flow does not free it while others still use it.
 
 Bodies that no flow refers to any more (after a prune, a delete or a
-deleted vault) are removed with the flows that held them.
+deleted workspace) are removed with the flows that held them.
 
 | Route | Does |
 |---|---|
@@ -163,15 +160,15 @@ In the interface: Proxy settings, Storage, **Verify integrity**.
 | --- | --- |
 | `proxy_capture_get` | Capture settings and counters |
 | `proxy_retention_get` | Policy and last run |
-| `flow_stats` | Vault statistics |
+| `flow_stats` | Workspace statistics |
 | `flow_prune` | Preview only: `dry_run` defaults to true |
 | `flow_prune_apply` | Deletes what the preview counted; needs `http_evidence.delete` |
 
 Agents cannot change the capture settings or the retention policy (no
 tools; the policy refuses agent calls in the service), and replay or
 intercept edits to the workstation's own API on this machine (which
-includes `/proxy/retention`, `/vaults/{id}/flows/prune` and
-`/vaults/{id}/flows/delete`) are refused, like the MCP endpoint. `flow_clear` and `flow_delete` need
+includes `/proxy/retention`, `/flows/prune` and
+`/flows/delete`) are refused, like the MCP endpoint. `flow_clear` and `flow_delete` need
 `http_evidence.delete` as well.
 
 ## Interface

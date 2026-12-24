@@ -1,7 +1,7 @@
 """
 Comparison queries.
 
-Saved comparisons of a vault are listed pinned first, then most recently
+Saved comparisons of a workspace are listed pinned first, then most recently
 changed first. The flows a comparison references are read as summary
 columns only, never their bodies.
 """
@@ -35,13 +35,12 @@ class ComparisonRepository(BaseRepository[Comparison]):
 
     model = Comparison
 
-    async def saved_of(self, vault_id: int, limit: int) -> List[Comparison]:
+    async def saved_of(self, limit: int) -> List[Comparison]:
         """
-        A vault's saved comparisons, pinned first, then newest change
+        A workspace's saved comparisons, pinned first, then newest change
         first.
 
         Args:
-            vault_id: Owning vault.
             limit: Most comparisons returned.
 
         Returns:
@@ -52,42 +51,41 @@ class ComparisonRepository(BaseRepository[Comparison]):
 
         return await self.all(
             select(Comparison)
-            .where(Comparison.vault_id == vault_id, Comparison.saved.is_(True))
+            .where(Comparison.saved.is_(True))
             .order_by(Comparison.pinned.desc(), changed.desc(), Comparison.id.desc())
             .limit(limit)
         )
 
-    async def working(self, vault_id: int) -> Optional[Comparison]:
+    async def working(self) -> Optional[Comparison]:
         """
-        The vault's working comparison, if it has one.
+        The workspace's working comparison, if it has one.
         """
 
         rows = await self.all(
             select(Comparison)
-            .where(Comparison.vault_id == vault_id, Comparison.saved.is_(False))
+            .where(Comparison.saved.is_(False))
             .order_by(Comparison.id)
             .limit(1)
         )
 
         return rows[0] if rows else None
 
-    async def count_saved(self, vault_id: int) -> int:
+    async def count_saved(self) -> int:
         """
-        Saved comparisons of a vault.
+        Saved comparisons of a workspace.
         """
 
-        return await self.count(Comparison.vault_id == vault_id, Comparison.saved.is_(True))
+        return await self.count(Comparison.saved.is_(True))
 
-    async def flows(self, vault_id: int, ids: Iterable[int]) -> Dict[int, Dict[str, Any]]:
+    async def flows(self, ids: Iterable[int]) -> Dict[int, Dict[str, Any]]:
         """
-        Summary columns of the flows among `ids` that belong to a vault.
+        Summary columns of the flows among `ids` that belong to a workspace.
 
         Args:
-            vault_id: Owning vault.
             ids: Flow ids.
 
         Returns:
-            Columns by flow id; ids of other vaults or deleted flows are
+            Columns by flow id; ids of deleted flows are
             left out.
         """
 
@@ -97,7 +95,7 @@ class ComparisonRepository(BaseRepository[Comparison]):
             return {}
 
         result = await self.session.execute(
-            select(*FLOW_COLUMNS).where(ProxyFlow.vault_id == vault_id, ProxyFlow.id.in_(candidates))
+            select(*FLOW_COLUMNS).where(ProxyFlow.id.in_(candidates))
         )
 
         return {int(row.id): dict(row._mapping) for row in result.all()}

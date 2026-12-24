@@ -87,7 +87,7 @@ class ReportRevisionService(ReportService):
         if stale:
             await self.session.execute(delete(ReportSectionRevision).where(ReportSectionRevision.id.in_(stale)))
 
-    async def list(self, vault_id: int, report_id: int, section_id: int) -> List[RevisionRead]:
+    async def list(self, report_id: int, section_id: int) -> List[RevisionRead]:
         """
         A section's kept versions, newest first.
 
@@ -95,9 +95,9 @@ class ReportRevisionService(ReportService):
             NotFoundError: The report or section is not found.
         """
 
-        require(Resource.REPORTS, Action.READ, vault_id)
+        require(Resource.REPORTS, Action.READ)
 
-        report = await self.owned(vault_id, report_id)
+        report = await self.owned(report_id)
         section = await self.section(report, section_id)
         rows = (await self.session.execute(
             select(ReportSectionRevision).where(ReportSectionRevision.section_id == section.id).order_by(ReportSectionRevision.id.desc())
@@ -105,7 +105,7 @@ class ReportRevisionService(ReportService):
 
         return [RevisionRead.model_validate(row) for row in rows]
 
-    async def restore(self, vault_id: int, report_id: int, section_id: int, revision_id: int) -> SectionRead:
+    async def restore(self, report_id: int, section_id: int, revision_id: int) -> SectionRead:
         """
         Put a kept version back as the section's title and body.
 
@@ -114,9 +114,9 @@ class ReportRevisionService(ReportService):
             InvalidStateError: The report is final.
         """
 
-        require(Resource.REPORTS, Action.UPDATE, vault_id)
+        require(Resource.REPORTS, Action.UPDATE)
 
-        report = await self.editable(vault_id, report_id)
+        report = await self.editable(report_id)
         section = await self.section(report, section_id)
         revision = await self.session.get(ReportSectionRevision, revision_id)
 

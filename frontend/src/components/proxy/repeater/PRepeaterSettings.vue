@@ -15,7 +15,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { sessionProfilesApi } from '@/api/resources'
 import type { TabRead, TabSettings } from '@/api/repeaterTypes'
 import type { SessionProfile } from '@/api/sessionProfileTypes'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 interface Props {
   tab: TabRead
@@ -29,12 +29,12 @@ const emit = defineEmits<{
   profile:  [value: number | null]
 }>()
 
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const profiles = ref<SessionProfile[]>([])
 
 async function loadProfiles(open: boolean): Promise<void> {
-  if (open && vaults.activeId !== null) {
-    profiles.value = await sessionProfilesApi.list(vaults.activeId).catch(() => [])
+  if (open && workspace.ready) {
+    profiles.value = await sessionProfilesApi.list().catch(() => [])
   }
 }
 

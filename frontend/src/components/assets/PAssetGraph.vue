@@ -10,7 +10,7 @@
  * anything. A cut graph says so. Layouts: force, by domain (nodes
  * pulled together per registrable domain) and, when focused, rings by
  * distance from the focused asset. Saved views keep all of that under a
- * name in the vault, and Snapshot downloads the graph as it is, with
+ * name in the workspace, and Snapshot downloads the graph as it is, with
  * what was asked, as JSON with credentials masked.
  */
 
@@ -23,7 +23,7 @@ import PAssetGraphViews from './PAssetGraphViews.vue'
 import type { AssetGraph, AssetGraphQuery, GraphView, GraphViewState } from '@/api/assetTypes'
 import { useForceGraph, type ForceLayout } from '@/composables/useForceGraph'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { buildAssetGraph, colourOfNode, edgesOf, legendOf, type AssetPoint } from '@/utils/assets/graph'
 import { fmtRel } from '@/utils/time'
 
@@ -39,7 +39,7 @@ const emit = defineEmits<{ open: [assetId: number]; filters: [state: GraphViewSt
 const DEPTHS: { value: '1' | '2' | '3'; label: string }[] = [{ value: '1', label: '1' }, { value: '2', label: '2' }, { value: '3', label: '3' }]
 
 const ui = useUiStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 
 const canvas = ref<HTMLCanvasElement | null>(null)
 const graph = shallowRef<AssetGraph | null>(null)
@@ -92,7 +92,7 @@ function apply(view: GraphView | null): void {
  * Where the snapshot of what the graph shows downloads from.
  */
 const snapshotUrl = computed<string>(() => {
-  const path = `${API_BASE}/vaults/${vaults.activeId}/assets/graph/snapshot`
+  const path = `${API_BASE}/assets/graph/snapshot`
   const params = new URLSearchParams()
 
   for (const [key, value] of Object.entries({ ...(focus.value ? {} : props.filters) })) {
@@ -132,7 +132,7 @@ const legend = computed(() => (graph.value ? legendOf(graph.value) : []))
 const matches = computed<number>(() => view.value?.points.filter((point) => point.match).length ?? 0)
 
 async function load(): Promise<void> {
-  if (vaults.activeId === null) {
+  if (!workspace.ready) {
     graph.value = null
 
     return
@@ -141,7 +141,7 @@ async function load(): Promise<void> {
   loading.value = true
 
   try {
-    graph.value = await assetsApi.graph(vaults.activeId, {
+    graph.value = await assetsApi.graph({
       ...(focus.value ? {} : props.filters),
       focus:            focus.value?.id,
       depth:            focus.value ? Number(depth.value) : undefined,
@@ -181,7 +181,7 @@ const { hovered, zoom, fit, zoomBy, onDown, onMove, onUp, onWheel, leave } = use
   groupOf:    (point) => point.node.group,
 })
 
-watch([() => props.filters, focus, depth, findings, targets, () => vaults.activeId], () => void load(), { immediate: true, deep: true })
+watch([() => props.filters, focus, depth, findings, targets, () => workspace.ready], () => void load(), { immediate: true, deep: true })
 </script>
 
 <template>
@@ -293,7 +293,6 @@ watch([() => props.filters, focus, depth, findings, targets, () => vaults.active
   color: var(--fg);
 }
 </style>
-
 
 <style scoped>
 .p-asset-graph {

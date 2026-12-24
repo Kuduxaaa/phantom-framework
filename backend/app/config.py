@@ -54,13 +54,13 @@ class Settings(BaseSettings):
         CONFIG_KEY_FILE: Persisted Fernet key, created once (mode 0600)
             when PHANTOM_CONFIG_KEY is not set; never regenerated.
         BROWSER_DIR: Profiles of the research browsers, one directory per
-            vault (env PHANTOM_BROWSER_DIR).
+            workspace (env PHANTOM_BROWSER_DIR).
         BROWSER_EXECUTABLE: Chrome, Chromium or Edge to launch (env
             PHANTOM_BROWSER); found on the system when unset.
         BOUNTY_REFRESH_HOURS: Refresh the scope of watched programs when
             it is older than this (env PHANTOM_BOUNTY_REFRESH_HOURS; 0
             turns scheduled refresh off).
-        ASSET_SYNC_MINUTES: Sync every vault's asset inventory from its
+        ASSET_SYNC_MINUTES: Sync the asset inventory from its
             recorded research this often (env PHANTOM_ASSET_SYNC_MINUTES;
             0 turns it off). Passive: nothing is sent to targets.
         BROWSER_HEADLESS: Launch research browsers without a window
@@ -94,14 +94,14 @@ class Settings(BaseSettings):
         BRIDGE_APPROVAL_MINUTES: Default lifetime of an approval request.
         BRIDGE_EVENT_RETENTION: Newest Bridge events kept.
         BRIDGE_EVENT_MAX_DAYS: Bridge events older than this are deleted.
-        FILES_DIR: Root of the managed vault file storage (env
-            PHANTOM_FILES_DIR); one private directory per vault.
+        FILES_DIR: Root of the managed workspace file storage (env
+            PHANTOM_FILES_DIR).
         PLUGINS_DIR: Installed plugin packages (env PHANTOM_PLUGINS_DIR),
             one folder per plugin and version.
         FILES_MAX_BYTES: Largest file one upload or save may store.
         API_MAX_BODY_BYTES: Largest request body any other route reads.
         TRACE_SLOW_MS: Requests slower than this are logged with their trace ID.
-        FILES_VAULT_QUOTA: Bytes of file contents one vault may keep.
+        FILES_WORKSPACE_QUOTA: Bytes of file contents all files may keep.
         FILES_REVISIONS_KEPT: Newest revisions kept per file.
         FILES_REVISION_BYTES: Bytes the revisions of one file may keep;
             the newest revision is always kept.
@@ -174,7 +174,7 @@ class Settings(BaseSettings):
     FILES_MAX_BYTES: int = Field(default=100 * 1_048_576, ge=1)
     API_MAX_BODY_BYTES: int = Field(default=32 * 1_048_576, ge=1024)
     TRACE_SLOW_MS: int = Field(default=2000, ge=1)
-    FILES_VAULT_QUOTA: int = Field(default=5 * 1_073_741_824, ge=1)
+    FILES_WORKSPACE_QUOTA: int = Field(default=5 * 1_073_741_824, ge=1)
     FILES_REVISIONS_KEPT: int = Field(default=50, ge=1, le=10_000)
     FILES_REVISION_BYTES: int = Field(default=1_073_741_824, ge=1)
 

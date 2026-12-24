@@ -1,5 +1,5 @@
 /**
- * Helpers of the vault's engagement card: an empty window, the days of
+ * Helpers of the workspace's engagement card: an empty window, the days of
  * the week in order, and the editable copy of read rules.
  */
 

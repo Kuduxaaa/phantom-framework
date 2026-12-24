@@ -270,7 +270,7 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
   scan, attack, Repeater send and replay is decided and recorded with its
   policy version; agents may narrow scope but not widen it, their vaults
   start with active testing off, and a revoked token's attacks pause and
-  scans cancel. See `docs/guides/vaults.md`.
+  scans cancel. See `docs/guides/workspace.md`.
 - **Typed scope entries** (migration `c3e7a1d5f9b2`): every line of a
   program's scope as written (host, wildcard, IP, range, URL prefix, app,
   other) with effect, bounty eligibility, source, wording and dates; URL

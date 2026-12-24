@@ -20,19 +20,18 @@ from app.repositories import AssetObservationRepository, AssetRelationRepository
 DERIVED = {kind.value for kind in DERIVED_SOURCES}
 
 
-async def reset_derived(session: AsyncSession, vault_id: int) -> None:
+async def reset_derived(session: AsyncSession) -> None:
     """
     Remove derived observations, and derived counts from assets and
     edges; edges only derived evidence supported are deleted.
 
     Args:
         session: Unit of work (flushed, not committed).
-        vault_id: Vault being rebuilt.
     """
 
-    await AssetObservationRepository(session).forget_kinds(vault_id, DERIVED)
+    await AssetObservationRepository(session).forget_kinds(DERIVED)
 
-    result = await session.execute(select(ResearchAsset).where(ResearchAsset.vault_id == vault_id))
+    result = await session.execute(select(ResearchAsset))
 
     for asset in result.scalars().all():
         kept = {kind: entry for kind, entry in (asset.sources or {}).items() if kind not in DERIVED}
@@ -43,7 +42,7 @@ async def reset_derived(session: AsyncSession, vault_id: int) -> None:
     relations = AssetRelationRepository(session)
     dropped = []
 
-    for edge in await relations.of_vault(vault_id):
+    for edge in await relations.of_workspace():
         kept = {kind: count for kind, count in (edge.sources or {}).items() if kind not in DERIVED}
 
         if not kept:
@@ -58,7 +57,7 @@ async def reset_derived(session: AsyncSession, vault_id: int) -> None:
     await relations.delete_ids(dropped)
 
 
-async def mark_removed(session: AsyncSession, vault_id: int) -> int:
+async def mark_removed(session: AsyncSession) -> int:
     """
     Mark active assets that no evidence shows any more as removed
     (`active` false, history `removed`).
@@ -68,13 +67,13 @@ async def mark_removed(session: AsyncSession, vault_id: int) -> int:
     """
 
     result = await session.execute(
-        select(ResearchAsset).where(ResearchAsset.vault_id == vault_id, ResearchAsset.active.is_(True), ResearchAsset.observation_count == 0)
+        select(ResearchAsset).where(ResearchAsset.active.is_(True), ResearchAsset.observation_count == 0)
     )
     gone = list(result.scalars().all())
 
     for asset in gone:
         asset.active = False
-        session.add(AssetEvent(asset_id=asset.id, vault_id=vault_id, kind=EventKind.REMOVED.value, actor='system', details={'reason': 'no evidence after rebuild'}))
+        session.add(AssetEvent(asset_id=asset.id, kind=EventKind.REMOVED.value, actor='system', details={'reason': 'no evidence after rebuild'}))
 
     await session.flush()
 

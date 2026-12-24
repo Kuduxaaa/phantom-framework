@@ -9,15 +9,15 @@ import pytest
 
 from fastapi.testclient import TestClient
 
-from tests.bridge_support import BRIDGE, connect, conversation, error, send, services, task, vault_of
+from tests.bridge_support import BRIDGE, connect, conversation, error, send, services, task
 
 
-def running_task(client: TestClient, vault_id: int, agent, conversation_id: int) -> tuple:
+def running_task(client: TestClient, agent, conversation_id: int) -> tuple:
     """
     A task the agent claimed and started; (task id, lease).
     """
 
-    created = task(client, vault_id, conversation_id=conversation_id)
+    created = task(client, conversation_id=conversation_id)
     lease = client.post(f'{BRIDGE}/tasks/{created["id"]}/claim', headers=agent.headers).json()['lease_id']
 
     client.post(f'{BRIDGE}/tasks/{created["id"]}/progress', headers=agent.headers, json={'lease_id': lease, 'percent': 10})
@@ -31,11 +31,9 @@ def test_approval_request_and_user_decision(client: TestClient) -> None:
     message in the conversation); the agent cannot decide; the user
     approves, the task runs again and a response message is posted.
     """
-
-    vault_id = vault_of(client)
     agent = connect(client)
-    chat = conversation(client, vault_id, agent)
-    task_id, lease = running_task(client, vault_id, agent, chat['id'])
+    chat = conversation(client, agent)
+    task_id, lease = running_task(client, agent, chat['id'])
 
     stale = client.post(f'{BRIDGE}/approvals', headers=agent.headers, json={'task_id': task_id, 'lease_id': 'x' * 32, 'operation': 'replay'})
 
@@ -87,11 +85,9 @@ def test_pending_approvals_expire_and_fail_their_task(client: TestClient) -> Non
     An unanswered request expires and its task fails (approval_expired);
     the user can no longer decide it.
     """
-
-    vault_id = vault_of(client)
     agent = connect(client)
-    chat = conversation(client, vault_id, agent)
-    task_id, lease = running_task(client, vault_id, agent, chat['id'])
+    chat = conversation(client, agent)
+    task_id, lease = running_task(client, agent, chat['id'])
     requested = client.post(f'{BRIDGE}/approvals', headers=agent.headers, json={'task_id': task_id, 'lease_id': lease, 'operation': 'x', 'expires_in': 60}).json()
 
     async def lapse(bridge):
@@ -122,18 +118,16 @@ def test_authorization_change_stops_the_agents_work(client: TestClient, change: 
     tasks (authorization_changed), expires pending approvals and fails
     queued messages; other agents keep their work.
     """
-
-    vault_id = vault_of(client)
     agent = connect(client)
     bystander = connect(client, 'bystander')
-    chat = conversation(client, vault_id, agent)
-    other_chat = conversation(client, vault_id, bystander)
-    task_id, lease = running_task(client, vault_id, agent, chat['id'])
-    queued_task = task(client, vault_id, conversation_id=chat['id'])
+    chat = conversation(client, agent)
+    other_chat = conversation(client, bystander)
+    task_id, lease = running_task(client, agent, chat['id'])
+    queued_task = task(client, conversation_id=chat['id'])
     approval = client.post(f'{BRIDGE}/approvals', headers=agent.headers, json={'conversation_id': chat['id'], 'operation': 'x'}).json()
     waiting = send(client, chat['id'], 'still queued')
     kept = send(client, other_chat['id'], 'for the bystander')
-    kept_task = task(client, vault_id, conversation_id=other_chat['id'])
+    kept_task = task(client, conversation_id=other_chat['id'])
 
     if change == 'revoke':
         client.post(f'/api/v1/connections/tokens/{agent.token_id}/revoke')

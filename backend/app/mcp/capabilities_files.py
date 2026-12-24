@@ -1,5 +1,5 @@
 """
-Capability manifest entries of vault files (`docs/files/index.md`).
+Capability manifest entries of workspace files (`docs/files/index.md`).
 
 The backend and MCP surface is Phase E; the File Explorer at `/files`
 is Phase F. Folder rename and delete go through the note folder routes,
@@ -22,19 +22,19 @@ FILES = (
     Capability(
         name   = 'Workspace files (upload, create, list, search, metadata, rename, move, tags, duplicate, archive)',
         rest   = (
-            'GET /vaults/{vault_id}/files',
-            'POST /vaults/{vault_id}/files',
-            'POST /vaults/{vault_id}/files/upload',
-            'GET /vaults/{vault_id}/files/{file_id}',
-            'PATCH /vaults/{vault_id}/files/{file_id}',
-            'POST /vaults/{vault_id}/files/{file_id}/duplicate',
-            'POST /vaults/{vault_id}/files/{file_id}/redacted-copy',
-            'POST /vaults/{vault_id}/files/{file_id}/archive',
-            'POST /vaults/{vault_id}/files/{file_id}/unarchive',
+            'GET /files',
+            'POST /files',
+            'POST /files/upload',
+            'GET /files/{file_id}',
+            'PATCH /files/{file_id}',
+            'POST /files/{file_id}/duplicate',
+            'POST /files/{file_id}/redacted-copy',
+            'POST /files/{file_id}/archive',
+            'POST /files/{file_id}/unarchive',
         ),
         mcp    = ('file_list', 'file_get', 'file_create', 'file_update'),
-        tests  = ('test_files_api.py', 'test_files_safety.py', 'test_files_isolation.py', 'test_mcp_files.py', 'test_file_redacted_copy.py'),
-        policy = 'Vault-isolated; safe names; type read from the bytes; executables quarantined; size limits and quota enforced on backend',
+        tests  = ('test_files_api.py', 'test_files_safety.py', 'test_mcp_files.py', 'test_file_redacted_copy.py'),
+        policy = 'Workspace-isolated; safe names; type read from the bytes; executables quarantined; size limits and quota enforced on backend',
         notes  = (
             ('mcp', 'files grant (plus notes grant for note-backed Markdown); names redacted; text files only; binary upload, archive and redacted copies are user actions'),
             ('gui', 'Files page (G E): places, folder tree shared with Notes, list or grid, search, sort, multi-select, drag to move, drop to upload, rename in place, pin, duplicate, save a redacted copy of a text file, archive; every row has a right-click menu'),
@@ -44,12 +44,12 @@ FILES = (
     Capability(
         name   = 'File contents (text, preview, download, save, replace, integrity)',
         rest   = (
-            'GET /vaults/{vault_id}/files/{file_id}/text',
-            'PUT /vaults/{vault_id}/files/{file_id}/text',
-            'GET /vaults/{vault_id}/files/{file_id}/preview',
-            'GET /vaults/{vault_id}/files/{file_id}/content',
-            'PUT /vaults/{vault_id}/files/{file_id}/content',
-            'GET /vaults/{vault_id}/files/{file_id}/verify',
+            'GET /files/{file_id}/text',
+            'PUT /files/{file_id}/text',
+            'GET /files/{file_id}/preview',
+            'GET /files/{file_id}/content',
+            'PUT /files/{file_id}/content',
+            'GET /files/{file_id}/verify',
         ),
         mcp    = ('file_read', 'file_write'),
         tests  = ('test_files_content.py', 'test_files_safety.py', 'test_mcp_files.py'),
@@ -58,15 +58,15 @@ FILES = (
             ('mcp', 'text only, bounded, redacted by policy, placeholders refused; binary and quarantined content never sent'),
             ('gui', 'text edited in place (Ctrl+S, version check, conflict offers their version); images and PDF from the sandboxed content route; a bounded hex view for the rest; Verify in the inspector; replacing content by upload is not offered yet'),
         ),
-        gui    = (*gui('text', 'saveText', 'preview', 'verify'), 'link:kinds:/vaults/{}/files/{}/content'),
+        gui    = (*gui('text', 'saveText', 'preview', 'verify'), 'link:kinds:/files/{}/content'),
     ),
     Capability(
         name   = 'File revisions',
         rest   = (
-            'GET /vaults/{vault_id}/files/{file_id}/revisions',
-            'GET /vaults/{vault_id}/files/{file_id}/revisions/{number}',
-            'GET /vaults/{vault_id}/files/{file_id}/revisions/{number}/content',
-            'POST /vaults/{vault_id}/files/{file_id}/revisions/{number}/restore',
+            'GET /files/{file_id}/revisions',
+            'GET /files/{file_id}/revisions/{number}',
+            'GET /files/{file_id}/revisions/{number}/content',
+            'POST /files/{file_id}/revisions/{number}/restore',
         ),
         mcp    = ('file_revisions',),
         tests  = ('test_files_revisions.py', 'test_files_notes.py', 'test_mcp_files.py'),
@@ -75,15 +75,15 @@ FILES = (
             ('mcp', 'history only; restoring is a user action'),
             ('gui', 'inspector lists revisions and restores one after a confirmation in place; an evidence file downloads its pinned revision'),
         ),
-        gui    = (*gui('revisions', 'restoreRevision'), 'link:kinds:/vaults/{}/files/{}/revisions/{}/content'),
+        gui    = (*gui('revisions', 'restoreRevision'), 'link:kinds:/files/{}/revisions/{}/content'),
     ),
     Capability(
         name   = 'File trash (delete, restore, purge)',
         rest   = (
-            'DELETE /vaults/{vault_id}/files/{file_id}',
-            'POST /vaults/{vault_id}/files/{file_id}/restore',
-            'POST /vaults/{vault_id}/files/{file_id}/purge',
-            'DELETE /vaults/{vault_id}/files/trash',
+            'DELETE /files/{file_id}',
+            'POST /files/{file_id}/restore',
+            'POST /files/{file_id}/purge',
+            'DELETE /files/trash',
         ),
         mcp    = ('file_delete',),
         tests  = ('test_files_lifecycle.py', 'test_mcp_files.py'),
@@ -97,8 +97,8 @@ FILES = (
     Capability(
         name   = 'File storage and folders (statistics, starter folders, shared folder tree)',
         rest   = (
-            'GET /vaults/{vault_id}/files/stats',
-            'POST /vaults/{vault_id}/files/starter-folders',
+            'GET /files/stats',
+            'POST /files/starter-folders',
         ),
         mcp    = ('file_stats', 'file_folder_list', 'file_folder_create'),
         tests  = ('test_files_lifecycle.py', 'test_mcp_files.py'),
@@ -112,11 +112,11 @@ FILES = (
     Capability(
         name   = 'File attachments (evidence files of findings and reports)',
         rest   = (
-            'GET /vaults/{vault_id}/attachments',
-            'POST /vaults/{vault_id}/attachments',
-            'PATCH /vaults/{vault_id}/attachments/{attachment_id}',
-            'DELETE /vaults/{vault_id}/attachments/{attachment_id}',
-            'GET /vaults/{vault_id}/files/{file_id}/attachments',
+            'GET /attachments',
+            'POST /attachments',
+            'PATCH /attachments/{attachment_id}',
+            'DELETE /attachments/{attachment_id}',
+            'GET /files/{file_id}/attachments',
         ),
         mcp    = ('file_attachments', 'file_attach', 'file_detach'),
         tests  = ('test_files_attachments.py', 'test_mcp_files.py'),

@@ -7,7 +7,7 @@ const calls: string[][] = []
 
 vi.mock('@/api/resources', () => ({
   referencesApi: {
-    resolve: async (_vaultId: number, texts: string[]) => {
+    resolve: async (texts: string[]) => {
       calls.push(texts)
 
       return {
@@ -23,9 +23,9 @@ const { default: PAgentEvidence } = await import('@/components/agent/PAgentEvide
 const { cites, summary } = await import('@/utils/agent/evidence')
 
 describe('evidence line', () => {
-  it('counts cited references found and not found in the vault, in one request for several replies', async () => {
-    const first = mount(PAgentEvidence, { props: { vaultId: 1, messageId: 10, text: 'Confirmed in [[finding:7]]; leaks in [[flow:999]].' } })
-    const second = mount(PAgentEvidence, { props: { vaultId: 1, messageId: 11, text: 'See [[finding:7]].' } })
+  it('counts cited references found and not found, in one request for several replies', async () => {
+    const first = mount(PAgentEvidence, { props: { messageId: 10, text: 'Confirmed in [[finding:7]]; leaks in [[flow:999]].' } })
+    const second = mount(PAgentEvidence, { props: { messageId: 11, text: 'See [[finding:7]].' } })
 
     await new Promise((resolve) => setTimeout(resolve, 60))
     await flushPromises()
@@ -39,8 +39,8 @@ describe('evidence line', () => {
   })
 
   it('says a long reply cites no evidence, and stays quiet for a short one', () => {
-    const long = mount(PAgentEvidence, { props: { vaultId: 1, messageId: 12, text: 'x'.repeat(300) } })
-    const short = mount(PAgentEvidence, { props: { vaultId: 1, messageId: 13, text: 'Done.' } })
+    const long = mount(PAgentEvidence, { props: { messageId: 12, text: 'x'.repeat(300) } })
+    const short = mount(PAgentEvidence, { props: { messageId: 13, text: 'Done.' } })
 
     expect(long.text()).toContain('No evidence cited')
     expect(short.text()).toBe('')

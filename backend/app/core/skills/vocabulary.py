@@ -24,7 +24,6 @@ class SkillScope(str, enum.Enum):
 
     BUILTIN = 'builtin'
     GLOBAL  = 'global'
-    VAULT   = 'vault'
 
 
 class SkillOrigin(str, enum.Enum):

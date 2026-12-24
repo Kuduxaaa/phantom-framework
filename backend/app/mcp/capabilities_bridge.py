@@ -23,7 +23,7 @@ BRIDGE: Tuple[Capability, ...] = (
         ),
         gui    = ('bridgeApi.conversations', 'bridgeApi.createConversation', 'bridgeApi.conversation', 'bridgeApi.updateConversation'),
         tests  = ('test_bridge_protocol.py', 'test_bridge_client.py', 'agentRefs.spec.ts'),
-        policy = 'bridge grants and permitted workspaces; agents see only their own conversations; pin, archive, rename and context sharing are user-only',
+        policy = 'bridge grants; agents see only their own conversations; pin, archive, rename and context sharing are user-only',
         notes  = (
             ('mcp', 'MCP-only agents use the inbox tools below; hello is the Bridge API handshake'),
             ('gui', 'Agent page and panel: list, search, pinned, archived, rename, pin, archive, context sharing; hello is for agents'),
@@ -102,7 +102,7 @@ BRIDGE: Tuple[Capability, ...] = (
         rest   = ('GET /bridge/context',),
         mcp    = ('workspace_context_get',),
         tests  = ('test_bridge_context.py', 'test_mcp_bridge.py', 'agentContext.spec.ts'),
-        policy = 'References and light summaries only; filtered by grants and workspaces; MCP redaction policy; untrusted data; per-conversation sharing switch',
+        policy = 'References and light summaries only; filtered by grants; MCP redaction policy; untrusted data; per-conversation sharing switch',
         notes  = (
             ('mcp', 'redacted, untrusted, only with a sharing conversation'),
             ('gui', 'published over WS /ws ({"op": "context"}) by useWorkspaceContext; the panel header shows it with the pause switch'),

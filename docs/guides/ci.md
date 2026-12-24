@@ -7,25 +7,25 @@ with the [access token](../reference/access.md) when one is set.
 ## Sending results
 
 Import SARIF 2.1.0 (most scanners write it), Nuclei or ZAP reports, JSON
-or CSV into a vault's findings:
+or CSV into a workspace's findings:
 
 ```bash
-curl -fsS -X POST "$PHANTOM/api/v1/vaults/$VAULT/findings/import" \
+curl -fsS -X POST "$PHANTOM/api/v1/findings/import" \
   -H "Authorization: Bearer $PHANTOM_TOKEN" -H 'Content-Type: application/json' \
   --data "$(jq -n --rawfile c results.sarif '{format: "sarif", content: $c, dry_run: true}')"
 ```
 
 With `dry_run: true` (the default) Phantom only previews what it would
 record: new findings, duplicates and rows refused because they are out of
-the vault's scope. Approve them by sending the same request with
+the workspace's scope. Approve them by sending the same request with
 `dry_run: false`, by hand or in a protected pipeline step. Results for
-hosts outside the vault's scope are always refused, and targets are never
+hosts outside the workspace's scope are always refused, and targets are never
 created.
 
 ## Asking whether a build may ship
 
 ```bash
-curl -fsS "$PHANTOM/api/v1/vaults/$VAULT/findings/gate?fail_on=high&fail_on_overdue=true" \
+curl -fsS "$PHANTOM/api/v1/findings/gate?fail_on=high&fail_on_overdue=true" \
   -H "Authorization: Bearer $PHANTOM_TOKEN" | tee gate.json | jq -e .passed
 ```
 
@@ -57,10 +57,10 @@ lists the reasons and the findings behind them:
 - name: Phantom gate
   env:
     PHANTOM: https://phantom.example.com
-    VAULT: 3
+    WORKSPACE: 3
     PHANTOM_TOKEN: ${{ secrets.PHANTOM_TOKEN }}
   run: |
-    curl -fsS "$PHANTOM/api/v1/vaults/$VAULT/findings/gate?fail_on=high" \
+    curl -fsS "$PHANTOM/api/v1/findings/gate?fail_on=high" \
       -H "Authorization: Bearer $PHANTOM_TOKEN" | tee gate.json | jq -e .passed
 ```
 

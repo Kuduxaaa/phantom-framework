@@ -1,6 +1,6 @@
 /**
  * Tool activity of a conversation as steps: each `tool_call` paired with
- * the `tool_result` that answers it, named in plain words ("Read vault",
+ * the `tool_result` that answers it, named in plain words ("Read workspace",
  * "List notes"), with a short target ("request #812"), a status and a
  * duration. Progress, attachments and decisions become plain steps.
  *

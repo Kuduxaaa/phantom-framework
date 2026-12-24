@@ -1,5 +1,5 @@
 """
-Outgoing webhooks against a real local receiver: subscription and vault
+Outgoing webhooks against a real local receiver: subscription and workspace
 filters, the signature and its replay window, masked payloads, retries
 with backoff, redelivery with the same id, ping, URL checks, and that
 agents cannot manage them.
@@ -23,7 +23,7 @@ from fastapi.testclient import TestClient
 from app.core.webhooks import SIGNATURE_HEADER, verify
 from tests.agent_support import bearer, issue_token
 from tests.notes_support import JWT
-from tests.provider_support import vault_of, wait_for
+from tests.provider_support import wait_for
 from tests.reports_support import finding, target
 
 
@@ -91,12 +91,11 @@ def test_a_subscribed_event_arrives_signed_and_masked(client: TestClient, receiv
 
     created = create(client, receiver)
     secret = created['secret']
-    vault_id = vault_of(client)
-    owner = target(client, vault_id, 'app.lab.test')
+    owner = target(client, 'app.lab.test')
 
     assert secret.startswith('whsec_') and 'secret' not in client.get(API).json()[0]
 
-    finding(client, vault_id, owner['id'], title='Token in URL', description=f'Authorization: Bearer {JWT}')
+    finding(client, owner['id'], title='Token in URL', description=f'Authorization: Bearer {JWT}')
 
     wait_for(lambda: receiver.received, timeout=15)
     request = receiver.received[0]
@@ -106,7 +105,7 @@ def test_a_subscribed_event_arrives_signed_and_masked(client: TestClient, receiv
     assert verify(secret, request['headers'][SIGNATURE_HEADER], request['body'])
     assert not verify(secret, request['headers'][SIGNATURE_HEADER], request['body'] + b' ')
     assert not verify('whsec_wrong', request['headers'][SIGNATURE_HEADER], request['body'])
-    assert body['type'] == 'finding.created' and body['vault_id'] == vault_id and body['id'] == request['headers']['Phantom-Delivery']
+    assert body['type'] == 'finding.created' and body['id'] == request['headers']['Phantom-Delivery']
     assert JWT not in request['body'].decode('utf-8')
 
     log = wait_for(lambda: [row for row in deliveries(client, created['webhook']['id']) if row['status'] == 'delivered'])
@@ -129,26 +128,22 @@ def test_the_signature_expires_so_old_deliveries_cannot_be_replayed() -> None:
     assert not verify('whsec_x', 'nonsense', body)
 
 
-def test_only_subscribed_events_from_chosen_vaults_are_sent(client: TestClient, receiver: Receiver) -> None:
+def test_only_subscribed_events_are_sent(client: TestClient, receiver: Receiver) -> None:
     """
-    A webhook limited to one vault ignores another vault and events it
-    does not subscribe to; a disabled one sends nothing.
+    A webhook ignores events it does not subscribe to; a disabled one sends nothing.
     """
 
-    chosen = vault_of(client, 'Chosen')
-    other = vault_of(client, 'Other')
-    hook = create(client, receiver, vault_ids=[chosen])['webhook']
+    hook = create(client, receiver)['webhook']
 
-    finding(client, other, target(client, other, 'app.other.test')['id'], title='Elsewhere')
-    finding(client, chosen, target(client, chosen, 'app.chosen.test')['id'], title='Here')
+    finding(client, target(client, 'app.chosen.test')['id'], title='Here')
 
     wait_for(lambda: receiver.received, timeout=15)
     time.sleep(1)
 
-    assert [json.loads(item['body'])['vault_id'] for item in receiver.received] == [chosen]
+    assert [json.loads(item['body'])['type'] for item in receiver.received] == ['finding.created']
 
     client.patch(f'{API}/{hook["id"]}', json={'enabled': False})
-    finding(client, chosen, target(client, chosen, 'app2.chosen.test')['id'], title='While off')
+    finding(client, target(client, 'app2.chosen.test')['id'], title='While off')
     time.sleep(1.5)
 
     assert len(receiver.received) == 1
@@ -216,22 +211,21 @@ def test_rotation_changes_the_secret_and_agents_are_refused(client: TestClient, 
 
 def test_a_chat_webhook_posts_one_masked_line(client: TestClient, receiver: Receiver) -> None:
     """
-    A Slack-format webhook posts {"text": ...} with the event, the vault
+    A Slack-format webhook posts {"text": ...} with the event, the workspace
     and the finding, credentials masked; Discord uses "content".
     """
 
     from app.core.webhooks import body_for
 
     create(client, receiver, format='slack')
-    vault_id = vault_of(client)
-    finding(client, vault_id, target(client, vault_id, 'app.lab.test')['id'], title=f'Token {JWT} in URL', severity='high')
+    finding(client, target(client, 'app.lab.test')['id'], title=f'Token {JWT} in URL', severity='high')
 
     wait_for(lambda: receiver.received, timeout=15)
     body = json.loads(receiver.received[0]['body'])
 
-    assert list(body) == ['text'] and body['text'].startswith(f'Phantom · finding.created in workspace {vault_id}: Token ')
+    assert list(body) == ['text'] and body['text'].startswith('Phantom · finding.created: Token ')
     assert '(severity high' in body['text'] and JWT not in body['text']
-    assert body_for('discord', {'type': 'ping', 'vault_id': None, 'data': {}}) == {'content': 'Phantom · ping'}
+    assert body_for('discord', {'type': 'ping', 'data': {}}) == {'content': 'Phantom · ping'}
     assert client.get(API).json()[0]['format'] == 'slack'
 
 
@@ -254,16 +248,14 @@ def test_an_email_webhook_sends_one_masked_message(client: TestClient) -> None:
 
         assert created.status_code == 201, created.text
         assert created.json()['webhook']['email_to'] == ['sec@acme.test']
-
-        vault_id = vault_of(client)
-        finding(client, vault_id, target(client, vault_id, 'app.lab.test')['id'], title=f'Token {JWT} leaks', severity='high')
+        finding(client, target(client, 'app.lab.test')['id'], title=f'Token {JWT} leaks', severity='high')
 
         wait_for(lambda: mailbox.messages, timeout=15)
         mail = mailbox.messages[0]
 
         parsed = message_from_string(mail['data'], policy=default)
 
-        assert mail['to'] == ['sec@acme.test'] and parsed['Subject'].startswith(f'Phantom · finding.created in workspace {vault_id}: Token')
+        assert mail['to'] == ['sec@acme.test'] and parsed['Subject'].startswith('Phantom · finding.created: Token')
         assert parsed['X-Phantom-Event'] == 'finding.created'
         assert JWT not in parsed.get_content() and '"type": "finding.created"' in parsed.get_content()
 
@@ -296,9 +288,7 @@ def test_a_splunk_webhook_sends_a_collector_event_with_its_token(client: TestCli
     created = create(client, receiver, format='splunk', auth_token='hec-token-1234')
 
     assert 'hec-token' not in json.dumps(created['webhook'])
-
-    vault_id = vault_of(client)
-    finding(client, vault_id, target(client, vault_id, 'app.lab.test')['id'], title=f'Token {JWT} leaks', severity='high')
+    finding(client, target(client, 'app.lab.test')['id'], title=f'Token {JWT} leaks', severity='high')
 
     wait_for(lambda: receiver.received, timeout=15)
     request = receiver.received[0]

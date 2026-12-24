@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Notes: the vault's research notebook. Markdown notes in folders, with
- * the vault's tags, references to any research object and backlinks,
+ * Notes: the workspace's research notebook. Markdown notes in folders, with
+ * the workspace's tags, references to any research object and backlinks,
  * autosaved revisions and portable export. The page opens on the note
  * edited last; the start page shows while there is none. `?note=` opens a note and
  * `?view=graph` shows the graph of notes and what they reference.
@@ -20,19 +20,19 @@ import { maskText } from '@/utils/secrets'
 import { useAnnotationsStore } from '@/stores/annotations'
 import { useNoteFoldersStore } from '@/stores/noteFolders'
 import { useNotesStore } from '@/stores/notes'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 const route = useRoute()
 const router = useRouter()
 const notes = useNotesStore()
 const folders = useNoteFoldersStore()
 const annotations = useAnnotationsStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 
 function openFromRoute(): void {
   const id = Number(route.query.note)
 
-  if (Number.isInteger(id) && id > 0 && vaults.activeId !== null && notes.active?.id !== id) {
+  if (Number.isInteger(id) && id > 0 && workspace.ready && notes.active?.id !== id) {
     void notes.open(id)
   }
 }
@@ -90,7 +90,7 @@ onMounted(() => {
   openFromRoute()
 })
 
-watch([() => route.query.note, () => vaults.activeId], openFromRoute)
+watch([() => route.query.note, () => workspace.ready], openFromRoute)
 watch(() => notes.active?.id, (id, before) => graph.value && id !== before && id !== undefined && closeGraph())
 </script>
 

@@ -29,19 +29,19 @@ from app.services.assets.writer import AssetWriter
 MAX_TARGETS = 20
 
 
-async def collect(facade: Any, vault: Any, engagement: Optional[Any], wanted: Optional[List[str]]) -> Dict[str, Any]:
+async def collect(facade: Any, workspace: Any, engagement: Optional[Any], wanted: Optional[List[str]]) -> Dict[str, Any]:
     """
-    Read the certificates of the vault's HTTPS services.
+    Read the certificates of the workspace's HTTPS services.
 
     Returns:
         {certificates: [{host, port, subject, issuer, not_after, names}],
         skipped: [{host, reason}], created}.
     """
 
-    services = await web_services(facade.session, vault.id)
+    services = await web_services(facade.session)
     targets: List[Tuple[str, int]] = []
 
-    for host in await in_scope_hosts(facade.session, vault.id, wanted):
+    for host in await in_scope_hosts(facade.session, wanted):
         ports = [int(url.rsplit(':', 1)[1].rstrip('/')) for url in services.get(host, []) if url.startswith('https://')]
         targets.extend((host, port) for port in (ports or [443]))
 
@@ -50,7 +50,7 @@ async def collect(facade: Any, vault: Any, engagement: Optional[Any], wanted: Op
     items = []
 
     for host, port in targets[:MAX_TARGETS]:
-        if not vault.scope.covers_host(join_port(host, port)):
+        if not workspace.scope.covers_host(join_port(host, port)):
             skipped.append({'host': host, 'reason': 'outside the workspace scope'})
             continue
 
@@ -60,7 +60,7 @@ async def collect(facade: Any, vault: Any, engagement: Optional[Any], wanted: Op
             skipped.append({'host': host, 'reason': 'does not resolve'})
             continue
 
-        refused = await resolved_refusal(vault.scope, address)
+        refused = await resolved_refusal(workspace.scope, address)
 
         if refused:
             skipped.append({'host': host, 'reason': refused})
@@ -68,7 +68,7 @@ async def collect(facade: Any, vault: Any, engagement: Optional[Any], wanted: Op
 
         if engagement is not None:
             try:
-                await engagement.authorize(vault, 'scan', host, 1)
+                await engagement.authorize(workspace, 'scan', host, 1)
 
             except PhantomError as error:
                 skipped.append({'host': host, 'reason': str(error)})
@@ -86,7 +86,7 @@ async def collect(facade: Any, vault: Any, engagement: Optional[Any], wanted: Op
     created = 0
 
     if items:
-        writer = AssetWriter(facade.session, vault.id, vault.scope, actor=current_actor(), review=ReviewState.DISCOVERED)
+        writer = AssetWriter(facade.session, workspace.scope, actor=current_actor(), review=ReviewState.DISCOVERED)
         stats = await writer.write(items)
         await facade.session.commit()
         created = len(stats.created_ids)

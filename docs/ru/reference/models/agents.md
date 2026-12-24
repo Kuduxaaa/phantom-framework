@@ -4,8 +4,7 @@
 
 ## AgentToken, Agent, AgentAudit
 
-**Файл:** `agent.py` · **Таблицы:** `agent_tokens`, `agent_token_vaults`,
-`agents`, `agent_audit` · **Миграция:** `c4e9a7f2b1d3` · **Доступ:**
+**Файл:** `agent.py` · **Таблицы:** `agent_tokens`, `agents`, `agent_audit` · **Миграция:** `c4e9a7f2b1d3` · **Доступ:**
 REST `/api/v1/connections/...`, только пользователь; через MCP — никогда
 
 Идентификация агентов из фазы A ([Аутентификация агентов](../../agents/authentication.md),
@@ -20,14 +19,10 @@ REST `/api/v1/connections/...`, только пользователь; чере�
 | `lookup` | String(12) | Unique, индексируется; часть `phm_pat_<lookup>` |
 | `digest` | String(64) | `HMAC-SHA256(pepper, secret)` в hex; сам секрет никогда не хранится |
 | `grants` | JSON | `{resource: [action, ...]}`, проверяется `GrantSet.parse` |
-| `all_vaults` | Boolean | По умолчанию false; иначе хранилища перечислены в `agent_token_vaults` |
 | `expires_at` | DateTime (tz) | Null — срок действия не истекает |
 | `last_used_at`, `last_used_ip` | DateTime (tz), String(64) | Записывается не чаще раза в 15 с для каждого адреса |
 | `revoked_at`, `revoked_reason` | DateTime (tz), String(32) | `user` или `rotated` |
 | `rotated_from_id` | FK `agent_tokens.id` | `SET NULL` |
-
-`agent_token_vaults`: первичный ключ (`token_id`, `vault_id`), оба
-`CASCADE` (удаление хранилища убирает его из всех токенов).
 
 `Agent` — один клиент, использующий один токен, уникален по паре
 (`token_id`, `client_key`); `client_key` — это `clientInfo.name` из
@@ -46,9 +41,7 @@ REST `/api/v1/connections/...`, только пользователь; чере�
 | `first_seen_at`, `last_seen_at`, `last_ip`, `disconnected_at` | DateTime (tz), String(64) | Активность |
 | `consecutive_failures` | Integer | Неудачные или отклонённые операции подряд; при 3 и более показывается `degraded` |
 
-`AgentAudit` — одна операция в журнале аудита. `vault_id` — простое целое
-число (без внешнего ключа), чтобы журнал пережил удаление хранилища;
-`agent_id` и `token_id` — `SET NULL`.
+`AgentAudit` — одна операция в журнале аудита. `agent_id` и `token_id` — `SET NULL`.
 
 | Поле | Тип | Примечания |
 |---|---|---|
@@ -59,7 +52,7 @@ REST `/api/v1/connections/...`, только пользователь; чере�
 | `outcome`, `error_code` | String(8), String(48) | `ok`, `denied`, `error` и код ошибки |
 | `object_refs` | JSON | Только аргументы `*_id` / `*_ids`; никаких других аргументов и содержимого |
 
-Индексы: `(created_at, id)`, `(agent_id, id)`, `(vault_id, id)`. Хранятся
+Индексы: `(created_at, id)`, `(agent_id, id)`, `(id)`. Хранятся
 не больше 20 000 последних строк и не дольше 90 дней.
 
 ---
@@ -70,16 +63,15 @@ REST `/api/v1/connections/...`, только пользователь; чере�
 `d8f2a6c4e1b9` (только добавляет) · **Доступ:** REST `/api/v1/bridge/...`,
 инструменты MCP для входящих ([Протокол Agent Bridge](../../agents/bridge-protocol.md))
 
-`AgentConversation` (`agent_conversations`): `vault_id` (`CASCADE`),
-`title` (200), `agent_id` (FK `agents`, `SET NULL`) или `provider_id`
+`AgentConversation` (`agent_conversations`): `title` (200), `agent_id` (FK `agents`, `SET NULL`) или `provider_id`
 (String 64, фаза D), `pinned`, `archived_at`, `share_context` (по умолчанию
 true; false для диалогов, открытых агентом), `created_by_kind` /
 `created_by_agent_id`, `last_seq` (увеличивается с каждым сообщением),
 `last_event_id`, `last_message_at`. Индексы
-`(vault_id, archived_at, last_message_at)`, `(agent_id, vault_id)`.
+`(archived_at, last_message_at)`, `(agent_id)`.
 
 `AgentMessage` (`agent_messages`): `conversation_id` (`CASCADE`),
-`vault_id`, `seq`, `sender_kind` (`user`, `agent`, `provider`,
+`seq`, `sender_kind` (`user`, `agent`, `provider`,
 `system`), `sender_agent_id`, `sender_key` (`user`, `agent:<id>`,
 `provider:<id>`), `type`, `content` (Text, 64 000 символов), `refs`
 (ссылки в JSON), `task_id` (`SET NULL`), `delivery` (`queued`,
@@ -88,24 +80,24 @@ true; false для диалогов, открытых агентом), `created_
 Уникальность по `(conversation_id, seq)` и `(conversation_id, sender_key,
 idempotency_key)`; индекс `(delivery, conversation_id)`.
 
-`AgentTask` (`agent_tasks`): `vault_id`, `conversation_id` (`SET NULL`),
+`AgentTask` (`agent_tasks`): `conversation_id` (`SET NULL`),
 `requested_by_kind` / `requested_by_agent_id`, `assigned_agent_id`,
 `action` (200), `instructions` (20 000), `context_refs`, `state`
 (`app/core/bridge/tasks.py`), `state_reason`, `progress` (`{percent,
 text}`), `result_text`, `result_refs`, `error` (`{code, message}`),
 `attempts`, `max_attempts`, `lease_id` (32 hex-символа), `lease_expires_at`,
 `deadline_at`, `sensitive`, `started_at`, `completed_at`,
-`cancel_requested_at`. Индексы `(vault_id, state)`, `(assigned_agent_id,
+`cancel_requested_at`. Индексы `(state)`, `(assigned_agent_id,
 state)`, `(state, lease_expires_at)`.
 
-`AgentApproval` (`agent_approvals`): `vault_id`, `conversation_id` и
+`AgentApproval` (`agent_approvals`): `conversation_id` и
 `task_id` (`CASCADE`), `message_id` (сообщение с запросом, `SET NULL`),
 `requested_by_agent_id`, `operation`, `resources`, `grant`, `reason`,
 `state` (`pending`, `approved`, `denied`, `expired`), `expires_at`,
 `decided_at`, `decided_by` (`user`), `note`.
 
 `AgentEvent` (`agent_events`): `id` (AUTOINCREMENT: курсор для
-возобновления, никогда не используется повторно), `vault_id`,
+возобновления, никогда не используется повторно),
 `conversation_id`, `agent_id` (простые идентификаторы, без внешних
 ключей), `type`, `payload` (идентификаторы и небольшие поля),
 `created_at`. Записывается в транзакции каждого изменения; хранятся не
@@ -113,7 +105,7 @@ state)`, `(state, lease_expires_at)`.
 `(agent_id, id)`, `(created_at)`.
 
 `WorkspaceContextRecord` (`workspace_contexts`): последний контекст
-рабочего пространства хранилища (`vault_id` unique, `CASCADE`), `window`,
+рабочего пространства, `window`,
 `version`, `context` (ссылки и краткие сводки), `published_at`.
 
 ---
@@ -136,7 +128,7 @@ state)`, `(state, lease_expires_at)`.
 (FK `agent_tokens`, `SET NULL`), `last_test_at` / `last_test_ok` /
 `last_test_code` / `last_test_error`.
 
-`AiUsage`: `provider_id`, `conversation_id`, `vault_id` (простые
+`AiUsage`: `provider_id`, `conversation_id` (простые
 идентификаторы, чтобы данные об использовании пережили удаление),
 `model`, `input_tokens`, `output_tokens` (как их сообщил провайдер),
 `estimated_cost` (по ценам на момент запроса; null, если цены не заданы).

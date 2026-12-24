@@ -57,7 +57,7 @@ class HarImportResult(BaseModel):
     `entries` counts the file's entries, `valid` those that passed
     validation and `skipped` those that did not (`skip_reasons` counts
     them by reason, `skipped_entries` lists the first ones). Valid
-    entries split into `in_scope` and `out_of_scope` under the vault's
+    entries split into `in_scope` and `out_of_scope` under the workspace's
     scope at import time. `imported` is the number of flows stored (or
     that would be stored): every valid entry, or only in-scope ones with
     `in_scope_only`. `redacted_source` is true when the file is a

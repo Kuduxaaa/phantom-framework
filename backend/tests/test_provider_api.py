@@ -7,7 +7,7 @@ the sharing preview; usage; user-only routes.
 
 from app.core.agents.presets import READ_ONLY
 from tests.agent_support import bearer, default_token
-from tests.provider_support import BRIDGE, PROVIDERS, conversation, create_provider, install, send, task_done, vault_of, wait_for
+from tests.provider_support import BRIDGE, PROVIDERS, conversation, create_provider, install, send, task_done, wait_for
 
 
 def test_create_read_update_and_delete(client):
@@ -107,10 +107,8 @@ def test_test_and_model_discovery(client):
 
 def test_the_sharing_preview(client):
     install(client, [])
-    vault_id = vault_of(client)
     created = create_provider(client)
     preview = client.post(f'{PROVIDERS}/{created["id"]}/preview', json={
-        'vault_id': vault_id,
         'refs':     [{'kind': 'flow', 'id': 4}, {'kind': 'note', 'id': 2}, {'kind': 'attack', 'id': 1}],
     }).json()
 
@@ -125,12 +123,11 @@ def test_usage_filters_and_separates_estimates(client):
     from app.agents.providers.types import DoneEvent, TextDelta, UsageEvent
 
     install(client, [[TextDelta('x'), UsageEvent(100, 50), DoneEvent()]])
-    vault_id = vault_of(client)
     priced = create_provider(client, price_input_per_mtok=3.0, price_output_per_mtok=15.0)
-    chat = conversation(client, vault_id, priced)
+    chat = conversation(client, priced)
 
     send(client, chat['id'], 'hello')
-    wait_for(lambda: task_done(client, vault_id))
+    wait_for(lambda: task_done(client))
 
     summary = client.get(f'{PROVIDERS}/usage', params={'days': 7, 'provider_id': priced['id']}).json()
 
@@ -145,9 +142,8 @@ def test_usage_filters_and_separates_estimates(client):
 
 
 def test_provider_conversations_carry_model_and_confirmation(client):
-    vault_id = vault_of(client)
     created = create_provider(client)
-    chat = conversation(client, vault_id, created, confirm=False, model='scripted-large')
+    chat = conversation(client, created, confirm=False, model='scripted-large')
 
     assert chat['model'] == 'scripted-large' and chat['sharing_confirmed_at'] is None and chat['provider_id'] == str(created['id'])
 

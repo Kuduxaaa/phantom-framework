@@ -6,14 +6,13 @@ Captured HTTP and WebSocket traffic, and the key-value settings store. Part of t
 
 **File:** `proxy_flow.py` · **Table:** `proxy_flows` · **Exposure:** API
 
-One HTTP request/response exchange in a vault's history, captured by the
+One HTTP request/response exchange in a workspace's history, captured by the
 proxy or sent from the replay tool. See
 [HTTP history](../../guides/proxy/history.md#what-is-captured) for how flows are
 captured and displayed.
 
 | Field | Type | Notes |
 |---|---|---|
-| `vault_id` | FK → `vaults.id` | Not null, indexed, `ON DELETE CASCADE` |
 | `source` | Enum `FlowSource` | Not null, default `PROXY` |
 | `method` | String(16) | Not null |
 | `scheme` | String(8) | Not null, `http` or `https` |
@@ -33,7 +32,7 @@ captured and displayed.
 | `response_truncated` | Boolean | Default `False` |
 | `mime_type` | String(255) | Nullable, response `Content-Type` without parameters |
 | `duration_ms` | Integer | Nullable |
-| `in_scope` | Boolean | Not null, indexed, default `False`; set from the vault scope at capture time |
+| `in_scope` | Boolean | Not null, indexed, default `False`; set from the workspace scope at capture time |
 | `error` | Text | Nullable, for example `Dropped in intercept` |
 | `intercepted` | Boolean | Not null, default `False` (server default `false`): a side was held in intercept |
 | `edited` | Boolean | Not null, default `False` (server default `false`): a held side was edited before sending |
@@ -41,9 +40,9 @@ captured and displayed.
 
 The stored messages are always the ones that were actually sent.
 
-**Indexes:** `ix_flow_vault_id_desc (vault_id, id)` for newest-first paging; `ix_flow_vault_created (vault_id, created_at)` for retention by age ([Capture filters, body limits and retention](../../guides/proxy/capture.md)).
+**Indexes:** `ix_flow_created (created_at)` for retention by age ([Capture filters, body limits and retention](../../guides/proxy/capture.md)).
 
-**Relationships:** `vault` (backref `Vault.proxy_flows`, `cascade='all,
+**Relationships:** `workspace` (backref `Workspace.proxy_flows`, `cascade='all,
 delete-orphan'`, `passive_deletes=True`).
 
 **Properties:** `url`, the absolute URL with a non-default port and the

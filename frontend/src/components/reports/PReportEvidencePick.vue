@@ -9,18 +9,18 @@
 import { onMounted, ref } from 'vue'
 import { findingsApi } from '@/api/resources'
 import type { FindingRequestItem } from '@/api/types'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 const props = defineProps<{ findingId: number; picked: Set<number> | undefined }>()
 
 const emit = defineEmits<{ change: [flowIds: Set<number>] }>()
 
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 
 const requests = ref<FindingRequestItem[] | null>(null)
 
 onMounted(async () => {
-  requests.value = vaults.activeId === null ? [] : await findingsApi.requests(vaults.activeId, props.findingId).catch(() => [])
+  requests.value = !workspace.ready ? [] : await findingsApi.requests(props.findingId).catch(() => [])
 
   if (!props.picked) emit('change', new Set(requests.value.map((item) => item.flow_id)))
 })

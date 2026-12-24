@@ -68,7 +68,6 @@ class CollectionItemRead(ReadSchema):
 
 class RequestCollectionRead(ReadSchema):
     id:          int
-    vault_id:    int
     name:        str
     description: Optional[str] = None
     item_count:  int

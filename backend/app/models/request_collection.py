@@ -1,5 +1,5 @@
 """
-Request collections of a vault (`docs/guides/collections.md`).
+Request collections of a workspace (`docs/guides/collections.md`).
 
 A collection is a named set of reusable request definitions: the raw
 request, where it goes (scheme, host, port), how it is sent and a note.
@@ -21,15 +21,10 @@ class RequestCollection(Base):
     __tablename__ = 'request_collections'
 
     id = Column(Integer, primary_key=True)
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False)
     name = Column(String(120), nullable=False)
     description = Column(String(500), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True), onupdate=func.now(), nullable=True)
-
-    __table_args__ = (
-        Index('ix_request_collections_vault', 'vault_id'),
-    )
 
 
 class RequestCollectionItem(Base):
@@ -41,7 +36,6 @@ class RequestCollectionItem(Base):
 
     id = Column(Integer, primary_key=True)
     collection_id = Column(Integer, ForeignKey('request_collections.id', ondelete='CASCADE'), nullable=False)
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False)
     position = Column(Integer, nullable=False, default=0)
     name = Column(String(255), nullable=False)
     raw = Column(Text, nullable=False, default='')

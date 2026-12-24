@@ -5,7 +5,7 @@ import { ageGroups, duplicateInput, filterNotes, groupNotes, highlight, resultLi
 
 function note(id: number, extra: Partial<NoteSummary> = {}): NoteSummary {
   return {
-    id, vault_id: 1, folder_id: null, title: `Note ${id}`, excerpt: '', pinned: false, template: null, actor: 'user',
+    id, folder_id: null, title: `Note ${id}`, excerpt: '', pinned: false, template: null, actor: 'user',
     tag_ids: [], size: 0, tasks_total: 0, tasks_done: 0, link_count: 0,
     created_at: `2026-11-0${id}T00:00:00Z`, updated_at: `2026-11-1${id}T00:00:00Z`, archived_at: null, ...extra,
   }

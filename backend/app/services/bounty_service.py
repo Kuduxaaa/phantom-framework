@@ -2,7 +2,7 @@
 Bug bounty accounts, programs and scopes (`docs/guides/programs.md`).
 
 Every operation is the user's: agents neither connect accounts nor read
-tokens, nor turn a program into a vault. Tokens are encrypted with the
+tokens, nor put a program to use. Tokens are encrypted with the
 configuration key and never returned.
 
 - Connecting an account checks the credentials first; a refused token
@@ -10,12 +10,12 @@ configuration key and never returned.
 - Syncing is read-only: the programs the account can see are added or
   updated; one no longer listed is kept with `listed = false`.
 - Refreshing a scope stores a new snapshot only when the items changed,
-  with the difference from the one before. A vault linked to the program
+  with the difference from the one before. A workspace linked to the program
   takes a narrowing change at once (removed items, items no longer
   accepted); a widening one waits until the user adopts it.
-- A vault is created from a program, or an existing one takes the
+- The workspace takes the
   program's scope, only with an explicit confirmation and from its
-  latest snapshot. A vault follows one program at a time.
+  latest snapshot. A workspace follows one program at a time.
 """
 
 import hashlib
@@ -41,11 +41,11 @@ from app.core.bounty.types import FACTS, REFUSALS, BountyProvider, ProviderError
 from app.core.config_key import config_fernet
 from app.core.engagement import rules_from
 from app.core.exceptions import ConflictError, InvalidValueError, NotFoundError
-from app.core.scope_entries import NETWORK_KINDS, entry_from, parse_url
-from app.models import BountyAccount, BountyProgram, BountyScopeSnapshot, PlatformType, ScopeEntryRecord, Vault
+from app.core.scope_entries import NETWORK_KINDS, entry_from
+from app.models import BountyAccount, BountyProgram, BountyScopeSnapshot, PlatformType, ScopeEntryRecord, current_workspace
 from app.repositories.scope_entry import values_of
-from app.schemas.bounty import AccountCreate, AccountRead, AccountUpdate, InboxItem, ProgramDetail, ProgramPage, ProgramRead, ProgramUpdate, ProgramWorkspace, SnapshotRead, SyncResult, VaultFromProgram
-from app.schemas.vault import VaultCreate, VaultUpdate
+from app.schemas.bounty import AccountCreate, AccountRead, AccountUpdate, InboxItem, ProgramDetail, ProgramPage, ProgramRead, ProgramUpdate, ProgramWorkspace, SnapshotRead, SyncResult
+from app.schemas.workspace import WorkspaceUpdate
 from app.services.notifications import notify
 from app.services.pictures import has_picture_column, program_picture
 from app.services.base import BaseService
@@ -54,7 +54,7 @@ from app.services.bounty_authorization import suspend_testing
 from app.services.bounty_runs import RunRecorder
 from app.services.bounty_research import record_policy, record_scope
 from app.services.scope_service import MAX_ENTRIES, ScopeService
-from app.services.vault_service import VaultService
+from app.services.workspace_service import WorkspaceService
 
 
 EVENT = 'bounty.updated'
@@ -80,7 +80,7 @@ MISSING = object()
 
 READ_COLUMNS = (
     'id', 'account_id', 'provider', 'provider_id', 'handle', 'name', 'url', 'visibility', 'submissions', 'offers_bounties',
-    'currency', 'listed', 'watched', 'vault_id', 'fetched_at', 'scope_fetched_at', 'started_at', *FACTS,
+    'currency', 'listed', 'watched', 'in_use', 'fetched_at', 'scope_fetched_at', 'started_at', *FACTS,
 )
 
 SORTS = {
@@ -110,7 +110,7 @@ def moment(value: Any) -> Optional[datetime]:
 
 class BountyService(BaseService):
     """
-    Accounts, program directory, scope snapshots and vaults from
+    Accounts, program directory, scope snapshots and workspace from
     programs.
 
     Args:
@@ -274,7 +274,7 @@ class BountyService(BaseService):
     async def disconnect(self, account_id: int) -> None:
         """
         Forget an account, its token and its programs and snapshots;
-        vaults created from them stay.
+        workspace created from them stay.
         """
 
         user_only('Removing a bounty account')
@@ -324,10 +324,10 @@ class BountyService(BaseService):
     async def withdraw_account(self, account: BountyAccount) -> None:
         """
         The platform refused the account: its programs can no longer be
-        confirmed, so testing stops in their vaults.
+        confirmed, so testing stops in their workspace.
         """
 
-        rows = (await self.session.execute(select(BountyProgram).where(BountyProgram.account_id == account.id, BountyProgram.vault_id.is_not(None)))).scalars().all()
+        rows = (await self.session.execute(select(BountyProgram).where(BountyProgram.account_id == account.id, BountyProgram.in_use.is_(True)))).scalars().all()
         reason = f'The {account.provider} account {account.label} was refused, so the program can no longer be confirmed.'
 
         await suspend_testing(self, [(row, reason) for row in rows])
@@ -426,14 +426,14 @@ class BountyService(BaseService):
         """
 
         if snapshot is MISSING:
-            snapshot = await self.latest(row.id) if row.vault_id is not None else None
+            snapshot = await self.latest(row.id) if row.in_use else None
 
         values = {column: getattr(row, column) for column in READ_COLUMNS}
         values['scope_items'] = row.scope_count or 0
         values['asset_types'] = [kind for kind in (row.asset_types or '').split(',') if kind]
         values['scope_changed_at'] = row.scope_changed_at
         values['has_picture'] = picture if picture is not None else program_picture(row) is not None
-        values['pending_review'] = bool(snapshot is not None and row.vault_id is not None and snapshot.widened and snapshot.adopted_at is None)
+        values['pending_review'] = bool(snapshot is not None and row.in_use and snapshot.widened and snapshot.adopted_at is None)
 
         if detail:
             return ProgramDetail(**values, policy=row.policy, raw=row.raw or {}, notes=row.notes, weaknesses=row.weaknesses or [], exclusions=row.exclusions or [])
@@ -449,7 +449,7 @@ class BountyService(BaseService):
         account_id:  Optional[int] = None,
         visibility:  Optional[str] = None,
         listed:      Optional[bool] = None,
-        vault:       Optional[bool] = None,
+        in_use:      Optional[bool] = None,
         reported:    Optional[bool] = None,
         flags:       Tuple[str, ...] = (),
         sort:        str = 'name',
@@ -492,8 +492,8 @@ class BountyService(BaseService):
         if listed is not None:
             conditions.append(BountyProgram.listed.is_(listed))
 
-        if vault is not None:
-            conditions.append(BountyProgram.vault_id.is_not(None) if vault else BountyProgram.vault_id.is_(None))
+        if in_use is not None:
+            conditions.append(BountyProgram.in_use.is_(True) if in_use else BountyProgram.in_use.is_(False))
 
         if reported is not None:
             conditions.append(BountyProgram.my_reports > 0 if reported else func.coalesce(BountyProgram.my_reports, 0) == 0)
@@ -520,7 +520,7 @@ class BountyService(BaseService):
                 .correlate(BountyProgram)
                 .exists()
             )
-            conditions.append(awaiting & BountyProgram.vault_id.is_not(None) if review else ~awaiting | BountyProgram.vault_id.is_(None))
+            conditions.append(awaiting & BountyProgram.in_use.is_(True) if review else ~awaiting | BountyProgram.in_use.is_(False))
 
         total = (await self.session.execute(select(func.count()).select_from(BountyProgram).where(*conditions))).scalar_one()
         column = SORTS.get(sort, SORTS['name'])()
@@ -531,7 +531,7 @@ class BountyService(BaseService):
         rows = [row for row, _picture in found]
         pictures = {row.id: bool(picture) for row, picture in found}
 
-        linked = [row.id for row in rows if row.vault_id is not None]
+        linked = [row.id for row in rows if row.in_use]
         latest: Dict[int, BountyScopeSnapshot] = {}
 
         if linked:
@@ -600,7 +600,7 @@ class BountyService(BaseService):
     async def refresh_scope(self, program_id: int) -> SnapshotRead:
         """
         Fetch the program's details and structured scope; keep a new
-        snapshot when the items changed. A linked vault takes a narrowing
+        snapshot when the items changed. A linked workspace takes a narrowing
         change at once; a widening one waits for adoption.
         """
 
@@ -672,8 +672,8 @@ class BountyService(BaseService):
         self.session.add(snapshot)
         await self.session.flush()
 
-        if program.vault_id is not None and previous is not None and not snapshot.widened:
-            await self.apply_to_vault(program, snapshot)
+        if program.in_use and previous is not None and not snapshot.widened:
+            await self.apply_to_workspace(program, snapshot)
 
         await self.commit()
         await self.announce(EVENT, {'action': 'scope_refreshed', 'program_id': program.id, 'widened': snapshot.widened})
@@ -695,34 +695,31 @@ class BountyService(BaseService):
         counts = f"{len(diff.get('added') or [])} added, {len(diff.get('removed') or [])} removed, {len(diff.get('changed') or [])} changed"
 
         if snapshot.widened:
-            await notify(self.session, self.bus, program.vault_id, 'scope_widened', f'{program.name}: scope widened', f'{counts}. Review and adopt it before testing the new assets.', f'/programs?program={program.id}', f'scope:{program.id}')
+            await notify(self.session, self.bus, 'scope_widened', f'{program.name}: scope widened', f'{counts}. Review and adopt it before testing the new assets.', f'/programs?program={program.id}', f'scope:{program.id}')
         else:
-            await notify(self.session, self.bus, program.vault_id, 'scope_narrowed', f'{program.name}: scope changed', f'{counts}.' + (' Applied to your scope.' if program.vault_id is not None else ''), f'/programs?program={program.id}', f'scope:{program.id}')
+            await notify(self.session, self.bus, 'scope_narrowed', f'{program.name}: scope changed', f'{counts}.' + (' Applied to your scope.' if program.in_use else ''), f'/programs?program={program.id}', f'scope:{program.id}')
 
-    async def apply_to_vault(self, program: BountyProgram, snapshot: BountyScopeSnapshot) -> None:
+    async def apply_to_workspace(self, program: BountyProgram, snapshot: BountyScopeSnapshot) -> None:
         """
-        Replace the vault's entries imported from this provider with the
+        Replace the workspace's entries imported from this provider with the
         snapshot's, keeping entries from anywhere else.
         """
 
-        vault = await self.session.get(Vault, program.vault_id)
-
-        if vault is None:
-            return
+        workspace = await current_workspace(self.session)
 
         source = f'import:{program.provider}'
         items = [ProviderScope(**{key: value for key, value in item.items() if key in ProviderScope.__dataclass_fields__}) for item in snapshot.items]
         entries = [entry_from(values) for values in entries_of(items, program.provider)]
-        kept = (await self.session.execute(select(ScopeEntryRecord).where(ScopeEntryRecord.vault_id == vault.id, ScopeEntryRecord.source != source))).scalars().all()
+        kept = (await self.session.execute(select(ScopeEntryRecord).where(ScopeEntryRecord.source != source))).scalars().all()
 
         if len(kept) + len(entries) > MAX_ENTRIES:
             raise InvalidValueError(f'A workspace holds at most {MAX_ENTRIES} scope entries', details={'limit': MAX_ENTRIES})
 
-        await self.session.execute(delete(ScopeEntryRecord).where(ScopeEntryRecord.vault_id == vault.id, ScopeEntryRecord.source == source))
-        fresh = [ScopeEntryRecord(vault_id=vault.id, actor='user', **values_of(entry)) for entry in entries]
+        await self.session.execute(delete(ScopeEntryRecord).where(ScopeEntryRecord.source == source))
+        fresh = [ScopeEntryRecord(actor='user', **values_of(entry)) for entry in entries]
         self.session.add_all(fresh)
         await self.session.flush()
-        await ScopeService(self.session, self.bus).apply(vault, [*kept, *fresh])
+        await ScopeService(self.session, self.bus).apply(workspace, [*kept, *fresh])
 
         snapshot.adopted_at = now()
 
@@ -748,9 +745,9 @@ class BountyService(BaseService):
                 continue
 
             latest = await self.latest(program.id)
-            pending = program.vault_id is not None and snapshot.widened and snapshot.adopted_at is None and latest is not None and latest.id == snapshot.id
+            pending = program.in_use and snapshot.widened and snapshot.adopted_at is None and latest is not None and latest.id == snapshot.id
 
-            items.append(InboxItem(program_id=program.id, program_name=program.name, handle=program.handle, vault_id=program.vault_id, pending_review=pending, snapshot=SnapshotRead.model_validate(snapshot)))
+            items.append(InboxItem(program_id=program.id, program_name=program.name, handle=program.handle, in_use=program.in_use, pending_review=pending, snapshot=SnapshotRead.model_validate(snapshot)))
 
         return items
 
@@ -774,11 +771,11 @@ class BountyService(BaseService):
 
     async def adopt(self, program_id: int, snapshot_id: int) -> SnapshotRead:
         """
-        Apply a snapshot (widening ones included) to the linked vault,
+        Apply a snapshot (widening ones included) to the linked workspace,
         after the user reviewed it.
 
         Raises:
-            ConflictError: The program has no linked vault, or the
+            ConflictError: The program has no linked workspace, or the
                 snapshot is not its latest.
         """
 
@@ -787,22 +784,22 @@ class BountyService(BaseService):
         program = await self.program(program_id)
         snapshot = await self.latest(program.id)
 
-        if program.vault_id is None:
-            raise ConflictError('This program has no workspace; create one from it first', details={'program_id': program.id})
+        if not program.in_use:
+            raise ConflictError('This program is not in use; use its scope first', details={'program_id': program.id})
 
         if snapshot is None or snapshot.id != snapshot_id:
             raise ConflictError('Only the latest snapshot can be adopted; refresh and review it', details={'latest': snapshot.id if snapshot else None})
 
-        await self.apply_to_vault(program, snapshot)
+        await self.apply_to_workspace(program, snapshot)
         await self.commit()
         await self.announce(EVENT, {'action': 'scope_adopted', 'program_id': program.id})
 
         return SnapshotRead.model_validate(snapshot)
 
     @staticmethod
-    def authorize_window(program: BountyProgram, vault: Any) -> None:
+    def authorize_window(program: BountyProgram, workspace: Any) -> None:
         """
-        A private engagement's authorization dates become the vault's
+        A private engagement's authorization dates become the workspace's
         engagement window.
         """
 
@@ -811,63 +808,15 @@ class BountyService(BaseService):
         if not authorization or not (authorization.get('starts_on') or authorization.get('ends_on')):
             return
 
-        rules = rules_from(vault.engagement)
-        vault.engagement = replace(rules, starts_on=parse_day(authorization.get('starts_on')), ends_on=parse_day(authorization.get('ends_on'))).to_json()
-        vault.policy_version = (vault.policy_version or 1) + 1
-
-    async def create_vault(self, program_id: int, payload: VaultFromProgram) -> ProgramRead:
-        """
-        Create a vault from the program's latest snapshot.
-
-        Raises:
-            ConflictError: Not confirmed, no snapshot, or already linked.
-            InvalidValueError: The scope lists no web destination to name
-                the vault's primary domain.
-        """
-
-        user_only('Creating a workspace from a program')
-
-        program = await self.program(program_id)
-        snapshot = await self.latest(program.id)
-
-        if not payload.confirm:
-            raise ConflictError('Confirm that you have read the program rules and may test its scope', details={'confirm': True})
-
-        if snapshot is None:
-            raise ConflictError('Refresh the program scope first', details={'program_id': program.id})
-
-        if program.vault_id is not None:
-            raise ConflictError('This program already has a workspace', details={'vault_id': program.vault_id})
-
-        items = [ProviderScope(**{key: value for key, value in item.items() if key in ProviderScope.__dataclass_fields__}) for item in snapshot.items]
-        entries = [entry_from(values) for values in entries_of(items, program.provider)]
-        domain = primary_domain(entries)
-
-        if domain is None:
-            raise InvalidValueError('The scope lists no web destination; create the workspace by hand', details={'program_id': program.id})
-
-        vault = await VaultService(self.session, self.bus).create(VaultCreate(
-            name          = payload.name or program.name[:200],
-            platform      = PLATFORMS.get(program.provider, PlatformType.CUSTOM),
-            target_domain = domain,
-            program_url   = program.url,
-            scope_enabled = True,
-        ))
-        program.vault_id = vault.id
-        await self.session.flush()
-        await self.apply_to_vault(program, snapshot)
-        self.authorize_window(program, await self.session.get(Vault, vault.id))
-        await self.commit()
-        await self.announce(EVENT, {'action': 'vault_created', 'program_id': program.id, 'vault_id': vault.id})
-
-        return await self.program_read(program)
+        rules = rules_from(workspace.engagement)
+        workspace.engagement = replace(rules, starts_on=parse_day(authorization.get('starts_on')), ends_on=parse_day(authorization.get('ends_on'))).to_json()
+        workspace.policy_version = (workspace.policy_version or 1) + 1
 
     async def use(self, program_id: int, payload: ProgramWorkspace) -> ProgramRead:
         """
-        Put the program's latest scope to work in an existing vault and
-        turn the vault's scope on. Entries the user added stay; those of
-        the program the vault followed before are taken out, and a vault
-        this program was used in before is left.
+        Put the program's latest scope to work and turn the scope on.
+        Entries the user added stay; those of the program followed before
+        are taken out.
 
         Raises:
             ConflictError: Not confirmed, or no snapshot.
@@ -878,7 +827,7 @@ class BountyService(BaseService):
         user_only('Using the scope of a program')
 
         program = await self.program(program_id)
-        vault = await VaultService(self.session, self.bus).get(payload.vault_id)
+        workspace = await WorkspaceService(self.session, self.bus).get()
         snapshot = await self.latest(program.id)
 
         if not payload.confirm:
@@ -893,35 +842,32 @@ class BountyService(BaseService):
         if not any(entry.effect == 'include' and entry.kind in (*NETWORK_KINDS, 'url') for entry in entries):
             raise InvalidValueError('The scope lists nothing that can be tested over the network', details={'program_id': program.id})
 
-        followed = (await self.session.execute(select(BountyProgram).where(BountyProgram.vault_id == vault.id, BountyProgram.id != program.id))).scalars().all()
+        followed = (await self.session.execute(select(BountyProgram).where(BountyProgram.in_use.is_(True), BountyProgram.id != program.id))).scalars().all()
 
         for other in followed:
             await self.detach(other)
 
-        if program.vault_id is not None and program.vault_id != vault.id:
-            await self.detach(program)
-
-        program.vault_id = vault.id
+        program.in_use = True
         await self.session.flush()
-        await self.apply_to_vault(program, snapshot)
-        self.authorize_window(program, vault)
-        await VaultService(self.session, self.bus).update(vault.id, VaultUpdate(scope_enabled=True))
+        await self.apply_to_workspace(program, snapshot)
+        self.authorize_window(program, workspace)
+        await WorkspaceService(self.session, self.bus).update(WorkspaceUpdate(scope_enabled=True))
         await self.commit()
-        await self.announce(EVENT, {'action': 'scope_used', 'program_id': program.id, 'vault_id': vault.id})
+        await self.announce(EVENT, {'action': 'scope_used', 'program_id': program.id})
 
         return await self.program_read(program)
 
     async def leave(self, program_id: int) -> ProgramRead:
         """
         Stop following the program: the entries it brought leave the
-        vault. The scope stays on, so nothing opens up by itself.
+        workspace. The scope stays on, so nothing opens up by itself.
         """
 
         user_only('Leaving the scope of a program')
 
         program = await self.program(program_id)
 
-        if program.vault_id is not None:
+        if program.in_use:
             await self.detach(program)
             await self.commit()
             await self.announce(EVENT, {'action': 'scope_left', 'program_id': program.id})
@@ -930,39 +876,14 @@ class BountyService(BaseService):
 
     async def detach(self, program: BountyProgram) -> None:
         """
-        Unlink a program from its vault and take its entries out.
+        Unlink a program from its workspace and take its entries out.
         """
 
-        vault = await self.session.get(Vault, program.vault_id)
-        program.vault_id = None
-
-        if vault is None:
-            return
+        workspace = await current_workspace(self.session)
+        program.in_use = False
 
         source = f'import:{program.provider}'
 
-        await self.session.execute(delete(ScopeEntryRecord).where(ScopeEntryRecord.vault_id == vault.id, ScopeEntryRecord.source == source))
-        kept = (await self.session.execute(select(ScopeEntryRecord).where(ScopeEntryRecord.vault_id == vault.id))).scalars().all()
-        await ScopeService(self.session, self.bus).apply(vault, list(kept))
-
-
-def primary_domain(entries: List[Any]) -> Optional[str]:
-    """
-    The first included web destination's host, as the vault's primary
-    domain.
-    """
-
-    for entry in entries:
-        if entry.effect != 'include':
-            continue
-
-        if entry.kind in NETWORK_KINDS and entry.kind != 'cidr':
-            return entry.value.removeprefix('*.')
-
-        if entry.kind == 'url':
-            prefix = parse_url(entry.value)
-
-            if prefix is not None:
-                return prefix.host
-
-    return None
+        await self.session.execute(delete(ScopeEntryRecord).where(ScopeEntryRecord.source == source))
+        kept = (await self.session.execute(select(ScopeEntryRecord))).scalars().all()
+        await ScopeService(self.session, self.bus).apply(workspace, list(kept))

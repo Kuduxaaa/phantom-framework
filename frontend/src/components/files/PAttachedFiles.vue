@@ -3,7 +3,7 @@
  * Evidence files of a finding or report: each attached file with the
  * revision pinned as evidence, its size and SHA-256, the note saying
  * what it shows, and marks when the file changed since or was deleted
- * for good. Attach file searches the vault's files in place; every row
+ * for good. Attach file searches the workspace's files in place; every row
  * has a right-click menu (open, download the pinned revision, pin the
  * current version, edit the note, copy the SHA-256, detach). Follows
  * attachment and file changes live.
@@ -16,10 +16,10 @@ import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { realtime } from '@/api/realtime'
 import { attachmentsApi, filesApi } from '@/api/resources'
-import type { AttachmentKind, FileAttachment, VaultFile } from '@/api/fileTypes'
+import type { AttachmentKind, FileAttachment, ResearchFile } from '@/api/fileTypes'
 import { t } from '@/i18n'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { kindIcon, revisionUrl } from '@/utils/files/kinds'
 import { formatBytes } from '@/utils/format'
 import { attachmentMenu, type AttachmentAction } from '@/utils/menus/attachment'
@@ -40,12 +40,12 @@ const props = withDefaults(defineProps<Props>(), {
 
 const router = useRouter()
 const ui = useUiStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 
 const items = ref<FileAttachment[]>([])
 const picking = ref<boolean>(false)
 const query = ref<string>('')
-const found = ref<VaultFile[]>([])
+const found = ref<ResearchFile[]>([])
 const field = ref<HTMLInputElement | null>(null)
 const noting = ref<number | null>(null)
 const draft = ref<string>('')
@@ -56,14 +56,14 @@ let timer: number | undefined
 let searchTimer: number | undefined
 
 async function load(): Promise<void> {
-  if (vaults.activeId === null) {
+  if (!workspace.ready) {
     items.value = []
 
     return
   }
 
   try {
-    items.value = await attachmentsApi.list(vaults.activeId, props.kind, props.objectId)
+    items.value = await attachmentsApi.list(props.kind, props.objectId)
   } catch {
     items.value = []
   }
@@ -75,12 +75,12 @@ function later(): void {
 }
 
 async function search(): Promise<void> {
-  if (vaults.activeId === null) {
+  if (!workspace.ready) {
     return
   }
 
   try {
-    found.value = (await filesApi.list(vaults.activeId, { search: query.value.trim() || undefined, limit: 8, sort: 'updated', order: 'desc' })).items
+    found.value = (await filesApi.list({ search: query.value.trim() || undefined, limit: 8, sort: 'updated', order: 'desc' })).items
   } catch (error) {
     ui.fail(error)
   }
@@ -97,13 +97,13 @@ async function startPick(): Promise<void> {
   }
 }
 
-async function attach(file: VaultFile): Promise<void> {
-  if (vaults.activeId === null) {
+async function attach(file: ResearchFile): Promise<void> {
+  if (!workspace.ready) {
     return
   }
 
   try {
-    await attachmentsApi.create(vaults.activeId, { file_id: file.id, kind: props.kind, object_id: props.objectId })
+    await attachmentsApi.create({ file_id: file.id, kind: props.kind, object_id: props.objectId })
     picking.value = false
     ui.notify(t('files.done.attached', { name: file.name }))
     await load()
@@ -120,22 +120,20 @@ async function startNote(item: FileAttachment): Promise<void> {
 }
 
 async function saveNote(item: FileAttachment): Promise<void> {
-  if (noting.value !== item.id || vaults.activeId === null) {
+  if (noting.value !== item.id || !workspace.ready) {
     return
   }
 
   noting.value = null
 
   if ((item.note ?? '') !== draft.value.trim()) {
-    await attachmentsApi.update(vaults.activeId, item.id, { note: draft.value.trim() || null }).catch(ui.fail)
+    await attachmentsApi.update(item.id, { note: draft.value.trim() || null }).catch(ui.fail)
     await load()
   }
 }
 
 async function run(action: AttachmentAction, item: FileAttachment): Promise<void> {
-  const vaultId = vaults.activeId
-
-  if (vaultId === null) {
+  if (!workspace.ready) {
     return
   }
 
@@ -144,19 +142,19 @@ async function run(action: AttachmentAction, item: FileAttachment): Promise<void
   } else if (action === 'download' && item.file_id !== null && item.revision !== null) {
     const link = document.createElement('a')
 
-    link.href = revisionUrl(vaultId, item.file_id, item.revision)
+    link.href = revisionUrl(item.file_id, item.revision)
     link.download = item.name
     link.rel = 'noopener'
     link.click()
   } else if (action === 'repin') {
-    await attachmentsApi.update(vaultId, item.id, { repin: true }).then(() => ui.notify(t('files.done.repinned'))).catch(ui.fail)
+    await attachmentsApi.update(item.id, { repin: true }).then(() => ui.notify(t('files.done.repinned'))).catch(ui.fail)
     await load()
   } else if (action === 'note') {
     await startNote(item)
   } else if (action === 'copyHash') {
     await navigator.clipboard.writeText(item.sha256).then(() => ui.notify(t('files.done.copiedHash'))).catch(ui.fail)
   } else if (action === 'detach') {
-    await attachmentsApi.remove(vaultId, item.id).then(() => ui.notify(t('files.done.detached'))).catch(ui.fail)
+    await attachmentsApi.remove(item.id).then(() => ui.notify(t('files.done.detached'))).catch(ui.fail)
     await load()
   }
 }
@@ -183,7 +181,7 @@ watch(query, () => {
   searchTimer = window.setTimeout(() => void search(), 180)
 })
 
-watch(() => [props.kind, props.objectId, vaults.activeId], () => {
+watch(() => [props.kind, props.objectId, workspace.ready], () => {
   picking.value = false
   noting.value = null
   void load()

@@ -20,15 +20,14 @@ from app.services.repeater.tab_service import RepeaterTabService
 
 class RepeaterTabLayout(RepeaterTabService):
     """
-    Order and lifecycle of a vault's tabs.
+    Order and lifecycle of a workspace's tabs.
     """
 
-    async def reorder(self, vault_id: int, ids: Sequence[int]) -> List[TabSummary]:
+    async def reorder(self, ids: Sequence[int]) -> List[TabSummary]:
         """
         Put the open tabs in a new order.
 
         Args:
-            vault_id: Owning vault.
             ids: Every open tab id, each once, in the new order.
 
         Returns:
@@ -38,9 +37,9 @@ class RepeaterTabLayout(RepeaterTabService):
             InvalidValueError: The ids are not exactly the open tabs.
         """
 
-        await self.vaults.get(vault_id)
+        await self.workspace.get()
 
-        current = {tab.id for tab in await self.tabs.open_tabs(vault_id)}
+        current = {tab.id for tab in await self.tabs.open_tabs()}
         given = list(ids)
 
         if len(given) != len(set(given)) or set(given) != current:
@@ -52,16 +51,16 @@ class RepeaterTabLayout(RepeaterTabService):
         await self.tabs.set_order(given)
         await self.commit()
 
-        tabs = await self.tabs.open_tabs(vault_id)
+        tabs = await self.tabs.open_tabs()
 
         for tab in tabs:
             await self.session.refresh(tab)
 
-        await self.announce(EVENT, {'action': 'reordered', 'ids': given}, vault_id=vault_id)
+        await self.announce(EVENT, {'action': 'reordered', 'ids': given})
 
         return await self.summaries(sorted(tabs, key=lambda tab: (tab.position, tab.id)))
 
-    async def duplicate(self, vault_id: int, tab_id: int) -> TabRead:
+    async def duplicate(self, tab_id: int) -> TabRead:
         """
         Open a copy of a tab (draft, target, settings, note and source
         flow; not its send history) right after it.
@@ -70,13 +69,12 @@ class RepeaterTabLayout(RepeaterTabService):
             InvalidValueError: Too many open tabs.
         """
 
-        tab = await self.owned(vault_id, tab_id)
-        await self.ensure_room(vault_id)
+        tab = await self.owned(tab_id)
+        await self.ensure_room()
 
         copy = await self.tabs.add(RepeaterTab(
-            vault_id              = vault_id,
             name                  = f'{tab.name} copy'[:255] if tab.name else None,
-            position              = await self.tabs.next_position(vault_id),
+            position              = await self.tabs.next_position(),
             source_flow_id        = tab.source_flow_id,
             actor                 = current_actor().value,
             raw                   = tab.raw,
@@ -98,13 +96,13 @@ class RepeaterTabLayout(RepeaterTabService):
 
         return await self.read(copy)
 
-    async def close(self, vault_id: int, tab_id: int) -> TabRead:
+    async def close(self, tab_id: int) -> TabRead:
         """
         Close a tab; a send in flight is cancelled. Closing a closed tab
         changes nothing.
         """
 
-        tab = await self.owned(vault_id, tab_id)
+        tab = await self.owned(tab_id)
 
         if tab.closed_at is not None:
             return await self.read(tab)
@@ -112,9 +110,9 @@ class RepeaterTabLayout(RepeaterTabService):
         self.runtime.cancel(tab.id)
 
         tab = await self.tabs.update(tab, {'closed_at': datetime.now(timezone.utc)})
-        await self.tabs.set_order([item.id for item in await self.tabs.open_tabs(vault_id)])
+        await self.tabs.set_order([item.id for item in await self.tabs.open_tabs()])
 
-        dropped = await self.tabs.closed_beyond(vault_id, MAX_CLOSED_TABS)
+        dropped = await self.tabs.closed_beyond(MAX_CLOSED_TABS)
         await self.tabs.delete_ids(dropped)
 
         await self.commit()
@@ -122,7 +120,7 @@ class RepeaterTabLayout(RepeaterTabService):
 
         return await self.read(tab)
 
-    async def reopen(self, vault_id: int, tab_id: int) -> TabRead:
+    async def reopen(self, tab_id: int) -> TabRead:
         """
         Reopen a closed tab at the end of the strip. Reopening an open tab
         changes nothing.
@@ -131,14 +129,14 @@ class RepeaterTabLayout(RepeaterTabService):
             InvalidValueError: Too many open tabs.
         """
 
-        tab = await self.owned(vault_id, tab_id)
+        tab = await self.owned(tab_id)
 
         if tab.closed_at is None:
             return await self.read(tab)
 
-        await self.ensure_room(vault_id)
+        await self.ensure_room()
 
-        tab = await self.tabs.update(tab, {'closed_at': None, 'position': await self.tabs.next_position(vault_id)})
+        tab = await self.tabs.update(tab, {'closed_at': None, 'position': await self.tabs.next_position()})
 
         await self.commit()
         await self.changed('reopened', tab)

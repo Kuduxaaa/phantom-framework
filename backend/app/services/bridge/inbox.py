@@ -33,11 +33,10 @@ class InboxService(MessageService):
             {agent_id, messages: [...], tasks: [...], more_messages}.
         """
 
-        self.check(principal, Action.READ, None)
+        self.check(principal, Action.READ)
 
         agent_id = self.agent_id_of(principal)
-        vaults = None if principal.vault_ids is None else list(principal.vault_ids)
-        waiting = await self.messages.queued_for(agent_id, vaults, limit + 1)
+        waiting = await self.messages.queued_for(agent_id, limit + 1)
         more = len(waiting) > limit
         waiting = waiting[:limit]
         by_conversation = defaultdict(list)
@@ -49,10 +48,7 @@ class InboxService(MessageService):
             await self.deliver(await self.conversations.get(conversation_id), rows)
 
         tasks = self.share(TaskBase)
-        open_tasks = [
-            task for task in await self.tasks.in_states([state.value for state in OPEN], [agent_id])
-            if principal.reaches(task.vault_id)
-        ][:limit]
+        open_tasks = (await self.tasks.in_states([state.value for state in OPEN], [agent_id]))[:limit]
 
         messages: List[Dict[str, Any]] = [(await self.read(message)).model_dump(mode='json') for message in waiting]
 

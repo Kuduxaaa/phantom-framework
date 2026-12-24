@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The vault's tags in the docked panel: filter, rename, recolour and
+ * The workspace's tags in the docked panel: filter, rename, recolour and
  * delete. Changes are saved on the backend at once and reach every open
  * view through `tag.updated`.
  */
@@ -10,7 +10,7 @@ import PButton from '@/components/atoms/PButton.vue'
 import PComposer from '@/components/organisms/PComposer.vue'
 import PTagRow from './PTagRow.vue'
 import { useAnnotationsStore } from '@/stores/annotations'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 interface Props {
   open: boolean
@@ -21,7 +21,7 @@ defineProps<Props>()
 const emit = defineEmits<{ 'update:open': [value: boolean] }>()
 
 const annotations = useAnnotationsStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 
 const filter = ref<string>('')
 

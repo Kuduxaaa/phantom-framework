@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Scans: the vault's run history with its schedules, and at `/scans/:id`
+ * Scans: the workspace's run history with its schedules, and at `/scans/:id`
  * one scan (`PScanPage`). Everything comes from the scans store, which
  * merges the API backfill with realtime events.
  */

@@ -60,7 +60,6 @@ export interface WorkflowProblem {
 
 export interface Workflow {
   id:          number
-  vault_id:    number
   name:        string
   description: string | null
   enabled:     boolean
@@ -92,7 +91,6 @@ export interface StepState {
 export interface WorkflowRun {
   id:          number
   workflow_id: number
-  vault_id:    number
   version:     number
   trigger:     'manual' | 'schedule' | 'event'
   dry_run:     boolean

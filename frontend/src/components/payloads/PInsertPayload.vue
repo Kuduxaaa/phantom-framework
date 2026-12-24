@@ -2,7 +2,7 @@
 /**
  * "Replace with payload" for a selection in an editable message (the
  * Repeater request, any editable message view), inside the shared
- * selection menu. Lists this vault's and the global collections; opening
+ * selection menu. Lists this workspace's and the global collections; opening
  * one loads its first 50 payloads, and picking one emits its exact value
  * for the editor to put in place of the selection.
  */
@@ -20,14 +20,14 @@ import { payloadsApi } from '@/api/resources'
 import type { PayloadItem } from '@/api/payloadTypes'
 import { usePayloadsStore } from '@/stores/payloads'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 const LIMIT = 50
 
 const emit = defineEmits<{ insert: [value: string] }>()
 
 const store = usePayloadsStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const ui = useUiStore()
 
 const loaded = ref<Record<number, PayloadItem[]>>({})
@@ -47,12 +47,12 @@ function onOpen(open: boolean): void {
 }
 
 async function openCollection(open: boolean, id: number): Promise<void> {
-  if (!open || loaded.value[id] || vaults.activeId === null) {
+  if (!open || loaded.value[id] || !workspace.ready) {
     return
   }
 
   try {
-    loaded.value = { ...loaded.value, [id]: (await payloadsApi.items(vaults.activeId, id, null, LIMIT)).items }
+    loaded.value = { ...loaded.value, [id]: (await payloadsApi.items(id, null, LIMIT)).items }
   } catch (error) {
     ui.fail(error)
   }

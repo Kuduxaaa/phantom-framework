@@ -7,14 +7,14 @@
 
 import { computed, ref, watch } from 'vue'
 import { filesApi } from '@/api/resources'
-import type { FilePreview, VaultFile } from '@/api/fileTypes'
+import type { FilePreview, ResearchFile } from '@/api/fileTypes'
 import { t } from '@/i18n'
 import { useUiStore } from '@/stores/ui'
 import { formatBytes } from '@/utils/format'
 import { fromBase64, hexRows } from '@/utils/files/kinds'
 
 interface Props {
-  file: VaultFile
+  file: ResearchFile
 }
 
 const props = defineProps<Props>()
@@ -29,7 +29,7 @@ async function load(): Promise<void> {
   preview.value = null
 
   try {
-    preview.value = await filesApi.preview(props.file.vault_id, props.file.id)
+    preview.value = await filesApi.preview(props.file.id)
   } catch (error) {
     ui.fail(error)
   }

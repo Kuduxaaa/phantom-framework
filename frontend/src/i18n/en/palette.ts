@@ -1,6 +1,6 @@
 /**
  * English: the command palette, its groups and the generic commands
- * (navigation, creation, proxy control, vault switching, jumps).
+ * (navigation, creation, proxy control, jumps).
  */
 
 const palette = {
@@ -20,7 +20,7 @@ const palette = {
   },
 
   go: {
-    vaults:     'Go to Overview',
+    overview:   'Go to Overview',
     targets:    'Go to Targets',
     findings:   'Go to Findings',
     recon:      'Go to Recon',

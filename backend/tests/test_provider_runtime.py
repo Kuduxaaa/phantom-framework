@@ -19,7 +19,6 @@ from tests.provider_support import (
     set_grants,
     task_done,
     tasks,
-    vault_of,
     wait_for,
 )
 
@@ -45,15 +44,14 @@ def provider_texts(client, conversation_id: int, type: str = 'text') -> list:
 
 def test_a_turn_streams_finalizes_and_records_usage(client):
     adapter = install(client, [reply('Hello', ' there')])
-    vault_id = vault_of(client)
     provider = create_provider(client, price_input_per_mtok=1.0, price_output_per_mtok=2.0)
-    chat = conversation(client, vault_id, provider)
+    chat = conversation(client, provider)
 
     assert chat['provider_id'] == str(provider['id'])
 
-    send(client, chat['id'], 'Summarise the vault')
+    send(client, chat['id'], 'Summarise the workspace')
 
-    done = wait_for(lambda: task_done(client, vault_id))
+    done = wait_for(lambda: task_done(client))
     answer = provider_texts(client, chat['id'])
 
     assert done['state'] == 'completed' and done['action'] == 'reply'
@@ -80,9 +78,8 @@ def test_the_model_is_told_what_its_access_leaves_out(client):
     """
 
     adapter = install(client, [reply('one'), reply('two')])
-    vault_id = vault_of(client)
     provider = create_provider(client)
-    chat = conversation(client, vault_id, provider)
+    chat = conversation(client, provider)
 
     set_grants(client, provider['id'], preset='research_assistant')
     send(client, chat['id'], 'Replay it')
@@ -100,9 +97,8 @@ def test_the_model_is_told_what_its_access_leaves_out(client):
 
 def test_nothing_is_sent_before_sharing_is_confirmed(client):
     adapter = install(client, [reply('never')])
-    vault_id = vault_of(client)
     provider = create_provider(client)
-    chat = conversation(client, vault_id, provider, confirm=False)
+    chat = conversation(client, provider, confirm=False)
     sent = send(client, chat['id'], 'hello')
 
     errors = wait_for(lambda: provider_texts(client, chat['id'], 'error'))
@@ -116,14 +112,13 @@ def test_nothing_is_sent_before_sharing_is_confirmed(client):
     assert confirmed['sharing_confirmed_at'] is not None
 
     send(client, chat['id'], 'hello again')
-    wait_for(lambda: task_done(client, vault_id))
+    wait_for(lambda: task_done(client))
 
     assert len(adapter.requests) == 1
 
 
 def test_context_is_sent_only_when_shared_and_redacted(client):
     adapter = install(client, [reply('a'), reply('b')])
-    vault_id = vault_of(client)
     provider = create_provider(client)
     container = client.app.state.container
 
@@ -140,7 +135,6 @@ def test_context_is_sent_only_when_shared_and_redacted(client):
                 'window':  'w1',
                 'version': 1,
                 'replace': {
-                    'vault_id':  vault_id,
                     'module':    'proxy',
                     'selection': {'refs': [{'kind': 'flow', 'id': 9}], 'text': {'text': f'Authorization: Bearer {JWT}', 'source': {'kind': 'flow', 'id': 9}, 'range': {'start': 0, 'end': 40}}},
                 },
@@ -148,13 +142,13 @@ def test_context_is_sent_only_when_shared_and_redacted(client):
 
     client.portal.call(publish)
 
-    shared = conversation(client, vault_id, provider)
+    shared = conversation(client, provider)
     send(client, shared['id'], 'what do I see?')
-    wait_for(lambda: task_done(client, vault_id))
+    wait_for(lambda: task_done(client))
 
-    private = conversation(client, vault_id, provider, share_context=False)
+    private = conversation(client, provider, share_context=False)
     send(client, private['id'], 'and now?')
-    wait_for(lambda: len(adapter.requests) == 2 and tasks(client, vault_id)[0]['state'] == 'completed')
+    wait_for(lambda: len(adapter.requests) == 2 and tasks(client)[0]['state'] == 'completed')
 
     assert 'Workspace context' in adapter.requests[0].system
     assert 'flow' in adapter.requests[0].system and JWT not in adapter.requests[0].system
@@ -163,12 +157,11 @@ def test_context_is_sent_only_when_shared_and_redacted(client):
 
 def test_sensitive_references_need_approval(client):
     adapter = install(client, [reply('a'), reply('b')])
-    vault_id = vault_of(client)
     provider = create_provider(client)
-    chat = conversation(client, vault_id, provider)
+    chat = conversation(client, provider)
 
     send(client, chat['id'], 'look', refs=[{'kind': 'flow', 'id': 7}, {'kind': 'note', 'id': 3}])
-    wait_for(lambda: task_done(client, vault_id))
+    wait_for(lambda: task_done(client))
 
     first = adapter.requests[0].messages[-1].text
 
@@ -183,13 +176,12 @@ def test_sensitive_references_need_approval(client):
 def test_stop_cancels_the_stream_at_once(client):
     gate = asyncio.Event()
     install(client, [[TextDelta('partial answer'), 5.0, gate, TextDelta(' never'), DoneEvent()]])
-    vault_id = vault_of(client)
     provider = create_provider(client)
-    chat = conversation(client, vault_id, provider)
+    chat = conversation(client, provider)
 
     send(client, chat['id'], 'long one')
 
-    task = wait_for(lambda: next((row for row in tasks(client, vault_id) if row['state'] == 'running'), None))
+    task = wait_for(lambda: next((row for row in tasks(client) if row['state'] == 'running'), None))
     wait_for(lambda: provider_texts(client, chat['id']))
 
     assert client.post(f'{BRIDGE}/tasks/{task["id"]}/cancel').status_code == 200
@@ -197,19 +189,18 @@ def test_stop_cancels_the_stream_at_once(client):
     finished = wait_for(lambda: [row for row in provider_texts(client, chat['id']) if not row['streaming']], timeout=4)
 
     assert finished[0]['content'] == 'partial answer'
-    assert tasks(client, vault_id)[0]['state'] == 'cancelled'
+    assert tasks(client)[0]['state'] == 'cancelled'
     assert not client.app.state.container.providers.state.turns or wait_for(lambda: not client.app.state.container.providers.state.turns)
 
 
 def test_one_retry_for_transient_errors_only(client):
     transient = ErrorEvent('unavailable', 'Could not connect', transient=True)
     adapter = install(client, [[transient], reply('second try')])
-    vault_id = vault_of(client)
     provider = create_provider(client)
-    chat = conversation(client, vault_id, provider)
+    chat = conversation(client, provider)
 
     send(client, chat['id'], 'hi')
-    done = wait_for(lambda: task_done(client, vault_id))
+    done = wait_for(lambda: task_done(client))
 
     assert done['state'] == 'completed' and len(adapter.requests) == 2
     assert client.get(f'{PROVIDERS}/{provider["id"]}').json()['last_test']['ok'] is True
@@ -217,7 +208,7 @@ def test_one_retry_for_transient_errors_only(client):
     adapter.rounds = [[ErrorEvent('auth', 'bad key')], reply('unused')]
     send(client, chat['id'], 'again')
 
-    failed = wait_for(lambda: next((row for row in tasks(client, vault_id) if row['state'] == 'failed'), None))
+    failed = wait_for(lambda: next((row for row in tasks(client) if row['state'] == 'failed'), None))
 
     assert failed['error']['code'] == 'auth' and len(adapter.requests) == 3
     assert 'refused the credential' in provider_texts(client, chat['id'], 'error')[-1]['content']
@@ -229,15 +220,14 @@ def test_one_retry_for_transient_errors_only(client):
 
 def test_budgets_stop_a_conversation_before_it_is_exceeded(client):
     adapter = install(client, [reply('one', usage=(900, 100))])
-    vault_id = vault_of(client)
     provider = create_provider(client, budget_conversation_tokens=2000, max_output_tokens=1500)
-    chat = conversation(client, vault_id, provider)
+    chat = conversation(client, provider)
 
     send(client, chat['id'], 'first')
-    wait_for(lambda: task_done(client, vault_id))
+    wait_for(lambda: task_done(client))
 
     send(client, chat['id'], 'second')
-    failed = wait_for(lambda: next((row for row in tasks(client, vault_id) if row['state'] == 'failed'), None))
+    failed = wait_for(lambda: next((row for row in tasks(client) if row['state'] == 'failed'), None))
 
     assert failed['error']['code'] == 'budget_exceeded'
     assert len(adapter.requests) == 1
@@ -246,14 +236,13 @@ def test_budgets_stop_a_conversation_before_it_is_exceeded(client):
 
 def test_history_is_bounded_and_alternates(client):
     adapter = install(client, [reply('r1'), reply('r2')])
-    vault_id = vault_of(client)
     provider = create_provider(client)
-    chat = conversation(client, vault_id, provider, model='scripted-large')
+    chat = conversation(client, provider, model='scripted-large')
 
     send(client, chat['id'], 'one')
-    wait_for(lambda: task_done(client, vault_id))
+    wait_for(lambda: task_done(client))
     send(client, chat['id'], 'two')
-    wait_for(lambda: len(adapter.requests) == 2 and tasks(client, vault_id)[0]['state'] == 'completed')
+    wait_for(lambda: len(adapter.requests) == 2 and tasks(client)[0]['state'] == 'completed')
 
     second = adapter.requests[1]
 
@@ -263,9 +252,8 @@ def test_history_is_bounded_and_alternates(client):
 
 def test_disabling_a_provider_fails_its_queued_work(client):
     install(client, [])
-    vault_id = vault_of(client)
     provider = create_provider(client, enabled=False)
-    chat = conversation(client, vault_id, provider)
+    chat = conversation(client, provider)
 
     send(client, chat['id'], 'anyone?')
 

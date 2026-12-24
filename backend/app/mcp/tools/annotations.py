@@ -17,7 +17,6 @@ from app.core.annotations.limits import MAX_BATCH_IDS, MAX_QUERY_TAGS
 from app.mcp.disclosure import RevealSecrets
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.annotation_params import Kind, NoteText, ObjectIds, TagIdList, refuse_masked_note
-from app.mcp.tools.params import VaultId
 from app.mcp.tools.payload_params import optional
 from app.models import AnnotationKind
 from app.repositories import AnnotationFilter
@@ -34,7 +33,6 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('annotation_get', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
     async def annotation_get(
-        vault_id:       VaultId,
         kind:           Annotated[Optional[AnnotationKind], Field(description='Only this object kind; required with ids.')] = None,
         ids:            Annotated[Optional[List[int]], Field(max_length=MAX_BATCH_IDS, description='Only these object ids.')] = None,
         tag_ids:        Annotated[Optional[List[int]], Field(max_length=MAX_QUERY_TAGS, description='Objects carrying any of these tags.')] = None,
@@ -44,13 +42,13 @@ def register(toolkit: Toolkit) -> None:
         reveal_secrets: RevealSecrets = None,
     ) -> Dict[str, Any]:
         """
-        Read annotations of the vault, newest first: of given objects, or every object with a tag or a bookmark.
+        Read annotations of the workspace, newest first: of given objects, or every object with a tag or a bookmark.
 
         Objects without an annotation are left out. Notes are masked by the
         MCP redaction policy (`redacted` tells which).
 
         Returns:
-            {annotations: [Annotation {id, vault_id, object_kind, object_id,
+            {annotations: [Annotation {id, object_kind, object_id,
             bookmarked, note, tag_ids, actor, created_at, updated_at}],
             next_before_id, redacted}.
         """
@@ -67,7 +65,7 @@ def register(toolkit: Toolkit) -> None:
         )
 
         async with toolkit.services() as services:
-            rows = await services.annotations.annotations.list(vault_id, criteria)
+            rows = await services.annotations.annotations.list(criteria)
 
         return {
             'annotations':    disclosure.annotations(rows),
@@ -77,7 +75,6 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('annotation_set', requires=(Resource.WORKSPACE, Action.UPDATE), idempotent=True)
     async def annotation_set(
-        vault_id:   VaultId,
         kind:       Kind,
         object_id:  Annotated[int, Field(description='Id of the flow, target, finding or asset.')],
         bookmarked: Annotated[Optional[bool], Field(description='Bookmark (true) or clear it (false); omit to keep.')] = None,
@@ -99,13 +96,12 @@ def register(toolkit: Toolkit) -> None:
         payload = AnnotationUpsert.model_validate(optional(bookmarked=bookmarked, note=note, tag_ids=tag_ids))
 
         async with toolkit.services() as services:
-            result = await services.annotations.annotations.set(vault_id, kind, object_id, payload)
+            result = await services.annotations.annotations.set(kind, object_id, payload)
 
         return {**disclosure.annotations([result])[0], **disclosure.marker}
 
     @toolkit.tool('annotation_batch', requires=(Resource.WORKSPACE, Action.UPDATE), idempotent=True)
     async def annotation_batch(
-        vault_id:       VaultId,
         kind:           Kind,
         ids:            ObjectIds,
         bookmarked:     Annotated[Optional[bool], Field(description='Bookmark (true) or clear (false) every object.')] = None,
@@ -130,7 +126,7 @@ def register(toolkit: Toolkit) -> None:
         })
 
         async with toolkit.services() as services:
-            result = await services.annotations.batch.apply(vault_id, payload)
+            result = await services.annotations.batch.apply(payload)
 
         return {
             'kind':        result.kind.value,

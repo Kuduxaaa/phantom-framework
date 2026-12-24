@@ -3,7 +3,7 @@
  * The evidence panel of the open conversation, a header indicator
  * ("Evidence · 4", warning when a citation is missing) opening a list of
  * every object the conversation rests on: what the agent's replies cite,
- * checked against the vault (missing ones first), and what you attached.
+ * checked against the workspace (missing ones first), and what you attached.
  * Each entry opens its object, like a reference chip.
  */
 
@@ -32,7 +32,7 @@ const missing = computed<number>(() => entries.value.filter((entry) => entry.exi
 
 watch(replies, async (list) => {
   try {
-    checked.value = await Promise.all(list.map((message) => checkEvidence(message.vault_id, message.id, message.content)))
+    checked.value = await Promise.all(list.map((message) => checkEvidence(message.id, message.content)))
   } catch {
     checked.value = []
   }

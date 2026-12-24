@@ -43,19 +43,19 @@ class ReportReviewService(ReportRenderService):
     Comments, status and snapshots of a report.
     """
 
-    async def comment_list(self, vault_id: int, report_id: int, section_id: Optional[int], resolved: Optional[bool]) -> List[CommentRead]:
+    async def comment_list(self, report_id: int, section_id: Optional[int], resolved: Optional[bool]) -> List[CommentRead]:
         """
         A report's comments, oldest first.
 
         Raises:
-            NotFoundError: The report is not in the vault.
+            NotFoundError: The report is not in the workspace.
         """
 
-        report = await self.owned(vault_id, report_id)
+        report = await self.owned(report_id)
 
         return [comment_read(item) for item in await self.comments.of_report(report.id, section_id, resolved)]
 
-    async def comment_add(self, vault_id: int, report_id: int, payload: CommentCreate) -> CommentRead:
+    async def comment_add(self, report_id: int, payload: CommentCreate) -> CommentRead:
         """
         Add a reviewer comment, by the user or an agent.
 
@@ -64,7 +64,7 @@ class ReportReviewService(ReportRenderService):
             InvalidValueError: The report holds 2,000 comments.
         """
 
-        report = await self.owned(vault_id, report_id)
+        report = await self.owned(report_id)
 
         if payload.section_id is not None:
             await self.section(report, payload.section_id)
@@ -79,7 +79,7 @@ class ReportReviewService(ReportRenderService):
 
         return comment_read(comment)
 
-    async def comment_change(self, vault_id: int, report_id: int, comment_id: int, payload: CommentUpdate) -> CommentRead:
+    async def comment_change(self, report_id: int, comment_id: int, payload: CommentUpdate) -> CommentRead:
         """
         Edit a comment's text, resolve or reopen it.
 
@@ -87,7 +87,7 @@ class ReportReviewService(ReportRenderService):
             NotFoundError: The report or comment is not found.
         """
 
-        report = await self.owned(vault_id, report_id)
+        report = await self.owned(report_id)
         comment = await self.comment(report, comment_id)
         changes = {}
 
@@ -104,7 +104,7 @@ class ReportReviewService(ReportRenderService):
 
         return comment_read(comment)
 
-    async def comment_remove(self, vault_id: int, report_id: int, comment_id: int) -> None:
+    async def comment_remove(self, report_id: int, comment_id: int) -> None:
         """
         Delete a comment.
 
@@ -112,7 +112,7 @@ class ReportReviewService(ReportRenderService):
             NotFoundError: The report or comment is not found.
         """
 
-        report = await self.owned(vault_id, report_id)
+        report = await self.owned(report_id)
 
         await self.comments.delete(await self.comment(report, comment_id))
         await self.commit()
@@ -149,16 +149,16 @@ class ReportReviewService(ReportRenderService):
             'created_at':  utcnow(),
         })
 
-    async def snapshot_create(self, vault_id: int, report_id: int, payload: SnapshotCreate) -> SnapshotRead:
+    async def snapshot_create(self, report_id: int, payload: SnapshotCreate) -> SnapshotRead:
         """
         Freeze the report now, on demand.
 
         Raises:
-            NotFoundError: The report is not in the vault.
+            NotFoundError: The report is not in the workspace.
             InvalidValueError: The snapshot bound is reached.
         """
 
-        report = await self.owned(vault_id, report_id)
+        report = await self.owned(report_id)
         snapshot = await self.freeze(report, 'manual', payload.label)
 
         await self.commit()
@@ -166,21 +166,21 @@ class ReportReviewService(ReportRenderService):
 
         return self.shown(snapshot)
 
-    async def snapshot_list(self, vault_id: int, report_id: int) -> List[SnapshotSummary]:
+    async def snapshot_list(self, report_id: int) -> List[SnapshotSummary]:
         """
         A report's snapshots, newest first.
         """
 
-        report = await self.owned(vault_id, report_id)
+        report = await self.owned(report_id)
 
         return [snapshot_summary(item) for item in await self.snapshots.history(report.id)]
 
-    async def snapshot_get(self, vault_id: int, report_id: int, snapshot_id: int) -> SnapshotRead:
+    async def snapshot_get(self, report_id: int, snapshot_id: int) -> SnapshotRead:
         """
         One snapshot with its Markdown.
         """
 
-        return self.shown(await self.snapshot(await self.owned(vault_id, report_id), snapshot_id))
+        return self.shown(await self.snapshot(await self.owned(report_id), snapshot_id))
 
     def shown(self, snapshot: ReportSnapshot) -> SnapshotRead:
         """
@@ -193,37 +193,37 @@ class ReportReviewService(ReportRenderService):
 
         return read if document is frozen else read.model_copy(update={'markdown': render_markdown(document, RenderOptions())})
 
-    async def history(self, vault_id: int, report_id: int) -> List[StatusEventRead]:
+    async def history(self, report_id: int) -> List[StatusEventRead]:
         """
         The report's approval history: every status move, oldest first.
         """
 
-        require(Resource.REPORTS, Action.READ, vault_id)
+        require(Resource.REPORTS, Action.READ)
 
-        report = await self.owned(vault_id, report_id)
+        report = await self.owned(report_id)
         rows = (await self.session.execute(select(ReportStatusEvent).where(ReportStatusEvent.report_id == report.id).order_by(ReportStatusEvent.id))).scalars().all()
 
         return [StatusEventRead.model_validate(row) for row in rows]
 
-    async def move(self, vault_id: int, report_id: int, payload: StatusChange) -> ReportRead:
+    async def move(self, report_id: int, payload: StatusChange) -> ReportRead:
         """
         Change a report's status.
 
         Raises:
-            NotFoundError: The report is not in the vault.
+            NotFoundError: The report is not in the workspace.
             InvalidStateError: The transition is not allowed.
             PermissionDeniedError: An agent without `reports.update`.
             ConflictError: Finalising with blocking errors, without force.
         """
 
-        report = await self.owned(vault_id, report_id)
+        report = await self.owned(report_id)
         current = ReportStatus(report.status)
         wanted = payload.status
 
         if wanted == current:
             return await ReportService(self.session, self.bus).read(report)
 
-        require(Resource.REPORTS, Action.UPDATE, vault_id)
+        require(Resource.REPORTS, Action.UPDATE)
 
         if not can_move(current, wanted):
             raise InvalidStateError(f'A {current.value} report cannot become {wanted.value}', details={'status': current.value, 'wanted': wanted.value})

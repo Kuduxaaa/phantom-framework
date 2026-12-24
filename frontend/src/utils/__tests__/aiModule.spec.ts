@@ -24,7 +24,7 @@ function provider(over: Partial<Provider> = {}): Provider {
 function token(over: Partial<TokenRead> = {}): TokenRead {
   return {
     id: 3, name: 'Claude Code', description: null, prefix: 'phm_pat_abc…', status: 'active', grants: { notes: ['read', 'create', 'update', 'delete', 'export'] },
-    preset: 'full_access', all_vaults: true, vault_ids: [], created_at: null, expires_at: null, last_used_at: null, last_used_ip: null,
+    preset: 'full_access', created_at: null, expires_at: null, last_used_at: null, last_used_ip: null,
     revoked_at: null, revoked_reason: null, rotated_from_id: null, agent_count: 0, ...over,
   }
 }
@@ -32,7 +32,7 @@ function token(over: Partial<TokenRead> = {}): TokenRead {
 function agent(over: Partial<AgentRead> = {}): AgentRead {
   return {
     id: 'agt_1', display_name: 'claude-code', implementation: 'claude-code', implementation_version: '2.1', connection_type: 'mcp',
-    protocol_version: null, declared_capabilities: {}, granted: {}, all_vaults: true, vault_ids: [], status: 'connected', token_id: 3,
+    protocol_version: null, declared_capabilities: {}, granted: {}, status: 'connected', token_id: 3,
     token_name: 'Claude Code', token_prefix: 'phm_pat_abc…', token_expires_at: null, first_seen_at: null, last_seen_at: '2026-11-28T11:00:00Z',
     last_ip: null, open_streams: 1, ...over,
   }

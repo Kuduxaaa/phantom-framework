@@ -15,7 +15,7 @@ import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdow
 import type { FindingInspectorState } from '@/composables/useFindingInspector'
 import { driveApi } from '@/api/resources'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import type { Finding } from '@/types'
 
 interface Props {
@@ -31,13 +31,13 @@ const validated = computed<boolean>(() => props.finding.status === 'VALIDATED')
 const open = computed<boolean>(() => ['SUSPECTED', 'NEW', 'TRIAGING', 'REOPENED'].includes(props.finding.status))
 
 const ui = useUiStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const proving = ref<boolean>(false)
 
 const provable = computed<boolean>(() => props.finding.cwe_id === 'CWE-79' && /^https?:/.test(props.finding.affected_url))
 
 async function prove(): Promise<void> {
-  if (vaults.activeId === null || proving.value) {
+  if (!workspace.ready || proving.value) {
     return
   }
 
@@ -45,7 +45,7 @@ async function prove(): Promise<void> {
   ui.notify('Opening it in the browser…')
 
   try {
-    const proof = await driveApi.prove(vaults.activeId, props.finding.id)
+    const proof = await driveApi.prove(props.finding.id)
 
     ui.notify(proof.proven ? `${proof.message}. The picture is with the finding.` : proof.message)
   } catch (error) {

@@ -29,7 +29,6 @@ def conversation_read(conversation: AgentConversation, public: Dict[int, str]) -
 
     return ConversationRead(
         id                   = conversation.id,
-        vault_id             = conversation.vault_id,
         title                = conversation.title,
         agent_id             = public.get(conversation.agent_id) if conversation.agent_id is not None else None,
         provider_id          = conversation.provider_id,
@@ -60,7 +59,6 @@ def message_read(message: AgentMessage, public: Dict[int, str]) -> MessageRead:
     return MessageRead(
         id              = message.id,
         conversation_id = message.conversation_id,
-        vault_id        = message.vault_id,
         seq             = message.seq,
         sender          = participant(message.sender_kind, message.sender_agent_id, public),
         type            = message.type,
@@ -86,7 +84,6 @@ def task_read(task: AgentTask, public: Dict[int, str], reader: Optional[Principa
 
     return TaskRead(
         id                  = task.id,
-        vault_id            = task.vault_id,
         conversation_id     = task.conversation_id,
         requested_by        = participant(task.requested_by_kind, task.requested_by_agent_id, public),
         assigned_agent_id   = public.get(task.assigned_agent_id) if task.assigned_agent_id is not None else None,
@@ -119,7 +116,6 @@ def approval_read(approval: AgentApproval, public: Dict[int, str]) -> ApprovalRe
 
     return ApprovalRead(
         id              = approval.id,
-        vault_id        = approval.vault_id,
         conversation_id = approval.conversation_id,
         task_id         = approval.task_id,
         message_id      = approval.message_id,

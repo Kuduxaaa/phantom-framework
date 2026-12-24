@@ -1,8 +1,7 @@
 """
 Lookups, checks, attribution and events shared by the file services.
 
-Everything is vault-scoped: a file, folder or tag of another vault is
-reported exactly like one that does not exist. The writer is taken from
+The writer is taken from
 the authenticated principal (`app.core.agents.context`), never from the
 request.
 """
@@ -17,13 +16,13 @@ from app.core.agents.context import current_principal
 from app.core.events import EventBus
 from app.core.exceptions import InvalidValueError, NotFoundError
 from app.core.files import LocalStorage
-from app.models import Note, Tag, VaultFile
-from app.repositories import FileRevisionRepository, NoteFolderRepository, TagRepository, VaultFileRepository
+from app.models import Note, Tag, ResearchFile
+from app.repositories import FileRevisionRepository, NoteFolderRepository, TagRepository, ResearchFileRepository
 from app.runtime.files import FileLimits, FilesRuntime
 from app.schemas.files import FileRead
 from app.services.base import BaseService
 from app.services.files.views import NoteFacts, file_read
-from app.services.vault_service import VaultService
+from app.services.workspace_service import WorkspaceService
 
 
 EVENT = 'file.updated'
@@ -75,12 +74,12 @@ class FileAccess(BaseService):
         return self.runtime.limits
 
     @property
-    def files(self) -> VaultFileRepository:
+    def files(self) -> ResearchFileRepository:
         """
         File repository bound to this unit of work.
         """
 
-        return VaultFileRepository(self.session)
+        return ResearchFileRepository(self.session)
 
     @property
     def revisions(self) -> FileRevisionRepository:
@@ -90,37 +89,37 @@ class FileAccess(BaseService):
 
         return FileRevisionRepository(self.session)
 
-    async def vault(self, vault_id: int) -> None:
+    async def workspace(self) -> None:
         """
-        Require the vault of the route or tool call.
+        Require the workspace of the route or tool call.
 
         Raises:
-            NotFoundError: The vault does not exist.
+            NotFoundError: The workspace does not exist.
         """
 
-        await VaultService(self.session, self.bus).get(vault_id)
+        await WorkspaceService(self.session, self.bus).get()
 
-    async def owned(self, vault_id: int, file_id: int) -> VaultFile:
+    async def owned(self, file_id: int) -> ResearchFile:
         """
-        A file of a vault.
+        A file of a workspace.
 
         Raises:
-            NotFoundError: It does not exist or belongs to another vault.
+            NotFoundError: It does not exist.
         """
 
         file = await self.files.get(file_id)
 
-        if file is None or file.vault_id != vault_id:
+        if file is None:
             raise NotFoundError('File', file_id)
 
         return file
 
-    async def folder(self, vault_id: int, folder_id: Optional[int]) -> None:
+    async def folder(self, folder_id: Optional[int]) -> None:
         """
-        Require a folder of the vault (None is the top level).
+        Require a folder of the workspace (None is the top level).
 
         Raises:
-            NotFoundError: The folder is not one of the vault's.
+            NotFoundError: The folder is not one of the workspace's.
         """
 
         if folder_id is None:
@@ -128,19 +127,19 @@ class FileAccess(BaseService):
 
         folder = await NoteFolderRepository(self.session).get(folder_id)
 
-        if folder is None or folder.vault_id != vault_id:
+        if folder is None:
             raise NotFoundError('Folder', folder_id)
 
-    async def vault_tags(self, vault_id: int, tag_ids: Iterable[int]) -> List[Tag]:
+    async def workspace_tags(self, tag_ids: Iterable[int]) -> List[Tag]:
         """
-        Resolve tag ids that must all belong to the vault, in order.
+        Resolve tag ids that must all belong to the workspace, in order.
 
         Raises:
-            InvalidValueError: A tag does not exist in this vault.
+            InvalidValueError: A tag does not exist in this workspace.
         """
 
         requested = list(dict.fromkeys(tag_ids))
-        found = {tag.id: tag for tag in await TagRepository(self.session).of_vault(vault_id, requested)}
+        found = {tag.id: tag for tag in await TagRepository(self.session).of_workspace(requested)}
         missing = [tag_id for tag_id in requested if tag_id not in found]
 
         if missing:
@@ -148,7 +147,7 @@ class FileAccess(BaseService):
 
         return [found[tag_id] for tag_id in requested]
 
-    async def note_facts(self, files: Sequence[VaultFile]) -> Dict[int, NoteFacts]:
+    async def note_facts(self, files: Sequence[ResearchFile]) -> Dict[int, NoteFacts]:
         """
         Pin and tags of the notes behind note-backed files, in one query.
         """
@@ -162,7 +161,7 @@ class FileAccess(BaseService):
 
         return {note.id: NoteFacts(pinned=note.pinned, tag_ids=tuple(note.tag_ids)) for note in result.scalars().all()}
 
-    async def reads(self, files: Sequence[VaultFile]) -> List[FileRead]:
+    async def reads(self, files: Sequence[ResearchFile]) -> List[FileRead]:
         """
         Representations of several files.
         """
@@ -171,40 +170,40 @@ class FileAccess(BaseService):
 
         return [file_read(file, facts.get(file.note_id)) for file in files]
 
-    async def read(self, file: VaultFile) -> FileRead:
+    async def read(self, file: ResearchFile) -> FileRead:
         """
         The representation of one file.
         """
 
         return (await self.reads([file]))[0]
 
-    async def changed(self, action: str, file: VaultFile) -> FileRead:
+    async def changed(self, action: str, file: ResearchFile) -> FileRead:
         """
         Announce a change to a file and return its representation.
         """
 
         read = await self.read(file)
 
-        await self.announce(EVENT, {'action': action, 'file': read.model_dump(mode='json')}, vault_id=file.vault_id)
+        await self.announce(EVENT, {'action': action, 'file': read.model_dump(mode='json')})
 
         return read
 
-    async def gone(self, vault_id: int, ids: Iterable[int]) -> None:
+    async def gone(self, ids: Iterable[int]) -> None:
         """
         Announce deleted files.
         """
 
         for file_id in ids:
-            await self.announce(DELETED_EVENT, {'id': file_id, 'vault_id': vault_id}, vault_id=vault_id)
+            await self.announce(DELETED_EVENT, {'id': file_id})
 
-    async def release(self, vault_id: int, refs: Iterable[str]) -> None:
+    async def release(self, refs: Iterable[str]) -> None:
         """
         Remove stored contents no revision references any more; call
         after the change that dropped the references is committed.
         """
 
-        unused = await self.revisions.unreferenced(vault_id, refs)
+        unused = await self.revisions.unreferenced(refs)
 
         if unused:
-            self.storage.remove(unused, vault_id)
+            self.storage.remove(unused)
 

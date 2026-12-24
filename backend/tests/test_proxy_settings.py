@@ -9,7 +9,7 @@ import threading
 import time
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Iterator, Optional
+from typing import Iterator
 
 import brotli
 import httpx
@@ -175,7 +175,7 @@ def test_settings_are_fixed_when_advertise_host_is_set(tmp_path) -> None:
     assert response.json()['error']['code'] == 'invalid_state'
 
 
-def test_running_listener_moves_and_setting_persists(client: TestClient, vault: dict, settings: Settings) -> None:
+def test_running_listener_moves_and_setting_persists(client: TestClient, workspace: dict, settings: Settings) -> None:
     """
     Changing the port restarts a running listener on the new port, and the
     saved address is used by the next application start.
@@ -187,16 +187,16 @@ def test_running_listener_moves_and_setting_persists(client: TestClient, vault: 
     events = []
     emit = bus.emit
 
-    async def record(type: str, data: dict, vault_id: Optional[int] = None) -> None:
+    async def record(type: str, data: dict, ) -> None:
         """
         Remember every event, then publish it as usual.
         """
 
         events.append({'type': type, 'data': data})
 
-        await emit(type, data, vault_id=vault_id)
+        await emit(type, data)
 
-    assert client.post('/api/v1/proxy/start', json={'vault_id': vault['id']}).json()['running'] is True
+    assert client.post('/api/v1/proxy/start', json={}).json()['running'] is True
     assert accepts(old_port)
 
     bus.emit = record
@@ -219,12 +219,12 @@ def test_running_listener_moves_and_setting_persists(client: TestClient, vault: 
         assert restarted.get('/api/v1/proxy/status').json()['bind_port'] == new_port
 
 
-def test_bind_failure_keeps_previous_listener(client: TestClient, vault: dict, settings: Settings) -> None:
+def test_bind_failure_keeps_previous_listener(client: TestClient, workspace: dict, settings: Settings) -> None:
     """
     Moving to a busy port fails with 503 and leaves the old listener running.
     """
 
-    client.post('/api/v1/proxy/start', json={'vault_id': vault['id']})
+    client.post('/api/v1/proxy/start', json={})
 
     with socket.socket() as blocker:
         blocker.bind(('127.0.0.1', 0))
@@ -246,7 +246,7 @@ def test_bind_failure_keeps_previous_listener(client: TestClient, vault: dict, s
     client.post('/api/v1/proxy/stop')
 
 
-def test_stopped_proxy_starts_on_saved_address(client: TestClient, vault: dict) -> None:
+def test_stopped_proxy_starts_on_saved_address(client: TestClient, workspace: dict) -> None:
     """
     A change while stopped is applied on the next start.
     """
@@ -255,7 +255,7 @@ def test_stopped_proxy_starts_on_saved_address(client: TestClient, vault: dict) 
 
     assert client.put('/api/v1/proxy/settings', json={'host': '127.0.0.1', 'port': port}).status_code == 200
 
-    status = client.post('/api/v1/proxy/start', json={'vault_id': vault['id']}).json()
+    status = client.post('/api/v1/proxy/start', json={}).json()
 
     assert status['bind_port'] == port
     assert accepts(port)
@@ -263,7 +263,7 @@ def test_stopped_proxy_starts_on_saved_address(client: TestClient, vault: dict) 
     client.post('/api/v1/proxy/stop')
 
 
-def test_replay_stores_wire_bytes_and_serves_downloads(client: TestClient, vault: dict, encoded_server: str) -> None:
+def test_replay_stores_wire_bytes_and_serves_downloads(client: TestClient, workspace: dict, encoded_server: str) -> None:
     """
     Replayed responses keep their content coding in storage, are decoded
     for display, and can be downloaded raw or decoded when the export
@@ -272,7 +272,7 @@ def test_replay_stores_wire_bytes_and_serves_downloads(client: TestClient, vault
 
     client.put('/api/v1/settings/redaction', json={'export': {'mode': 'reveal'}})
 
-    flow = client.post(f'/api/v1/vaults/{vault["id"]}/replay', json={'method': 'GET', 'url': f'{encoded_server}/'}).json()
+    flow = client.post('/api/v1/replay', json={'method': 'GET', 'url': f'{encoded_server}/'}).json()
     body = flow['response_body']
 
     assert body['content'] == PAGE.decode('utf-8')
@@ -282,7 +282,7 @@ def test_replay_stores_wire_bytes_and_serves_downloads(client: TestClient, vault
     assert body['mime'] == 'text/html'
     assert body['size'] == len(brotli.compress(PAGE))
 
-    base = f'/api/v1/vaults/{vault["id"]}/flows/{flow["id"]}/body'
+    base = f'/api/v1/flows/{flow["id"]}/body'
     raw = client.get(f'{base}/response')
     decoded = client.get(f'{base}/response', params={'decoded': 'true'})
 
@@ -297,10 +297,10 @@ def test_replay_stores_wire_bytes_and_serves_downloads(client: TestClient, vault
 
     assert client.get(f'{base}/request').status_code == 404
     assert client.get(f'{base}/headers').status_code == 422
-    assert client.get(f'/api/v1/vaults/{vault["id"]}/flows/999999/body/response').status_code == 404
+    assert client.get('/api/v1/flows/999999/body/response').status_code == 404
 
 
-def test_captured_gzip_body_stays_raw_in_storage(client: TestClient, vault: dict, settings: Settings) -> None:
+def test_captured_gzip_body_stays_raw_in_storage(client: TestClient, workspace: dict, settings: Settings) -> None:
     """
     Downloads of captured flows return the exact bytes seen on the wire
     when the export policy reveals stored bytes.
@@ -336,7 +336,7 @@ def test_captured_gzip_body_stays_raw_in_storage(client: TestClient, vault: dict
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
     try:
-        client.post('/api/v1/proxy/start', json={'vault_id': vault['id']})
+        client.post('/api/v1/proxy/start', json={})
 
         with httpx.Client(proxy=f'http://127.0.0.1:{settings.PROXY_PORT}') as browser:
             browser.get(f'http://127.0.0.1:{server.server_address[1]}/doc')
@@ -348,15 +348,15 @@ def test_captured_gzip_body_stays_raw_in_storage(client: TestClient, vault: dict
     flows = []
 
     for _ in range(50):
-        flows = client.get(f'/api/v1/vaults/{vault["id"]}/flows').json()
+        flows = client.get('/api/v1/flows').json()
 
         if flows:
             break
 
         time.sleep(0.1)
 
-    detail = client.get(f'/api/v1/vaults/{vault["id"]}/flows/{flows[0]["id"]}').json()
-    raw = client.get(f'/api/v1/vaults/{vault["id"]}/flows/{flows[0]["id"]}/body/response')
+    detail = client.get(f'/api/v1/flows/{flows[0]["id"]}').json()
+    raw = client.get(f'/api/v1/flows/{flows[0]["id"]}/body/response')
 
     assert detail['response_body']['content'] == '{"captured": true}'
     assert detail['response_body']['mime'] == 'application/json'

@@ -11,13 +11,13 @@ import zipfile
 
 from fastapi.testclient import TestClient
 
-from tests.annotations_support import seed_flows, target, vault_url
+from tests.annotations_support import seed_flows, target, workspace_url
 
 
-def test_bundle_holds_the_finding_and_its_evidence(client: TestClient, vault: dict) -> None:
-    host = target(client, vault['id'], '127.0.0.1')
-    flows = seed_flows(client, vault['id'], [{'host': '127.0.0.1', 'path': '/login?token=ghp_abcdefghijklmnopqrstuvwxyz0123456789'}])
-    base = f'{vault_url(vault["id"])}/findings'
+def test_bundle_holds_the_finding_and_its_evidence(client: TestClient, workspace: dict) -> None:
+    host = target(client, '127.0.0.1')
+    flows = seed_flows(client, [{'host': '127.0.0.1', 'path': '/login?token=ghp_abcdefghijklmnopqrstuvwxyz0123456789'}])
+    base = f'{workspace_url()}/findings'
     finding = client.post(base, json={'title': 'Token in URL', 'severity': 'medium', 'target_id': host['id']}).json()
 
     client.post(f'{base}/{finding["id"]}/requests', json={'flow_id': flows[0], 'note': 'Token leaks in the query'})

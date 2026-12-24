@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * The open tabs of the vault's research browser, inside the Browser
+ * The open tabs of the workspace's research browser, inside the Browser
  * menu. Each tab shows its title and host and, when the proxy captured
  * the page, opens that request in History. Its submenu takes a
- * screenshot into the vault's files, or keeps it as evidence of a
+ * screenshot into the workspace's files, or keeps it as evidence of a
  * finding: the screenshot is attached to the finding and the page's
  * captured request linked to it.
  */
@@ -25,7 +25,7 @@ import { useUiStore } from '@/stores/ui'
 
 const MAX_FINDINGS = 12
 
-const props = defineProps<{ vaultId: number }>()
+const props = defineProps<{ }>()
 
 const router = useRouter()
 const ui = useUiStore()
@@ -47,7 +47,7 @@ async function load(): Promise<void> {
   loading.value = true
 
   try {
-    pages.value = await browserApi.pages(props.vaultId)
+    pages.value = await browserApi.pages()
   } catch (error) {
     pages.value = []
     ui.fail(error)
@@ -60,7 +60,7 @@ async function capture(page: BrowserPage, findingId: number | null): Promise<voi
   busy.value = true
 
   try {
-    const taken = await browserApi.screenshot(props.vaultId, { page_id: page.id, finding_id: findingId })
+    const taken = await browserApi.screenshot({ page_id: page.id, finding_id: findingId })
     const linked = taken.linked_flow_id !== null ? ' with its request' : ''
 
     ui.notify(findingId === null ? `Saved ${taken.file.name} to Files` : `Screenshot${linked} kept as evidence`)

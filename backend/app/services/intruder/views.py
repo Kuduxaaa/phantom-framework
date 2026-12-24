@@ -45,7 +45,6 @@ def summary_values(attack: Attack, live: Tuple[Optional[float], bool] = (None, F
 
     return {
         'id':             attack.id,
-        'vault_id':       attack.vault_id,
         'name':           attack.name,
         'status':         attack.status,
         'actor':          attack.actor,

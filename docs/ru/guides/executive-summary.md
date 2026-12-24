@@ -25,7 +25,7 @@ Markdown.
 
 ## Выгрузка
 
-`GET /api/v1/vaults/{id}/executive-summary/export` возвращает те же цифры
+`GET /api/v1/workspace/executive-summary/export` возвращает те же цифры
 в Markdown, с недельной динамикой в виде таблицы — для письма о статусе
-или тикета. `GET /api/v1/vaults/{id}/executive-summary` возвращает их в
+или тикета. `GET /api/v1/workspace/executive-summary` возвращает их в
 JSON.

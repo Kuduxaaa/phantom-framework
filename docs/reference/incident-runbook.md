@@ -45,7 +45,7 @@ Run this every few months, and after changing how you run Phantom:
 3. Copy the archive over, `python -m scripts.backup restore` it, then
    start Phantom.
 4. Open the interface.
-5. Check: vault count and names, the newest finding, a note, a report
+5. Check: the scope, the newest finding, a note, a report
    export, that a stored provider key still works (it needs the restored
    configuration key), and **Verify now** on the audit trail.
 6. Write down how long it took and anything that was missing, then

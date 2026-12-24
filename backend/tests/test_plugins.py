@@ -18,17 +18,17 @@ from tests.plugins_support import API, enable, installed, manifest, package, upl
 from tests.reports_support import call, create_report, report_url
 
 
-def export(client: TestClient, vault: dict, plugin: str = 'sample', fmt: str = 'csv', **params):
+def export(client: TestClient, workspace: dict, plugin: str = 'sample', fmt: str = 'csv', **params):
     """
     Export a report with a plugin format.
     """
 
-    report = create_report(client, vault['id'], template='bug_bounty', title='Plugin report')
+    report = create_report(client, template='bug_bounty', title='Plugin report')
 
-    return client.get(f'{report_url(vault["id"], report["id"])}/export', params={'plugin': plugin, 'plugin_format': fmt, 'force': True, **params})
+    return client.get(f'{report_url(report["id"])}/export', params={'plugin': plugin, 'plugin_format': fmt, 'force': True, **params})
 
 
-def test_a_plugin_runs_only_after_the_user_grants_its_permissions(client: TestClient, vault: dict) -> None:
+def test_a_plugin_runs_only_after_the_user_grants_its_permissions(client: TestClient, workspace: dict) -> None:
     """
     Installed disabled; a partial grant is refused; once granted, its
     report format exports a file with its extension and media type.
@@ -40,14 +40,14 @@ def test_a_plugin_runs_only_after_the_user_grants_its_permissions(client: TestCl
     assert plugin['permissions'] == [{'id': 'reports.read', 'description': plugin['permissions'][0]['description'], 'granted': False}]
     assert len(plugin['digest']) == 64 and plugin['contributions'][0]['kind'] == 'report_format'
     assert client.get(f'{API}/contributions').json() == []
-    assert export(client, vault).status_code == 409
+    assert export(client, workspace).status_code == 409
 
     refused = client.post(f'{API}/sample/enable', json={'permissions': []})
 
     assert refused.status_code == 422 and refused.json()['error']['details']['missing'] == ['reports.read']
 
     enabled = enable(client, plugin)
-    response = export(client, vault)
+    response = export(client, workspace)
 
     assert enabled['enabled'] and enabled['permissions'][0]['granted']
     assert response.status_code == 200, response.text
@@ -113,7 +113,7 @@ def test_not_a_zip_and_a_missing_manifest_are_refused(client: TestClient) -> Non
     assert 'phantom-plugin.json is missing' in upload(client, buffer.getvalue(), expect=422)['error']['message']
 
 
-def test_an_update_keeps_consent_unless_it_asks_for_more(client: TestClient, vault: dict) -> None:
+def test_an_update_keeps_consent_unless_it_asks_for_more(client: TestClient, workspace: dict) -> None:
     """
     A newer version with the same permissions stays enabled; one that
     asks for more is disabled until granted again; older versions and
@@ -139,7 +139,7 @@ def test_an_update_keeps_consent_unless_it_asks_for_more(client: TestClient, vau
 
     assert widened['enabled'] is False and widened['disabled_reason'] == 'permissions'
     assert {item['id']: item['granted'] for item in widened['permissions']} == {'reports.read': True, 'flows.import': False}
-    assert export(client, vault).status_code == 409
+    assert export(client, workspace).status_code == 409
 
     assert 'uninstall it' in upload(client, package(manifest(version='1.0.5')), expect=409)['error']['message']
     assert 'raise the version' in upload(client, package(wider, source='# changed\ndef export(request):\n    return {}\n'), expect=409)['error']['message']
@@ -162,7 +162,7 @@ def test_a_pinned_plugin_refuses_updates_until_unpinned(client: TestClient) -> N
     assert upload(client, package(manifest(version='2.0.0')))['version'] == '2.0.0'
 
 
-def test_failures_stay_in_the_plugin_and_disable_it_after_three(client: TestClient, vault: dict) -> None:
+def test_failures_stay_in_the_plugin_and_disable_it_after_three(client: TestClient, workspace: dict) -> None:
     """
     A handler that raises answers 502 with its error; Phantom keeps
     working; the third failure in a row disables the plugin.
@@ -171,7 +171,7 @@ def test_failures_stay_in_the_plugin_and_disable_it_after_three(client: TestClie
     installed(client, package(source='def export(request):\n    raise RuntimeError("cannot render")\n'))
 
     for attempt in range(3):
-        response = export(client, vault)
+        response = export(client, workspace)
 
         assert response.status_code == 502
         assert response.json()['error']['code'] == 'plugin_failed' and 'RuntimeError: cannot render' in response.json()['error']['message']
@@ -183,7 +183,7 @@ def test_failures_stay_in_the_plugin_and_disable_it_after_three(client: TestClie
     assert client.get('/api/v1/system/health').status_code == 200
 
 
-def test_a_slow_plugin_is_stopped_and_a_bad_reply_is_refused(client: TestClient, vault: dict, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_slow_plugin_is_stopped_and_a_bad_reply_is_refused(client: TestClient, workspace: dict, monkeypatch: pytest.MonkeyPatch) -> None:
     """
     A handler past the time limit is killed; a reply of the wrong shape
     counts as a failure.
@@ -192,18 +192,18 @@ def test_a_slow_plugin_is_stopped_and_a_bad_reply_is_refused(client: TestClient,
     monkeypatch.setattr(host, 'TIMEOUT_SECONDS', 1.0)
     installed(client, package(source='import time\n\ndef export(request):\n    time.sleep(10)\n'))
 
-    slow = export(client, vault)
+    slow = export(client, workspace)
 
     assert slow.status_code == 502 and 'did not answer within 1 seconds' in slow.json()['error']['message']
 
     installed(client, package(manifest(version='1.0.1'), source='def export(request):\n    return {"wrong": 1}\n'))
 
-    shaped = export(client, vault)
+    shaped = export(client, workspace)
 
     assert shaped.status_code == 502 and 'must return' in shaped.json()['error']['message']
 
 
-def test_a_plugin_sees_only_its_input(client: TestClient, vault: dict, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_plugin_sees_only_its_input(client: TestClient, workspace: dict, monkeypatch: pytest.MonkeyPatch) -> None:
     """
     The plugin's process has none of Phantom's environment, cannot import
     Phantom or the packages installed for it, and gets the report masked under the export policy.
@@ -229,10 +229,10 @@ def export(request):
 '''
     installed(client, package(source=source))
 
-    report = create_report(client, vault['id'], template='bug_bounty', title='Leak check')
-    call(client, 'PATCH', f'{report_url(vault["id"], report["id"])}/sections/{report["sections"][0]["id"]}', body=f'Authorization: Bearer {JWT}')
+    report = create_report(client, template='bug_bounty', title='Leak check')
+    call(client, 'PATCH', f'{report_url(report["id"])}/sections/{report["sections"][0]["id"]}', body=f'Authorization: Bearer {JWT}')
 
-    response = client.get(f'{report_url(vault["id"], report["id"])}/export', params={'plugin': 'sample', 'plugin_format': 'csv', 'force': True})
+    response = client.get(f'{report_url(report["id"])}/export', params={'plugin': 'sample', 'plugin_format': 'csv', 'force': True})
     seen = json.loads(response.text)
 
     assert response.status_code == 200 and response.headers['x-phantom-redacted'] == 'true'
@@ -241,7 +241,7 @@ def export(request):
     assert JWT not in response.text and seen['report']['title'] == 'Leak check'
 
 
-def test_agents_cannot_manage_or_call_plugins(client: TestClient, vault: dict) -> None:
+def test_agents_cannot_manage_or_call_plugins(client: TestClient, workspace: dict) -> None:
     """
     Every plugin route is the user's, and a plugin format is refused to
     an agent even with the export grants.
@@ -249,14 +249,14 @@ def test_agents_cannot_manage_or_call_plugins(client: TestClient, vault: dict) -
 
     installed(client, package())
     token, _ = issue_token(client, grants={'reports': ['read', 'export']})
-    report = create_report(client, vault['id'], template='bug_bounty')
+    report = create_report(client, template='bug_bounty')
 
     assert client.get(API, headers=bearer(token)).status_code == 403
     assert client.post(f'{API}/sample/disable', headers=bearer(token)).status_code == 403
-    assert client.get(f'{report_url(vault["id"], report["id"])}/export', params={'plugin': 'sample', 'plugin_format': 'csv', 'force': True}, headers=bearer(token)).status_code == 403
+    assert client.get(f'{report_url(report["id"])}/export', params={'plugin': 'sample', 'plugin_format': 'csv', 'force': True}, headers=bearer(token)).status_code == 403
 
 
-def test_disable_and_uninstall(client: TestClient, vault: dict) -> None:
+def test_disable_and_uninstall(client: TestClient, workspace: dict) -> None:
     """
     Disabling stops it and keeps the grants; uninstalling removes the row
     and the files.
@@ -268,7 +268,7 @@ def test_disable_and_uninstall(client: TestClient, vault: dict) -> None:
     disabled = client.post(f'{API}/sample/disable').json()
 
     assert disabled['enabled'] is False and disabled['disabled_reason'] == 'user' and disabled['permissions'][0]['granted']
-    assert export(client, vault).status_code == 409 and folder.is_dir()
+    assert export(client, workspace).status_code == 409 and folder.is_dir()
 
     assert client.delete(f'{API}/sample').status_code == 204
     assert client.get(API).json() == [] and not folder.exists()

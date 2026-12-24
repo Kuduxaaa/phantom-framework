@@ -3,7 +3,7 @@
 This page describes how Phantom is built: the processes that run, the
 layers of the backend, how changes reach every client in real time, how
 agents connect, and how the interface is organised. The ideas behind it
-(vaults, scope, research objects, evidence, provenance, redaction and
+(the workspace, scope, research objects, evidence, provenance, redaction and
 agent permissions) are explained in [Concepts](./concepts.md).
 
 ## Overview
@@ -60,7 +60,7 @@ publishes only the interface and the proxy, and only on `127.0.0.1`.
 | MCP | `backend/app/mcp/` | MCP tools and resources over the same services, permission enforcement, result redaction, the capability manifest. |
 
 Two rules keep the layers honest. `core/` knows nothing about the
-database, vaults or the API, so the proxy, scope and redaction logic can
+database or the API, so the proxy, scope and redaction logic can
 be tested on their own. And no interface talks to repositories directly:
 the interface, REST and MCP all go through the services, so a rule
 enforced once is enforced everywhere.
@@ -81,7 +81,7 @@ The intercepting proxy is an aiohttp server inside the backend. It
 decrypts HTTPS with per-host certificates signed by a local CA, relays
 HTTP/1.x, HTTP/2 inside CONNECT tunnels and WebSocket upgrades, and hands each finished
 exchange to the runtime, which stores it in the current workspace in batches,
-flags it against the vault's scope and announces it on the event bus.
+flags it against the workspace's scope and announces it on the event bus.
 Intercept holds messages for a person to edit, forward or drop. Upstream
 certificates are verified by default, for the proxy, replay and scans
 alike. See [Proxy](./guides/proxy/index.md).
@@ -106,7 +106,7 @@ The MCP server lives inside the backend, so agents use the same live
 workstation as the person at the keyboard: the running proxy, the held
 intercept queue, the history, Repeater, scans, findings, notes and
 reports. Every call carries a personal access token. The token decides
-which vaults the agent may touch and which actions it may take; results
+which actions the agent may take; results
 pass the user's redaction policy; every call is audited. See
 [MCP server](./agents/mcp.md), [Agent authentication](./agents/authentication.md)
 and [Agent permissions](./agents/permissions.md).

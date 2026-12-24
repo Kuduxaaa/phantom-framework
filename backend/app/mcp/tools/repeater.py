@@ -18,7 +18,7 @@ from app.core.agents.permissions import Action, Resource
 from app.core.repeater.limits import DEFAULT_CLOSED_LIST, MAX_CLOSED_LIST, MAX_TIMEOUT, MIN_TIMEOUT
 from app.mcp.disclosure import RevealSecrets
 from app.mcp.toolkit import Toolkit
-from app.mcp.tools.params import FlowId, TabId, TextArgument, VaultId
+from app.mcp.tools.params import FlowId, TabId, TextArgument
 from app.mcp.tools.repeater_views import refuse_masked_raw, restore_raw, tab_result
 from app.schemas.repeater import TabCreate, TabSettings, TabSettingsUpdate, TabUpdate
 from app.services.intruder.flow_template import request_text
@@ -46,12 +46,11 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('repeater_tab_list', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
     async def repeater_tab_list(
-        vault_id: VaultId,
         closed:   Annotated[bool, Field(description='List recently closed tabs instead of open ones.')] = False,
         limit:    Annotated[int, Field(ge=1, le=MAX_CLOSED_LIST, description='Most closed tabs returned.')] = DEFAULT_CLOSED_LIST,
     ) -> Dict[str, Any]:
         """
-        The vault's Repeater tabs in strip order (or the recently closed ones), with each tab's latest send.
+        The workspace's Repeater tabs in strip order (or the recently closed ones), with each tab's latest send.
 
         Returns:
             {tabs: [{id, name, position, request_line, scheme, host, port,
@@ -61,12 +60,12 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            tabs = await services.repeater.tabs.list(vault_id, closed, limit)
+            tabs = await services.repeater.tabs.list(closed, limit)
 
         return {'tabs': [tab_result(tab, disclosure) for tab in tabs], **disclosure.marker}
 
     @toolkit.tool('repeater_tab_get', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
-    async def repeater_tab_get(vault_id: VaultId, tab_id: TabId, reveal_secrets: RevealSecrets = None) -> Dict[str, Any]:
+    async def repeater_tab_get(tab_id: TabId, reveal_secrets: RevealSecrets = None) -> Dict[str, Any]:
         """
         One Repeater tab with its draft request, target and settings.
 
@@ -77,13 +76,12 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure(reveal_secrets)
 
         async with toolkit.services() as services:
-            tab = await services.repeater.tabs.get(vault_id, tab_id)
+            tab = await services.repeater.tabs.get(tab_id)
 
         return tab_result(tab, disclosure)
 
     @toolkit.tool('repeater_tab_create', requires=(Resource.WORKSPACE, Action.CREATE))
     async def repeater_tab_create(
-        vault_id:              VaultId,
         flow_id:               Annotated[Optional[FlowId], Field(description='Open the stored (unmasked) request of this flow.')] = None,
         raw:                   Raw = None,
         scheme:                Scheme = None,
@@ -111,7 +109,7 @@ def register(toolkit: Toolkit) -> None:
 
         async with toolkit.services() as services:
             if raw is not None and flow_id is not None:
-                raw = restore_raw(raw, request_text(await services.proxy.owned(vault_id, flow_id)))
+                raw = restore_raw(raw, request_text(await services.proxy.owned(flow_id)))
 
             if not disclosure.reveal:
                 refuse_masked_raw(raw)
@@ -124,13 +122,12 @@ def register(toolkit: Toolkit) -> None:
                 **{key: value for key, value in fields.items() if value is not None},
             )
 
-            tab = await services.repeater.tabs.create(vault_id, payload)
+            tab = await services.repeater.tabs.create(payload)
 
         return tab_result(tab, disclosure)
 
     @toolkit.tool('repeater_tab_update', requires=(Resource.WORKSPACE, Action.UPDATE))
     async def repeater_tab_update(
-        vault_id:              VaultId,
         tab_id:                TabId,
         raw:                   Raw = None,
         scheme:                Scheme = None,
@@ -160,7 +157,7 @@ def register(toolkit: Toolkit) -> None:
             tabs = services.repeater.tabs
 
             if raw is not None:
-                raw = restore_raw(raw, (await tabs.get(vault_id, tab_id)).raw)
+                raw = restore_raw(raw, (await tabs.get(tab_id)).raw)
 
                 if not disclosure.reveal:
                     refuse_masked_raw(raw)
@@ -170,15 +167,15 @@ def register(toolkit: Toolkit) -> None:
             changes = {key: value for key, value in fields.items() if value is not None}
 
             if changes or settings.model_dump(exclude_none=True):
-                tab = await tabs.update(vault_id, tab_id, TabUpdate(settings=settings, **changes))
+                tab = await tabs.update(tab_id, TabUpdate(settings=settings, **changes))
 
             else:
-                tab = await tabs.get(vault_id, tab_id)
+                tab = await tabs.get(tab_id)
 
             if closed is True:
-                tab = await tabs.close(vault_id, tab_id)
+                tab = await tabs.close(tab_id)
 
             if closed is False:
-                tab = await tabs.reopen(vault_id, tab_id)
+                tab = await tabs.reopen(tab_id)
 
         return tab_result(tab, disclosure)

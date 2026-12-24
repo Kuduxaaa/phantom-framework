@@ -8,7 +8,6 @@ from app.schemas.payloads.collection import (
     CollectionDuplicate,
     CollectionRead,
     CollectionUpdate,
-    DuplicateTarget,
 )
 from app.schemas.payloads.items import (
     IndexRange,
@@ -39,7 +38,6 @@ __all__ = [
     'CollectionDuplicate',
     'CollectionRead',
     'CollectionUpdate',
-    'DuplicateTarget',
     'ImportPreview',
     'ImportPreviewRequest',
     'ImportRequest',

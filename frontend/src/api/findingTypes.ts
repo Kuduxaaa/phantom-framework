@@ -9,7 +9,6 @@ export interface DraftCheck {
 export interface ReportDraft {
   id:                 number
   finding_id:         number
-  vault_id:           number
   program_id:         number | null
   program_name:       string | null
   provider:           string | null

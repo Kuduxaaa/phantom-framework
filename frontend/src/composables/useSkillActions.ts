@@ -1,6 +1,6 @@
 /**
  * The changes a skill's row menu and its head share: turn on or off,
- * customize (copy into the user's library) or copy into the open vault,
+ * customize (copy into the user's library),
  * export the SKILL.md, copy the id and delete. Each reports with a toast;
  * a refused change shows the backend's reason.
  */
@@ -10,7 +10,7 @@ import type { SkillSummary } from '@/api/skillTypes'
 import { t } from '@/i18n'
 import { useSkillsStore } from '@/stores/skills'
 import { useUiStore } from '@/stores/ui'
-import { skillLibrary } from '@/utils/skills/library'
+import { skillExportUrl } from '@/utils/skills/library'
 
 export function useSkillActions() {
   const skills = useSkillsStore()
@@ -40,11 +40,7 @@ export function useSkillActions() {
   }
 
   function customize(skill: SkillSummary): Promise<boolean> {
-    return attempt(() => skills.copy(skill, null), t('skills.done.copied', { name: skill.name }))
-  }
-
-  function copyToVault(skill: SkillSummary): Promise<boolean> {
-    return attempt(() => skills.copy(skill, skills.library), t('skills.done.copied', { name: skill.name }))
+    return attempt(() => skills.copy(skill), t('skills.done.copied', { name: skill.name }))
   }
 
   function remove(skill: SkillSummary): Promise<boolean> {
@@ -57,7 +53,7 @@ export function useSkillActions() {
   function exportSkill(skill: SkillSummary): void {
     const link = document.createElement('a')
 
-    link.href = skillLibrary(skills.library).exportUrl(skill.id, skill.scope)
+    link.href = skillExportUrl(skill.id, skill.scope)
     link.download = `${skill.id}.md`
     link.click()
   }
@@ -71,5 +67,5 @@ export function useSkillActions() {
     }
   }
 
-  return { busy, setEnabled, customize, copyToVault, remove, exportSkill, copyId }
+  return { busy, setEnabled, customize, remove, exportSkill, copyId }
 }

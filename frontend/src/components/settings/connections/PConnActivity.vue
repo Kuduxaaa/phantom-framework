@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * Activity: the audit trail, newest first, filtered by agent, vault and
+ * Activity: the audit trail, newest first, filtered by agent and
  * outcome from one toolbar and paged with "Load older". Each row is one
- * line: outcome, operation, agent, resource and action, vault and time;
+ * line: outcome, operation, agent, resource and action, and time;
  * the error code and object references sit in its tooltip. Arguments
  * and content are never recorded. Above it, the trail's integrity
  * (`PAuditIntegrity`): sealed, verified, exportable.
@@ -17,17 +17,14 @@ import type { AuditOutcome, AuditQuery, AuditRead } from '@/api/connectionsTypes
 import { t } from '@/i18n'
 import { formatDateTime } from '@/i18n/format'
 import { useConnectionsStore } from '@/stores/connections'
-import { useVaultsStore } from '@/stores/vaults'
 import { relative } from '@/utils/connections/expiry'
 import PAuditIntegrity from './PAuditIntegrity.vue'
 import './connections.css'
 import './activity.css'
 
 const connections = useConnectionsStore()
-const vaults = useVaultsStore()
 
 const agent = ref<string>('')
-const vault = ref<string>('')
 const outcome = ref<string>('')
 const rows = ref<AuditRead[]>([])
 const next = ref<number | null>(null)
@@ -35,7 +32,6 @@ const loading = ref<boolean>(false)
 const error = ref<string | null>(null)
 
 const agentOptions = computed(() => [{ value: '', label: t('connections.activity.allAgents') }, ...connections.agents.map((item) => ({ value: item.id, label: item.display_name }))])
-const vaultOptions = computed(() => [{ value: '', label: t('connections.activity.allVaults') }, ...vaults.items.map((item) => ({ value: String(item.id), label: item.name }))])
 const outcomeOptions = computed(() => [
   { value: '',       label: t('connections.activity.anyOutcome') },
   { value: 'ok',     label: t('connections.activity.allowed') },
@@ -53,7 +49,6 @@ async function load(more = false): Promise<void> {
 
   const query: AuditQuery = {
     agent_id: agent.value || undefined,
-    vault_id: vault.value ? Number(vault.value) : undefined,
     outcome:  (outcome.value || undefined) as AuditOutcome | undefined,
     before:   more ? next.value ?? undefined : undefined,
     limit:    50,
@@ -97,14 +92,7 @@ function details(row: AuditRead): string {
   ].filter(Boolean).join('\n')
 }
 
-/**
- * The vault name of a row.
- */
-function vaultName(id: number | null): string {
-  return id === null ? '' : vaults.items.find((item) => item.id === id)?.name ?? t('connections.activity.vaultId', { id })
-}
-
-watch([agent, vault, outcome], () => void load())
+watch([agent, outcome], () => void load())
 
 onMounted(() => void load())
 </script>
@@ -115,7 +103,6 @@ onMounted(() => void load())
 
     <div class="p-activity__toolbar" role="toolbar" :aria-label="t('connections.activity.filterLabel')">
       <label><span class="p-activity__sr">{{ t('connections.activity.agent') }}</span><PSelect v-model="agent" :options="agentOptions" size="sm" /></label>
-      <label><span class="p-activity__sr">{{ t('connections.activity.vault') }}</span><PSelect v-model="vault" :options="vaultOptions" size="sm" /></label>
       <label><span class="p-activity__sr">{{ t('connections.activity.outcome') }}</span><PSelect v-model="outcome" :options="outcomeOptions" size="sm" /></label>
       <PButton class="p-activity__refresh" variant="ghost" size="sm" :disabled="loading" @click="load()">
         <template #icon><PIcon name="refresh" :size="13" /></template>
@@ -131,7 +118,6 @@ onMounted(() => void load())
         <strong class="p-activity__op">{{ row.operation }}</strong>
         <span class="p-activity__agent">{{ actor(row) }}</span>
         <span class="p-activity__grant">{{ row.resource ? `${row.resource}${row.action ? `.${row.action}` : ''}` : '' }}</span>
-        <span class="p-activity__vault">{{ row.vault_id !== null ? vaultName(row.vault_id) : '' }}</span>
         <time :datetime="row.at ?? undefined">{{ relative(row.at) }}</time>
       </li>
     </ol>
@@ -139,7 +125,7 @@ onMounted(() => void load())
     <div v-else-if="loading" class="phantom-skeleton p-conn-loading" role="status" aria-busy="true" :aria-label="t('connections.activity.loading')" />
 
     <div v-else class="p-conn-empty">
-      <strong>{{ agent || vault || outcome ? t('connections.activity.emptyFiltered') : t('connections.activity.emptyYet') }}</strong>
+      <strong>{{ agent || outcome ? t('connections.activity.emptyFiltered') : t('connections.activity.emptyYet') }}</strong>
       <span>{{ t('connections.activity.emptyText') }}</span>
     </div>
 

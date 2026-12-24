@@ -2,7 +2,7 @@
 /**
  * The skills the agent loaded in the open conversation, as a small
  * header chip ("2 skills") shown only once one was loaded. It reads the
- * conversation's usage records from its vault's library when the
+ * conversation's usage records from its workspace's library when the
  * conversation opens and again as its messages arrive; the popover lists
  * each skill with the parts it received and their tokens, and a skill
  * opens on the Skills page. The chip is a hint: a failed read keeps
@@ -16,7 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { t, tn } from '@/i18n'
 import { useAgentConversationsStore } from '@/stores/agentConversations'
 import { useAgentMessagesStore } from '@/stores/agentMessages'
-import { skillLibrary } from '@/utils/skills/library'
+import { skillsApi } from '@/api/resources'
 import { usedSkills, type UsedSkill } from '@/utils/skills/usage'
 
 const REFRESH_MS = 800
@@ -50,7 +50,7 @@ async function load(): Promise<void> {
     return
   }
 
-  const rows = await skillLibrary(conversation.vault_id).usage(conversation.id).catch(() => null)
+  const rows = await skillsApi.usage(conversation.id).catch(() => null)
 
   if (rows && mine === ticket) {
     used.value = usedSkills(rows)

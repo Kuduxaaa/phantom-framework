@@ -2,9 +2,8 @@
 Agent identity: personal access tokens, the agents that use them and the
 audit trail of what they did (`docs/agents/authentication.md`).
 
-A token stores only its lookup and the keyed digest of its secret. Its
-permitted vaults live in `agent_token_vaults` (both sides cascade), unless
-`all_vaults` is set. Tokens are revoked, never deleted, so audit rows keep
+A token stores only its lookup and the keyed digest of its secret. Tokens
+are revoked, never deleted, so audit rows keep
 pointing at them. A token's `purpose` is `pat` (a personal access token
 the user hands to a client) or `provider` (the internal token holding a
 model provider's grants; it is never issued, cannot authenticate and
@@ -16,21 +15,12 @@ declared about itself is kept apart from what the token grants.
 
 Audit rows record who did what, where and with what outcome, and the ids
 of the objects involved; never arguments, content or credentials. The
-vault is a plain id so the trail survives a deleted vault.
+workspace is a plain id so the trail survives a deleted workspace.
 """
 
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Index, Integer, JSON, String, Table, Text, UniqueConstraint, false
+from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, JSON, String, Text, UniqueConstraint
 
-from app.database import Base
 from app.models.base import BaseModel
-
-
-agent_token_vaults = Table(
-    'agent_token_vaults',
-    Base.metadata,
-    Column('token_id', Integer, ForeignKey('agent_tokens.id', ondelete='CASCADE'), primary_key=True),
-    Column('vault_id', Integer, ForeignKey('vaults.id', ondelete='CASCADE'), primary_key=True),
-)
 
 
 class AgentToken(BaseModel):
@@ -47,7 +37,6 @@ class AgentToken(BaseModel):
     digest = Column(String(64), nullable=False)
 
     grants = Column(JSON, nullable=False, default=lambda: {})
-    all_vaults = Column(Boolean, default=False, server_default=false(), nullable=False)
 
     expires_at = Column(DateTime(timezone=True), nullable=True)
     last_used_at = Column(DateTime(timezone=True), nullable=True)
@@ -102,7 +91,6 @@ class AgentAudit(BaseModel):
     actor = Column(String(8), nullable=False)
     agent_id = Column(Integer, ForeignKey('agents.id', ondelete='SET NULL'), nullable=True)
     token_id = Column(Integer, ForeignKey('agent_tokens.id', ondelete='SET NULL'), nullable=True)
-    vault_id = Column(Integer, nullable=True)
 
     transport = Column(String(16), nullable=False, default='mcp', server_default='mcp')
     operation = Column(String(64), nullable=False)
@@ -115,5 +103,4 @@ class AgentAudit(BaseModel):
     __table_args__ = (
         Index('ix_agent_audit_time', 'created_at', 'id'),
         Index('ix_agent_audit_agent', 'agent_id', 'id'),
-        Index('ix_agent_audit_vault', 'vault_id', 'id'),
     )

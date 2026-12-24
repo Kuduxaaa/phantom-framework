@@ -1,5 +1,5 @@
 /**
- * Capture settings, retention policy and the active vault's storage
+ * Capture settings, retention policy and the active workspace's storage
  * statistics, shared by the Proxy settings cards.
  *
  * The backend owns everything here: every change is a full PUT and the
@@ -15,14 +15,14 @@ import type {
   CaptureCounters, CaptureSettings, CaptureSettingsInput, FlowStats, PruneResult, RetentionPolicy, RetentionSettings,
 } from '@/api/captureTypes'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { captureInput } from '@/utils/captureLimits'
 
 const REFRESH_MS = 3000
 
 export const useCaptureStore = defineStore('capture', () => {
   const ui = useUiStore()
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
 
   const settings = ref<CaptureSettings | null>(null)
   const counters = ref<CaptureCounters | null>(null)
@@ -49,16 +49,14 @@ export const useCaptureStore = defineStore('capture', () => {
   }
 
   async function loadStats(): Promise<void> {
-    const vaultId = vaults.activeId
-
-    if (vaultId === null) {
+    if (!workspace.ready) {
       stats.value = null
 
       return
     }
 
     try {
-      stats.value = await captureApi.stats(vaultId)
+      stats.value = await captureApi.stats()
     } catch {
       stats.value = null
     }
@@ -134,9 +132,7 @@ export const useCaptureStore = defineStore('capture', () => {
   }
 
   async function prune(dryRun: boolean, policy?: RetentionPolicy): Promise<PruneResult | null> {
-    const vaultId = vaults.activeId
-
-    if (vaultId === null) {
+    if (!workspace.ready) {
       return null
     }
 
@@ -145,7 +141,7 @@ export const useCaptureStore = defineStore('capture', () => {
         ? { max_flows: policy.max_flows, max_body_bytes: policy.max_body_bytes, max_age_days: policy.max_age_days, include_annotated: policy.include_annotated }
         : undefined
 
-      const result = await captureApi.prune(vaultId, dryRun, limits)
+      const result = await captureApi.prune(dryRun, limits)
 
       if (!dryRun) {
         await loadStats()

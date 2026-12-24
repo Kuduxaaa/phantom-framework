@@ -15,7 +15,6 @@ const overview: ConnectionsMessages['overview'] = {
     noClient:      'Клиента пока нет',
     custom:        'Свой набор',
     withoutAsking: 'без подтверждения: {count}',
-    limitedVaults: 'не все пространства',
   },
 
   status: {

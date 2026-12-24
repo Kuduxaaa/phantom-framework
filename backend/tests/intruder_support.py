@@ -182,12 +182,12 @@ def target_server() -> Iterator[Target]:
         thread.join(10)
 
 
-def attacks_url(vault_id: int) -> str:
+def attacks_url() -> str:
     """
-    The attack routes of a vault.
+    The attack routes of a workspace.
     """
 
-    return f'{API}/vaults/{vault_id}/attacks'
+    return f'{API}/attacks'
 
 
 def template(path: str, method: str = 'GET', headers: Optional[List[str]] = None, body: str = '') -> str:
@@ -216,7 +216,7 @@ def values(*items: str, position: Optional[str] = None, processing: Optional[lis
     return found
 
 
-def create(client: TestClient, vault_id: int, target: Optional[Target] = None, status: int = 201, **fields: Any) -> Dict[str, Any]:
+def create(client: TestClient, target: Optional[Target] = None, status: int = 201, **fields: Any) -> Dict[str, Any]:
     """
     Create an attack against the target (scheme, host, port filled in).
 
@@ -233,38 +233,38 @@ def create(client: TestClient, vault_id: int, target: Optional[Target] = None, s
         body.setdefault('host', '127.0.0.1')
         body.setdefault('port', target.port)
 
-    response = client.post(attacks_url(vault_id), json=body)
+    response = client.post(attacks_url(), json=body)
 
     assert response.status_code == status, response.text
 
     return response.json()
 
 
-def action(client: TestClient, vault_id: int, attack_id: int, verb: str, status: int = 200) -> Dict[str, Any]:
+def action(client: TestClient, attack_id: int, verb: str, status: int = 200) -> Dict[str, Any]:
     """
     Start, pause, resume or cancel.
     """
 
-    response = client.post(f'{attacks_url(vault_id)}/{attack_id}/{verb}')
+    response = client.post(f'{attacks_url()}/{attack_id}/{verb}')
 
     assert response.status_code == status, response.text
 
     return response.json()
 
 
-def get(client: TestClient, vault_id: int, attack_id: int) -> Dict[str, Any]:
+def get(client: TestClient, attack_id: int) -> Dict[str, Any]:
     """
     One attack.
     """
 
-    response = client.get(f'{attacks_url(vault_id)}/{attack_id}')
+    response = client.get(f'{attacks_url()}/{attack_id}')
 
     assert response.status_code == 200, response.text
 
     return response.json()
 
 
-def wait_for(client: TestClient, vault_id: int, attack_id: int, done: Callable[[Dict[str, Any]], bool], timeout: float = 15) -> Dict[str, Any]:
+def wait_for(client: TestClient, attack_id: int, done: Callable[[Dict[str, Any]], bool], timeout: float = 15) -> Dict[str, Any]:
     """
     Poll an attack until a condition holds.
     """
@@ -272,7 +272,7 @@ def wait_for(client: TestClient, vault_id: int, attack_id: int, done: Callable[[
     deadline = time.monotonic() + timeout
 
     while True:
-        attack = get(client, vault_id, attack_id)
+        attack = get(client, attack_id)
 
         if done(attack):
             return attack
@@ -282,16 +282,16 @@ def wait_for(client: TestClient, vault_id: int, attack_id: int, done: Callable[[
         time.sleep(0.05)
 
 
-def finished(client: TestClient, vault_id: int, attack_id: int, timeout: float = 15) -> Dict[str, Any]:
+def finished(client: TestClient, attack_id: int, timeout: float = 15) -> Dict[str, Any]:
     """
     Wait until an attack is no longer running and its run has ended
     (requests in flight finished and written).
     """
 
-    return wait_for(client, vault_id, attack_id, lambda attack: attack['status'] != 'running' and not attack['active'], timeout)
+    return wait_for(client, attack_id, lambda attack: attack['status'] != 'running' and not attack['active'], timeout)
 
 
-def results(client: TestClient, vault_id: int, attack_id: int, **query: Any) -> List[Dict[str, Any]]:
+def results(client: TestClient, attack_id: int, **query: Any) -> List[Dict[str, Any]]:
     """
     Every result, page by page.
     """
@@ -305,7 +305,7 @@ def results(client: TestClient, vault_id: int, attack_id: int, **query: Any) -> 
         if after:
             params['after'] = after
 
-        response = client.get(f'{attacks_url(vault_id)}/{attack_id}/results', params=params)
+        response = client.get(f'{attacks_url()}/{attack_id}/results', params=params)
 
         assert response.status_code == 200, response.text
 
@@ -317,7 +317,7 @@ def results(client: TestClient, vault_id: int, attack_id: int, **query: Any) -> 
             return found
 
 
-def seed_results(client: TestClient, vault_id: int, rows: List[Dict[str, Any]], status: str = AttackStatus.COMPLETED.value) -> int:
+def seed_results(client: TestClient, rows: List[Dict[str, Any]], status: str = AttackStatus.COMPLETED.value) -> int:
     """
     Store an attack and its results directly. Each row needs `idx` and may
     set any result column.
@@ -333,7 +333,6 @@ def seed_results(client: TestClient, vault_id: int, rows: List[Dict[str, Any]], 
 
         async with client.app.state.container.session_factory() as session:
             attack = Attack(
-                vault_id     = vault_id,
                 name         = 'seeded',
                 status       = status,
                 strategy     = 'sniper',

@@ -8,7 +8,7 @@ import json
 from fastapi.testclient import TestClient
 
 from app.core.assets.limits import MAX_IMPORT_ROWS
-from tests.assets_support import by_key, importing, scoped_vault
+from tests.assets_support import by_key, importing
 
 
 CSV = (
@@ -41,17 +41,15 @@ def test_csv_dry_run_then_apply_is_idempotent(client: TestClient) -> None:
     their parents and custom fields; re-importing adds nothing; bad rows
     are reported by number.
     """
-
-    vault_id = scoped_vault(client)
-    preview = importing(client, vault_id, 'csv', CSV)
+    preview = importing(client, 'csv', CSV)
 
     assert preview['dry_run'] is True and preview['rows'] == 5 and preview['valid'] == 3 and preview['created'] == 0
     assert [error['row'] for error in preview['errors']] == [4, 5] and 'Unknown type' in preview['errors'][0]['message']
-    assert by_key(client, vault_id) == {}
+    assert by_key(client) == {}
 
-    applied = importing(client, vault_id, 'csv', CSV, dry_run=False)
-    assets = by_key(client, vault_id)
-    again = importing(client, vault_id, 'csv', CSV, dry_run=False)
+    applied = importing(client, 'csv', CSV, dry_run=False)
+    assets = by_key(client)
+    again = importing(client, 'csv', CSV, dry_run=False)
 
     assert applied['created'] == len(assets) == preview['assets'] and again['created'] == 0 and again['existing'] == again['assets']
     assert {'subdomain admin.shop.test', 'domain shop.test', 'endpoint DELETE https://admin.shop.test:443/users/{id}', 'service db.shop.test:5432/postgres'} <= set(assets)
@@ -64,23 +62,21 @@ def test_json_inventory_and_malformed_files(client: TestClient) -> None:
     JSON lists and `{"assets": [...]}` import; non-JSON, wrong shapes,
     missing CSV columns and too many rows are refused whole.
     """
-
-    vault_id = scoped_vault(client)
     content = json.dumps({'assets': [{'type': 'technology', 'value': 'Django', 'custom_fields': {'source': 'interview'}}, {'type': 'ip', 'value': '2001:DB8::1'}, 'nope']})
-    result = importing(client, vault_id, 'json', content, dry_run=False)
-    assets = by_key(client, vault_id)
+    result = importing(client, 'json', content, dry_run=False)
+    assets = by_key(client)
 
     assert result['valid'] == 2 and result['error_count'] == 1 and set(assets) == {'technology django', 'ip 2001:db8::1'}
     assert assets['technology django']['custom_fields'] == {'source': 'interview'}
 
     for format, text in (('json', '{not json'), ('json', '{"x": 1}'), ('csv', 'name,url\na,b\n'), ('openapi', 'just: text'), ('openapi', '- a\n- b\n')):
-        error = importing(client, vault_id, format, text, expect=422)
+        error = importing(client, format, text, expect=422)
 
         assert error['error']['code'] == 'invalid_value', (format, text)
 
     rows = 'type,value\n' + ''.join(f'domain,d{index}.test\n' for index in range(MAX_IMPORT_ROWS + 1))
 
-    assert 'At most' in importing(client, vault_id, 'csv', rows, expect=422)['error']['message']
+    assert 'At most' in importing(client, 'csv', rows, expect=422)['error']['message']
 
 
 def test_openapi_yaml_becomes_an_api_with_endpoints(client: TestClient) -> None:
@@ -89,10 +85,8 @@ def test_openapi_yaml_becomes_an_api_with_endpoints(client: TestClient) -> None:
     `{param}` written `{id}`, described by the API asset; parameter
     names are kept; a description without a server needs `base_url`.
     """
-
-    vault_id = scoped_vault(client)
-    result = importing(client, vault_id, 'openapi', OPENAPI_YAML, dry_run=False)
-    assets = by_key(client, vault_id)
+    result = importing(client, 'openapi', OPENAPI_YAML, dry_run=False)
+    assets = by_key(client)
     user = assets['endpoint GET https://api.shop.test:443/v2/users/{id}']
 
     assert result['api'] == {'value': 'openapi https://api.shop.test/v2 (Shop API)', 'version': '2.1.0', 'endpoints': 3}
@@ -103,9 +97,9 @@ def test_openapi_yaml_becomes_an_api_with_endpoints(client: TestClient) -> None:
     swagger = json.dumps({'swagger': '2.0', 'host': 'legacy.shop.test', 'basePath': '/api', 'schemes': ['http'], 'paths': {'/ping': {'get': {}}}})
     relative = json.dumps({'openapi': '3.1.0', 'servers': [{'url': '/v1'}], 'paths': {'/a': {'get': {}}}})
 
-    assert importing(client, vault_id, 'openapi', swagger)['preview'][0]['value'] == 'openapi http://legacy.shop.test/api'
-    assert 'base_url' in importing(client, vault_id, 'openapi', relative, expect=422)['error']['message']
-    assert importing(client, vault_id, 'openapi', relative, base_url='https://x.shop.test')['assets'] >= 4
+    assert importing(client, 'openapi', swagger)['preview'][0]['value'] == 'openapi http://legacy.shop.test/api'
+    assert 'base_url' in importing(client, 'openapi', relative, expect=422)['error']['message']
+    assert importing(client, 'openapi', relative, base_url='https://x.shop.test')['assets'] >= 4
 
 
 def test_yaml_aliases_are_refused(client: TestClient) -> None:
@@ -113,8 +107,6 @@ def test_yaml_aliases_are_refused(client: TestClient) -> None:
     A YAML document with anchors and aliases is refused, so a small file
     cannot expand into a large one.
     """
-
-    vault_id = scoped_vault(client)
     bomb = 'openapi: 3.0.0\na: &a ["x","x"]\nb: &b [*a,*a]\nc: [*b,*b]\npaths: {}\n'
 
-    assert 'aliases' in importing(client, vault_id, 'openapi', bomb, expect=422)['error']['message']
+    assert 'aliases' in importing(client, 'openapi', bomb, expect=422)['error']['message']

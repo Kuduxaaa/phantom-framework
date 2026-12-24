@@ -1,8 +1,5 @@
 """
 Shared lookups, cursors and events of the asset services.
-
-Everything is vault-scoped: an asset of another vault is reported
-exactly like one that does not exist.
 """
 
 import base64
@@ -17,7 +14,7 @@ from app.core.assets.types import Actor
 from app.core.events import EventBus
 from app.core.exceptions import InvalidValueError, NotFoundError
 from app.core.redaction import in_agent_call
-from app.models import ResearchAsset, Vault
+from app.models import ResearchAsset, Workspace, current_workspace
 from app.repositories import (
     AnnotationMarkRepository,
     AssetEventRepository,
@@ -27,7 +24,6 @@ from app.repositories import (
     AssetSourceRepository,
 )
 from app.services.base import BaseService
-from app.services.vault_service import VaultService
 
 
 UPDATED_EVENT = 'asset.updated'
@@ -108,7 +104,7 @@ class AssetAccess(BaseService):
         events: History repository.
         sources: Source reads and sync state.
         marks: Annotation marks of assets.
-        vaults: Vault service.
+        workspace: Workspace service.
     """
 
     def __init__(self, session: AsyncSession, bus: EventBus):
@@ -120,34 +116,30 @@ class AssetAccess(BaseService):
         self.events = AssetEventRepository(session)
         self.sources = AssetSourceRepository(session)
         self.marks = AnnotationMarkRepository(session)
-        self.vaults = VaultService(session, bus)
 
-    async def vault(self, vault_id: int) -> Vault:
+    async def workspace(self) -> Workspace:
         """
-        The vault of the route or tool call.
+        The workspace of the route or tool call.
+        """
+
+        return await current_workspace(self.session)
+
+    async def owned(self, asset_id: int) -> ResearchAsset:
+        """
+        An asset of a workspace.
 
         Raises:
-            NotFoundError: The vault does not exist.
-        """
-
-        return await self.vaults.get(vault_id)
-
-    async def owned(self, vault_id: int, asset_id: int) -> ResearchAsset:
-        """
-        An asset of a vault.
-
-        Raises:
-            NotFoundError: It does not exist or belongs to another vault.
+            NotFoundError: It does not exist.
         """
 
         asset = await self.assets.get(asset_id)
 
-        if asset is None or asset.vault_id != vault_id:
+        if asset is None:
             raise NotFoundError('Asset', asset_id)
 
         return asset
 
-    async def changed(self, vault_id: int, action: str, ids: List[int]) -> None:
+    async def changed(self, action: str, ids: List[int]) -> None:
         """
         Announce created or changed assets (ids and counts only).
         """
@@ -155,13 +147,13 @@ class AssetAccess(BaseService):
         if not ids:
             return
 
-        data: Dict[str, Any] = {'action': action, 'vault_id': vault_id, 'count': len(ids), 'ids': ids[:EVENT_IDS]}
+        data: Dict[str, Any] = {'action': action, 'count': len(ids), 'ids': ids[:EVENT_IDS]}
 
-        await self.announce(UPDATED_EVENT, data, vault_id=vault_id)
+        await self.announce(UPDATED_EVENT, data)
 
-    async def deleted(self, vault_id: int, asset_id: int) -> None:
+    async def deleted(self, asset_id: int) -> None:
         """
         Announce a deleted asset.
         """
 
-        await self.announce(DELETED_EVENT, {'id': asset_id, 'vault_id': vault_id}, vault_id=vault_id)
+        await self.announce(DELETED_EVENT, {'id': asset_id})

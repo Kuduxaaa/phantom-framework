@@ -16,10 +16,9 @@ Design background: `design/intruder-payloads.md`.
 | Field | Notes |
 |---|---|
 | `id`, `uid` | Integer id, plus a 32-hex `uid` that stays the same in exports and is recorded by duplicates. |
-| `vault_id` | Owner. `null` means global. Deleting a vault deletes its collections. |
-| `name` | Unique per owner, compared case-insensitively. A vault collection and a global collection may share a name. |
+| `name` | Unique, compared case-insensitively. |
 | `description`, `category` | The category is short free text, stored lower-case. Suggested values: `xss sqli ssti ssrf lfi rce xxe open-redirect auth idor headers fuzzing wordlist usernames passwords` (`GET .../categories`). |
-| `tags` | Lower-case strings (`a-z 0-9 . _ : / + -`). For now this is a plain JSON array. It moves to the shared Tag model of `design/research-annotations.md` when that model is built: each tag becomes a vault tag, or a global one for global collections, and the filter `tag=` keeps working. |
+| `tags` | Lower-case strings (`a-z 0-9 . _ : / + -`). For now this is a plain JSON array. It moves to the shared Tag model of `design/research-annotations.md` when that model is built: each tag becomes a shared tag, and the filter `tag=` keeps working. |
 | `origin`, `source_ref` | `manual`, or `duplicate` with the original's `uid`. For a built-in list, `source_ref` is its slug. |
 | `actor` | `user` (REST and interface) or `agent` (MCP). Set by the backend, never by the client. |
 | `builtin_key`, `builtin_checksum` | Set only on a [built-in list](#built-in-lists): its stable slug (unique) and the content hash the seeder stores. `builtin_key` makes a collection read-only and leaves it out of the default listing. |
@@ -34,7 +33,7 @@ Design background: `design/intruder-payloads.md`.
 | `value` | Stored exactly as given: whitespace, line breaks and duplicates are kept. |
 | `position` | Sparse ordering key. Items are ordered by `(position, id)`. |
 | `size` | UTF-8 byte length. |
-| `source` | `{kind, ref, vault_id, flow_id, part}`. `kind` is `manual`, `clipboard`, `import` (`ref` = file name) or `flow` (the vault, flow and message part the selection came from). The flow reference is a plain id, so the provenance survives clearing the history. |
+| `source` | `{kind, ref, flow_id, part}`. `kind` is `manual`, `clipboard`, `import` (`ref` = file name) or `flow` (the flow and message part the selection came from). The flow reference is a plain id, so the provenance survives clearing the history. |
 | `actor` | `user` or `agent`. |
 
 Storage: each item is a row indexed on `(collection_id, position, id)`. An
@@ -63,17 +62,15 @@ usernames, weak passwords, JWT secrets and Unicode edge cases.
 
 At startup `sync_builtin_payloads` (`app/services/payloads/seed.py`,
 called from `Container.start`) brings the stored collections in line with
-the files: a new file becomes a global collection marked with its
+the files: a new file becomes a collection marked with its
 `builtin_key`, a changed file (new `builtin_checksum`) replaces that
 collection's items and metadata, an unchanged file does nothing, and a
 removed file deletes its collection (unless it is the last one). The
 user's choice to hide (archive) a built-in is never touched.
 
 A built-in is **read-only**: its items and metadata cannot be changed or
-deleted, only hidden or copied. "Make a copy" duplicates it into the
-vault as an ordinary, editable list. Built-ins are global and carry their
-own `builtin_key`, so they never count against the per-owner collection
-cap and never collide with a user's name. They are left out of the
+deleted, only hidden or copied. "Make a copy" duplicates it as an ordinary, editable list. Built-ins carry their
+own `builtin_key`, so they never count against the collection cap and never collide with a user's name. They are left out of the
 default listing; pass `builtin=include` or `builtin=only` to see them
 (the interface's Payloads page and the Intruder list picker do).
 
@@ -84,7 +81,7 @@ every interface:
 
 | Limit | Value |
 |---|---|
-| Collections per owner (a vault, or the global library) | 1,000 |
+| Collections | 1,000 |
 | Items per collection | 500,000 |
 | Characters per item | 65,536 |
 | Bytes per import (decoded content) | 10 MiB |
@@ -98,50 +95,35 @@ When a request goes over a limit, nothing is stored and the call fails
 with `invalid_value`. The error details carry the limit and, for an item,
 its index.
 
-## Scope and isolation
+## Rules
 
-There are two route trees with the same routes and the same handlers:
-
-| Tree | Reaches | New collections belong to |
-|---|---|---|
-| `/api/v1/payloads/...` | global collections only | the global library |
-| `/api/v1/vaults/{vault_id}/payloads/...` | the vault's collections and the global ones | the vault |
-
-- A vault collection outside the route's scope answers `404 not_found`,
-  exactly like an id that does not exist. Every operation, including
-  preview with a `collection_id`, behaves this way.
 - Bulk operations ignore item ids of other collections. `before_id` and
   single-item routes answer 404 for an item of another collection.
-- A `flow` source must name a flow of the route's vault. On the global
-  tree it is refused with `invalid_value`.
-- Copying out of a vault is always an explicit user action:
-  `duplicate` with `target: "global"`, or adding a selection to a global
-  collection. The item keeps its source vault and flow.
-- Events about a vault collection carry its `vault_id`. Events about a
-  global collection carry `null` and reach every vault.
+- A `flow` source must name an existing flow. The item keeps that
+  reference when it is copied to another collection.
 
 ## REST
 
-Paths are relative to a tree prefix (see above). Errors use the standard
+Paths are relative to `/api/v1/payloads`. Errors use the standard
 body `{"error": {"code", "message", "details"}}`.
 
 ### Collections
 
 | Route | Body / query | Response |
 |---|---|---|
-| `GET /collections` | `visibility=all\|vault\|global` (vault tree), `search`, `category`, `tag`, `archived=exclude\|include\|only`, `builtin=exclude\|include\|only` | `[Collection]`, the vault's own first, then by name. Built-in lists are left out unless `builtin` includes them |
+| `GET /collections` | `search`, `category`, `tag`, `archived=exclude\|include\|only`, `builtin=exclude\|include\|only` | `[Collection]`, by name. Built-in lists are left out unless `builtin` includes them |
 | `POST /collections` | `{name, description?, category?, tags?}` | `201 Collection` |
 | `GET /categories` | | `{suggested: [..], in_use: [..]}` |
 | `GET /collections/{id}` | | `Collection` |
 | `PATCH /collections/{id}` | any of `name, description, category, tags` (`tags` replaces the list) | `Collection` |
-| `POST /collections/{id}/duplicate` | `{name?, target: same\|vault\|global}` | `201 Collection` (default name `"<name> (copy)"`, then `(copy 2)`, ...) |
+| `POST /collections/{id}/duplicate` | `{name?}` | `201 Collection` (default name `"<name> (copy)"`, then `(copy 2)`, ...) |
 | `POST /collections/{id}/archive` | | `Collection` |
 | `POST /collections/{id}/restore` | | `Collection` |
 | `DELETE /collections/{id}` | | `204` |
 
 ```json
 {
-  "id": 3, "uid": "69db9b658d394c99b6d1ae56966c9470", "vault_id": 1, "scope": "vault",
+  "id": 3, "uid": "69db9b658d394c99b6d1ae56966c9470", "scope": "workspace",
   "name": "XSS", "description": null, "category": "xss", "tags": ["reflected"],
   "origin": "manual", "source_ref": null, "actor": "user", "builtin": false, "read_only": false,
   "item_count": 6, "total_bytes": 48, "archived": false, "archived_at": null,
@@ -164,7 +146,7 @@ body `{"error": {"code", "message", "details"}}`.
 "Add to payloads" from a selection in any viewer:
 
 ```json
-POST /api/v1/vaults/1/payloads/collections/3/items
+POST /api/v1/payloads/collections/3/items
 {"text": " exact selected text", "source": {"kind": "flow", "id": 812, "part": "response_body"}}
 ```
 
@@ -180,7 +162,7 @@ POST /api/v1/vaults/1/payloads/collections/3/items
 {
   "collection_id": 3, "item_count": 20000, "start": 1000, "next_cursor": "MjA0ODAwOjEwMDE6MjAwMA",
   "items": [{"id": 1001, "collection_id": 3, "position": 1025024, "value": "<svg onload=alert(1)>", "size": 21,
-             "source": {"kind": "import", "ref": "xss.txt", "vault_id": null, "flow_id": null, "part": null},
+             "source": {"kind": "import", "ref": "xss.txt", "flow_id": null, "part": null},
              "actor": "user", "created_at": "2026-11-27T07:23:51Z", "updated_at": null}]
 }
 ```
@@ -250,22 +232,21 @@ apply here.
 
 The Payloads page (**More › Library › Payloads**, or `G` then `L`):
 
-- The sidebar lists this vault's collections, the global ones and the
+- The sidebar lists this workspace's collections, the global ones and the
   built-in lists, each under its own heading with counts, filters them,
-  and creates a collection inline (in this vault or in the global
+  and creates a collection inline (in this workspace or in the global
   library). Archived collections show on request. Right-click a
   collection (or Shift+F10) for the same actions as its ⋯ menu plus Open
   and Rename (F2, in place): Duplicate, Export, Copy link
   (`[[payloads:id]]`), Attach to conversation, Archive or Restore, and
   Delete (asked in the row; Delete asks too). A built-in list is
-  read-only: its menu offers Make a copy (a duplicate into the vault) and
+  read-only: its menu offers Make a copy (a duplicate into the workspace) and
   Hide (archive) in place of Rename and Delete.
 - A search box above the open list filters its values; it reads nothing
   into memory that is not already paged.
 - A collection's header renames it in place and holds category (with the
   backend's suggestions), tags and description. Its actions: Import,
-  Export (one per line, comma or tab separated, JSON, CSV), Duplicate
-  (next to it, into this vault or into the global library), Archive or
+  Export (one per line, comma or tab separated, JSON, CSV), Duplicate, Archive or
   Restore, and Delete with an in-place confirmation. For a built-in list
   the name and details are read-only, Import gives way to a Make a copy
   button, and the list of values cannot be edited, only copied.
@@ -323,8 +304,7 @@ Events never carry item values.
 
 ## MCP
 
-Every tool takes an optional `vault_id`. With it, the tool works on that
-vault's tree. Without it, the tool works on the global library. Results use
+Results use
 the REST schemas.
 
 | Tool | Hints | REST equivalent |

@@ -117,7 +117,6 @@ class AgentAccess(BaseService):
         API representations of tokens.
         """
 
-        vaults = await self.tokens.vaults_of(token.id for token in tokens)
         counts: Dict[int, int] = {}
 
         for agent in await self.agents.recent_first():
@@ -134,8 +133,6 @@ class AgentAccess(BaseService):
                 status          = token_status(token, now),
                 grants          = GrantSet.parse(token.grants or {}).to_json(),
                 preset          = matching_preset(GrantSet.parse(token.grants or {})),
-                all_vaults      = bool(token.all_vaults),
-                vault_ids       = [] if token.all_vaults else vaults.get(token.id, []),
                 created_at      = token.created_at,
                 expires_at      = token.expires_at,
                 last_used_at    = token.last_used_at,
@@ -161,7 +158,6 @@ class AgentAccess(BaseService):
         """
 
         tokens = tokens or {token.id: token for token in await self.tokens.newest_first(None)}
-        vaults = await self.tokens.vaults_of(tokens)
         now = utc_now()
         inactive = self.runtime.settings.AGENT_INACTIVE_SECONDS
         streams = self.runtime.streams
@@ -177,8 +173,6 @@ class AgentAccess(BaseService):
                 protocol_version       = agent.protocol_version,
                 declared_capabilities  = agent.declared_capabilities or {},
                 granted                = GrantSet.parse(tokens[agent.token_id].grants or {}).to_json(),
-                all_vaults             = bool(tokens[agent.token_id].all_vaults),
-                vault_ids              = vaults.get(agent.token_id, []),
                 status                 = agent_status(agent, tokens[agent.token_id], now, inactive),
                 token_id               = agent.token_id,
                 token_name             = tokens[agent.token_id].name,

@@ -15,7 +15,7 @@ import PNoteMarkdown from '@/components/notes/PNoteMarkdown.vue'
 import PComposer from '@/components/organisms/PComposer.vue'
 import { useBountyStore } from '@/stores/bounty'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { platformLabel, programLine } from '@/utils/bounty'
 import { parseMarkdown } from '@/utils/notes/markdown'
 import { fmtRel } from '@/utils/time'
@@ -26,7 +26,7 @@ const props = defineProps<{ programId: number | null }>()
 const emit = defineEmits<{ close: [] }>()
 
 const bounty = useBountyStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const ui = useUiStore()
 
 const program = ref<BountyProgramDetail | null>(null)
@@ -35,7 +35,7 @@ const working = ref<string>('')
 
 const links = new Map()
 
-const used = computed<boolean>(() => program.value !== null && program.value.vault_id !== null && program.value.vault_id === vaults.activeId)
+const used = computed<boolean>(() => program.value !== null && workspace.ready)
 const waiting = computed<boolean>(() => used.value && Boolean(latest.value?.widened) && latest.value?.adopted_at === null)
 const inside = computed(() => latest.value?.items.filter((item) => item.in_scope) ?? [])
 const outside = computed(() => latest.value?.items.filter((item) => !item.in_scope) ?? [])
@@ -83,18 +83,18 @@ async function act(name: string, work: () => Promise<unknown>, message?: string)
 const refresh = (): Promise<void> => act('refresh', () => bountyApi.refresh(props.programId!))
 
 const use = (): Promise<void> => act('use', async () => {
-  await bountyApi.useProgram(props.programId!, vaults.activeId!)
-  await Promise.all([vaults.load(), bounty.search()])
+  await bountyApi.useProgram(props.programId!)
+  await Promise.all([workspace.load(), bounty.search()])
 }, 'Scope is on and follows this program')
 
 const leave = (): Promise<void> => act('leave', async () => {
   await bountyApi.leaveProgram(props.programId!)
-  await Promise.all([vaults.load(), bounty.search()])
+  await Promise.all([workspace.load(), bounty.search()])
 }, 'Its rules are gone. Scope is still on.')
 
 const adopt = (): Promise<void> => act('adopt', async () => {
   await bountyApi.adopt(props.programId!, latest.value!.id)
-  await vaults.load()
+  await workspace.load()
 }, 'The new scope is in use')
 
 watch(() => props.programId, async (id) => {
@@ -159,7 +159,7 @@ watch(() => props.programId, async (id) => {
     <template #footer>
       <p class="p-program__terms">{{ used ? 'This is the scope you work in.' : 'Turns scope on. Read the rules first.' }}</p>
       <PButton v-if="used" variant="secondary" size="md" :disabled="Boolean(working)" @click="leave">Stop using it</PButton>
-      <PButton v-else variant="primary" size="md" :disabled="!inside.length || vaults.activeId === null || Boolean(working)" @click="use">Use this scope</PButton>
+      <PButton v-else variant="primary" size="md" :disabled="!inside.length || !workspace.ready || Boolean(working)" @click="use">Use this scope</PButton>
     </template>
   </PComposer>
 </template>

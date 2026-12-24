@@ -4,7 +4,7 @@ import { boundContext, contextBytes, contextChange, LIMITS, mergeParts } from '@
 import { ContextPublisher } from '@/utils/agent/contextPublisher'
 import { contextPieces, seesOnlyAgent } from '@/utils/agent/contextSummary'
 
-const BASE = { vault_id: 1, module: 'proxy', page: 'proxy' }
+const BASE = { module: 'proxy', page: 'proxy' }
 
 describe('context builder', () => {
   it('merges module parts on top of the page', () => {
@@ -14,8 +14,7 @@ describe('context builder', () => {
       { visible: { items: [{ kind: 'flow', id: 812, summary: { method: 'GET', status: 200 } }], total: 730 } },
     ])
 
-    expect(context).toEqual({
-      vault_id: 1, module: 'proxy', page: 'proxy/history',
+    expect(context).toEqual({ module: 'proxy', page: 'proxy/history',
       open: [{ kind: 'flow', id: 812 }],
       selection: { refs: [{ kind: 'flow', id: 812 }, { kind: 'flow', id: 813 }] },
       visible: { items: [{ kind: 'flow', id: 812, summary: { method: 'GET', status: 200 } }], total: 730 },
@@ -27,14 +26,13 @@ describe('context builder', () => {
   })
 
   it('knows when the agent sees only the Agent page itself', () => {
-    expect(seesOnlyAgent({ vault_id: 1, module: 'agent', page: 'agent' } as WorkspaceContext)).toBe(true)
-    expect(seesOnlyAgent({ vault_id: 1, module: 'agent', page: 'agent', open: [{ kind: 'note', id: 4 }] } as WorkspaceContext)).toBe(false)
+    expect(seesOnlyAgent({ module: 'agent', page: 'agent' } as WorkspaceContext)).toBe(true)
+    expect(seesOnlyAgent({ module: 'agent', page: 'agent', open: [{ kind: 'note', id: 4 }] } as WorkspaceContext)).toBe(false)
   })
 
   it('bounds counts, values and the selected text', () => {
     const long = 'x'.repeat(500)
-    const context = boundContext({
-      vault_id: 1, module: 'Proxy!', page: 'proxy/History?',
+    const context = boundContext({ module: 'Proxy!', page: 'proxy/History?',
       open: Array.from({ length: 30 }, (_, id) => ({ kind: 'flow', id })),
       selection: { refs: [], text: { text: 'y'.repeat(5_000), source: { kind: 'flow', id: 1 } } },
       visible: { items: Array.from({ length: 80 }, (_, id) => ({ kind: 'flow', id, summary: { a: long, b: 1, c: 2, d: 3, e: 4, f: 5, g: 6, h: 7, i: 8, nested: {} as never } })) },
@@ -53,7 +51,7 @@ describe('context builder', () => {
 
   it('trims visible rows first to fit the size limit', () => {
     const items = Array.from({ length: 50 }, (_, id) => ({ kind: 'flow' as const, id, summary: { path: `/${'p'.repeat(190)}` } }))
-    const context = boundContext({ vault_id: 1, module: 'proxy', page: 'proxy/history', open: [{ kind: 'flow', id: 1 }], visible: { items } }, 4_000)
+    const context = boundContext({ module: 'proxy', page: 'proxy/history', open: [{ kind: 'flow', id: 1 }], visible: { items } }, 4_000)
 
     expect(contextBytes(context)).toBeLessThanOrEqual(4_000)
     expect(context.visible!.items.length).toBeLessThan(50)

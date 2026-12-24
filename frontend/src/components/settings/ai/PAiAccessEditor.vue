@@ -3,15 +3,13 @@
  * The permissions of one connection, edited in place: the preset, then,
  * folded, what a model provider runs without asking and the matrix. Saving applies
  * to the connection's next call (a Bridge token's open streams close).
- * A Bridge token limited to some vaults before AI access became global
- * says so and can be made global here.
  */
 
 import { computed, ref, watch } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PFold from '@/components/molecules/PFold.vue'
 import type { Grants, PermissionModel } from '@/api/connectionsTypes'
-import { t, tn } from '@/i18n'
+import { t } from '@/i18n'
 import { useConnectionsStore } from '@/stores/connections'
 import { useProvidersStore } from '@/stores/providers'
 import { useUiStore } from '@/stores/ui'
@@ -85,17 +83,6 @@ async function save(): Promise<void> {
     saving.value = false
   }
 }
-
-/**
- * Let a restricted Bridge token reach every vault.
- */
-async function makeGlobal(): Promise<void> {
-  try {
-    await connections.update(props.row.token!.id, { all_vaults: true, vault_ids: [] })
-  } catch (error) {
-    ui.fail(error)
-  }
-}
 </script>
 
 <template>
@@ -103,11 +90,7 @@ async function makeGlobal(): Promise<void> {
     <header class="p-ai-editor__head">
       <div>
         <h3>{{ row.name }} <span class="p-ai-kind-badge" :data-kind="row.kind">{{ KIND_LABELS[row.kind] }}</span></h3>
-        <p v-if="row.token && !row.token.all_vaults">
-          {{ tn('ai.editor.limited', row.token.vault_ids.length) }}
-          <button type="button" class="p-ai-link" @click="makeGlobal">{{ t('ai.editor.allowAll') }}</button>
-        </p>
-        <p v-else>{{ row.provider ? t('ai.editor.everyProvider') : t('ai.editor.everyToken') }}</p>
+        <p>{{ row.provider ? t('ai.editor.everyProvider') : t('ai.editor.everyToken') }}</p>
       </div>
 
       <div class="p-conn-actions">

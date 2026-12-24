@@ -62,7 +62,7 @@ class SyncResult(BaseModel):
 class ProgramRead(ReadSchema):
     """
     A program as the provider lists it, with the provider's id and link,
-    its states kept apart, whether it is watched, the linked vault, the
+    its states kept apart, whether it is watched, the linked workspace, the
     latest scope snapshot's summary and whether the platform names a
     picture for it (served at `/bounty/programs/{id}/picture`).
     """
@@ -80,7 +80,7 @@ class ProgramRead(ReadSchema):
     currency:         Optional[str] = None
     listed:           bool = True
     watched:          bool = False
-    vault_id:         Optional[int] = None
+    in_use:           bool = False
     fetched_at:       Optional[UTCDateTime] = None
     scope_fetched_at: Optional[UTCDateTime] = None
     scope_items:      int = 0
@@ -136,7 +136,7 @@ class SnapshotRead(ReadSchema):
     """
     One scope snapshot: the items, the checksum, the difference from the
     snapshot before, whether it widened scope, and when it was adopted
-    into the linked vault.
+    into the linked workspace.
     """
 
     id:         int
@@ -150,37 +150,25 @@ class SnapshotRead(ReadSchema):
     fetched_at: Optional[UTCDateTime] = None
 
 
-class VaultFromProgram(Schema):
-    """
-    Create a vault from a program's latest scope snapshot. `confirm` must
-    be true: the user has read the program's rules and is authorised to
-    test what the scope lists.
-    """
-
-    confirm: bool = False
-    name:    Optional[Annotated[str, StringConstraints(min_length=1, max_length=200, strip_whitespace=True)]] = None
-
-
 class ProgramWorkspace(Schema):
     """
-    Test within a program's latest scope in an existing vault. `confirm`
-    must be true, as when creating a vault from the program.
+    Test within a program's latest scope in an existing workspace. `confirm`
+    must be true, as when creating a workspace from the program.
     """
 
-    vault_id: int
     confirm:  bool = False
 
 
 class InboxItem(BaseModel):
     """
     A scope change not marked seen: the program, the snapshot with its
-    difference, and whether it waits for adoption into a vault.
+    difference, and whether it waits for adoption into a workspace.
     """
 
     program_id:     int
     program_name:   str
     handle:         str
-    vault_id:       Optional[int] = None
+    in_use:         bool = False
     pending_review: bool = False
     snapshot:       SnapshotRead
 

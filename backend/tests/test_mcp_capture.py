@@ -19,9 +19,9 @@ from app.mcp.guards import refuse_workstation_control
 from app.schemas.retention import RetentionPolicy
 from app.services.capture import RetentionService
 from tests.agent_support import issue_token
-from tests.annotations_support import seed_flows, two_vaults, vault_url
+from tests.annotations_support import seed_flows, scoped_workspace, workspace_url
 from tests.capture_support import API, put_capture, stored_flows
-from tests.test_mcp import rpc, tool, tool_error
+from tests.test_mcp import rpc, tool
 
 
 def test_tools_are_read_only(client: TestClient) -> None:
@@ -43,7 +43,7 @@ def test_tools_are_read_only(client: TestClient) -> None:
     for name in ('proxy_capture_get', 'proxy_retention_get', 'flow_stats', 'flow_prune'):
         assert tools[name].annotations.read_only_hint is True
 
-    assert tools['flow_prune'].input_schema['required'] == ['vault_id']
+    assert 'required' not in tools['flow_prune'].input_schema
 
 
 def test_read_tools_match_rest(client: TestClient) -> None:
@@ -52,14 +52,14 @@ def test_read_tools_match_rest(client: TestClient) -> None:
     MCP are the ones REST serves.
     """
 
-    vault_id, _ = two_vaults(client)
-    seed_flows(client, vault_id, [{'response_body': b'abc'}])
+    scoped_workspace(client)
+    seed_flows(client, [{'response_body': b'abc'}])
     put_capture(client, exclude_static=True)
     client.put(f'{API}/proxy/retention', json={'max_flows': 50})
 
     assert tool(client, 'proxy_capture_get') == client.get(f'{API}/proxy/capture').json()
     assert tool(client, 'proxy_retention_get') == client.get(f'{API}/proxy/retention').json()
-    assert tool(client, 'flow_stats', vault_id=vault_id) == client.get(f'{vault_url(vault_id)}/flows/stats').json()
+    assert tool(client, 'flow_stats') == client.get(f'{workspace_url()}/flows/stats').json()
 
 
 def test_agents_preview_and_prune_with_the_delete_grant(client: TestClient) -> None:
@@ -68,24 +68,24 @@ def test_agents_preview_and_prune_with_the_delete_grant(client: TestClient) -> N
     http_evidence.delete: refused without it, done with Full access.
     """
 
-    vault_id, _ = two_vaults(client)
-    seed_flows(client, vault_id, [{} for _ in range(5)])
+    scoped_workspace(client)
+    seed_flows(client, [{} for _ in range(5)])
 
-    preview = tool(client, 'flow_prune', vault_id=vault_id, max_flows=2)
+    preview = tool(client, 'flow_prune', max_flows=2)
 
     assert preview['dry_run'] is True and preview['deleted'] == 3 and preview['limits']['max_flows'] == 2
-    assert len(stored_flows(client, vault_id)) == 5
+    assert len(stored_flows(client)) == 5
 
     reader, _token = issue_token(client, preset='research_assistant')
-    refused = rpc(client, 'tools/call', {'name': 'flow_prune_apply', 'arguments': {'vault_id': vault_id, 'max_flows': 2}}, token=reader).json()['result']
+    refused = rpc(client, 'tools/call', {'name': 'flow_prune_apply', 'arguments': {'max_flows': 2}}, token=reader).json()['result']
 
     assert json.loads(refused['content'][0]['text'])['error']['code'] == 'permission_denied'
-    assert len(stored_flows(client, vault_id)) == 5
+    assert len(stored_flows(client)) == 5
 
-    applied = tool(client, 'flow_prune_apply', vault_id=vault_id, max_flows=2)
+    applied = tool(client, 'flow_prune_apply', max_flows=2)
 
     assert applied['dry_run'] is False and applied['deleted'] == 3
-    assert len(stored_flows(client, vault_id)) == 2
+    assert len(stored_flows(client)) == 2
 
 
 def test_agents_cannot_change_the_policy(client: TestClient) -> None:
@@ -117,22 +117,22 @@ def test_replay_cannot_reach_retention_or_prune_endpoints() -> None:
 
     for url in (
         'http://127.0.0.1:8000/api/v1/proxy/retention',
-        'http://localhost:8000/api/v1/vaults/1/flows/prune',
-        'http://[::1]:8000/api/v1/vaults/7/flows/prune/',
+        'http://localhost:8000/api/v1/workspace/1/flows/prune',
+        'http://[::1]:8000/api/v1/workspace/7/flows/prune/',
     ):
         with pytest.raises(PermissionDeniedError):
             refuse_workstation_control(url, '/api/v1')
 
     with pytest.raises(PermissionDeniedError):
-        refuse_workstation_control('http://127.0.0.1:8000/api/v1/vaults/1/flows/stats', '/api/v1')
+        refuse_workstation_control('http://127.0.0.1:8000/api/v1/workspace/1/flows/stats', '/api/v1')
 
-    refuse_workstation_control('http://127.0.0.1:8000/app/vaults/1', '/api/v1')
-    refuse_workstation_control('https://target.test/api/v1/vaults/1/flows/prune', '/api/v1')
+    refuse_workstation_control('http://127.0.0.1:8000/app/workspace/1', '/api/v1')
+    refuse_workstation_control('https://target.test/api/v1/workspace/1/flows/prune', '/api/v1')
 
 
 def test_agents_cannot_reach_the_api_by_any_spelling_of_this_machine() -> None:
     """
-    Token minting, other vaults and purges stay out of reach: encoded or
+    Token minting, other workspace and purges stay out of reach: encoded or
     dotted paths, mapped and unspecified addresses, names that resolve
     here and this machine's own interface addresses are all refused.
     """
@@ -143,8 +143,8 @@ def test_agents_cannot_reach_the_api_by_any_spelling_of_this_machine() -> None:
 
     urls = [
         'http://127.0.0.1:8000/api/v1/connections/tokens',
-        'http://127.0.0.2:8000/api/v1/vaults/2/files',
-        'http://0.0.0.0:8000/api/v1/vaults/1/files/3/purge',
+        'http://127.0.0.2:8000/api/v1/workspace/2/files',
+        'http://0.0.0.0:8000/api/v1/workspace/1/files/3/purge',
         'http://[::ffff:127.0.0.1]:8000/api/v1/connections/tokens',
         'http://127.0.0.1:8000/api%2Fv1/connections/tokens',
         'http://127.0.0.1:8000/static/../api/v1/connections/tokens',

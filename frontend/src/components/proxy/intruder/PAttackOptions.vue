@@ -11,7 +11,7 @@ import { onMounted, ref } from 'vue'
 import PToggle from '@/components/atoms/PToggle.vue'
 import { sessionProfilesApi } from '@/api/resources'
 import type { SessionProfile } from '@/api/sessionProfileTypes'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import type { AttackOptions } from '@/api/intruderTypes'
 import type { AttackDraftState } from '@/composables/useAttackDraft'
 
@@ -21,12 +21,12 @@ interface Props {
 
 const props = defineProps<Props>()
 
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const accounts = ref<SessionProfile[]>([])
 
 onMounted(async () => {
   try {
-    accounts.value = vaults.activeId === null ? [] : await sessionProfilesApi.list(vaults.activeId)
+    accounts.value = !workspace.ready ? [] : await sessionProfilesApi.list()
   } catch {
     accounts.value = []
   }

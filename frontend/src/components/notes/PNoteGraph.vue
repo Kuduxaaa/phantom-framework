@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The vault's notes graph: every note and the requests, findings,
+ * The workspace's notes graph: every note and the requests, findings,
  * targets and other objects they reference, laid out by force.
  *
  * The legend doubles as the kind filter, a search marks matching nodes,
@@ -18,14 +18,14 @@ import { KIND_COLOUR, useNoteGraph } from '@/composables/useNoteGraph'
 import { useOpenObject } from '@/composables/useOpenObject'
 import { useNotesStore } from '@/stores/notes'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { buildGraph, type GraphPoint, type GraphView } from '@/utils/notes/graph'
 import { kindLabel } from '@/utils/notes/objects'
 
 const emit = defineEmits<{ close: [] }>()
 
 const notes = useNotesStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const ui = useUiStore()
 const openObject = useOpenObject()
 
@@ -73,12 +73,12 @@ function toggle(kind: NoteLinkKind): void {
 }
 
 async function load(): Promise<void> {
-  if (vaults.activeId === null) {
+  if (!workspace.ready) {
     return
   }
 
   try {
-    graph.value = await notesApi.graph(vaults.activeId)
+    graph.value = await notesApi.graph()
   } catch (error) {
     ui.fail(error)
   } finally {
@@ -112,7 +112,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
 })
 
-watch(() => vaults.activeId, () => ((loading.value = true), load()))
+watch(() => workspace.ready, () => ((loading.value = true), load()))
 </script>
 
 <template>

@@ -181,14 +181,14 @@ async def same_agent(live: Live, token: str) -> str:
 
 async def lab(live: Live, token: str) -> Dict[str, Any]:
     """
-    A vault and a conversation of the user with the channel's agent.
+    A workspace and a conversation of the user with the channel's agent.
     """
 
-    vault = await user(live, 'POST', '/api/v1/vaults', json={'name': 'Channel lab', 'target_domain': 'channel.test'})
+    workspace = await user(live, 'PATCH', '/api/v1/workspace', json={'name': 'Channel lab', 'target_domain': 'channel.test'})
     agent_id = await same_agent(live, token)
-    chat = await user(live, 'POST', f'{BRIDGE}/conversations', json={'vault_id': vault['id'], 'agent_id': agent_id})
+    chat = await user(live, 'POST', f'{BRIDGE}/conversations', json={'agent_id': agent_id})
 
-    return {'vault': vault, 'agent_id': agent_id, 'chat': chat}
+    return {'workspace': workspace, 'agent_id': agent_id, 'chat': chat}
 
 
 async def say(live: Live, conversation_id: int, text: str, key: str, refs: Optional[list] = None) -> Dict[str, Any]:

@@ -28,7 +28,7 @@ from app.services.notes.views import as_utc
 from app.services.reports.access import ReportAccess
 from app.services.reports.exchanges import exchange_text
 from app.services.reports.views import section_read, utcnow
-from app.services.vault_service import VaultService
+from app.services.workspace_service import WorkspaceService
 
 
 MAX_MATCHES = 20
@@ -112,13 +112,13 @@ class ReportResolver(ReportAccess):
     Resolve reports for reading, rendering and validation.
     """
 
-    async def labels(self, vault_id: int, bodies: Sequence[str]) -> Dict[str, Optional[str]]:
+    async def labels(self, bodies: Sequence[str]) -> Dict[str, Optional[str]]:
         """
         Current labels of everything the texts reference, by `kind:id`.
         """
 
         pairs = collect(bodies)[:MAX_REFERENCES_PER_REPORT]
-        found = await NoteLinkService(self.session, self.bus).labels(vault_id, pairs) if pairs else {}
+        found = await NoteLinkService(self.session, self.bus).labels(pairs) if pairs else {}
 
         return {label_key(kind, object_id): label for (kind, object_id), label in found.items()}
 
@@ -135,12 +135,12 @@ class ReportResolver(ReportAccess):
         """
 
         rows = sections if sections is not None else await self.sections.of_report(report.id)
-        vault = await VaultService(self.session, self.bus).get(report.vault_id)
+        workspace = await WorkspaceService(self.session, self.bus).get()
 
-        findings = await self.sources.findings(report.vault_id, [row.finding_id for row in rows if row.finding_id is not None])
-        flows = await self.sources.exchanges(report.vault_id, [flow_id for row in rows for flow_id in row.evidence_flow_ids or []])
-        notes = await self.sources.notes(report.vault_id, [row.note_id for row in rows if row.note_id is not None])
-        attached = await FileAttachmentRepository(self.session).of_objects(report.vault_id, 'finding', list(findings))
+        findings = await self.sources.findings([row.finding_id for row in rows if row.finding_id is not None])
+        flows = await self.sources.exchanges([flow_id for row in rows for flow_id in row.evidence_flow_ids or []])
+        notes = await self.sources.notes([row.note_id for row in rows if row.note_id is not None])
+        attached = await FileAttachmentRepository(self.session).of_objects('finding', list(findings))
 
         resolved = []
 
@@ -171,8 +171,8 @@ class ReportResolver(ReportAccess):
             branding     = dict(report.branding or {}),
             meta         = dict(report.meta or {}),
             sections     = resolved,
-            labels       = await self.labels(report.vault_id, texts),
-            scope        = {'target_domain': vault.target_domain, **(vault.scope_rules or {} if vault.scope_enabled else {})},
+            labels       = await self.labels(texts),
+            scope        = {'target_domain': workspace.target_domain, **(workspace.scope_rules or {} if workspace.scope_enabled else {})},
             generated_at = utcnow().isoformat(timespec='seconds'),
         )
 
@@ -194,8 +194,8 @@ class ReportResolver(ReportAccess):
         comment counts, a few queries for all of them.
         """
 
-        findings = await self.sources.findings(report.vault_id, [row.finding_id for row in rows if row.finding_id is not None])
-        labels = await self.labels(report.vault_id, [row.body for row in rows])
+        findings = await self.sources.findings([row.finding_id for row in rows if row.finding_id is not None])
+        labels = await self.labels([row.body for row in rows])
         comments = await self.comments.of_report(report.id, resolved=False)
         open_by_section: Dict[int, int] = {}
 

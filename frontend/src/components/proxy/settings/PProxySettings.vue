@@ -29,16 +29,16 @@ import PSettingsRecording from './capture/PSettingsRecording.vue'
 import PSettingsRetention from './capture/PSettingsRetention.vue'
 import { useProxySettingsForm } from '@/composables/useProxySettingsForm'
 import { useCaptureStore } from '@/stores/capture'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 const { settings, loadError, host, port, saving, portError, dirty, exposedChoice, load, save, discard } = useProxySettingsForm()
 
 const capture = useCaptureStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 
 onMounted(() => void capture.load())
 
-watch(() => vaults.activeId, () => void capture.loadStats())
+watch(() => workspace.ready, () => void capture.loadStats())
 </script>
 
 <template>

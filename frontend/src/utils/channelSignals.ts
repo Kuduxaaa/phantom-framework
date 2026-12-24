@@ -1,11 +1,11 @@
 /**
  * What a module row of the sidebar shows at its end, so a module's state
  * reads without opening it: a live dot while the proxy captures into
- * this vault or a scan runs, and how many targets and findings the
- * vault holds (findings marked hot while any is critical or high).
+ * this workspace or a scan runs, and how many targets and findings the
+ * workspace holds (findings marked hot while any is critical or high).
  */
 
-import type { VaultStats } from '@/types'
+import type { WorkspaceStats } from '@/types'
 
 export interface ChannelSignal {
   count?: number
@@ -14,12 +14,12 @@ export interface ChannelSignal {
 }
 
 export interface SignalFacts {
-  stats:     VaultStats | null | undefined
+  stats:     WorkspaceStats | null | undefined
   capturing: boolean
 }
 
 /**
- * The signal of every vault module that has one, by its view id.
+ * The signal of every workspace module that has one, by its view id.
  */
 export function channelSignals(facts: SignalFacts): Record<string, ChannelSignal> {
   const signals: Record<string, ChannelSignal> = {}

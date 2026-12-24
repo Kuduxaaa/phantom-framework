@@ -7,7 +7,6 @@ untouched.
 
 from pathlib import Path
 
-from fastapi.testclient import TestClient
 
 from app.api.body_limit import BodyLimitMiddleware
 from app.config import Settings
@@ -30,16 +29,16 @@ def limited(tmp_path: Path, **overrides) -> Settings:
 
 def test_large_bodies_are_refused_with_the_standard_error(tmp_path: Path) -> None:
     with build_client(limited(tmp_path)) as client:
-        vault = client.post('/api/v1/vaults', json={'name': 'Lab', 'target_domain': '127.0.0.1'}).json()
-        big = client.post(f'/api/v1/vaults/{vault["id"]}/targets', json={'identifier': '127.0.0.1', 'notes': 'x' * 10_000})
+        client.patch('/api/v1/workspace', json={'name': 'Lab', 'target_domain': '127.0.0.1'})
+        big = client.post('/api/v1/targets', json={'identifier': '127.0.0.1', 'notes': 'x' * 10_000})
 
         def chunks():
             for _ in range(10):
                 yield b'x' * 1024
 
-        streamed = client.post(f'/api/v1/vaults/{vault["id"]}/targets', content=chunks(), headers={'Content-Type': 'application/json'})
-        upload = client.post(f'{files_url(vault["id"])}/upload', params={'name': 'dump.bin'}, content=b'\x00' * 20_000)
-        small = client.post(f'/api/v1/vaults/{vault["id"]}/targets', json={'identifier': '127.0.0.1'})
+        streamed = client.post('/api/v1/targets', content=chunks(), headers={'Content-Type': 'application/json'})
+        upload = client.post(f'{files_url()}/upload', params={'name': 'dump.bin'}, content=b'\x00' * 20_000)
+        small = client.post('/api/v1/targets', json={'identifier': '127.0.0.1'})
 
     assert big.status_code == 413 and big.json()['error'] == {'code': 'too_large', 'message': 'The request body is larger than 4,096 bytes', 'details': {'limit': 4096}}
     assert streamed.status_code == 413
@@ -48,9 +47,9 @@ def test_large_bodies_are_refused_with_the_standard_error(tmp_path: Path) -> Non
 
 
 def test_routes_choose_their_limit() -> None:
-    middleware = BodyLimitMiddleware(None, default=10, routes=(('POST', r'/api/v1/vaults/\d+/files(/upload)?', 100),))
+    middleware = BodyLimitMiddleware(None, default=10, routes=(('POST', r'/api/v1/files(/upload)?', 100),))
 
-    assert middleware.limit_for('POST', '/api/v1/vaults/3/files/upload') == 100
-    assert middleware.limit_for('POST', '/api/v1/vaults/3/files') == 100
-    assert middleware.limit_for('PUT', '/api/v1/vaults/3/files/upload') == 10
-    assert middleware.limit_for('POST', '/api/v1/vaults/3/files/7/duplicate') == 10
+    assert middleware.limit_for('POST', '/api/v1/files/upload') == 100
+    assert middleware.limit_for('POST', '/api/v1/files') == 100
+    assert middleware.limit_for('PUT', '/api/v1/files/upload') == 10
+    assert middleware.limit_for('POST', '/api/v1/files/7/duplicate') == 10

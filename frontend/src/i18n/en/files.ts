@@ -166,8 +166,8 @@ const files = {
     noMatch:     'No file names match',
     trash:       'The trash is empty',
     archived:    'Nothing is archived',
-    noVault:     'Nothing here yet',
-    noVaultHint: 'Set up a target first.',
+    noWorkspace:     'Nothing here yet',
+    noWorkspaceHint: 'Set up a target first.',
   },
 
   attached: {
@@ -194,7 +194,7 @@ const files = {
   },
 
   errors: {
-    noVault: 'The workspace is not ready yet',
+    noWorkspace: 'Phantom is still starting',
   },
 
   done: {

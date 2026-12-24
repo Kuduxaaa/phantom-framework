@@ -66,10 +66,10 @@ class InterceptUpdate(Schema):
             that is held, unchanged.
         requests: Hold requests before they are sent upstream.
         responses: Hold responses before they are returned to the client.
-        in_scope_only: Hold only traffic to hosts in the capture vault's
+        in_scope_only: Hold only traffic to hosts in the capture workspace's
             scope.
         block_out_of_scope: Strict scope: refuse requests to hosts outside
-            the capture vault's scope.
+            the capture workspace's scope.
     """
 
     enabled:            Optional[bool] = None
@@ -89,13 +89,12 @@ class InterceptItemSummary(ReadSchema):
     Attributes:
         id: Item identifier, unique while the application runs.
         direction: 'request' or 'response'.
-        vault_id: Capture vault.
         method: Request method.
         url: Request URL.
         scheme: http or https.
         host: Upstream host.
         port: Upstream port.
-        in_scope: Whether the host is in the vault scope.
+        in_scope: Whether the host is in the workspace scope.
         status_code: Response status, for response items.
         body_size: Size of the held body (declared size when it is larger
             than the body limit).
@@ -107,7 +106,6 @@ class InterceptItemSummary(ReadSchema):
 
     id:            int
     direction:     Direction
-    vault_id:      Optional[int] = None
     method:        str
     url:           str
     scheme:        str
@@ -401,7 +399,6 @@ class InterceptReleased(ReadSchema):
     Attributes:
         id: Item identifier.
         direction: 'request' or 'response'.
-        vault_id: Capture vault.
         decision: 'forward' or 'drop'.
         reason: 'user', 'release' (forward all), 'disabled', 'timeout',
             'stopped' (proxy stopped) or 'cancelled' (client went away).
@@ -410,7 +407,6 @@ class InterceptReleased(ReadSchema):
 
     id:        int
     direction: Direction
-    vault_id:  Optional[int] = None
     decision:  DecisionName
     reason:    ReleaseReasonName
     edited:    bool

@@ -43,22 +43,22 @@ class AssetDetailReader(AssetAccess):
         rows = await self.observations.page(asset.id, decode_cursor(cursor), limit + 1, kind)
         more = len(rows) > limit
         rows = rows[:limit]
-        exists = await self.existence(asset.vault_id, rows)
+        exists = await self.existence(rows)
         items = [observation_read(row, exists.get(row.id)) for row in rows]
         last = rows[-1] if rows and more else None
 
         return ObservationPage(items=items, next_cursor=encode_cursor(last.observed_at, last.id) if last else None)
 
-    async def existence(self, vault_id: int, rows: List[AssetObservation]) -> Dict[int, bool]:
+    async def existence(self, rows: List[AssetObservation]) -> Dict[int, bool]:
         """
         Whether the flow, finding or target behind each observation is
         still stored (scans are not checked).
         """
 
         found: Dict[int, bool] = {}
-        flows = await self.sources.existing_flows(vault_id, [row.source_id for row in rows if row.source_kind == 'proxy_flow' and row.source_id])
-        findings = await self.sources.finding_labels(vault_id, [row.source_id for row in rows if row.source_kind in ('finding', 'signature') and row.source_id])
-        targets = await self.sources.target_labels(vault_id, [row.source_id for row in rows if row.source_kind == 'target' and row.source_id])
+        flows = await self.sources.existing_flows([row.source_id for row in rows if row.source_kind == 'proxy_flow' and row.source_id])
+        findings = await self.sources.finding_labels([row.source_id for row in rows if row.source_kind in ('finding', 'signature') and row.source_id])
+        targets = await self.sources.target_labels([row.source_id for row in rows if row.source_kind == 'target' and row.source_id])
 
         for row in rows:
             if row.source_kind == 'proxy_flow':
@@ -82,9 +82,9 @@ class AssetDetailReader(AssetAccess):
         pairs += [(edge, 'in', 'asset', edge.source_asset_id) for edge in incoming]
 
         asset_ids = [peer_id for _edge, _direction, kind, peer_id in pairs if kind == 'asset']
-        assets = {row.id: row for row in await self.assets.of_vault(asset.vault_id, asset_ids)}
-        findings = await self.sources.finding_labels(asset.vault_id, [peer_id for _e, _d, kind, peer_id in pairs if kind == 'finding'])
-        targets = await self.sources.target_labels(asset.vault_id, [peer_id for _e, _d, kind, peer_id in pairs if kind == 'target'])
+        assets = {row.id: row for row in await self.assets.of_workspace(asset_ids)}
+        findings = await self.sources.finding_labels([peer_id for _e, _d, kind, peer_id in pairs if kind == 'finding'])
+        targets = await self.sources.target_labels([peer_id for _e, _d, kind, peer_id in pairs if kind == 'target'])
         reads = []
 
         for edge, direction, kind, peer_id in pairs:
@@ -106,12 +106,12 @@ class AssetDetailReader(AssetAccess):
         The asset in full.
         """
 
-        annotations = await AnnotationRepository(self.session).for_objects(asset.vault_id, AnnotationKind.ASSET, [asset.id])
+        annotations = await AnnotationRepository(self.session).for_objects(AnnotationKind.ASSET, [asset.id])
         annotation = annotations[0] if annotations else None
         findings = await self.relations.peer_count(asset.id, 'finding')
         page = await self.observation_page(asset, None, FIRST_OBSERVATIONS)
         history = await self.events.recent(asset.id, HISTORY)
-        notes = await NoteLinkRepository(self.session).backlinks(asset.vault_id, LinkKind.ASSET, asset.id, BACKLINKS)
+        notes = await NoteLinkRepository(self.session).backlinks(LinkKind.ASSET, asset.id, BACKLINKS)
         counts = asset.sources or {}
 
         links = AssetLinks(
@@ -135,11 +135,11 @@ class AssetDetailReader(AssetAccess):
 
     async def program_scope(self, asset: ResearchAsset) -> List[ProgramScopeItem]:
         """
-        The scope items of the programs linked to the vault that name the
+        The scope items of the programs linked to the workspace that name the
         asset's host, from each program's latest snapshot.
         """
 
-        programs = (await self.session.execute(select(BountyProgram).where(BountyProgram.vault_id == asset.vault_id))).scalars().all()
+        programs = (await self.session.execute(select(BountyProgram))).scalars().all()
         found: List[ProgramScopeItem] = []
 
         for program in programs:

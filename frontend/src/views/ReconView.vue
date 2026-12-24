@@ -18,7 +18,7 @@ import { useRouteObject } from '@/composables/useRouteObject'
 import { useShellPlace } from '@/composables/useShellPlace'
 import { useReconStore } from '@/stores/recon'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 const LEARNS: { icon: IconName; title: string; text: string }[] = [
   { icon: 'globe', title: 'Names', text: 'The subdomains they forgot about, and the ones anyone could claim.' },
@@ -28,7 +28,7 @@ const LEARNS: { icon: IconName; title: string; text: string }[] = [
 ]
 
 const recon = useReconStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const ui = useUiStore()
 
 const { view, group } = useShellPlace()
@@ -51,7 +51,7 @@ watch([id, () => recon.ready], ([next, ready]) => {
   <PMainPanel>
     <PReconPage v-if="run" :key="run.id" :run="run" />
 
-    <div v-else-if="vaults.active && recon.ready && id === null" class="p-page">
+    <div v-else-if="workspace.current && recon.ready && id === null" class="p-page">
       <div class="p-page__body">
         <PPageHead title="Recon" hint="Snoop first, test later.">
           <template #tabs><PGroupTabs v-if="group" class="p-recon-tabs" :group="group" :view="view" /></template>
@@ -68,7 +68,7 @@ watch([id, () => recon.ready], ([next, ready]) => {
       </div>
     </div>
 
-    <PEmptyTorii v-else-if="!vaults.active" as="h1" title="Nothing here yet" hint="Add a target in Overview and we can get nosy." />
+    <PEmptyTorii v-else-if="!workspace.current" as="h1" title="Nothing here yet" hint="Add a target in Overview and we can get nosy." />
     <div v-else class="p-page" role="status" aria-busy="true" aria-label="Loading" />
   </PMainPanel>
 </template>

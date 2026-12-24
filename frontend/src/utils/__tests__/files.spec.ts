@@ -22,8 +22,8 @@ describe('viewerFor', () => {
 
 describe('file helpers', () => {
   it('builds content URLs and icons', () => {
-    expect(contentUrl(3, 9)).toBe('/api/v1/vaults/3/files/9/content')
-    expect(contentUrl(3, 9, true)).toBe('/api/v1/vaults/3/files/9/content?inline=true')
+    expect(contentUrl(9)).toBe('/api/v1/files/9/content')
+    expect(contentUrl(9, true)).toBe('/api/v1/files/9/content?inline=true')
     expect(kindIcon('image')).toBe('image')
   })
 

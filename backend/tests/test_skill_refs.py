@@ -20,7 +20,7 @@ def agent(grants: dict) -> Principal:
     An agent principal holding `grants`.
     """
 
-    return Principal(kind=PrincipalKind.AGENT, grants=GrantSet.parse(grants), vault_ids=frozenset({1}), agent_id=1, token_id=1, token_label='t', transport='mcp')
+    return Principal(kind=PrincipalKind.AGENT, grants=GrantSet.parse(grants), agent_id=1, token_id=1, token_label='t', transport='mcp')
 
 
 def test_skill_reference_takes_a_slug() -> None:

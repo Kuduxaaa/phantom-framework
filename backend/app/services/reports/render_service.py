@@ -125,31 +125,31 @@ class ReportRenderService(ReportResolver):
 
         return validate(resolved, template_of(report.template), open_comments, await self.export_mode() == 'reveal')
 
-    async def validate(self, vault_id: int, report_id: int) -> ValidationRead:
+    async def validate(self, report_id: int) -> ValidationRead:
         """
         Errors and warnings of a report.
 
         Raises:
-            NotFoundError: The report is not in the vault.
+            NotFoundError: The report is not in the workspace.
         """
 
-        return validation_read(await self.check(await self.owned(vault_id, report_id)))
+        return validation_read(await self.check(await self.owned(report_id)))
 
-    async def preview(self, vault_id: int, report_id: int, format: RenderFormat, view: Optional[ReportView]) -> RenderRead:
+    async def preview(self, report_id: int, format: RenderFormat, view: Optional[ReportView]) -> RenderRead:
         """
         The live report rendered for the interface, in its default view
         unless one is given. Credentials are masked as in the export,
         unless the export policy keeps them.
 
         Raises:
-            NotFoundError: The report is not in the vault.
+            NotFoundError: The report is not in the workspace.
             InvalidValueError: DOCX was asked for; it is a download only.
         """
 
         if format == RenderFormat.DOCX:
             raise InvalidValueError('DOCX is a download; preview the report as Markdown or HTML', details={'field': 'format'})
 
-        report = await self.owned(vault_id, report_id)
+        report = await self.owned(report_id)
         chosen = view or ReportView(report.audience)
         document = self.readable(await self.document(report))
         masked = await self.export_mode() != 'reveal'
@@ -158,11 +158,11 @@ class ReportRenderService(ReportResolver):
 
         return RenderRead(format=format, view=chosen, content=content, checksum=checksum(content), size=len(content.encode('utf-8')))
 
-    async def redacts(self, reveal: Optional[bool], vault_id: int) -> bool:
+    async def redacts(self, reveal: Optional[bool]) -> bool:
         """
         Whether this export masks credentials, from the export policy.
 
-        An agent needs `reports.export` on the vault, and `sensitive.read`
+        An agent needs `reports.export` on the workspace, and `sensitive.read`
         too for an export that keeps the secrets.
 
         Raises:
@@ -171,12 +171,12 @@ class ReportRenderService(ReportResolver):
             ConflictError: The policy asks and no choice was given.
         """
 
-        require(Resource.REPORTS, Action.EXPORT, vault_id)
+        require(Resource.REPORTS, Action.EXPORT)
 
         decision = export_decision(await self.export_mode(), reveal)
 
         if decision == 'reveal' and in_agent_call():
-            require(Resource.SENSITIVE, Action.READ, vault_id)
+            require(Resource.SENSITIVE, Action.READ)
 
         if decision == 'ask':
             raise ConflictError(
@@ -231,7 +231,6 @@ class ReportRenderService(ReportResolver):
 
     async def export(
         self,
-        vault_id:  int,
         report_id: int,
         format:    RenderFormat,
         view:      Optional[ReportView],
@@ -243,15 +242,15 @@ class ReportRenderService(ReportResolver):
         The live report as a file, validated first.
 
         Raises:
-            NotFoundError: The report is not in the vault.
+            NotFoundError: The report is not in the workspace.
             ConflictError: Blocking validation errors without `force`,
                 or the `ask` policy without a choice.
             PermissionDeniedError: An agent without the export grants, or
                 reveal refused.
         """
 
-        report = await self.owned(vault_id, report_id)
-        redact = await self.redacts(reveal, vault_id)
+        report = await self.owned(report_id)
+        redact = await self.redacts(reveal)
         document = await self.document(report)
         result = await self.check(report, document)
 
@@ -265,7 +264,6 @@ class ReportRenderService(ReportResolver):
 
     async def export_snapshot(
         self,
-        vault_id:    int,
         report_id:   int,
         snapshot_id: int,
         format:      RenderFormat,
@@ -284,10 +282,10 @@ class ReportRenderService(ReportResolver):
                 reveal refused.
         """
 
-        report = await self.owned(vault_id, report_id)
+        report = await self.owned(report_id)
         snapshot = await self.snapshot(report, snapshot_id)
 
-        redact = await self.redacts(reveal, vault_id)
+        redact = await self.redacts(reveal)
         document = self.readable(document_from(snapshot.document))
 
         return await self.deliver(document, format, view or ReportView(report.audience), redact, f'{snapshot.title}-v{snapshot.number}', plugin)

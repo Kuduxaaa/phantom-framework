@@ -8,7 +8,7 @@ collections, and any viewer can add a selection to one. Each use case runs
 in a `PayloadScope` that decides which collections are reachable.
 """
 
-from app.services.payloads.access import COLLECTION_EVENT, ITEMS_EVENT, PayloadScope, current_actor
+from app.services.payloads.access import COLLECTION_EVENT, ITEMS_EVENT, current_actor
 from app.services.payloads.collection_service import PayloadCollectionService
 from app.services.payloads.export_service import Export, PayloadExportService
 from app.services.payloads.facade import PayloadServices

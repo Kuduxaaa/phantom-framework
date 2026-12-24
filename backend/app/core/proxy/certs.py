@@ -26,7 +26,6 @@ from typing import Dict, Tuple
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
 from app.core.proxy.ca_store import CA_CERT_FILE, CA_DIR, CA_KEY_FILE, CaInfo, ca_info, generate_ca, load_or_create_ca, load_or_create_leaf_key, spki_pin, write_ca

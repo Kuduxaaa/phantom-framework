@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Comparer: a diff of two captured exchanges, kept with the vault.
+ * Comparer: a diff of two captured exchanges, kept with the workspace.
  *
  * Flows are picked from history (right click → Compare), Repeater sends
  * and Intruder results; the working comparison is restored on reload and

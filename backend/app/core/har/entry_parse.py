@@ -13,7 +13,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urlencode
 
 from app.core.har import message_parse as check
-from app.core.har.body import EntryError, read_text
+from app.core.har.body import read_text
 from app.core.har.fields import header
 from app.core.har.websocket_parse import ImportedFrame, WsImportLimits, entry_messages
 from app.core.proxy.content import media_type

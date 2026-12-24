@@ -132,24 +132,22 @@ def set_grants(client: TestClient, provider_id: int, **body) -> dict:
     return response.json()
 
 
-def vault_of(client: TestClient, name: str = 'Lab') -> int:
+def workspace_of(client: TestClient, name: str = 'Lab') -> None:
     """
-    A new vault's id.
+    Name the workspace.
     """
 
-    response = client.post('/api/v1/vaults', json={'name': name, 'target_domain': f'{name.lower()}.test'})
+    response = client.patch('/api/v1/workspace', json={'name': name, 'target_domain': f'{name.lower()}.test'})
 
-    assert response.status_code == 201, response.text
-
-    return response.json()['id']
+    assert response.status_code == 200, response.text
 
 
-def conversation(client: TestClient, vault_id: int, provider: dict, confirm: bool = True, **fields) -> dict:
+def conversation(client: TestClient, provider: dict, confirm: bool = True, **fields) -> dict:
     """
     A conversation with a provider's agent.
     """
 
-    body = {'vault_id': vault_id, 'agent_id': provider['agent_id'], 'confirm_sharing': confirm, **fields}
+    body = {'agent_id': provider['agent_id'], 'confirm_sharing': confirm, **fields}
     response = client.post(f'{BRIDGE}/conversations', json=body)
 
     assert response.status_code == 201, response.text
@@ -178,20 +176,20 @@ def messages(client: TestClient, conversation_id: int) -> List[dict]:
     return client.get(f'{BRIDGE}/conversations/{conversation_id}/messages', params={'limit': 200}).json()['items']
 
 
-def tasks(client: TestClient, vault_id: int) -> List[dict]:
+def tasks(client: TestClient, ) -> List[dict]:
     """
-    Tasks of a vault, newest first.
-    """
-
-    return client.get(f'{BRIDGE}/tasks', params={'vault_id': vault_id}).json()
-
-
-def approvals(client: TestClient, vault_id: int) -> List[dict]:
-    """
-    Approvals of a vault, newest first.
+    Tasks of a workspace, newest first.
     """
 
-    return client.get(f'{BRIDGE}/approvals', params={'vault_id': vault_id}).json()
+    return client.get(f'{BRIDGE}/tasks', params={}).json()
+
+
+def approvals(client: TestClient, ) -> List[dict]:
+    """
+    Approvals of a workspace, newest first.
+    """
+
+    return client.get(f'{BRIDGE}/approvals', params={}).json()
 
 
 def wait_for(check: Callable[[], Any], timeout: float = 8.0, step: float = 0.05) -> Any:
@@ -215,11 +213,11 @@ def wait_for(check: Callable[[], Any], timeout: float = 8.0, step: float = 0.05)
     raise AssertionError('timed out waiting')
 
 
-def task_done(client: TestClient, vault_id: int) -> Optional[dict]:
+def task_done(client: TestClient, ) -> Optional[dict]:
     """
     The newest task once it is final.
     """
 
-    found = tasks(client, vault_id)
+    found = tasks(client)
 
     return found[0] if found and found[0]['state'] in ('completed', 'failed', 'cancelled', 'expired') else None

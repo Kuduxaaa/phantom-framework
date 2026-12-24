@@ -19,15 +19,14 @@ and no frame of it is recorded.
 
 import asyncio
 
-from typing import Dict, List, Optional
+from typing import List, Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.events import EventBus
 from app.core.proxy.capture import CapturedExchange
-from app.core.scope import ScopePolicy
 from app.core.scope_patterns import join_port
-from app.models import ProxyFlow, Vault
+from app.models import ProxyFlow, current_workspace
 from app.runtime.capture import CaptureRuntime
 from app.runtime.flows import flow_values, summary
 from app.runtime.ws_handle import WsHandle
@@ -77,24 +76,24 @@ class FlowWriter:
 
         self._task = None
 
-    def submit(self, vault_id: int, exchange: CapturedExchange, handle: Optional[WsHandle] = None) -> None:
+    def submit(self, exchange: CapturedExchange, handle: Optional[WsHandle] = None) -> None:
         """
         Enqueue a finished exchange without blocking.
 
         Args:
-            vault_id: Vault receiving the flow.
             exchange: Captured exchange.
             handle: WebSocket session of a handshake, if any.
         """
 
         try:
-            self._queue.put_nowait((vault_id, exchange, handle))
+            self._queue.put_nowait((exchange, handle))
 
         except asyncio.QueueFull:
             exchange.release()
 
             if handle is not None:
                 handle.discard()
+
             self._dropped += 1
             self._capture.dropped += 1
 
@@ -129,7 +128,7 @@ class FlowWriter:
                 logger.exception('Failed to persist %d captured flows', len(batch))
 
             finally:
-                for _vault_id, exchange, handle in batch:
+                for exchange, handle in batch:
                     exchange.release()
                     self._queue.task_done()
 
@@ -141,28 +140,23 @@ class FlowWriter:
         Store a batch of exchanges and broadcast the new flows.
 
         Args:
-            batch: (vault_id, exchange, session handle) tuples.
+            batch: (exchange, session handle) tuples.
         """
 
-        policies: Dict[int, Optional[ScopePolicy]] = {}
         flows: List[ProxyFlow] = []
         sessions: List[tuple] = []
 
         async with self._session_factory() as session:
-            for vault_id, exchange, handle in batch:
-                if vault_id not in policies:
-                    vault = await session.get(Vault, vault_id)
-                    policies[vault_id] = vault.scope if vault is not None else None
+            policy = (await current_workspace(session)).scope
 
-                policy = policies[vault_id]
-
-                if policy is None or self._capture.skips(vault_id, exchange, policy.covers_host(join_port(exchange.host, exchange.port))):
+            for exchange, handle in batch:
+                if self._capture.skips(exchange, policy.covers_host(join_port(exchange.host, exchange.port))):
                     if handle is not None:
                         handle.discard()
 
                     continue
 
-                flow = ProxyFlow(**flow_values(exchange, vault_id, policy, label=exchange.label or self._capture.session_label))
+                flow = ProxyFlow(**flow_values(exchange, policy, label=exchange.label or self._capture.session_label))
                 session.add(flow)
                 flows.append(flow)
 
@@ -179,4 +173,4 @@ class FlowWriter:
             handle.bind(flow.id)
 
         for flow in flows:
-            await self._bus.emit('proxy.flow', summary(flow).model_dump(mode='json'), vault_id=flow.vault_id)
+            await self._bus.emit('proxy.flow', summary(flow).model_dump(mode='json'))

@@ -20,7 +20,7 @@ from app.schemas.finding_transfer import ExportReview
 from app.services.notes import NoteExport
 
 
-router = APIRouter(prefix='/vaults/{vault_id}/notes', tags=['notes'])
+router = APIRouter(prefix='/notes', tags=['notes'])
 
 
 def download(export: NoteExport) -> Response:
@@ -48,7 +48,6 @@ def download(export: NoteExport) -> Response:
 
 @router.get('/export/review', response_model=ExportReview)
 async def review_notes(
-    vault_id:  int,
     notes:     Notes,
     folder_id: Optional[int] = None,
     ids:       Annotated[Optional[List[int]], Query(max_length=MAX_EXPORT_NOTES)] = None,
@@ -56,15 +55,14 @@ async def review_notes(
 ) -> ExportReview:
     """
     The credentials an export of these notes (repeated `ids`, a folder,
-    or the vault) would carry; nothing is exported.
+    or the workspace) would carry; nothing is exported.
     """
 
-    return await notes.exports.review(vault_id, folder_id, ids or [], archived)
+    return await notes.exports.review(folder_id, ids or [], archived)
 
 
 @router.get('/export')
 async def export_notes(
-    vault_id:  int,
     notes:     Notes,
     folder_id: Optional[int] = None,
     ids:       Annotated[Optional[List[int]], Query(max_length=MAX_EXPORT_NOTES)] = None,
@@ -74,19 +72,18 @@ async def export_notes(
 ) -> Response:
     """
     Several notes as a ZIP of Markdown files laid out by folder: repeated
-    `ids`, a folder with its subfolders, or the whole vault. `portable`
+    `ids`, a folder with its subfolders, or the whole workspace. `portable`
     (default) turns references into plain text and leaves ids out;
-    `archived=true` includes archived notes of a folder or vault. The
+    `archived=true` includes archived notes of a folder or workspace. The
     export policy applies: `ask` needs `reveal=true|false` (409 without),
     `redact` refuses `reveal=true` (403).
     """
 
-    return download(await notes.exports.export_many(vault_id, folder_id, ids or [], portable, archived, reveal))
+    return download(await notes.exports.export_many(folder_id, ids or [], portable, archived, reveal))
 
 
 @router.get('/{note_id}/export')
 async def export_note(
-    vault_id: int,
     note_id:  int,
     notes:    Notes,
     portable: bool = True,
@@ -97,4 +94,4 @@ async def export_note(
     policy as for several notes.
     """
 
-    return download(await notes.exports.export_note(vault_id, note_id, portable, reveal))
+    return download(await notes.exports.export_note(note_id, portable, reveal))

@@ -12,7 +12,7 @@ and WebSocket messages. Rows have a fixed height, so scrolling stays
 smooth and the scrollbar is exact. Grids built this way announce their
 size (`aria-rowcount`) and each rendered row's place (`aria-rowindex`).
 Lists that are paged by the backend (assets with **Load
-more**, files) or short by nature (findings of one vault) render every
+more**, files) or short by nature (findings) render every
 row they hold.
 
 ## Sorting

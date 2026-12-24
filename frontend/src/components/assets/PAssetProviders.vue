@@ -14,12 +14,12 @@ import { assetProvidersApi } from '@/api/resources'
 import type { AssetProvider } from '@/api/assetTypes'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 const emit = defineEmits<{ done: [created: number]; cancel: [] }>()
 
 const ui = useUiStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const targets = useTargetsStore()
 
 const providers = ref<AssetProvider[]>([])
@@ -49,12 +49,12 @@ async function saveKey(): Promise<void> {
 }
 
 async function lookup(): Promise<void> {
-  if (vaults.activeId === null) return
+  if (!workspace.ready) return
 
   working.value = true
 
   try {
-    const result = await assetProvidersApi.lookup(vaults.activeId, { provider: chosen.value, domain: domain.value.trim() })
+    const result = await assetProvidersApi.lookup({ provider: chosen.value, domain: domain.value.trim() })
 
     ui.notify(`${provider.value?.title}: ${result.names} names, ${result.created} new assets to review`)
     await load()

@@ -28,16 +28,14 @@ class FindingDuplicateService(FindingService):
     Duplicate candidates, merge and split.
     """
 
-    async def groups(self, vault_id: int) -> List[DuplicateGroup]:
+    async def groups(self) -> List[DuplicateGroup]:
         """
-        Groups of two or more findings of a vault that share a duplicate
+        Groups of two or more findings of a workspace that share a duplicate
         key and are not merged yet, the oldest first in each group;
         groups ordered by their oldest finding.
         """
 
-        await self.ensure_vault(vault_id)
-
-        rows = await self.findings.list_for_vault(vault_id, FindingFilter())
+        rows = await self.findings.list_all(FindingFilter())
         buckets: Dict[DuplicateKey, List[Finding]] = defaultdict(list)
 
         for row in rows:
@@ -55,12 +53,12 @@ class FindingDuplicateService(FindingService):
 
         return sorted(groups, key=lambda group: group.primary_id)
 
-    async def merge(self, vault_id: int, finding_id: int, into_id: int) -> FindingRead:
+    async def merge(self, finding_id: int, into_id: int) -> FindingRead:
         """
-        Mark a finding as a duplicate of another finding of the vault.
+        Mark a finding as a duplicate of another finding of the workspace.
 
         Raises:
-            NotFoundError: Either finding is not in the vault.
+            NotFoundError: Either finding is not in the workspace.
             InvalidValueError: The same finding, or `into` is itself a
                 duplicate (merge into the finding it duplicates).
         """
@@ -68,8 +66,8 @@ class FindingDuplicateService(FindingService):
         if finding_id == into_id:
             raise InvalidValueError('A finding cannot duplicate itself', details={'field': 'into_id'})
 
-        finding = await self.get(vault_id, finding_id)
-        into = await self.get(vault_id, into_id)
+        finding = await self.get(finding_id)
+        into = await self.get(into_id)
 
         if into.is_duplicate:
             raise InvalidValueError(f'Finding {into_id} is itself a duplicate; merge into finding {into.duplicate_of_id}', details={'field': 'into_id', 'primary_id': into.duplicate_of_id})
@@ -91,19 +89,19 @@ class FindingDuplicateService(FindingService):
 
         await self.commit()
 
-        return await self.announced(vault_id, [finding.id, *(row.id for row in followers)], finding.id)
+        return await self.announced([finding.id, *(row.id for row in followers)], finding.id)
 
-    async def split(self, vault_id: int, finding_id: int) -> FindingRead:
+    async def split(self, finding_id: int) -> FindingRead:
         """
         Take a finding out of its duplicate group, back to the status it
         had before the merge.
 
         Raises:
-            NotFoundError: The finding is not in the vault.
+            NotFoundError: The finding is not in the workspace.
             InvalidValueError: It is not marked as a duplicate.
         """
 
-        finding = await self.get(vault_id, finding_id)
+        finding = await self.get(finding_id)
 
         if not finding.is_duplicate:
             raise InvalidValueError('This finding is not marked as a duplicate', details={'field': 'finding_id'})
@@ -115,7 +113,7 @@ class FindingDuplicateService(FindingService):
         await self.findings.update(finding, changes)
         await self.commit()
 
-        return await self.announced(vault_id, [finding.id], finding.id)
+        return await self.announced([finding.id], finding.id)
 
     async def status_before_merge(self, finding: Finding) -> FindingStatus:
         """
@@ -136,15 +134,15 @@ class FindingDuplicateService(FindingService):
 
         return FindingStatus.NEW if status == FindingStatus.DUPLICATE else status
 
-    async def announced(self, vault_id: int, ids: List[int], wanted: int) -> FindingRead:
+    async def announced(self, ids: List[int], wanted: int) -> FindingRead:
         """
         Announce every changed finding; return the one asked about.
         """
 
-        reads = {finding_id: self.serialize(await self.get(vault_id, finding_id)) for finding_id in ids}
+        reads = {finding_id: self.serialize(await self.get(finding_id)) for finding_id in ids}
 
         for read in reads.values():
-            await self.announce('finding.updated', read.model_dump(mode='json'), vault_id=vault_id)
+            await self.announce('finding.updated', read.model_dump(mode='json'))
 
         return reads[wanted]
 

@@ -20,7 +20,7 @@ import PProgramDetail from '@/components/programs/PProgramDetail.vue'
 import PProgramPicture from '@/components/programs/PProgramPicture.vue'
 import { useBountyStore } from '@/stores/bounty'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { ACCOUNT_STATUS, platformLabel } from '@/utils/bounty'
 
 const FILTERS = [
@@ -32,7 +32,7 @@ const FILTERS = [
 const SETTINGS = { path: '/settings', query: { section: 'programs' } }
 
 const bounty = useBountyStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const ui = useUiStore()
 const router = useRouter()
 
@@ -44,7 +44,7 @@ const loading = ref<boolean>(false)
 const hint = computed<string>(() => (bounty.syncing ? 'Reading your programs…' : `${bounty.total.toLocaleString()} ${bounty.total === 1 ? 'program' : 'programs'}`))
 const broken = computed(() => bounty.accounts.filter((account) => account.status !== 'connected' && account.status !== 'unknown'))
 
-const inUse = (program: BountyProgram): boolean => program.vault_id !== null && program.vault_id === vaults.activeId
+const inUse = (program: BountyProgram): boolean => workspace.ready
 
 /**
  * The programs with the one in use first.

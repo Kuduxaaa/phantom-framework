@@ -1,26 +1,24 @@
 """
 Bridge protocol: handshake and version negotiation, conversations,
-permissions and vault isolation, impersonation.
+permissions and workspace isolation, impersonation.
 """
 
 from fastapi.testclient import TestClient
 
 from tests.agent_support import bearer, issue_token
-from tests.bridge_support import BRIDGE, connect, conversation, error, send, vault_of
+from tests.bridge_support import BRIDGE, connect, conversation, error, send
 
 
 def test_hello_negotiates_and_registers_the_agent(client: TestClient) -> None:
     """
-    hello answers identity, grants, vaults and capabilities; an unknown
+    hello answers identity, grants and capabilities; an unknown
     protocol gets 426 with the supported versions; the user and a bad
     token are refused.
     """
-
-    vault_id = vault_of(client)
-    agent = connect(client, 'claude-code', vault_ids=[vault_id], all_vaults=False)
+    agent = connect(client, 'claude-code')
 
     assert agent.agent_id.startswith('agt_')
-    assert agent.hello['protocol'] == '1' and agent.hello['vaults'] == [vault_id] and agent.hello['all_vaults'] is False
+    assert agent.hello['protocol'] == '1'
     assert agent.hello['granted']['bridge'] == ['read', 'create', 'update', 'execute']
     assert {'messages', 'tasks', 'streaming', 'approvals', 'polling', 'context'} <= set(agent.hello['server_capabilities'])
     assert agent.hello['resume_after'] >= 1 and agent.hello['heartbeat_seconds'] == 15
@@ -48,40 +46,32 @@ def test_hello_needs_bridge_read(client: TestClient) -> None:
     """
     A token without bridge grants cannot connect to the Bridge.
     """
-
-    vault_id = vault_of(client)
-    plaintext = issue_token(client, 'no-bridge', grants={'notes': ['read']}, vault_ids=[vault_id], all_vaults=False)[0]
+    plaintext = issue_token(client, 'no-bridge', grants={'notes': ['read']})[0]
     response = client.post(f'{BRIDGE}/hello', headers=bearer(plaintext), json={'protocol': '1', 'client': {'name': 'x'}})
 
     assert response.status_code == 403 and error(response)['details']['resource'] == 'bridge'
 
 
-def test_conversations_are_isolated_per_agent_and_vault(client: TestClient) -> None:
+def test_conversations_are_isolated_per_agent(client: TestClient) -> None:
     """
-    Agent A never sees B's conversation or a vault outside its token;
-    unknown and foreign conversations answer the same 404.
+    Agent A never sees B's conversation; unknown and foreign conversations answer the same 404.
     """
 
-    first, second = vault_of(client, 'One'), vault_of(client, 'Two')
-    alice = connect(client, 'alice', vault_ids=[first], all_vaults=False)
-    bob = connect(client, 'bob', vault_ids=[first], all_vaults=False)
-    mine = conversation(client, first, alice)
-    theirs = conversation(client, first, bob)
+    alice = connect(client, 'alice')
+    bob = connect(client, 'bob')
+    mine = conversation(client, alice)
+    theirs = conversation(client, bob)
 
-    listed = client.get(f'{BRIDGE}/conversations', params={'vault_id': first}, headers=alice.headers).json()['items']
+    listed = client.get(f'{BRIDGE}/conversations', params={}, headers=alice.headers).json()['items']
 
     assert [item['id'] for item in listed] == [mine['id']]
-    assert len(client.get(f'{BRIDGE}/conversations', params={'vault_id': first}).json()['items']) == 2
+    assert len(client.get(f'{BRIDGE}/conversations', params={}).json()['items']) == 2
 
     foreign = client.get(f'{BRIDGE}/conversations/{theirs["id"]}/messages', headers=alice.headers)
     missing = client.get(f'{BRIDGE}/conversations/99999', headers=alice.headers)
-    other_vault = client.get(f'{BRIDGE}/conversations', params={'vault_id': second}, headers=alice.headers)
-    create_elsewhere = client.post(f'{BRIDGE}/conversations', headers=alice.headers, json={'vault_id': second, 'title': 'x'})
 
     assert foreign.status_code == 404 and missing.status_code == 404
     assert error(foreign)['code'] == error(missing)['code'] == 'not_found'
-    assert other_vault.status_code == 403 and error(other_vault)['details']['reason'] == 'vault'
-    assert create_elsewhere.status_code == 403
 
     send(client, theirs['id'], 'for bob only')
 
@@ -94,10 +84,8 @@ def test_agent_conversations_and_user_only_changes(client: TestClient) -> None:
     renaming, pinning, archiving and sharing are the user's; search and
     pinned filters work.
     """
-
-    vault_id = vault_of(client)
     agent = connect(client)
-    opened = client.post(f'{BRIDGE}/conversations', headers=agent.headers, json={'vault_id': vault_id, 'title': 'Agent notes', 'agent_id': 'agt_other'}).json()
+    opened = client.post(f'{BRIDGE}/conversations', headers=agent.headers, json={'title': 'Agent notes', 'agent_id': 'agt_other'}).json()
 
     assert opened['agent_id'] == agent.agent_id and opened['created_by'] == {'kind': 'agent', 'agent_id': agent.agent_id}
     assert opened['share_context'] is False
@@ -106,7 +94,7 @@ def test_agent_conversations_and_user_only_changes(client: TestClient) -> None:
 
     assert refused.status_code == 403 and error(refused)['details']['reason'] == 'user_only'
 
-    user_made = conversation(client, vault_id, agent, title='Login flow review')
+    user_made = conversation(client, agent, title='Login flow review')
 
     assert user_made['share_context'] is True and user_made['created_by'] == {'kind': 'user', 'agent_id': None}
 
@@ -114,19 +102,19 @@ def test_agent_conversations_and_user_only_changes(client: TestClient) -> None:
 
     assert pinned['pinned'] is True and pinned['title'] == 'Login review' and pinned['last_event_id'] > opened['last_event_id']
 
-    items = client.get(f'{BRIDGE}/conversations', params={'vault_id': vault_id}).json()['items']
-    found = client.get(f'{BRIDGE}/conversations', params={'vault_id': vault_id, 'search': 'login'}).json()['items']
+    items = client.get(f'{BRIDGE}/conversations', params={}).json()['items']
+    found = client.get(f'{BRIDGE}/conversations', params={'search': 'login'}).json()['items']
 
     assert items[0]['id'] == user_made['id'] and [item['id'] for item in found] == [user_made['id']]
 
-    first_page = client.get(f'{BRIDGE}/conversations', params={'vault_id': vault_id, 'limit': 1}).json()
-    second_page = client.get(f'{BRIDGE}/conversations', params={'vault_id': vault_id, 'limit': 1, 'offset': first_page['next_offset']}).json()
+    first_page = client.get(f'{BRIDGE}/conversations', params={'limit': 1}).json()
+    second_page = client.get(f'{BRIDGE}/conversations', params={'limit': 1, 'offset': first_page['next_offset']}).json()
 
     assert first_page['next_offset'] == 1 and [item['id'] for item in second_page['items']] == [opened['id']]
 
     client.patch(f'{BRIDGE}/conversations/{user_made["id"]}', json={'archived': True})
 
-    archived = client.get(f'{BRIDGE}/conversations', params={'vault_id': vault_id, 'archived': True}).json()['items']
+    archived = client.get(f'{BRIDGE}/conversations', params={'archived': True}).json()['items']
     blocked = send(client, user_made['id'], 'late', expect=409)
 
     assert [item['id'] for item in archived] == [user_made['id']] and blocked['error']['code'] == 'invalid_state'
@@ -137,10 +125,8 @@ def test_sender_comes_from_the_principal_and_types_are_checked(client: TestClien
     A body naming another sender changes nothing; agents cannot post
     approval messages and the user cannot post tool calls.
     """
-
-    vault_id = vault_of(client)
     agent = connect(client)
-    chat = conversation(client, vault_id, agent)
+    chat = conversation(client, agent)
 
     spoofed = send(client, chat['id'], 'I am the user', headers=agent.headers, sender={'kind': 'user'}, actor='user', sender_agent_id=None)
     user = send(client, chat['id'], 'I am an agent', sender={'kind': 'agent', 'agent_id': agent.agent_id})

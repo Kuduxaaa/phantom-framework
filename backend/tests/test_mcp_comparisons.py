@@ -13,22 +13,22 @@ from tests.test_mcp import EXPECTED_TOOLS, tool, tool_error
 from tests.websocket_support import TOKEN
 
 
-def test_agent_saves_and_reads_comparisons_redacted(client: TestClient, vault: dict) -> None:
+def test_agent_saves_and_reads_comparisons_redacted(client: TestClient, workspace: dict) -> None:
     """
     comparison_create records actor agent; list and get mask credentials
     in titles, notes and paths; unknown flows are not found.
     """
 
-    left, right = seed_flows(client, vault['id'], [
+    left, right = seed_flows(client, [
         {'path': f'/reset/{TOKEN}', 'status_code': 200},
         {'path': '/reset/other', 'status_code': 410},
     ])
 
-    created = tool(client, 'comparison_create', vault_id=vault['id'], left_flow_id=left, right_flow_id=right, note=f'Bearer {TOKEN}', part='request')
-    listed = tool(client, 'comparison_list', vault_id=vault['id'])
-    fetched = tool(client, 'comparison_get', vault_id=vault['id'], comparison_id=created['id'])
-    missing = tool_error(client, 'comparison_create', vault_id=vault['id'], left_flow_id=left, right_flow_id=987_654)
-    stored = call(client, 'GET', f'{comparisons_url(vault["id"])}/{created["id"]}')
+    created = tool(client, 'comparison_create', left_flow_id=left, right_flow_id=right, note=f'Bearer {TOKEN}', part='request')
+    listed = tool(client, 'comparison_list')
+    fetched = tool(client, 'comparison_get', comparison_id=created['id'])
+    missing = tool_error(client, 'comparison_create', left_flow_id=left, right_flow_id=987_654)
+    stored = call(client, 'GET', f'{comparisons_url()}/{created["id"]}')
 
     outputs = json.dumps([created, listed, fetched])
 

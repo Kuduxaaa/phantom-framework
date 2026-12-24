@@ -17,7 +17,6 @@ export function resultAsFlow(result: AttackResultDetail, attack: Attack): FlowDe
 
   return {
     id:               -(attack.id * 1_000_000 + result.index),
-    vault_id:         attack.vault_id,
     source:           'replay',
     method:           result.method,
     scheme:           url.protocol.replace(':', ''),

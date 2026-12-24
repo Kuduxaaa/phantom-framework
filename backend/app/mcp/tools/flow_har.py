@@ -17,7 +17,6 @@ from app.core.har.limits import MAX_HAR_BYTES, MAX_MCP_EXPORT_ENTRIES, MCP_BODY_
 from app.core.redaction import redact_url
 from app.mcp.disclosure import RevealSecrets
 from app.mcp.toolkit import Toolkit
-from app.mcp.tools.params import VaultId
 from app.repositories import FlowFilter
 from app.schemas.annotations.view_query import Host, Method, StatusClass
 from app.services.har import HarImportOptions, HarOptions
@@ -38,8 +37,7 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('flow_export_har', requires=(Resource.HTTP_EVIDENCE, Action.EXPORT), read_only=True)
     async def flow_export_har(
-        vault_id:       VaultId,
-        ids:            Annotated[Optional[List[int]], Field(description='Export these flows (ids of other workspaces are ignored).', max_length=MAX_MCP_EXPORT_ENTRIES)] = None,
+        ids:            Annotated[Optional[List[int]], Field(description='Export these flows (unknown ids are ignored).', max_length=MAX_MCP_EXPORT_ENTRIES)] = None,
         in_scope:       Annotated[Optional[bool], Field(description='Only in-scope (true) or out-of-scope (false) flows.')] = None,
         hosts:          Annotated[Optional[List[Host]], Field(description='Any of these exact hosts.', max_length=MAX_QUERY_HOSTS)] = None,
         methods:        Annotated[Optional[List[Method]], Field(description='Any of these methods.', max_length=MAX_QUERY_METHODS)] = None,
@@ -84,25 +82,24 @@ def register(toolkit: Toolkit) -> None:
         options = HarOptions(redact=not disclosure.reveal, decoded=decoded, clip=max_body_bytes)
 
         async with toolkit.services() as services:
-            har = await services.har_exports.document(vault_id, criteria, options)
+            har = await services.har_exports.document(criteria, options)
 
         return {'har': har, **disclosure.marker}
 
     @toolkit.tool('flow_import_har', requires=(Resource.HTTP_EVIDENCE, Action.CREATE))
     async def flow_import_har(
-        vault_id:      VaultId,
         content:       HarText,
         dry_run:       Annotated[bool, Field(description='Check and count only; store nothing.')] = False,
         in_scope_only: Annotated[bool, Field(description='Import only entries in the workspace scope.')] = False,
         preview:       Annotated[int, Field(ge=0, le=MAX_TOOL_PREVIEW, description='Entry summaries to return.')] = 10,
     ) -> Dict[str, Any]:
         """
-        Import a HAR file into the vault's HTTP history (source "import").
+        Import a HAR file into the workspace's HTTP history (source "import").
 
         Invalid entries are skipped with a reason; nothing in the file is
         sent anywhere. Run with dry_run first to see counts, hosts and
         scope. Flows keep their original times; in_scope follows the
-        vault scope now. Preview URLs are masked by the MCP policy.
+        workspace scope now. Preview URLs are masked by the MCP policy.
 
         Returns:
             {dry_run, entries, valid, skipped, skip_reasons, skipped_entries,
@@ -115,7 +112,7 @@ def register(toolkit: Toolkit) -> None:
         options = HarImportOptions(dry_run=dry_run, in_scope_only=in_scope_only, preview=preview)
 
         async with toolkit.services() as services:
-            result = await services.har_imports.run(vault_id, content.encode('utf-8', errors='surrogatepass'), options)
+            result = await services.har_imports.run(content.encode('utf-8', errors='surrogatepass'), options)
 
         record = result.model_dump(mode='json')
 

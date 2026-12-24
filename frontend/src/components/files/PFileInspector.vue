@@ -12,7 +12,7 @@ import { computed, ref, watch } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import { filesApi } from '@/api/resources'
-import type { FileRevision, FileVerify, VaultFile } from '@/api/fileTypes'
+import type { FileRevision, FileVerify, ResearchFile } from '@/api/fileTypes'
 import { t } from '@/i18n'
 import { formatDateTime } from '@/i18n/format'
 import { useFilesStore } from '@/stores/files'
@@ -24,7 +24,7 @@ import { folderPath } from '@/utils/notes/folders'
 import PFileAttachTo from './PFileAttachTo.vue'
 
 interface Props {
-  file: VaultFile
+  file: ResearchFile
 }
 
 const props = defineProps<Props>()
@@ -83,7 +83,7 @@ function when(value: string | null): string {
 
 async function loadRevisions(): Promise<void> {
   try {
-    revisions.value = await filesApi.revisions(props.file.vault_id, props.file.id)
+    revisions.value = await filesApi.revisions(props.file.id)
   } catch (error) {
     ui.fail(error)
   }
@@ -93,7 +93,7 @@ async function verify(): Promise<void> {
   checking.value = true
 
   try {
-    verified.value = await filesApi.verify(props.file.vault_id, props.file.id)
+    verified.value = await filesApi.verify(props.file.id)
   } catch (error) {
     ui.fail(error)
   } finally {
@@ -104,7 +104,7 @@ async function verify(): Promise<void> {
 async function restore(number: number): Promise<void> {
   restoring.value = null
 
-  const file = await filesApi.restoreRevision(props.file.vault_id, props.file.id, number).catch((error) => {
+  const file = await filesApi.restoreRevision(props.file.id, number).catch((error) => {
     ui.fail(error)
 
     return null

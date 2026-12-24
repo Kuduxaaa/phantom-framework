@@ -31,9 +31,9 @@ const routes: RouteRecordRaw[] = [
   },
   {
     path: OVERVIEW_PATH,
-    name: 'vaults',
+    name: 'overview',
     meta: { title: 'Overview' },
-    component: () => import('@/views/VaultsView.vue'),
+    component: () => import('@/views/OverviewView.vue'),
   },
   {
     path: '/targets/:id(\\d+)?',

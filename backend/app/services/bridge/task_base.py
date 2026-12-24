@@ -98,7 +98,6 @@ class TaskBase(BridgeAccess):
         row = await self.log.record(
             EventType.TASK_UPDATED,
             {'task_id': task.id, 'state': task.state, 'previous': previous, 'reason': reason},
-            vault_id        = task.vault_id,
             agent_id        = task.assigned_agent_id,
             conversation_id = task.conversation_id,
         )

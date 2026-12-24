@@ -13,7 +13,7 @@ from app.core.agents.permissions import Action, Resource
 from app.models import FindingStatus, Severity
 from app.mcp.disclosure import RevealSecrets
 from app.mcp.toolkit import Toolkit
-from app.mcp.tools.params import FindingId, TargetId, VaultId
+from app.mcp.tools.params import FindingId, TargetId
 from app.repositories import FindingFilter
 from app.services.finding_duplicates import FindingDuplicateService
 from app.services.finding_requests import FindingRequestService
@@ -33,7 +33,6 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('finding_list', requires=(Resource.FINDINGS, Action.READ), read_only=True)
     async def finding_list(
-        vault_id:  VaultId,
         severity:  Annotated[Optional[List[Severity]], Field(description='Only these severities.')] = None,
         status:    Annotated[Optional[List[FindingStatus]], Field(description='Only these triage states.')] = None,
         target_id: Annotated[Optional[int], Field(description='Only findings of this target.')] = None,
@@ -41,7 +40,7 @@ def register(toolkit: Toolkit) -> None:
         assignee:  Annotated[Optional[str], Field(description='Only findings assigned to this name; "-" for unassigned ones.', max_length=80)] = None,
     ) -> List[Dict[str, Any]]:
         """
-        List the findings of a vault, most severe first.
+        List the findings of a workspace, most severe first.
 
         Includes findings reported by scans and recorded manually.
 
@@ -61,10 +60,10 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            return disclosure.findings(await services.findings.list(vault_id, criteria))
+            return disclosure.findings(await services.findings.list(criteria))
 
     @toolkit.tool('finding_get', requires=(Resource.FINDINGS, Action.READ), read_only=True)
-    async def finding_get(vault_id: VaultId, finding_id: FindingId, reveal_secrets: RevealSecrets = None) -> Dict[str, Any]:
+    async def finding_get(finding_id: FindingId, reveal_secrets: RevealSecrets = None) -> Dict[str, Any]:
         """
         Get one finding with its evidence.
 
@@ -75,13 +74,12 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure(reveal_secrets)
 
         async with toolkit.services() as services:
-            finding = services.findings.serialize(await services.findings.get(vault_id, finding_id))
+            finding = services.findings.serialize(await services.findings.get(finding_id))
 
         return {**disclosure.finding(finding), **disclosure.marker}
 
     @toolkit.tool('finding_create', requires=(Resource.FINDINGS, Action.CREATE))
     async def finding_create(
-        vault_id:           VaultId,
         target_id:          TargetId,
         title:              Annotated[str, Field(description='Short title, e.g. "Reflected XSS in q".')],
         severity:           Annotated[Optional[Severity], Field(description='Severity; left out, it follows the CVSS vector, else info.')] = None,
@@ -97,7 +95,7 @@ def register(toolkit: Toolkit) -> None:
         confidence:         Annotated[Optional[Literal['tentative', 'firm', 'certain']], Field(description='How sure the evidence is; default firm.')] = None,
     ) -> Dict[str, Any]:
         """
-        Record a finding manually on a target of the vault.
+        Record a finding manually on a target of the workspace.
 
         The finding starts in status "new". Use finding_update to triage it.
 
@@ -128,11 +126,10 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            return disclosure.finding(await services.findings.create(vault_id, payload))
+            return disclosure.finding(await services.findings.create(payload))
 
     @toolkit.tool('finding_update', requires=(Resource.FINDINGS, Action.UPDATE), idempotent=True)
     async def finding_update(
-        vault_id:      VaultId,
         finding_id:    FindingId,
         status:        Annotated[Optional[FindingStatus], Field(description='New triage state.')] = None,
         severity:      Annotated[Optional[Severity], Field(description='New severity; left out with a new cvss_vector, it follows the score.')] = None,
@@ -178,10 +175,10 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            return disclosure.finding(await services.findings.update(vault_id, finding_id, FindingUpdate.model_validate(changes)))
+            return disclosure.finding(await services.findings.update(finding_id, FindingUpdate.model_validate(changes)))
 
     @toolkit.tool('finding_history', requires=(Resource.FINDINGS, Action.READ), read_only=True)
-    async def finding_history(vault_id: VaultId, finding_id: FindingId) -> Dict[str, Any]:
+    async def finding_history(finding_id: FindingId) -> Dict[str, Any]:
         """
         A finding's changes of status, severity, CVSS and severity rationale, with who made them, oldest first.
 
@@ -190,12 +187,12 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            rows = await services.findings.history(vault_id, finding_id)
+            rows = await services.findings.history(finding_id)
 
         return {'events': [row.model_dump(mode='json') for row in rows]}
 
     @toolkit.tool('finding_duplicates', requires=(Resource.FINDINGS, Action.READ), read_only=True)
-    async def finding_duplicates(vault_id: VaultId) -> Dict[str, Any]:
+    async def finding_duplicates() -> Dict[str, Any]:
         """
         Groups of findings that look like duplicates: same target, same signature (or title), same URL ignoring query values, same parameter. Merging is a user decision; suggest it, do not assume it.
 
@@ -206,13 +203,12 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            groups = await FindingDuplicateService(services.findings.session, services.findings.bus).groups(vault_id)
+            groups = await FindingDuplicateService(services.findings.session, services.findings.bus).groups()
 
         return {'groups': [{**group.model_dump(mode='json', exclude={'findings'}), 'findings': disclosure.findings(group.findings)} for group in groups]}
 
     @toolkit.tool('finding_request_link', requires=(Resource.FINDINGS, Action.UPDATE), idempotent=True)
     async def finding_request_link(
-        vault_id:   VaultId,
         finding_id: FindingId,
         flow_id:    Annotated[int, Field(description='A request of the workspace history (from flow_list) that shows the issue.')],
         note:       Annotated[Optional[str], Field(description='What the request shows, up to 200 characters.', max_length=200)] = None,
@@ -227,13 +223,12 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            rows = await FindingRequestService(services.findings.session, services.findings.bus).link(vault_id, finding_id, flow_id, note)
+            rows = await FindingRequestService(services.findings.session, services.findings.bus).link(finding_id, flow_id, note)
 
         return {**disclosure.reports({'requests': [row.model_dump(mode='json') for row in rows]}), **disclosure.marker}
 
     @toolkit.tool('finding_batch_update', requires=(Resource.FINDINGS, Action.UPDATE), idempotent=True)
     async def finding_batch_update(
-        vault_id: VaultId,
         ids:      Annotated[List[int], Field(min_length=1, max_length=500, description='Finding ids of this workspace.')],
         status:   Annotated[Optional[FindingStatus], Field(description='Status for all of them.')] = None,
         severity: Annotated[Optional[Severity], Field(description='Severity for all of them.')] = None,
@@ -252,10 +247,10 @@ def register(toolkit: Toolkit) -> None:
             fields['assignee'] = assignee
 
         async with toolkit.services() as services:
-            return {'updated': await services.findings.batch(vault_id, FindingBatch(**fields))}
+            return {'updated': await services.findings.batch(FindingBatch(**fields))}
 
     @toolkit.tool('finding_delete', requires=(Resource.FINDINGS, Action.DELETE), destructive=True)
-    async def finding_delete(vault_id: VaultId, finding_id: FindingId) -> Dict[str, Any]:
+    async def finding_delete(finding_id: FindingId) -> Dict[str, Any]:
         """
         Delete a finding.
 
@@ -264,6 +259,6 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            await services.findings.delete(vault_id, finding_id)
+            await services.findings.delete(finding_id)
 
         return {'deleted': finding_id}

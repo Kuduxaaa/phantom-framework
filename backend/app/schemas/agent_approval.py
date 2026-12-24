@@ -34,7 +34,6 @@ class AgentApprovalRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id:          int
-    vault_id:    int
     operation:   str
     host:        str
     detail:      Optional[str] = None

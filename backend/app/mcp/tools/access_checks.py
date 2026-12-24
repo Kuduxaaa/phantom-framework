@@ -17,7 +17,7 @@ from pydantic import Field
 from app.core.access.limits import MAX_FLOWS
 from app.core.agents.permissions import Action, Resource
 from app.mcp.toolkit import Toolkit
-from app.mcp.tools.params import FlowId, VaultId
+from app.mcp.tools.params import FlowId
 from app.schemas.access_checks import AccessCheckCreate, AccessFindingCreate, AccessSelection
 
 
@@ -68,7 +68,6 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('access_check_preview', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
     async def access_check_preview(
-        vault_id: VaultId,
         flow_ids: Annotated[List[FlowId], Field(min_length=1, max_length=MAX_FLOWS, description='Requests from history to check.')],
         unsafe:   Annotated[bool, Field(description='Include requests that change data (POST/PUT/PATCH/DELETE).')] = False,
     ) -> Dict[str, Any]:
@@ -81,11 +80,10 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            return (await services.access.preview(vault_id, AccessSelection(flow_ids=flow_ids, unsafe=unsafe))).model_dump(mode='json')
+            return (await services.access.preview(AccessSelection(flow_ids=flow_ids, unsafe=unsafe))).model_dump(mode='json')
 
     @toolkit.tool('access_check_run', requires=(Resource.TESTING, Action.EXECUTE), open_world=True)
     async def access_check_run(
-        vault_id:    VaultId,
         flow_ids:    Annotated[List[FlowId], Field(min_length=1, max_length=MAX_FLOWS, description='Requests from history to check.')],
         name:        Annotated[Optional[str], Field(description='Check name.', max_length=200)] = None,
         profile_ids: Annotated[Optional[List[int]], Field(description='Saved accounts to send as (every one when omitted); signed out is always included.')] = None,
@@ -108,26 +106,26 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            check = await services.access.create(vault_id, payload)
+            check = await services.access.create(payload)
 
         return check_result(check, disclosure)
 
     @toolkit.tool('access_check_list', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
-    async def access_check_list(vault_id: VaultId) -> Dict[str, Any]:
+    async def access_check_list() -> Dict[str, Any]:
         """
-        The vault's access checks, newest first (without rows).
+        The workspace's access checks, newest first (without rows).
 
         Returns:
             {checks: [{id, name, status, counts, total, sent, ...}]}.
         """
 
         async with toolkit.services() as services:
-            rows = await services.access.list(vault_id)
+            rows = await services.access.list()
 
         return {'checks': [row.model_dump(mode='json') for row in rows]}
 
     @toolkit.tool('access_check_get', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
-    async def access_check_get(vault_id: VaultId, check_id: CheckId) -> Dict[str, Any]:
+    async def access_check_get(check_id: CheckId) -> Dict[str, Any]:
         """
         One access check with its rows, the ones that got the owner's data first.
 
@@ -143,12 +141,12 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            check = await services.access.get(vault_id, check_id)
+            check = await services.access.get(check_id)
 
         return check_result(check, disclosure)
 
     @toolkit.tool('access_check_cancel', requires=(Resource.TESTING, Action.EXECUTE), destructive=True)
-    async def access_check_cancel(vault_id: VaultId, check_id: CheckId) -> Dict[str, Any]:
+    async def access_check_cancel(check_id: CheckId) -> Dict[str, Any]:
         """
         Stop a running access check; the rows it already has are kept.
 
@@ -157,11 +155,10 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            return (await services.access.cancel(vault_id, check_id)).model_dump(mode='json')
+            return (await services.access.cancel(check_id)).model_dump(mode='json')
 
     @toolkit.tool('access_check_finding', requires=(Resource.FINDINGS, Action.CREATE))
     async def access_check_finding(
-        vault_id: VaultId,
         check_id: CheckId,
         row_id:   Annotated[int, Field(ge=1, description='Row id (from access_check_get).')],
         account:  Annotated[Optional[str], Field(description='Account key the finding is about; the first that got the owner\'s data when omitted.')] = None,
@@ -177,4 +174,4 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            return (await services.access.record_finding(vault_id, check_id, row_id, AccessFindingCreate(account=account))).model_dump(mode='json')
+            return (await services.access.record_finding(check_id, row_id, AccessFindingCreate(account=account))).model_dump(mode='json')

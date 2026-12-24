@@ -12,7 +12,7 @@ from app.core.skills.semver import Version
 from app.core.skills.vocabulary import SkillOrigin, SkillScope
 from app.core.skills.validation import ValidationReport
 from app.schemas.skills import IssueRead, SkillCopy, SkillRead, SkillSource
-from app.services.skills.access import DELETED_EVENT, Library, refuse_agents
+from app.services.skills.access import DELETED_EVENT, refuse_agents
 from app.services.skills.registry_service import SkillRegistryService
 from app.services.skills.writer import SkillWriter, refuse_invalid
 
@@ -44,12 +44,11 @@ class SkillChangeService(SkillWriter, SkillRegistryService):
     Changes to the skills of the library's own scope.
     """
 
-    async def create(self, library: Library, source: SkillSource, defaults: Optional[dict] = None) -> SkillRead:
+    async def create(self, source: SkillSource, defaults: Optional[dict] = None) -> SkillRead:
         """
         Create a skill in the library's own scope.
 
         Args:
-            library: The library.
             source: Content.
             defaults: Values for keys the content leaves out; the user's
                 provenance by default.
@@ -61,22 +60,22 @@ class SkillChangeService(SkillWriter, SkillRegistryService):
         """
 
         refuse_agents('skill_create')
-        await self.open(library)
+        await self.open()
 
-        document, report, _ = await self.review(library, source, library.scope, {'provenance': USER_PROVENANCE} if defaults is None else defaults)
+        document, report, _ = await self.review(source, SkillScope.GLOBAL.value, {'provenance': USER_PROVENANCE} if defaults is None else defaults)
         refuse_invalid(report)
 
-        if await self.skills.find(library.scope, library.vault_id, document.id):
+        if await self.skills.find(SkillScope.GLOBAL.value, document.id):
             raise ConflictError(f'A skill with id {document.id} already exists here', details={'id': document.id})
 
-        skill = await self.insert(library, document, report)
+        skill = await self.insert(document, report)
 
         await self.commit()
         await self.changed(skill)
 
-        return with_warnings(await self.get(library, skill.slug, library.scope), report)
+        return with_warnings(await self.get(skill.slug, SkillScope.GLOBAL.value), report)
 
-    async def save(self, library: Library, slug: str, source: SkillSource) -> SkillRead:
+    async def save(self, slug: str, source: SkillSource) -> SkillRead:
         """
         Save content as a new version of a skill of the library's scope.
 
@@ -94,12 +93,12 @@ class SkillChangeService(SkillWriter, SkillRegistryService):
         """
 
         refuse_agents('skill_update')
-        await self.read_only_guard(library, slug)
+        await self.read_only_guard(slug)
 
-        skill = await self.owned(library, slug)
-        current = await self.entry(library, slug, skill.scope)
+        skill = await self.owned(slug)
+        current = await self.entry(slug, skill.scope)
         defaults = {'id': slug, 'version': str(Version.parse(current.document.version).bump_patch())}
-        document, report, _ = await self.review(library, source, skill.scope, defaults, current.document)
+        document, report, _ = await self.review(source, skill.scope, defaults, current.document)
 
         refuse_invalid(report)
 
@@ -109,7 +108,7 @@ class SkillChangeService(SkillWriter, SkillRegistryService):
         same = document.model_copy(update={'version': current.document.version}).checksum() == current.version.checksum
 
         if same and (document.version == current.document.version or not declares_version(source)):
-            return await self.present(library, current)
+            return await self.present(current)
 
         if Version.parse(document.version) <= Version.parse(current.document.version):
             raise ConflictError(
@@ -121,9 +120,9 @@ class SkillChangeService(SkillWriter, SkillRegistryService):
         await self.commit()
         await self.changed(skill)
 
-        return with_warnings(await self.get(library, slug, skill.scope), report)
+        return with_warnings(await self.get(slug, skill.scope), report)
 
-    async def read_only_guard(self, library: Library, slug: str) -> None:
+    async def read_only_guard(self, slug: str) -> None:
         """
         Refuse a change to an id only a built-in skill has here.
 
@@ -131,12 +130,12 @@ class SkillChangeService(SkillWriter, SkillRegistryService):
             InvalidStateError: Built-in skills are read-only.
         """
 
-        await self.open(library)
+        await self.open()
 
-        if await self.skills.find(library.scope, library.vault_id, slug) is None and await self.skills.find(SkillScope.BUILTIN.value, None, slug):
+        if await self.skills.find(SkillScope.GLOBAL.value, slug) is None and await self.skills.find(SkillScope.BUILTIN.value, slug):
             raise InvalidStateError('Built-in skills are read-only; copy the skill to change it', details={'id': slug})
 
-    async def copy(self, library: Library, slug: str, payload: SkillCopy) -> SkillRead:
+    async def copy(self, slug: str, payload: SkillCopy) -> SkillRead:
         """
         Copy a visible skill into the library's own scope, keeping its
         author, license and attribution.
@@ -148,10 +147,10 @@ class SkillChangeService(SkillWriter, SkillRegistryService):
 
         refuse_agents('skill_copy')
 
-        source = await self.entry(library, slug, payload.scope)
+        source = await self.entry(slug, payload.scope)
         target = payload.id or slug
 
-        if await self.skills.find(library.scope, library.vault_id, target):
+        if await self.skills.find(SkillScope.GLOBAL.value, target):
             raise ConflictError(f'A skill with id {target} already exists here', details={'id': target})
 
         provenance = source.document.provenance.model_copy(update={
@@ -159,18 +158,17 @@ class SkillChangeService(SkillWriter, SkillRegistryService):
             'changes': f'Copied from the {source.skill.scope} skill {slug} {source.document.version}.',
         })
         document = source.document.model_copy(update={'id': target, 'provenance': provenance})
-        report, _ = await self.examine(library, document, library.scope)
-        skill = await self.insert(library, document, report)
+        report, _ = await self.examine(document, SkillScope.GLOBAL.value)
+        skill = await self.insert(document, report)
 
         await self.commit()
         await self.changed(skill)
 
-        return with_warnings(await self.get(library, target, library.scope), report)
+        return with_warnings(await self.get(target, SkillScope.GLOBAL.value), report)
 
-    async def set_enabled(self, library: Library, slug: str, enabled: bool, scope: Optional[str] = None) -> SkillRead:
+    async def set_enabled(self, slug: str, enabled: bool, scope: Optional[str] = None) -> SkillRead:
         """
-        Turn a skill on or off: a vault's own skill, a library skill in
-        the library, or a library skill for one vault only.
+        Turn a skill on or off.
 
         Raises:
             PermissionDeniedError: Called by an agent.
@@ -179,20 +177,15 @@ class SkillChangeService(SkillWriter, SkillRegistryService):
 
         refuse_agents('skill_enable' if enabled else 'skill_disable')
 
-        entry = await self.entry(library, slug, scope)
-
-        if library.vault_id is not None and entry.skill.scope != SkillScope.VAULT.value:
-            await self.switches.put(library.vault_id, entry.skill.id, enabled)
-
-        else:
-            entry.skill.enabled = enabled
+        entry = await self.entry(slug, scope)
+        entry.skill.enabled = enabled
 
         await self.commit()
         await self.changed(entry.skill)
 
-        return await self.get(library, slug, entry.skill.scope)
+        return await self.get(slug, entry.skill.scope)
 
-    async def delete(self, library: Library, slug: str) -> None:
+    async def delete(self, slug: str) -> None:
         """
         Delete a skill of the library's own scope with its versions.
         Usage records keep the id and version they were made with.
@@ -204,9 +197,9 @@ class SkillChangeService(SkillWriter, SkillRegistryService):
         """
 
         refuse_agents('skill_delete')
-        await self.read_only_guard(library, slug)
+        await self.read_only_guard(slug)
 
-        skill = await self.owned(library, slug)
+        skill = await self.owned(slug)
 
         await self.session.delete(skill)
         await self.commit()

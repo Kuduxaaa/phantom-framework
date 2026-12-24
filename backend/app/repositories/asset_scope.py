@@ -1,9 +1,9 @@
 """
-Recompute the scope state of a vault's assets.
+Recompute the scope state of a workspace's assets.
 
 Scope depends only on an asset's host, so each distinct host is checked
 once. Every change is recorded in the asset's history (`scoped`, actor
-`system`) in the caller's transaction: a vault's scope change and the
+`system`) in the caller's transaction: a workspace's scope change and the
 new states commit together.
 """
 
@@ -17,14 +17,13 @@ from app.models import AssetEvent
 from app.repositories.asset import AssetRepository
 
 
-async def rescope_assets(session: AsyncSession, vault_id: int, policy: ScopePolicy) -> List[Tuple[int, str, str]]:
+async def rescope_assets(session: AsyncSession, policy: ScopePolicy) -> List[Tuple[int, str, str]]:
     """
     Set every asset's scope state from a policy.
 
     Args:
         session: Unit of work.
-        vault_id: Owning vault.
-        policy: The vault's scope policy.
+        policy: The workspace's scope policy.
 
     Returns:
         (asset id, previous, new) of the assets that changed.
@@ -34,7 +33,7 @@ async def rescope_assets(session: AsyncSession, vault_id: int, policy: ScopePoli
     states: Dict[Optional[str], str] = {}
     changes: List[Tuple[int, str, str]] = []
 
-    for asset_id, host, current in await assets.scoped_rows(vault_id):
+    for asset_id, host, current in await assets.scoped_rows():
         if host not in states:
             states[host] = scope_state(policy, host).value
 
@@ -45,7 +44,7 @@ async def rescope_assets(session: AsyncSession, vault_id: int, policy: ScopePoli
         await assets.set_scope([asset_id for asset_id, _old, new in changes if new == state], state)
 
     session.add_all([
-        AssetEvent(asset_id=asset_id, vault_id=vault_id, kind='scoped', actor='system', details={'from': old, 'to': new})
+        AssetEvent(asset_id=asset_id, kind='scoped', actor='system', details={'from': old, 'to': new})
         for asset_id, old, new in changes
     ])
 

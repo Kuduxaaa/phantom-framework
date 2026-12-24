@@ -1,5 +1,5 @@
 /**
- * Repeater tabs of the active vault, kept by the backend
+ * Repeater tabs of the active workspace, kept by the backend
  * (`docs/guides/repeater.md`): the open tabs in order, recently closed tabs, the
  * active tab with its draft, and the last response shown per tab.
  *
@@ -16,7 +16,7 @@ import { proxyApi, repeaterApi } from '@/api/resources'
 import type { FlowDetail } from '@/api/types'
 import type { RepeaterEvent, SendSummary, TabRead, TabSummary } from '@/api/repeaterTypes'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 export interface TabResult {
   flow:  FlowDetail | null
@@ -25,7 +25,7 @@ export interface TabResult {
 }
 
 export const useRepeaterStore = defineStore('repeater', () => {
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const ui = useUiStore()
 
   const tabs = ref<TabSummary[]>([])
@@ -35,36 +35,24 @@ export const useRepeaterStore = defineStore('repeater', () => {
   const results = ref<Record<number, TabResult>>({})
   const dirty = ref<Record<number, boolean>>({})
   const loading = ref<boolean>(false)
-
-  const vaultId = computed<number | null>(() => vaults.activeId)
   const active = computed<TabSummary | undefined>(() => tabs.value.find((tab) => tab.id === activeId.value))
   const activeDetail = computed<TabRead | undefined>(() => (activeId.value === null ? undefined : details.value[activeId.value]))
 
-  function requireVault(): number {
-    if (vaultId.value === null) {
-      throw new Error('The workspace is not ready yet')
-    }
-
-    return vaultId.value
-  }
-
   async function load(): Promise<void> {
-    const id = vaultId.value
-
     tabs.value = []
     closed.value = []
     details.value = {}
     results.value = {}
     activeId.value = null
 
-    if (id === null) {
+    if (!workspace.ready) {
       return
     }
 
     loading.value = true
 
     try {
-      tabs.value = await repeaterApi.tabs(id)
+      tabs.value = await repeaterApi.tabs()
       await select(tabs.value[tabs.value.length - 1]?.id ?? null)
     } catch (error) {
       ui.fail(error)
@@ -74,7 +62,7 @@ export const useRepeaterStore = defineStore('repeater', () => {
   }
 
   async function loadClosed(): Promise<void> {
-    closed.value = await repeaterApi.tabs(requireVault(), true)
+    closed.value = await repeaterApi.tabs(true)
   }
 
   /**
@@ -99,7 +87,7 @@ export const useRepeaterStore = defineStore('repeater', () => {
   }
 
   async function refreshDetail(id: number): Promise<void> {
-    const detail = await repeaterApi.tab(requireVault(), id)
+    const detail = await repeaterApi.tab(id)
 
     details.value = { ...details.value, [id]: detail }
     upsert(detail)
@@ -112,7 +100,7 @@ export const useRepeaterStore = defineStore('repeater', () => {
     let flow: FlowDetail | null = null
 
     if (send.flow_id !== null) {
-      flow = await proxyApi.flow(requireVault(), send.flow_id).catch(() => null)
+      flow = await proxyApi.flow(send.flow_id).catch(() => null)
     }
 
     results.value = { ...results.value, [tabId]: { flow, send, error: null } }
@@ -204,10 +192,9 @@ export const useRepeaterStore = defineStore('repeater', () => {
     }
   })
 
-  watch(vaultId, () => void load(), { immediate: true })
+  watch(() => workspace.ready, () => void load(), { immediate: true })
 
   return {
-    tabs, closed, activeId, details, results, dirty, loading, active, activeDetail,
-    requireVault, load, loadClosed, select, refreshDetail, showSend, setResult, upsert, forget,
+    tabs, closed, activeId, details, results, dirty, loading, active, activeDetail, load, loadClosed, select, refreshDetail, showSend, setResult, upsert, forget,
   }
 })

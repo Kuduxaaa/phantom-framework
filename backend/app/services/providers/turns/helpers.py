@@ -76,7 +76,7 @@ class Called:
 
         granted = principal.grants.intersection(self.caller.principal.grants).intersection(ceiling(self.agent.duty, self.agent.access)).union(PROVIDER_BRIDGE)
 
-        return replace(principal, grants=granted, vault_ids=principal.vault_ids & self.caller.principal.vault_ids, work=(('team_agent_id', self.agent.id), ('called_from', self.caller.conversation)))
+        return replace(principal, grants=granted, work=(('team_agent_id', self.agent.id), ('called_from', self.caller.conversation)))
 
     def takes(self, _name: str) -> bool:
         return False
@@ -234,7 +234,7 @@ class Helpers:
 
         async with self.deps.session_factory() as session:
             row = AgentConversation(
-                vault_id=parent.vault_id, title=f'{agent.name}: {task}'[:200], agent_id=parent.agent_id, provider_id=parent.provider_id, share_context=False,
+                title=f'{agent.name}: {task}'[:200], agent_id=parent.agent_id, provider_id=parent.provider_id, share_context=False,
                 model=(agent.model if agent.provider_id == self.provider.id and agent.model else None) or parent.model, allowed_tools=parent.allowed_tools,
                 sharing_confirmed_at=utc_now(), parent_id=parent.id, created_by_kind='user',
             )
@@ -283,5 +283,5 @@ class Helpers:
     async def audit(self, agent: TeamAgent, conversation_id: int, handle: TurnHandle) -> None:
         async with self.deps.session_factory() as session:
             await AgentServices(session, self.deps.bus, self.deps.agents).audit.record(
-                self.caller.principal, AGENT_CALL, 'ok' if handle.answer else 'error', vault_id=self.caller.vault_id, refs={'team_agent_id': agent.id, 'conversation_id': conversation_id},
+                self.caller.principal, AGENT_CALL, 'ok' if handle.answer else 'error', refs={'team_agent_id': agent.id, 'conversation_id': conversation_id},
             )

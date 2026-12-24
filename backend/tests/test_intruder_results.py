@@ -40,59 +40,59 @@ def rows(count: int) -> List[Dict[str, Any]]:
     return found
 
 
-def page_through(client: TestClient, vault_id: int, attack_id: int, **query: Any) -> List[int]:
+def page_through(client: TestClient, attack_id: int, **query: Any) -> List[int]:
     """
     Indexes of every result, read 7 at a time.
     """
 
-    return [row['index'] for row in results(client, vault_id, attack_id, limit=7, **query)]
+    return [row['index'] for row in results(client, attack_id, limit=7, **query)]
 
 
 @pytest.mark.parametrize('sort, column', [('index', 'idx'), ('status', 'status_code'), ('length', 'response_size'), ('time', 'duration_ms')])
 @pytest.mark.parametrize('order', ['asc', 'desc'])
-def test_keyset_pages_follow_every_sort(client: TestClient, vault: dict, sort: str, column: str, order: str) -> None:
+def test_keyset_pages_follow_every_sort(client: TestClient, workspace: dict, sort: str, column: str, order: str) -> None:
     """
     Pages of any size join into the full order, ties broken by index in
     the same direction.
     """
 
     seeded = rows(25)
-    attack_id = seed_results(client, vault['id'], seeded)
+    attack_id = seed_results(client, seeded)
     expected = sorted(seeded, key=lambda row: (row[column], row['idx']), reverse=order == 'desc')
 
-    assert page_through(client, vault['id'], attack_id, sort=sort, order=order) == [row['idx'] for row in expected]
+    assert page_through(client, attack_id, sort=sort, order=order) == [row['idx'] for row in expected]
 
 
-def test_filters_narrow_the_pages(client: TestClient, vault: dict) -> None:
+def test_filters_narrow_the_pages(client: TestClient, workspace: dict) -> None:
     """
     Status codes (0 = no response), matched, error and payload search
     combine with the sort.
     """
 
-    attack_id = seed_results(client, vault['id'], rows(25))
+    attack_id = seed_results(client, rows(25))
 
-    assert page_through(client, vault['id'], attack_id, status=[404, 500]) == [1, 2, 5, 6, 9, 10, 13, 14, 17, 18, 21, 22]
-    assert page_through(client, vault['id'], attack_id, status=[0]) == [3, 7, 11, 15, 19, 23]
-    assert page_through(client, vault['id'], attack_id, matched='true', order='desc') == [24, 21, 18, 15, 12, 9, 6, 3, 0]
-    assert page_through(client, vault['id'], attack_id, error='false', matched='false') == [1, 2, 4, 5, 8, 10, 13, 14, 16, 17, 20, 22]
-    assert page_through(client, vault['id'], attack_id, search='P1') == [1] + list(range(10, 20))
-    assert page_through(client, vault['id'], attack_id, search='%') == []
+    assert page_through(client, attack_id, status=[404, 500]) == [1, 2, 5, 6, 9, 10, 13, 14, 17, 18, 21, 22]
+    assert page_through(client, attack_id, status=[0]) == [3, 7, 11, 15, 19, 23]
+    assert page_through(client, attack_id, matched='true', order='desc') == [24, 21, 18, 15, 12, 9, 6, 3, 0]
+    assert page_through(client, attack_id, error='false', matched='false') == [1, 2, 4, 5, 8, 10, 13, 14, 16, 17, 20, 22]
+    assert page_through(client, attack_id, search='P1') == [1] + list(range(10, 20))
+    assert page_through(client, attack_id, search='%') == []
 
 
-def test_bad_cursor_and_missing_results(client: TestClient, vault: dict) -> None:
+def test_bad_cursor_and_missing_results(client: TestClient, workspace: dict) -> None:
     """
     A malformed cursor is refused; an unknown index or attack is not found.
     """
 
-    attack_id = seed_results(client, vault['id'], rows(2))
-    url = f'{attacks_url(vault["id"])}/{attack_id}/results'
+    attack_id = seed_results(client, rows(2))
+    url = f'{attacks_url()}/{attack_id}/results'
 
     assert client.get(url, params={'after': 'nope'}).status_code == 422
     assert client.get(f'{url}/7').status_code == 404
-    assert client.get(f'{attacks_url(vault["id"])}/999/results').status_code == 404
+    assert client.get(f'{attacks_url()}/999/results').status_code == 404
 
 
-def test_detail_and_save_to_history(client: TestClient, vault: dict) -> None:
+def test_detail_and_save_to_history(client: TestClient, workspace: dict) -> None:
     """
     A result shows the request sent and the response received; saving it
     writes one flow with source `intruder`; a request never sent cannot
@@ -101,21 +101,21 @@ def test_detail_and_save_to_history(client: TestClient, vault: dict) -> None:
 
     with target_server() as target:
         attack = create(
-            client, vault['id'], target,
+            client, target,
             template     = template('/echo?q=§x§', 'POST', ['Content-Type: text/plain'], 'body §b§'),
             strategy     = 'battering_ram',
             payload_sets = [values('aGk=', '!!', processing=[{'op': 'base64_decode'}])],
         )
 
-        action(client, vault['id'], attack['id'], 'start')
-        finished(client, vault['id'], attack['id'])
+        action(client, attack['id'], 'start')
+        finished(client, attack['id'])
         origin = target.origin
 
-    base =f'{attacks_url(vault["id"])}/{attack["id"]}/results'
+    base =f'{attacks_url()}/{attack["id"]}/results'
     detail = client.get(f'{base}/0').json()
     saved = client.post(f'{base}/0/save')
     refused = client.post(f'{base}/1/save')
-    history = client.get(f'{API}/vaults/{vault["id"]}/flows').json()
+    history = client.get(f'{API}/flows').json()
 
     assert detail['url'] == f'{origin}/echo?q=hi' and detail['payloads'][1] == {'position': '2', 'value': 'hi', 'captured': False}
     assert detail['request_headers'] == [['Host', '127.0.0.1'], ['Content-Type', 'text/plain'], ['Content-Length', '7']]
@@ -127,12 +127,12 @@ def test_detail_and_save_to_history(client: TestClient, vault: dict) -> None:
     assert [flow['source'] for flow in history] == ['intruder']
 
 
-def export(client: TestClient, vault_id: int, attack_id: int, **query: Any):
+def export(client: TestClient, attack_id: int, **query: Any):
     """
     Request an export.
     """
 
-    return client.get(f'{attacks_url(vault_id)}/{attack_id}/results/export', params=query)
+    return client.get(f'{attacks_url()}/{attack_id}/results/export', params=query)
 
 
 def secret_rows() -> List[Dict[str, Any]]:
@@ -147,17 +147,17 @@ def secret_rows() -> List[Dict[str, Any]]:
     ]
 
 
-def test_exports_are_redacted_by_default(client: TestClient, vault: dict) -> None:
+def test_exports_are_redacted_by_default(client: TestClient, workspace: dict) -> None:
     """
     CSV and JSON lines mask tokens and captured payloads by default and
     keep ordinary attack strings; reveal is refused under the policy.
     """
 
-    attack_id = seed_results(client, vault['id'], secret_rows())
+    attack_id = seed_results(client, secret_rows())
 
-    as_csv = export(client, vault['id'], attack_id)
-    as_lines = export(client, vault['id'], attack_id, format='jsonl', status=[200, 403])
-    refused = export(client, vault['id'], attack_id, reveal='true')
+    as_csv = export(client, attack_id)
+    as_lines = export(client, attack_id, format='jsonl', status=[200, 403])
+    refused = export(client, attack_id, reveal='true')
 
     table = list(csv.reader(io.StringIO(as_csv.text)))
     lines = [json.loads(line) for line in as_lines.text.splitlines()]
@@ -171,24 +171,24 @@ def test_exports_are_redacted_by_default(client: TestClient, vault: dict) -> Non
     assert refused.status_code == 403
 
 
-def test_exports_follow_ask_and_reveal_modes(client: TestClient, vault: dict) -> None:
+def test_exports_follow_ask_and_reveal_modes(client: TestClient, workspace: dict) -> None:
     """
     With `ask`, a choice is required; revealing returns values as stored.
     """
 
-    attack_id = seed_results(client, vault['id'], secret_rows())
+    attack_id = seed_results(client, secret_rows())
     client.put(f'{API}/settings/redaction', json={'export': {'mode': 'ask'}})
 
-    unanswered = export(client, vault['id'], attack_id)
-    revealed = export(client, vault['id'], attack_id, format='jsonl', reveal='true')
-    masked = export(client, vault['id'], attack_id, format='jsonl', reveal='false')
+    unanswered = export(client, attack_id)
+    revealed = export(client, attack_id, format='jsonl', reveal='true')
+    masked = export(client, attack_id, format='jsonl', reveal='false')
 
     assert unanswered.status_code == 409
     assert revealed.headers['x-phantom-redacted'] == 'false' and TOKEN in revealed.text and 'sid-1234' in revealed.text
     assert masked.headers['x-phantom-redacted'] == 'true' and TOKEN not in masked.text
 
 
-def test_baseline_row_is_excluded_from_pages_and_sortable_by_distance(client: TestClient, vault: dict) -> None:
+def test_baseline_row_is_excluded_from_pages_and_sortable_by_distance(client: TestClient, workspace: dict) -> None:
     """
     A stored baseline (idx -1) is left out of the paged results and
     returned as `original`; `sort=distance` orders rows by how far their
@@ -196,7 +196,7 @@ def test_baseline_row_is_excluded_from_pages_and_sortable_by_distance(client: Te
     """
 
     data = rows(6)
-    attack_id = seed_results(client, vault['id'], data + [{
+    attack_id = seed_results(client, data + [{
         'idx':           -1,
         'status_code':   200,
         'response_size': 5,
@@ -204,7 +204,7 @@ def test_baseline_row_is_excluded_from_pages_and_sortable_by_distance(client: Te
         'sent':          True,
     }])
 
-    base = f"{attacks_url(vault['id'])}/{attack_id}/results"
+    base = f"{attacks_url()}/{attack_id}/results"
     page = client.get(base, params={'limit': 1000}).json()
 
     assert all(item['index'] >= 0 for item in page['items'])

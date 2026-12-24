@@ -1,5 +1,5 @@
 /**
- * Persistent Repeater shapes, as returned by `/vaults/{id}/repeater`
+ * Persistent Repeater shapes, as returned by `/repeater`
  * (`docs/guides/repeater.md`).
  */
 
@@ -46,7 +46,6 @@ export interface SendPage {
 
 export interface TabSummary {
   id:             number
-  vault_id:       number
   name:           string | null
   position:       number
   closed_at:      string | null
@@ -106,7 +105,7 @@ export interface CancelResult {
 
 export interface RepeaterEvent {
   action:         string
-  tab?:           TabSummary | { id: number; vault_id: number }
+  tab?:           TabSummary | { id: number; }
   ids?:           number[]
   dropped?:       number[]
   send?:          SendSummary

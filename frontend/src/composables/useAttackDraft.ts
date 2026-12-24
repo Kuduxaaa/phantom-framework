@@ -65,7 +65,7 @@ export function useAttackDraft(attack: Ref<Attack | null>) {
     }
 
     try {
-      estimate.value = await intruderApi.estimate(intruder.requireVault(), attack.value.id)
+      estimate.value = await intruderApi.estimate(attack.value.id)
     } catch {
       estimate.value = null
     }

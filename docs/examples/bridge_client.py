@@ -312,7 +312,7 @@ def main() -> int:
     client = BridgeClient(options.url, token, options.name, options.state)
     answer = client.hello()
 
-    print(f'connected as {answer["agent_id"]}, vaults {answer["vaults"] or "all"}, resuming after {client.cursor}')
+    print(f'connected as {answer["agent_id"]}, resuming after {client.cursor}')
 
     try:
         while True:

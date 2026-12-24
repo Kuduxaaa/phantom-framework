@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.models import Scan, ScanStatus, ScanType
 from app.services.finding_service import FindingService
-from tests.annotations_support import target, vault_url
+from tests.annotations_support import target, workspace_url
 
 
 def make_scan(client: TestClient, target_id: int) -> int:
@@ -31,13 +31,12 @@ def scan_count(client: TestClient, scan_id: int) -> int:
     return client.portal.call(go)
 
 
-def record(client: TestClient, vault_id: int, target_id: int, signature_id: int, title: str, cwe: str, url: str, severity: str = 'high', evidence=None, scan_id=None):
+def record(client: TestClient, target_id: int, signature_id: int, title: str, cwe: str, url: str, severity: str = 'high', evidence=None, scan_id=None):
     async def go():
         async with client.app.state.container.session_factory() as session:
             service = FindingService(session, client.app.state.container.bus)
 
             return await service.record_from_engine(
-                vault_id     = vault_id,
                 target_id    = target_id,
                 scan_id      = scan_id,
                 signature_id = signature_id,
@@ -55,57 +54,57 @@ def record(client: TestClient, vault_id: int, target_id: int, signature_id: int,
     return client.portal.call(go)
 
 
-def test_one_weakness_in_one_place_is_one_finding(client: TestClient, vault: dict) -> None:
-    host = target(client, vault['id'], '127.0.0.1')
+def test_one_weakness_in_one_place_is_one_finding(client: TestClient, workspace: dict) -> None:
+    host = target(client, '127.0.0.1')
     url = 'http://127.0.0.1:8097/search'
 
-    first = record(client, vault['id'], host['id'], 10, 'XSS Polyglot Payload Detection', 'CWE-79', url)
-    second = record(client, vault['id'], host['id'], 11, 'Reflected XSS - Tag Injection', 'CWE-79', url)
+    first = record(client, host['id'], 10, 'XSS Polyglot Payload Detection', 'CWE-79', url)
+    second = record(client, host['id'], 11, 'Reflected XSS - Tag Injection', 'CWE-79', url)
 
     assert first.created and first.confirmed
     assert not second.created and second.confirmed
 
-    listed = client.get(f'{vault_url(vault["id"])}/findings').json()
+    listed = client.get(f'{workspace_url()}/findings').json()
     xss = [row for row in listed if row.get('cwe_id') == 'CWE-79' and row.get('affected_url') == url]
 
     assert len(xss) == 1
 
 
-def test_a_re_scan_reports_the_same_weakness_again(client: TestClient, vault: dict) -> None:
+def test_a_re_scan_reports_the_same_weakness_again(client: TestClient, workspace: dict) -> None:
     """
     Running the same scan a second time must not look like it found nothing:
     the already-tracked weakness is re-confirmed and counts again, even
     though no new finding is created.
     """
 
-    host = target(client, vault['id'], '127.0.0.1')
+    host = target(client, '127.0.0.1')
     url = 'http://127.0.0.1:8097/search'
 
-    confirmed = [record(client, vault['id'], host['id'], 11, 'Reflected XSS - Tag Injection', 'CWE-79', url).confirmed for _ in range(5)]
+    confirmed = [record(client, host['id'], 11, 'Reflected XSS - Tag Injection', 'CWE-79', url).confirmed for _ in range(5)]
 
     assert confirmed == [True, True, True, True, True]
     assert [r for r in confirmed].count(True) == 5
 
-    listed = client.get(f'{vault_url(vault["id"])}/findings').json()
+    listed = client.get(f'{workspace_url()}/findings').json()
     xss = [row for row in listed if row.get('cwe_id') == 'CWE-79' and row.get('affected_url') == url]
 
     assert len(xss) == 1
 
 
-def test_a_re_scan_does_not_rewrite_what_the_old_scan_found(client: TestClient, vault: dict) -> None:
+def test_a_re_scan_does_not_rewrite_what_the_old_scan_found(client: TestClient, workspace: dict) -> None:
     """
     When a re-scan re-confirms a weakness, the finding moves to the new
     scan. The old scan found it all the same (it keeps the finding among
     what it observed), so its count must stay as it was.
     """
 
-    host = target(client, vault['id'], '127.0.0.1')
+    host = target(client, '127.0.0.1')
     url = 'http://127.0.0.1:8097/search'
 
     first_scan = make_scan(client, host['id'])
     second_scan = make_scan(client, host['id'])
 
-    created = record(client, vault['id'], host['id'], 11, 'Reflected XSS - Tag Injection', 'CWE-79', url, scan_id=first_scan)
+    created = record(client, host['id'], 11, 'Reflected XSS - Tag Injection', 'CWE-79', url, scan_id=first_scan)
 
     assert created.created
     assert scan_count(client, first_scan) == 0  # the runner sets this at completion; recording does not
@@ -119,48 +118,48 @@ def test_a_re_scan_does_not_rewrite_what_the_old_scan_found(client: TestClient, 
 
     client.portal.call(seed)
 
-    reconfirm = record(client, vault['id'], host['id'], 11, 'Reflected XSS - Tag Injection', 'CWE-79', url, scan_id=second_scan)
+    reconfirm = record(client, host['id'], 11, 'Reflected XSS - Tag Injection', 'CWE-79', url, scan_id=second_scan)
 
     assert reconfirm.confirmed and not reconfirm.created
     assert scan_count(client, first_scan) == 1
 
 
-def test_a_different_place_or_weakness_is_its_own_finding(client: TestClient, vault: dict) -> None:
-    host = target(client, vault['id'], '127.0.0.1')
+def test_a_different_place_or_weakness_is_its_own_finding(client: TestClient, workspace: dict) -> None:
+    host = target(client, '127.0.0.1')
 
-    xss_search = record(client, vault['id'], host['id'], 10, 'XSS', 'CWE-79', 'http://127.0.0.1:8097/search')
-    xss_page = record(client, vault['id'], host['id'], 10, 'XSS', 'CWE-79', 'http://127.0.0.1:8097/page')
-    sqli_search = record(client, vault['id'], host['id'], 12, 'SQLi', 'CWE-89', 'http://127.0.0.1:8097/search')
+    xss_search = record(client, host['id'], 10, 'XSS', 'CWE-79', 'http://127.0.0.1:8097/search')
+    xss_page = record(client, host['id'], 10, 'XSS', 'CWE-79', 'http://127.0.0.1:8097/page')
+    sqli_search = record(client, host['id'], 12, 'SQLi', 'CWE-89', 'http://127.0.0.1:8097/search')
 
     assert xss_search.created
     assert xss_page.created
     assert sqli_search.created
 
 
-def test_the_surviving_finding_keeps_the_highest_severity(client: TestClient, vault: dict) -> None:
-    host = target(client, vault['id'], '127.0.0.1')
+def test_the_surviving_finding_keeps_the_highest_severity(client: TestClient, workspace: dict) -> None:
+    host = target(client, '127.0.0.1')
     url = 'http://127.0.0.1:8097/search'
 
-    record(client, vault['id'], host['id'], 10, 'XSS - Parameter Fuzzing', 'CWE-79', url, severity='medium')
-    record(client, vault['id'], host['id'], 11, 'XSS Polyglot', 'CWE-79', url, severity='high')
+    record(client, host['id'], 10, 'XSS - Parameter Fuzzing', 'CWE-79', url, severity='medium')
+    record(client, host['id'], 11, 'XSS Polyglot', 'CWE-79', url, severity='high')
 
-    listed = client.get(f'{vault_url(vault["id"])}/findings').json()
+    listed = client.get(f'{workspace_url()}/findings').json()
     xss = [row for row in listed if row.get('cwe_id') == 'CWE-79' and row.get('affected_url') == url]
 
     assert len(xss) == 1
     assert xss[0]['severity'] == 'high'
 
 
-def test_the_surviving_finding_keeps_the_proof_bytes(client: TestClient, vault: dict) -> None:
-    host = target(client, vault['id'], '127.0.0.1')
+def test_the_surviving_finding_keeps_the_proof_bytes(client: TestClient, workspace: dict) -> None:
+    host = target(client, '127.0.0.1')
     url = 'http://127.0.0.1:8097/search'
 
     reflected = {'matches': [{'url': url, 'reflection': '…Results for <svg/onload=alert(1)>…'}]}
 
-    record(client, vault['id'], host['id'], 10, 'XSS - Parameter Fuzzing', 'CWE-79', url)
-    record(client, vault['id'], host['id'], 11, 'Reflected XSS - Tag Injection', 'CWE-79', url, evidence=reflected)
+    record(client, host['id'], 10, 'XSS - Parameter Fuzzing', 'CWE-79', url)
+    record(client, host['id'], 11, 'Reflected XSS - Tag Injection', 'CWE-79', url, evidence=reflected)
 
-    listed = client.get(f'{vault_url(vault["id"])}/findings').json()
+    listed = client.get(f'{workspace_url()}/findings').json()
     xss = [row for row in listed if row.get('cwe_id') == 'CWE-79' and row.get('affected_url') == url]
 
     assert len(xss) == 1

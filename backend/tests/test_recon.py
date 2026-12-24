@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 
 from app.services.assets.resolve import Discovery
 from tests.agent_support import issue_token
-from tests.annotations_support import vault_url
+from tests.annotations_support import workspace_url
 from tests.test_agent_permissions import call, denied
 
 
@@ -69,8 +69,8 @@ def states(run: dict) -> dict:
 
 
 def test_public_records_only(client: TestClient) -> None:
-    vault = client.post('/api/v1/vaults', json={'name': 'Lab', 'target_domain': 'lab.com'}).json()
-    base = f'{vault_url(vault["id"])}/recon'
+    client.patch('/api/v1/workspace', json={'name': 'Lab', 'target_domain': 'lab.com'})
+    base = f'{workspace_url()}/recon'
     seen = quiet(client)
 
     started = client.post(base, json={'host': 'https://LAB.com/login', 'active': False})
@@ -85,7 +85,7 @@ def test_public_records_only(client: TestClient) -> None:
     assert run['result']['archive']['urls'][0]['notable'] and run['issues'] == 2
     assert {'crt.sh', 'rdap.org', 'web.archive.org'} <= set(seen)
 
-    found = client.get(f'{vault_url(vault["id"])}/assets', params={'review': ['discovered'], 'search': 'api.lab.com'}).json()['items']
+    found = client.get(f'{workspace_url()}/assets', params={'review': ['discovered'], 'search': 'api.lab.com'}).json()['items']
 
     assert found
 
@@ -102,8 +102,8 @@ def test_public_records_only(client: TestClient) -> None:
 
 
 def test_a_local_host_is_looked_at_and_never_named_outside(client: TestClient, lab_server: str) -> None:
-    vault = client.post('/api/v1/vaults', json={'name': 'Local', 'target_domain': '127.0.0.1'}).json()
-    base = f'{vault_url(vault["id"])}/recon'
+    client.patch('/api/v1/workspace', json={'name': 'Local', 'target_domain': '127.0.0.1'})
+    base = f'{workspace_url()}/recon'
     seen = quiet(client)
 
     port = httpx.URL(lab_server).port
@@ -116,8 +116,8 @@ def test_a_local_host_is_looked_at_and_never_named_outside(client: TestClient, l
 
 
 def test_scope_emergency_stop_and_grants(client: TestClient) -> None:
-    vault = client.post('/api/v1/vaults', json={'name': 'Lab', 'target_domain': 'lab.com', 'scope_enabled': True}).json()
-    base = f'{vault_url(vault["id"])}/recon'
+    client.patch('/api/v1/workspace', json={'name': 'Lab', 'target_domain': 'lab.com', 'scope_enabled': True, 'scope_rules': {'in': ['lab.com', '*.lab.com'], 'out': []}})
+    base = f'{workspace_url()}/recon'
     quiet(client)
 
     assert client.post(base, json={'host': 'other.com'}).json()['error']['code'] == 'out_of_scope'
@@ -130,15 +130,15 @@ def test_scope_emergency_stop_and_grants(client: TestClient) -> None:
 
     reader, _token = issue_token(client, preset='read_only')
 
-    assert denied(call(client, reader, 'recon_start', vault_id=vault['id'], host='lab.com'))['action'] == 'execute'
-    assert len(call(client, reader, 'recon_list', vault_id=vault['id'])['runs']) == 1
+    assert denied(call(client, reader, 'recon_start', host='lab.com'))['action'] == 'execute'
+    assert len(call(client, reader, 'recon_list')['runs']) == 1
 
     tester, _token = issue_token(client, preset='testing_partner')
-    run = call(client, tester, 'recon_start', vault_id=vault['id'], host='lab.com', active=False)
+    run = call(client, tester, 'recon_start', host='lab.com', active=False)
 
     assert run['actor'] == 'agent'
     finished(client, base, run['id'])
 
-    learned = call(client, tester, 'recon_get', vault_id=vault['id'], run_id=run['id'], sections=['subdomains'], limit=1)
+    learned = call(client, tester, 'recon_get', run_id=run['id'], sections=['subdomains'], limit=1)
 
     assert list(learned['result']) == ['subdomains'] and len(learned['result']['subdomains']['names']) == 1 and learned['result']['subdomains']['total'] == 2

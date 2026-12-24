@@ -4,8 +4,7 @@ Agent tokens, identity and audit, the Agent Bridge, and system configuration. Pa
 
 ## AgentToken, Agent, AgentAudit
 
-**File:** `agent.py` · **Tables:** `agent_tokens`, `agent_token_vaults`,
-`agents`, `agent_audit` · **Migration:** `c4e9a7f2b1d3` · **Exposure:**
+**File:** `agent.py` · **Tables:** `agent_tokens`, `agents`, `agent_audit` · **Migration:** `c4e9a7f2b1d3` · **Exposure:**
 REST `/api/v1/connections/...`, user only; never through MCP
 
 Agent identity of Phase A ([Agent authentication](../../agents/authentication.md),
@@ -20,14 +19,10 @@ deleted.
 | `lookup` | String(12) | Unique, indexed; the `phm_pat_<lookup>` part |
 | `digest` | String(64) | `HMAC-SHA256(pepper, secret)` hex; the secret is never stored |
 | `grants` | JSON | `{resource: [action, ...]}`, validated by `GrantSet.parse` |
-| `all_vaults` | Boolean | Default false; otherwise `agent_token_vaults` lists the vaults |
 | `expires_at` | DateTime (tz) | Null: never expires |
 | `last_used_at`, `last_used_ip` | DateTime (tz), String(64) | Recorded at most every 15 s per address |
 | `revoked_at`, `revoked_reason` | DateTime (tz), String(32) | `user` or `rotated` |
 | `rotated_from_id` | FK `agent_tokens.id` | `SET NULL` |
-
-`agent_token_vaults`: (`token_id`, `vault_id`) primary key, both `CASCADE`
-(deleting a vault removes it from every token).
 
 `Agent`: one client using one token, unique per (`token_id`,
 `client_key`); `client_key` is the `clientInfo.name` of `initialize`, empty
@@ -46,8 +41,7 @@ when the client sent none.
 | `first_seen_at`, `last_seen_at`, `last_ip`, `disconnected_at` | DateTime (tz), String(64) | Activity |
 | `consecutive_failures` | Integer | Failed or refused operations in a row; 3+ shows `degraded` |
 
-`AgentAudit`: one audited operation. `vault_id` is a plain integer (no
-foreign key) so the trail survives a deleted vault; `agent_id` and
+`AgentAudit`: one audited operation. `agent_id` and
 `token_id` are `SET NULL`.
 
 | Field | Type | Notes |
@@ -59,7 +53,7 @@ foreign key) so the trail survives a deleted vault; `agent_id` and
 | `outcome`, `error_code` | String(8), String(48) | `ok`, `denied`, `error` and the error code |
 | `object_refs` | JSON | `*_id` / `*_ids` arguments only; never other arguments or content |
 
-Indexes: `(created_at, id)`, `(agent_id, id)`, `(vault_id, id)`. Bounded to
+Indexes: `(created_at, id)`, `(agent_id, id)`, `(id)`. Bounded to
 the newest 20 000 rows and 90 days.
 
 ---
@@ -70,16 +64,15 @@ the newest 20 000 rows and 90 days.
 `d8f2a6c4e1b9` (additive) · **Exposure:** REST `/api/v1/bridge/...`, MCP
 inbox tools ([Agent Bridge protocol](../../agents/bridge-protocol.md))
 
-`AgentConversation` (`agent_conversations`): `vault_id` (`CASCADE`),
-`title` (200), `agent_id` (FK `agents`, `SET NULL`) or `provider_id`
+`AgentConversation` (`agent_conversations`): `title` (200), `agent_id` (FK `agents`, `SET NULL`) or `provider_id`
 (String 64, Phase D), `pinned`, `archived_at`, `share_context` (default
 true; false for agent-opened), `created_by_kind` / `created_by_agent_id`,
 `last_seq` (incremented with each message), `last_event_id`,
-`last_message_at`. Indexes `(vault_id, archived_at, last_message_at)`,
-`(agent_id, vault_id)`.
+`last_message_at`. Indexes `(archived_at, last_message_at)`,
+`(agent_id)`.
 
 `AgentMessage` (`agent_messages`): `conversation_id` (`CASCADE`),
-`vault_id`, `seq`, `sender_kind` (`user`, `agent`, `provider`,
+`seq`, `sender_kind` (`user`, `agent`, `provider`,
 `system`), `sender_agent_id`, `sender_key` (`user`, `agent:<id>`,
 `provider:<id>`), `type`, `content` (Text, 64 000 characters), `refs`
 (JSON references), `task_id` (`SET NULL`), `delivery` (`queued`,
@@ -88,30 +81,29 @@ true; false for agent-opened), `created_by_kind` / `created_by_agent_id`,
 Unique `(conversation_id, seq)` and `(conversation_id, sender_key,
 idempotency_key)`; index `(delivery, conversation_id)`.
 
-`AgentTask` (`agent_tasks`): `vault_id`, `conversation_id` (`SET NULL`),
+`AgentTask` (`agent_tasks`): `conversation_id` (`SET NULL`),
 `requested_by_kind` / `requested_by_agent_id`, `assigned_agent_id`,
 `action` (200), `instructions` (20 000), `context_refs`, `state`
 (`app/core/bridge/tasks.py`), `state_reason`, `progress` (`{percent,
 text}`), `result_text`, `result_refs`, `error` (`{code, message}`),
 `attempts`, `max_attempts`, `lease_id` (32 hex), `lease_expires_at`,
 `deadline_at`, `sensitive`, `started_at`, `completed_at`,
-`cancel_requested_at`. Indexes `(vault_id, state)`, `(assigned_agent_id,
+`cancel_requested_at`. Indexes `(state)`, `(assigned_agent_id,
 state)`, `(state, lease_expires_at)`.
 
-`AgentApproval` (`agent_approvals`): `vault_id`, `conversation_id` and
+`AgentApproval` (`agent_approvals`): `conversation_id` and
 `task_id` (`CASCADE`), `message_id` (the request message, `SET NULL`),
 `requested_by_agent_id`, `operation`, `resources`, `grant`, `reason`,
 `state` (`pending`, `approved`, `denied`, `expired`), `expires_at`,
 `decided_at`, `decided_by` (`user`), `note`.
 
 `AgentEvent` (`agent_events`): `id` (AUTOINCREMENT: the resume cursor,
-never reused), `vault_id`, `conversation_id`, `agent_id` (plain ids, no
+never reused), `conversation_id`, `agent_id` (plain ids, no
 foreign keys), `type`, `payload` (ids and small fields), `created_at`.
 Written in the transaction of each change; the newest 50 000 rows and 30
 days are kept. Indexes `(agent_id, id)`, `(created_at)`.
 
-`WorkspaceContextRecord` (`workspace_contexts`): the last workspace context
-of a vault (`vault_id` unique, `CASCADE`), `window`, `version`,
+`WorkspaceContextRecord` (`workspace_contexts`): the last workspace context, `window`, `version`,
 `context` (references and light summaries), `published_at`.
 
 ---
@@ -134,7 +126,7 @@ destination of a local provider), `model`, `context_limit`,
 `SET NULL`), `last_test_at` / `last_test_ok` / `last_test_code` /
 `last_test_error`.
 
-`AiUsage`: `provider_id`, `conversation_id`, `vault_id` (plain ids, so
+`AiUsage`: `provider_id`, `conversation_id` (plain ids, so
 usage survives deletion), `model`, `input_tokens`, `output_tokens` (as
 reported), `estimated_cost` (from the pricing at the time; null without
 pricing). Indexes `(provider_id, created_at)`, `(conversation_id)`.

@@ -35,7 +35,6 @@ class BodyExportService(BaseService):
 
     async def download(
         self,
-        vault_id: int,
         flow_id:  int,
         part:     BodyPart,
         decoded:  bool,
@@ -45,7 +44,6 @@ class BodyExportService(BaseService):
         The bytes to serve for a body download.
 
         Args:
-            vault_id: Owning vault.
             flow_id: Flow primary key.
             part: 'request' or 'response'.
             decoded: Remove content codings before returning.
@@ -61,8 +59,8 @@ class BodyExportService(BaseService):
                 while the policy always redacts.
         """
 
-        requested = await self.proxy.body(vault_id, flow_id, part, decoded)
-        plain = requested if decoded else await self.proxy.body(vault_id, flow_id, part, True)
+        requested = await self.proxy.body(flow_id, part, decoded)
+        plain = requested if decoded else await self.proxy.body(flow_id, part, True)
         policy = await self.settings.redaction()
 
         export = prepare_body_export(requested.data, plain.data, plain.media_type, policy.export.mode, reveal)

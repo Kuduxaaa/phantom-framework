@@ -16,8 +16,7 @@ class WebhookCreate(BaseModel):
     is `smtps://host:465` or `smtp://host:587`, `email_to` lists up to ten
     recipients and `smtp_username` / `smtp_password` sign in. `splunk` posts
     to a Splunk HTTP Event Collector (`.../services/collector/event`) with
-    `auth_token`. `vault_ids` null
-    sends from every vault. A loopback or private address needs
+    `auth_token`. A loopback or private address needs
     `local_confirmed`.
     """
 
@@ -29,7 +28,6 @@ class WebhookCreate(BaseModel):
     smtp_username:   Optional[str] = Field(default=None, max_length=200)
     smtp_password:   Optional[str] = Field(default=None, max_length=500)
     auth_token:      Optional[str] = Field(default=None, max_length=500)
-    vault_ids:       Optional[List[int]] = Field(default=None, max_length=200)
     local_confirmed: bool = False
 
 
@@ -38,8 +36,6 @@ class WebhookUpdate(BaseModel):
     url:             Optional[str] = Field(default=None, min_length=8, max_length=2000)
     format:          Optional[Literal['phantom', 'slack', 'teams', 'discord', 'email', 'splunk']] = None
     events:          Optional[List[str]] = Field(default=None, min_length=1, max_length=20)
-    vault_ids:       Optional[List[int]] = Field(default=None, max_length=200)
-    all_vaults:      Optional[bool] = None
     enabled:         Optional[bool] = None
     local_confirmed: bool = False
 
@@ -56,7 +52,6 @@ class WebhookRead(BaseModel):
     format:     Literal['phantom', 'slack', 'teams', 'discord', 'email', 'splunk'] = 'phantom'
     email_to:   Optional[List[str]] = None
     events:     List[str]
-    vault_ids:  Optional[List[int]] = None
     enabled:    bool
     delivered:  int = 0
     failing:    int = 0
@@ -87,7 +82,6 @@ class DeliveryRead(BaseModel):
     id:              int
     delivery_id:     str
     event:           str
-    vault_id:        Optional[int] = None
     status:          Literal['pending', 'delivered', 'failed']
     attempts:        int
     response_code:   Optional[int] = None

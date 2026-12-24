@@ -9,23 +9,23 @@ from datetime import date, timedelta
 
 from fastapi.testclient import TestClient
 
-from tests.annotations_support import finding, target, vault_url
+from tests.annotations_support import finding, target, workspace_url
 from tests.test_mcp import tool
 
 
 XSS = 'CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N'
 
 
-def test_changes_are_kept_with_who_made_them(client: TestClient, vault: dict) -> None:
-    host = target(client, vault['id'], '127.0.0.1')
-    item = finding(client, vault['id'], host['id'])
-    url = f'{vault_url(vault["id"])}/findings/{item["id"]}'
+def test_changes_are_kept_with_who_made_them(client: TestClient, workspace: dict) -> None:
+    host = target(client, '127.0.0.1')
+    item = finding(client, host['id'])
+    url = f'{workspace_url()}/findings/{item["id"]}'
 
     client.patch(url, json={'status': 'validated', 'severity': 'medium'})
     client.patch(url, json={'status': 'validated'})
     client.patch(url, json={'cvss_vector': XSS, 'severity_rationale': 'Stored for every visitor of the profile page'})
-    tool(client, 'finding_update', vault_id=vault['id'], finding_id=item['id'], severity='high')
-    client.post(f'{vault_url(vault["id"])}/findings/batch', json={'ids': [item['id']], 'status': 'reported'})
+    tool(client, 'finding_update', finding_id=item['id'], severity='high')
+    client.post(f'{workspace_url()}/findings/batch', json={'ids': [item['id']], 'status': 'reported'})
 
     events = [(row['field'], row['before'], row['after'], row['actor']) for row in client.get(f'{url}/history').json()]
 
@@ -39,7 +39,7 @@ def test_changes_are_kept_with_who_made_them(client: TestClient, vault: dict) ->
         ('status', 'validated', 'reported', 'user'),
     ]
     assert client.get(url).json()['severity_rationale'] == 'Stored for every visitor of the profile page'
-    assert [row['field'] for row in tool(client, 'finding_history', vault_id=vault['id'], finding_id=item['id'])['events']][-1] == 'status'
+    assert [row['field'] for row in tool(client, 'finding_history', finding_id=item['id'])['events']][-1] == 'status'
 
     assert client.delete(url).status_code == 204
     assert client.get(f'{url}/history').status_code == 404

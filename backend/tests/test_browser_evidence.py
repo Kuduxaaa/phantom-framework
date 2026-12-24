@@ -1,7 +1,7 @@
 """
 Evidence from the research browser, against a DevTools endpoint that
-answers like Chrome's: open tabs are listed with the vault's captured
-traffic for them; a screenshot lands in the vault's files and, given a
+answers like Chrome's: open tabs are listed with the workspace's captured
+traffic for them; a screenshot lands in the workspace's files and, given a
 finding, is attached to it with the tab's captured request linked; a
 closed browser, a closed tab and agent tokens are refused.
 """
@@ -100,41 +100,39 @@ def devtools(pages: List[dict]) -> Iterator[int]:
         thread.join(10)
 
 
-def opened(client: TestClient, vault_id: int, port: int, tmp_path: Path) -> None:
+def opened(client: TestClient, port: int, tmp_path: Path) -> None:
     runtime = client.app.state.container.browser
-    runtime._sessions[vault_id] = BrowserSession(vault_id, Running(), port, tmp_path, 'chrome', datetime.now(timezone.utc))
+    runtime._session = BrowserSession(Running(), port, tmp_path, 'chrome', datetime.now(timezone.utc))
 
 
-def test_tabs_and_screenshots_become_linked_evidence(client: TestClient, vault: dict, settings: Settings, tmp_path: Path) -> None:
-    vault_id = vault['id']
-
+def test_tabs_and_screenshots_become_linked_evidence(client: TestClient, workspace: dict, settings: Settings, tmp_path: Path) -> None:
     with stream_server() as base:
-        start_proxy(client, vault_id)
+        start_proxy(client)
 
         with httpx.Client(proxy=f'http://127.0.0.1:{settings.PROXY_PORT}', timeout=10, trust_env=False) as browser:
             assert browser.get(f'{base}/page').status_code == 200
 
-        flow = wait_until(lambda: next((row for row in stored_flows(client, vault_id) if row.path == '/page'), None))
+        flow = wait_until(lambda: next((row for row in stored_flows(client) if row.path == '/page'), None))
         pages = [{'id': 'T1', 'url': f'{base}/page', 'title': 'Lab page'}, {'id': 'T2', 'url': 'about:blank', 'title': ''}]
 
-        assert client.get(f'{API}/vaults/{vault_id}/browser/pages').status_code == 409
+        assert client.get(f'{API}/browser/pages').status_code == 409
 
         with devtools(pages) as port:
-            opened(client, vault_id, port, tmp_path)
+            opened(client, port, tmp_path)
 
-            listed = client.get(f'{API}/vaults/{vault_id}/browser/pages').json()
+            listed = client.get(f'{API}/browser/pages').json()
 
             assert [page['id'] for page in listed] == ['T1', 'T2']
             assert listed[0]['flow_id'] == flow.id and listed[0]['host_flows'] >= 1
             assert listed[1]['flow_id'] is None
 
-            plain = client.post(f'{API}/vaults/{vault_id}/browser/screenshots', json={'page_id': 'T2'})
+            plain = client.post(f'{API}/browser/screenshots', json={'page_id': 'T2'})
 
             assert plain.status_code == 201, plain.text
             assert plain.json()['file']['name'].startswith('browser-page-') and plain.json()['attachment_id'] is None
 
-            issue = finding(client, vault_id, target(client, vault_id, '127.0.0.1')['id'])
-            kept = client.post(f'{API}/vaults/{vault_id}/browser/screenshots', json={'page_id': 'T1', 'finding_id': issue['id'], 'note': 'Reflected on the page'})
+            issue = finding(client, target(client, '127.0.0.1')['id'])
+            kept = client.post(f'{API}/browser/screenshots', json={'page_id': 'T1', 'finding_id': issue['id'], 'note': 'Reflected on the page'})
 
             assert kept.status_code == 201, kept.text
             body = kept.json()
@@ -142,17 +140,17 @@ def test_tabs_and_screenshots_become_linked_evidence(client: TestClient, vault: 
             assert body['file']['name'].startswith('browser-127.0.0.1-') and body['file']['size'] == len(PNG)
             assert body['linked_flow_id'] == flow.id and body['attachment_id'] is not None
 
-            requests = client.get(f'{API}/vaults/{vault_id}/findings/{issue["id"]}/requests').json()
-            attachments = client.get(f'{API}/vaults/{vault_id}/attachments', params={'kind': 'finding', 'object_id': issue['id']}).json()
+            requests = client.get(f'{API}/findings/{issue["id"]}/requests').json()
+            attachments = client.get(f'{API}/attachments', params={'kind': 'finding', 'object_id': issue['id']}).json()
 
             assert [item['flow_id'] for item in requests] == [flow.id]
             assert [item['file_id'] for item in attachments] == [body['file']['id']]
 
-            assert client.post(f'{API}/vaults/{vault_id}/browser/screenshots', json={'page_id': 'gone'}).status_code == 404
+            assert client.post(f'{API}/browser/screenshots', json={'page_id': 'gone'}).status_code == 404
 
 
-def test_agents_cannot_use_the_browser(client: TestClient, vault: dict) -> None:
+def test_agents_cannot_use_the_browser(client: TestClient, workspace: dict) -> None:
     headers = bearer(default_token(client))
 
-    assert client.get(f'{API}/vaults/{vault["id"]}/browser/pages', headers=headers).status_code == 403
-    assert client.post(f'{API}/vaults/{vault["id"]}/browser/screenshots', json={'page_id': 'T1'}, headers=headers).status_code == 403
+    assert client.get(f'{API}/browser/pages', headers=headers).status_code == 403
+    assert client.post(f'{API}/browser/screenshots', json={'page_id': 'T1'}, headers=headers).status_code == 403

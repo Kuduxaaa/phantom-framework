@@ -3,8 +3,8 @@
  * Command palette (Ctrl/Cmd+K).
  *
  * Every entry does something real: navigate, open a creation dialog,
- * control the proxy, switch vault, or jump to a target, finding or
- * signature from the active vault. Arrow keys move the highlight, Enter
+ * control the proxy, switch workspace, or jump to a target, finding or
+ * signature from the active workspace. Arrow keys move the highlight, Enter
  * runs it, Escape closes.
  */
 import { computed, nextTick, ref, watch } from 'vue'
@@ -28,9 +28,7 @@ const { matches, grouped, ordered } = usePaletteCommands(query)
 const open = computed<boolean>(() => ui.paletteOpen)
 const { restore } = useReturnFocus(open)
 
-watch(
-  () => ui.paletteOpen,
-  (open) => {
+watch(() => ui.paletteOpen, (open) => {
     if (!open) {
       void nextTick(() => restore())
 

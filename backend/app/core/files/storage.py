@@ -1,9 +1,8 @@
 """
 Managed local storage of file contents (`docs/files/storage.md`).
 
-Contents are content-addressed per vault (`layout`): identical contents
-within a vault are stored once, nothing is shared between vaults, and a
-vault's contents are one directory.
+Contents are content-addressed (`layout`): identical contents are stored
+once.
 
 Writes stream into `tmp/` while hashing and counting, stop at the limit,
 are flushed to disk and then renamed into place (atomic on one
@@ -11,10 +10,10 @@ filesystem). Directories are private (0700) and files 0600 on POSIX.
 """
 
 import asyncio
+import contextlib
 import hashlib
 import os
 import secrets
-import shutil
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -135,16 +134,16 @@ class LocalStorage(StorageLayout):
 
         return await asyncio.to_thread(received.path.read_bytes)
 
-    def place(self, vault_id: int, received: Received) -> str:
+    def place(self, received: Received) -> str:
         """
-        Move received content into the vault's objects; when the vault
+        Move received content into the workspace's objects; when the workspace
         already holds that checksum, the received copy is dropped.
 
         Returns:
             The storage reference.
         """
 
-        target = self.object_path(vault_id, received.sha256)
+        target = self.object_path(received.sha256)
 
         ensure_private_dir(target.parent)
 
@@ -154,7 +153,42 @@ class LocalStorage(StorageLayout):
         else:
             os.replace(received.path, target)
 
-        return reference(vault_id, received.sha256)
+        return reference(received.sha256)
+
+    def adopt_older(self) -> int:
+        """
+        Move contents stored by earlier versions, one directory per
+        workspace (`v<id>`), into the one content directory.
+
+        Returns:
+            How many contents were moved.
+        """
+
+        moved = 0
+
+        for older in self.root.glob('v[0-9]*'):
+            if not older.is_dir() or older.is_symlink():
+                continue
+
+            for path in (older / 'objects').glob('*/*'):
+                target = self.object_path(path.name)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                os.replace(path, target)
+                moved += 1
+
+            if (older / SECURE_MARKER).exists():
+                self.content_dir().mkdir(parents=True, exist_ok=True)
+                os.replace(older / SECURE_MARKER, self.content_dir() / SECURE_MARKER)
+
+            for left in sorted(older.rglob('*'), reverse=True):
+                if left.is_dir():
+                    with contextlib.suppress(OSError):
+                        left.rmdir()
+
+            with contextlib.suppress(OSError):
+                older.rmdir()
+
+        return moved
 
     def discard(self, received: Received) -> None:
         """
@@ -163,14 +197,14 @@ class LocalStorage(StorageLayout):
 
         remove_quietly(received.path)
 
-    def secure(self, vault_id: int) -> bool:
+    def secure(self) -> bool:
         """
-        Whether the vault's contents are overwritten before removal.
+        Whether the workspace's contents are overwritten before removal.
         """
 
-        return (self.vault_dir(vault_id) / SECURE_MARKER).exists()
+        return (self.content_dir() / SECURE_MARKER).exists()
 
-    def remove(self, refs: Iterable[str], vault_id: int) -> int:
+    def remove(self, refs: Iterable[str]) -> int:
         """
         Delete contents no row references any more.
 
@@ -182,38 +216,17 @@ class LocalStorage(StorageLayout):
 
         for ref in refs:
             try:
-                path = self.resolve(ref, vault_id)
+                path = self.resolve(ref)
 
             except NotFoundError:
                 continue
 
             if path.is_file():
-                (shred if self.secure(vault_id) else remove_quietly)(path)
+                (shred if self.secure() else remove_quietly)(path)
                 removed += 1
 
         return removed
 
-    def remove_vault(self, vault_id: int) -> bool:
-        """
-        Delete a vault's directory with everything in it.
-
-        Returns:
-            Whether it existed.
-        """
-
-        target = self.vault_dir(vault_id)
-
-        if not target.is_dir() or target.is_symlink():
-            return False
-
-        if (target / SECURE_MARKER).exists():
-            for path in target.rglob('*'):
-                if path.is_file() and not path.is_symlink():
-                    shred(path)
-
-        shutil.rmtree(target, ignore_errors=True)
-
-        return True
 
 
 def flush(handle: BinaryIO) -> None:
@@ -227,8 +240,8 @@ def flush(handle: BinaryIO) -> None:
 
 SECURE_MARKER = '.secure-delete'
 """
-A file in a vault's directory asking that its contents be overwritten
-before they are removed (the vault's data policy sets it).
+A file in a workspace's directory asking that its contents be overwritten
+before they are removed (the workspace's data policy sets it).
 """
 
 CHUNK = 1024 * 1024

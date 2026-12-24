@@ -52,16 +52,16 @@ class ConflictError(PhantomError):
 
 class ScopeViolationError(PhantomError):
     """
-    Raised when an action targets a host outside the vault scope.
+    Raised when an action targets a host outside the workspace scope.
     """
 
     code = 'out_of_scope'
 
-    def __init__(self, host: str, vault_name: str):
+    def __init__(self, host: str, workspace_name: str):
         super().__init__(f'{host} is outside the scope. The user can add it, or turn the scope off, in Overview under Scope')
 
         self.host = host
-        self.vault_name = vault_name
+        self.workspace_name = workspace_name
 
 
 class InvalidValueError(PhantomError):
@@ -119,7 +119,7 @@ class PermissionDeniedError(PhantomError):
 
 class EngagementRefusedError(PermissionDeniedError):
     """
-    Raised when a vault's engagement rules refuse active work: active
+    Raised when a workspace's engagement rules refuse active work: active
     testing off, outside the dates or windows, or the daily budget spent
     (`docs/design/engagement-safety.md`).
     """

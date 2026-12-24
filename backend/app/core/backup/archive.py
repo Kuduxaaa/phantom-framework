@@ -6,7 +6,7 @@ An archive is a gzip tar holding:
     manifest.json        format, Phantom version, migration, creation time
                          and the SHA-256 and size of every other member
     database/phantom.db  an online snapshot of the SQLite database
-    files/...            the vault file storage, without uploads in progress
+    files/...            the workspace file storage, without uploads in progress
     keys/config.key      the configuration key (encrypted values need it)
     ca/...               the interception CA, unless left out
 
@@ -55,7 +55,7 @@ class Locations:
 
     Attributes:
         database: SQLite database file.
-        files: Vault file storage root.
+        files: Workspace file storage root.
         config_key: Configuration key file.
         ca: Interception CA directory.
     """

@@ -3,10 +3,6 @@
  * grants and expiry, filled from a preset or an existing token, and the
  * request body it produces. Holds no secret: the issued plaintext lives
  * only in the composer's result view.
- *
- * AI access is global: a new token reaches every vault, including vaults
- * created later. A token limited to some vaults before that change keeps
- * its limit until the user chooses to make it global (`makeGlobal`).
  */
 
 import { computed, ref } from 'vue'
@@ -22,13 +18,7 @@ export function useTokenForm() {
   const expiry = ref<ExpiryChoice>('90')
   const customDate = ref<string>('')
   const keepExpiry = ref<boolean>(false)
-  const makeGlobal = ref<boolean>(false)
   const original = ref<TokenRead | null>(null)
-
-  /**
-   * The editing token is still limited to some vaults.
-   */
-  const restricted = computed<boolean>(() => original.value !== null && !original.value.all_vaults)
 
   /**
    * The chosen expiry: an ISO time, null for never, undefined while a
@@ -62,26 +52,22 @@ export function useTokenForm() {
     expiry.value = token ? (token.expires_at ? 'custom' : 'never') : '90'
     customDate.value = token?.expires_at ? token.expires_at.slice(0, 10) : ''
     keepExpiry.value = token !== null
-    makeGlobal.value = false
   }
 
   /**
-   * The body of a new token: always every vault.
+   * The body of a new token.
    */
   function createPayload(): TokenCreate {
     return {
       name:        name.value.trim(),
       description: description.value.trim() || null,
       grants:      normalize(grants.value),
-      all_vaults:  true,
-      vault_ids:   [],
       expires_at:  expiresAt.value ?? null,
     }
   }
 
   /**
-   * The changes of an edited token: its vaults are left as they are
-   * unless it is made global.
+   * The changes of an edited token.
    */
   function updatePayload(): TokenUpdate {
     const body: TokenUpdate = {
@@ -94,15 +80,10 @@ export function useTokenForm() {
       body.expires_at = expiresAt.value ?? null
     }
 
-    if (restricted.value && makeGlobal.value) {
-      body.all_vaults = true
-      body.vault_ids = []
-    }
-
     return body
   }
 
-  return { name, description, grants, expiry, customDate, keepExpiry, makeGlobal, original, restricted, expiresAt, problem, reset, createPayload, updatePayload }
+  return { name, description, grants, expiry, customDate, keepExpiry, original, expiresAt, problem, reset, createPayload, updatePayload }
 }
 
 export type TokenForm = ReturnType<typeof useTokenForm>

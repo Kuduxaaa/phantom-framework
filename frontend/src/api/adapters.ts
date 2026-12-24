@@ -13,7 +13,7 @@ import type {
   Scan as ApiScan,
   Signature as ApiSignature,
   Target as ApiTarget,
-  Vault as ApiVault,
+  Workspace as ApiWorkspace,
 } from './types'
 import type {
   Finding,
@@ -27,7 +27,7 @@ import type {
   Target,
   TargetStatus,
   TargetType,
-  Vault,
+  Workspace,
 } from '@/types'
 
 /**
@@ -51,19 +51,16 @@ export function lower<T extends string>(value: string): T {
   return value.toLowerCase() as T
 }
 
-export function toVault(dto: ApiVault): Vault {
+export function toWorkspace(dto: ApiWorkspace): Workspace {
   const severity = dto.stats?.by_severity ?? {}
 
   return {
-    id:            dto.id,
     name:          dto.name,
     platform:      upper<PlatformType>(dto.platform),
     target_domain: dto.target_domain,
     program_url:   dto.program_url ?? undefined,
     scope_rules:   dto.scope_rules,
     scope_enabled: dto.scope_enabled,
-    avatar_color:   dto.avatar_color ?? null,
-    avatar_version: dto.avatar_version ?? null,
     created_at:    toDate(dto.created_at),
     last_activity: toDate(dto.stats?.last_activity),
     stats: {
@@ -82,7 +79,6 @@ export function toVault(dto: ApiVault): Vault {
 export function toTarget(dto: ApiTarget): Target {
   return {
     id:              dto.id,
-    vault_id:        dto.vault_id,
     identifier:      dto.identifier,
     target_type:     upper<TargetType>(dto.target_type),
     status:          upper<TargetStatus>(dto.status),

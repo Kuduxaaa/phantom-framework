@@ -15,7 +15,7 @@ import PIcon from '@/components/atoms/PIcon.vue'
 import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
 import PRowConfirm from '@/components/molecules/PRowConfirm.vue'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
-import type { VaultFile } from '@/api/fileTypes'
+import type { ResearchFile } from '@/api/fileTypes'
 import { useFileActions } from '@/composables/useFileActions'
 import { t } from '@/i18n'
 import { timeAgo } from '@/i18n/format'
@@ -25,7 +25,7 @@ import { formatBytes } from '@/utils/format'
 import { fileMenu, type FileAction } from '@/utils/menus/file'
 
 interface Props {
-  file:     VaultFile
+  file:     ResearchFile
   selected: boolean
   tile?:    boolean
 }

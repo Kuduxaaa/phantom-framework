@@ -41,7 +41,7 @@ result as "no weakness found", not as proof.
 
 ## REST and MCP
 
-`POST /api/v1/vaults/{vault_id}/sequencer/analyze` with either
+`POST /api/v1/sequencer/analyze` with either
 `{"samples": [...]}` or `{"source": {"kind": "cookie" | "header" |
 "body", "name", "pattern", "search", "limit"}}`. The MCP tool
 `sequencer_analyze` takes the same choices.

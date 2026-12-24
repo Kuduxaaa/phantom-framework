@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Scheduled scans of the vault, over the run history: each with its
+ * Scheduled scans of the workspace, over the run history: each with its
  * interval, when it runs next, and how the last run went (started, or
  * refused with the reason, or skipped while the previous scan ran). Each
  * run is checked like a new scan when it is due. Right click (or
@@ -16,23 +16,23 @@ import { scansApi } from '@/api/resources'
 import type { ScanSchedule } from '@/api/types'
 import { useScansStore } from '@/stores/scans'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { scheduleMenu, type ScheduleAction } from '@/utils/menus/scan'
 import { onMenuKey } from '@/utils/menuKey'
 import { fmtRel } from '@/utils/time'
 
 const scans = useScansStore()
 const ui = useUiStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 
 const rows = ref<ScanSchedule[]>([])
 
 async function load(): Promise<void> {
-  rows.value = vaults.activeId === null ? [] : await scansApi.schedules(vaults.activeId).catch(() => [])
+  rows.value = !workspace.ready ? [] : await scansApi.schedules().catch(() => [])
 }
 
 onMounted(load)
-watch(() => [vaults.activeId, scans.items.length], () => void load())
+watch(() => [workspace.ready, scans.items.length], () => void load())
 
 function line(row: ScanSchedule): string {
   const next = row.enabled ? (row.next_run_at ? `next ${fmtRel(new Date(row.next_run_at))}` : '') : 'paused'
@@ -42,20 +42,18 @@ function line(row: ScanSchedule): string {
 }
 
 async function run(action: ScheduleAction, row: ScanSchedule): Promise<void> {
-  const vaultId = vaults.activeId
-
-  if (vaultId === null) return
+  if (!workspace.ready) return
 
   try {
     if (action === 'run') {
-      const ran = await scansApi.runSchedule(vaultId, row.id)
+      const ran = await scansApi.runSchedule(row.id)
 
       ui.notify(ran.last_outcome === 'started' ? `Scan #${ran.last_scan_id} started` : `Not started: ${ran.last_message ?? ran.last_outcome}`)
       await scans.load()
     } else if (action === 'pause' || action === 'resume') {
-      await scansApi.updateSchedule(vaultId, row.id, { enabled: action === 'resume' })
+      await scansApi.updateSchedule(row.id, { enabled: action === 'resume' })
     } else {
-      await scansApi.deleteSchedule(vaultId, row.id)
+      await scansApi.deleteSchedule(row.id)
       ui.notify('Schedule deleted; its scans stay')
     }
 

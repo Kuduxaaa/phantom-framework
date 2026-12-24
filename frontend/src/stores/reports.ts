@@ -1,5 +1,5 @@
 /**
- * Reports of the active vault: the list (summaries), the templates and
+ * Reports of the active workspace: the list (summaries), the templates and
  * the open report with its sections.
  *
  * The backend owns every report. Changes go through the API and the
@@ -16,12 +16,12 @@ import type {
   Report, ReportCreate, ReportSection, ReportStatus, ReportSummary, ReportTemplate, ReportUpdate, SectionCreate, SectionUpdate,
 } from '@/api/reportTypes'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 const LOCAL_ECHO_MS = 3000
 
 export const useReportsStore = defineStore('reports', () => {
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const ui = useUiStore()
 
   const reports = ref<ReportSummary[]>([])
@@ -33,16 +33,8 @@ export const useReportsStore = defineStore('reports', () => {
   const opening = ref<boolean>(false)
   const lastLocalWrite = ref<number>(0)
 
-  function vaultId(): number {
-    if (vaults.activeId === null) {
-      throw new Error('The workspace is not ready yet')
-    }
-
-    return vaults.activeId
-  }
-
   async function load(): Promise<void> {
-    if (vaults.activeId === null) {
+    if (!workspace.ready) {
       reports.value = []
 
       return
@@ -51,7 +43,7 @@ export const useReportsStore = defineStore('reports', () => {
     loading.value = true
 
     try {
-      reports.value = await reportsApi.list(vaults.activeId)
+      reports.value = await reportsApi.list()
       error.value = null
     } catch (failure) {
       error.value = failure instanceof Error ? failure.message : String(failure)
@@ -62,8 +54,8 @@ export const useReportsStore = defineStore('reports', () => {
   }
 
   async function loadTemplates(): Promise<void> {
-    if (vaults.activeId !== null && !templates.value.length) {
-      templates.value = await reportsApi.templates(vaults.activeId).catch(() => [])
+    if (workspace.ready && !templates.value.length) {
+      templates.value = await reportsApi.templates().catch(() => [])
     }
   }
 
@@ -102,7 +94,7 @@ export const useReportsStore = defineStore('reports', () => {
    * Run a write: mark it as ours (so its event does not reload the
    * report) and return the result.
    */
-  async function write<T>(run: (vault: number, report: number) => Promise<T>): Promise<T> {
+  async function write<T>(run: (report: number) => Promise<T>): Promise<T> {
     const report = active.value
 
     if (!report) {
@@ -111,7 +103,7 @@ export const useReportsStore = defineStore('reports', () => {
 
     lastLocalWrite.value = Date.now()
 
-    const result = await run(vaultId(), report.id)
+    const result = await run(report.id)
 
     lastLocalWrite.value = Date.now()
 
@@ -128,7 +120,7 @@ export const useReportsStore = defineStore('reports', () => {
     opening.value = true
 
     try {
-      active.value = await reportsApi.get(vaultId(), id)
+      active.value = await reportsApi.get(id)
     } catch (failure) {
       active.value = null
       ui.fail(failure)
@@ -138,7 +130,7 @@ export const useReportsStore = defineStore('reports', () => {
   }
 
   async function create(input: ReportCreate): Promise<Report> {
-    const report = await reportsApi.create(vaultId(), input)
+    const report = await reportsApi.create(input)
 
     upsert(report)
     active.value = report
@@ -147,7 +139,7 @@ export const useReportsStore = defineStore('reports', () => {
   }
 
   async function update(input: ReportUpdate): Promise<Report> {
-    return accept(await write((vault, report) => reportsApi.update(vault, report, input)))
+    return accept(await write((report) => reportsApi.update(report, input)))
   }
 
   /**
@@ -155,16 +147,16 @@ export const useReportsStore = defineStore('reports', () => {
    * thrown for the caller to show.
    */
   async function setStatus(status: ReportStatus, force = false): Promise<Report> {
-    return accept(await write((vault, report) => reportsApi.status(vault, report, status, force)))
+    return accept(await write((report) => reportsApi.status(report, status, force)))
   }
 
   async function remove(id: number): Promise<void> {
-    await reportsApi.remove(vaultId(), id)
+    await reportsApi.remove(id)
     forget(id)
   }
 
   async function addSection(input: SectionCreate): Promise<ReportSection> {
-    const section = await write((vault, report) => reportsApi.addSection(vault, report, input))
+    const section = await write((report) => reportsApi.addSection(report, input))
 
     await reload()
 
@@ -172,19 +164,19 @@ export const useReportsStore = defineStore('reports', () => {
   }
 
   async function updateSection(id: number, input: SectionUpdate): Promise<ReportSection> {
-    return acceptSection(await write((vault, report) => reportsApi.updateSection(vault, report, id, input)))
+    return acceptSection(await write((report) => reportsApi.updateSection(report, id, input)))
   }
 
   async function restoreRevision(id: number, revisionId: number): Promise<ReportSection> {
-    return acceptSection(await write((vault, report) => reportsApi.restoreRevision(vault, report, id, revisionId)))
+    return acceptSection(await write((report) => reportsApi.restoreRevision(report, id, revisionId)))
   }
 
   async function refreshSection(id: number): Promise<ReportSection> {
-    return acceptSection(await write((vault, report) => reportsApi.refreshSection(vault, report, id)))
+    return acceptSection(await write((report) => reportsApi.refreshSection(report, id)))
   }
 
   async function removeSection(id: number): Promise<void> {
-    await write((vault, report) => reportsApi.removeSection(vault, report, id))
+    await write((report) => reportsApi.removeSection(report, id))
     await reload()
   }
 
@@ -204,7 +196,7 @@ export const useReportsStore = defineStore('reports', () => {
     active.value = { ...report, sections: ids.map((id, position) => ({ ...byId.get(id)!, position })) }
 
     try {
-      accept(await write((vault, id) => reportsApi.reorder(vault, id, ids)))
+      accept(await write((id) => reportsApi.reorder(id, ids)))
     } catch (failure) {
       if (active.value?.id === report.id) {
         active.value = { ...active.value, sections: before }
@@ -216,7 +208,7 @@ export const useReportsStore = defineStore('reports', () => {
 
   async function reload(): Promise<void> {
     if (active.value) {
-      accept(await reportsApi.get(vaultId(), active.value.id))
+      accept(await reportsApi.get(active.value.id))
     }
   }
 
@@ -231,10 +223,6 @@ export const useReportsStore = defineStore('reports', () => {
   realtime.on('report.updated', (message) => {
     const data = message.data as { action: string; report: ReportSummary }
 
-    if (data.report.vault_id !== vaults.activeId) {
-      return
-    }
-
     upsert(data.report)
 
     const ownEcho = Date.now() - lastLocalWrite.value < LOCAL_ECHO_MS
@@ -248,7 +236,7 @@ export const useReportsStore = defineStore('reports', () => {
 
   realtime.on('report.deleted', (message) => forget((message.data as { id: number }).id))
 
-  watch(() => vaults.activeId, () => {
+  watch(() => workspace.ready, () => {
     active.value = null
     templates.value = []
     loaded.value = false

@@ -37,7 +37,7 @@ def test_watched_programs_refresh_on_schedule_and_fill_the_inbox(client: TestCli
     assert due(client) == 0
     assert client.get(f'{BASE}/inbox').json() == []
 
-    client.post(f'{BASE}/programs/{acme}/vault', json={'confirm': True})
+    client.put(f'{BASE}/programs/{acme}/workspace', json={'confirm': True})
     server.scopes['acme'] = [*server.scopes['acme'], scope('30', 'URL', 'beta.acme.test')]
 
     assert due(client, hours_later=13) == 1

@@ -22,7 +22,7 @@ import { findingsApi } from '@/api/resources'
 import type { FindingRequestItem } from '@/api/types'
 import { useOpenObject } from '@/composables/useOpenObject'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import type { Finding } from '@/types'
 import { linkedRequestMenu, type LinkedRequestAction } from '@/utils/menus/finding'
 import { onMenuKey } from '@/utils/menuKey'
@@ -37,7 +37,7 @@ const props = defineProps<Props>()
 const emit = defineEmits<{ count: [number] }>()
 
 const ui = useUiStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const openObject = useOpenObject()
 
 const rows = ref<FindingRequestItem[]>([])
@@ -46,7 +46,7 @@ const captioning = ref<number | null>(null)
 const caption = ref<string>('')
 
 const bundleUrl = computed<string>(() => {
-  const path = `${API_BASE}/vaults/${vaults.activeId}/findings/${props.finding.id}/bundle`
+  const path = `${API_BASE}/findings/${props.finding.id}/bundle`
 
   return `${path}?reveal=false`
 })
@@ -60,10 +60,10 @@ function togglePreview(flowId: number): void {
 }
 
 async function saveCaption(row: FindingRequestItem): Promise<void> {
-  if (vaults.activeId === null) return
+  if (!workspace.ready) return
 
   try {
-    rows.value = await findingsApi.linkRequest(vaults.activeId, props.finding.id, row.flow_id, caption.value.trim() || null)
+    rows.value = await findingsApi.linkRequest(props.finding.id, row.flow_id, caption.value.trim() || null)
     captioning.value = null
   } catch (failure) {
     ui.fail(failure)
@@ -71,7 +71,7 @@ async function saveCaption(row: FindingRequestItem): Promise<void> {
 }
 
 watch(() => [props.finding.id, props.finding.updated_at?.getTime()], async () => {
-  rows.value = vaults.activeId === null ? [] : await findingsApi.requests(vaults.activeId, props.finding.id).catch(() => [])
+  rows.value = !workspace.ready ? [] : await findingsApi.requests(props.finding.id).catch(() => [])
   emit('count', rows.value.length)
 }, { immediate: true })
 
@@ -94,9 +94,9 @@ async function run(action: LinkedRequestAction, row: FindingRequestItem): Promis
     } catch (failure) {
       ui.fail(failure)
     }
-  } else if (vaults.activeId !== null) {
+  } else if (workspace.ready) {
     try {
-      rows.value = await findingsApi.unlinkRequest(vaults.activeId, props.finding.id, row.flow_id)
+      rows.value = await findingsApi.unlinkRequest(props.finding.id, row.flow_id)
       ui.notify('Request unlinked; it stays in the history')
     } catch (failure) {
       ui.fail(failure)

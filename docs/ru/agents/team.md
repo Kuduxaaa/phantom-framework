@@ -40,7 +40,7 @@
 Лимита токенов нет, пока вы его не зададите. Одновременно идут до двух
 запусков. Вызовы, которые что-то отправляют или меняют, ждут вашего
 одобрения, если вы не разрешили этому запуску работать самостоятельно.
-[Скоуп](../guides/vaults.md), правила работ и аварийная остановка действуют
+[Скоуп](../guides/workspace.md), правила работ и аварийная остановка действуют
 для каждого агента.
 
 ## Вызов агента в диалоге
@@ -58,8 +58,8 @@
 | `GET`, `POST /api/v1/team/agents` | Список агентов или новый агент |
 | `PATCH`, `DELETE /api/v1/team/agents/{id}` | Изменить или удалить агента |
 | `POST /api/v1/team/agents/restore` | Вернуть четырёх исходных |
-| `GET`, `POST /api/v1/vaults/{id}/team/runs` | Список запусков или новый запуск: `{goal, provider_id, agents?, token_limit?, unattended?, confirm_sharing}` |
-| `GET`, `DELETE /api/v1/vaults/{id}/team/runs/{run}` | Прочитать или удалить запуск |
+| `GET`, `POST /api/v1/team/runs` | Список запусков или новый запуск: `{goal, provider_id, agents?, token_limit?, unattended?, confirm_sharing}` |
+| `GET`, `DELETE /api/v1/team/runs/{run}` | Прочитать или удалить запуск |
 | `POST …/runs/{run}/messages` | Написать команде |
 | `POST …/runs/{run}/stop` | Остановить |
 | `POST …/runs/{run}/claims/{claim}/finding` | Записать утверждение как находку |

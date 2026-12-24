@@ -14,7 +14,7 @@ import { realtime } from '@/api/realtime'
 import type { ContextReply } from '@/api/bridgeTypes'
 import { ContextPublisher } from '@/utils/agent/contextPublisher'
 import { viewOfPath } from '@/utils/navItems'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { useWorkspaceContextStore, type PartGetter } from '@/stores/workspaceContext'
 
 const WINDOW_KEY = 'phantom.context.window'
@@ -62,7 +62,7 @@ export function useContextPart(id: string, getter: PartGetter): void {
  */
 export function useWorkspaceContextPublisher(): void {
   const store = useWorkspaceContextStore()
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const route = useRoute()
 
   const storage = typeof sessionStorage === 'undefined' ? null : sessionStorage
@@ -82,20 +82,16 @@ export function useWorkspaceContextPublisher(): void {
     store.error = publisher.error
   }
 
-  watch(
-    () => [vaults.activeId, route.path, route.matched.length] as const,
-    ([vaultId, path, matched]) => {
+  watch(() => [workspace.ready, route.path, route.matched.length] as const, ([ready, path, matched]) => {
       if (!matched) {
         return
       }
 
       const segment = viewOfPath(path)
 
-      store.base = { vault_id: vaultId, module: segment, page: segment }
+      store.base = { module: segment, page: segment }
       store.shareText(null)
-    },
-    { immediate: true },
-  )
+    }, { immediate: true })
 
   watch(() => store.context, (context) => {
     publisher.update(context)

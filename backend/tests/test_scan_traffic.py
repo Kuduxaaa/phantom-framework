@@ -16,7 +16,7 @@ class Bus:
     def __init__(self) -> None:
         self.events: list = []
 
-    async def emit(self, kind: str, data: dict, vault_id: int) -> None:
+    async def emit(self, kind: str, data: dict, ) -> None:
         self.events.append((kind, data))
 
 
@@ -24,10 +24,10 @@ def add(traffic: ScanTraffic, url: str, status: int = 200) -> dict:
     return traffic.add(method='GET', url=url, status=status, duration=5, size=10, mime='text/html; charset=utf-8')
 
 
-def test_a_finished_scan_keeps_what_it_sent(client: TestClient, vault: dict) -> None:
-    done = scan(client, vault, record=True)
-    traffic = client.get(f'/api/v1/vaults/{vault["id"]}/scans/{done["id"]}/traffic').json()
-    flows = {row['id'] for row in history(client, vault, 'source:scan')}
+def test_a_finished_scan_keeps_what_it_sent(client: TestClient, workspace: dict) -> None:
+    done = scan(client, workspace, record=True)
+    traffic = client.get(f'/api/v1/scans/{done["id"]}/traffic').json()
+    flows = {row['id'] for row in history(client, workspace, 'source:scan')}
 
     assert 'traffic' not in done['result_summary']
     assert traffic['sent'] == len(traffic['requests']) > 0
@@ -35,15 +35,15 @@ def test_a_finished_scan_keeps_what_it_sent(client: TestClient, vault: dict) -> 
     assert traffic['pages'] and traffic['pages'][0]['stage'] == 'crawler'
 
 
-def test_unrecorded_requests_are_shown_without_a_flow(client: TestClient, vault: dict) -> None:
-    done = scan(client, vault, record=False)
-    traffic = client.get(f'/api/v1/vaults/{vault["id"]}/scans/{done["id"]}/traffic').json()
+def test_unrecorded_requests_are_shown_without_a_flow(client: TestClient, workspace: dict) -> None:
+    done = scan(client, workspace, record=False)
+    traffic = client.get(f'/api/v1/scans/{done["id"]}/traffic').json()
 
     assert traffic['requests'] and all(row['flow_id'] is None for row in traffic['requests'])
 
 
-def test_agents_do_not_read_it(client: TestClient, vault: dict) -> None:
-    refused = client.get(f'/api/v1/vaults/{vault["id"]}/scans/1/traffic', headers={'Authorization': 'Bearer phx_agent'})
+def test_agents_do_not_read_it(client: TestClient, workspace: dict) -> None:
+    refused = client.get('/api/v1/scans/1/traffic', headers={'Authorization': 'Bearer phx_agent'})
 
     assert refused.status_code in (401, 403)
 
@@ -51,7 +51,7 @@ def test_agents_do_not_read_it(client: TestClient, vault: dict) -> None:
 def test_requests_are_announced_together() -> None:
     async def run() -> list:
         bus = Bus()
-        traffic = ScanTraffic(bus, 1, 7)
+        traffic = ScanTraffic(bus, 7)
         traffic.stage = 'crawler'
         row = add(traffic, 'http://a.test/list?page=1&sort=')
         add(traffic, 'http://a.test/list?page=2')
@@ -73,7 +73,7 @@ def test_requests_are_announced_together() -> None:
 
 def test_what_signatures_guess_is_a_page_only_when_it_answers() -> None:
     async def run() -> list:
-        traffic = ScanTraffic(Bus(), 1, 7)
+        traffic = ScanTraffic(Bus(), 7)
         traffic.stage = 'signature'
 
         for path, status in (('/.env', 404), ('/old', 302), ('/admin', 403), ('/backup.zip', 200)):
@@ -88,7 +88,7 @@ def test_what_signatures_guess_is_a_page_only_when_it_answers() -> None:
 
 def test_credentials_are_masked_and_pages_bounded() -> None:
     async def run() -> dict:
-        traffic = ScanTraffic(Bus(), 1, 7)
+        traffic = ScanTraffic(Bus(), 7)
         traffic.stage = 'crawler'
         add(traffic, 'http://user:hunter2@a.test/?access_token=abcdef0123456789abcdef')
 

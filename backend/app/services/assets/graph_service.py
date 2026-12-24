@@ -79,7 +79,6 @@ class AssetGraphService(AssetAccess):
 
     async def graph(
         self,
-        vault_id:         int,
         criteria:         AssetFilter,
         focus:            Optional[int] = None,
         depth:            int = 1,
@@ -91,41 +90,40 @@ class AssetGraphService(AssetAccess):
         A graph around a focus asset, or of the assets a filter selects.
 
         Raises:
-            NotFoundError: The vault or the focus asset is not found.
+            NotFoundError: The workspace or the focus asset is not found.
         """
 
-        await self.vault(vault_id)
+        await self.workspace()
 
         limit = max(1, min(limit, MAX_GRAPH_NODES))
         depth = max(1, min(depth, MAX_GRAPH_DEPTH))
         truncated = False
 
         if focus is not None:
-            await self.owned(vault_id, focus)
+            await self.owned(focus)
 
             walk = Walk.start(focus)
 
             for _level in range(depth):
-                edges = await self.relations.touching(vault_id, walk.frontier, MAX_GRAPH_EDGES)
+                edges = await self.relations.touching(walk.frontier, MAX_GRAPH_EDGES)
                 walk.step([(edge.source_asset_id, edge.target_asset_id) for edge in edges], limit)
 
                 if not walk.frontier:
                     break
 
-            reached = {row.id: row for row in await self.assets.of_vault(vault_id, walk.asset_ids)}
+            reached = {row.id: row for row in await self.assets.of_workspace(walk.asset_ids)}
             assets = [reached[asset_id] for asset_id in walk.asset_ids if asset_id in reached and (asset_id == focus or matches(reached[asset_id], criteria))]
             truncated = walk.truncated
 
         else:
-            assets = await self.assets.page(vault_id, criteria, 'last_seen', None, limit + 1)
+            assets = await self.assets.page(criteria, 'last_seen', None, limit + 1)
             truncated = len(assets) > limit
             assets = assets[:limit]
 
-        return await self.shape(vault_id, assets, focus, depth if focus is not None else 0, limit, truncated, include_findings, include_targets)
+        return await self.shape(assets, focus, depth if focus is not None else 0, limit, truncated, include_findings, include_targets)
 
     async def shape(
         self,
-        vault_id:         int,
         assets:           List[ResearchAsset],
         focus:            Optional[int],
         depth:            int,
@@ -141,13 +139,13 @@ class AssetGraphService(AssetAccess):
         chosen = {asset.id for asset in assets}
         wanted = {'finding'} if include_findings else set()
         wanted |= {'target'} if include_targets else set()
-        touching = await self.relations.touching(vault_id, chosen, MAX_GRAPH_EDGES + 1)
+        touching = await self.relations.touching(chosen, MAX_GRAPH_EDGES + 1)
         edges = [edge for edge in touching if edge.source_asset_id in chosen and (edge.target_asset_id in chosen or (edge.target_asset_id is None and edge.peer_kind in wanted))]
         omitted = max(0, len(edges) - MAX_GRAPH_EDGES)
         edges = edges[:MAX_GRAPH_EDGES]
 
-        findings = await self.sources.finding_labels(vault_id, [edge.peer_id for edge in edges if edge.peer_kind == 'finding'])
-        targets = await self.sources.target_labels(vault_id, [edge.peer_id for edge in edges if edge.peer_kind == 'target'])
+        findings = await self.sources.finding_labels([edge.peer_id for edge in edges if edge.peer_kind == 'finding'])
+        targets = await self.sources.target_labels([edge.peer_id for edge in edges if edge.peer_kind == 'target'])
         counts = await self.assets.finding_counts(chosen)
         degree: Dict[str, int] = {}
 

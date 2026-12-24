@@ -2,16 +2,13 @@
 First-run setup state.
 
 The interface shows its onboarding until the user finishes it once. The
-flag lives in `app_settings` under `setup.completed`. An install that
-already holds vaults but predates the flag counts as set up, and the
-flag is written the first time it is read, so existing users never see
-the onboarding again even after deleting every vault. Only the user may
+flag lives in `app_settings` under `setup.completed`. Only the user may
 mark setup as finished.
 """
 
 from app.core.exceptions import PermissionDeniedError
 from app.core.redaction.channel import in_agent_call
-from app.repositories import AppSettingRepository, VaultRepository
+from app.repositories import AppSettingRepository
 from app.schemas.setup import SetupRead
 from app.services.base import BaseService
 
@@ -35,35 +32,17 @@ class SetupService(BaseService):
 
         return AppSettingRepository(self.session)
 
-    @property
-    def vaults(self) -> VaultRepository:
-        """
-        Vault repository bound to this unit of work.
-        """
-
-        return VaultRepository(self.session)
-
     async def status(self) -> SetupRead:
         """
         The setup state.
 
         Returns:
-            Whether setup is complete and the vault count.
+            Whether setup is complete.
         """
 
         stored = await self.settings.get_by_key(SETUP_SETTING)
-        vaults = await self.vaults.count()
 
-        if stored is not None and stored.value is True:
-            return SetupRead(completed=True, vaults=vaults)
-
-        if vaults > 0:
-            await self.settings.put(SETUP_SETTING, True)
-            await self.commit()
-
-            return SetupRead(completed=True, vaults=vaults)
-
-        return SetupRead(completed=False, vaults=vaults)
+        return SetupRead(completed=stored is not None and stored.value is True)
 
     async def complete(self) -> SetupRead:
         """
@@ -87,4 +66,4 @@ class SetupService(BaseService):
 
         await self.announce('settings.updated', {'key': SETUP_SETTING, 'value': True})
 
-        return SetupRead(completed=True, vaults=await self.vaults.count())
+        return SetupRead(completed=True)

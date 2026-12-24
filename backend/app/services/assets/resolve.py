@@ -1,9 +1,9 @@
 """
-DNS resolution of a vault's names (`docs/guides/assets.md`, "Resolve
+DNS resolution of a workspace's names (`docs/guides/assets.md`, "Resolve
 names").
 
 Phantom asks the system resolver what each in-scope domain and subdomain
-of the vault resolves to (A and AAAA, and the canonical name when it
+of the workspace resolves to (A and AAAA, and the canonical name when it
 differs) and, for domains, their mail servers, name servers and TXT
 records (MX, NS, TXT, through `dnspython`), writes the answers as zone
 records and imports them like a DNS zone: the addresses become `discovered` IP assets linked to their
@@ -14,7 +14,7 @@ the user's: agents read the result in the inventory.
 
 Find subdomains (`find_subdomains`) tries the built-in labels
 (`app/core/assets/subdomain_words.py`) under each in-scope domain of the
-vault. A domain that answers for a random label has wildcard DNS: every
+workspace. A domain that answers for a random label has wildcard DNS: every
 name would resolve, so it is reported and skipped. What resolves is
 imported the same way. This asks the domains' DNS servers about names
 that may not exist, so it is noisier than resolving known names; at most
@@ -158,28 +158,28 @@ async def resolve(names: Iterable[str], domains: Iterable[str] = ()) -> Resoluti
     return result
 
 
-async def in_scope_names(session, vault_id: int, wanted: Optional[List[str]]) -> List[str]:
+async def in_scope_names(session, wanted: Optional[List[str]]) -> List[str]:
     """
-    The vault's in-scope domain and subdomain names to resolve: those
+    The workspace's in-scope domain and subdomain names to resolve: those
     asked for, or all of them; at most MAX_NAMES.
     """
 
-    return (await reachable(session, vault_id, (AssetType.DOMAIN.value, AssetType.SUBDOMAIN.value), wanted))[:MAX_NAMES]
+    return (await reachable(session, (AssetType.DOMAIN.value, AssetType.SUBDOMAIN.value), wanted))[:MAX_NAMES]
 
 
-async def resolve_vault(facade, vault_id: int, wanted: Optional[List[str]]) -> Tuple[Resolution, Optional[ImportResult]]:
+async def resolve_workspace(facade, wanted: Optional[List[str]]) -> Tuple[Resolution, Optional[ImportResult]]:
     """
-    Resolve a vault's names and import the answers.
+    Resolve a workspace's names and import the answers.
     """
 
-    names = await in_scope_names(facade.session, vault_id, wanted)
-    domains = set(await in_scope_domains(facade.session, vault_id, None))
+    names = await in_scope_names(facade.session, wanted)
+    domains = set(await in_scope_domains(facade.session, None))
     resolution = await resolve(names, [name for name in names if name in domains])
 
     if not resolution.zone:
         return resolution, None
 
-    imported = await facade.imports.run(vault_id, ImportRequest(format='dns', content='\n'.join(resolution.zone), dry_run=False, review='discovered'))
+    imported = await facade.imports.run(ImportRequest(format='dns', content='\n'.join(resolution.zone), dry_run=False, review='discovered'))
 
     return resolution, imported
 
@@ -204,13 +204,13 @@ class Discovery:
     zone:     List[str] = field(default_factory=list)
 
 
-async def in_scope_domains(session, vault_id: int, wanted: Optional[List[str]]) -> List[str]:
+async def in_scope_domains(session, wanted: Optional[List[str]]) -> List[str]:
     """
-    The vault's in-scope registrable domains, those asked for or all, at
+    The workspace's in-scope registrable domains, those asked for or all, at
     most MAX_DOMAINS.
     """
 
-    return (await reachable(session, vault_id, (AssetType.DOMAIN.value,), wanted))[:MAX_DOMAINS]
+    return (await reachable(session, (AssetType.DOMAIN.value,), wanted))[:MAX_DOMAINS]
 
 
 async def discover(domains: Iterable[str], words: Iterable[str] = WORDS) -> Discovery:
@@ -238,16 +238,16 @@ async def discover(domains: Iterable[str], words: Iterable[str] = WORDS) -> Disc
     return result
 
 
-async def find_subdomains(facade, vault_id: int, wanted: Optional[List[str]]) -> Tuple[Discovery, Optional[ImportResult]]:
+async def find_subdomains(facade, wanted: Optional[List[str]]) -> Tuple[Discovery, Optional[ImportResult]]:
     """
-    Find a vault's subdomains by name and import what resolves.
+    Find a workspace's subdomains by name and import what resolves.
     """
 
-    discovery = await discover(await in_scope_domains(facade.session, vault_id, wanted))
+    discovery = await discover(await in_scope_domains(facade.session, wanted))
 
     if not discovery.zone:
         return discovery, None
 
-    imported = await facade.imports.run(vault_id, ImportRequest(format='dns', content=chr(10).join(discovery.zone), dry_run=False, review='discovered'))
+    imported = await facade.imports.run(ImportRequest(format='dns', content=chr(10).join(discovery.zone), dry_run=False, review='discovered'))
 
     return discovery, imported

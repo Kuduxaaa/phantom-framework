@@ -1,5 +1,5 @@
 /**
- * Saved comparisons of the active vault, kept by the backend
+ * Saved comparisons of the active workspace, kept by the backend
  * (`docs/guides/comparer.md`): listed pinned first, then most recently changed.
  *
  * The Comparer store applies realtime events here; this store only holds
@@ -11,40 +11,31 @@ import { computed, ref, watch } from 'vue'
 import { comparerApi } from '@/api/resources'
 import type { Comparison, ComparisonCreate, ComparisonUpdate } from '@/api/comparerTypes'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { bySavedOrder } from '@/utils/comparerOptions'
 
 export const useComparisonsStore = defineStore('comparisons', () => {
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const ui = useUiStore()
 
   const items = ref<Comparison[]>([])
-  const vaultId = computed<number | null>(() => vaults.activeId)
-
-  function requireVault(): number {
-    if (vaultId.value === null) {
-      throw new Error('The workspace is not ready yet')
-    }
-
-    return vaultId.value
-  }
 
   async function load(): Promise<void> {
     items.value = []
 
-    if (vaultId.value === null) {
+    if (!workspace.ready) {
       return
     }
 
     try {
-      items.value = await comparerApi.list(vaultId.value)
+      items.value = await comparerApi.list()
     } catch (error) {
       ui.fail(error)
     }
   }
 
   function upsert(comparison: Comparison): void {
-    if (!comparison.saved || comparison.vault_id !== vaultId.value) {
+    if (!comparison.saved) {
       return
     }
 
@@ -56,7 +47,7 @@ export const useComparisonsStore = defineStore('comparisons', () => {
   }
 
   async function create(input: ComparisonCreate): Promise<Comparison> {
-    const created = await comparerApi.create(requireVault(), input)
+    const created = await comparerApi.create(input)
 
     upsert(created)
 
@@ -64,7 +55,7 @@ export const useComparisonsStore = defineStore('comparisons', () => {
   }
 
   async function update(id: number, input: ComparisonUpdate): Promise<Comparison> {
-    const changed = await comparerApi.update(requireVault(), id, input)
+    const changed = await comparerApi.update(id, input)
 
     upsert(changed)
 
@@ -72,11 +63,11 @@ export const useComparisonsStore = defineStore('comparisons', () => {
   }
 
   async function remove(id: number): Promise<void> {
-    await comparerApi.remove(requireVault(), id)
+    await comparerApi.remove(id)
     forget(id)
   }
 
-  watch(vaultId, () => void load(), { immediate: true })
+  watch(() => workspace.ready, () => void load(), { immediate: true })
 
-  return { items, requireVault, load, upsert, forget, create, update, remove }
+  return { items, load, upsert, forget, create, update, remove }
 })

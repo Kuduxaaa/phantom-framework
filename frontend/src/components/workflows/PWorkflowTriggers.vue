@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * What starts the workflow, as a sentence: you, a schedule (every 15
- * minutes to a week) or an event in the vault. One menu holds every
+ * minutes to a week) or an event in the workspace. One menu holds every
  * choice; picking one adds or removes it, since a workflow may start in
  * more than one way. A schedule or an event starts one run per slot or
  * per event; steps that need you are refused in such runs, and the

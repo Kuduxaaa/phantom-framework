@@ -90,7 +90,6 @@ class AttackSummary(ReadSchema):
     """
 
     id:             int
-    vault_id:       int
     name:           str
     status:         Status
     actor:          Literal['user', 'agent']

@@ -10,20 +10,20 @@ from fastapi.testclient import TestClient
 from tests.reports_support import call, complete_pentest, create_report, engagement, get_report, move, report_url
 
 
-def test_status_moves_through_review_and_final_locks(client: TestClient, vault: dict) -> None:
+def test_status_moves_through_review_and_final_locks(client: TestClient, workspace: dict) -> None:
     """
     draft → in_review → final; skipping review is refused; final stores
     a snapshot and locks every edit; reopening unlocks.
     """
 
-    data = engagement(client, vault)
-    report = complete_pentest(client, vault, data)
-    url = report_url(vault['id'], report['id'])
+    data = engagement(client, workspace)
+    report = complete_pentest(client, workspace, data)
+    url = report_url(report['id'])
     section = report['sections'][0]
 
-    skipped = move(client, vault['id'], report['id'], 'final', expect=409)
-    reviewing = move(client, vault['id'], report['id'], 'in_review')
-    final = move(client, vault['id'], report['id'], 'final')
+    skipped = move(client, report['id'], 'final', expect=409)
+    reviewing = move(client, report['id'], 'in_review')
+    final = move(client, report['id'], 'final')
     snapshots = call(client, 'GET', f'{url}/snapshots')
 
     assert skipped['error']['code'] == 'invalid_state' and reviewing['status'] == 'in_review'
@@ -41,40 +41,40 @@ def test_status_moves_through_review_and_final_locks(client: TestClient, vault: 
 
     assert {item['error']['code'] for item in locked} == {'invalid_state'} and comment['author'] == 'user'
 
-    reopened = move(client, vault['id'], report['id'], 'draft')
+    reopened = move(client, report['id'], 'draft')
     edited = call(client, 'PATCH', url, title='Changed after reopening')
 
     assert reopened['status'] == 'draft' and reopened['locked'] is False and edited['title'] == 'Changed after reopening'
-    assert move(client, vault['id'], report['id'], 'draft')['status'] == 'draft'
+    assert move(client, report['id'], 'draft')['status'] == 'draft'
 
 
-def test_finalising_validates_unless_forced(client: TestClient, vault: dict) -> None:
+def test_finalising_validates_unless_forced(client: TestClient, workspace: dict) -> None:
     """
     A report with blocking problems is not made final; the errors come
     back; force finalises anyway.
     """
 
-    report = create_report(client, vault['id'], template='bug_bounty')
+    report = create_report(client, template='bug_bounty')
 
-    move(client, vault['id'], report['id'], 'in_review')
+    move(client, report['id'], 'in_review')
 
-    refused = move(client, vault['id'], report['id'], 'final', expect=409)
-    forced = move(client, vault['id'], report['id'], 'final', force=True)
+    refused = move(client, report['id'], 'final', expect=409)
+    forced = move(client, report['id'], 'final', force=True)
     codes = {item['code'] for item in refused['error']['details']['errors']}
 
     assert {'no_findings', 'missing_metadata'} <= codes and refused['error']['details']['confirm'] == 'force=true'
     assert forced['status'] == 'final'
 
 
-def test_comments_on_report_and_sections(client: TestClient, vault: dict) -> None:
+def test_comments_on_report_and_sections(client: TestClient, workspace: dict) -> None:
     """
     Comments are listed oldest first, filtered by section or state,
     resolved and reopened, counted as open, and deleted with their
     section.
     """
 
-    report = create_report(client, vault['id'], template='executive')
-    url = report_url(vault['id'], report['id'])
+    report = create_report(client, template='executive')
+    url = report_url(report['id'])
     section = report['sections'][0]
 
     general = call(client, 'POST', f'{url}/comments', expect=201, body='Overall tone is fine.')
@@ -82,7 +82,7 @@ def test_comments_on_report_and_sections(client: TestClient, vault: dict) -> Non
     stray = call(client, 'POST', f'{url}/comments', expect=404, body='Nowhere', section_id=99999)
 
     resolved = call(client, 'PATCH', f'{url}/comments/{general["id"]}', resolved=True)
-    counted = get_report(client, vault['id'], report['id'])
+    counted = get_report(client, report['id'])
 
     assert resolved['resolved'] is True and resolved['resolved_at'] and stray['error']['code'] == 'not_found'
     assert counted['open_comments'] == 1 and counted['sections'][0]['open_comments'] == 1
@@ -98,15 +98,15 @@ def test_comments_on_report_and_sections(client: TestClient, vault: dict) -> Non
     assert call(client, 'GET', f'{url}/comments') == []
 
 
-def test_snapshots_are_immutable_versions_with_checksums(client: TestClient, vault: dict) -> None:
+def test_snapshots_are_immutable_versions_with_checksums(client: TestClient, workspace: dict) -> None:
     """
     On-demand snapshots number up, carry the Markdown's SHA-256, the
     findings they hold and the label; the list leaves the content out.
     """
 
-    data = engagement(client, vault)
-    report = create_report(client, vault['id'], finding_ids=[data['high']['id']])
-    url = report_url(vault['id'], report['id'])
+    data = engagement(client, workspace)
+    report = create_report(client, finding_ids=[data['high']['id']])
+    url = report_url(report['id'])
 
     first = call(client, 'POST', f'{url}/snapshots', expect=201, label='Draft for review')
     call(client, 'PATCH', url, title='Renamed')

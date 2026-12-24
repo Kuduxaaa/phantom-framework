@@ -25,7 +25,7 @@ export const PAYLOAD_EXPORTS: PayloadExport[] = [
 ]
 
 export type CollectionAction =
-  | 'open' | 'rename' | 'duplicate' | 'dup:same' | 'dup:vault' | 'dup:global' | 'export' | `export:${string}`
+  | 'open' | 'rename' | 'duplicate' | 'export' | `export:${string}`
   | 'link' | 'attach' | 'archive' | 'restore' | 'delete'
 
 /**
@@ -33,16 +33,11 @@ export type CollectionAction =
  * open collection's own header already offers.
  */
 export function collectionMenu(collection: PayloadCollection, row: boolean): MenuItem<CollectionAction>[] {
-  const duplicate: MenuItem<CollectionAction>[] = [
-    { id: 'dup:same', label: t('menus.payloads.dupSame') },
-    collection.scope === 'global' ? { id: 'dup:vault', label: t('menus.payloads.dupVault') } : { id: 'dup:global', label: t('menus.payloads.dupGlobal') },
-  ]
-
   return grouped<CollectionAction>(
     [
       row && { id: 'open', label: t('menus.common.open'), icon: 'payload', shortcut: '↵' },
       row && !collection.read_only && { id: 'rename', label: t('menus.common.rename'), icon: 'decoder', shortcut: 'F2', handoff: true },
-      { id: 'duplicate', label: collection.read_only ? t('menus.payloads.makeCopy') : t('menus.common.duplicate'), icon: 'copy', children: duplicate },
+      { id: 'duplicate', label: collection.read_only ? t('menus.payloads.makeCopy') : t('menus.common.duplicate'), icon: 'copy' },
       { id: 'export', label: t('menus.common.export'), icon: 'download', disabled: !collection.item_count, children: PAYLOAD_EXPORTS.map((item) => ({ id: `export:${item.key}` as const, label: item.label })) },
     ],
     [

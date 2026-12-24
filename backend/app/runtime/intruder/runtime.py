@@ -1,11 +1,11 @@
 """
 The Intruder executor of the workstation.
 
-Holds the running attacks of every vault and the global rate bucket.
+Holds the running attacks and the global rate bucket.
 Services decide (status, quotas, policy) and then tell the runtime to
 launch, pause or cancel; the runtime owns everything that happens on the
 network. `lock` serialises those decisions, so two starts cannot both
-pass the per-vault running quota.
+pass the per-workspace running quota.
 
 On start, attacks a previous process left `running` are marked `paused`
 at their first missing result, with the reason in `error`; they are

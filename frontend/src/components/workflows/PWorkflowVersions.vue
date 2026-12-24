@@ -22,7 +22,7 @@ const ui = useUiStore()
 const versions = ref<WorkflowVersion[]>([])
 
 async function load(): Promise<void> {
-  versions.value = await workflowsApi.versions(props.workflow.vault_id, props.workflow.id).catch(() => [])
+  versions.value = await workflowsApi.versions(props.workflow.id).catch(() => [])
 }
 
 onMounted(load)
@@ -30,7 +30,7 @@ watch(() => props.workflow.version, () => void load())
 
 async function restore(version: number): Promise<void> {
   try {
-    const restored = await workflowsApi.restore(props.workflow.vault_id, props.workflow.id, version)
+    const restored = await workflowsApi.restore(props.workflow.id, version)
 
     store.upsert(restored)
     store.reset(restored)

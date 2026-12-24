@@ -16,7 +16,7 @@ import { defineComponent, h, ref } from 'vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
 import PAccessSignIn from '@/components/access/PAccessSignIn.vue'
 import PRepeaterFields from '@/components/proxy/repeater/PRepeaterFields.vue'
-import PSessionProfileForm from '@/components/vaults/PSessionProfileForm.vue'
+import PSessionProfileForm from '@/components/workspace/PSessionProfileForm.vue'
 import PFindingCvss from '@/components/findings/PFindingCvss.vue'
 import PAssetInspector from '@/components/assets/PAssetInspector.vue'
 import type { AssetDetail } from '@/api/assetTypes'
@@ -31,8 +31,8 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import PSortHeader from '@/components/table/PSortHeader.vue'
 import PTableStatus from '@/components/table/PTableStatus.vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { useVaultsStore } from '@/stores/vaults'
-import type { Vault } from '@/types'
+import { useWorkspaceStore } from '@/stores/workspace'
+import type { Workspace } from '@/types'
 
 const mounted: VueWrapper[] = []
 
@@ -99,7 +99,7 @@ describe('accessibility (axe)', () => {
 
   it('the asset inspector has named controls', async () => {
     const asset = {
-      id: 1, vault_id: 1, type: 'subdomain', key: 'api.app.test', value: 'api.app.test', host: 'api.app.test', review: 'discovered', scope: 'in', active: true,
+      id: 1, type: 'subdomain', key: 'api.app.test', value: 'api.app.test', host: 'api.app.test', review: 'discovered', scope: 'in', active: true,
       confidence: 0.9, observation_count: 3, first_seen_at: '2026-11-30T10:00:00Z', last_seen_at: '2026-11-30T12:00:00Z', reviewed_at: null, origin: 'proxy_flow', actor: 'user',
       sources: { proxy_flow: { count: 3, confidence: 0.9, last_seen: '2026-11-30T12:00:00Z' } }, attributes: { ports: [443] }, custom_fields: {}, finding_count: 0,
       bookmarked: false, tag_ids: [], has_note: false, note: null, observations: [], observations_next: null, relations: [], history: [],
@@ -136,11 +136,9 @@ describe('accessibility (axe)', () => {
 
     await router.push('/proxy')
 
-    const vaults = useVaultsStore()
-    const vault = { id: 1, name: 'Acme Corp', platform: 'HACKERONE', target_domain: 'acme.test', program_url: null, scope_rules: { in: [], out: [] }, created_at: null, updated_at: null, stats: null } as unknown as Vault
+    const store = useWorkspaceStore()
 
-    vaults.items = [vault]
-    vaults.activeId = 1
+    store.current = { name: 'Acme Corp', platform: 'HACKERONE', target_domain: 'acme.test', program_url: null, scope_rules: { in: [], out: [] }, created_at: null, updated_at: null, stats: null } as unknown as Workspace
 
     const Shell = defineComponent(() => () => h(TooltipProvider, null, () => h('div', [h(PSidebar)])))
     const wrapper = mount(Shell, { attachTo: document.body, global: { plugins: [router] } })

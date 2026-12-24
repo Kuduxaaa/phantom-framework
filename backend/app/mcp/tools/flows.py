@@ -22,7 +22,7 @@ from app.mcp.guards import refuse_workstation_control
 from app.mcp.restore import refuse_placeholders, restore_body, restore_headers
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.flow_views import BODY_BYTES, BODY_BYTES_MAX, BODY_CHARS, body_mime, flow_result
-from app.mcp.tools.params import BodyChars, FlowId, TextArgument, VaultId
+from app.mcp.tools.params import BodyChars, FlowId, TextArgument
 from app.repositories import FlowFilter
 from app.schemas.annotations.view_query import Host, Method, StatusClass
 from app.schemas.proxy import BodyPart, HostSummary, ReplayRequest
@@ -40,7 +40,6 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('flow_list', requires=(Resource.HTTP_EVIDENCE, Action.READ), read_only=True)
     async def flow_list(
-        vault_id:       VaultId,
         before_id:      Annotated[Optional[int], Field(description='Cursor: only flows with a smaller id (use next_before_id).')] = None,
         in_scope:       Annotated[Optional[bool], Field(description='Only in-scope (true) or out-of-scope (false) flows.')] = None,
         host:           Annotated[Optional[str], Field(description='Exact host.', max_length=255)] = None,
@@ -57,7 +56,7 @@ def register(toolkit: Toolkit) -> None:
         limit:          Annotated[int, Field(ge=1, le=1000, description='Page size.')] = 50,
     ) -> Dict[str, Any]:
         """
-        Page through the vault's HTTP history (proxy captures and replays), newest first.
+        Page through the workspace's HTTP history (proxy captures and replays), newest first.
 
         Every filter is evaluated by the server and all of them must hold;
         host, method, status class and tag values are alternatives. Pass
@@ -91,7 +90,7 @@ def register(toolkit: Toolkit) -> None:
         )
 
         async with toolkit.services() as services:
-            flows = await services.proxy.history(vault_id, criteria)
+            flows = await services.proxy.history(criteria)
 
         return {
             'flows':          disclosure.flows(flows),
@@ -100,20 +99,19 @@ def register(toolkit: Toolkit) -> None:
         }
 
     @toolkit.tool('flow_hosts', requires=(Resource.HTTP_EVIDENCE, Action.READ), read_only=True)
-    async def flow_hosts(vault_id: VaultId) -> List[HostSummary]:
+    async def flow_hosts() -> List[HostSummary]:
         """
-        Hosts seen in the vault's HTTP history with request counts.
+        Hosts seen in the workspace's HTTP history with request counts.
 
         Returns:
             [{host, in_scope, count}].
         """
 
         async with toolkit.services() as services:
-            return await services.proxy.hosts(vault_id)
+            return await services.proxy.hosts()
 
     @toolkit.tool('flow_get', requires=(Resource.HTTP_EVIDENCE, Action.READ), read_only=True)
     async def flow_get(
-        vault_id:       VaultId,
         flow_id:        FlowId,
         max_body_chars: BodyChars = BODY_CHARS,
         reveal_secrets: RevealSecrets = None,
@@ -138,13 +136,12 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure(reveal_secrets)
 
         async with toolkit.services() as services:
-            flow = await services.proxy.get(vault_id, flow_id)
+            flow = await services.proxy.get(flow_id)
 
         return flow_result(flow, disclosure, max_body_chars)
 
     @toolkit.tool('flow_body', requires=(Resource.HTTP_EVIDENCE, Action.READ), read_only=True)
     async def flow_body(
-        vault_id:       VaultId,
         flow_id:        FlowId,
         part:           Annotated[BodyPart, Field(description='"request" or "response".')],
         decoded:        Annotated[bool, Field(description='Remove content codings first; false returns the raw stored bytes.')] = False,
@@ -169,11 +166,11 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure(reveal_secrets)
 
         async with toolkit.services() as services:
-            body = await services.proxy.body(vault_id, flow_id, part, decoded)
+            body = await services.proxy.body(flow_id, part, decoded)
             data = body.data
 
             if not disclosure.reveal:
-                plain = body.data if decoded else (await services.proxy.body(vault_id, flow_id, part, True)).data
+                plain = body.data if decoded else (await services.proxy.body(flow_id, part, True)).data
 
                 if plain != body.data:
                     raise PermissionDeniedError(
@@ -201,7 +198,6 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('flow_replay', requires=(Resource.TESTING, Action.EXECUTE), open_world=True)
     async def flow_replay(
-        vault_id:       VaultId,
         method:         Annotated[str, Field(description='HTTP method, e.g. "GET".')],
         url:            Annotated[str, Field(description='Absolute URL; the host must be in the workspace scope.')],
         headers:        Annotated[Optional[List[Tuple[str, str]]], Field(description='Ordered [[name, value]] pairs; Content-Length is recomputed.')] = None,
@@ -215,14 +211,14 @@ def register(toolkit: Toolkit) -> None:
         reveal_secrets: RevealSecrets = None,
     ) -> Dict[str, Any]:
         """
-        Send an HTTP request (the Repeater) and record it in the vault's history.
+        Send an HTTP request (the Repeater) and record it in the workspace's history.
 
         Copy method, URL, headers and body from flow_get to resend a captured
         request, changed or not; pass from_flow_id so masked credentials are
         sent as stored. Redirects are not followed and TLS certificates are
         not verified. Network failures are reported in the flow's `error`
         field, not as a tool error. Fails with "out_of_scope" when the host
-        is outside the vault scope, "invalid_value" when masked placeholders
+        is outside the workspace scope, "invalid_value" when masked placeholders
         would be sent, and "permission_denied" for the workstation's own
         settings or MCP endpoints.
 
@@ -237,7 +233,7 @@ def register(toolkit: Toolkit) -> None:
             pairs = headers or []
 
             if from_flow_id is not None:
-                source = await services.proxy.get(vault_id, from_flow_id)
+                source = await services.proxy.get(from_flow_id)
                 original = source.request_body
 
                 pairs = restore_headers(pairs, source.request_headers)
@@ -256,14 +252,14 @@ def register(toolkit: Toolkit) -> None:
                 'timeout': timeout,
             })
 
-            flow = await services.proxy.replay(vault_id, payload)
+            flow = await services.proxy.replay(payload)
 
         return flow_result(flow, disclosure, max_body_chars)
 
     @toolkit.tool('flow_clear', requires=(Resource.HTTP_EVIDENCE, Action.DELETE), destructive=True)
-    async def flow_clear(vault_id: VaultId) -> Dict[str, Any]:
+    async def flow_clear() -> Dict[str, Any]:
         """
-        Delete the HTTP history of a vault; requests linked to a finding are kept.
+        Delete the HTTP history of a workspace; requests linked to a finding are kept.
 
         Needs the http_evidence delete grant; this cannot be undone.
 
@@ -272,4 +268,4 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            return (await services.proxy.clear(vault_id)).model_dump()
+            return (await services.proxy.clear()).model_dump()

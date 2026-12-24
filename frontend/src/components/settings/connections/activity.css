@@ -1,7 +1,7 @@
 /*
  * Settings → AI & Agents → Activity: one toolbar of filters over a dense
  * audit list, one line per call (outcome, operation, agent, resource
- * and action, vault, time). Values come from tokens.css only.
+ * and action, workspace, time). Values come from tokens.css only.
  */
 
 .p-activity__toolbar {
@@ -35,7 +35,7 @@
 
 .p-activity__row {
   display: grid;
-  grid-template-columns: 64px minmax(120px, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr) 64px;
+  grid-template-columns: 64px minmax(120px, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) 64px;
   align-items: center;
   gap: 12px;
   min-height: 40px;
@@ -100,8 +100,7 @@
     grid-template-columns: 64px minmax(0, 1.3fr) minmax(0, 1fr) 56px;
   }
 
-  .p-activity__grant,
-  .p-activity__vault {
+  .p-activity__grant {
     display: none;
   }
 }

@@ -2,7 +2,7 @@
  * Actions available on a captured request, shared by the history context
  * menu, keyboard shortcuts and the detail panel.
  *
- * Every action goes through the backend: scope changes update the vault,
+ * Every action goes through the backend: scope changes update the workspace,
  * scanning creates (or reuses) a target, which the backend checks against
  * scope, and cURL export reads the stored exchange.
  */
@@ -12,7 +12,7 @@ import type { FlowDetail } from '@/api/types'
 import { useProxyStore } from '@/stores/proxy'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import type { ProxyEntry } from '@/types'
 import { curlCommand } from '@/utils/httpMessage'
 import { maskText } from '@/utils/secrets'
@@ -41,24 +41,24 @@ export function entryUrl(entry: ProxyEntry): string {
 }
 
 /**
- * Bind the actions to the active vault's stores.
+ * Bind the actions to the active workspace's stores.
  */
 export function useFlowActions(): FlowActions {
   const proxy = useProxyStore()
   const targets = useTargetsStore()
   const ui = useUiStore()
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
 
   async function load(entry: ProxyEntry): Promise<FlowDetail> {
     if (proxy.detail?.id === entry.id) {
       return proxy.detail
     }
 
-    if (vaults.activeId === null) {
+    if (!workspace.ready) {
       throw new Error('The workspace is not ready yet')
     }
 
-    return proxyApi.flow(vaults.activeId, entry.id)
+    return proxyApi.flow(entry.id)
   }
 
   async function copy(text: string, message: string): Promise<void> {
@@ -94,20 +94,20 @@ export function useFlowActions(): FlowActions {
   }
 
   /**
-   * Change the active vault's scope lists and say what changed. The scope
+   * Change the scope lists and say what changed. The scope
    * flag of requests already in history was decided at capture time and
    * is not rewritten.
    */
   async function editScope(change: (rules: ScopeLists) => ScopeLists, message: string): Promise<void> {
-    const vault = vaults.active
+    const current = workspace.current
 
-    if (!vault) {
+    if (!current) {
       return
     }
 
     try {
-      await vaults.update(vault.id, { scope_rules: change({ in: [...vault.scope_rules.in], out: [...vault.scope_rules.out] }) })
-      ui.notify(vault.scope_enabled ? message : `${message} (scope is off)`)
+      await workspace.update({ scope_rules: change({ in: [...current.scope_rules.in], out: [...current.scope_rules.out] }) })
+      ui.notify(current.scope_enabled ? message : `${message} (scope is off)`)
     } catch (error) {
       ui.fail(error)
     }
@@ -133,7 +133,7 @@ export function useFlowActions(): FlowActions {
 
   /**
    * Open the scan panel for the request's host, creating the target first
-   * when the vault does not have it yet.
+   * when the workspace does not have it yet.
    */
   async function scanHost(entry: Pick<ProxyEntry, 'host'>): Promise<void> {
     try {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The store of captured bodies, shared by every vault: each body is
+ * The store of captured bodies, shared by every workspace: each body is
  * kept once per content, keyed by its SHA-256, apart from the flows that
  * refer to it. Shows how many distinct bodies it holds for how many
  * references, and runs the full integrity check (every hash recomputed,

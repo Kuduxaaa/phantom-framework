@@ -26,7 +26,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.events import EventBus
 from app.core.skills.validation import check_document, parse_source
 from app.core.skills.vocabulary import SkillScope
-from app.services.skills.access import Library
 from app.services.skills.writer import SkillWriter
 from app.utils.logger import logger
 
@@ -73,7 +72,6 @@ class BuiltinSkillSeeder(SkillWriter):
         """
 
         result = SeedResult()
-        library = Library()
         existing = await self.skills.builtin_slugs()
         seen = set()
 
@@ -89,7 +87,7 @@ class BuiltinSkillSeeder(SkillWriter):
             skill = existing.get(document.id)
 
             if skill is None:
-                await self.insert(library, document, report, actor='system', scope=SkillScope.BUILTIN.value)
+                await self.insert(document, report, actor='system', scope=SkillScope.BUILTIN.value)
                 result.created.append(document.id)
                 continue
 

@@ -30,7 +30,7 @@ def register(toolkit: Toolkit) -> None:
         toolkit: Tool registry bound to the runtime.
     """
 
-    @toolkit.tool('task_claim', requires=(Resource.BRIDGE, Action.UPDATE), vault='none')
+    @toolkit.tool('task_claim', requires=(Resource.BRIDGE, Action.UPDATE), workstation=True)
     async def task_claim(
         task_id:       TaskId,
         lease_seconds: Annotated[Optional[int], Field(ge=5, le=MAX_LEASE_SECONDS, description='Lease length; every task_update progress renews it.')] = None,
@@ -45,7 +45,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return await services.bridge.work.claim(current_principal(), task_id, lease_seconds)
 
-    @toolkit.tool('task_update', requires=(Resource.BRIDGE, Action.UPDATE), vault='none')
+    @toolkit.tool('task_update', requires=(Resource.BRIDGE, Action.UPDATE), workstation=True)
     async def task_update(
         task_id:       TaskId,
         lease_id:      LeaseId,

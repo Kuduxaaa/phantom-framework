@@ -52,7 +52,6 @@ class DraftRead(ReadSchema):
 
     id:            int
     finding_id:    int
-    vault_id:      int
     program_id:    Optional[int] = None
     program_name:  Optional[str] = None
     provider:      Optional[str] = None

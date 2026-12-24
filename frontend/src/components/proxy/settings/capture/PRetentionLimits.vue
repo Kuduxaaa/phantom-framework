@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * The three retention limits of a draft policy, each switched on or off
- * on its own (off is "no limit"): flows kept per vault, stored body bytes
- * per vault, and age in days. Edits go straight into the given draft.
+ * on its own (off is "no limit"): flows kept per workspace, stored body bytes
+ * per workspace, and age in days. Edits go straight into the given draft.
  */
 
 import PToggle from '@/components/atoms/PToggle.vue'

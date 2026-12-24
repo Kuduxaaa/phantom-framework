@@ -29,7 +29,7 @@ def write(client: TestClient, count: int, operation: str = 'note_get', days_ago:
 
     async def add() -> List[int]:
         async with client.app.state.container.session_factory() as session:
-            rows = [AgentAudit(actor='agent', operation=f'{operation}', resource='notes', action='read', outcome='ok', transport='mcp', vault_id=1) for _ in range(count)]
+            rows = [AgentAudit(actor='agent', operation=f'{operation}', resource='notes', action='read', outcome='ok', transport='mcp') for _ in range(count)]
 
             for row in rows:
                 session.add(row)

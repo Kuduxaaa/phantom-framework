@@ -1,5 +1,5 @@
 /**
- * Intruder attacks of the active vault: the list shown in the proxy
+ * Intruder attacks of the active workspace: the list shown in the proxy
  * sidebar, the open attack, and the lifecycle actions. `fromFlow` and
  * `fromTemplate` start a draft from any tool and bump `focusTick`, which
  * the proxy page watches to switch to Intruder.
@@ -16,12 +16,12 @@ import { realtime } from '@/api/realtime'
 import { intruderApi } from '@/api/resources'
 import type { Attack, AttackCreate, AttackSummary, AttackUpdate } from '@/api/intruderTypes'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 type Progress = Pick<AttackSummary, 'id' | 'status' | 'total' | 'sent' | 'errors' | 'matched' | 'rate'>
 
 export const useIntruderStore = defineStore('intruder', () => {
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const ui = useUiStore()
 
   const attacks = ref<AttackSummary[]>([])
@@ -30,22 +30,10 @@ export const useIntruderStore = defineStore('intruder', () => {
   const loading = ref<boolean>(false)
   const ticks = ref<Record<number, number>>({})
   const focusTick = ref<number>(0)
-
-  const vaultId = computed<number | null>(() => vaults.activeId)
   const running = computed<number>(() => attacks.value.filter((attack) => attack.status === 'running').length)
 
-  function requireVault(): number {
-    if (vaultId.value === null) {
-      throw new Error('The workspace is not ready yet')
-    }
-
-    return vaultId.value
-  }
-
   async function load(): Promise<void> {
-    const id = vaultId.value
-
-    if (id === null) {
+    if (!workspace.ready) {
       attacks.value = []
 
       return
@@ -54,7 +42,7 @@ export const useIntruderStore = defineStore('intruder', () => {
     loading.value = true
 
     try {
-      attacks.value = await intruderApi.list(id)
+      attacks.value = await intruderApi.list()
     } catch (error) {
       ui.fail(error)
     } finally {
@@ -84,7 +72,7 @@ export const useIntruderStore = defineStore('intruder', () => {
     }
 
     try {
-      const attack = await intruderApi.get(requireVault(), id)
+      const attack = await intruderApi.get(id)
 
       if (activeId.value === id) {
         current.value = attack
@@ -96,7 +84,7 @@ export const useIntruderStore = defineStore('intruder', () => {
 
   async function create(input: AttackCreate): Promise<Attack | null> {
     try {
-      const attack = await intruderApi.create(requireVault(), input)
+      const attack = await intruderApi.create(input)
 
       upsert(attack)
       activeId.value = attack.id
@@ -150,7 +138,7 @@ export const useIntruderStore = defineStore('intruder', () => {
   }
 
   async function update(id: number, input: AttackUpdate): Promise<Attack | null> {
-    const attack = await intruderApi.update(requireVault(), id, input)
+    const attack = await intruderApi.update(id, input)
 
     upsert(attack)
 
@@ -163,7 +151,7 @@ export const useIntruderStore = defineStore('intruder', () => {
 
   async function control(id: number, action: 'start' | 'pause' | 'resume' | 'cancel'): Promise<void> {
     try {
-      const attack = await intruderApi[action](requireVault(), id)
+      const attack = await intruderApi[action](id)
 
       upsert(attack)
 
@@ -183,7 +171,7 @@ export const useIntruderStore = defineStore('intruder', () => {
     for (let attempt = 0; attempt < tries; attempt += 1) {
       await new Promise((resolve) => window.setTimeout(resolve, 500))
 
-      const attack = await intruderApi.get(requireVault(), id).catch(() => null)
+      const attack = await intruderApi.get(id).catch(() => null)
 
       if (!attack) {
         return
@@ -199,7 +187,7 @@ export const useIntruderStore = defineStore('intruder', () => {
 
   async function remove(id: number): Promise<void> {
     try {
-      await intruderApi.remove(requireVault(), id)
+      await intruderApi.remove(id)
       forget(id)
       ui.notify('Attack deleted')
     } catch (error) {
@@ -248,14 +236,13 @@ export const useIntruderStore = defineStore('intruder', () => {
     ticks.value = { ...ticks.value, [data.attack_id]: (ticks.value[data.attack_id] ?? 0) + 1 }
   })
 
-  watch(vaultId, () => {
+  watch(() => workspace.ready, () => {
     activeId.value = null
     current.value = null
     void load()
   }, { immediate: true })
 
   return {
-    attacks, activeId, current, loading, ticks, focusTick, running,
-    requireVault, load, open, create, fromFlow, fromTemplate, again, update, control, remove, upsert,
+    attacks, activeId, current, loading, ticks, focusTick, running, load, open, create, fromFlow, fromTemplate, again, update, control, remove, upsert,
   }
 })

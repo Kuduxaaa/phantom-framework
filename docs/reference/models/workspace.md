@@ -1,14 +1,14 @@
-# Data models: vaults, targets, scans and findings
+# Data models: workspace, targets, scans and findings
 
-The models of the research context: the vault and its scope, the targets inside it, scans with their lifecycle, findings and signatures. Part of the [data model reference](./index.md).
+The models of the research context: the workspace and its scope, the targets inside it, scans with their lifecycle, findings and signatures. Part of the [data model reference](./index.md).
 
-## Vault
+## Workspace
 
-**File:** `vault.py` · **Table:** `vaults` · **Exposure:** API
+**File:** `workspace.py` · **Table:** `workspace` (one row, id 1) · **Exposure:** API
 
 A research program (bug bounty program or engagement). It is the context of
 the workstation: targets, scans, findings, proxy traffic and notes belong to
-one vault.
+one workspace.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -21,24 +21,24 @@ one vault.
 | `policy_version` | Integer | Not null, default 1; grows with every scope or rules change |
 
 AuthorizationDecision (`authorization_decisions`, `engagement.py`): one
-decision of the engagement gate: `vault_id` (CASCADE), `created_at`,
+decision of the engagement gate: `created_at`,
 `actor`, `agent_id` (SET NULL), `operation` (`scan`, `attack`,
 `repeater`, `replay`), `host`, `policy_version`, `outcome` (`allowed`,
 `refused`), `reason`, `message`. EngagementUsage (`engagement_usage`):
-requests originated per vault and engagement day, unique per pair.
+requests originated per workspace and engagement day, unique per pair.
 Attacks and scans carry the `agent_id` that started them (SET NULL).
 
 **Relationships (backrefs defined on the child models):** `targets` (1→N,
 `cascade='all, delete-orphan'`), `proxy_flows` (1→N, `cascade='all,
 delete-orphan'`), `workflows` (1→N). Notes and note folders reference the
-vault by foreign key only (no ORM relationship).
+workspace by foreign key only (no ORM relationship).
 
 **Methods:** `scope` (property) builds an immutable `ScopePolicy`
 (`app/core/scope.py`) from `scope_rules`. `is_in_scope(domain)` is
 `scope.allows(domain)`, so it is true when an in-pattern matches and no
 out-pattern does. `is_out_scope(domain)` is its negation.
 
-Scope patterns (`app/core/scope_patterns.py`) are validated when a vault is
+Scope patterns (`app/core/scope_patterns.py`) are validated when a workspace is
 saved: `example.com` matches only that host, `*.example.com` every name
 below it (not the apex), `10.0.0.0/24` every address in the range.
 Anything wider, such as `*example.com` (which would also match
@@ -56,14 +56,13 @@ lowercase values, for example `hackerone`).
 
 **File:** `target.py` · **Table:** `targets` · **Exposure:** API
 
-A specific asset inside a Vault. It is self-referential, so it supports
+A specific asset inside a Workspace. It is self-referential, so it supports
 hierarchies such as Domain → Subdomain → Endpoint.
 
 | Field | Type | Notes |
 |---|---|---|
 | `identifier` | String(512) | Not null, indexed |
 | `target_type` | Enum `TargetType` | Not null, default `WEB` |
-| `vault_id` | FK → `vaults.id` | Nullable, indexed, `ON DELETE CASCADE` |
 | `parent_id` | FK → `targets.id` | Nullable, `ON DELETE SET NULL` |
 | `status` | Enum `TargetStatus` | Not null, default `ACTIVE` |
 | `is_wildcard` | Boolean | Default `False` |
@@ -73,7 +72,7 @@ hierarchies such as Domain → Subdomain → Endpoint.
 | `description` | Text | Nullable |
 | `last_scanned_at` | DateTime | Nullable, naive UTC |
 
-**Relationships:** `vault` (backref `Vault.targets`), `children` / `parent`
+**Relationships:** `workspace` (backref `Workspace.targets`), `children` / `parent`
 (self, `children` has `cascade='all, delete-orphan'`), and the backrefs
 `assets`, `scans`, `findings` (1→N, each `cascade='all, delete-orphan'`).
 

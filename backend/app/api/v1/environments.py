@@ -2,7 +2,7 @@
 Private execution environments (`docs/guides/execution-environments.md`).
 
 `/execution-environments` is the user's: approve an environment, change
-its vaults and networks, disable, rotate its token or remove it. Agents
+its workspace and networks, disable, rotate its token or remove it. Agents
 are refused. `/workers` is the worker protocol: a worker presents its
 environment token (not the workstation's access token) to claim a
 queued scan, report log lines, progress and findings, lease requests
@@ -71,7 +71,7 @@ async def list_environments(items: Environments) -> List[EnvironmentRead]:
 @manage.post('', response_model=EnvironmentSecret, status_code=status.HTTP_201_CREATED)
 async def create_environment(payload: EnvironmentCreate, items: Environments) -> EnvironmentSecret:
     """
-    Approve an environment for vaults and networks; its token is shown once.
+    Approve an environment for workspace and networks; its token is shown once.
     """
 
     return await items.create(payload)
@@ -80,7 +80,7 @@ async def create_environment(payload: EnvironmentCreate, items: Environments) ->
 @manage.patch('/{environment_id}', response_model=EnvironmentRead)
 async def update_environment(environment_id: int, payload: EnvironmentUpdate, items: Environments) -> EnvironmentRead:
     """
-    Rename, change vaults or networks, enable or disable.
+    Rename, change workspace or networks, enable or disable.
     """
 
     return await items.update(environment_id, payload)
@@ -158,7 +158,7 @@ async def finding(scan_id: int, payload: WorkerFinding, environment: Worker, sca
 @workers.post('/scans/{scan_id}/lease', response_model=WorkerLeaseRead)
 async def lease(scan_id: int, payload: WorkerLease, environment: Worker, scans: Remote) -> WorkerLeaseRead:
     """
-    Admit up to `count` requests through the vault's engagement rules.
+    Admit up to `count` requests through the workspace's engagement rules.
     """
 
     return scans.lease(running(scans, environment, scan_id), payload.count)

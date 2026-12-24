@@ -12,10 +12,8 @@ const access = {
 
   editor: {
     label:         'Permissions of {name}',
-    limited:       'Limited to {count} workspace (set before AI access became global). | Limited to {count} workspaces (set before AI access became global).',
-    allowAll:      'Allow every workspace',
-    everyProvider: 'Every workspace, including workspaces created later. Approvals appear in the conversation.',
-    everyToken:    'Every workspace, including workspaces created later. Changes close its open streams.',
+    everyProvider: 'Approvals appear in the conversation.',
+    everyToken:    'Changes close its open streams.',
     permissions:   'Permissions',
     permissionsNote: 'Resource by resource',
     saved:         'Saved {name}',

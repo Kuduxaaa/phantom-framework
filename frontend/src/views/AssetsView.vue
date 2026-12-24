@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Assets: everything the vault's research has seen (hosts, services,
+ * Assets: everything the workspace's research has seen (hosts, services,
  * endpoints, technologies), built from the proxy, scans, findings,
  * targets and imports. The sidebar picks a type; the page has search, a
  * filter menu (review, scope, order) and Discover, which looks for more.
@@ -8,7 +8,7 @@
  * Ctrl/Shift selection reviews many at once; the inspector is on the
  * right. The Graph view draws the same filtered assets with their
  * relations (`PAssetGraph`). Discovery never grants testing permission:
- * scope stays where the vault's scope puts it.
+ * scope stays where the workspace's scope puts it.
  */
 
 import PTableStatus from '@/components/table/PTableStatus.vue'
@@ -38,7 +38,7 @@ import { useObjectMenu } from '@/composables/useObjectMenu'
 import { useAssetsStore } from '@/stores/assets'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { clicked, emptySelection, type SelectionState } from '@/utils/findingSelection'
 import type { AssetAction } from '@/utils/menus/asset'
 
@@ -88,7 +88,7 @@ const SORTS: { value: AssetSort; label: string }[] = [
 
 const assets = useAssetsStore()
 const targets = useTargetsStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const ui = useUiStore()
 const menu = useObjectMenu()
 const router = useRouter()
@@ -137,7 +137,7 @@ const query = computed<AssetQuery>(() => ({
   sort:   sort.value,
 }))
 
-watch([query, () => vaults.activeId], () => {
+watch([query, () => workspace.ready], () => {
   picked.value = emptySelection()
   assets.setQuery(query.value)
 }, { immediate: true })
@@ -156,7 +156,7 @@ const filters = computed(() => [
  * Read research recorded since the last visit, without a word: the list
  * follows by itself when something is new.
  */
-watch(() => vaults.activeId, (id) => {
+watch(() => workspace.ready, (id) => {
   if (id !== null) {
     void assets.sync().catch(() => undefined)
   }
@@ -252,13 +252,13 @@ function run(asset: AssetSummary, action: AssetAction): void {
           <h1>{{ typeLabel }}</h1>
           <div class="p-assets__actions">
             <PMoreMenu @open="transfer.loadPolicy()">
-              <DropdownMenuItem :disabled="syncing || !vaults.active" @select="sync">Read new research</DropdownMenuItem>
-              <DropdownMenuItem :disabled="!vaults.active" @select="importing = true">Import…</DropdownMenuItem>
-              <DropdownMenuItem :disabled="!vaults.active" @select="looking = true">Look up in public records…</DropdownMenuItem>
-              <DropdownMenuItem :disabled="!vaults.active" @select="rechecking = true">Discover on a schedule…</DropdownMenuItem>
+              <DropdownMenuItem :disabled="syncing || !workspace.current" @select="sync">Read new research</DropdownMenuItem>
+              <DropdownMenuItem :disabled="!workspace.current" @select="importing = true">Import…</DropdownMenuItem>
+              <DropdownMenuItem :disabled="!workspace.current" @select="looking = true">Look up in public records…</DropdownMenuItem>
+              <DropdownMenuItem :disabled="!workspace.current" @select="rechecking = true">Discover on a schedule…</DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuSub>
-                <DropdownMenuSubTrigger :disabled="transfer.busy.value || !vaults.active">Export</DropdownMenuSubTrigger>
+                <DropdownMenuSubTrigger :disabled="transfer.busy.value || !workspace.current">Export</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent>
                   <DropdownMenuItem @select="transfer.exportAs('json', false)">JSON, secrets masked</DropdownMenuItem>
                   <DropdownMenuItem @select="transfer.exportAs('csv', false)">CSV, secrets masked</DropdownMenuItem>
@@ -270,7 +270,7 @@ function run(asset: AssetSummary, action: AssetAction): void {
             </PMoreMenu>
             <DropdownMenu>
               <DropdownMenuTrigger as-child>
-                <PButton variant="primary" :disabled="discovering || !vaults.active">{{ discovering ? 'Discovering…' : 'Discover' }}</PButton>
+                <PButton variant="primary" :disabled="discovering || !workspace.current">{{ discovering ? 'Discovering…' : 'Discover' }}</PButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" class="w-72">
                 <DropdownMenuItem v-for="look in LOOKS" :key="look.key" @select="FINDERS[look.key]()">
@@ -341,7 +341,7 @@ function run(asset: AssetSummary, action: AssetAction): void {
   </PComposer>
 
   <PComposer v-model:open="rechecking" title="Discover on a schedule" description="Repeats the steps you choose and lists what is new.">
-    <PAssetRecheck v-if="vaults.activeId !== null" :vault-id="vaults.activeId" @ran="() => assets.load()" @cancel="rechecking = false" />
+    <PAssetRecheck v-if="workspace.ready" @ran="() => assets.load()" @cancel="rechecking = false" />
   </PComposer>
 
   <PComposer v-model:open="importing" title="Import assets" description="From a list, a zone file, a scanner's output or an API description. You see what it adds first." size="lg">

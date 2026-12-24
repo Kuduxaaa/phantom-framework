@@ -3,8 +3,8 @@ What an agent may do: resources, actions and validated grant sets
 (`docs/agents/permissions.md`).
 
 A grant set maps a resource to the actions allowed on it. Not every action
-applies to every resource (sensitive data can only be read, a vault's
-metadata is never "executed", skills are only ever read: creating,
+applies to every resource (sensitive data can only be read, the engagement
+is never "executed", skills are only ever read: creating,
 editing, enabling and importing them are user actions); `APPLICABLE` lists what may be granted and
 `GrantSet.parse` refuses anything else, so a stored grant can never mean
 more than the matrix in the interface shows.
@@ -22,13 +22,12 @@ class Resource(str, Enum):
     What a capability touches.
     """
 
-    VAULT_META      = 'vault_meta'
+    ENGAGEMENT    = 'engagement'
     HTTP_EVIDENCE   = 'http_evidence'
     NOTES           = 'notes'
     FILES           = 'files'
     FINDINGS        = 'findings'
     PAYLOADS        = 'payloads'
-    PAYLOADS_GLOBAL = 'payloads_global'
     REPORTS         = 'reports'
     WORKSPACE       = 'workspace'
     SENSITIVE       = 'sensitive'
@@ -53,13 +52,12 @@ class Action(str, Enum):
 CRUD = (Action.READ, Action.CREATE, Action.UPDATE, Action.DELETE)
 
 APPLICABLE: Dict[Resource, Tuple[Action, ...]] = {
-    Resource.VAULT_META:      CRUD,
+    Resource.ENGAGEMENT:      CRUD,
     Resource.HTTP_EVIDENCE:   (*CRUD, Action.EXPORT),
     Resource.NOTES:           (*CRUD, Action.EXPORT),
     Resource.FILES:           (*CRUD, Action.EXPORT),
     Resource.FINDINGS:        (*CRUD, Action.EXPORT),
     Resource.PAYLOADS:        (*CRUD, Action.EXPORT),
-    Resource.PAYLOADS_GLOBAL: (*CRUD, Action.EXPORT),
     Resource.REPORTS:         (*CRUD, Action.EXPORT),
     Resource.WORKSPACE:       CRUD,
     Resource.SENSITIVE:       (Action.READ,),

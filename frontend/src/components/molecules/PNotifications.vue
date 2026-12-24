@@ -4,7 +4,7 @@
  * opening a list of what changed without the user looking (new findings and
  * regressions after scans, failed scans, scope changes of watched
  * programs, newly observed assets). Opening an item goes to its scan,
- * finding, program or assets in the right vault and marks it read.
+ * finding, program or assets in the right workspace and marks it read.
  * Repeats within the hour show once with a count. Quiet hours (a pause,
  * or a daily window) are behind the moon in its head.
  */
@@ -19,14 +19,14 @@ import { useFindingsStore } from '@/stores/findings'
 import { useNotificationsStore } from '@/stores/notifications'
 import { useScansStore } from '@/stores/scans'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { fmtRel } from '@/utils/time'
 
 const store = useNotificationsStore()
 const findings = useFindingsStore()
 const scans = useScansStore()
 const ui = useUiStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const router = useRouter()
 
 const open = ref<boolean>(false)
@@ -38,12 +38,10 @@ watch(open, (value) => {
 const label = computed<string>(() => (store.unread ? `Notifications, ${store.unread} unread` : 'Notifications'))
 
 /**
- * Go where the notification points, in its vault, and mark it read.
+ * Go where the notification points, in its workspace, and mark it read.
  */
 async function go(item: AppNotification): Promise<void> {
   open.value = false
-
-  if (item.vault_id !== null && item.vault_id !== vaults.activeId) vaults.setActive(item.vault_id)
 
   const url = new URL(item.link ?? '/', window.location.origin)
   const finding = Number(url.searchParams.get('finding'))

@@ -1,7 +1,7 @@
 """
 Skill transfer and registry check tests: validation without saving,
 import refusals, import and export round trip, replace on import,
-reference resolution in a vault, dependency checks and the built-in
+reference resolution, dependency checks and the built-in
 seed.
 """
 
@@ -45,36 +45,36 @@ def test_import_refuses_unsafe_or_incomplete_files(client: TestClient) -> None:
     assert client.get(skills_path()).json()['total'] == len(BUILTINS)
 
 
-def test_export_and_import_round_trip(client: TestClient, vault: dict) -> None:
+def test_export_and_import_round_trip(client: TestClient, workspace: dict) -> None:
     """
-    An exported skill imports into another library unchanged; importing
+    An exported skill imports unchanged after it was deleted; importing
     the same id again needs replace and a greater version.
     """
 
     created = create(client, skill_md(sections={'Timing': 'Measure twice.'}, extra='config:\n  mode:\n    type: bool\n    default: true\n'))
     exported = client.get(f'{skills_path()}/login-review/export')
-    imported = client.post(f'{skills_path(vault["id"])}/import', json={'markdown': exported.text})
-    duplicate = client.post(f'{skills_path(vault["id"])}/import', json={'markdown': exported.text})
-    replaced = client.post(f'{skills_path(vault["id"])}/import', json={'markdown': exported.text.replace('version: 1.0.0', 'version: 1.2.0'), 'replace': True})
+    client.delete(f'{skills_path()}/login-review')
+    imported = client.post(f'{skills_path()}/import', json={'markdown': exported.text})
+    duplicate = client.post(f'{skills_path()}/import', json={'markdown': exported.text})
+    replaced = client.post(f'{skills_path()}/import', json={'markdown': exported.text.replace('version: 1.0.0', 'version: 1.2.0'), 'replace': True})
 
     assert exported.headers['content-type'].startswith('text/markdown') and 'login-review-1.0.0.SKILL.md' in exported.headers['content-disposition']
-    assert imported.status_code == 201 and imported.json()['scope'] == 'vault' and imported.json()['checksum'] == created['checksum']
+    assert imported.status_code == 201 and imported.json()['scope'] == 'global' and imported.json()['checksum'] == created['checksum']
     assert duplicate.status_code == 409
     assert replaced.status_code == 201 and replaced.json()['version'] == '1.2.0' and replaced.json()['number'] == 2
-    assert client.get(f'{skills_path(vault["id"])}/login-review/export', params={'version': 1}).text == exported.text
+    assert client.get(f'{skills_path()}/login-review/export', params={'version': 1}).text == exported.text
 
 
-def test_references_resolve_in_the_vault(client: TestClient, vault: dict) -> None:
+def test_references_resolve_in_the_workspace(client: TestClient, workspace: dict) -> None:
     """
-    Object references of a vault skill resolve to the vault's objects;
+    Object references of a skill resolve to the stored objects;
     missing ones are warnings, other skills resolve by id.
     """
 
-    note = client.post(f'/api/v1/vaults/{vault["id"]}/notes', json={'title': 'Program rules', 'body': 'Rules.'}).json()
+    note = client.post('/api/v1/notes', json={'title': 'Program rules', 'body': 'Rules.'}).json()
     body = f'Read [[note:{note["id"]}]] and [[note:9999|old rules]], then use [[skill:finding-validation]] and [[skill:nope]].'
-    saved = create(client, skill_md(id='program', body=body), vault['id'])
+    saved = create(client, skill_md(id='program', body=body))
     library = create(client, skill_md(id='library', body=f'See [[note:{note["id"]}]].'))
-    in_vault = client.get(f'{skills_path()}/library', params={'reader_vault_id': vault['id']}).json()
 
     references = {(item['kind'], item['id']): item for item in saved['references']}
 
@@ -82,7 +82,7 @@ def test_references_resolve_in_the_vault(client: TestClient, vault: dict) -> Non
     assert references[('note', '9999')] == {'kind': 'note', 'id': '9999', 'label': 'old rules', 'exists': False, 'visible': True}
     assert references[('skill', 'finding-validation')]['exists'] and references[('skill', 'nope')]['exists'] is False
     assert {item['message'] for item in saved['warnings']} == {'[[note:9999]] does not resolve', '[[skill:nope]] does not resolve'}
-    assert library['references'][0]['exists'] is None and in_vault['references'][0]['label'] == 'Program rules'
+    assert library['references'][0]['label'] == 'Program rules'
 
 
 def test_dependency_checks(client: TestClient) -> None:

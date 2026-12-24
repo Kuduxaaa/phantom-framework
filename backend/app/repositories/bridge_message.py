@@ -3,7 +3,7 @@ Message queries of the Agent Bridge.
 """
 
 from datetime import datetime
-from typing import Iterable, List, Optional
+from typing import List, Optional
 
 from sqlalchemy import select, update
 
@@ -45,7 +45,7 @@ class MessageRepository(BaseRepository[AgentMessage]):
 
         return await self.all(query)
 
-    async def queued_for(self, agent_id: int, vault_ids: Optional[Iterable[int]], limit: int) -> List[AgentMessage]:
+    async def queued_for(self, agent_id: int, limit: int) -> List[AgentMessage]:
         """
         Messages waiting for an agent: queued messages of others in its
         conversations, oldest first.
@@ -62,9 +62,6 @@ class MessageRepository(BaseRepository[AgentMessage]):
             .order_by(AgentMessage.id)
             .limit(limit)
         )
-
-        if vault_ids is not None:
-            query = query.where(AgentMessage.vault_id.in_(list(vault_ids)))
 
         return await self.all(query)
 

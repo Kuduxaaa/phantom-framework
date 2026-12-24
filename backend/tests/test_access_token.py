@@ -49,11 +49,11 @@ def guarded(tmp_path: Path) -> Iterator[TestClient]:
 
 def test_without_a_token_nothing_is_required(client: TestClient) -> None:
     assert client.get(f'{API}/access/session').json() == {'required': False, 'signed_in': True}
-    assert client.get(f'{API}/vaults').status_code == 200
+    assert client.get(f'{API}/workspace').status_code == 200
 
 
 def test_the_api_and_socket_need_the_token(guarded: TestClient) -> None:
-    refused = guarded.get(f'{API}/vaults')
+    refused = guarded.get(f'{API}/workspace')
 
     assert refused.status_code == 401 and refused.json()['error']['code'] == 'login_required'
     assert guarded.get(f'{API}/system/health').status_code == 200
@@ -64,8 +64,8 @@ def test_the_api_and_socket_need_the_token(guarded: TestClient) -> None:
             socket.receive_json()
 
     assert closed.value.code == 4401
-    assert guarded.get(f'{API}/vaults', headers={'Authorization': f'Bearer {TOKEN}'}).status_code == 200
-    assert guarded.get(f'{API}/vaults', headers={'Authorization': 'Bearer wrong'}).status_code == 401
+    assert guarded.get(f'{API}/workspace', headers={'Authorization': f'Bearer {TOKEN}'}).status_code == 200
+    assert guarded.get(f'{API}/workspace', headers={'Authorization': 'Bearer wrong'}).status_code == 401
 
 
 def test_sign_in_sets_an_hmac_cookie_and_sign_out_forgets_it(guarded: TestClient) -> None:
@@ -78,13 +78,13 @@ def test_sign_in_sets_an_hmac_cookie_and_sign_out_forgets_it(guarded: TestClient
 
     assert signed.json() == {'required': True, 'signed_in': True}
     assert 'HttpOnly' in cookie and 'SameSite=strict' in cookie and TOKEN not in cookie and session_value(TOKEN) in cookie
-    assert guarded.get(f'{API}/vaults').status_code == 200
+    assert guarded.get(f'{API}/workspace').status_code == 200
 
     assert guarded.delete(f'{API}/access/session').status_code == 204
 
     guarded.cookies.clear()
 
-    assert guarded.get(f'{API}/vaults').status_code == 401
+    assert guarded.get(f'{API}/workspace').status_code == 401
 
 
 def test_repeated_failures_are_throttled(guarded: TestClient) -> None:

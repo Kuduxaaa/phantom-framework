@@ -5,7 +5,7 @@ A skill points at Phantom objects with the note syntax, `[[note:12]]` or
 `[[file:4|scope letter]]`, and at other skills by id, `[[skill:finding-
 validation]]`. References inside code are text. Nothing is copied: the
 engine resolves a reference for each reader, through that reader's own
-grants and vaults.
+grants and workspace.
 
 Markdown links may point at `http`, `https` or `mailto` addresses, at an
 anchor or at a relative path; the engine never fetches them. Any other
@@ -22,7 +22,7 @@ from app.core.notes.links import LinkKind, mask_code
 
 OBJECT_KINDS = frozenset({*(kind.value for kind in LinkKind), 'file', 'report'})
 """
-Object kinds a skill may reference: the note reference kinds plus vault
+Object kinds a skill may reference: the note reference kinds plus workspace
 files and reports.
 """
 

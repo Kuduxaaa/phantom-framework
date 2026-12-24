@@ -4,7 +4,7 @@
  * verified, disputed or not owned, how it was established (DNS TXT
  * record, HTTP file, registrar record, the program's scope, a contract,
  * other) and a short note. Only the user records it; it never changes
- * the vault's scope.
+ * the workspace's scope.
  */
 
 import { ref, watch } from 'vue'

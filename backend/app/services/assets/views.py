@@ -16,7 +16,6 @@ def summary(asset: ResearchAsset, annotation: Optional[Annotation] = None, findi
 
     return AssetSummary(
         id                = asset.id,
-        vault_id          = asset.vault_id,
         type              = asset.asset_type,
         key               = asset.key,
         value             = asset.value,

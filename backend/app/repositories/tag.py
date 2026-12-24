@@ -12,23 +12,20 @@ from app.repositories.base import BaseRepository
 
 class TagRepository(BaseRepository[Tag]):
     """
-    Data access for vault tags.
+    Data access for workspace tags.
     """
 
     model = Tag
 
-    async def list_for_vault(self, vault_id: int) -> List[Tag]:
+    async def list_all(self) -> List[Tag]:
         """
-        A vault's tags by name.
-
-        Args:
-            vault_id: Owning vault.
+        A workspace's tags by name.
 
         Returns:
             Tags.
         """
 
-        return await self.list(Tag.vault_id == vault_id, order_by=(func.lower(Tag.name), Tag.id))
+        return await self.list(order_by=(func.lower(Tag.name), Tag.id))
 
     async def usage(self, tag_ids: Iterable[int]) -> Dict[int, int]:
         """
@@ -54,12 +51,11 @@ class TagRepository(BaseRepository[Tag]):
 
         return {tag_id: int(count) for tag_id, count in result.all()}
 
-    async def of_vault(self, vault_id: int, tag_ids: Iterable[int]) -> List[Tag]:
+    async def of_workspace(self, tag_ids: Iterable[int]) -> List[Tag]:
         """
-        The tags among the given ids that belong to a vault.
+        The tags among the given ids that belong to a workspace.
 
         Args:
-            vault_id: Owning vault.
             tag_ids: Candidate tag ids.
 
         Returns:
@@ -71,21 +67,20 @@ class TagRepository(BaseRepository[Tag]):
         if not ids:
             return []
 
-        return await self.list(Tag.vault_id == vault_id, Tag.id.in_(ids), order_by=(Tag.id,))
+        return await self.list(Tag.id.in_(ids), order_by=(Tag.id,))
 
-    async def ids_of_vault(self, vault_id: int, tag_ids: Iterable[int]) -> Set[int]:
+    async def ids_of_workspace(self, tag_ids: Iterable[int]) -> Set[int]:
         """
-        The ids among the given ones that are tags of a vault.
+        The ids among the given ones that are tags of a workspace.
         """
 
-        return {tag.id for tag in await self.of_vault(vault_id, tag_ids)}
+        return {tag.id for tag in await self.of_workspace(tag_ids)}
 
-    async def name_taken(self, vault_id: int, name: str, exclude_id: Optional[int] = None) -> bool:
+    async def name_taken(self, name: str, exclude_id: Optional[int] = None) -> bool:
         """
-        Whether a vault already has a tag of this name (case-insensitive).
+        Whether a workspace already has a tag of this name (case-insensitive).
 
         Args:
-            vault_id: Owning vault.
             name: Candidate name.
             exclude_id: Tag being renamed.
 
@@ -93,16 +88,16 @@ class TagRepository(BaseRepository[Tag]):
             True when another tag uses the name.
         """
 
-        conditions = [Tag.vault_id == vault_id, func.lower(Tag.name) == name.lower()]
+        conditions = [func.lower(Tag.name) == name.lower()]
 
         if exclude_id is not None:
             conditions.append(Tag.id != exclude_id)
 
         return await self.count(*conditions) > 0
 
-    async def count_for_vault(self, vault_id: int) -> int:
+    async def count_all(self) -> int:
         """
-        Number of tags of a vault.
+        Number of tags of a workspace.
         """
 
-        return await self.count(Tag.vault_id == vault_id)
+        return await self.count()

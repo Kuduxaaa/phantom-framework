@@ -60,10 +60,10 @@ def test_weak_signing_secrets_are_found_offline() -> None:
 
 
 def test_observations_are_grouped_and_recorded_once(client: TestClient) -> None:
-    vault = client.post('/api/v1/vaults', json={'name': 'Shop', 'target_domain': 'app.test'}).json()
-    base = f'/api/v1/vaults/{vault["id"]}/observations'
+    client.patch('/api/v1/workspace', json={'name': 'Shop', 'target_domain': 'app.test'})
+    base = '/api/v1/observations'
     row = {'scheme': 'https', 'port': 443, 'host': 'app.test', 'in_scope': True, 'status_code': 200, 'response_headers': [['Set-Cookie', 'sid=1'], ['Content-Type', 'text/html']]}
-    ids = seed_flows(client, vault['id'], [
+    ids = seed_flows(client, [
         {**row, 'path': '/a', 'request_headers': [['Authorization', f'Bearer {token("secret")}']]},
         {**row, 'path': '/b'},
         {**row, 'path': '/c', 'in_scope': False, 'host': 'other.test'},
@@ -80,7 +80,7 @@ def test_observations_are_grouped_and_recorded_once(client: TestClient) -> None:
     again = client.post(f'{base}/finding', json={'kind': 'session-cookie', 'host': 'app.test'}).json()
 
     assert again['finding_id'] == created.json()['finding_id'] == client.get(base).json()['items'][0]['finding_id']
-    assert len(client.get(f'/api/v1/vaults/{vault["id"]}/findings/{again["finding_id"]}/requests').json()) == 2
+    assert len(client.get(f'/api/v1/findings/{again["finding_id"]}/requests').json()) == 2
     assert client.post(f'{base}/finding', json={'kind': 'trace', 'host': 'app.test'}).status_code == 404
 
     checked = client.post(f'{base}/tokens', json={'flow_id': ids[0]}).json()

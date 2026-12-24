@@ -38,7 +38,7 @@ INSTRUCTIONS = """
 Phantom channel. When the user of Phantom (their security research
 workstation) writes in a conversation on Phantom's Agent page or panel,
 the message arrives here as
-<channel source="phantom" conversation_id="3" message_id="41" vault_id="1" sender="phantom_user">text</channel>.
+<channel source="phantom" conversation_id="3" message_id="41" sender="phantom_user">text</channel>.
 A closing line "Attached: flow:812, note:5" lists research objects the
 user attached; read them with Phantom's tools (flow_get, note_get, ...).
 

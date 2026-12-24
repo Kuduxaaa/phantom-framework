@@ -44,7 +44,6 @@ def report_summary(report: Report, sections: Dict[str, int], open_comments: int,
 
     return ReportSummary(
         id             = report.id,
-        vault_id       = report.vault_id,
         title          = report.title,
         template       = report.template,
         status         = report.status,

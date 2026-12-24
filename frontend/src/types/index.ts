@@ -56,7 +56,7 @@ export interface ScopeRules {
   out_urls?: string[]
 }
 
-export interface VaultStats {
+export interface WorkspaceStats {
   targets: number
   findings: number
   critical: number
@@ -67,24 +67,20 @@ export interface VaultStats {
   scans_running: number
 }
 
-export interface Vault {
-  id: number
+export interface Workspace {
   name: string
   platform: PlatformType
   target_domain: string
   program_url?: string
   scope_rules: ScopeRules
   scope_enabled: boolean
-  avatar_color: string | null
-  avatar_version: number | null
-  stats: VaultStats
+  stats: WorkspaceStats
   created_at: Date | null
   last_activity: Date | null
 }
 
 export interface Target {
   id: number
-  vault_id: number | null
   identifier: string
   target_type: TargetType
   status: TargetStatus
@@ -223,7 +219,7 @@ export interface SignatureTemplate {
 }
 
 export type ViewKey =
-  | 'vaults'
+  | 'workspace'
   | 'targets'
   | 'findings'
   | 'assets'

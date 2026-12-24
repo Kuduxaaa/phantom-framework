@@ -22,7 +22,6 @@ export interface NoteRef {
 
 export interface NoteSummary {
   id:          number
-  vault_id:    number
   folder_id:   number | null
   title:       string
   excerpt:     string
@@ -44,7 +43,7 @@ export interface Note extends NoteSummary {
   links:          NoteLink[]
   backlinks:      NoteRef[]
   revision_count: number
-  /** The Markdown file this note is in the vault's file workspace. */
+  /** The Markdown file this note is in the workspace's file workspace. */
   file_id?:        number | null
 }
 
@@ -88,7 +87,6 @@ export interface NoteTemplate {
 
 export interface NoteFolder {
   id:         number
-  vault_id:   number
   parent_id:  number | null
   name:       string
   note_count: number

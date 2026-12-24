@@ -1,7 +1,6 @@
 """
 Skill resources: the library (built-in and global skills, metadata only)
 and one library skill (metadata and its core as reference material).
-Vault skills are read with the tools and a `vault_id`.
 """
 
 import re
@@ -14,7 +13,6 @@ from app.core.redaction import redact_text
 from app.core.skills.document import SLUG
 from app.mcp.resources.registry import resource
 from app.mcp.toolkit import Toolkit
-from app.services.skills import Library
 
 
 SKILLS = 'phantom://skills'
@@ -32,7 +30,7 @@ def register(toolkit: Toolkit) -> None:
 
     @resource(
         toolkit, SKILLS, 'skills', 'The enabled built-in and global skills, metadata only. Changes when a skill is saved, switched or removed.',
-        requires=(Resource.SKILLS, Action.READ), vault='none',
+        requires=(Resource.SKILLS, Action.READ),
     )
     async def skills() -> Dict[str, Any]:
         """
@@ -40,11 +38,11 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            return (await services.skills.registry.list(Library(), enabled=True)).model_dump(mode='json')
+            return (await services.skills.registry.list(enabled=True)).model_dump(mode='json')
 
     @resource(
         toolkit, SKILL, 'skill', 'One built-in or global skill: metadata and its core, wrapped as reference material.',
-        requires=(Resource.SKILLS, Action.READ), vault='none',
+        requires=(Resource.SKILLS, Action.READ),
     )
     async def skill(skill_id: str) -> Dict[str, Any]:
         """
@@ -55,4 +53,4 @@ def register(toolkit: Toolkit) -> None:
             raise InvalidValueError('skill_id is a skill id', details={'field': 'skill_id'})
 
         async with toolkit.services() as services:
-            return (await services.skills.content.content(Library(), skill_id, 'core', redact=redact_text)).model_dump(mode='json')
+            return (await services.skills.content.content(skill_id, 'core', redact=redact_text)).model_dump(mode='json')

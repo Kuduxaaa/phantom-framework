@@ -3,7 +3,7 @@
  * Import findings: paste or open a JSON, CSV or SARIF file, choose the
  * target for rows that name none (rows can name one, or point at a URL
  * on one), preview what would be created (rows read, valid, already in
- * the vault, skipped rows with reasons, the first rows), then import.
+ * the workspace, skipped rows with reasons, the first rows), then import.
  * Nothing is saved until Import; targets are never created.
  */
 

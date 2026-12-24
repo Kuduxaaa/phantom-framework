@@ -24,16 +24,21 @@ from tests.test_mcp_redaction import JWT, QUERY_TOKEN, capture, leaks
 from tests.test_proxy_intercept import EchoServer, echo, pool  # noqa: F401
 
 
-RESOURCES = {'phantom://vaults', 'phantom://proxy/status', 'phantom://intercept/queue', 'phantom://bridge/inbox', 'phantom://skills'}
+RESOURCES = {
+    'phantom://workspace',
+    'phantom://flows/recent',
+    'phantom://findings',
+    'phantom://scope',
+    'phantom://assets',
+    'phantom://reports',
+    'phantom://proxy/status',
+    'phantom://intercept/queue',
+    'phantom://bridge/inbox',
+    'phantom://skills',
+}
 
 TEMPLATES = {
-    'phantom://vault/{vault_id}',
-    'phantom://vault/{vault_id}/flows/recent',
-    'phantom://vault/{vault_id}/findings',
-    'phantom://vault/{vault_id}/scan/{scan_id}',
-    'phantom://vault/{vault_id}/scope',
-    'phantom://vault/{vault_id}/assets',
-    'phantom://vault/{vault_id}/reports',
+    'phantom://scan/{scan_id}',
     'phantom://skills/{skill_id}',
 }
 
@@ -77,7 +82,7 @@ def test_resources_and_templates_are_listed(client: TestClient) -> None:
 
 def test_resources_read_through_the_services_and_redact(
     client:   TestClient,
-    vault:    dict,
+    workspace:    dict,
     echo:     EchoServer,
     settings: Settings,
     pool:     ThreadPoolExecutor,
@@ -87,45 +92,42 @@ def test_resources_read_through_the_services_and_redact(
     masked, and errors carry the REST error codes.
     """
 
-    vaults, _ = read(client, 'phantom://vaults')
-    detail, _ = read(client, f'phantom://vault/{vault["id"]}')
+    detail, _ = read(client, 'phantom://workspace')
 
-    assert [item['id'] for item in vaults] == [vault['id']]
-    assert detail == client.get(f'/api/v1/vaults/{vault["id"]}').json()
+    assert detail == client.get('/api/v1/workspace').json()
 
-    capture(client, vault, echo, settings, pool)
+    capture(client, workspace, echo, settings, pool)
 
-    flows, _ = read(client, f'phantom://vault/{vault["id"]}/flows/recent')
+    flows, _ = read(client, 'phantom://flows/recent')
     status, _ = read(client, 'phantom://proxy/status')
     queue, _ = read(client, 'phantom://intercept/queue')
 
     assert flows['redacted'] is True and len(flows['flows']) == 1
     assert leaks(flows) == []
-    assert status['running'] is True and status['vault_id'] == vault['id']
+    assert status['running'] is True
     assert queue['held'] == [] and queue['redacted'] is True
 
-    target = tool(client, 'target_create', vault_id=vault['id'], identifier='127.0.0.1')
+    target = tool(client, 'target_create', identifier='127.0.0.1')
 
-    tool(client, 'finding_create', vault_id=vault['id'], target_id=target['id'], title='t', poc=f'Authorization: Bearer {JWT}')
+    tool(client, 'finding_create', target_id=target['id'], title='t', poc=f'Authorization: Bearer {JWT}')
 
-    findings, _ = read(client, f'phantom://vault/{vault["id"]}/findings')
+    findings, _ = read(client, 'phantom://findings')
 
     assert len(findings['findings']) == 1 and leaks(findings) == []
 
     scan = tool(
         client, 'scan_start',
-        vault_id  = vault['id'],
         target_id = target['id'],
         url       = f'{echo.url}/?access_token={QUERY_TOKEN}',
         config    = {'engines': ['crawler'], 'crawl': {'depth': 0, 'max_pages': 1}},
     )
 
-    snapshot, _ = read(client, f'phantom://vault/{vault["id"]}/scan/{scan["id"]}')
+    snapshot, _ = read(client, f'phantom://scan/{scan["id"]}')
 
     assert snapshot['id'] == scan['id'] and 'log_tail' in snapshot and leaks(snapshot) == []
 
-    _, missing = read(client, 'phantom://vault/999')
-    _, malformed = read(client, 'phantom://vault/abc/findings')
+    _, missing = read(client, 'phantom://scan/999')
+    _, malformed = read(client, 'phantom://scan/abc')
 
     assert json.loads(missing['message'])['error']['code'] == 'not_found'
     assert json.loads(malformed['message'])['error']['code'] == 'invalid_value'
@@ -138,15 +140,15 @@ def test_domain_events_map_to_resource_uris() -> None:
     Each domain event names exactly the resources it changes.
     """
 
-    assert resource_uris(Event('vault.created', {'id': 3})) == {'phantom://vaults', 'phantom://vault/3'}
-    assert resource_uris(Event('proxy.flow', {'id': 9}, vault_id=3)) == {'phantom://vault/3/flows/recent'}
-    assert resource_uris(Event('finding.updated', {'id': 1}, vault_id=3)) == {'phantom://vault/3', 'phantom://vault/3/findings'}
-    assert resource_uris(Event('scan.log', {'scan_id': 5}, vault_id=3)) == {'phantom://vault/3', 'phantom://vault/3/scan/5'}
+    assert resource_uris(Event('workspace.updated', {'name': 'Lab'})) == {'phantom://workspace'}
+    assert resource_uris(Event('proxy.flow', {'id': 9})) == {'phantom://flows/recent'}
+    assert resource_uris(Event('finding.updated', {'id': 1})) == {'phantom://workspace', 'phantom://findings'}
+    assert resource_uris(Event('scan.log', {'scan_id': 5})) == {'phantom://workspace', 'phantom://scan/5'}
     assert resource_uris(Event('intercept.held', {'id': 1})) == {'phantom://proxy/status', 'phantom://intercept/queue'}
     assert resource_uris(Event('signature.updated', {'id': 1})) == set()
 
 
-FULL_AGENT = Principal(PrincipalKind.AGENT, grants=GrantSet.everything(), vault_ids=None, transport='in-process')
+FULL_AGENT = Principal(PrincipalKind.AGENT, grants=GrantSet.everything(), transport='in-process')
 
 
 def test_listen_stream_notifies_resource_updates(client: TestClient) -> None:
@@ -169,11 +171,11 @@ def test_listen_stream_notifies_resource_updates(client: TestClient) -> None:
 
                 assert capabilities.resources.subscribe is True
 
-                async with session.listen(resource_subscriptions=['phantom://vaults', 'phantom://proxy/status']) as stream:
-                    assert set(stream.honored.resource_subscriptions) == {'phantom://vaults', 'phantom://proxy/status'}
+                async with session.listen(resource_subscriptions=['phantom://workspace', 'phantom://proxy/status']) as stream:
+                    assert set(stream.honored.resource_subscriptions) == {'phantom://workspace', 'phantom://proxy/status'}
 
                     for name in ('One', 'Two', 'Three'):
-                        await session.call_tool('vault_create', {'name': name, 'target_domain': f'{name.lower()}.test'})
+                        await session.call_tool('workspace_update', {'name': name})
 
                     with anyio.fail_after(5):
                         event = await anext(aiter(stream))
@@ -181,9 +183,9 @@ def test_listen_stream_notifies_resource_updates(client: TestClient) -> None:
                     assert isinstance(event, ResourceUpdated)
                     received.append(event.uri)
 
-                    result = await session.read_resource('phantom://vaults')
+                    result = await session.read_resource('phantom://workspace')
 
-                    assert len(json.loads(result.contents[0].text)) == 3
+                    assert json.loads(result.contents[0].text)['name'] == 'Three'
 
                     with anyio.move_on_after(0.6):
                         async for event in stream:
@@ -193,7 +195,7 @@ def test_listen_stream_notifies_resource_updates(client: TestClient) -> None:
 
     received = client.portal.call(scenario)
 
-    assert set(received) == {'phantom://vaults'}
+    assert set(received) == {'phantom://workspace'}
     assert client.app.state.mcp._subscriptions._task is None
 
 
@@ -217,7 +219,7 @@ def test_bridge_coalesces_bursts_and_stops_with_the_last_stream() -> None:
         await asyncio.sleep(0)
 
         for index in range(20):
-            await events.emit('proxy.flow', {'id': index}, vault_id=1)
+            await events.emit('proxy.flow', {'id': index})
 
         await events.emit('proxy.status', {})
         await asyncio.sleep(0.3)
@@ -232,7 +234,7 @@ def test_bridge_coalesces_bursts_and_stops_with_the_last_stream() -> None:
 
         return published
 
-    assert asyncio.run(scenario()) == ['phantom://proxy/status', 'phantom://vault/1/flows/recent']
+    assert asyncio.run(scenario()) == ['phantom://flows/recent', 'phantom://proxy/status']
 
 
 def test_handshake_era_clients_poll(client: TestClient) -> None:
@@ -251,6 +253,6 @@ def test_handshake_era_clients_poll(client: TestClient) -> None:
 
     assert capabilities['resources'].get('subscribe') in (None, False)
 
-    vaults, error = read(client, 'phantom://vaults')
+    workspace, error = read(client, 'phantom://workspace')
 
-    assert error is None and vaults == []
+    assert error is None and workspace['name']

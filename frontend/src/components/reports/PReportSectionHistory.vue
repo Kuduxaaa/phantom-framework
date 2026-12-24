@@ -52,11 +52,9 @@ const items = computed(() => revisionMenu(props.locked))
 async function load(): Promise<void> {
   loaded.value = false
 
-  const vaultId = reports.active?.vault_id
-
   try {
     await props.flush()
-    rows.value = vaultId === undefined ? [] : await reportsApi.revisions(vaultId, props.section.report_id, props.section.id)
+    rows.value = await reportsApi.revisions(props.section.report_id, props.section.id)
   } catch (failure) {
     rows.value = []
     ui.fail(failure)

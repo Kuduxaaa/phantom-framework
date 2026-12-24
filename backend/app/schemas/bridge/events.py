@@ -31,15 +31,12 @@ class Hello(BridgeBody):
 
 class HelloRead(BaseModel):
     """
-    The handshake answer: identity, what the token grants, where it may
-    work, what the server supports and where the event log stands.
+    The handshake answer: identity, what the token grants, what the server supports and where the event log stands.
     """
 
     agent_id:            str
     protocol:            str
     granted:             Grants
-    vaults:              Optional[List[int]]
-    all_vaults:          bool
     server_capabilities: List[str]
     resume_after:        int
     oldest_event_id:     int
@@ -54,7 +51,6 @@ class EventRead(BaseModel):
 
     id:              int
     type:            str
-    vault_id:        Optional[int]
     conversation_id: Optional[int]
     created_at:      Instant
     data:            Dict[str, Any]
@@ -74,7 +70,7 @@ class PollRead(BaseModel):
 class ContextRead(BaseModel):
     """
     The workspace context one reader may see. `context` is null when
-    nothing was published, the reader may not reach the vault, or the
+    nothing was published, the reader may not reach the workspace, or the
     conversation does not share context (`shared: false`).
     """
 

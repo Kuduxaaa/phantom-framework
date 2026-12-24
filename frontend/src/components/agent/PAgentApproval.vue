@@ -4,7 +4,7 @@
  * operation in plain words, what it is called with, and Approve, Deny
  * and Always allow (which also stops asking in this conversation).
  * Details unfolds the arguments, what it touches, the grant it relies
- * on, the vault scope it would act in and when it lapses. Only the user
+ * on, the workspace scope it would act in and when it lapses. Only the user
  * decides. Decided and expired requests stay as a quiet line.
  */
 
@@ -14,7 +14,7 @@ import PIcon from '@/components/atoms/PIcon.vue'
 import type { Approval } from '@/api/bridgeTypes'
 import { t } from '@/i18n'
 import { approvalCard, approvalChange, argumentLine, scopeSummary } from '@/utils/agent/approvals'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { pretty, toolLabel } from '@/utils/agent/tools'
 import { maskText } from '@/utils/secrets'
 import PAgentRefChip from './PAgentRefChip.vue'
@@ -34,9 +34,9 @@ const emit = defineEmits<{ decide: [decision: 'approve' | 'deny']; always: [] }>
 
 const busy = ref<boolean>(false)
 const open = ref<boolean>(false)
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 
-const scope = computed<string | null>(() => scopeSummary(vaults.items.find((vault) => vault.id === props.approval?.vault_id)))
+const scope = computed<string | null>(() => scopeSummary(workspace.current))
 
 const card = computed(() => (props.approval ? approvalCard(props.approval) : null))
 const change = computed(() => approvalChange(card.value?.reason ?? null))

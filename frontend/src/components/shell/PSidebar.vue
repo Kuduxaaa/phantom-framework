@@ -13,7 +13,7 @@
  * take the column over, with a way back (`PSettingsNav`).
  *
  * The dot at the end of the Proxy row is the proxy's state, and starts,
- * stops or moves capture into this vault when clicked. The footer is a
+ * stops or moves capture into this workspace when clicked. The footer is a
  * row that opens the menu with
  * Settings, the theme and the shortcuts, beside notifications and the
  * agent panel. The row is marked while Diagnostics finds a problem.
@@ -42,7 +42,7 @@ import { useAgentConversationsStore } from '@/stores/agentConversations'
 import { useDiagnosticsStore } from '@/stores/diagnostics'
 import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { channelSignals, shortCount } from '@/utils/channelSignals'
 import { MAIN, MORE, SETTINGS, groupOf, holds, labelOf, type NavGroup, type NavItem } from '@/utils/navItems'
 import { shortcutKeys } from '@/utils/shortcuts'
@@ -55,7 +55,7 @@ import PSidebarStrip from './PSidebarStrip.vue'
 const route = useRoute()
 const router = useRouter()
 const ui = useUiStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const proxy = useProxyStore()
 const diagnostics = useDiagnosticsStore()
 const conversations = useAgentConversationsStore()
@@ -100,7 +100,7 @@ watch(() => groupOf(place.view.value)?.id, () => {
   opened.value = {}
 })
 
-const signals = computed(() => channelSignals({ stats: vaults.active?.stats, capturing: proxy.capturingHere }))
+const signals = computed(() => channelSignals({ stats: workspace.current?.stats, capturing: proxy.capturingHere }))
 
 const settingsLabel = computed<string>(() => (diagnostics.attention ? t('shell.rail.settingsAttention', { state: t(`settings.diagnostics.state.${diagnostics.attention}`) }) : SETTINGS.label))
 const settingsTo = computed(() => (diagnostics.attention ? { path: SETTINGS.path, query: { section: 'diagnostics' } } : SETTINGS.path))
@@ -117,7 +117,7 @@ watch(() => route.fullPath, () => {
 }, { immediate: true })
 const agentLabel = computed<string>(() => t(agentPanel.collapsed.value ? 'shell.rail.showAgent' : 'shell.rail.hideAgent'))
 
-const proxyState = computed<'off' | 'here' | 'other'>(() => (!proxy.status?.running ? 'off' : proxy.capturingHere ? 'here' : 'other'))
+const proxyState = computed<'off' | 'here'>(() => (proxy.capturingHere ? 'here' : 'off'))
 
 const proxyHint = computed<string>(() => {
   const status = proxy.status
@@ -126,7 +126,7 @@ const proxyHint = computed<string>(() => {
     return t('shell.rail.proxyOff')
   }
 
-  return proxy.capturingHere ? t('shell.rail.proxyHere', { address: `${status.host}:${status.port}` }) : t('shell.rail.proxyOther')
+  return t('shell.rail.proxyHere', { address: `${status.host}:${status.port}` })
 })
 
 /**
@@ -156,7 +156,7 @@ function startScan(): void {
 }
 
 /**
- * Start capture into the active vault, stop it, or move it here.
+ * Start capture into the active workspace, stop it, or move it here.
  */
 async function toggleProxy(): Promise<void> {
   try {
@@ -510,10 +510,6 @@ useArrowNavigation(listRoot, 'a.p-side__row')
 .p-side__capture.is-off > .p-side__state {
   background: transparent;
   box-shadow: inset 0 0 0 1.5px var(--fg-faint);
-}
-
-.p-side__capture.is-other > .p-side__state {
-  background: var(--warn);
 }
 
 .p-side__tools {

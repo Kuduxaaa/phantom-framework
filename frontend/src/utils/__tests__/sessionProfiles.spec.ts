@@ -5,7 +5,7 @@ import { menuIds } from '../menus/types'
 import { draftOf, draftProblem, emptyDraft, inputOf } from '../sessionProfiles'
 
 const PROFILE = {
-  id: 1, vault_id: 1, name: 'Admin', role: 'admin', description: null,
+  id: 1, name: 'Admin', role: 'admin', description: null,
   headers: [{ name: 'Authorization', hint: 'abcd' }],
   cookies: [{ name: 'session', domain: 'app.test', path: '/', host_only: true, hint: '1234' }],
   check: { method: 'GET', url: 'https://app.test/api/me', expect_status: 200, expect_text: null },

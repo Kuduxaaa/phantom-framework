@@ -1,4 +1,4 @@
-﻿"""
+"""
 Streaming from a real, slow provider on a loopback port, per wire
 format (OpenAI Chat Completions, Anthropic Messages, Gemini SSE): pieces
 must reach each layer as the server writes them, not at the end.
@@ -22,7 +22,7 @@ import pytest
 from app.agents.providers import ProviderConfig, adapter_for
 from app.agents.providers.types import ChatMessage, ChatRequest, DoneEvent, ReasoningDelta, TextDelta
 from app.core.agents.egress import EgressRule
-from tests.provider_support import conversation, create_provider, messages, send, vault_of
+from tests.provider_support import conversation, create_provider, messages, send
 from tests.slow_provider import MODEL, SlowProvider, slow_provider
 
 
@@ -98,15 +98,13 @@ def watch_turn(client, kind: str, fake: SlowProvider) -> Tuple[dict, List[Tuple[
     the interface's WebSocket received, with its arrival time, until the
     answer completed.
     """
-
-    vault_id = vault_of(client, kind.split('_')[0].capitalize())
     provider = create_provider(client, kind=kind, base_url=fake.base(kind), model=MODEL, secret='test-key', display_name=f'Slow {kind}')
-    chat = conversation(client, vault_id, provider)
+    chat = conversation(client, provider)
     seen: List[Tuple[float, dict]] = []
 
     with client.websocket_connect('/api/v1/ws') as socket:
         socket.receive_json()
-        socket.send_json({'op': 'subscribe', 'vault_id': vault_id})
+        socket.send_json({'op': 'subscribe'})
 
         while socket.receive_json()['type'] != 'subscribed':
             pass

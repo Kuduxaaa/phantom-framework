@@ -28,7 +28,7 @@ tracker on this machine or your network needs your confirmation.
 ## From a finding to a ticket
 
 Tickets are made through the API, from `GET
-/vaults/{id}/findings/{finding_id}/tickets/draft`. Phantom drafts:
+/findings/{finding_id}/tickets/draft`. Phantom drafts:
 
 - the title, `[SEVERITY] title`;
 - a Markdown body: severity and CVSS, where, the weakness with its OWASP

@@ -1,53 +1,46 @@
 """
 Scheduled asset inventory sync (`docs/guides/assets.md`, "Scheduled
-sync"): every `ASSET_SYNC_MINUTES` (0 turns it off) each vault's
+sync"): every `ASSET_SYNC_MINUTES` (0 turns it off) the workspace's
 inventory reads what is new in its recorded research, exactly as Sync
-does. It is passive: it reads the vault's own history, scans and
-findings and sends nothing to any target. A vault whose sync fails is
+does. It is passive: it reads the workspace's own history, scans and
+findings and sends nothing to any target. A workspace whose sync fails is
 logged and tried again next time. Newly observed assets raise one
-notification per vault (`docs/guides/notifications.md`).
+notification (`docs/guides/notifications.md`).
 """
 
 import asyncio
 
 from typing import Any
 
-from sqlalchemy import select
 
-from app.models import Vault
 from app.services.assets.sync_service import AssetSyncService
 from app.services.notifications import notify
 from app.utils.logger import logger
 
 
-async def sync_all(session_factory: Any, bus: Any) -> int:
+async def sync_all(session_factory: Any, bus: Any) -> bool:
     """
-    Sync every vault's inventory once; how many vaults were synced.
+    Sync the inventory once; whether it worked.
     """
 
-    async with session_factory() as session:
-        ids = (await session.execute(select(Vault.id).order_by(Vault.id))).scalars().all()
+    try:
+        async with session_factory() as session:
+            result = await AssetSyncService(session, bus).sync()
 
-    synced = 0
+            if result.created:
+                await notify(session, bus, 'new_assets', f'{result.created} new asset{"s" if result.created != 1 else ""} observed', 'Found by the scheduled sync of recorded research; review them in Assets.', '/assets?review=discovered', 'assets')
 
-    for vault_id in ids:
-        try:
-            async with session_factory() as session:
-                result = await AssetSyncService(session, bus).sync(vault_id)
+    except Exception:
+        logger.exception('Scheduled asset sync failed')
 
-                if result.created:
-                    await notify(session, bus, vault_id, 'new_assets', f'{result.created} new asset{"s" if result.created != 1 else ""} observed', 'Found by the scheduled sync of recorded research; review them in Assets.', '/assets?review=discovered', f'assets:{vault_id}')
+        return False
 
-            synced += 1
-        except Exception:
-            logger.exception('Scheduled asset sync of vault %s failed', vault_id)
-
-    return synced
+    return True
 
 
 async def follow_asset_sync(session_factory: Any, bus: Any, settings: Any) -> None:
     """
-    Sync every vault's inventory on the configured interval.
+    Sync the inventory on the configured interval.
     """
 
     while True:

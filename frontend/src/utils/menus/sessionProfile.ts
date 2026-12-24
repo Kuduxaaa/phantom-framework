@@ -13,13 +13,13 @@ export type SessionProfileAction = 'check' | 'edit' | 'login' | 'signin' | 'dele
 export function sessionProfileMenu(profile: SessionProfile): MenuItem<SessionProfileAction>[] {
   return grouped<SessionProfileAction>(
     [
-      { id: 'check', label: t('vaults.sessions.check'), icon: 'refresh', disabled: !profile.check },
-      { id: 'edit', label: t('vaults.sessions.edit'), icon: 'decoder', handoff: true },
+      { id: 'check', label: t('workspace.sessions.check'), icon: 'refresh', disabled: !profile.check },
+      { id: 'edit', label: t('workspace.sessions.edit'), icon: 'decoder', handoff: true },
     ],
     [
-      { id: 'login', label: t('vaults.sessions.login.menu'), icon: 'key', handoff: true },
-      { id: 'signin', label: t('vaults.sessions.login.signIn'), icon: 'play', disabled: !profile.has_login },
+      { id: 'login', label: t('workspace.sessions.login.menu'), icon: 'key', handoff: true },
+      { id: 'signin', label: t('workspace.sessions.login.signIn'), icon: 'play', disabled: !profile.has_login },
     ],
-    [{ id: 'delete', label: t('vaults.sessions.delete'), icon: 'trash', danger: true, shortcut: 'Del', handoff: true }],
+    [{ id: 'delete', label: t('workspace.sessions.delete'), icon: 'trash', danger: true, shortcut: 'Del', handoff: true }],
   )
 }

@@ -6,14 +6,13 @@
 
 **Файл:** `proxy_flow.py` · **Таблица:** `proxy_flows` · **Доступ:** API
 
-Один обмен HTTP-запросом и ответом в истории хранилища, перехваченный
+Один обмен HTTP-запросом и ответом в истории рабочего пространства, перехваченный
 прокси или отправленный инструментом повторной отправки. Как записи
 трафика перехватываются и отображаются, описано в разделе
 [HTTP-история](../../guides/proxy/history.md#what-is-captured).
 
 | Поле | Тип | Примечания |
 |---|---|---|
-| `vault_id` | FK → `vaults.id` | Not null, индексируется, `ON DELETE CASCADE` |
 | `source` | Enum `FlowSource` | Not null, по умолчанию `PROXY` |
 | `method` | String(16) | Not null |
 | `scheme` | String(8) | Not null, `http` или `https` |
@@ -33,7 +32,7 @@
 | `response_truncated` | Boolean | По умолчанию `False` |
 | `mime_type` | String(255) | Nullable, `Content-Type` ответа без параметров |
 | `duration_ms` | Integer | Nullable |
-| `in_scope` | Boolean | Not null, индексируется, по умолчанию `False`; задаётся по скоупу хранилища в момент перехвата |
+| `in_scope` | Boolean | Not null, индексируется, по умолчанию `False`; задаётся по скоупу рабочего пространства в момент перехвата |
 | `error` | Text | Nullable, например `Dropped in intercept` |
 | `intercepted` | Boolean | Not null, по умолчанию `False` (серверное значение по умолчанию `false`): одна из сторон удерживалась в перехвате |
 | `edited` | Boolean | Not null, по умолчанию `False` (серверное значение по умолчанию `false`): удержанная сторона была изменена перед отправкой |
@@ -41,9 +40,9 @@
 
 Сохраняются всегда те сообщения, которые были реально отправлены.
 
-**Индексы:** `ix_flow_vault_id_desc (vault_id, id)` для постраничного вывода от новых к старым; `ix_flow_vault_created (vault_id, created_at)` для хранения по возрасту ([Фильтры перехвата, лимиты тела и срок хранения](../../guides/proxy/capture.md)).
+**Индексы:** `ix_flow_created (created_at)` для хранения по возрасту ([Фильтры перехвата, лимиты тела и срок хранения](../../guides/proxy/capture.md)).
 
-**Связи:** `vault` (backref `Vault.proxy_flows`, `cascade='all,
+**Связи:** `workspace` (backref `Workspace.proxy_flows`, `cascade='all,
 delete-orphan'`, `passive_deletes=True`).
 
 **Свойства:** `url` — абсолютный URL с нестандартным портом и строкой

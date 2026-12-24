@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 
 from app.core.assets.providers import PROVIDERS, crtsh_names
 from tests.agent_support import issue_token
-from tests.annotations_support import vault_url
+from tests.annotations_support import workspace_url
 
 
 CRT = json.dumps([
@@ -43,17 +43,17 @@ def test_names_are_cleaned_and_bounded() -> None:
 
 
 def test_lookups_are_scoped_quoted_and_attributed(client: TestClient) -> None:
-    vault = client.post('/api/v1/vaults', json={'name': 'Lab', 'target_domain': 'lab.test', 'scope_enabled': True}).json()
+    client.patch('/api/v1/workspace', json={'name': 'Lab', 'target_domain': 'lab.test', 'scope_enabled': True, 'scope_rules': {'in': ['lab.test', '*.lab.test'], 'out': []}})
     seen: list = []
     client.app.state.container.provider_transport = transport(seen)
-    base = f'{vault_url(vault["id"])}/assets/providers/lookup'
+    base = f'{workspace_url()}/assets/providers/lookup'
 
     result = client.post(base, json={'provider': 'crtsh', 'domain': 'lab.test'})
 
     assert result.status_code == 200, result.text
     assert (result.json()['names'], result.json()['used_today']) == (3, 1)
 
-    assets = client.get(f'{vault_url(vault["id"])}/assets', params={'review': ['discovered'], 'search': 'api.lab.test'}).json()['items']
+    assets = client.get(f'{workspace_url()}/assets', params={'review': ['discovered'], 'search': 'api.lab.test'}).json()['items']
 
     assert assets and 'provider' in assets[0]['sources']
     assert client.post(base, json={'provider': 'crtsh', 'domain': 'other.test'}).status_code == 422

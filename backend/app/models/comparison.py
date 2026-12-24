@@ -1,7 +1,7 @@
 """
 Comparisons of two flows (`docs/guides/comparer.md`).
 
-A comparison belongs to a vault (ON DELETE CASCADE). Its two flows are
+A comparison belongs to a workspace (ON DELETE CASCADE). Its two flows are
 referenced by id only, like note references: no foreign key, so
 deleting or pruning history never touches a comparison. Each side also
 keeps a small reference of what it pointed at (method, host, path,
@@ -9,12 +9,12 @@ status, sizes and capture time), so a side whose flow is gone still
 reads as what it was, flagged missing, and a reused id is not mistaken
 for the original flow.
 
-Each vault has at most one working comparison (`saved` false): the one
+Each workspace has at most one working comparison (`saved` false): the one
 the interface fills while the user picks flows. Saved comparisons have a
 title and are listed; they can be pinned and carry a note.
 """
 
-from sqlalchemy import Boolean, Column, ForeignKey, Index, Integer, JSON, String, Text, false
+from sqlalchemy import Boolean, Column, Index, Integer, JSON, String, Text, false
 
 from app.models.base import BaseModel
 
@@ -32,8 +32,6 @@ class Comparison(BaseModel):
 
     __tablename__ = 'comparisons'
 
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False)
-
     title = Column(String(200), nullable=True)
     saved = Column(Boolean, default=False, server_default=false(), nullable=False)
     pinned = Column(Boolean, default=False, server_default=false(), nullable=False)
@@ -48,5 +46,5 @@ class Comparison(BaseModel):
     actor = Column(String(8), default='user', server_default='user', nullable=False)
 
     __table_args__ = (
-        Index('ix_comparison_vault', 'vault_id', 'saved', 'pinned', 'updated_at'),
+        Index('ix_comparison_order', 'saved', 'pinned', 'updated_at'),
     )

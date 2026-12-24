@@ -1,9 +1,9 @@
 """
 Research browser tools (`docs/guides/research-browser.md`): an agent
-drives a real browser inside the vault's scope while the user watches.
+drives a real browser inside the workspace's scope while the user watches.
 """
 
-from typing import Annotated, Any, Dict, List, Literal, Optional
+from typing import Annotated, Any, Dict, List, Optional
 
 from pydantic import Field
 
@@ -11,7 +11,6 @@ from app.core.agents.permissions import Action, Resource
 from app.core.redaction import redact_data
 from app.mcp.disclosure import Disclosure
 from app.mcp.toolkit import Toolkit
-from app.mcp.tools.params import VaultId
 from app.schemas.browser_drive import Act, BrowserAct, BrowserOpen, BrowserStepEvidence
 
 
@@ -43,7 +42,6 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('browser_open', requires=(Resource.TESTING, Action.EXECUTE), open_world=True)
     async def browser_open(
-        vault_id: VaultId,
         url:      Annotated[str, Field(min_length=1, max_length=2048, description='http(s) address in scope.')],
         session:  Session = 'main',
         page_id:  Annotated[Optional[str], Field(max_length=128, description='Use this open tab instead of a tab of your own.')] = None,
@@ -64,13 +62,12 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            result = await services.browser.open(vault_id, session, BrowserOpen(url=url, page_id=page_id), text=6000)
+            result = await services.browser.open(session, BrowserOpen(url=url, page_id=page_id), text=6000)
 
         return shown(result.model_dump(mode='json'), disclosure)
 
     @toolkit.tool('browser_act', requires=(Resource.TESTING, Action.EXECUTE), open_world=True)
     async def browser_act(
-        vault_id:      VaultId,
         action:        Annotated[Act, Field(description='What to do. click, fill, select and hover need ref.')],
         session:       Session = 'main',
         ref:           Annotated[Optional[str], Field(pattern=r'^e\d+$', description='Element of the last page view, such as "e12". References change with every view.')] = None,
@@ -93,13 +90,12 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            result = await services.browser.act(vault_id, session, BrowserAct(action=action, ref=ref, value=value, key=key, down=down, allow_changes=allow_changes))
+            result = await services.browser.act(session, BrowserAct(action=action, ref=ref, value=value, key=key, down=down, allow_changes=allow_changes))
 
         return shown(result.model_dump(mode='json'), disclosure)
 
     @toolkit.tool('browser_read', requires=(Resource.TESTING, Action.READ), read_only=True)
     async def browser_read(
-        vault_id: VaultId,
         session:  Session = 'main',
         offset:   Annotated[int, Field(ge=0, description='Continue the text from here.')] = 0,
         limit:    Annotated[int, Field(ge=200, le=20_000, description='Most characters of text.')] = 8000,
@@ -115,10 +111,10 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            return shown(await services.browser.read(vault_id, session, offset, limit), disclosure)
+            return shown(await services.browser.read(session, offset, limit), disclosure)
 
     @toolkit.tool('browser_sessions', requires=(Resource.TESTING, Action.READ), read_only=True)
-    async def browser_sessions(vault_id: VaultId) -> Dict[str, Any]:
+    async def browser_sessions() -> Dict[str, Any]:
         """
         Whether the research browser is open, its sessions and who drives each.
 
@@ -127,11 +123,10 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            return redact_data((await services.browser.state(vault_id)).model_dump(mode='json'))
+            return redact_data((await services.browser.state()).model_dump(mode='json'))
 
     @toolkit.tool('browser_steps', requires=(Resource.TESTING, Action.READ), read_only=True)
     async def browser_steps(
-        vault_id: VaultId,
         session:  Annotated[Optional[str], Field(max_length=64)] = None,
         limit:    Annotated[int, Field(ge=1, le=50)] = 15,
     ) -> Dict[str, Any]:
@@ -145,13 +140,12 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            steps: List[Any] = await services.browser.steps(vault_id, session, limit)
+            steps: List[Any] = await services.browser.steps(session, limit)
 
         return {'steps': [shown({'step': step.model_dump(mode='json')}, disclosure)['step'] for step in steps], **disclosure.marker}
 
     @toolkit.tool('browser_evidence', requires=(Resource.FINDINGS, Action.UPDATE))
     async def browser_evidence(
-        vault_id:   VaultId,
         step_id:    Annotated[int, Field(ge=1, description='Step id from browser_open, browser_act or browser_steps.')],
         finding_id: Annotated[int, Field(ge=1)],
         note:       Annotated[Optional[str], Field(max_length=2000, description='Why it matters.')] = None,
@@ -164,10 +158,10 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            return (await services.browser.evidence(vault_id, step_id, BrowserStepEvidence(finding_id=finding_id, note=note))).model_dump(mode='json')
+            return (await services.browser.evidence(step_id, BrowserStepEvidence(finding_id=finding_id, note=note))).model_dump(mode='json')
 
     @toolkit.tool('browser_prove', requires=(Resource.TESTING, Action.EXECUTE), open_world=True)
-    async def browser_prove(vault_id: VaultId, finding_id: Annotated[int, Field(ge=1, description='A cross-site scripting finding with an affected URL.')]) -> Dict[str, Any]:
+    async def browser_prove(finding_id: Annotated[int, Field(ge=1, description='A cross-site scripting finding with an affected URL.')]) -> Dict[str, Any]:
         """
         Open a finding's address in a clean browser session and see whether code from it runs.
         When it does, the picture and requests are attached to the finding.
@@ -179,4 +173,4 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            return shown((await services.browser.prove(vault_id, finding_id)).model_dump(mode='json'), disclosure)
+            return shown((await services.browser.prove(finding_id)).model_dump(mode='json'), disclosure)

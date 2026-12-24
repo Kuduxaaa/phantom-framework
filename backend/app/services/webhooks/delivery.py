@@ -38,15 +38,12 @@ TIMEOUT_SECONDS = 10.0
 BATCH = 20
 
 
-def subscribed(webhook: Webhook, kind: str, vault_id: Optional[int]) -> bool:
+def subscribed(webhook: Webhook, kind: str) -> bool:
     """
-    Whether a webhook wants this event from this vault.
+    Whether a webhook wants this event.
     """
 
-    if not webhook.enabled or kind not in (webhook.events or []):
-        return False
-
-    return webhook.vault_ids is None or (vault_id is not None and vault_id in webhook.vault_ids)
+    return bool(webhook.enabled) and kind in (webhook.events or [])
 
 
 async def enqueue(session: AsyncSession, event: Event) -> int:
@@ -62,7 +59,7 @@ async def enqueue(session: AsyncSession, event: Event) -> int:
     if kind is None:
         return 0
 
-    hooks = [hook for hook in (await session.execute(select(Webhook).where(Webhook.enabled.is_(True)))).scalars() if subscribed(hook, kind, event.vault_id)]
+    hooks = [hook for hook in (await session.execute(select(Webhook).where(Webhook.enabled.is_(True)))).scalars() if subscribed(hook, kind)]
     now = datetime.now(timezone.utc)
 
     for hook in hooks:
@@ -71,7 +68,6 @@ async def enqueue(session: AsyncSession, event: Event) -> int:
             webhook_id      = hook.id,
             delivery_id     = delivery_id,
             event           = kind,
-            vault_id        = event.vault_id,
             payload         = payload(delivery_id, kind, event),
             next_attempt_at = now,
         ))

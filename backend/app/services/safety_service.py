@@ -34,13 +34,13 @@ class SafetyService(BaseService):
         Pause every running attack; one that finished meanwhile is skipped.
         """
 
-        rows = (await self.session.execute(select(Attack.id, Attack.vault_id).where(Attack.status == AttackStatus.RUNNING.value))).all()
+        rows = (await self.session.execute(select(Attack.id).where(Attack.status == AttackStatus.RUNNING.value))).scalars().all()
         control = IntruderServices(self.session, self.bus, self.container.intruder).control
         paused = 0
 
-        for attack_id, vault_id in rows:
+        for attack_id in rows:
             try:
-                await control.pause(vault_id, attack_id)
+                await control.pause(attack_id)
                 paused += 1
 
             except InvalidStateError:

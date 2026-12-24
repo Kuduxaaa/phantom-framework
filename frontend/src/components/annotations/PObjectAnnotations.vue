@@ -4,7 +4,7 @@
  * annotations History has for captured requests.
  *
  * A tag chip opens the tag's page, everything that carries it; its
- * tooltip says how many objects in the vault do. The note field
+ * tooltip says how many objects in the workspace do. The note field
  * shows once there is a note or one is started; it is plain Markdown that
  * saves itself shortly after typing stops, up to 4,000
  * characters.

@@ -39,7 +39,6 @@ class TagRead(BaseModel):
     """
 
     id:         int
-    vault_id:   int
     name:       str
     color:      TagColor
     count:      int = 0

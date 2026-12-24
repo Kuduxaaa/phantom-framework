@@ -1,10 +1,6 @@
 """
 Lookups, checks, serialisation and events shared by the annotation
 services.
-
-Everything is vault-scoped: a tag, view or object of another vault is
-reported exactly like one that does not exist, so ids of other vaults
-reveal nothing.
 """
 
 from typing import Dict, Iterable, List
@@ -21,7 +17,7 @@ from app.repositories import (
 from app.schemas.annotations import AnnotationRead
 from app.services.annotations.serialize import event_item
 from app.services.base import BaseService
-from app.services.vault_service import VaultService
+from app.services.workspace_service import WorkspaceService
 
 
 TAG_EVENT = 'tag.updated'
@@ -83,51 +79,51 @@ class AnnotationAccess(BaseService):
 
         return AnnotationObjectRepository(self.session)
 
-    async def vault(self, vault_id: int) -> None:
+    async def workspace(self) -> None:
         """
-        Require the vault of the route or tool call.
+        Require the workspace of the route or tool call.
 
         Raises:
-            NotFoundError: The vault does not exist.
+            NotFoundError: The workspace does not exist.
         """
 
-        await VaultService(self.session, self.bus).get(vault_id)
+        await WorkspaceService(self.session, self.bus).get()
 
-    async def tag(self, vault_id: int, tag_id: int) -> Tag:
+    async def tag(self, tag_id: int) -> Tag:
         """
-        Fetch a tag of a vault.
+        Fetch a tag of a workspace.
 
         Raises:
-            NotFoundError: The tag does not exist in this vault.
+            NotFoundError: The tag does not exist in this workspace.
         """
 
         tag = await self.tags.get(tag_id)
 
-        if tag is None or tag.vault_id != vault_id:
+        if tag is None:
             raise NotFoundError('Tag', tag_id)
 
         return tag
 
-    async def require_object(self, vault_id: int, kind: AnnotationKind, object_id: int) -> None:
+    async def require_object(self, kind: AnnotationKind, object_id: int) -> None:
         """
-        Require one object of a vault.
+        Require one object of a workspace.
 
         Raises:
-            NotFoundError: The object does not exist in this vault.
+            NotFoundError: The object does not exist in this workspace.
         """
 
-        if object_id not in await self.objects.existing(vault_id, kind, [object_id]):
+        if object_id not in await self.objects.existing(kind, [object_id]):
             raise NotFoundError(OBJECT_NAMES[kind], object_id)
 
-    async def require_objects(self, vault_id: int, kind: AnnotationKind, ids: List[int]) -> None:
+    async def require_objects(self, kind: AnnotationKind, ids: List[int]) -> None:
         """
         Require every object of a batch.
 
         Raises:
-            InvalidValueError: Some ids are not objects of this vault.
+            InvalidValueError: Some ids are not objects of this workspace.
         """
 
-        found = await self.objects.existing(vault_id, kind, ids)
+        found = await self.objects.existing(kind, ids)
         missing = [object_id for object_id in ids if object_id not in found]
 
         if missing:
@@ -136,12 +132,11 @@ class AnnotationAccess(BaseService):
                 details = {'field': 'ids', 'missing': missing[:20]},
             )
 
-    async def vault_tags(self, vault_id: int, tag_ids: Iterable[int], field: str = 'tag_ids') -> List[Tag]:
+    async def workspace_tags(self, tag_ids: Iterable[int], field: str = 'tag_ids') -> List[Tag]:
         """
-        Resolve tag ids that must all belong to the vault.
+        Resolve tag ids that must all belong to the workspace.
 
         Args:
-            vault_id: Owning vault.
             tag_ids: Requested tag ids, in order.
             field: Request field named in the error.
 
@@ -149,11 +144,11 @@ class AnnotationAccess(BaseService):
             The tags, in request order.
 
         Raises:
-            InvalidValueError: A tag does not exist in this vault.
+            InvalidValueError: A tag does not exist in this workspace.
         """
 
         requested = list(dict.fromkeys(tag_ids))
-        found = {tag.id: tag for tag in await self.tags.of_vault(vault_id, requested)}
+        found = {tag.id: tag for tag in await self.tags.of_workspace(requested)}
         missing = [tag_id for tag_id in requested if tag_id not in found]
 
         if missing:
@@ -161,12 +156,11 @@ class AnnotationAccess(BaseService):
 
         return [found[tag_id] for tag_id in requested]
 
-    async def annotations_changed(self, vault_id: int, kind: AnnotationKind, reads: List[AnnotationRead]) -> None:
+    async def annotations_changed(self, kind: AnnotationKind, reads: List[AnnotationRead]) -> None:
         """
         Announce new annotation states of some objects.
 
         Args:
-            vault_id: Owning vault.
             kind: Object kind.
             reads: Annotations after the change (empty ones included).
         """
@@ -180,4 +174,4 @@ class AnnotationAccess(BaseService):
             'annotations': [event_item(read) for read in reads],
         }
 
-        await self.announce(ANNOTATION_EVENT, data, vault_id=vault_id)
+        await self.announce(ANNOTATION_EVENT, data)

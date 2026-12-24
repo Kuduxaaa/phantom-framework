@@ -28,7 +28,7 @@ import { FLOW_COLUMNS, useFlowTablePrefs, type FlowColumn } from '@/composables/
 import { useHarExport } from '@/composables/useHarExport'
 import { proxyApi } from '@/api/resources'
 import { useAccessStore } from '@/stores/access'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { useUiStore } from '@/stores/ui'
 import type { DetailLayout } from '@/utils/detailLayout'
 import { harScopeLabel, type HarExportScope } from '@/utils/har'
@@ -64,7 +64,7 @@ const importing = ref<boolean>(false)
 
 const exporter = useHarExport(() => props.scope)
 const access = useAccessStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const ui = useUiStore()
 
 /**
@@ -73,9 +73,7 @@ const ui = useUiStore()
  * Access check tool's setup screen.
  */
 async function accessCheck(): Promise<void> {
-  const vault = vaults.activeId
-
-  if (vault === null) {
+  if (!workspace.ready) {
     return
   }
 
@@ -83,7 +81,7 @@ async function accessCheck(): Promise<void> {
     let ids = props.scope.ids
 
     if (!ids.length) {
-      const flows = await proxyApi.flows(vault, { ...props.scope.query, limit: 1000 })
+      const flows = await proxyApi.flows({ ...props.scope.query, limit: 1000 })
 
       ids = flows.map((flow) => flow.id)
     }

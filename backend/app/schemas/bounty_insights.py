@@ -15,7 +15,7 @@ from app.schemas.common import ReadSchema, UTCDateTime
 class DashboardRead(ReadSchema):
     """
     One program: the scope version (snapshots kept), its latest change,
-    and, with a vault, the engagement rules in force and the research done.
+    and, with a workspace, the engagement rules in force and the research done.
     """
 
     program_id:       int
@@ -26,8 +26,7 @@ class DashboardRead(ReadSchema):
     last_change:      Optional[Dict[str, int]] = None
     pending_review:   bool = False
     notes:            Optional[str] = None
-    vault_id:         Optional[int] = None
-    vault_name:       Optional[str] = None
+    in_use:           bool = False
     active_testing:   Optional[bool] = None
     paused_reason:    Optional[str] = None
     starts_on:        Optional[date] = None
@@ -41,15 +40,13 @@ class DashboardRead(ReadSchema):
 
 class OverviewRow(ReadSchema):
     """
-    A program with a vault, for the research overview.
+    A program with a workspace, for the research overview.
     """
 
     program_id:    int
     program_name:  str
     provider:      str
     submissions:   str
-    vault_id:      int
-    vault_name:    str
     last_activity: Optional[UTCDateTime] = None
     findings:      Dict[str, int] = Field(default_factory=dict)
     drafts:        Dict[str, int] = Field(default_factory=dict)

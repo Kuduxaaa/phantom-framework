@@ -22,7 +22,7 @@ from typing import Any, Dict, Iterable
 
 GENESIS = '0' * 64
 
-FIELDS = ('id', 'created_at', 'actor', 'agent_id', 'token_id', 'vault_id', 'transport', 'operation', 'resource', 'action', 'outcome', 'error_code', 'object_refs')
+FIELDS = ('id', 'created_at', 'actor', 'agent_id', 'token_id', 'transport', 'operation', 'resource', 'action', 'outcome', 'error_code', 'object_refs')
 
 
 def canonical(value: Any) -> Any:

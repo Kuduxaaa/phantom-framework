@@ -2,8 +2,8 @@
 /**
  * Bridge, step two (and editing a Bridge connection): its name, what it
  * may do (a preset, Read only to Full access, or the matrix) and when
- * its token expires. The token reaches every vault; one limited to some
- * vaults before that can be made global here.
+ * its token expires. The token reaches every workspace; one limited to some
+ * workspaces before that can be made global here.
  */
 
 import { computed } from 'vue'
@@ -43,10 +43,6 @@ const hint = computed<string>(() => props.placeholder ?? t('ai.bridgeForm.placeh
       </PFormField>
     </div>
 
-    <p v-if="form.restricted.value" class="p-ai-note">
-      {{ tn('ai.bridgeForm.limited', form.original.value!.vault_ids.length) }}
-      <label class="p-conn-field"><PToggle v-model="form.makeGlobal.value" :aria-label="t('ai.bridgeForm.allowAll')" /> {{ t('ai.bridgeForm.allowAll') }}</label>
-    </p>
   </section>
 
   <section class="p-composer-section">

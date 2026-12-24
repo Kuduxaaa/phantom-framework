@@ -1,14 +1,11 @@
 """
 Realtime channel.
 
-One WebSocket per client. The client chooses the vault it is looking at;
-it receives that vault's events plus global events (vault list changes,
-proxy status, intercept, signatures). Global events that concern a vault,
-such as `intercept.held`, carry its id in their payload.
+One WebSocket per client. Every client receives every event, except
+those aimed at one window.
 
 Protocol (JSON text frames):
 
-    client -> {"op": "subscribe", "vault_id": 3}    switch vault (null = none)
     client -> {"op": "ping"}                        keepalive
     client -> {"op": "context", "window": "w1", "version": 3, "patch": {...}}
                                                    workspace context (or "replace")
@@ -17,14 +14,13 @@ Protocol (JSON text frames):
     server -> {"type": "hello", ...}                after connect
     server -> {"type": "pong", ...}                 keepalive reply
     server -> {"type": "context.ack" | "context.resync" | "context.error", "data": {...}}
-    server -> {"type": "<event>", "vault_id": ..., "ts": ..., "data": {...}}
+    server -> {"type": "<event>", "ts": ..., "data": {...}}
 
 Context messages feed the Workspace Context Service
 (`app.services.bridge.context`, schema in `app.core.bridge.context_schema`).
 Bridge events reach the interface here as `bridge.conversation`,
 `bridge.message`, `bridge.delta`, `bridge.task`, `bridge.approval`,
-`agent.status` and `context.updated`, filtered by the subscribed vault
-like every other event.
+`agent.status` and `context.updated`.
 
 A connection carries the windows of its context messages. Events aimed
 at one window (`ui.action`, `docs/agents/ui-control.md`) reach only the
@@ -46,7 +42,7 @@ messages) runs shielded, so a cancellation never interrupts a session.
 import json
 
 from dataclasses import dataclass, field
-from typing import Optional, Set
+from typing import Set
 
 import anyio
 
@@ -69,30 +65,23 @@ class ClientState:
     Per-connection subscription state.
 
     Attributes:
-        vault_id: Vault whose events the client wants, or None.
         windows: Windows this connection publishes contexts for.
     """
-
-    vault_id: Optional[int] = None
     windows:  Set[str] = field(default_factory=set)
 
     def wants(self, event: Event) -> bool:
         """
-        Decide whether an event should be delivered.
+        Whether an event should be delivered.
 
         Args:
             event: Published event.
 
         Returns:
-            True for global events and events of the subscribed vault;
-            for an event aimed at one window, only when this connection
-            carries it.
+            True, unless the event is aimed at a window this connection
+            does not carry.
         """
 
-        if event.window is not None:
-            return event.window in self.windows
-
-        return event.vault_id is None or event.vault_id == self.vault_id
+        return event.window is None or event.window in self.windows
 
 
 def origin_allowed(websocket: WebSocket, container: Container) -> bool:
@@ -139,7 +128,7 @@ def context_reply(type: str, data: dict) -> dict:
     A reply to a context message.
     """
 
-    return {'type': type, 'vault_id': None, 'data': data}
+    return {'type': type, 'data': data}
 
 
 async def apply_context(container: Container, message: dict, size: int) -> dict:
@@ -232,13 +221,10 @@ async def _command_loop(websocket: WebSocket, state: ClientState, container: Con
             continue
 
         if message.get('op') == 'subscribe':
-            vault_id = message.get('vault_id')
-            state.vault_id = vault_id if isinstance(vault_id, int) else None
-
-            await websocket.send_json({'type': 'subscribed', 'vault_id': state.vault_id, 'data': {}})
+            await websocket.send_json({'type': 'subscribed', 'data': {}})
 
         elif message.get('op') == 'ping':
-            await websocket.send_json({'type': 'pong', 'vault_id': None, 'data': {}})
+            await websocket.send_json({'type': 'pong', 'data': {}})
 
         elif message.get('op') == 'context':
             with anyio.CancelScope(shield=True):
@@ -275,7 +261,6 @@ async def realtime(websocket: WebSocket) -> None:
 
     await websocket.send_json({
         'type':     'hello',
-        'vault_id': None,
         'data':     {'version': container.settings.VERSION},
     })
 

@@ -6,13 +6,13 @@ finding with its evidence as a ZIP for a report, a handover or an audit.
 - `evidence.har`: the requests linked to it, oldest first;
 - `captions.json`: each linked request's caption, who linked it, when,
   and the SHA-256 recorded at linking with whether it still matches;
-- `files.json`: the vault files attached to it (name, type, size,
+- `files.json`: the workspace files attached to it (name, type, size,
   SHA-256), listed without their contents;
 - `manifest.json`: the format, time, Phantom version, whether secrets
   were masked, and the SHA-256 of every other file in the bundle.
 
 The export redaction policy decides whether credentials are masked, as
-for any other export. Nothing is copied into the vault.
+for any other export. Nothing is copied into the workspace.
 """
 
 import hashlib
@@ -28,7 +28,7 @@ from sqlalchemy import select
 
 from app.config import settings
 from app.core.redaction import redact_text
-from app.models import VaultFile
+from app.models import ResearchFile
 from app.repositories import FileAttachmentRepository
 from app.repositories.proxy_flow import FlowFilter
 from app.services.finding_requests import FindingRequestService
@@ -59,23 +59,23 @@ class FindingBundleService(FindingTransferService):
     Build a finding's evidence bundle.
     """
 
-    async def bundle(self, vault_id: int, finding_id: int, reveal: Optional[bool]) -> Bundle:
+    async def bundle(self, finding_id: int, reveal: Optional[bool]) -> Bundle:
         """
         The ZIP of one finding and its evidence.
 
         Raises:
-            NotFoundError: No such finding in the vault.
+            NotFoundError: No such finding in the workspace.
             ConflictError: The export policy asks and no choice was given.
             PermissionDeniedError: `reveal=true` while the policy redacts.
         """
 
         redact = await self.redacts(reveal)
-        finding = await self.get(vault_id, finding_id)
+        finding = await self.get(finding_id)
         row = record(finding)
         requests = FindingRequestService(self.session, self.bus)
-        links = (await requests.requests(vault_id, finding_id))[:MAX_REQUESTS]
+        links = (await requests.requests(finding_id))[:MAX_REQUESTS]
         flow_ids = [link.flow_id for link in links]
-        har = await HarExportService(self.session, self.bus).document(vault_id, FlowFilter(ids=flow_ids, limit=max(len(flow_ids), 1)), HarOptions(redact=redact)) if flow_ids else {'log': {'entries': []}}
+        har = await HarExportService(self.session, self.bus).document(FlowFilter(ids=flow_ids, limit=max(len(flow_ids), 1)), HarOptions(redact=redact)) if flow_ids else {'log': {'entries': []}}
 
         captions: List[Dict[str, Any]] = [
             {
@@ -92,9 +92,9 @@ class FindingBundleService(FindingTransferService):
             for link in links
         ]
 
-        attachments = await FileAttachmentRepository(self.session).of_object(vault_id, 'finding', finding_id)
+        attachments = await FileAttachmentRepository(self.session).of_object('finding', finding_id)
         ids = [item.file_id for item in attachments if item.file_id is not None]
-        files = (await self.session.execute(select(VaultFile).where(VaultFile.id.in_(ids)))).scalars().all() if ids else []
+        files = (await self.session.execute(select(ResearchFile).where(ResearchFile.id.in_(ids)))).scalars().all() if ids else []
         listed = [{'name': item.name, 'mime': item.mime, 'size': item.size, 'sha256': item.sha256} for item in files]
 
         parts = {
@@ -107,7 +107,6 @@ class FindingBundleService(FindingTransferService):
             'format':      FORMAT,
             'exported_at': datetime.now(timezone.utc).isoformat(),
             'app_version': settings.VERSION,
-            'vault_id':    vault_id,
             'finding_id':  finding_id,
             'redacted':    redact,
             'requests':    len(flow_ids),

@@ -8,7 +8,7 @@ announced to the interface exactly like a change made in the interface.
 
 Every tool declares `requires=(Resource, Action)`. Before it runs, the
 call's principal (set from the authenticated token by
-`app.mcp.principal`) is checked against the vault and the grant
+`app.mcp.principal`) is checked against the grant
 (`app.mcp.enforcement`), and an audit row is written in its own session
 after the call, so the tool's own transaction is untouched. Code that
 must stay out of an agent's reach whatever its grants, such as changing
@@ -32,7 +32,7 @@ from app.core.agents.permissions import Action, Resource
 from app.core.exceptions import PhantomError
 from app.mcp.disclosure import Disclosure
 from app.mcp.audit import record_call
-from app.mcp.enforcement import Requirement, VaultSource, authorize, requirement
+from app.mcp.enforcement import Requirement, authorize, requirement
 from app.mcp.results import encode, failure, jsonable, validation_details
 from app.mcp.services import Services
 from app.runtime.container import Container
@@ -87,17 +87,7 @@ class Toolkit:
 
         return Disclosure.resolve(policy, reveal_secrets, sensitive)
 
-    @staticmethod
-    def permitted(vault_id: Optional[int]) -> bool:
-        """
-        Whether the current principal may see a vault (for listings).
-        """
-
-        principal = current_principal()
-
-        return principal is None or principal.reaches(vault_id)
-
-    def register(self, name: str, requires: Optional[Tuple[Resource, Action]], vault: VaultSource) -> Requirement:
+    def register(self, name: str, requires: Optional[Tuple[Resource, Action]], workstation: bool = False) -> Requirement:
         """
         Record the requirement of a capability.
 
@@ -105,7 +95,7 @@ class Toolkit:
             TypeError: `requires` is missing.
         """
 
-        found = requirement(requires, vault)
+        found = requirement(requires, workstation)
         self.requirements[name] = found
 
         return found
@@ -121,10 +111,10 @@ class Toolkit:
         principal = current_principal()
 
         try:
-            vault_id = authorize(principal, need, arguments, self.container)
+            authorize(principal, need)
 
         except PhantomError as error:
-            await record_call(self.container, principal, operation, need, None, 'denied', error.code, arguments)
+            await record_call(self.container, principal, operation, need, 'denied', error.code, arguments)
             raise
 
         try:
@@ -132,15 +122,15 @@ class Toolkit:
 
         except PhantomError as error:
             outcome = 'denied' if error.code == 'permission_denied' else 'error'
-            await record_call(self.container, principal, operation, need, vault_id, outcome, error.code, arguments)
+            await record_call(self.container, principal, operation, need, outcome, error.code, arguments)
             raise
 
         except (ValidationError, IntegrityError) as error:
             code = 'invalid_value' if isinstance(error, ValidationError) else 'conflict'
-            await record_call(self.container, principal, operation, need, vault_id, 'error', code, arguments)
+            await record_call(self.container, principal, operation, need, 'error', code, arguments)
             raise
 
-        await record_call(self.container, principal, operation, need, vault_id, 'ok', None, arguments)
+        await record_call(self.container, principal, operation, need, 'ok', None, arguments)
 
         return result
 
@@ -148,7 +138,7 @@ class Toolkit:
         self,
         name:        str,
         requires:    Optional[Tuple[Resource, Action]] = None,
-        vault:       VaultSource = 'argument',
+        workstation: bool = False,
         read_only:   bool = False,
         destructive: bool = False,
         idempotent:  bool = False,
@@ -164,7 +154,8 @@ class Toolkit:
         Args:
             name: Tool name.
             requires: (Resource, Action) the tool needs; mandatory.
-            vault: Where the call's vault comes from (`app.mcp.enforcement`).
+            workstation: The tool works the workstation itself; no model
+                provider is offered it.
             read_only: The tool does not change any state.
             destructive: The tool deletes or discards data.
             idempotent: Repeating the call has no further effect.
@@ -177,7 +168,7 @@ class Toolkit:
             TypeError: `requires` is missing.
         """
 
-        need = self.register(name, requires, vault)
+        need = self.register(name, requires, workstation)
 
         annotations = ToolAnnotations(
             read_only_hint   = read_only,

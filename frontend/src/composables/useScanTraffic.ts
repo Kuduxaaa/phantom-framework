@@ -7,28 +7,27 @@ import { onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { realtime } from '@/api/realtime'
 import { scansApi } from '@/api/resources'
 import type { ScanTraffic, ScanTrafficEvent } from '@/api/trafficTypes'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import type { ScanRecord } from '@/types'
 import { mergeTraffic } from '@/utils/scanSite'
 
 const nothing = (): ScanTraffic => ({ sent: 0, requests: [], pages: [] })
 
 export function useScanTraffic(scan: () => ScanRecord) {
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
 
   const data = shallowRef<ScanTraffic>(nothing())
   const failed = ref<boolean>(false)
 
   async function load(): Promise<void> {
-    const vaultId = vaults.activeId
     const id = scan().id
 
-    if (vaultId === null) {
+    if (!workspace.ready) {
       return
     }
 
     try {
-      const found = await scansApi.traffic(vaultId, id)
+      const found = await scansApi.traffic(id)
 
       if (id === scan().id) {
         data.value = mergeTraffic(data.value, found)
@@ -52,7 +51,7 @@ export function useScanTraffic(scan: () => ScanRecord) {
 
   onScopeDispose(() => stops.forEach((stop) => stop()))
 
-  watch(() => [scan().id, vaults.activeId], () => {
+  watch(() => [scan().id, workspace.ready], () => {
     data.value = nothing()
     failed.value = false
     void load()

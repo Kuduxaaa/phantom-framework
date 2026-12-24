@@ -11,7 +11,7 @@ An item in a collection is a definition: the raw request, where it goes
 Content-Length) and a note. Nothing is ever sent from a collection.
 Opening a definition (Enter, a double click, or **Open in Repeater** in
 its menu) creates a new Repeater tab, and the request is sent from
-there under the vault's scope, its engagement rules and the emergency
+there under the workspace's scope, its engagement rules and the emergency
 stop.
 
 To add a definition, open or edit a Repeater tab, then choose
@@ -25,7 +25,7 @@ To add a definition, open or edit a Repeater tab, then choose
 - Right-click a request to open, rename, move up or down, copy its raw
   text or remove it. Delete on a focused row asks to remove it.
 
-A vault holds at most 200 collections, and a collection at most 500
+A workspace holds at most 200 collections, and a collection at most 500
 requests.
 
 ## Export and import
@@ -50,11 +50,11 @@ with the user.
 
 | Route | Does |
 |---|---|
-| `GET /api/v1/vaults/{id}/collections` | Collections by name, with request counts |
-| `POST /api/v1/vaults/{id}/collections` | Create (`name`, `description`) |
-| `GET /api/v1/vaults/{id}/collections/{cid}` | A collection with its requests in order |
-| `PATCH`, `DELETE /api/v1/vaults/{id}/collections/{cid}` | Rename or describe; delete with its requests |
-| `GET /api/v1/vaults/{id}/collections/{cid}/export` | The `phantom.collection/1` export |
-| `POST /api/v1/vaults/{id}/collections/import` | Create a collection from an export |
-| `POST /api/v1/vaults/{id}/collections/{cid}/items` | Add a definition at the end |
-| `PATCH`, `DELETE /api/v1/vaults/{id}/collections/{cid}/items/{iid}` | Change or move (`position`); remove |
+| `GET /api/v1/collections` | Collections by name, with request counts |
+| `POST /api/v1/collections` | Create (`name`, `description`) |
+| `GET /api/v1/collections/{cid}` | A collection with its requests in order |
+| `PATCH`, `DELETE /api/v1/collections/{cid}` | Rename or describe; delete with its requests |
+| `GET /api/v1/collections/{cid}/export` | The `phantom.collection/1` export |
+| `POST /api/v1/collections/import` | Create a collection from an export |
+| `POST /api/v1/collections/{cid}/items` | Add a definition at the end |
+| `PATCH`, `DELETE /api/v1/collections/{cid}/items/{iid}` | Change or move (`position`); remove |

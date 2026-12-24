@@ -1,6 +1,6 @@
 """
 Report Studio (`docs/guides/reports.md`): reports, their sections, frozen
-snapshots and reviewer comments, all owned by a vault (ON DELETE
+snapshots and reviewer comments, all owned by a workspace (ON DELETE
 CASCADE).
 
 A section holds Markdown with `[[kind:id]]` references and, for a
@@ -23,7 +23,7 @@ from app.models.base import BaseModel
 
 class Report(BaseModel):
     """
-    One report of a vault.
+    One report of a workspace.
 
     `audience` is the default view (`technical` or `executive`).
     `branding` holds org_name, accent_color and footer; `meta` holds
@@ -33,8 +33,6 @@ class Report(BaseModel):
     """
 
     __tablename__ = 'reports'
-
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False)
 
     title = Column(String(200), nullable=False)
     template = Column(String(16), nullable=False, default='custom', server_default='custom')
@@ -48,7 +46,7 @@ class Report(BaseModel):
     finalized_at = Column(DateTime(timezone=True), nullable=True)
 
     __table_args__ = (
-        Index('ix_report_vault', 'vault_id', 'updated_at', 'id'),
+        Index('ix_report_order', 'updated_at', 'id'),
     )
 
     def __repr__(self) -> str:
@@ -56,7 +54,7 @@ class Report(BaseModel):
         Text representation of a report.
         """
 
-        return f'<Report {self.id} (workspace {self.vault_id}, {self.status})>'
+        return f'<Report {self.id} ({self.status})>'
 
 
 class ReportSection(BaseModel):

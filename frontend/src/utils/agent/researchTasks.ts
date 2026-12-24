@@ -105,11 +105,11 @@ export function draftReportDraft(report: { id: number; title: string }): TaskDra
 }
 
 /**
- * Summarise the research of the vault.
+ * Summarise the research of the workspace.
  */
-export function summariseDraft(vault: { id: number; name: string }): TaskDraft {
+export function summariseDraft(name: string): TaskDraft {
   return {
-    refs: [{ kind: 'vault', id: vault.id, label: vault.name }, skill('research-memory', 'Research memory')],
+    refs: [{ kind: 'workspace', id: 1, label: name }, skill('research-memory', 'Research memory')],
     text: `Summarise the research here: the findings by severity and state, what was tested and what was not, open questions, and the most promising next steps within scope. ${EVIDENCE}`,
   }
 }

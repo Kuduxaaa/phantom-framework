@@ -12,13 +12,13 @@ import { realtime } from '@/api/realtime'
 import { wsApi } from '@/api/resources'
 import type { FrameOpcode, WsClosedEvent, WsFrame, WsFramesEvent, WsSessionSummary } from '@/api/websocketTypes'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { framesQuery, type FrameFilters } from '@/utils/websocket'
 
 const PAGE = 200
 
 export function useWsFrames(flowId: Ref<number>, initial: Ref<WsSessionSummary | null>) {
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const ui = useUiStore()
 
   const frames = ref<WsFrame[]>([])
@@ -39,13 +39,11 @@ export function useWsFrames(flowId: Ref<number>, initial: Ref<WsSessionSummary |
   let generation = 0
 
   async function fetchPage(afterSeq: number | undefined): Promise<WsFrame[] | null> {
-    const vaultId = vaults.activeId
-
-    if (vaultId === null) {
+    if (!workspace.ready) {
       return null
     }
 
-    const page = await wsApi.frames(vaultId, flowId.value, { ...framesQuery(filters.value), after_seq: afterSeq, limit: PAGE })
+    const page = await wsApi.frames(flowId.value, { ...framesQuery(filters.value), after_seq: afterSeq, limit: PAGE })
 
     exhausted.value = page.next_after_seq === null
 
@@ -100,14 +98,12 @@ export function useWsFrames(flowId: Ref<number>, initial: Ref<WsSessionSummary |
     selectedSeq.value = frame?.seq ?? null
     selected.value = frame
 
-    const vaultId = vaults.activeId
-
-    if (!frame || !frame.payload.clipped || vaultId === null) {
+    if (!frame || !frame.payload.clipped || !workspace.ready) {
       return
     }
 
     try {
-      const full = await wsApi.frame(vaultId, flowId.value, frame.seq)
+      const full = await wsApi.frame(flowId.value, frame.seq)
 
       if (selectedSeq.value === full.seq) {
         selected.value = full

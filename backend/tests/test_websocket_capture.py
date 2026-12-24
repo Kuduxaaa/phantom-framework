@@ -17,9 +17,9 @@ from tests.test_proxy_intercept import wait_until
 from tests.websocket_support import API, count_frames, count_sessions, echo_server, frames_url, proxy_url, run_client
 
 
-def session_flow(client: TestClient, vault_id: int) -> dict:
+def session_flow(client: TestClient, ) -> dict:
     """
-    The vault's only WebSocket flow, once its session has closed.
+    The workspace's only WebSocket flow, once its session has closed.
     """
 
     def closed() -> dict:
@@ -27,19 +27,19 @@ def session_flow(client: TestClient, vault_id: int) -> dict:
         The flow when its session summary says it closed.
         """
 
-        flows = client.get(f'{API}/vaults/{vault_id}/flows', params={'kind': 'websocket'}).json()
+        flows = client.get(f'{API}/flows', params={'kind': 'websocket'}).json()
 
         return flows[0] if flows and flows[0]['websocket'] and flows[0]['websocket']['closed_at'] else None
 
     return wait_until(closed)
 
 
-def all_frames(client: TestClient, vault_id: int, flow_id: int) -> list:
+def all_frames(client: TestClient, flow_id: int) -> list:
     """
     Every frame of a session.
     """
 
-    return client.get(frames_url(vault_id, flow_id), params={'limit': 1000}).json()['frames']
+    return client.get(frames_url(flow_id), params={'limit': 1000}).json()['frames']
 
 
 def trust_upstream(client: TestClient) -> None:
@@ -50,14 +50,14 @@ def trust_upstream(client: TestClient) -> None:
     assert client.put(f'{API}/proxy/tls', json={'insecure_hosts': ['127.0.0.1']}).status_code == 200
 
 
-def test_tunnel_records_both_directions_with_deflate(client: TestClient, vault: dict, settings: Settings) -> None:
+def test_tunnel_records_both_directions_with_deflate(client: TestClient, workspace: dict, settings: Settings) -> None:
     """
     `wss://` through CONNECT: the handshake is a websocket flow (101) and
     text, binary, ping/pong and the client's close are recorded in order
     with direction, masking and inflated payloads.
     """
 
-    start_proxy(client, vault['id'])
+    start_proxy(client)
     trust_upstream(client)
 
     with echo_server(tls=True) as server:
@@ -71,8 +71,8 @@ def test_tunnel_records_both_directions_with_deflate(client: TestClient, vault: 
     assert [kind for kind, _data in result['replies']] == [WSMsgType.TEXT, WSMsgType.BINARY, WSMsgType.PONG]
     assert result['close_code'] == 4001
 
-    flow = session_flow(client, vault['id'])
-    detail = client.get(f'{API}/vaults/{vault["id"]}/flows/{flow["id"]}').json()
+    flow = session_flow(client)
+    detail = client.get(f'{API}/flows/{flow["id"]}').json()
     summary = flow['websocket']
 
     assert flow['kind'] == 'websocket' and flow['status_code'] == 101 and flow['path'] == '/chat'
@@ -81,7 +81,7 @@ def test_tunnel_records_both_directions_with_deflate(client: TestClient, vault: 
     assert summary['close_code'] == 4001 and summary['close_reason'] == 'bye' and summary['closed_by'] == 'client'
     assert 'permessage-deflate' in (summary['extensions'] or '')
 
-    frames = all_frames(client, vault['id'], flow['id'])
+    frames = all_frames(client, flow['id'])
     pairs = [(item['direction'], item['opcode']) for item in frames]
 
     assert pairs == [
@@ -99,34 +99,34 @@ def test_tunnel_records_both_directions_with_deflate(client: TestClient, vault: 
     assert frames[7]['close_code'] == 4001
 
 
-def test_tunnel_without_compression(client: TestClient, vault: dict, settings: Settings) -> None:
+def test_tunnel_without_compression(client: TestClient, workspace: dict, settings: Settings) -> None:
     """
     Without permessage-deflate payloads are recorded as sent, and the
     server-initiated close is attributed to the server.
     """
 
-    start_proxy(client, vault['id'])
+    start_proxy(client)
     trust_upstream(client)
 
     with echo_server(tls=True) as server:
         run_client(f'{server.url}/raw', proxy_url(settings), [('text', 'plain'), ('expect', 1), ('text', 'close:4002:done')], compress=0)
 
-    flow = session_flow(client, vault['id'])
-    frames = all_frames(client, vault['id'], flow['id'])
+    flow = session_flow(client)
+    frames = all_frames(client, flow['id'])
 
     assert not frames[0]['compressed'] and frames[0]['payload']['content'] == 'plain'
     assert flow['websocket']['closed_by'] == 'server' and flow['websocket']['close_code'] == 4002
     assert frames[-2]['direction'] == 'server' and frames[-2]['close_reason'] == 'done'
 
 
-def test_plain_path_records_handshake_and_messages(client: TestClient, vault: dict, settings: Settings) -> None:
+def test_plain_path_records_handshake_and_messages(client: TestClient, workspace: dict, settings: Settings) -> None:
     """
     `ws://` on the plain path: the handshake is now recorded (it was not
     before), pings travel end to end, and a server close is relayed with
     its code.
     """
 
-    start_proxy(client, vault['id'])
+    start_proxy(client)
 
     with echo_server() as server:
         result = run_client(f'{server.url}/plain?room=1', proxy_url(settings), [
@@ -139,8 +139,8 @@ def test_plain_path_records_handshake_and_messages(client: TestClient, vault: di
     assert result['replies'][2] == (WSMsgType.PONG, b'x')
     assert result['replies'][3][0] == WSMsgType.CLOSE and result['replies'][3][1] == 4003
 
-    flow = session_flow(client, vault['id'])
-    frames = all_frames(client, vault['id'], flow['id'])
+    flow = session_flow(client)
+    frames = all_frames(client, flow['id'])
     pairs = [(item['direction'], item['opcode']) for item in frames]
 
     assert flow['scheme'] == 'http' and flow['query'] == 'room=1' and flow['status_code'] == 101
@@ -155,7 +155,7 @@ def test_plain_path_records_handshake_and_messages(client: TestClient, vault: di
     assert flow['websocket']['closed_by'] == 'server'
 
 
-def test_plain_path_refused_upstream_is_a_502_and_recorded(client: TestClient, vault: dict, settings: Settings) -> None:
+def test_plain_path_refused_upstream_is_a_502_and_recorded(client: TestClient, workspace: dict, settings: Settings) -> None:
     """
     An upstream that does not accept the upgrade gives the client a 502
     and records the attempt as a failed HTTP flow, with no session.
@@ -163,7 +163,7 @@ def test_plain_path_refused_upstream_is_a_502_and_recorded(client: TestClient, v
 
     import httpx
 
-    start_proxy(client, vault['id'])
+    start_proxy(client)
 
     with echo_server() as server:
         port = server.port
@@ -178,13 +178,13 @@ def test_plain_path_refused_upstream_is_a_502_and_recorded(client: TestClient, v
 
     assert response.status_code == 502
 
-    flows = wait_until(lambda: client.get(f'{API}/vaults/{vault["id"]}/flows').json())
+    flows = wait_until(lambda: client.get(f'{API}/flows').json())
 
     assert flows[0]['kind'] == 'http' and flows[0]['error'] and flows[0]['websocket'] is None
     assert count_sessions(client) == 0
 
 
-def test_large_messages_are_truncated_and_session_caps_apply(client: TestClient, vault: dict, settings: Settings) -> None:
+def test_large_messages_are_truncated_and_session_caps_apply(client: TestClient, workspace: dict, settings: Settings) -> None:
     """
     A message larger than the body limit keeps its first bytes with its
     full size; past the frame cap messages are dropped and counted in the
@@ -192,7 +192,7 @@ def test_large_messages_are_truncated_and_session_caps_apply(client: TestClient,
     """
 
     put_capture(client, max_body_bytes=1024, ws_max_frames=6, ws_max_bytes=1500)
-    start_proxy(client, vault['id'])
+    start_proxy(client)
     trust_upstream(client)
 
     with echo_server(tls=True) as server:
@@ -202,8 +202,8 @@ def test_large_messages_are_truncated_and_session_caps_apply(client: TestClient,
             ('close', 1000, ''),
         ], compress=0)
 
-    flow = session_flow(client, vault['id'])
-    frames = all_frames(client, vault['id'], flow['id'])
+    flow = session_flow(client)
+    frames = all_frames(client, flow['id'])
     big = frames[1]
 
     assert big['opcode'] == 'binary' and big['size'] == 5000 and big['truncated'] and big['payload']['bytes'] == 1024
@@ -212,19 +212,19 @@ def test_large_messages_are_truncated_and_session_caps_apply(client: TestClient,
     assert flow['websocket']['server_bytes'] >= 5000
     assert client.get(f'{API}/proxy/capture').json()['counters']['ws_dropped_frames'] == 5
 
-    detail = client.get(f'{frames_url(vault["id"], flow["id"])}/2').json()
+    detail = client.get(f'{frames_url(flow["id"])}/2').json()
 
     assert detail['payload']['bytes'] == 1024 and detail['payload']['content'] == 'B' * 1024
 
 
-def test_skipped_handshake_records_no_frames(client: TestClient, vault: dict, settings: Settings) -> None:
+def test_skipped_handshake_records_no_frames(client: TestClient, workspace: dict, settings: Settings) -> None:
     """
     A handshake the capture filter excludes is relayed but neither the
     flow nor any frame of it is recorded.
     """
 
     put_capture(client, rules=[{'action': 'exclude', 'field': 'path', 'operator': 'starts_with', 'value': '/skip'}])
-    start_proxy(client, vault['id'])
+    start_proxy(client)
     trust_upstream(client)
 
     with echo_server(tls=True) as server:
@@ -235,11 +235,11 @@ def test_skipped_handshake_records_no_frames(client: TestClient, vault: dict, se
     wait_until(lambda: client.get(f'{API}/proxy/status').json()['skipped'] == 1)
     time.sleep(0.6)
 
-    assert client.get(f'{API}/vaults/{vault["id"]}/flows').json() == []
+    assert client.get(f'{API}/flows').json() == []
     assert count_frames(client) == 0 and count_sessions(client) == 0
 
 
-def test_frame_events_are_throttled_and_close_is_announced(client: TestClient, vault: dict, settings: Settings) -> None:
+def test_frame_events_are_throttled_and_close_is_announced(client: TestClient, workspace: dict, settings: Settings) -> None:
     """
     A burst of messages produces a few `proxy.ws.frames` events (not one
     per frame) whose last one covers every frame, then one
@@ -249,13 +249,13 @@ def test_frame_events_are_throttled_and_close_is_announced(client: TestClient, v
     bus = client.app.state.container.bus
     inbox = bus.subscribe(maxsize=10_000)
 
-    start_proxy(client, vault['id'])
+    start_proxy(client)
     trust_upstream(client)
 
     with echo_server(tls=True) as server:
         run_client(f'{server.url}/burst', proxy_url(settings), [('text', 'burst:300'), ('expect', 300), ('close', 1000, '')], compress=0)
 
-    session_flow(client, vault['id'])
+    session_flow(client)
     events = []
 
     async def drain() -> None:
@@ -275,11 +275,11 @@ def test_frame_events_are_throttled_and_close_is_announced(client: TestClient, v
     assert 1 <= len(frames_events) <= 10
     assert frames_events[-1].data['last_seq'] == 303 and frames_events[-1].data['total'] == 303
     assert sum(event.data['count'] for event in frames_events) == 303
-    assert len(closed) == 1 and closed[0].data['close_code'] == 1000 and closed[0].vault_id == vault['id']
+    assert len(closed) == 1 and closed[0].data['close_code'] == 1000
     assert count_frames(client) == 303
 
 
-def test_session_cleared_while_open_stops_recording(client: TestClient, vault: dict, settings: Settings) -> None:
+def test_session_cleared_while_open_stops_recording(client: TestClient, workspace: dict, settings: Settings) -> None:
     """
     Clearing history while a session is open deletes its frames; later
     messages are relayed but not written, and the writer keeps working.
@@ -287,7 +287,7 @@ def test_session_cleared_while_open_stops_recording(client: TestClient, vault: d
 
     import aiohttp
 
-    start_proxy(client, vault['id'])
+    start_proxy(client)
     trust_upstream(client)
 
     async def script(url: str) -> None:
@@ -301,7 +301,7 @@ def test_session_cleared_while_open_stops_recording(client: TestClient, vault: d
                 await ws.receive()
 
                 wait_until(lambda: count_frames(client) == 2)
-                assert client.delete(f'{API}/vaults/{vault["id"]}/flows').json() == {'deleted': 1, 'kept': 0}
+                assert client.delete(f'{API}/flows').json() == {'deleted': 1, 'kept': 0}
 
                 await ws.send_str('after')
 
@@ -319,6 +319,6 @@ def test_session_cleared_while_open_stops_recording(client: TestClient, vault: d
     with echo_server(tls=True) as server:
         run_client(f'{server.url}/next', proxy_url(settings), [('text', 'again'), ('expect', 1), ('close', 1000, '')], compress=0)
 
-    flow = session_flow(client, vault['id'])
+    flow = session_flow(client)
 
     assert flow['path'] == '/next' and count_frames(client, flow['id']) == 4

@@ -14,7 +14,7 @@ import asyncio
 from collections import deque
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Any, Deque, Dict, FrozenSet, Iterator, List, Optional, Set
+from typing import Any, Deque, Dict, FrozenSet, Iterator, List, Set
 
 
 INBOX = 500
@@ -28,13 +28,11 @@ class Ephemeral:
     Attributes:
         type: Event type.
         data: Event object.
-        vault_id: Vault it belongs to.
         agent_ids: Agents it concerns (the user receives every event).
     """
 
     type:      str
     data:      Dict[str, Any]
-    vault_id:  Optional[int]
     agent_ids: FrozenSet[int] = frozenset()
 
 

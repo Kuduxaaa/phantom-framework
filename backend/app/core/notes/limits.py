@@ -13,7 +13,7 @@ UTF-8 bytes of one note body (1 MiB).
 
 MAX_TITLE_CHARS = 200
 
-MAX_NOTES_PER_VAULT = 10_000
+MAX_NOTES_PER_WORKSPACE = 10_000
 
 MAX_LINKS_PER_NOTE = 500
 """
@@ -22,7 +22,7 @@ Distinct `[[kind:id]]` references one note may hold.
 
 MAX_TAGS_PER_NOTE = 32
 
-MAX_FOLDERS_PER_VAULT = 500
+MAX_FOLDERS_PER_WORKSPACE = 500
 
 MAX_FOLDER_DEPTH = 8
 """

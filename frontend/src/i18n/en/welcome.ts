@@ -12,8 +12,8 @@ const welcome = {
   },
 
   mode: {
-    preview: 'Preview. Setup is not marked as finished; a workspace or token is created only when you confirm it.',
-    again:   'Running setup again. Your workspaces, notes and connections stay as they are.',
+    preview: 'Preview. Setup is not marked as finished; a target or token is created only when you confirm it.',
+    again:   'Running setup again. Your research, notes and connections stay as they are.',
   },
 
   look: {

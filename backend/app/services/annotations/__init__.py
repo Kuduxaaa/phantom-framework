@@ -5,7 +5,7 @@ backend service behind the interface, REST and MCP.
 Annotations belong to the Research Object Model (`docs/architecture.md`):
 one mechanism for every research object, so one tag can join a captured
 request, a target and a finding into one line of inquiry. Everything is
-vault-scoped; `docs/guides/annotations.md` is the reference.
+workspace-scoped; `docs/guides/annotations.md` is the reference.
 """
 
 from app.services.annotations.access import ANNOTATION_EVENT, TAG_EVENT, VIEW_EVENT, current_actor

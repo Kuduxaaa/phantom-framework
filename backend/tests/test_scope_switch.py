@@ -1,7 +1,7 @@
 """
 The scope switch: off by default and then nothing is refused, on it
 holds, only the user turns it off, and work Phantom starts by itself
-keeps to the vault's targets either way.
+keeps to the workspace's targets either way.
 """
 
 from fastapi.testclient import TestClient
@@ -12,77 +12,72 @@ from tests.intruder_support import target_server
 from tests.test_mcp import tool, tool_error
 
 
-VAULTS = '/api/v1/vaults'
+WORKSPACES = '/api/v1/workspace'
 
 
 def create(client: TestClient, **values) -> dict:
-    response = client.post(VAULTS, json={'name': 'Any', 'target_domain': 'example.test', **values})
+    response = client.patch(WORKSPACES, json={'name': 'Any', 'target_domain': 'example.test', **values})
 
-    assert response.status_code == 201, response.text
+    assert response.status_code == 200, response.text
 
     return response.json()
 
 
-def replay(client: TestClient, vault_id: int, url: str):
-    return client.post(f'{VAULTS}/{vault_id}/replay', json={'method': 'GET', 'url': url, 'headers': []})
+def replay(client: TestClient, url: str):
+    return client.post('/api/v1/replay', json={'method': 'GET', 'url': url, 'headers': []})
 
 
-def test_a_new_vault_reaches_any_host_until_scope_is_on(client: TestClient) -> None:
-    vault = create(client)
+def test_a_new_workspace_reaches_any_host_until_scope_is_on(client: TestClient) -> None:
+    workspace = create(client)
 
-    assert vault['scope_enabled'] is False and vault['scope_rules']['in'] == []
+    assert workspace['scope_enabled'] is False and workspace['scope_rules']['in'] == []
 
     with target_server() as server:
         url = f'http://127.0.0.1:{server.port}/r/a'
 
-        assert client.post(f'{VAULTS}/{vault["id"]}/targets', json={'identifier': '127.0.0.1'}).status_code == 201
-        assert replay(client, vault['id'], url).status_code == 200
+        assert client.post('/api/v1/targets', json={'identifier': '127.0.0.1'}).status_code == 201
+        assert replay(client, url).status_code == 200
 
-        on = client.patch(f'{VAULTS}/{vault["id"]}', json={'scope_enabled': True}).json()
-        refused = replay(client, vault['id'], url)
+        on = client.patch(WORKSPACES, json={'scope_enabled': True}).json()
+        refused = replay(client, url)
 
         assert on['scope_enabled'] is True
         assert refused.status_code == 422 and refused.json()['error']['code'] == 'out_of_scope'
 
-        client.patch(f'{VAULTS}/{vault["id"]}', json={'scope_enabled': False})
+        client.patch(WORKSPACES, json={'scope_enabled': False})
 
-        assert replay(client, vault['id'], url).status_code == 200
+        assert replay(client, url).status_code == 200
 
-    flows = client.get(f'{VAULTS}/{vault["id"]}/flows').json()
+    flows = client.get('/api/v1/flows').json()
     rows = flows['items'] if isinstance(flows, dict) else flows
 
     assert rows and all(row['in_scope'] for row in rows)
 
 
-def test_rules_given_with_a_vault_turn_its_scope_on(client: TestClient) -> None:
-    assert create(client, scope_rules={'in': ['only.test'], 'out': []})['scope_enabled'] is True
-    assert create(client, scope_rules={'in': ['only.test'], 'out': []}, scope_enabled=False)['scope_enabled'] is False
-    assert create(client, scope_rules={'in': [], 'out': []})['scope_enabled'] is False
 
+def test_an_emptied_scope_closes_instead_of_opening(client: TestClient, workspace: dict) -> None:
+    client.patch(WORKSPACES, json={'scope_rules': {'in': [], 'out': []}})
 
-def test_an_emptied_scope_closes_instead_of_opening(client: TestClient, vault: dict) -> None:
-    client.patch(f'{VAULTS}/{vault["id"]}', json={'scope_rules': {'in': [], 'out': []}})
-
-    refused = client.post(f'{VAULTS}/{vault["id"]}/targets', json={'identifier': '127.0.0.1'})
+    refused = client.post('/api/v1/targets', json={'identifier': '127.0.0.1'})
 
     assert refused.status_code == 422 and refused.json()['error']['code'] == 'out_of_scope'
 
 
 def test_what_is_not_a_host_is_refused_without_a_scope(client: TestClient) -> None:
-    vault = create(client)
+    create(client)
 
-    assert client.post(f'{VAULTS}/{vault["id"]}/targets', json={'identifier': 'not a host'}).status_code == 422
+    assert client.post('/api/v1/targets', json={'identifier': 'not a host'}).status_code == 422
 
 
-def test_an_agent_turns_the_scope_on_but_not_off(client: TestClient, vault: dict) -> None:
-    refused = tool_error(client, 'vault_update', vault_id=vault['id'], scope_enabled=False)
+def test_an_agent_turns_the_scope_on_but_not_off(client: TestClient, workspace: dict) -> None:
+    refused = tool_error(client, 'workspace_update', scope_enabled=False)
 
     assert refused['code'] == 'permission_denied'
-    assert client.get(f'{VAULTS}/{vault["id"]}').json()['scope_enabled'] is True
+    assert client.get(WORKSPACES).json()['scope_enabled'] is True
 
-    open_vault = create(client)
+    create(client, scope_enabled=False)
 
-    assert tool(client, 'vault_update', vault_id=open_vault['id'], scope_enabled=True)['scope_enabled'] is True
+    assert tool(client, 'workspace_update', scope_enabled=True)['scope_enabled'] is True
 
 
 def test_a_scan_without_a_scope_stays_on_its_site() -> None:

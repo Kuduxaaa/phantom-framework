@@ -11,7 +11,7 @@ import json
 from fastapi.testclient import TestClient
 
 from app.core.findings.formats import from_csv, normal_cwe
-from tests.annotations_support import target, vault_url
+from tests.annotations_support import target, workspace_url
 
 
 SECRET = 'Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJlc2lnbmF0dXJl'
@@ -28,9 +28,9 @@ SARIF = {
 }
 
 
-def test_exports_map_fields_and_mask_secrets(client: TestClient, vault: dict) -> None:
-    host = target(client, vault['id'], '127.0.0.1')
-    base = f'{vault_url(vault["id"])}/findings'
+def test_exports_map_fields_and_mask_secrets(client: TestClient, workspace: dict) -> None:
+    host = target(client, '127.0.0.1')
+    base = f'{workspace_url()}/findings'
 
     client.post(base, json={'target_id': host['id'], 'title': '=HYPERLINK("x")', 'severity': 'high', 'cwe_id': 'CWE-79', 'affected_url': 'http://127.0.0.1/q?x=1', 'poc': SECRET})
 
@@ -58,9 +58,9 @@ def test_exports_map_fields_and_mask_secrets(client: TestClient, vault: dict) ->
     assert (again['valid'], again['existing'], again['created']) == (1, 1, 0)
 
 
-def test_sarif_import_previews_then_creates(client: TestClient, vault: dict) -> None:
-    host = target(client, vault['id'], '127.0.0.1')
-    base = f'{vault_url(vault["id"])}/findings'
+def test_sarif_import_previews_then_creates(client: TestClient, workspace: dict) -> None:
+    host = target(client, '127.0.0.1')
+    base = f'{workspace_url()}/findings'
     body = {'format': 'sarif', 'content': json.dumps(SARIF)}
 
     preview = client.post(f'{base}/import', json=body).json()

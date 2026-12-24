@@ -6,18 +6,18 @@ fields refused, values normalised), foreign tags, limits and events.
 
 from fastapi.testclient import TestClient
 
-from tests.annotations_support import tag, vault_url
+from tests.annotations_support import tag, workspace_url
 from tests.payloads_support import events
 
 
-def test_view_lifecycle(client: TestClient, vault: dict) -> None:
+def test_view_lifecycle(client: TestClient, workspace: dict) -> None:
     """
     A view is saved with a normalised query, listed pinned first, changed
     field by field and deleted.
     """
 
-    base = vault_url(vault['id'])
-    auth = tag(client, vault['id'], 'auth')
+    base = workspace_url()
+    auth = tag(client, 'auth')
 
     created = client.post(f'{base}/views', json={
         'name':    'Auth posts',
@@ -53,13 +53,13 @@ def test_view_lifecycle(client: TestClient, vault: dict) -> None:
     assert client.delete(f'{base}/views/{other["id"]}').status_code == 404
 
 
-def test_view_query_is_validated(client: TestClient, vault: dict) -> None:
+def test_view_query_is_validated(client: TestClient, workspace: dict) -> None:
     """
     Missing or unknown versions, unknown fields, bad values, foreign tags
     and oversized layouts are refused with field details.
     """
 
-    base = vault_url(vault['id'])
+    base = workspace_url()
 
     def create(query, **fields):
         """
@@ -97,14 +97,14 @@ def test_view_query_is_validated(client: TestClient, vault: dict) -> None:
     assert client.get(f'{base}/views').json()[0]['query']['v'] == 1
 
 
-def test_view_limit_per_module(client: TestClient, vault: dict, monkeypatch) -> None:
+def test_view_limit_per_module(client: TestClient, workspace: dict, monkeypatch) -> None:
     """
-    A vault holds at most MAX_VIEWS_PER_MODULE views per module.
+    A workspace holds at most MAX_VIEWS_PER_MODULE views per module.
     """
 
     monkeypatch.setattr('app.services.annotations.view_service.MAX_VIEWS_PER_MODULE', 2)
 
-    base = vault_url(vault['id'])
+    base = workspace_url()
 
     for name in ('one', 'two'):
         assert client.post(f'{base}/views', json={'name': name, 'query': {'v': 1}}).status_code == 201
@@ -114,13 +114,12 @@ def test_view_limit_per_module(client: TestClient, vault: dict, monkeypatch) -> 
     assert response.status_code == 422 and response.json()['error']['details'] == {'limit': 2}
 
 
-def test_view_events(client: TestClient, vault: dict) -> None:
+def test_view_events(client: TestClient, workspace: dict) -> None:
     """
-    Saving, changing and deleting a view announce `view.updated` for its
-    vault.
+    Saving, changing and deleting a view announce `view.updated`.
     """
 
-    base = vault_url(vault['id'])
+    base = workspace_url()
     subscription = client.app.state.container.bus.subscribe()
 
     view = client.post(f'{base}/views', json={'name': 'V', 'query': {'v': 1}}).json()
@@ -131,5 +130,4 @@ def test_view_events(client: TestClient, vault: dict) -> None:
     subscription.close()
 
     assert [event['data']['action'] for event in seen] == ['created', 'updated', 'deleted']
-    assert {event['vault_id'] for event in seen} == {vault['id']}
     assert seen[1]['data']['view']['pinned'] is True

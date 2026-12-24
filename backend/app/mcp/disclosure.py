@@ -3,7 +3,7 @@ What an agent may see of captured data.
 
 Every MCP result that can carry captured data (flows and their bodies,
 held intercept messages, findings, scans and their logs, replay results,
-payload items, annotation notes, research notes, reports, vault files)
+payload items, annotation notes, research notes, reports, workspace files)
 goes through a `Disclosure`. It applies the MCP redaction policy that the
 user sets in the interface; agents can read that policy's effect but have
 no tool that changes it.
@@ -84,7 +84,7 @@ class Disclosure:
         if reveal and not sensitive and reveal_secrets:
             raise PermissionDeniedError(
                 'This token is not granted sensitive.read; captured credentials stay masked',
-                details = denial(Resource.SENSITIVE, Action.READ, None, 'grant'),
+                details = denial(Resource.SENSITIVE, Action.READ),
             )
 
         return cls(reveal and sensitive)
@@ -199,7 +199,7 @@ class Disclosure:
 
     def files(self, record: Any) -> Any:
         """
-        Vault files, text reads and revisions: text content, names and
+        Workspace files, text reads and revisions: text content, names and
         revision messages go through the text redactor, since files are
         untrusted research data that can carry credentials.
         """

@@ -1,7 +1,7 @@
 """
 The researcher's cockpit: a program's dashboard shows its scope version,
-latest change and the engagement and research in its vault; the overview
-lists programs with vaults; analytics count report outcomes by the
+latest change and the engagement and research in its workspace; the overview
+lists programs with workspace; analytics count report outcomes by the
 platform's states and only the rewards the platform recorded.
 """
 
@@ -28,9 +28,9 @@ def test_dashboard_overview_and_analytics(client: TestClient) -> None:
     for program_id in ids.values():
         client.post(f'{BASE}/programs/{program_id}/refresh')
 
-    vault_id = client.post(f'{BASE}/programs/{ids["acme"]}/vault', json={'confirm': True}).json()['vault_id']
-    target = client.post(f'/api/v1/vaults/{vault_id}/targets', json={'identifier': 'api.acme.test'}).json()
-    client.post(f'/api/v1/vaults/{vault_id}/findings', json={'target_id': target['id'], 'title': 'IDOR'})
+    client.put(f'{BASE}/programs/{ids["acme"]}/workspace', json={'confirm': True})
+    target = client.post('/api/v1/targets', json={'identifier': 'api.acme.test'}).json()
+    client.post('/api/v1/findings', json={'target_id': target['id'], 'title': 'IDOR'})
     client.patch(f'{BASE}/programs/{ids["acme"]}', json={'notes': 'Use the staging tenant.'})
 
     server.scopes['acme'].append(scope('12', 'URL', 'https://admin.acme.test'))
@@ -39,12 +39,12 @@ def test_dashboard_overview_and_analytics(client: TestClient) -> None:
     board = client.get(f'{BASE}/programs/{ids["acme"]}/dashboard').json()
 
     assert board['scope_version'] == 2 and board['last_change'] == {'added': 1, 'removed': 0, 'changed': 0} and board['pending_review'] is True
-    assert board['vault_id'] == vault_id and board['active_testing'] is True and board['targets'] >= 1
+    assert board['active_testing'] is True and board['targets'] >= 1
     assert board['findings'] == {'new': 1} and board['notes'] == 'Use the staging tenant.'
 
     beta = client.get(f'{BASE}/programs/{ids["beta"]}/dashboard').json()
 
-    assert beta['vault_id'] is None and beta['scope_version'] == 1
+    assert beta['in_use'] is False and beta['scope_version'] == 1
 
     overview = client.get(f'{BASE}/overview').json()
 

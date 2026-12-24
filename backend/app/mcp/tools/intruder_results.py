@@ -17,7 +17,7 @@ from app.mcp.toolkit import Toolkit
 from app.mcp.tools.flow_views import BODY_CHARS
 from app.mcp.tools.intruder import AttackId
 from app.mcp.tools.intruder_views import detail_result, row_result
-from app.mcp.tools.params import BodyChars, VaultId
+from app.mcp.tools.params import BodyChars
 from app.repositories import ResultFilter
 from app.schemas.intruder import ResultSort, SortOrder
 
@@ -32,7 +32,6 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('attack_results', requires=(Resource.TESTING, Action.READ), read_only=True)
     async def attack_results(
-        vault_id:       VaultId,
         attack_id:      AttackId,
         after:          Annotated[Optional[str], Field(description='Cursor: next_cursor of the previous page.', max_length=64)] = None,
         sort:           Annotated[ResultSort, Field(description='index, status, length (response body bytes), time, or distance (how far the response is from the baseline).')] = 'index',
@@ -73,7 +72,7 @@ def register(toolkit: Toolkit) -> None:
         )
 
         async with toolkit.services() as services:
-            page = await services.intruder.results.page(vault_id, attack_id, criteria, after)
+            page = await services.intruder.results.page(attack_id, criteria, after)
 
         return {
             'attack_id':   page.attack_id,
@@ -85,7 +84,6 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('attack_result_get', requires=(Resource.TESTING, Action.READ), read_only=True)
     async def attack_result_get(
-        vault_id:       VaultId,
         attack_id:      AttackId,
         index:          Annotated[int, Field(ge=0, description='Request index (from attack_results).')],
         max_body_chars: BodyChars = BODY_CHARS,
@@ -106,6 +104,6 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure(reveal_secrets)
 
         async with toolkit.services() as services:
-            detail = await services.intruder.results.detail(vault_id, attack_id, index)
+            detail = await services.intruder.results.detail(attack_id, index)
 
         return detail_result(detail, disclosure, max_body_chars)

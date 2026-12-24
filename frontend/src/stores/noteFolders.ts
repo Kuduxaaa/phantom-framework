@@ -1,5 +1,5 @@
 /**
- * Note folders of the active vault. The backend owns them; this store
+ * Note folders of the active workspace. The backend owns them; this store
  * mirrors the list and reloads on `note.folder.updated`, so changes from
  * another window or an agent show at once.
  */
@@ -10,11 +10,11 @@ import { realtime } from '@/api/realtime'
 import { notesApi } from '@/api/resources'
 import type { NoteFolder } from '@/api/notesTypes'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { folderTree } from '@/utils/notes/folders'
 
 export const useNoteFoldersStore = defineStore('noteFolders', () => {
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const ui = useUiStore()
 
   const folders = ref<NoteFolder[]>([])
@@ -22,23 +22,15 @@ export const useNoteFoldersStore = defineStore('noteFolders', () => {
 
   const tree = computed(() => folderTree(folders.value))
 
-  function vaultId(): number {
-    if (vaults.activeId === null) {
-      throw new Error('The workspace is not ready yet')
-    }
-
-    return vaults.activeId
-  }
-
   async function load(): Promise<void> {
-    if (vaults.activeId === null) {
+    if (!workspace.ready) {
       folders.value = []
 
       return
     }
 
     try {
-      folders.value = await notesApi.folders(vaults.activeId)
+      folders.value = await notesApi.folders()
     } catch (error) {
       ui.fail(error)
     }
@@ -63,21 +55,21 @@ export const useNoteFoldersStore = defineStore('noteFolders', () => {
   }
 
   function create(name: string, parentId: number | null): Promise<NoteFolder | null> {
-    return run(() => notesApi.createFolder(vaultId(), { name, parent_id: parentId }), `Folder ${name} created`)
+    return run(() => notesApi.createFolder({ name, parent_id: parentId }), `Folder ${name} created`)
   }
 
   function rename(id: number, name: string): Promise<NoteFolder | null> {
-    return run(() => notesApi.updateFolder(vaultId(), id, { name }))
+    return run(() => notesApi.updateFolder(id, { name }))
   }
 
   function move(id: number, parentId: number | null): Promise<NoteFolder | null> {
-    return run(() => notesApi.updateFolder(vaultId(), id, { parent_id: parentId }), 'Folder moved')
+    return run(() => notesApi.updateFolder(id, { parent_id: parentId }), 'Folder moved')
   }
 
   function remove(id: number): Promise<unknown> {
     const name = folders.value.find((folder) => folder.id === id)?.name ?? 'Folder'
 
-    return run(() => notesApi.removeFolder(vaultId(), id), `${name} deleted; its notes moved up`)
+    return run(() => notesApi.removeFolder(id), `${name} deleted; its notes moved up`)
   }
 
   function toggle(id: number): void {
@@ -94,7 +86,7 @@ export const useNoteFoldersStore = defineStore('noteFolders', () => {
 
   realtime.on('note.folder.updated', () => void load())
 
-  watch(() => vaults.activeId, () => {
+  watch(() => workspace.ready, () => {
     collapsed.value = new Set()
     void load()
   })

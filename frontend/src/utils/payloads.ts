@@ -150,10 +150,9 @@ export function decodeDelimiter(raw: string): { value: string } | { error: strin
 }
 
 /**
- * Download link of a collection export, through the vault tree.
+ * Download link of a collection export, through the workspace tree.
  */
 export function exportUrl(
-  vaultId:      number,
   collectionId: number,
   format:       PayloadFormat,
   separator:    PayloadSeparator = 'newline',
@@ -169,7 +168,7 @@ export function exportUrl(
     params.set('delimiter', delimiter)
   }
 
-  const path = `${API_BASE}/vaults/${vaultId}/payloads/collections/${collectionId}/export`
+  const path = `${API_BASE}/payloads/collections/${collectionId}/export`
 
   return `${path}?${params.toString()}`
 }

@@ -16,7 +16,7 @@ const overview = {
 
   attention: {
     devTitle:      'Development mode: MCP needs no token',
-    devText:       'The backend runs with {env}, so every MCP request acts with every grant on every workspace. Unset it and restart the backend to require tokens.',
+    devText:       'The backend runs with {env}, so every MCP request acts with every grant. Unset it and restart the backend to require tokens.',
     needsYou:      'Needs you',
     testOk:        'Connected, {count} model | Connected, {count} models',
     testFailed:    'Test failed',
@@ -41,7 +41,7 @@ const overview = {
 
   rules: {
     title:         'Never allowed, whatever the grants',
-    text:          'So an agent can never widen its own access or reach outside this workstation. Everything else follows the grants: Full access includes changing a workspace\'s scope, creating and deleting workspaces, deleting history, unmasked secrets, and finalising and exporting reports.',
+    text:          'So an agent can never widen its own access or reach outside this workstation. Everything else follows the grants: Full access includes changing the scope, deleting targets and history, unmasked secrets, and finalising and exporting reports.',
   },
 
   activity: {

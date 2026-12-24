@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The vault's conversations in the sidebar, on every page: pinned first,
+ * The workspace's conversations in the sidebar, on every page: pinned first,
  * then the most recent, one line each. The search button in the heading
  * opens a filter over titles; Archived unfolds the archived ones. A
  * conversation opens in the Agent page.
@@ -15,14 +15,14 @@ import { t } from '@/i18n'
 import { useAgentConversationsStore } from '@/stores/agentConversations'
 import { useAgentRosterStore } from '@/stores/agentRoster'
 import { useAgentWorkStore } from '@/stores/agentWork'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 const route = useRoute()
 const router = useRouter()
 const conversations = useAgentConversationsStore()
 const roster = useAgentRosterStore()
 const work = useAgentWorkStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 
 const searching = ref<boolean>(false)
 const showArchived = ref<boolean>(false)
@@ -51,10 +51,10 @@ async function toggleSearch(): Promise<void> {
 }
 
 /**
- * Read what the list shows, once a vault is active.
+ * Read what the list shows, once a workspace is active.
  */
 function load(): void {
-  if (vaults.activeId === null) {
+  if (!workspace.ready) {
     return
   }
 
@@ -85,7 +85,7 @@ watch(() => conversations.search, () => {
 })
 
 watch(showArchived, (shown) => shown && void conversations.loadArchived())
-watch(() => vaults.activeId, () => {
+watch(() => workspace.ready, () => {
   showArchived.value = false
   void nextTick(load)
 })
@@ -93,7 +93,7 @@ onMounted(load)
 </script>
 
 <template>
-  <section v-if="vaults.activeId !== null" class="p-convs" :aria-label="t('agent.sidebar.title')">
+  <section v-if="workspace.ready" class="p-convs" :aria-label="t('agent.sidebar.title')">
     <header class="p-convs__head">
       <h2>{{ t('shell.sidebar.conversations') }}</h2>
       <button type="button" class="p-convs__search" :aria-label="t('agent.sidebar.search')" :title="t('agent.sidebar.search')" :aria-expanded="searching" @click="toggleSearch">

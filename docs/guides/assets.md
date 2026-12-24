@@ -2,12 +2,12 @@
 
 Asset Intelligence is the research memory of what a target exposes:
 domains, hosts, services, endpoints, APIs and technologies, each a
-research object of its vault with its evidence, its relations and its
-history. The inventory is derived from research the vault already holds
+research object of its workspace with its evidence, its relations and its
+history. The inventory is derived from research the workspace already holds
 (captured flows, targets, scans, findings) and from inventories the
 researcher imports or types; it never sends traffic. Discovery is kept
 apart from permission: a discovered asset waits in the review queue, and
-its scope state is computed from the vault's scope, never assumed.
+its scope state is computed from the workspace's scope, never assumed.
 
 The **Assets** page (**More › Targets › Discovered**, or `G` then `D`)
 is the interface; see
@@ -19,8 +19,8 @@ Graph data: [Graph](#graph). Contract for agents: [MCP](#mcp).
 Migration `b7e5c3a9d2f8_asset_intelligence` (after `a4d7e2c9f1b6`),
 additive. Types and states are plain strings (no database enum types).
 
-**ResearchAsset** (`research_assets`, cascades from the vault), unique on
-(vault, type, key).
+**ResearchAsset** (`research_assets`, cascades from the workspace), unique on
+(workspace, type, key).
 
 | Field | Notes |
 |---|---|
@@ -29,7 +29,7 @@ additive. Types and states are plain strings (no database enum types).
 | `value` | What is shown, e.g. `GET https://api.shop.test/users/{id}` |
 | `host` | Canonical host the asset lives on (scope, filters, grouping) |
 | `review` | `discovered` (queue), `accepted`, `ignored`; set by the user only |
-| `scope` | `in`, `out`, `unknown`; computed from the vault scope |
+| `scope` | `in`, `out`, `unknown`; computed from the workspace scope |
 | `active` | False when a rebuild found no evidence left (`removed`) |
 | `first_seen_at`, `last_seen_at`, `reviewed_at` | Evidence times; review time |
 | `observation_count`, `confidence`, `sources` | All observations, the bounded ones included; aggregated confidence; `{kind: {count, confidence, last_seen}}` |
@@ -71,7 +71,7 @@ source kind), `changed` (technology version: `{field, host, previous,
 current}`), `reviewed`, `scoped`, `edited`, `removed`, `restored`, with
 actor; the newest 100 per asset are kept.
 
-**AssetSyncState** (`asset_sync_states`): per vault `flow_watermark`,
+**AssetSyncState** (`asset_sync_states`): per workspace `flow_watermark`,
 `synced_at`, `rebuilt_at`, last `stats`.
 
 Annotations gain kind `asset` (bookmark, note, tags), so
@@ -81,17 +81,16 @@ Annotations gain kind `asset` (bookmark, note, tags), so
 written by the application; the dev database held 0 rows) is retired,
 not dropped: it stays in existing databases, ignored by `alembic check`.
 The migration copies its rows of known types into `research_assets`
-under the target's vault (`discovered`, origin `import`). Retiring was
+under the target's workspace (`discovered`, origin `import`). Retiring was
 chosen over evolving it because its identity (target + global hash)
-cannot express per-vault dedup, and the new shape changes every column.
+cannot express the new dedup, and the new shape changes every column.
 
 
 ## Scheduled sync
 
-Every hour (`PHANTOM_ASSET_SYNC_MINUTES`, 0 turns it off), Phantom syncs
-each vault's inventory from its recorded research, exactly as **Sync**
-does. It is passive: it reads the vault's own history, scans, findings
-and targets and sends nothing to any target. A vault whose sync fails is
+Every hour (`PHANTOM_ASSET_SYNC_MINUTES`, 0 turns it off), Phantom syncs the inventory from its recorded research, exactly as **Sync**
+does. It is passive: it reads your history, scans, findings
+and targets and sends nothing to any target. A workspace whose sync fails is
 logged and tried again at the next interval. **Sync** and **Rebuild**
 still run on demand.
 
@@ -106,7 +105,7 @@ domain, without touching the target:
   API key, which is stored encrypted with the configuration key, never
   shown again, and sent only to SecurityTrails.
 
-Only domains the vault's scope allows can be looked up. Each provider
+Only domains the workspace's scope allows can be looked up. Each provider
 allows 50 lookups a day (attempts count too), shown next to it. Names
 found become `discovered` assets observed by `provider`, with the
 provider, domain and date as their source record, so every one can be
@@ -114,7 +113,7 @@ traced to where it came from. A name in a third-party record is not
 permission to test: review it like any discovery. Lookups and keys are
 for you only (`GET /asset-providers`, `PUT
 /asset-providers/{name}/key`, `POST
-/vaults/{id}/assets/providers/lookup`).
+/assets/providers/lookup`).
 
 ## Change history
 
@@ -134,13 +133,13 @@ established (DNS TXT record, HTTP file, registrar record, the program's
 scope, a contract, other), a short note and when. Set it in the
 inspector. The change is kept in the asset's history. Only you record it:
 agents and agent transports are refused. Ownership never changes the
-vault's scope; it documents what you checked
+workspace's scope; it documents what you checked
 (`PATCH /assets/{id}` with `ownership`, `ownership_method`,
 `ownership_note`).
 
 ## Program scope
 
-When the vault was made from a bug bounty program, an asset's details
+When the workspace was made from a bug bounty program, an asset's details
 list the scope items of that program's latest snapshot that name the
 asset's host. A URL or domain item names its host, a wildcard
 `*.example.com` names the domain and everything below it, and an IP or
@@ -180,7 +179,7 @@ Nothing runs on the proxy's hot path; the interface shows
 opened. A sync reads targets, scans and findings whole, then flows past
 the watermark, 500 per committed step (at most 20,000 per call; call
 again while `pending_flows > 0`). Flows are read as summary columns and
-response headers, never bodies. Syncs of one vault run one at a time.
+response headers, never bodies. Syncs run one at a time.
 
 **From a flow**: the host (and domain + `contains`), the service, the
 endpoint (static media and stylesheets skipped; scripts kept) with the
@@ -203,10 +202,10 @@ nothing. **Rebuild** (`POST /assets/rebuild`, user only) removes derived
 observations and counts, re-reads everything, marks assets without
 evidence `removed` (inactive), keeps reviews, custom fields, notes,
 imports and manual entries; evidence that returns `restored` them.
-Scope states are recomputed on every sync and when the vault's scope
+Scope states are recomputed on every sync and when the workspace's scope
 changes (history `scoped`, event `asset.updated` action `scoped`).
 
-**Bounds**: 50,000 assets per vault, 2,000 endpoints per host (past
+**Bounds**: 50,000 assets per workspace, 2,000 endpoints per host (past
 them: `skipped_limit`).
 
 ## Imports
@@ -239,7 +238,7 @@ exists}] (50), api: {value, version, endpoints, operations?}, batch}`.
 ## Analyze scripts
 
 **Discover › Analyze scripts** on the Assets page (`POST /assets/scripts`) reads the
-JavaScript already in the vault's history (the newest 300 scripts, up to
+JavaScript already in the workspace's history (the newest 300 scripts, up to
 2 MiB each once decoded) and adds the endpoints they name: quoted
 root-relative paths (`/api/v1/users`, `/graphql`) belong to the script's
 own origin, absolute URLs to theirs. Template parts (`${id}`, `:id`)
@@ -279,7 +278,7 @@ endpoints join it as with any traffic.
 ## Scan ports
 
 **Discover › Scan ports** (`POST /assets/ports`, optional `{hosts: [...]}`)
-tries about 80 common TCP ports on the vault's in-scope hosts in the
+tries about 80 common TCP ports on the workspace's in-scope hosts in the
 inventory (domains, subdomains and addresses), at most ten hosts a run.
 For each host Phantom checks the scope, resolves a name to its address,
 refuses an address in a network the scope excludes, and asks the
@@ -296,7 +295,7 @@ agents read the services it found.
 **Discover › Find WebSockets** (`POST /assets/websockets`, optional
 `{hosts: [...]}`) sends one WebSocket upgrade request to each of a few
 common paths (`/`, `/ws`, `/websocket`, `/socket`, Socket.IO, `/graphql`,
-`/cable`, `/hub`, `/realtime`) of the vault's in-scope web services, at
+`/cable`, `/hub`, `/realtime`) of the workspace's in-scope web services, at
 their own ports, and of in-scope hosts without one over HTTPS and plain
 HTTP, at most ten hosts a run. Each host is checked like Scan ports: the
 scope, excluded networks and the engagement rules, one request per
@@ -350,7 +349,7 @@ known names; nothing is sent to the sites themselves.
 In the Import panel, with **GraphQL** chosen and the endpoint's URL in
 the address field, **Ask the endpoint** (`POST /assets/graphql-introspection`
 `{url}`) sends the standard introspection query to it. The request goes
-out as a replay: the URL must be in scope, the vault's engagement rules
+out as a replay: the URL must be in scope, the workspace's engagement rules
 admit it, and it is kept in history. A schema in the answer is imported
 as a GraphQL inventory (`discovered`); a server with introspection
 turned off gives its reason, which is shown. Only you can ask.
@@ -358,7 +357,7 @@ turned off gives its reason, which is shown. Only you can ask.
 ## Resolve names
 
 **Discover › Resolve names** on the Assets page (`POST /assets/resolve`, optional
-`{names: [...]}`) asks the system resolver what the vault's in-scope
+`{names: [...]}`) asks the system resolver what the workspace's in-scope
 domains and subdomains resolve to: A and AAAA, and the canonical name
 when it differs; for domains also their mail servers (MX), name servers
 (NS) and TXT records. MX and NS hosts join the inventory as hosts of
@@ -367,12 +366,12 @@ their own; TXT text (SPF, verification tokens) is kept as the domain's
 addresses become `discovered` IP assets linked to their names
 (`resolves_to`) and scope-labelled like every other asset; names that did
 not resolve are listed. Only the resolver is asked, never the targets.
-At most 200 names a run; names out of scope or not in the vault are not
+At most 200 names a run; names out of scope or not in the workspace are not
 asked. Only you can resolve; agents read the result in the inventory.
 
 ## REST
 
-All under `/api/v1/vaults/{vault_id}/assets`. Filters (list, graph,
+All under `/api/v1/assets`. Filters (list, graph,
 export): `type`, `review`, `scope`, `source`, `tag` (repeatable),
 `search`, `seen_since`, `has_findings`, `active`, `bookmarked`, `host`.
 
@@ -391,7 +390,7 @@ export): `type`, `review`, `scope`, `source`, `tag` (repeatable),
 | `GET /assets/export` | `format=json|csv|cyclonedx`, `reveal`; export redaction policy (409 for `ask` without a choice), `X-Phantom-Redacted`, `X-Phantom-Entries`; CSV formula-safe |
 | `GET /assets/graph` | GraphRead (below) |
 
-**AssetSummary**: `id, vault_id, type, key, value, host, review, scope,
+**AssetSummary**: `id, type, key, value, host, review, scope,
 active, confidence, observation_count, first_seen_at, last_seen_at,
 reviewed_at, origin, actor, sources {kind: {count, confidence,
 last_seen}}, attributes, custom_fields, finding_count, bookmarked,
@@ -411,9 +410,8 @@ observed, relations_created, removed, restored, skipped_limit,
 pruned_relations, rescoped, duration_ms, synced_at`.
 
 Events (counts and ids only): `asset.updated {action: created |
-observed | updated | reviewed | imported | scoped, vault_id, count, ids
-(≤ 100)}`, `asset.deleted {id, vault_id}`, `assets.synced {vault_id,
-rebuild, flows_read, pending_flows, created, observed,
+observed | updated | reviewed | imported | scoped, count, ids
+(≤ 100)}`, `asset.deleted {id}`, `assets.synced {rebuild, flows_read, pending_flows, created, observed,
 relations_created, removed, restored, rescoped}`.
 
 ## Graph
@@ -453,15 +451,15 @@ so a saved view looks the same when you open it again.
 the page filters, the focused asset and depth, whether findings and
 targets are drawn, the layout and the highlight. Pick a view to show it
 again, **Update** it from what the graph shows now, or delete it with
-its trash button. Views belong to the vault (at most 50, names unique)
+its trash button. Views belong to the workspace (at most 50, names unique)
 and hold no graph data, so a view always reads the graph as it is now
-(`GET|POST /vaults/{id}/assets/graph/views`, `PATCH|DELETE
+(`GET|POST /assets/graph/views`, `PATCH|DELETE
 /assets/graph/views/{view_id}`).
 
 **Snapshot** downloads the graph as it is, with what was asked and when,
 as one JSON document for an investigation record. Labels and relation
 details are masked the way an asset export masks credentials
-(`GET /vaults/{id}/assets/graph/snapshot`, the graph's parameters plus
+(`GET /assets/graph/snapshot`, the graph's parameters plus
 `view` and `reveal`).
 
 ## MCP
@@ -482,8 +480,7 @@ observation details and peer labels go through the MCP redaction policy.
 
 ## Notes
 
-`[[asset:id]]` resolves to the asset's value in the note's vault, reads
-as missing from another vault or after deletion, and counts in the
+`[[asset:id]]` resolves to the asset's value, reads as missing after deletion, and counts in the
 asset's `links.notes`.
 
 ## Interface
@@ -520,7 +517,7 @@ asset's `links.notes`.
   related assets, where it was seen (deleted sources marked) and history.
   Its **⋯** menu undoes a review, records who owns it and adds your own
   fields (up to 32). Scope is shown, never changed
-  here; it follows the vault's scope.
+  here; it follows the workspace's scope.
 - **Graph** (the List / Graph switch): the filtered assets with their
   relations and, optionally, findings and targets, as a force layout.
   Drag to pan, the wheel or the buttons to zoom, Fit to frame it;

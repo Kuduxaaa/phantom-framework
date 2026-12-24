@@ -9,7 +9,7 @@
  * and the field is empty; what is sent meanwhile redirects a model on its next step. Skills are not picked here: the agent finds
  * the ones that fit with `skill_suggest`. Sharing lives in the header's chips.
  * While approvals are bypassed a chip says so, and turns it off.
- * Files dropped or pasted here upload into the vault (`useChatFiles`).
+ * Files dropped or pasted here upload into the workspace (`useChatFiles`).
  * The `hint` slot is one faint line under it, on the page only. The
  * draft lives in the composer store, so it follows the conversation between the Agent page and the panel.
  */

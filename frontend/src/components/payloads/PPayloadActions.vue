@@ -44,7 +44,7 @@ const items = computed(() => collectionMenu(props.collection, false))
     </template>
 
     <template v-else>
-      <button v-if="collection.read_only" type="button" class="p-payacts__button is-primary" @click="collectionActions.actions.duplicate(collection, 'vault')">
+      <button v-if="collection.read_only" type="button" class="p-payacts__button is-primary" @click="collectionActions.actions.duplicate(collection)">
         <PIcon name="copy" :size="14" />
         Make a copy
       </button>

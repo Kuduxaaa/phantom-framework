@@ -2,8 +2,7 @@
 /**
  * "Add to payloads" for selected text, inside the shared selection menu.
  *
- * Lists recently used collections, then this vault's and the global
- * ones, plus an inline field to create a collection and add to it in one
+ * Lists recently used collections, then the others, plus an inline field to create a collection and add to it in one
  * step. The exact selected text is stored with its source (flow and
  * message part when known). A selection that still shows a masked
  * secret is refused: the placeholder is not the value.
@@ -103,7 +102,7 @@ async function createAndAdd(): Promise<void> {
         <ContextMenuLabel class="p-addpay__label">Recent</ContextMenuLabel>
         <ContextMenuItem v-for="item in recent" :key="`r${item.id}`" @select="add(item)">
           <span class="p-addpay__name">{{ item.name }}</span>
-          <span class="p-addpay__meta">{{ item.scope === 'global' ? 'Global' : item.item_count.toLocaleString() }}</span>
+          <span class="p-addpay__meta">{{ item.item_count.toLocaleString() }}</span>
         </ContextMenuItem>
         <ContextMenuSeparator v-if="others.length" class="bg-hair" />
       </template>
@@ -111,7 +110,7 @@ async function createAndAdd(): Promise<void> {
       <div v-if="others.length" class="p-addpay__list">
         <ContextMenuItem v-for="item in others" :key="item.id" @select="add(item)">
           <span class="p-addpay__name">{{ item.name }}</span>
-          <span class="p-addpay__meta">{{ item.scope === 'global' ? 'Global' : item.item_count.toLocaleString() }}</span>
+          <span class="p-addpay__meta">{{ item.item_count.toLocaleString() }}</span>
         </ContextMenuItem>
       </div>
 

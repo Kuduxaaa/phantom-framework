@@ -44,7 +44,7 @@ from app.core.recon.takeover import service_of, takeover_check
 from app.core.recon.tls import HANDSHAKES, inspect_async, tls_checks, tls_record
 from app.core.scope_patterns import join_port
 from app.core.scope_resolve import resolved_refusal
-from app.models import ReconRun, ReconStatus, Vault
+from app.models import ReconRun, ReconStatus, current_workspace
 from app.repositories import ReconRunRepository
 from app.schemas.assets.providers import ProviderLookup
 from app.schemas.proxy import ReplayRequest
@@ -119,7 +119,7 @@ class Run:
             if run is None or run.status != ReconStatus.RUNNING.value:
                 return
 
-            self.vault_id, self.host, self.port, self.active, self.actor = run.vault_id, run.host, run.port, run.active, run.actor
+            self.host, self.port, self.active, self.actor = run.host, run.port, run.active, run.actor
 
         self.domain = registrable_domain(self.host) or self.host
         self.public = is_public_name(self.host)
@@ -218,12 +218,12 @@ class Run:
 
     async def add(self, step: str, evidence: List[Evidence], kind: SourceKind) -> None:
         async with self.runtime.writing, self.runtime.sessions() as session:
-            vault = await session.get(Vault, self.vault_id)
+            workspace = await current_workspace(session)
             source = Source(kind, f'recon:{self.id}:{step}', None, datetime.now(timezone.utc))
-            writer = AssetWriter(session, self.vault_id, vault.scope, actor=Actor.AGENT if self.actor == 'agent' else Actor.USER, review=ReviewState.DISCOVERED)
+            writer = AssetWriter(session, workspace.scope, actor=Actor.AGENT if self.actor == 'agent' else Actor.USER, review=ReviewState.DISCOVERED)
             stats = await writer.write([(source, item) for item in evidence])
             await session.commit()
-            await AssetServices(session, self.runtime.bus).inventory.changed(self.vault_id, 'imported', sorted(stats.created_ids))
+            await AssetServices(session, self.runtime.bus).inventory.changed('imported', sorted(stats.created_ids))
 
     async def fetch(self, url: str) -> str:
         """
@@ -259,8 +259,8 @@ class Run:
         """
 
         async with self.runtime.sessions() as session:
-            vault = await session.get(Vault, self.vault_id)
-            scope, rules = vault.scope, rules_from(vault.engagement)
+            workspace = await current_workspace(session)
+            scope, rules = workspace.scope, rules_from(workspace.engagement)
 
         if not scope.covers_host(join_port(self.host, port)):
             raise Skip('Outside the scope')
@@ -279,7 +279,7 @@ class Run:
             raise Skip(refused)
 
         if self.runtime.engagement is not None:
-            refusal = self.runtime.engagement.admit(self.vault_id, rules, count)
+            refusal = self.runtime.engagement.admit(rules, count)
 
             if refusal is not None:
                 raise Skip(refusal.message)
@@ -288,12 +288,12 @@ class Run:
 
     async def get(self, url: str) -> Any:
         """
-        GET a page of the vault's scope as a recorded request.
+        GET a page of the workspace's scope as a recorded request.
         """
 
         async with self.runtime.sessions() as session:
             return await ProxyService(session, self.runtime.bus, self.runtime.safety, self.runtime.engagement).replay(
-                self.vault_id, ReplayRequest(method='GET', url=url, headers=[], timeout=PAGE_TIMEOUT),
+                ReplayRequest(method='GET', url=url, headers=[], timeout=PAGE_TIMEOUT),
             )
 
     async def dns(self) -> Tuple[Any, List[Check]]:
@@ -337,7 +337,7 @@ class Run:
 
         async with self.runtime.sessions() as session:
             try:
-                for name in await ProviderService(session, self.runtime.bus, self.runtime.settings, self.runtime.transport).names(self.vault_id, ProviderLookup(provider='crtsh', domain=self.host)):
+                for name in await ProviderService(session, self.runtime.bus, self.runtime.settings, self.runtime.transport).names(ProviderLookup(provider='crtsh', domain=self.host)):
                     names[name] = 'certificates'
 
             except PhantomError as error:
@@ -379,7 +379,7 @@ class Run:
         gate = asyncio.Semaphore(16)
 
         async with self.runtime.sessions() as session:
-            scope = (await session.get(Vault, self.vault_id)).scope
+            scope = (await current_workspace(session)).scope
 
         async def one(name: str) -> Dict[str, Any]:
             async with gate:
@@ -419,7 +419,7 @@ class Run:
 
     async def ports(self) -> Tuple[Any, List[Check]]:
         async with self.runtime.sessions() as session:
-            scope = (await session.get(Vault, self.vault_id)).scope
+            scope = (await current_workspace(session)).scope
 
         wanted = [port for port in sorted({*PORTS, *([self.port] if self.port else [])}) if scope.covers_host(join_port(self.host, port))]
 
@@ -604,7 +604,7 @@ class ReconRuntime:
         self.runs: Dict[int, Run] = {}
 
     async def announce(self, run: ReconRun) -> None:
-        await self.bus.publish(Event(EVENT, {'action': 'updated', 'run': summary(run).model_dump(mode='json')}, run.vault_id))
+        await self.bus.publish(Event(EVENT, {'action': 'updated', 'run': summary(run).model_dump(mode='json')}))
 
     async def recover(self) -> None:
         async with self.sessions() as session:

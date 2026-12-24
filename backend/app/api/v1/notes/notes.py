@@ -16,12 +16,11 @@ from app.schemas.notes import NoteCreate, NotePage, NoteRead, NoteUpdate
 from app.services.notes.views import decode_cursor
 
 
-router = APIRouter(prefix='/vaults/{vault_id}/notes', tags=['notes'])
+router = APIRouter(prefix='/notes', tags=['notes'])
 
 
 @router.get('', response_model=NotePage)
 async def list_notes(
-    vault_id:   int,
     notes:      Notes,
     folder_id:  Optional[int] = None,
     recursive:  bool = False,
@@ -58,63 +57,63 @@ async def list_notes(
         limit      = limit,
     )
 
-    return await notes.notes.list(vault_id, criteria, folder_id, recursive, search)
+    return await notes.notes.list(criteria, folder_id, recursive, search)
 
 
 @router.post('', response_model=NoteRead, status_code=http.HTTP_201_CREATED)
-async def create_note(vault_id: int, payload: NoteCreate, notes: Notes) -> NoteRead:
+async def create_note(payload: NoteCreate, notes: Notes) -> NoteRead:
     """
     Create a note, empty or from a built-in `template`. Announces
     `note.updated` (created).
     """
 
-    return await notes.notes.create(vault_id, payload)
+    return await notes.notes.create(payload)
 
 
 @router.get('/{note_id}', response_model=NoteRead)
-async def get_note(vault_id: int, note_id: int, notes: Notes) -> NoteRead:
+async def get_note(note_id: int, notes: Notes) -> NoteRead:
     """
     One note with its body, resolved references (`exists: false` for an
     object that is gone) and the notes that reference it.
     """
 
-    return await notes.notes.get(vault_id, note_id)
+    return await notes.notes.get(note_id)
 
 
 @router.patch('/{note_id}', response_model=NoteRead)
-async def update_note(vault_id: int, note_id: int, payload: NoteUpdate, notes: Notes) -> NoteRead:
+async def update_note(note_id: int, payload: NoteUpdate, notes: Notes) -> NoteRead:
     """
     Change title, body, folder, pin, template or tags. Saves of the same
     writer within a minute share one revision (autosave).
     """
 
-    return await notes.notes.update(vault_id, note_id, payload)
+    return await notes.notes.update(note_id, payload)
 
 
 @router.post('/{note_id}/archive', response_model=NoteRead)
-async def archive_note(vault_id: int, note_id: int, notes: Notes) -> NoteRead:
+async def archive_note(note_id: int, notes: Notes) -> NoteRead:
     """
     Archive a note: left out of default lists, kept with its revisions.
     """
 
-    return await notes.notes.archive(vault_id, note_id, True)
+    return await notes.notes.archive(note_id, True)
 
 
 @router.post('/{note_id}/restore', response_model=NoteRead)
-async def restore_note(vault_id: int, note_id: int, notes: Notes) -> NoteRead:
+async def restore_note(note_id: int, notes: Notes) -> NoteRead:
     """
     Bring an archived note back.
     """
 
-    return await notes.notes.archive(vault_id, note_id, False)
+    return await notes.notes.archive(note_id, False)
 
 
 @router.delete('/{note_id}', status_code=http.HTTP_204_NO_CONTENT)
-async def delete_note(vault_id: int, note_id: int, notes: Notes) -> Response:
+async def delete_note(note_id: int, notes: Notes) -> Response:
     """
     Delete a note with its revisions. Announces `note.deleted`.
     """
 
-    await notes.notes.delete(vault_id, note_id)
+    await notes.notes.delete(note_id)
 
     return Response(status_code=http.HTTP_204_NO_CONTENT)

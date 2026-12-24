@@ -35,15 +35,13 @@ def count_blobs(client: TestClient) -> int:
     return client.portal.call(go)
 
 
-def test_bodies_are_stored_once_and_read_as_before(client: TestClient, vault: dict) -> None:
-    vault_id = vault['id']
-
+def test_bodies_are_stored_once_and_read_as_before(client: TestClient, workspace: dict) -> None:
     with serving(Lab(mode='blobs'), handler) as lab:
-        first = client.post(f'{API}/vaults/{vault_id}/replay', json={'method': 'POST', 'url': f'{lab.url}/same', 'body': 'needle-in-request'}).json()
-        second = client.post(f'{API}/vaults/{vault_id}/replay', json={'method': 'GET', 'url': f'{lab.url}/same'}).json()
-        other = client.post(f'{API}/vaults/{vault_id}/replay', json={'method': 'GET', 'url': f'{lab.url}/other'}).json()
+        first = client.post(f'{API}/replay', json={'method': 'POST', 'url': f'{lab.url}/same', 'body': 'needle-in-request'}).json()
+        second = client.post(f'{API}/replay', json={'method': 'GET', 'url': f'{lab.url}/same'}).json()
+        other = client.post(f'{API}/replay', json={'method': 'GET', 'url': f'{lab.url}/other'}).json()
 
-    detail = client.get(f'{API}/vaults/{vault_id}/flows/{second["id"]}').json()
+    detail = client.get(f'{API}/flows/{second["id"]}').json()
 
     assert detail['response_body']['content'] == ANSWER and first['request_body']['content'] == 'needle-in-request'
 
@@ -51,22 +49,21 @@ def test_bodies_are_stored_once_and_read_as_before(client: TestClient, vault: di
 
     assert store['bodies'] == 3 and store['references'] == 4 and store['orphans'] == 0
 
-    found = client.get(f'{API}/vaults/{vault_id}/flows', params={'search': 'body:needle-in-request'}).json()
+    found = client.get(f'{API}/flows', params={'search': 'body:needle-in-request'}).json()
     ids = [item['id'] for item in (found['items'] if isinstance(found, dict) else found)]
 
     assert ids == [first['id']]
 
-    deleted = client.request('DELETE', f'{API}/vaults/{vault_id}/flows/{first["id"]}')
+    deleted = client.request('DELETE', f'{API}/flows/{first["id"]}')
 
     assert deleted.status_code in (200, 204)
     assert client.get(f'{API}/proxy/bodies').json() == {'bodies': 2, 'bytes': len(ANSWER) + len('unique /other'), 'references': 2, 'orphans': 0}
-    assert client.get(f'{API}/vaults/{vault_id}/flows/{other["id"]}').json()['response_body']['content'] == 'unique /other'
+    assert client.get(f'{API}/flows/{other["id"]}').json()['response_body']['content'] == 'unique /other'
 
 
-def test_bulk_rows_are_staged_and_the_check_finds_damage(client: TestClient, vault: dict) -> None:
-    vault_id = vault['id']
+def test_bulk_rows_are_staged_and_the_check_finds_damage(client: TestClient, workspace: dict) -> None:
     row = {
-        'vault_id': vault_id, 'method': 'GET', 'scheme': 'http', 'host': '127.0.0.1', 'port': 80, 'path': '/bulk',
+        'method': 'GET', 'scheme': 'http', 'host': '127.0.0.1', 'port': 80, 'path': '/bulk',
         'request_headers': [], 'response_headers': [], 'request_body': None, 'response_body': b'bulk body',
     }
 
@@ -94,14 +91,3 @@ def test_bulk_rows_are_staged_and_the_check_finds_damage(client: TestClient, vau
     sha = client.portal.call(damage)
 
     assert client.post(f'{API}/proxy/bodies/verify').json()['broken'] == [sha]
-
-
-def test_deleting_a_vault_removes_its_bodies(client: TestClient) -> None:
-    vault = client.post(f'{API}/vaults', json={'name': 'Gone', 'target_domain': '127.0.0.1'}).json()
-
-    with serving(Lab(mode='blobs'), handler) as lab:
-        client.post(f'{API}/vaults/{vault["id"]}/replay', json={'method': 'GET', 'url': f'{lab.url}/only-here'})
-
-    assert count_blobs(client) == 1
-    assert client.delete(f'{API}/vaults/{vault["id"]}').status_code in (200, 204)
-    assert count_blobs(client) == 0

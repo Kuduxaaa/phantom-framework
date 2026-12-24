@@ -3,7 +3,6 @@
  */
 
 export interface BrowserSession {
-  vault_id:   number
   pid:        number
   profile:    string
   executable: string
@@ -14,7 +13,7 @@ export interface BrowserStatus {
   executable: string | null
   headless:   boolean
   sessions:   BrowserSession[]
-  profiles:   number[]
+  profile:    boolean
 }
 
 export interface BrowserPage {

@@ -66,7 +66,7 @@ async def serve(tmp_path: Path, scenario: Scenario) -> Any:
         async with container.session_factory() as session:
             return await function(AgentServices(session, container.bus, container.agents))
 
-    issued = await services(lambda agent: agent.tokens.create(TokenCreate(name='Streams', all_vaults=True, preset='full_access')))
+    issued = await services(lambda agent: agent.tokens.create(TokenCreate(name='Streams', preset='full_access')))
 
     try:
         return await scenario(application, f'http://127.0.0.1:{port}/mcp', issued.plaintext, issued.token.id, services)
@@ -93,9 +93,9 @@ async def listen_until_closed(application: Any, url: str, token: str, close: Cal
     ended = False
 
     async with connect(url, token) as session:
-        assert json.loads((await session.call_tool('vault_list', {})).content[0].text) == []
+        assert 'error' not in json.loads((await session.call_tool('workspace_get', {})).content[0].text)
 
-        async with session.listen(resource_subscriptions=['phantom://vaults']) as stream:
+        async with session.listen(resource_subscriptions=['phantom://workspace']) as stream:
             assert application.state.container.agents.streams.count() == 1
 
             await close()

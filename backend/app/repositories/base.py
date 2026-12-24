@@ -159,7 +159,7 @@ class BaseRepository(Generic[ModelType]):
 
         Dependent rows are removed by the database's ON DELETE rules rather
         than by ORM cascades, which would lazy-load collections (not allowed
-        in async sessions) and scale poorly for large vaults.
+        in async sessions) and scale poorly for large workspace.
 
         Args:
             entity: Persistent entity.

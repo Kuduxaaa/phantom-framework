@@ -15,7 +15,7 @@ import { assetsApi } from '@/api/resources'
 import type { AssetImportFormat, AssetImportResult, AssetQuery } from '@/api/assetTypes'
 import { useRedactionStore } from '@/stores/redaction'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { exportUrl } from '@/utils/assets/export'
 
 export type ImportFormat = AssetImportFormat
@@ -24,18 +24,16 @@ export type ImportResult = AssetImportResult
 
 export function useAssetTransfer(query: () => AssetQuery) {
   const redaction = useRedactionStore()
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const ui = useUiStore()
 
   const busy = ref<boolean>(false)
   const canReveal = computed<boolean>(() => (redaction.policy?.export.mode ?? 'redact') !== 'redact')
 
   async function exportAs(format: 'json' | 'csv' | 'cyclonedx', reveal: boolean): Promise<void> {
-    const vaultId = vaults.activeId
+    if (!workspace.ready || busy.value) return
 
-    if (vaultId === null || busy.value) return
-
-    const url = exportUrl(vaultId, query(), format, reveal)
+    const url = exportUrl(query(), format, reveal)
 
     busy.value = true
 
@@ -58,12 +56,10 @@ export function useAssetTransfer(query: () => AssetQuery) {
   }
 
   async function importText(format: ImportFormat, content: string, dryRun: boolean, baseUrl: string | null): Promise<ImportResult | null> {
-    const vaultId = vaults.activeId
-
-    if (vaultId === null) return null
+    if (!workspace.ready) return null
 
     try {
-      return await assetsApi.importInventory(vaultId, { format, content, dry_run: dryRun, base_url: baseUrl || undefined })
+      return await assetsApi.importInventory({ format, content, dry_run: dryRun, base_url: baseUrl || undefined })
     } catch (error) {
       ui.fail(error)
 

@@ -2,10 +2,8 @@
 Compile an attack's stored configuration against the database.
 
 The core compiles everything it can alone (`app.core.intruder.build_plan`);
-here the payload collections the sets name are looked up under the
-payload reachability rules (`docs/guides/payloads.md`): an attack in a vault
-reaches the vault's collections and the global ones, and a collection of
-another vault answers `not_found` exactly like one that does not exist.
+here the payload collections the sets name are looked up (`docs/guides/payloads.md`); an unknown one answers
+`not_found`.
 """
 
 from dataclasses import dataclass
@@ -17,7 +15,6 @@ from app.models import Attack
 from app.repositories import PayloadCollectionRepository
 from app.schemas.intruder import EstimateRead
 from app.services.base import BaseService
-from app.services.payloads import PayloadScope
 from app.models.session_profile import SessionProfile
 
 
@@ -82,12 +79,11 @@ class AttackCompiler(BaseService):
     Compiles configurations and sizes their payload sets.
     """
 
-    async def compile(self, vault_id: int, config: Mapping[str, Any]) -> Compiled:
+    async def compile(self, config: Mapping[str, Any]) -> Compiled:
         """
-        Compile a configuration of a vault's attack.
+        Compile a configuration of a workspace's attack.
 
         Args:
-            vault_id: Owning vault.
             config: Stored configuration.
 
         Returns:
@@ -96,11 +92,10 @@ class AttackCompiler(BaseService):
         Raises:
             InvalidValueError: The configuration is not acceptable.
             NotFoundError: A collection does not exist or is not reachable.
-            InvalidValueError: The session account is not one of the vault's.
+            InvalidValueError: The session account is not one of the workspace's.
         """
 
         plan = plan_of(config)
-        scope = PayloadScope(vault_id)
         repository = PayloadCollectionRepository(self.session)
         sizes: Dict[int, int] = {}
         names: Dict[int, str] = {}
@@ -108,7 +103,7 @@ class AttackCompiler(BaseService):
         for collection_id in plan.collection_ids():
             collection = await repository.get(collection_id)
 
-            if collection is None or not scope.reaches(collection):
+            if collection is None:
                 raise NotFoundError('Payload collection', collection_id)
 
             sizes[collection_id] = collection.item_count or 0
@@ -119,7 +114,7 @@ class AttackCompiler(BaseService):
         if profile_id is not None:
             profile = await self.session.get(SessionProfile, profile_id)
 
-            if profile is None or profile.vault_id != vault_id:
+            if profile is None:
                 raise InvalidValueError('Choose a session account of this workspace', details={'field': 'options.session_profile_id'})
 
         return Compiled(plan, plan.counts(sizes), names)

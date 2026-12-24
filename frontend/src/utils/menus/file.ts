@@ -7,7 +7,7 @@
  * in the trash, restore or delete for good (confirmed in the row).
  */
 
-import type { VaultFile } from '@/api/fileTypes'
+import type { ResearchFile } from '@/api/fileTypes'
 import { t } from '@/i18n'
 import { grouped, type MenuItem } from './types'
 
@@ -15,7 +15,7 @@ export type FileAction =
   | 'open' | 'notes' | 'rename' | 'pin' | 'unpin' | 'duplicate' | 'redact' | 'download' | 'link' | 'copyId' | 'copyHash' | 'attach' | 'evidence'
   | 'archive' | 'unarchive' | 'trash' | 'restore' | 'purge'
 
-export function fileMenu(file: VaultFile): MenuItem<FileAction>[] {
+export function fileMenu(file: ResearchFile): MenuItem<FileAction>[] {
   if (file.state === 'trashed') {
     return grouped<FileAction>(
       [{ id: 'restore', label: t('menus.file.restore'), icon: 'undo' }],

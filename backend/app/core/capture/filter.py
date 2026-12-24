@@ -5,7 +5,7 @@ The filter never changes traffic; an exchange that is not recorded is
 still relayed. Checks run in this order and the first one that rejects
 gives the reason:
 
-1. `in_scope_only`: the host must be in the vault scope (`out_of_scope`);
+1. `in_scope_only`: the host must be in the workspace scope (`out_of_scope`);
 2. `exclude_static`: static assets under the preset (`static`);
 3. rules, with intercept semantics: a matching enabled exclude rule
    rejects (`excluded`); when enabled include rules exist, one of them
@@ -31,7 +31,7 @@ class CaptureFilter:
     Immutable capture filter.
 
     Attributes:
-        in_scope_only: Record only hosts in the vault scope.
+        in_scope_only: Record only hosts in the workspace scope.
         exclude_static: Skip static assets (`app.core.capture.preset`).
         rules: Include and exclude rules, in display order.
     """
@@ -57,7 +57,7 @@ class CaptureFilter:
 
         Args:
             sample: Exchange parts.
-            in_scope: The host is in the vault scope.
+            in_scope: The host is in the workspace scope.
             intercepted: A side of the exchange was held in intercept.
 
         Returns:

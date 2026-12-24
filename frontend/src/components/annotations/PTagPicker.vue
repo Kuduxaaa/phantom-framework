@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Body of the tag popover: a search field, the vault's tags as checkable
+ * Body of the tag popover: a search field, the workspace's tags as checkable
  * rows, and "Create" for a name that does not exist yet, with a colour
  * choice. A row is checked when every target carries the tag and shows a
  * dash when only some do. Enter applies the first match, or creates the

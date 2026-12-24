@@ -147,7 +147,6 @@ class AccessCheckSummary(ReadSchema):
     """
 
     id:          int
-    vault_id:    int
     previous_id: Optional[int] = None
     name:        str
     status:      CheckStatus

@@ -7,11 +7,12 @@
 
 import { computed, ref, watch } from 'vue'
 import type { YamlStatus } from '@/components/organisms/PYamlEditor.vue'
-import type { SkillIssue, SkillLibrary } from '@/api/skillTypes'
+import { skillsApi } from '@/api/resources'
+import type { SkillIssue } from '@/api/skillTypes'
 import { t, tn } from '@/i18n'
 import { useSkillsStore } from '@/stores/skills'
 import { useUiStore } from '@/stores/ui'
-import { editable, homeOf, skillLibrary } from '@/utils/skills/library'
+import { editable } from '@/utils/skills/library'
 import { STARTER_SKILL } from '@/utils/skills/starter'
 
 const VALIDATE_AFTER_MS = 400
@@ -26,13 +27,11 @@ export function useSkillDraft() {
 
   const draft = ref<string>('')
   const saving = ref<boolean>(false)
-  const target = ref<SkillLibrary>(null)
   const status = ref<YamlStatus>({ state: 'idle' })
 
   const original = computed<string | null>(() => (skills.creating ? STARTER_SKILL : skills.markdown))
   const canEdit = computed<boolean>(() => skills.creating || (skills.detail !== null && editable(skills.detail)))
   const dirty = computed<boolean>(() => original.value !== null && draft.value !== original.value)
-  const library = computed<SkillLibrary>(() => (skills.creating ? target.value : skills.detail ? homeOf(skills.detail) : null))
 
   let timer: ReturnType<typeof setTimeout> | undefined
   let ticket = 0
@@ -41,7 +40,7 @@ export function useSkillDraft() {
     const mine = ++ticket
 
     try {
-      const report = await skillLibrary(library.value).validate(draft.value)
+      const report = await skillsApi.validate(draft.value)
 
       if (mine !== ticket) {
         return
@@ -89,8 +88,6 @@ export function useSkillDraft() {
     }
   })
 
-  watch(target, schedule)
-
   async function save(): Promise<void> {
     if (saving.value || status.value.state === 'invalid') {
       return
@@ -100,7 +97,7 @@ export function useSkillDraft() {
 
     try {
       if (skills.creating) {
-        const created = await skills.create(draft.value, target.value)
+        const created = await skills.create(draft.value)
 
         ui.notify(t('skills.done.created', { name: created.name }))
       } else if (skills.detail) {
@@ -120,5 +117,5 @@ export function useSkillDraft() {
     draft.value = original.value ?? ''
   }
 
-  return { draft, saving, target, status, canEdit, dirty, save, revert }
+  return { draft, saving, status, canEdit, dirty, save, revert }
 }

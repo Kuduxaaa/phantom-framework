@@ -56,7 +56,6 @@ class UsageService(ProviderAccess):
         row = await self.usage.add(AiUsage(
             provider_id     = provider.id,
             conversation_id = conversation.id if conversation is not None else None,
-            vault_id        = conversation.vault_id if conversation is not None else None,
             model           = model[:128],
             input_tokens    = max(0, int(input_tokens)),
             output_tokens   = max(0, int(output_tokens)),

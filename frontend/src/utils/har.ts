@@ -19,7 +19,7 @@ export interface HarExportScope {
  * ignores the filters; otherwise the filters apply. `reveal` always
  * states the user's choice under the export policy.
  */
-export function harExportUrl(vaultId: number, scope: HarExportScope, reveal: boolean): string {
+export function harExportUrl(scope: HarExportScope, reveal: boolean): string {
   const params = new URLSearchParams()
 
   if (scope.ids.length) {
@@ -38,7 +38,7 @@ export function harExportUrl(vaultId: number, scope: HarExportScope, reveal: boo
 
   params.set('reveal', String(reveal))
 
-  const path = `${API_BASE}/vaults/${vaultId}/flows/export.har`
+  const path = `${API_BASE}/flows/export.har`
 
   return `${path}?${params.toString()}`
 }
@@ -47,12 +47,12 @@ export function harExportUrl(vaultId: number, scope: HarExportScope, reveal: boo
  * Link of `GET /flows/export.har/review`: the same selection, nothing
  * exported.
  */
-export function harReviewUrl(vaultId: number, scope: HarExportScope): string {
-  const params = new URL(harExportUrl(vaultId, scope, false), 'http://local').searchParams
+export function harReviewUrl(scope: HarExportScope): string {
+  const params = new URL(harExportUrl(scope, false), 'http://local').searchParams
 
   params.delete('reveal')
 
-  const path = `${API_BASE}/vaults/${vaultId}/flows/export.har/review`
+  const path = `${API_BASE}/flows/export.har/review`
 
   return `${path}?${params.toString()}`
 }

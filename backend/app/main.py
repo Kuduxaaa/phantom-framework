@@ -37,7 +37,7 @@ from app.services.revocation_service import follow_revocations
 from app.services.bounty_schedule import follow_bounty_refresh
 from app.services.scan_schedules import follow_scan_schedules
 from app.services.scan_retention import follow_scan_retention
-from app.services.vault_data_policy import follow_vault_policies
+from app.services.data_policy import follow_workspace_policies
 from app.services.assets.schedule import follow_asset_sync
 from app.services.assets.recheck import follow_asset_recheck
 from app.services.session_refresh import follow_session_refresh
@@ -94,7 +94,7 @@ def create_app(
         scope_dates = asyncio.get_running_loop().create_task(follow_scope_dates(container.session_factory, container.bus))
         asset_sync = asyncio.get_running_loop().create_task(follow_asset_sync(container.session_factory, container.bus, container.settings))
         asset_recheck = asyncio.get_running_loop().create_task(follow_asset_recheck(container))
-        vault_policies = asyncio.get_running_loop().create_task(follow_vault_policies(container.session_factory, container.bus))
+        workspace_policies = asyncio.get_running_loop().create_task(follow_workspace_policies(container.session_factory, container.bus))
         scan_retention = asyncio.get_running_loop().create_task(follow_scan_retention(container.session_factory, container.bus))
         scan_schedules = asyncio.get_running_loop().create_task(follow_scan_schedules(container.session_factory, container.bus, container.runner, container.registry))
         suspensions = asyncio.get_running_loop().create_task(follow_suspensions(container))
@@ -116,13 +116,13 @@ def create_app(
             asset_sync.cancel()
             asset_recheck.cancel()
             scan_retention.cancel()
-            vault_policies.cancel()
+            workspace_policies.cancel()
             session_refresh.cancel()
             suspensions.cancel()
             workflows.cancel()
             webhooks.cancel()
             audit_seals.cancel()
-            background = asyncio.gather(workflows, webhooks, audit_seals, revocations, scope_dates, bounty_refresh, scan_schedules, asset_sync, asset_recheck, scan_retention, vault_policies, session_refresh, suspensions, return_exceptions=True)
+            background = asyncio.gather(workflows, webhooks, audit_seals, revocations, scope_dates, bounty_refresh, scan_schedules, asset_sync, asset_recheck, scan_retention, workspace_policies, session_refresh, suspensions, return_exceptions=True)
 
             try:
                 await asyncio.wait_for(background, timeout=SHUTDOWN_LIMIT)
@@ -152,9 +152,9 @@ def create_app(
 
     app.add_middleware(PaginationMiddleware, prefix=settings.API_V1_PREFIX)
     app.add_middleware(BodyLimitMiddleware, default=settings.API_MAX_BODY_BYTES, routes=(
-        ('POST', rf'{settings.API_V1_PREFIX}/vaults/\d+/files(/upload)?', settings.FILES_MAX_BYTES + FRAMING),
-        ('PUT', rf'{settings.API_V1_PREFIX}/vaults/\d+/files/\d+/content', settings.FILES_MAX_BYTES + FRAMING),
-        ('POST', rf'{settings.API_V1_PREFIX}/vaults/\d+/flows/import', MAX_HAR_BYTES + FRAMING),
+        ('POST', rf'{settings.API_V1_PREFIX}/files(/upload)?', settings.FILES_MAX_BYTES + FRAMING),
+        ('PUT', rf'{settings.API_V1_PREFIX}/files/\d+/content', settings.FILES_MAX_BYTES + FRAMING),
+        ('POST', rf'{settings.API_V1_PREFIX}/flows/import', MAX_HAR_BYTES + FRAMING),
     ))
     app.add_middleware(
         AccessGuard,

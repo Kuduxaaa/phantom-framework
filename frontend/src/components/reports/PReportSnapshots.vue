@@ -47,7 +47,7 @@ watch(() => props.open, (open) => {
   if (open) {
     reading.value = null
     void review.loadSnapshots()
-    void reportsApi.history(props.report.vault_id, props.report.id).then((rows) => (history.value = rows)).catch(() => (history.value = []))
+    void reportsApi.history(props.report.id).then((rows) => (history.value = rows)).catch(() => (history.value = []))
   }
 })
 
@@ -68,7 +68,7 @@ async function take(): Promise<void> {
 
 async function read(item: SnapshotSummary): Promise<void> {
   try {
-    const { text } = await fetchText(snapshotExportUrl(props.report.vault_id, props.report.id, item.id, { format: 'html', view: props.view, reveal: false }))
+    const { text } = await fetchText(snapshotExportUrl(props.report.id, item.id, { format: 'html', view: props.view, reveal: false }))
 
     page.value = text
     reading.value = item

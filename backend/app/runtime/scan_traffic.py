@@ -54,9 +54,8 @@ class ScanTraffic:
         sent: Requests so far.
     """
 
-    def __init__(self, bus: EventBus, vault_id: int, scan_id: int):
+    def __init__(self, bus: EventBus, scan_id: int):
         self._bus = bus
-        self._vault_id = vault_id
         self._scan_id = scan_id
         self._requests: Deque[Dict[str, Any]] = deque(maxlen=KEPT_REQUESTS)
         self._pages: Dict[str, Dict[str, Any]] = {}
@@ -183,7 +182,7 @@ class ScanTraffic:
         self._changed.clear()
         self._links.clear()
 
-        await self._bus.emit('scan.traffic', data, vault_id=self._vault_id)
+        await self._bus.emit('scan.traffic', data)
 
     async def close(self) -> None:
         """

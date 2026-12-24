@@ -60,34 +60,34 @@ def register(toolkit: Toolkit) -> None:
 
     runtime = toolkit.container.proxy
 
-    @toolkit.tool('proxy_status', requires=(Resource.VAULT_META, Action.READ), vault='none', read_only=True)
+    @toolkit.tool('proxy_status', requires=(Resource.ENGAGEMENT, Action.READ), read_only=True)
     async def proxy_status() -> ProxyStatus:
         """
         Current state of the intercepting proxy.
 
         Returns:
             {running, host, port (what a browser should use), bind_host,
-            bind_port, vault_id (capture vault), ca_cert_url, error,
+            bind_port, ca_cert_url, error,
             intercepting, held}.
         """
 
         return runtime.status()
 
     @toolkit.tool('proxy_start', requires=(Resource.TESTING, Action.EXECUTE), idempotent=True)
-    async def proxy_start(vault_id: Annotated[int, Field(description='Workspace that receives captured traffic.')]) -> ProxyStatus:
+    async def proxy_start() -> ProxyStatus:
         """
-        Start the proxy listener capturing into a vault (or switch the vault if it already runs).
+        Start the proxy listener capturing into a workspace (or switch the workspace if it already runs).
 
         Traffic is captured for every host; flows are flagged in_scope by the
-        vault scope. Fails with "unavailable" when the port cannot be bound.
+        workspace scope. Fails with "unavailable" when the port cannot be bound.
 
         Returns:
             New proxy status.
         """
 
-        return await runtime.start(vault_id)
+        return await runtime.start()
 
-    @toolkit.tool('proxy_stop', requires=(Resource.TESTING, Action.EXECUTE), vault='proxy', idempotent=True)
+    @toolkit.tool('proxy_stop', requires=(Resource.TESTING, Action.EXECUTE), workstation=True, idempotent=True)
     async def proxy_stop() -> ProxyStatus:
         """
         Stop the proxy listener. History is kept; held intercept messages are forwarded unchanged.
@@ -98,18 +98,7 @@ def register(toolkit: Toolkit) -> None:
 
         return await runtime.stop()
 
-    @toolkit.tool('proxy_set_vault', requires=(Resource.TESTING, Action.EXECUTE), idempotent=True)
-    async def proxy_set_vault(vault_id: Annotated[int, Field(description='Workspace that receives future captured traffic.')]) -> ProxyStatus:
-        """
-        Route future captured traffic to another vault (the active capture vault).
-
-        Returns:
-            New proxy status.
-        """
-
-        return await runtime.set_vault(vault_id)
-
-    @toolkit.tool('proxy_settings_get', requires=(Resource.VAULT_META, Action.READ), vault='none', read_only=True)
+    @toolkit.tool('proxy_settings_get', requires=(Resource.ENGAGEMENT, Action.READ), read_only=True)
     async def proxy_settings_get() -> ProxyListenSettings:
         """
         Listener address and the local interfaces it may bind to.
@@ -121,7 +110,7 @@ def register(toolkit: Toolkit) -> None:
 
         return runtime.listen_settings()
 
-    @toolkit.tool('proxy_settings_update', requires=(Resource.TESTING, Action.UPDATE), vault='all', idempotent=True)
+    @toolkit.tool('proxy_settings_update', requires=(Resource.TESTING, Action.UPDATE), workstation=True, idempotent=True)
     async def proxy_settings_update(
         host: Annotated[str, Field(description='One of the interface addresses from proxy_settings_get, e.g. "127.0.0.1".')],
         port: Annotated[int, Field(ge=1, le=65535, description='TCP port.')],
@@ -141,7 +130,7 @@ def register(toolkit: Toolkit) -> None:
 
         return await runtime.configure(payload.host, payload.port)
 
-    @toolkit.tool('proxy_ca_certificate', requires=(Resource.VAULT_META, Action.READ), vault='none', read_only=True)
+    @toolkit.tool('proxy_ca_certificate', requires=(Resource.ENGAGEMENT, Action.READ), read_only=True)
     async def proxy_ca_certificate(
         include_pem: Annotated[bool, Field(description='Include the PEM text of the certificate.')] = False,
     ) -> Dict[str, Any]:

@@ -53,10 +53,7 @@ const ownerOptions = computed(() => [
   ...profiles.value.filter((profile) => include.value.has(profile.id)).map((profile) => ({ value: `p${profile.id}`, label: profile.name })),
 ])
 
-async function reload(): Promise<void> {
-  const vault = access.requireVault()
-
-  ;[profiles.value] = await Promise.all([sessionProfilesApi.list(vault)])
+async function reload(): Promise<void> {[profiles.value] = await Promise.all([sessionProfilesApi.list()])
   include.value = new Set(profiles.value.map((profile) => profile.id))
 
   for (const profile of profiles.value) {
@@ -70,7 +67,7 @@ async function reload(): Promise<void> {
 
 async function loadPreview(): Promise<void> {
   try {
-    preview.value = await accessApi.preview(access.requireVault(), { flow_ids: flowIds.value, unsafe: unsafe.value })
+    preview.value = await accessApi.preview({ flow_ids: flowIds.value, unsafe: unsafe.value })
   } catch (error) {
     ui.fail(error)
   }

@@ -12,13 +12,13 @@ applies_to:
 requires_context:
   - kind: asset
 requires_grants:
-  - vault_meta.read
+  - engagement.read
   - workspace.read
   - http_evidence.read
 compatible_with:
   - assets.read
   - targets.read
-  - vault.scope
+  - workspace.scope
   - history.read
   - annotations.set
   - notes.write

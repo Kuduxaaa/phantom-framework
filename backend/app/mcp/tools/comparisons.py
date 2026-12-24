@@ -17,7 +17,7 @@ from app.core.comparer.limits import MAX_NOTE_CHARS, MAX_SAVED, MAX_TITLE_CHARS
 from app.core.redaction import redact_text
 from app.mcp.disclosure import Disclosure
 from app.mcp.toolkit import Toolkit
-from app.mcp.tools.params import FlowId, VaultId
+from app.mcp.tools.params import FlowId
 from app.schemas.comparison import ComparisonCreate, ComparisonOptions, ComparisonRead
 
 
@@ -56,11 +56,10 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('comparison_list', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
     async def comparison_list(
-        vault_id: VaultId,
         limit:    Annotated[int, Field(ge=1, le=MAX_SAVED, description='Most comparisons returned.')] = 100,
     ) -> Dict[str, Any]:
         """
-        The vault's saved comparisons, pinned first, then most recently changed.
+        The workspace's saved comparisons, pinned first, then most recently changed.
 
         Returns:
             {comparisons: [{id, title, pinned, left, right, options, note,
@@ -72,12 +71,12 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            items: List[ComparisonRead] = await services.comparer.list(vault_id, limit)
+            items: List[ComparisonRead] = await services.comparer.list(limit)
 
         return {'comparisons': [comparison_result(item, disclosure) for item in items], **disclosure.marker}
 
     @toolkit.tool('comparison_get', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
-    async def comparison_get(vault_id: VaultId, comparison_id: ComparisonId) -> Dict[str, Any]:
+    async def comparison_get(comparison_id: ComparisonId) -> Dict[str, Any]:
         """
         One comparison: its two flows (summaries, no bodies) and how they are compared.
 
@@ -90,13 +89,12 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            item = await services.comparer.get(vault_id, comparison_id)
+            item = await services.comparer.get(comparison_id)
 
         return comparison_result(item, disclosure)
 
     @toolkit.tool('comparison_create', requires=(Resource.WORKSPACE, Action.CREATE))
     async def comparison_create(
-        vault_id:      VaultId,
         left_flow_id:  Annotated[FlowId, Field(description='Flow shown as A (from flow_list).')],
         right_flow_id: Annotated[FlowId, Field(description='Flow shown as B (from flow_list).')],
         title:         Annotated[Optional[str], Field(description='Title; default "Flow A vs flow B".', max_length=MAX_TITLE_CHARS)] = None,
@@ -104,10 +102,10 @@ def register(toolkit: Toolkit) -> None:
         part:          Annotated[Literal['request', 'response'], Field(description='Compare the requests or the responses.')] = 'response',
     ) -> Dict[str, Any]:
         """
-        Save a comparison of two flows of the vault for the user to open in the Comparer.
+        Save a comparison of two flows of the workspace for the user to open in the Comparer.
 
-        Fails with "not_found" when a flow is not in the vault's history
-        and "invalid_value" when the vault keeps 500 comparisons.
+        Fails with "not_found" when a flow is not in the workspace's history
+        and "invalid_value" when the workspace keeps 500 comparisons.
 
         Returns:
             The comparison (redacted by policy).
@@ -124,6 +122,6 @@ def register(toolkit: Toolkit) -> None:
         )
 
         async with toolkit.services() as services:
-            item = await services.comparer.create(vault_id, payload)
+            item = await services.comparer.create(payload)
 
         return comparison_result(item, disclosure)

@@ -7,7 +7,7 @@ the flat finding rows every import uses, plus:
   (`import:<tool>`) and named in its description with the template or
   rule, so the finding's origin is never lost;
 - the affected URL exactly as the tool reported it, so the import can
-  refuse results outside the vault's scope.
+  refuse results outside the workspace's scope.
 
 Adapters only read reports; Phantom never runs these tools.
 """

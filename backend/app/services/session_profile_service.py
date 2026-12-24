@@ -1,5 +1,5 @@
 """
-Session profiles of a vault (`docs/guides/session-profiles.md`).
+Session profiles of a workspace (`docs/guides/session-profiles.md`).
 
 The user provides test identities: headers and a scoped cookie jar,
 encrypted with the configuration key. Only the user creates, changes or
@@ -33,7 +33,7 @@ from app.schemas.session_profiles import (
 )
 from app.services.base import BaseService
 from app.services.proxy_service import ProxyService
-from app.services.vault_service import VaultService
+from app.services.workspace_service import WorkspaceService
 
 
 EVENT = 'session_profile.updated'
@@ -76,7 +76,7 @@ class SessionProfileService(BaseService):
         super().__init__(session, bus)
 
         self.settings = settings
-        self.vaults = VaultService(session, bus)
+        self.workspace = WorkspaceService(session, bus)
 
     def fernet(self) -> MultiFernet:
         secret = self.settings.PHANTOM_CONFIG_KEY
@@ -98,10 +98,10 @@ class SessionProfileService(BaseService):
         if in_agent_call():
             raise PermissionDeniedError(f'Session profiles hold the user\'s credentials; only the user can {action} them')
 
-    async def owned(self, vault_id: int, profile_id: int) -> SessionProfile:
+    async def owned(self, profile_id: int) -> SessionProfile:
         row = await self.session.get(SessionProfile, profile_id)
 
-        if row is None or row.vault_id != vault_id:
+        if row is None:
             raise NotFoundError('Session profile', profile_id)
 
         return row
@@ -112,7 +112,6 @@ class SessionProfileService(BaseService):
 
         return SessionProfileRead(
             id                = row.id,
-            vault_id          = row.vault_id,
             name              = row.name,
             role              = row.role,
             description       = row.description,
@@ -157,45 +156,44 @@ class SessionProfileService(BaseService):
 
         return merged
 
-    async def changed(self, vault_id: int, profile_id: int, action: str) -> None:
-        await self.announce(EVENT, {'profile_id': profile_id, 'action': action}, vault_id=vault_id)
+    async def changed(self, profile_id: int, action: str) -> None:
+        await self.announce(EVENT, {'profile_id': profile_id, 'action': action})
 
-    async def list(self, vault_id: int) -> List[SessionProfileRead]:
-        require(Resource.WORKSPACE, Action.READ, vault_id)
+    async def list(self) -> List[SessionProfileRead]:
+        require(Resource.WORKSPACE, Action.READ)
 
-        await self.vaults.get(vault_id)
-        rows = (await self.session.execute(select(SessionProfile).where(SessionProfile.vault_id == vault_id).order_by(func.lower(SessionProfile.name)))).scalars().all()
+        await self.workspace.get()
+        rows = (await self.session.execute(select(SessionProfile).order_by(func.lower(SessionProfile.name)))).scalars().all()
 
         return [self.read(row) for row in rows]
 
-    async def get(self, vault_id: int, profile_id: int) -> SessionProfileRead:
-        require(Resource.WORKSPACE, Action.READ, vault_id)
+    async def get(self, profile_id: int) -> SessionProfileRead:
+        require(Resource.WORKSPACE, Action.READ)
 
-        return self.read(await self.owned(vault_id, profile_id))
+        return self.read(await self.owned(profile_id))
 
-    async def name_taken(self, vault_id: int, name: str, exclude: Optional[int] = None) -> bool:
-        query = select(func.count()).select_from(SessionProfile).where(SessionProfile.vault_id == vault_id, func.lower(SessionProfile.name) == name.lower())
+    async def name_taken(self, name: str, exclude: Optional[int] = None) -> bool:
+        query = select(func.count()).select_from(SessionProfile).where(func.lower(SessionProfile.name) == name.lower())
 
         if exclude is not None:
             query = query.where(SessionProfile.id != exclude)
 
         return bool((await self.session.execute(query)).scalar_one())
 
-    async def create(self, vault_id: int, payload: SessionProfileCreate) -> SessionProfileRead:
+    async def create(self, payload: SessionProfileCreate) -> SessionProfileRead:
         self.refuse_agents('create')
 
-        await self.vaults.get(vault_id)
-        count = (await self.session.execute(select(func.count()).select_from(SessionProfile).where(SessionProfile.vault_id == vault_id))).scalar_one()
+        await self.workspace.get()
+        count = (await self.session.execute(select(func.count()).select_from(SessionProfile))).scalar_one()
 
         if count >= MAX_PROFILES:
             raise InvalidValueError(f'A workspace holds at most {MAX_PROFILES} session profiles', details={'limit': MAX_PROFILES})
 
-        if await self.name_taken(vault_id, payload.name):
+        if await self.name_taken(payload.name):
             raise ConflictError(f'A session profile named {payload.name} already exists in this workspace', details={'field': 'name'})
 
         secrets = {'headers': self.merge_headers(payload.headers, []), 'cookies': self.merge_cookies(payload.cookies, [])}
         row = SessionProfile(
-            vault_id    = vault_id,
             name        = payload.name,
             role        = payload.role or None,
             description = payload.description,
@@ -207,18 +205,18 @@ class SessionProfileService(BaseService):
         await self.session.flush()
         await self.commit()
         await self.session.refresh(row)
-        await self.changed(vault_id, row.id, 'created')
+        await self.changed(row.id, 'created')
 
         return self.read(row)
 
-    async def update(self, vault_id: int, profile_id: int, payload: SessionProfileUpdate) -> SessionProfileRead:
+    async def update(self, profile_id: int, payload: SessionProfileUpdate) -> SessionProfileRead:
         self.refuse_agents('change')
 
-        row = await self.owned(vault_id, profile_id)
+        row = await self.owned(profile_id)
         fields = payload.model_fields_set
 
         if 'name' in fields and payload.name:
-            if await self.name_taken(vault_id, payload.name, exclude=row.id):
+            if await self.name_taken(payload.name, exclude=row.id):
                 raise ConflictError(f'A session profile named {payload.name} already exists in this workspace', details={'field': 'name'})
 
             row.name = payload.name
@@ -246,39 +244,39 @@ class SessionProfileService(BaseService):
 
         await self.commit()
         await self.session.refresh(row)
-        await self.changed(vault_id, row.id, 'updated')
+        await self.changed(row.id, 'updated')
 
         return self.read(row)
 
-    async def remove(self, vault_id: int, profile_id: int) -> None:
+    async def remove(self, profile_id: int) -> None:
         self.refuse_agents('delete')
 
-        row = await self.owned(vault_id, profile_id)
+        row = await self.owned(profile_id)
 
         await self.session.delete(row)
         await self.commit()
-        await self.changed(vault_id, profile_id, 'deleted')
+        await self.changed(profile_id, 'deleted')
 
-    async def owned_all(self, vault_id: int) -> List[SessionProfile]:
+    async def owned_all(self) -> List[SessionProfile]:
         """
-        Every stored profile of a vault (rows, not reads), by name.
+        Every stored profile of a workspace (rows, not reads), by name.
         """
 
-        return list((await self.session.execute(select(SessionProfile).where(SessionProfile.vault_id == vault_id).order_by(func.lower(SessionProfile.name)))).scalars().all())
+        return list((await self.session.execute(select(SessionProfile).order_by(func.lower(SessionProfile.name)))).scalars().all())
 
-    async def values(self, vault_id: int, profile_id: int) -> ProfileValues:
+    async def values(self, profile_id: int) -> ProfileValues:
         """
         The decrypted values to apply to a send; never returned by the API.
         """
 
-        data = self.decrypt(await self.owned(vault_id, profile_id))
+        data = self.decrypt(await self.owned(profile_id))
 
         return ProfileValues(
             headers = tuple((name, value) for name, value in data.get('headers', [])),
             cookies = tuple(JarCookie(**item) for item in data.get('cookies', [])),
         )
 
-    async def mark(self, vault_id: int, profile_id: int, health: str, note: str) -> None:
+    async def mark(self, profile_id: int, health: str, note: str) -> None:
         """
         Record a profile's health (a check, or an authentication failure a
         Repeater send met).
@@ -286,15 +284,15 @@ class SessionProfileService(BaseService):
 
         row = await self.session.get(SessionProfile, profile_id)
 
-        if row is None or row.vault_id != vault_id:
+        if row is None:
             return
 
         row.health, row.health_note, row.health_checked_at = health, note[:500], datetime.now(timezone.utc)
         await self.commit()
         await self.session.refresh(row)
-        await self.changed(vault_id, profile_id, 'health')
+        await self.changed(profile_id, 'health')
 
-    async def check(self, vault_id: int, profile_id: int) -> SessionProfileRead:
+    async def check(self, profile_id: int) -> SessionProfileRead:
         """
         Send the profile's check request and record its health.
 
@@ -303,21 +301,21 @@ class SessionProfileService(BaseService):
             ScopeViolationError: The check URL is out of scope.
         """
 
-        require(Resource.TESTING, Action.EXECUTE, vault_id)
+        require(Resource.TESTING, Action.EXECUTE)
 
-        row = await self.owned(vault_id, profile_id)
+        row = await self.owned(profile_id)
 
         if not row.check:
             raise InvalidValueError('Set a check request on this profile first', details={'field': 'check'})
 
         check = ProfileCheck(**row.check)
         parts = urlsplit(check.url)
-        headers = apply_profile([], parts.hostname or '', parts.path or '/', await self.values(vault_id, profile_id))
-        flow = await ProxyService(self.session, self.bus).replay(vault_id, ReplayRequest(method=check.method, url=check.url, headers=headers))
+        headers = apply_profile([], parts.hostname or '', parts.path or '/', await self.values(profile_id))
+        flow = await ProxyService(self.session, self.bus).replay(ReplayRequest(method=check.method, url=check.url, headers=headers))
 
         body = flow.response_body.content if flow.response_body is not None and flow.response_body.encoding != 'base64' else ''
         health, note = health_of(flow.status_code, flow.error, body or '', check)
 
-        await self.mark(vault_id, profile_id, health, note)
+        await self.mark(profile_id, health, note)
 
-        return self.read(await self.owned(vault_id, profile_id))
+        return self.read(await self.owned(profile_id))

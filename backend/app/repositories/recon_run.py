@@ -15,12 +15,12 @@ class ReconRunRepository(BaseRepository[ReconRun]):
 
     model = ReconRun
 
-    async def running(self, vault_id: int) -> int:
+    async def running(self) -> int:
         """
-        How many runs of a vault are going.
+        How many runs of a workspace are going.
         """
 
-        return await self.count(ReconRun.vault_id == vault_id, ReconRun.status == ReconStatus.RUNNING.value)
+        return await self.count(ReconRun.status == ReconStatus.RUNNING.value)
 
     async def stop_running(self, reason: str) -> int:
         """
@@ -36,13 +36,13 @@ class ReconRunRepository(BaseRepository[ReconRun]):
 
         return int(result.rowcount or 0)
 
-    async def prune(self, vault_id: int, keep: int) -> None:
+    async def prune(self, keep: int) -> None:
         """
-        Drop the oldest finished runs of a vault past `keep`.
+        Drop the oldest finished runs of a workspace past `keep`.
         """
 
         old = (await self.session.execute(
-            select(ReconRun.id).where(ReconRun.vault_id == vault_id, ReconRun.status != ReconStatus.RUNNING.value).order_by(ReconRun.id.desc()).offset(keep)
+            select(ReconRun.id).where(ReconRun.status != ReconStatus.RUNNING.value).order_by(ReconRun.id.desc()).offset(keep)
         )).scalars().all()
 
         if old:

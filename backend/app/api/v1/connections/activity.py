@@ -52,7 +52,6 @@ async def activity(
     connections: Connections,
     agent_id:    Optional[str] = Query(default=None, max_length=24),
     token_id:    Optional[int] = Query(default=None, ge=1),
-    vault_id:    Optional[int] = Query(default=None, ge=1),
     outcome:     Optional[Literal['ok', 'denied', 'error']] = None,
     before:      Optional[int] = Query(default=None, ge=1),
     limit:       int = Query(default=50, ge=1, le=200),
@@ -66,7 +65,6 @@ async def activity(
     return await connections.audit.page(AuditFilter(
         agent_id  = agent.id if agent is not None else None,
         token_id  = token_id,
-        vault_id  = vault_id,
         outcome   = outcome,
         before_id = before,
         limit     = limit,

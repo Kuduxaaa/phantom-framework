@@ -146,7 +146,6 @@ export interface UsageSummary {
 }
 
 export interface PreviewRequest {
-  vault_id:         number
   conversation_id?: number | null
   refs:             { kind: string; id: number | string }[]
   share_context:    boolean

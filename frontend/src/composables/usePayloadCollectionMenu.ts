@@ -23,7 +23,7 @@ export function usePayloadCollectionMenu() {
   function download(collection: PayloadCollection, format: PayloadExport): void {
     const link = document.createElement('a')
 
-    link.href = exportUrl(store.requireVault(), collection.id, format.format, format.separator ?? 'newline')
+    link.href = exportUrl(collection.id, format.format, format.separator ?? 'newline')
     link.download = ''
     link.click()
   }
@@ -40,9 +40,7 @@ export function usePayloadCollectionMenu() {
     switch (action) {
       case 'open':       void store.open(collection.id); break
       case 'rename':     start('rename'); break
-      case 'dup:same':   void actions.duplicate(collection, 'same'); break
-      case 'dup:vault':  void actions.duplicate(collection, 'vault'); break
-      case 'dup:global': void actions.duplicate(collection, 'global'); break
+      case 'duplicate':  void actions.duplicate(collection); break
       case 'link':       void menu.copyLink('payloads', collection.id); break
       case 'attach':     menu.attach('payload_collection', collection.id, collection.name); break
       case 'archive':    void actions.archive(collection, true); break

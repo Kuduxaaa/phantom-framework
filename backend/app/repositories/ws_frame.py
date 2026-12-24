@@ -3,7 +3,7 @@ WebSocket frame queries.
 
 Frames are read per session (flow) in sequence order with keyset paging
 on `seq` (`uq_ws_frame_flow_seq`). The caller checks that the flow
-belongs to the vault first.
+belongs to the workspace first.
 """
 
 from dataclasses import dataclass

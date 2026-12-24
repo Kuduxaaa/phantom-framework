@@ -6,7 +6,7 @@
  */
 
 import { API_BASE } from '@/api/http'
-import type { FileKind, VaultFile } from '@/api/fileTypes'
+import type { FileKind, ResearchFile } from '@/api/fileTypes'
 import type { IconName } from '@/components/icons/icon-paths'
 
 export type FileViewer = 'markdown' | 'text' | 'image' | 'pdf' | 'hex'
@@ -34,7 +34,7 @@ export function kindIcon(kind: FileKind): IconName {
 /**
  * The viewer for a file. Quarantined files only get the hex view.
  */
-export function viewerFor(file: Pick<VaultFile, 'kind' | 'mime' | 'quarantined'>): FileViewer {
+export function viewerFor(file: Pick<ResearchFile, 'kind' | 'mime' | 'quarantined'>): FileViewer {
   if (file.quarantined) {
     return 'hex'
   }
@@ -57,15 +57,15 @@ export function viewerFor(file: Pick<VaultFile, 'kind' | 'mime' | 'quarantined'>
 /**
  * The URL of a file's bytes: shown in place (`inline`) or downloaded.
  */
-export function contentUrl(vaultId: number, id: number, inline = false): string {
-  return `${API_BASE}/vaults/${vaultId}/files/${id}/content` + (inline ? '?inline=true' : '')
+export function contentUrl(id: number, inline = false): string {
+  return `${API_BASE}/files/${id}/content` + (inline ? '?inline=true' : '')
 }
 
 /**
  * The download URL of one stored revision of a file.
  */
-export function revisionUrl(vaultId: number, id: number, number: number): string {
-  return `${API_BASE}/vaults/${vaultId}/files/${id}/revisions/${number}/content`
+export function revisionUrl(id: number, number: number): string {
+  return `${API_BASE}/files/${id}/revisions/${number}/content`
 }
 
 /**

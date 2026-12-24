@@ -56,9 +56,9 @@ class AssetRelationRepository(BaseRepository[AssetRelation]):
 
         return outgoing, incoming
 
-    async def touching(self, vault_id: int, asset_ids: Iterable[int], limit: int) -> List[AssetRelation]:
+    async def touching(self, asset_ids: Iterable[int], limit: int) -> List[AssetRelation]:
         """
-        Edges of a vault that start or end at any of some assets.
+        Edges of a workspace that start or end at any of some assets.
         """
 
         found: Dict[int, AssetRelation] = {}
@@ -66,7 +66,7 @@ class AssetRelationRepository(BaseRepository[AssetRelation]):
         for part in chunks(sorted(set(asset_ids))):
             rows = await self.all(
                 select(AssetRelation)
-                .where(AssetRelation.vault_id == vault_id, or_(AssetRelation.source_asset_id.in_(part), AssetRelation.target_asset_id.in_(part)))
+                .where(or_(AssetRelation.source_asset_id.in_(part), AssetRelation.target_asset_id.in_(part)))
                 .order_by(AssetRelation.id)
                 .limit(limit)
             )
@@ -84,33 +84,33 @@ class AssetRelationRepository(BaseRepository[AssetRelation]):
 
         return await self.count(AssetRelation.source_asset_id == asset_id, AssetRelation.peer_kind == peer_kind)
 
-    async def forget_missing_peers(self, vault_id: int) -> int:
+    async def forget_missing_peers(self) -> int:
         """
         Delete edges to findings and targets that no longer exist in the
-        vault.
+        workspace.
 
         Returns:
             Edges deleted.
         """
 
-        findings = select(Finding.id).join(Target, Finding.target_id == Target.id).where(Target.vault_id == vault_id)
-        targets = select(Target.id).where(Target.vault_id == vault_id)
+        findings = select(Finding.id).join(Target, Finding.target_id == Target.id)
+        targets = select(Target.id)
         total = 0
 
         for kind, alive in (('finding', findings), ('target', targets)):
             result = await self.session.execute(
-                delete(AssetRelation).where(AssetRelation.vault_id == vault_id, AssetRelation.peer_kind == kind, AssetRelation.peer_id.not_in(alive))
+                delete(AssetRelation).where(AssetRelation.peer_kind == kind, AssetRelation.peer_id.not_in(alive))
             )
             total += int(result.rowcount or 0)
 
         return total
 
-    async def of_vault(self, vault_id: int) -> List[AssetRelation]:
+    async def of_workspace(self) -> List[AssetRelation]:
         """
-        Every edge of a vault (a rebuild rewrites their provenance).
+        Every edge of a workspace (a rebuild rewrites their provenance).
         """
 
-        return await self.all(select(AssetRelation).where(AssetRelation.vault_id == vault_id).order_by(AssetRelation.id))
+        return await self.all(select(AssetRelation).order_by(AssetRelation.id))
 
     async def delete_ids(self, ids: Iterable[int]) -> None:
         """

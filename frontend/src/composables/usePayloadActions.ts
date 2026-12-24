@@ -9,7 +9,6 @@
 import { useLocalStorage } from '@vueuse/core'
 import { payloadsApi } from '@/api/resources'
 import type {
-  DuplicateTarget,
   PayloadAppendInput,
   PayloadCollection,
   PayloadCollectionInput,
@@ -19,14 +18,8 @@ import type {
 import { usePayloadsStore } from '@/stores/payloads'
 import { useUiStore } from '@/stores/ui'
 
-const TARGET_LABELS: Record<DuplicateTarget, string> = {
-  same:   'next to the original',
-  vault:  'here',
-  global: 'into the global library',
-}
-
 /**
- * Collection and item actions bound to the active vault.
+ * Collection and item actions.
  */
 export function usePayloadActions() {
   const store = usePayloadsStore()
@@ -56,7 +49,7 @@ export function usePayloadActions() {
 
   async function create(input: PayloadCollectionInput, global = false): Promise<PayloadCollection | null> {
     const created = await attempt(
-      () => (global ? payloadsApi.createGlobal(input) : payloadsApi.create(store.requireVault(), input)),
+      () => (global ? payloadsApi.createGlobal(input) : payloadsApi.create(input)),
       (collection) => `Created ${collection.name}`,
     )
 
@@ -69,7 +62,7 @@ export function usePayloadActions() {
   }
 
   async function update(id: number, input: PayloadCollectionInput): Promise<boolean> {
-    const updated = await attempt(() => payloadsApi.update(store.requireVault(), id, input))
+    const updated = await attempt(() => payloadsApi.update(id, input))
 
     if (updated) {
       store.upsert(updated)
@@ -78,10 +71,10 @@ export function usePayloadActions() {
     return Boolean(updated)
   }
 
-  async function duplicate(collection: PayloadCollection, target: DuplicateTarget): Promise<void> {
+  async function duplicate(collection: PayloadCollection): Promise<void> {
     const copy = await attempt(
-      () => payloadsApi.duplicate(store.requireVault(), collection.id, target),
-      (result) => `Copied ${TARGET_LABELS[target]} as ${result.name}`,
+      () => payloadsApi.duplicate(collection.id),
+      (result) => `Copied as ${result.name}`,
     )
 
     if (copy) {
@@ -91,9 +84,8 @@ export function usePayloadActions() {
   }
 
   async function archive(collection: PayloadCollection, archived: boolean): Promise<void> {
-    const vaultId = store.requireVault()
     const result = await attempt(
-      () => (archived ? payloadsApi.archive(vaultId, collection.id) : payloadsApi.restore(vaultId, collection.id)),
+      () => (archived ? payloadsApi.archive(collection.id) : payloadsApi.restore(collection.id)),
       () => (archived ? `Archived ${collection.name}` : `Restored ${collection.name}`),
     )
 
@@ -103,7 +95,7 @@ export function usePayloadActions() {
   }
 
   async function remove(collection: PayloadCollection): Promise<void> {
-    const done = await attempt(() => payloadsApi.remove(store.requireVault(), collection.id).then(() => true), () => `Deleted ${collection.name}`)
+    const done = await attempt(() => payloadsApi.remove(collection.id).then(() => true), () => `Deleted ${collection.name}`)
 
     if (done) {
       store.collections = store.collections.filter((item) => item.id !== collection.id)
@@ -113,7 +105,7 @@ export function usePayloadActions() {
 
   async function append(id: number, input: PayloadAppendInput, message = true): Promise<boolean> {
     const change = await attempt(
-      () => payloadsApi.append(store.requireVault(), id, input),
+      () => payloadsApi.append(id, input),
       message ? (result) => `Added ${result.affected.toLocaleString()} to ${result.collection.name}` : undefined,
     )
 
@@ -130,7 +122,7 @@ export function usePayloadActions() {
   }
 
   async function editItem(id: number, itemId: number, value: string): Promise<boolean> {
-    const item = await attempt(() => payloadsApi.editItem(store.requireVault(), id, itemId, value))
+    const item = await attempt(() => payloadsApi.editItem(id, itemId, value))
 
     if (item) {
       store.items = store.items.map((existing) => (existing.id === item.id ? item : existing))
@@ -141,7 +133,7 @@ export function usePayloadActions() {
 
   async function removeItems(id: number, selection: PayloadSelection): Promise<boolean> {
     const change = await attempt(
-      () => payloadsApi.removeItems(store.requireVault(), id, selection),
+      () => payloadsApi.removeItems(id, selection),
       (result) => `Deleted ${result.affected.toLocaleString()} ${result.affected === 1 ? 'item' : 'items'}`,
     )
 
@@ -155,7 +147,7 @@ export function usePayloadActions() {
 
   async function normalize(id: number, input: PayloadNormalizeInput): Promise<void> {
     const change = await attempt(
-      () => payloadsApi.normalize(store.requireVault(), id, input),
+      () => payloadsApi.normalize(id, input),
       (result) => (result.affected ? `Changed ${result.affected.toLocaleString()} items` : 'Nothing to change'),
     )
 

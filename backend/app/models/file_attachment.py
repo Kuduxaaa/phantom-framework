@@ -2,7 +2,7 @@
 Files attached to findings and reports as evidence
 (`docs/design/file-attachments.md`).
 
-An attachment links a vault file to one object without copying bytes
+An attachment links a workspace file to one object without copying bytes
 and pins the revision that was evidence. It keeps the file's name, size,
 SHA-256 and type as they were, so the object still shows its evidence
 after the file is deleted for good (`file_id` is then null). The object
@@ -27,8 +27,7 @@ class FileAttachment(Base):
     __tablename__ = 'file_attachments'
 
     id = Column(Integer, primary_key=True)
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False)
-    file_id = Column(Integer, ForeignKey('vault_files.id', ondelete='SET NULL'), nullable=True)
+    file_id = Column(Integer, ForeignKey('research_files.id', ondelete='SET NULL'), nullable=True)
 
     object_kind = Column(String(16), nullable=False)
     object_id = Column(Integer, nullable=False)
@@ -47,7 +46,7 @@ class FileAttachment(Base):
     updated_at = Column(DateTime(timezone=True), nullable=False)
 
     __table_args__ = (
-        Index('ix_file_attachment_object', 'vault_id', 'object_kind', 'object_id'),
+        Index('ix_file_attachment_object', 'object_kind', 'object_id'),
         Index('ix_file_attachment_file', 'file_id', 'object_kind', 'object_id', unique=True),
     )
 

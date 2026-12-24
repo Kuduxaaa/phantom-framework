@@ -21,7 +21,7 @@ Each record is reported as one import row; nothing is sent anywhere.
 import json
 import re
 
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 from xml.etree import ElementTree
 
 from app.core.assets.drafts import AssetDraft, Evidence

@@ -2,7 +2,7 @@
 Passive data providers (`docs/guides/assets.md`, "Passive providers").
 
 Every lookup is the user's: agents neither look up nor set keys. A
-lookup is only for a domain the vault's scope allows, counts against
+lookup is only for a domain the workspace's scope allows, counts against
 the provider's daily quota (attempts count too), and sends nothing to
 the target. Names found become `discovered` assets observed by
 `provider` with the provider, domain and date as their source record,
@@ -17,7 +17,6 @@ from typing import Any, Dict, List, Optional
 import httpx
 
 from app.config import Settings
-from app.core.assets.drafts import Evidence
 from app.core.assets.keys import host_draft
 from app.core.assets.providers import PROVIDERS, Provider
 from app.core.assets.structure import with_parents
@@ -122,17 +121,17 @@ class ProviderService(AssetAccess):
 
         return response.text
 
-    async def names(self, vault_id: int, payload: ProviderLookup) -> List[str]:
+    async def names(self, payload: ProviderLookup) -> List[str]:
         """
         The names a provider knows at or below an in-scope domain; counts
         against its daily quota.
         """
 
         provider = self.provider(payload.provider)
-        vault = await self.vault(vault_id)
+        workspace = await self.workspace()
         domain = payload.domain.strip().lower().lstrip('*.').rstrip('.')
 
-        if not vault.scope.allows(domain):
+        if not workspace.scope.allows(domain):
             raise InvalidValueError(f'{domain} is not in this workspace\'s scope; providers are asked only about in-scope names', details={'domain': domain})
 
         state = await self.state()
@@ -159,7 +158,7 @@ class ProviderService(AssetAccess):
         except ValueError as error:
             raise InvalidValueError(f'{provider.title}: {error}', details={'provider': provider.name}) from error
 
-    async def lookup(self, vault_id: int, payload: ProviderLookup) -> Dict[str, Any]:
+    async def lookup(self, payload: ProviderLookup) -> Dict[str, Any]:
         """
         Ask one provider about an in-scope domain and record what it
         names.
@@ -173,9 +172,9 @@ class ProviderService(AssetAccess):
         user_only('Looking up a passive provider')
 
         provider = self.provider(payload.provider)
-        vault = await self.vault(vault_id)
+        workspace = await self.workspace()
         domain = payload.domain.strip().lower().lstrip('*.').rstrip('.')
-        names = await self.names(vault_id, payload)
+        names = await self.names(payload)
         used = self.used_today(dict((await self.state()).get(provider.name) or {}))
 
         now = datetime.now(timezone.utc)
@@ -188,10 +187,10 @@ class ProviderService(AssetAccess):
             if draft is not None:
                 items.append((source, with_parents(draft)))
 
-        stats = await AssetWriter(self.session, vault_id, vault.scope, actor=current_actor(), review=ReviewState.DISCOVERED).write(items) if items else None
+        stats = await AssetWriter(self.session, workspace.scope, actor=current_actor(), review=ReviewState.DISCOVERED).write(items) if items else None
         await self.commit()
 
         if stats is not None:
-            await self.changed(vault_id, 'imported', sorted(stats.created_ids))
+            await self.changed('imported', sorted(stats.created_ids))
 
         return {'provider': provider.name, 'domain': domain, 'names': len(names), 'created': len(stats.created_ids) if stats else 0, 'used_today': used, 'daily_limit': provider.daily_limit}

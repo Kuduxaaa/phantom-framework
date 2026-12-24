@@ -3,7 +3,7 @@
 Before any of Botonomus is reused for Phantom's research browser
 (roadmap M2, BROWSER), this audit records what the code is, under which
 terms it can be used, and which parts fit a browser whose job is to let
-the user test, with their authorization, the applications in a vault's
+the user test, with their authorization, the applications in a workspace's
 scope.
 
 Audited: Botonomus 0.4.1 (`3f0cbe9`, "Keep the Client browser profile
@@ -28,7 +28,7 @@ between runs"), about 13,600 lines of Python in `src/botonomus`.
 |---|---:|---|---|
 | `browser` | ~2,000 | Finds or installs a Chrome build, builds the command line (`--user-data-dir`, `--remote-debugging-port` on `127.0.0.1` with a free port, `--proxy-server`), starts and watches the process | **Adapt.** Launching a dedicated profile with Phantom's proxy and a loopback-only debugging port is what M2 needs. The installer of Botonomus's own patched Chromium is left out (see below). |
 | `cdp` | ~1,800 | A native Chrome DevTools Protocol client over a WebSocket that refuses anything but loopback, with page, input and locator helpers | **Adopt.** Observing navigation and network events and taking screenshots for evidence needs exactly this, without Playwright. |
-| `profiles` | ~500 | Profile directories, a lease so two runs never share one, preferences; `warmup` browses popular sites so a profile looks used | **Adapt** the store and lease (one profile per vault, owned and deletable). **Leave out** warm-up: it visits third-party sites the vault does not cover. |
+| `profiles` | ~500 | Profile directories, a lease so two runs never share one, preferences; `warmup` browses popular sites so a profile looks used | **Adapt** the store and lease (one profile per workspace, owned and deletable). **Leave out** warm-up: it visits third-party sites the workspace does not cover. |
 | `network` | ~1,000 | A loopback SOCKS5 forwarder that adds upstream proxy credentials, tunnels, GeoIP lookup of a proxy's exit | **Not needed.** Phantom's browser talks to Phantom's own proxy on loopback; the forwarder's credential handling is sound but has no use here, and GeoIP calls an outside service. |
 | `fingerprint` | ~900 | Persona switches (`--bn-seed`, time zone, hardware concurrency, device memory, GPU strings) read by a patched Chromium to present a chosen device | **Leave out.** |
 | `human` | ~1,400 | Human-like mouse paths, typing rhythm and dwell times | **Leave out.** |
@@ -56,8 +56,8 @@ over, and nothing in Phantom will depend on the patched build.
   process that reaches the port controls the browser. Phantom should
   additionally keep the port out of any API response and agent output.
 - Launch with a dedicated `--user-data-dir` under Phantom's data
-  directory, per vault, never the user's everyday profile; deleting the
-  vault's browser deletes that directory.
+  directory, per workspace, never the user's everyday profile; deleting the
+  workspace's browser deletes that directory.
 - Point `--proxy-server` at Phantom's proxy on loopback, so every request
   is scope-checked, captured and stopped by the emergency stop like any
   other traffic. The proxy CA is trusted by that profile only.
@@ -70,7 +70,7 @@ over, and nothing in Phantom will depend on the patched build.
    `THIRD_PARTY_NOTICES.md`.
 2. Write Phantom's launcher from `browser/arguments.py` and
    `browser/process.py`: system Chrome or Chromium, dedicated profile per
-   vault, Phantom's proxy, loopback debugging port.
+   workspace, Phantom's proxy, loopback debugging port.
 3. Build the profile store on `profiles/store.py` and `lease.py`.
-4. Link navigation, network events and screenshots to the vault
+4. Link navigation, network events and screenshots to the workspace
    (M2 BROWSER items 4 to 8).

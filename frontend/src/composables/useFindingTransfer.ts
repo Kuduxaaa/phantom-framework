@@ -15,23 +15,21 @@ import { findingsApi } from '@/api/resources'
 import type { FindingImportFormat, FindingImportResult } from '@/api/types'
 import { useRedactionStore } from '@/stores/redaction'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { findingExportUrl, type FindingExportFilters, type FindingExportFormat } from '@/utils/findingExport'
 
 export function useFindingTransfer(filters: () => FindingExportFilters) {
   const redaction = useRedactionStore()
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const ui = useUiStore()
 
   const busy = ref<boolean>(false)
   const canReveal = computed<boolean>(() => (redaction.policy?.export.mode ?? 'redact') !== 'redact')
 
   async function exportAs(format: FindingExportFormat, reveal: boolean): Promise<void> {
-    const vaultId = vaults.activeId
+    if (!workspace.ready || busy.value) return
 
-    if (vaultId === null || busy.value) return
-
-    const url = findingExportUrl(vaultId, filters(), format, reveal)
+    const url = findingExportUrl(filters(), format, reveal)
 
     busy.value = true
 
@@ -54,12 +52,10 @@ export function useFindingTransfer(filters: () => FindingExportFilters) {
   }
 
   async function importText(format: FindingImportFormat, content: string, dryRun: boolean, targetId: number | null): Promise<FindingImportResult | null> {
-    const vaultId = vaults.activeId
-
-    if (vaultId === null) return null
+    if (!workspace.ready) return null
 
     try {
-      return await findingsApi.importFindings(vaultId, { format, content, dry_run: dryRun, target_id: targetId ?? undefined })
+      return await findingsApi.importFindings({ format, content, dry_run: dryRun, target_id: targetId ?? undefined })
     } catch (error) {
       ui.fail(error)
 

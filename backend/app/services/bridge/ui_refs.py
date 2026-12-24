@@ -1,9 +1,8 @@
 """
-Resolve the object of an interface action in the conversation's vault
+Resolve the object of an interface action
 (`docs/agents/ui-control.md`, "What an agent can open").
 
-An object of another vault, or one that does not exist, is reported the
-same way (`not_found`), so an agent cannot probe other vaults. The label
+An object that does not exist is reported as `not_found`. The label
 shown in the user's toast is short and has credentials masked.
 """
 
@@ -67,26 +66,26 @@ def short(text: Optional[str]) -> str:
     return value if len(value) <= LABEL_LIMIT else value[:LABEL_LIMIT - 1] + '…'
 
 
-async def row(session: AsyncSession, kind: str, object_id: int) -> Optional[Tuple[Optional[int], str, Dict[str, Any]]]:
+async def row(session: AsyncSession, kind: str, object_id: int) -> Optional[Tuple[str, Dict[str, Any]]]:
     """
-    (vault id, label, extra) of one object, or None when it does not exist.
+    (label, extra) of one object, or None when it does not exist.
     """
 
     if kind == 'flow':
-        found = (await session.execute(select(ProxyFlow.vault_id, ProxyFlow.method, ProxyFlow.host, ProxyFlow.path).where(ProxyFlow.id == object_id))).first()
+        found = (await session.execute(select(ProxyFlow.method, ProxyFlow.host, ProxyFlow.path).where(ProxyFlow.id == object_id))).first()
 
-        return (found[0], f'{found[1]} {found[2]}{found[3]}', {}) if found else None
+        return (f'{found[0]} {found[1]}{found[2]}', {}) if found else None
 
     if kind == 'finding':
-        found = (await session.execute(select(Target.vault_id, Finding.title).join(Target, Target.id == Finding.target_id).where(Finding.id == object_id))).first()
+        found = (await session.execute(select(Finding.title).join(Target, Target.id == Finding.target_id).where(Finding.id == object_id))).first()
 
-        return (found[0], found[1], {}) if found else None
+        return (found[0], {}) if found else None
 
     if kind == 'report_section':
-        query = select(Report.vault_id, ReportSection.title, ReportSection.report_id).join(Report, Report.id == ReportSection.report_id)
+        query = select(ReportSection.title, ReportSection.report_id).join(Report, Report.id == ReportSection.report_id)
         found = (await session.execute(query.where(ReportSection.id == object_id))).first()
 
-        return (found[0], found[1], {'report_id': found[2]}) if found else None
+        return (found[0], {'report_id': found[1]}) if found else None
 
     model, label = {
         'note':         (Note, Note.title),
@@ -96,22 +95,22 @@ async def row(session: AsyncSession, kind: str, object_id: int) -> Optional[Tupl
         'asset':        (ResearchAsset, ResearchAsset.value),
     }[kind]
 
-    found = (await session.execute(select(model.vault_id, label).where(model.id == object_id))).first()
+    found = (await session.execute(select(label).where(model.id == object_id))).first()
 
-    return (found[0], found[1] or f'{KIND_NAMES[kind]} {object_id}', {}) if found else None
+    return (found[0] or f'{KIND_NAMES[kind]} {object_id}', {}) if found else None
 
 
-async def resolve(session: AsyncSession, kind: str, object_id: int, vault_id: int) -> Resolved:
+async def resolve(session: AsyncSession, kind: str, object_id: int) -> Resolved:
     """
-    The object of an action, in the conversation's vault.
+    The object of an action.
 
     Raises:
-        NotFoundError: Unknown, or in another vault.
+        NotFoundError: Unknown object.
     """
 
     found = await row(session, kind, object_id)
 
-    if found is None or found[0] != vault_id:
+    if found is None:
         raise NotFoundError(KIND_NAMES[kind].capitalize(), object_id)
 
-    return Resolved(kind, object_id, short(found[1]), found[2])
+    return Resolved(kind, object_id, short(found[0]), found[1])

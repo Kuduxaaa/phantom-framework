@@ -77,11 +77,11 @@ def test_settings_keep_rule_ids_and_survive_a_restart(settings: Settings) -> Non
         assert client.app.state.container.proxy.capture.filter.rules[0].id == rule_id
 
 
-def test_filtered_traffic_is_relayed_counted_and_not_recorded(client: TestClient, vault: dict, settings: Settings) -> None:
+def test_filtered_traffic_is_relayed_counted_and_not_recorded(client: TestClient, workspace: dict, settings: Settings) -> None:
     """
     Out-of-scope hosts, static assets and excluded paths still reach the
     client but are not stored; each is counted by reason in the proxy
-    status, the capture counters and the vault statistics.
+    status, the capture counters and the workspace statistics.
     """
 
     put_capture(client, in_scope_only=True, exclude_static=True, rules=[
@@ -89,7 +89,7 @@ def test_filtered_traffic_is_relayed_counted_and_not_recorded(client: TestClient
     ])
 
     with sized_server() as base:
-        start_proxy(client, vault['id'])
+        start_proxy(client)
         port = base.rsplit(':', 1)[1]
 
         for url in (f'{base}/keep', f'http://localhost:{port}/out', f'{base}/logo.png', f'{base}/skip/1'):
@@ -97,16 +97,16 @@ def test_filtered_traffic_is_relayed_counted_and_not_recorded(client: TestClient
 
     wait_until(lambda: client.get(f'{API}/proxy/status').json()['skipped'] == 3)
 
-    flows = wait_until(lambda: stored_flows(client, vault['id']))
+    flows = wait_until(lambda: stored_flows(client))
     counters = client.get(f'{API}/proxy/capture').json()['counters']
-    stats = client.get(f'{API}/vaults/{vault["id"]}/flows/stats').json()
+    stats = client.get(f'{API}/flows/stats').json()
 
     assert [flow.path for flow in flows] == ['/keep']
     assert counters['skipped_by_reason'] == {'out_of_scope': 1, 'static': 1, 'excluded': 1}
     assert stats['skipped_by_filter'] == 3 and stats['skipped_by_reason'] == counters['skipped_by_reason']
 
 
-def test_include_rules_record_only_matching_exchanges(client: TestClient, vault: dict, settings: Settings) -> None:
+def test_include_rules_record_only_matching_exchanges(client: TestClient, workspace: dict, settings: Settings) -> None:
     """
     With an include rule only matching exchanges are recorded; turning
     the filter off records everything again.
@@ -115,7 +115,7 @@ def test_include_rules_record_only_matching_exchanges(client: TestClient, vault:
     put_capture(client, rules=[{'action': 'include', 'field': 'path', 'operator': 'wildcard', 'value': '/api/*'}])
 
     with sized_server() as base:
-        start_proxy(client, vault['id'])
+        start_proxy(client)
 
         through_proxy(settings, f'{base}/api/users')
         through_proxy(settings, f'{base}/home')
@@ -125,7 +125,7 @@ def test_include_rules_record_only_matching_exchanges(client: TestClient, vault:
         put_capture(client)
         through_proxy(settings, f'{base}/home')
 
-        wait_until(lambda: len(stored_flows(client, vault['id'])) == 2)
+        wait_until(lambda: len(stored_flows(client)) == 2)
 
-    assert [flow.path for flow in stored_flows(client, vault['id'])] == ['/api/users', '/home']
+    assert [flow.path for flow in stored_flows(client)] == ['/api/users', '/home']
     assert client.get(f'{API}/proxy/capture').json()['counters']['skipped_by_reason'] == {'not_included': 1}

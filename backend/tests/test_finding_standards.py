@@ -7,7 +7,7 @@ as cross-references only.
 from fastapi.testclient import TestClient
 
 from app.core.findings.standards import OWASP_2021, standards_of
-from tests.reports_support import complete_pentest, engagement, finding, report_url, target
+from tests.reports_support import complete_pentest, engagement, finding, report_url
 
 
 def test_known_weaknesses_map_to_their_category() -> None:
@@ -27,15 +27,15 @@ def test_every_weakness_belongs_to_one_category_only() -> None:
             seen[cwe] = category.id
 
 
-def test_findings_and_reports_carry_the_references(client: TestClient, vault: dict) -> None:
-    data = engagement(client, vault)
-    report = complete_pentest(client, vault, data)
-    plain = finding(client, vault['id'], data['target']['id'], title='No CWE yet')
+def test_findings_and_reports_carry_the_references(client: TestClient, workspace: dict) -> None:
+    data = engagement(client, workspace)
+    report = complete_pentest(client, workspace, data)
+    plain = finding(client, data['target']['id'], title='No CWE yet')
 
-    assert [item['id'] for item in client.get(f'/api/v1/vaults/{vault["id"]}/findings/{data["high"]["id"]}').json()['standards']] == ['A03:2021', '6.2.4']
+    assert [item['id'] for item in client.get(f'/api/v1/findings/{data["high"]["id"]}').json()['standards']] == ['A03:2021', '6.2.4']
     assert plain['standards'] == []
 
-    markdown = client.get(f'{report_url(vault["id"], report["id"])}/export').text
+    markdown = client.get(f'{report_url(report["id"])}/export').text
 
     assert '[OWASP Top 10:2021 A03:2021](https://owasp.org/Top10/A03_2021-Injection/): Injection' in markdown
     assert 'PCI DSS v4.0 6.2.4' in markdown and 'Related: Injection attacks' in markdown

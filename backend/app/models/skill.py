@@ -2,14 +2,14 @@
 The Skills Engine registry (`docs/design/skills-engine.md`, "Data").
 
 `skills` is one skill in one scope: built-in (shipped with Phantom),
-global (the user's library) or a vault's own (removed with the vault).
+global (the user's library) or a workspace's own (removed with the workspace).
 Its id (`slug`) is unique within the scope; the same id in a narrower
 scope shadows the wider one. `current_number` points at the current row
 of `skill_versions`, whose rows are immutable: every saved change is a
 new version, a restore copies an old one forward.
 
-`skill_vault_settings` turns a built-in or global skill on or off for one
-vault without touching the library. `skill_usage` records which skill
+`skill_settings` turns a built-in or global skill on or off for one
+workspace without touching the library. `skill_usage` records which skill
 version and part a conversation received, with the tokens it cost, for
 the "in use" chips, the conversation budget and audit.
 """
@@ -25,7 +25,7 @@ class Skill(BaseModel):
     """
     One skill in one scope.
 
-    `scope_key` is `builtin`, `global` or `vault:<id>`, so the slug is
+    `scope_key` is `builtin`, `global` or `workspace:<id>`, so the slug is
     unique per scope with a plain unique constraint. `enabled` is the
     user's switch; seeding built-in skills never changes it.
     """
@@ -34,15 +34,12 @@ class Skill(BaseModel):
 
     slug = Column(String(64), nullable=False)
     scope = Column(String(8), nullable=False)
-    scope_key = Column(String(24), nullable=False)
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=True)
 
     current_number = Column(Integer, nullable=False, default=1, server_default='1')
     enabled = Column(Boolean, nullable=False, default=True, server_default=true())
 
     __table_args__ = (
-        UniqueConstraint('scope_key', 'slug', name='uq_skill_scope_slug'),
-        Index('ix_skill_vault', 'vault_id'),
+        UniqueConstraint('scope', 'slug', name='uq_skill_scope_slug'),
     )
 
     def __repr__(self) -> str:
@@ -50,7 +47,7 @@ class Skill(BaseModel):
         Text representation of a skill.
         """
 
-        return f'<Skill {self.scope_key}/{self.slug}>'
+        return f'<Skill {self.scope}/{self.slug}>'
 
 
 class SkillVersion(Base):
@@ -102,18 +99,6 @@ class SkillVersion(Base):
     )
 
 
-class SkillVaultSetting(Base):
-    """
-    A built-in or global skill switched on or off for one vault.
-    """
-
-    __tablename__ = 'skill_vault_settings'
-
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), primary_key=True)
-    skill_id = Column(Integer, ForeignKey('skills.id', ondelete='CASCADE'), primary_key=True)
-    enabled = Column(Boolean, nullable=False)
-
-
 class SkillUsage(Base):
     """
     One skill part a conversation received.
@@ -127,7 +112,6 @@ class SkillUsage(Base):
     id = Column(Integer, primary_key=True)
     conversation_id = Column(Integer, ForeignKey('agent_conversations.id', ondelete='CASCADE'), nullable=False)
     skill_id = Column(Integer, ForeignKey('skills.id', ondelete='SET NULL'), nullable=True)
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False)
 
     slug = Column(String(64), nullable=False)
     scope = Column(String(8), nullable=False)

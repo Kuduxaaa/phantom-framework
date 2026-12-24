@@ -77,9 +77,9 @@ class FileRevisionRepository(BaseRepository[FileRevision]):
 
         return set(result.scalars().all())
 
-    async def unreferenced(self, vault_id: int, refs: Iterable[str]) -> Set[str]:
+    async def unreferenced(self, refs: Iterable[str]) -> Set[str]:
         """
-        Those of the given references no revision of the vault holds.
+        Those of the given references no revision of the workspace holds.
         """
 
         wanted = set(refs)
@@ -89,7 +89,7 @@ class FileRevisionRepository(BaseRepository[FileRevision]):
 
         result = await self.session.execute(
             select(FileRevision.storage_ref)
-            .where(FileRevision.vault_id == vault_id, FileRevision.storage_ref.in_(sorted(wanted)))
+            .where(FileRevision.storage_ref.in_(sorted(wanted)))
             .distinct()
         )
 
@@ -114,13 +114,13 @@ class FileRevisionRepository(BaseRepository[FileRevision]):
         if chosen:
             await self.session.execute(delete(FileRevision).where(FileRevision.id.in_(chosen)))
 
-    async def totals(self, vault_id: int) -> Tuple[int, int]:
+    async def totals(self) -> Tuple[int, int]:
         """
-        (revision count, bytes all revisions describe) of a vault.
+        (revision count, bytes all revisions describe) of a workspace.
         """
 
         result = await self.session.execute(
-            select(func.count(), func.coalesce(func.sum(FileRevision.size), 0)).where(FileRevision.vault_id == vault_id)
+            select(func.count(), func.coalesce(func.sum(FileRevision.size), 0))
         )
 
         count, size = result.one()

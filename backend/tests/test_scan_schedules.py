@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 from app.models import Scan, ScanStatus
 from app.services.scan_schedules import run_due
 from tests.agent_support import issue_token
-from tests.annotations_support import target, vault_url
+from tests.annotations_support import target, workspace_url
 
 
 def due(client: TestClient, minutes: int = 0) -> int:
@@ -34,11 +34,11 @@ def set_status(client: TestClient, scan_id: int, status: ScanStatus) -> None:
     client.portal.call(change)
 
 
-def finish(client: TestClient, vault: dict, scan_id: int) -> None:
+def finish(client: TestClient, workspace: dict, scan_id: int) -> None:
     deadline = time.time() + 20
 
     while time.time() < deadline:
-        if client.get(f'{vault_url(vault["id"])}/scans/{scan_id}').json()['status'] in ('completed', 'failed', 'cancelled'):
+        if client.get(f'{workspace_url()}/scans/{scan_id}').json()['status'] in ('completed', 'failed', 'cancelled'):
             return
 
         time.sleep(0.2)
@@ -46,9 +46,9 @@ def finish(client: TestClient, vault: dict, scan_id: int) -> None:
     raise AssertionError('scan did not finish')
 
 
-def test_schedules_run_through_the_normal_checks(client: TestClient, vault: dict) -> None:
-    host = target(client, vault['id'], '127.0.0.1')
-    base = f'{vault_url(vault["id"])}/scan-schedules'
+def test_schedules_run_through_the_normal_checks(client: TestClient, workspace: dict) -> None:
+    host = target(client, '127.0.0.1')
+    base = f'{workspace_url()}/scan-schedules'
 
     created = client.post(base, json={'target_id': host['id'], 'url': 'http://127.0.0.1:9/', 'config': {'engines': ['crawler'], 'crawl': {'depth': 0, 'max_pages': 1}, 'http': {'timeout': 1}}, 'every_hours': 6, 'first_in_minutes': 0})
 
@@ -63,13 +63,13 @@ def test_schedules_run_through_the_normal_checks(client: TestClient, vault: dict
     assert (ran['last_outcome'], ran['last_scan_id'] is not None) == ('started', True)
     assert due(client) == 0
 
-    finish(client, vault, ran['last_scan_id'])
+    finish(client, workspace, ran['last_scan_id'])
     set_status(client, ran['last_scan_id'], ScanStatus.RUNNING)
 
     assert client.post(f'{base}/{schedule["id"]}/run').json()['last_outcome'] == 'skipped'
 
     set_status(client, ran['last_scan_id'], ScanStatus.COMPLETED)
-    client.patch(vault_url(vault['id']), json={'scope_rules': {'in': ['elsewhere.test'], 'out': []}})
+    client.patch('/api/v1/workspace', json={'scope_rules': {'in': ['elsewhere.test'], 'out': []}})
 
     refused = client.post(f'{base}/{schedule["id"]}/run').json()
 
@@ -81,10 +81,10 @@ def test_schedules_run_through_the_normal_checks(client: TestClient, vault: dict
     assert client.delete(f'{base}/{schedule["id"]}').status_code == 204
 
 
-def test_agents_cannot_schedule(client: TestClient, vault: dict) -> None:
-    host = target(client, vault['id'], '127.0.0.1')
+def test_agents_cannot_schedule(client: TestClient, workspace: dict) -> None:
+    host = target(client, '127.0.0.1')
     token, _ = issue_token(client, preset='full_access')
 
-    response = client.post(f'{vault_url(vault["id"])}/scan-schedules', json={'target_id': host['id'], 'every_hours': 1}, headers={'Authorization': f'Bearer {token}'})
+    response = client.post(f'{workspace_url()}/scan-schedules', json={'target_id': host['id'], 'every_hours': 1}, headers={'Authorization': f'Bearer {token}'})
 
     assert response.status_code in (401, 403)

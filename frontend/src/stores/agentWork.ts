@@ -1,5 +1,5 @@
 /**
- * Tasks and approval requests of the active vault's conversations: the
+ * Tasks and approval requests of the active workspace's conversations: the
  * progress rows and approval cards of the Agent page and panel. Only the
  * user decides approvals and pauses or resumes tasks; cancelling is the
  * Stop control. `bridge.task` and `bridge.approval` keep them current.
@@ -12,7 +12,7 @@ import { realtime } from '@/api/realtime'
 import type { Approval, Task } from '@/api/bridgeTypes'
 import { isOpenTask } from '@/utils/agent/activity'
 import { useUiStore } from './ui'
-import { useVaultsStore } from './vaults'
+import { useWorkspaceStore } from './workspace'
 
 export const useAgentWorkStore = defineStore('agentWork', () => {
   const tasks = ref<Task[]>([])
@@ -21,21 +21,21 @@ export const useAgentWorkStore = defineStore('agentWork', () => {
 
   let wanted = false
 
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const ui = useUiStore()
 
   /**
-   * Read the vault's tasks and approval requests.
+   * Read the workspace's tasks and approval requests.
    */
   async function load(): Promise<void> {
     wanted = true
 
-    if (vaults.activeId === null) {
+    if (!workspace.ready) {
       return
     }
 
     try {
-      const [nextTasks, nextApprovals] = await Promise.all([bridgeApi.tasks(vaults.activeId), bridgeApi.approvals(vaults.activeId)])
+      const [nextTasks, nextApprovals] = await Promise.all([bridgeApi.tasks(), bridgeApi.approvals()])
 
       tasks.value = nextTasks
       approvals.value = nextApprovals
@@ -46,15 +46,11 @@ export const useAgentWorkStore = defineStore('agentWork', () => {
   }
 
   function upsertTask(task: Task): void {
-    if (task.vault_id === vaults.activeId) {
-      tasks.value = [task, ...tasks.value.filter((item) => item.id !== task.id)]
-    }
+    tasks.value = [task, ...tasks.value.filter((item) => item.id !== task.id)]
   }
 
   function upsertApproval(approval: Approval): void {
-    if (approval.vault_id === vaults.activeId) {
-      approvals.value = [approval, ...approvals.value.filter((item) => item.id !== approval.id)]
-    }
+    approvals.value = [approval, ...approvals.value.filter((item) => item.id !== approval.id)]
   }
 
   /**
@@ -112,7 +108,7 @@ export const useAgentWorkStore = defineStore('agentWork', () => {
   realtime.on('bridge.approval', (message) => message.data?.approval && upsertApproval(message.data.approval as Approval))
   realtime.on('reconnected', () => loaded.value && void load())
 
-  watch(() => vaults.activeId, () => {
+  watch(() => workspace.ready, () => {
     const reload = wanted
 
     tasks.value = []

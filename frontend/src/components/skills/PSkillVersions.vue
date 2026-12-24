@@ -9,12 +9,13 @@
 
 import { computed, ref, watch } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
+import { skillsApi } from '@/api/resources'
 import type { Skill, SkillDiff, SkillVersionSummary } from '@/api/skillTypes'
 import { formatDateTime } from '@/i18n/format'
 import { t } from '@/i18n'
 import { useSkillsStore } from '@/stores/skills'
 import { useUiStore } from '@/stores/ui'
-import { editable, skillLibrary } from '@/utils/skills/library'
+import { editable } from '@/utils/skills/library'
 
 interface Props {
   skill: Skill
@@ -47,7 +48,7 @@ function when(value: string): string {
 
 async function load(): Promise<void> {
   try {
-    versions.value = await skillLibrary(skills.library).versions(props.skill.id, props.skill.scope)
+    versions.value = await skillsApi.versions(props.skill.id, props.skill.scope)
     picked.value = null
     diff.value = null
   } catch (error) {
@@ -63,7 +64,7 @@ async function pick(number: number): Promise<void> {
   picked.value = number
 
   try {
-    const found = await skillLibrary(skills.library).diff(props.skill.id, number, current.value, props.skill.scope)
+    const found = await skillsApi.diff(props.skill.id, number, current.value, props.skill.scope)
 
     if (picked.value === number) {
       diff.value = found

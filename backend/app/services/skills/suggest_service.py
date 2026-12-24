@@ -16,7 +16,7 @@ from app.core.skills.limits import MAX_SUGGESTIONS
 from app.core.skills.ranking import Candidate, SuggestContext, rank
 from app.models import Finding, Report, Target
 from app.schemas.skills import SuggestionRead, SuggestRead
-from app.services.skills.access import Entry, Library, SkillAccess
+from app.services.skills.access import Entry, SkillAccess
 from app.services.skills.checks import checks, holds
 
 
@@ -32,7 +32,7 @@ class SkillSuggestService(SkillAccess):
     Suggestions from a context.
     """
 
-    async def states(self, vault_id: int, context: SuggestContext) -> None:
+    async def states(self, context: SuggestContext) -> None:
         """
         Fill in the status of findings and reports named by id only, when
         the reader may read them.
@@ -45,20 +45,19 @@ class SkillSuggestService(SkillAccess):
                 continue
 
             if item.kind == 'finding':
-                query = select(Finding.status).join(Target, Finding.target_id == Target.id).where(Finding.id == item.id, Target.vault_id == vault_id)
+                query = select(Finding.status).join(Target, Finding.target_id == Target.id).where(Finding.id == item.id)
 
             else:
-                query = select(Report.status).where(Report.id == item.id, Report.vault_id == vault_id)
+                query = select(Report.status).where(Report.id == item.id)
 
             found = (await self.session.execute(query)).scalar_one_or_none()
             item.status = getattr(found, 'value', found)
 
-    async def suggest(self, library: Library, context: SuggestContext, limit: int = 5) -> SuggestRead:
+    async def suggest(self, context: SuggestContext, limit: int = 5) -> SuggestRead:
         """
         The enabled skills relevant to a context, metadata only.
 
         Args:
-            library: The library (the context's vault, when it names one).
             context: Module, objects and their states, technologies, topic.
             limit: Most suggestions.
 
@@ -66,10 +65,9 @@ class SkillSuggestService(SkillAccess):
             Ranked suggestions, deterministic state matches first.
         """
 
-        entries = [entry for entry in await self.entries(library) if entry.enabled]
+        entries = [entry for entry in await self.entries() if entry.enabled]
 
-        if library.vault_id is not None:
-            await self.states(library.vault_id, context)
+        await self.states(context)
 
         candidates = [
             Candidate(entry, entry.document.name, entry.document.summary, entry.document.category,

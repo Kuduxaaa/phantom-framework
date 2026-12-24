@@ -8,7 +8,7 @@ sizes are left as captured; the interface masks them like every other
 request line.
 """
 
-from typing import Any, Dict, List
+from typing import List
 
 from app.core.access.judge import STATE_ORDER
 from app.models import AccessCheck, AccessRow
@@ -65,7 +65,6 @@ def summary(check: AccessCheck) -> AccessCheckSummary:
 
     return AccessCheckSummary(
         id          = check.id,
-        vault_id    = check.vault_id,
         previous_id = check.previous_id,
         name        = check.name,
         status      = check.status,

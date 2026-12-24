@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The dialog for creating and managing things (vaults, targets, scans,
+ * The dialog for creating and managing things (workspaces, targets, scans,
  * findings, reports, imports): one card in the middle of the window, as
  * tall as its content. Title and an optional line of description on top,
  * a body that scrolls when it has to, and the actions at the bottom

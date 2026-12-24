@@ -1,6 +1,6 @@
 /**
  * Files put into the conversation from the computer, through the
- * composer's + menu, a drop or a paste. Each becomes a file of the vault,
+ * composer's + menu, a drop or a paste. Each becomes a file of the workspace,
  * in the Attachments folder when there is one, so it shows in Files like
  * any other, and is attached to the draft as a reference chip. The
  * upload keeps the draft it started from, even if another conversation
@@ -9,19 +9,19 @@
 
 import { ref } from 'vue'
 import { filesApi } from '@/api/resources'
-import type { VaultFile } from '@/api/fileTypes'
+import type { ResearchFile } from '@/api/fileTypes'
 import { t, tn } from '@/i18n'
 import { useAgentComposerStore } from '@/stores/agentComposer'
 import { useNoteFoldersStore } from '@/stores/noteFolders'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 const FOLDER = 'attachments'
 
 export function useChatFiles() {
   const composer = useAgentComposerStore()
   const folders = useNoteFoldersStore()
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const ui = useUiStore()
 
   const uploading = ref<string[]>([])
@@ -35,23 +35,21 @@ export function useChatFiles() {
   }
 
   /**
-   * Upload files into the vault and attach them to the open draft.
+   * Upload files into the workspace and attach them to the open draft.
    */
   async function add(files: File[]): Promise<void> {
-    const vaultId = vaults.activeId
-
     if (!files.length) {
       return
     }
 
-    if (vaultId === null) {
-      ui.notify(t('files.errors.noVault'), 'danger')
+    if (!workspace.ready) {
+      ui.notify(t('files.errors.noWorkspace'), 'danger')
 
       return
     }
 
     const at = composer.key
-    const saved: VaultFile[] = []
+    const saved: ResearchFile[] = []
 
     uploading.value = [...uploading.value, ...files.map((file) => file.name)]
 
@@ -59,7 +57,7 @@ export function useChatFiles() {
 
     for (const file of files) {
       try {
-        const made = await filesApi.upload(vaultId, file, file.name, folder)
+        const made = await filesApi.upload(file, file.name, folder)
 
         saved.push(made)
         composer.attach([{ kind: 'file', id: made.id, label: made.name, uploaded: true }], at)

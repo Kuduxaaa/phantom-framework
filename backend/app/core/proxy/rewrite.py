@@ -27,7 +27,7 @@ the message as it was and is logged once. Bodies are treated as Latin-1
 text so every byte survives, and patterns and replacements are encoded
 as UTF-8 first, so a UTF-8 body matches UTF-8 text.
 
-`in_scope_only` limits a rule to hosts in the capture vault's scope.
+`in_scope_only` limits a rule to hosts in the capture workspace's scope.
 
 The module has no knowledge of storage, schemas or the API.
 """
@@ -72,7 +72,7 @@ class ReplaceRule:
         replace: Replacement; may be empty (removes what matched).
         regex: Treat `match` as a regular expression.
         enabled: Disabled rules are kept but skipped.
-        in_scope_only: Apply only to hosts in the capture vault's scope.
+        in_scope_only: Apply only to hosts in the capture workspace's scope.
         comment: Free note shown with the rule.
     """
 
@@ -204,7 +204,7 @@ class RewriteSet:
 
         Args:
             direction: 'request' or 'response'.
-            in_scope: Whether the host is in the capture vault's scope.
+            in_scope: Whether the host is in the capture workspace's scope.
 
         Returns:
             True when the relay must buffer that side for rewriting.
@@ -223,7 +223,7 @@ class RewriteSet:
         Args:
             direction: Which message it is.
             message: The request or response.
-            in_scope: Whether the host is in the capture vault's scope.
+            in_scope: Whether the host is in the capture workspace's scope.
 
         Returns:
             A rewritten copy, or None when no rule changed anything.

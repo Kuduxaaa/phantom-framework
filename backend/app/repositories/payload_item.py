@@ -371,7 +371,7 @@ class PayloadItemRepository(BaseRepository[PayloadItem]):
             target_id: Collection to copy into (empty).
         """
 
-        columns = ('position', 'value', 'size', 'source', 'source_ref', 'source_vault_id', 'source_flow_id', 'source_part', 'actor')
+        columns = ('position', 'value', 'size', 'source', 'source_ref', 'source_flow_id', 'source_part', 'actor')
         table = PayloadItem.__table__
 
         selection = select(

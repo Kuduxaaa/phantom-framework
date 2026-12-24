@@ -17,13 +17,13 @@ inquiry.
 
 ### Tag
 
-A vault-scoped label.
+A workspace-scoped label.
 
 | Field | Type | Notes |
 |---|---|---|
 | `id` | int | |
-| `vault_id` | int | Tags never cross vaults. |
-| `name` | str ≤ 48 | Unique per vault, case-insensitive. |
+| `workspace_id` | int | Tags never cross workspaces. |
+| `name` | str ≤ 48 | Unique per workspace, case-insensitive. |
 | `color` | enum | Small fixed palette, so tags stay legible on the Kuro theme. |
 | `created_at` | datetime | |
 
@@ -34,7 +34,7 @@ A link from one research object to the user's knowledge about it.
 | Field | Type | Notes |
 |---|---|---|
 | `id` | int | |
-| `vault_id` | int | Must equal the object's vault, enforced in the service. |
+| `workspace_id` | int | Must equal the object's workspace, enforced in the service. |
 | `object_kind` | enum | `flow`, `target`, `finding`, later `asset`, `scan`. |
 | `object_id` | int | |
 | `bookmarked` | bool | The star. |
@@ -55,20 +55,20 @@ A named, reusable filter for one module.
 | Field | Type | Notes |
 |---|---|---|
 | `id` | int | |
-| `vault_id` | int | |
+| `workspace_id` | int | |
 | `module` | enum | `history` first; later `findings`, `targets`. |
-| `name` | str ≤ 64 | Unique per vault and module. |
+| `name` | str ≤ 64 | Unique per workspace and module. |
 | `query` | JSON | Versioned (`{"v": 1, ...}`). For history: methods, status classes, hosts, in-scope, search text, tag ids, bookmarked-only. |
 | `columns` | JSON? | Optional table layout to restore. |
 | `pinned` | bool | Shown in the sidebar. |
 
 ## API (REST and MCP, same services)
 
-- `GET/POST/PATCH/DELETE /vaults/{id}/tags`
-- `GET /vaults/{id}/annotations?kind=&ids=` (batch, for table rows)
-- `PUT /vaults/{id}/annotations/{kind}/{object_id}`: upsert bookmark, note
+- `GET/POST/PATCH/DELETE /tags`
+- `GET /annotations?kind=&ids=` (batch, for table rows)
+- `PUT /annotations/{kind}/{object_id}`: upsert bookmark, note
   and tags; an empty annotation is deleted.
-- `GET/POST/PATCH/DELETE /vaults/{id}/views?module=history`
+- `GET/POST/PATCH/DELETE /views?module=history`
 - History filtering gains `tag`, `bookmarked`, and server-side evaluation
   of a saved view (`view_id`), which closes the "filters run on loaded rows
   only" limitation.

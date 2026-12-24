@@ -20,9 +20,9 @@ AGENT_MAX_REQUESTS = 10_000
 Requests one attack may send when an agent starts it.
 """
 
-MAX_RUNNING_PER_VAULT = 2
+MAX_RUNNING_PER_WORKSPACE = 2
 """
-Attacks running at once in one vault.
+Attacks running at once.
 """
 
 GLOBAL_RATE = 100.0
@@ -57,9 +57,9 @@ MAX_REDIRECTS = 5
 Redirects followed per request when `follow_redirects` is on.
 """
 
-MAX_ATTACKS_PER_VAULT = 1_000
+MAX_ATTACKS_PER_WORKSPACE = 1_000
 """
-Attacks one vault may keep.
+Attacks that may be kept.
 """
 
 MAX_NAME_LENGTH = 255

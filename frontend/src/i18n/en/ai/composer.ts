@@ -35,7 +35,7 @@ const composer = {
 
   clients: {
     title:            'Which agent connects?',
-    hint:             'Every Bridge connection gets its own token, works across all workspaces and does only what its permissions allow.',
+    hint:             'Every Bridge connection gets its own token and does only what its permissions allow.',
     claudeCode: {
       line:           'Live channel: what you write on the Agent page arrives in your running Claude Code session, and it answers there with every Phantom tool.',
       placeholder:    'Claude Code on my laptop',
@@ -65,8 +65,6 @@ const composer = {
     note:             'Note',
     noteHint:         'Optional; where and why it is used.',
     notePlaceholder:  'Recon assistant',
-    limited:          'This token is limited to {count} workspace, set before AI access became global. | This token is limited to {count} workspaces, set before AI access became global.',
-    allowAll:         'Allow every workspace',
     permissions:      'Permissions',
     permissionsHint:  'Checked by Phantom before every tool call. Full access is everything a grant can allow; the rules on the Access tab stay refused whatever you pick.',
     expiry:           'Expiry',

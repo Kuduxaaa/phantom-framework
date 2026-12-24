@@ -70,10 +70,9 @@ stores. Only you can regenerate the CA; agents cannot.
 
 | Action | REST | Notes |
 |---|---|---|
-| Start | `POST /api/v1/proxy/start` with `{"vault_id": N}` | Binds the listener and captures into vault `N` |
+| Start | `POST /api/v1/proxy/start` | Binds the listener and captures |
 | Stop | `POST /api/v1/proxy/stop` | Closes the listener and keeps the history |
-| Switch vault | `PUT /api/v1/proxy/vault` | Sends future traffic to another vault without a restart |
-| Status | `GET /api/v1/proxy/status` | `running`, the address to configure (`host`, `port`), the bind address (`bind_host`, `bind_port`), `vault_id`, `ca_cert_url`, the last bind `error`, `intercepting` and the number of `held` messages |
+| Status | `GET /api/v1/proxy/status` | `running`, the address to configure (`host`, `port`), the bind address (`bind_host`, `bind_port`), `ca_cert_url`, the last bind `error`, `intercepting` and the number of `held` messages |
 | CA | `GET /api/v1/proxy/ca.pem` | The public CA certificate as `phantom-ca.pem` |
 | CA status | `GET /api/v1/proxy/ca` | `fingerprint`, `not_before`, `not_after`, `has_key_identifier`, and `renew` (why to replace it, or null) |
 | Regenerate CA | `POST /api/v1/proxy/ca/regenerate` | Creates a new CA (user only) |
@@ -138,7 +137,7 @@ make proxy
 ```
 
 This listens on `127.0.0.1:8080` with the default CA directory and
-verified upstream TLS. It has no vault, no capture and no Intercept: it
+verified upstream TLS. It has no workspace, no capture and no Intercept: it
 relays traffic and logs one line per request, for example:
 
 ```
@@ -165,18 +164,17 @@ ProxyHandler
   '-- FlowSink: CapturedExchange when done   -> ProxyRuntime -> ProxyFlow
 ```
 
-`backend/app/core/proxy/` knows nothing about the database, vaults or the
-API. The runtime (`backend/app/runtime/proxy_runtime.py`) connects it to
+`backend/app/core/proxy/` knows nothing about the database or the API. The runtime (`backend/app/runtime/proxy_runtime.py`) connects it to
 storage and the event bus:
 
 - The handler passes each finished exchange to `ProxyRuntime.submit()`,
   which queues it without blocking (queue limit 10,000; when the queue is
   full the flow is dropped and a warning is logged).
 - A background writer stores up to 100 flows per batch, flags each one
-  `in_scope` against the vault's scope rules and emits `proxy.flow` for
-  that vault. Status changes are emitted as `proxy.status`.
-- Events go over the WebSocket at `/api/v1/ws`. Vault events reach clients
-  subscribed to that vault; `proxy.status` and the `intercept.*` events go
+  `in_scope` against the workspace's scope rules and emits `proxy.flow` for
+  that workspace. Status changes are emitted as `proxy.status`.
+- Events go over the WebSocket at `/api/v1/ws`. Workspace events reach clients
+  subscribed to that workspace; `proxy.status` and the `intercept.*` events go
   to every client.
 
 | Module in `core/proxy/` | Purpose |
@@ -235,5 +233,5 @@ replay and the scan client use it too.
   settings, then import the new `ca.pem`.
 - **Captured data is sensitive.** History stores cookies, tokens and
   bodies as captured. Views mask secrets, but the database holds them in
-  plain form. Clearing a vault's history or deleting the vault removes its
+  plain form. Clearing a workspace's history or deleting the workspace removes its
   flows.

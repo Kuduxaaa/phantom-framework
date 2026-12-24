@@ -88,7 +88,7 @@ def test_saved_views_round_trip(client: TestClient) -> None:
     assert created.status_code == 201, created.text
     view = created.json()
 
-    assert view['query'] == {'search': None, 'submissions': None, 'bounties': None, 'watched': None, 'account_id': None, 'visibility': None, 'listed': None, 'vault': None, 'reported': None, 'flags': None, 'asset_type': 'WILDCARD', 'changed_days': 30, 'review': None, 'sort': 'scope', 'order': 'desc'}
+    assert view['query'] == {'search': None, 'submissions': None, 'bounties': None, 'watched': None, 'account_id': None, 'visibility': None, 'listed': None, 'in_use': None, 'reported': None, 'flags': None, 'asset_type': 'WILDCARD', 'changed_days': 30, 'review': None, 'sort': 'scope', 'order': 'desc'}
     assert client.post(f'{BASE}/views', json={'name': 'fresh wildcards', 'query': {}}).status_code == 409
 
     client.post(f'{BASE}/views', json={'name': 'All', 'query': {}})

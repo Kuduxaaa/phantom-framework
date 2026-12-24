@@ -1,13 +1,13 @@
 """
-Assets show the scope items of the vault's bug bounty program that name
+Assets show the scope items of the workspace's bug bounty program that name
 their host: exact URL hosts, wildcards and CIDR ranges match, exclusions
-are shown too, and other vaults' programs are never consulted.
+are shown too, and other workspace' programs are never consulted.
 """
 
 from fastapi.testclient import TestClient
 
 from app.core.bounty.match import matching_items, names_host
-from tests.annotations_support import vault_url
+from tests.annotations_support import workspace_url
 from tests.bounty_fixtures import HackerOneFixture, program, scope
 
 
@@ -40,16 +40,10 @@ def test_asset_detail_lists_program_scope(client: TestClient) -> None:
     client.post(f'{BASE}/accounts/{account["id"]}/sync')
     acme = client.get(f'{BASE}/programs').json()[0]
     client.post(f'{BASE}/programs/{acme["id"]}/refresh')
-    linked = client.post(f'{BASE}/programs/{acme["id"]}/vault', json={'confirm': True}).json()
-    vault_id = linked['vault_id']
+    client.put(f'{BASE}/programs/{acme["id"]}/workspace', json={'confirm': True})
 
-    asset = client.post(f'{vault_url(vault_id)}/assets', json={'type': 'subdomain', 'value': 'legacy.acme.test'}).json()
-    detail = client.get(f'{vault_url(vault_id)}/assets/{asset["id"]}').json()
+    asset = client.post(f'{workspace_url()}/assets', json={'type': 'subdomain', 'value': 'legacy.acme.test'}).json()
+    detail = client.get(f'{workspace_url()}/assets/{asset["id"]}').json()
 
     assert {(item['identifier'], item['in_scope']) for item in detail['program_scope']} == {('*.acme.test', True), ('legacy.acme.test', False)}
     assert detail['program_scope'][0]['program'] == 'Acme'
-
-    other = client.post('/api/v1/vaults', json={'name': 'Other', 'target_domain': 'acme.test'}).json()
-    unrelated = client.post(f'{vault_url(other["id"])}/assets', json={'type': 'subdomain', 'value': 'api.acme.test'}).json()
-
-    assert client.get(f'{vault_url(other["id"])}/assets/{unrelated["id"]}').json()['program_scope'] == []

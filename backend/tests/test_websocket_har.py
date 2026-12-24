@@ -43,16 +43,16 @@ def websocket_entry(document: dict) -> dict:
     return entries[0]
 
 
-def test_export_writes_messages_redacted_by_default(client: TestClient, vault: dict) -> None:
+def test_export_writes_messages_redacted_by_default(client: TestClient, workspace: dict) -> None:
     """
     A session's entry carries `_resourceType: websocket`, its messages as
     send/receive with opcodes (text as text, everything else base64) and
     a session summary; credentials are masked by the export policy.
     """
 
-    seed_session(client, vault['id'], session_frames())
+    seed_session(client, session_frames())
 
-    response, document = exported(client, vault['id'])
+    response, document = exported(client)
     entry = websocket_entry(document)
     messages = entry['_webSocketMessages']
 
@@ -67,22 +67,21 @@ def test_export_writes_messages_redacted_by_default(client: TestClient, vault: d
     assert isinstance(messages[0]['time'], float)
 
 
-def test_round_trip_restores_the_session(client: TestClient, vault: dict) -> None:
+def test_round_trip_restores_the_session(client: TestClient, workspace: dict) -> None:
     """
-    An unredacted export imported into another vault gives the same
+    An unredacted export imported again gives the same
     session: kind, summary and every message with its payload.
     """
 
     set_policy(client, export={'mode': 'reveal'})
-    flow_id = seed_session(client, vault['id'], session_frames())
-    _response, document = exported(client, vault['id'])
+    flow_id = seed_session(client, session_frames())
+    _response, document = exported(client)
 
-    target = client.post(f'{API}/vaults', json={'name': 'Copy', 'target_domain': '127.0.0.1'}).json()
-    result = imported(client, target['id'], document)
-    copy = client.get(f'{API}/vaults/{target["id"]}/flows', params={'kind': 'websocket'}).json()[0]
+    result = imported(client, document)
+    copy = client.get(f'{API}/flows', params={'kind': 'websocket'}).json()[0]
 
-    original = client.get(frames_url(vault['id'], flow_id)).json()['frames']
-    restored = client.get(frames_url(target['id'], copy['id'])).json()['frames']
+    original = client.get(frames_url(flow_id)).json()['frames']
+    restored = client.get(frames_url(copy['id'])).json()['frames']
 
     def shape(frames: list) -> list:
         """
@@ -98,7 +97,7 @@ def test_round_trip_restores_the_session(client: TestClient, vault: dict) -> Non
     assert copy['websocket']['close_code'] == 4000 and copy['websocket']['closed_by'] == 'server'
 
 
-def test_imports_chrome_style_entries_within_capture_limits(client: TestClient, vault: dict) -> None:
+def test_imports_chrome_style_entries_within_capture_limits(client: TestClient, workspace: dict) -> None:
     """
     A browser HAR (wss URL, text data, base64 binary, unknown items) is
     imported as a session; payloads keep the body limit and the session
@@ -122,10 +121,10 @@ def test_imports_chrome_style_entries_within_capture_limits(client: TestClient, 
         ],
     }
 
-    assert imported(client, vault['id'], har(entry))['imported'] == 1
+    assert imported(client, har(entry))['imported'] == 1
 
-    flow = client.get(f'{API}/vaults/{vault["id"]}/flows', params={'kind': 'websocket'}).json()[0]
-    frames = client.get(frames_url(vault['id'], flow['id'])).json()['frames']
+    flow = client.get(f'{API}/flows', params={'kind': 'websocket'}).json()[0]
+    frames = client.get(frames_url(flow['id'])).json()['frames']
 
     assert flow['scheme'] == 'https' and flow['path'] == '/live' and flow['source'] == 'import'
     assert [(item['direction'], item['opcode']) for item in frames] == [('client', 'text'), ('server', 'binary'), ('server', 'text')]
@@ -133,15 +132,15 @@ def test_imports_chrome_style_entries_within_capture_limits(client: TestClient, 
     assert frames[0]['observed_at'].startswith('2025-11-24T')
 
 
-def test_mcp_export_is_redacted_and_bounded(client: TestClient, vault: dict) -> None:
+def test_mcp_export_is_redacted_and_bounded(client: TestClient, workspace: dict) -> None:
     """
     The MCP export masks credentials and clips each message to
     `max_body_bytes`, flagging it.
     """
 
-    seed_session(client, vault['id'], [*session_frames(), {'direction': 'server', 'opcode': 1, 'payload': b'z' * 5000}])
+    seed_session(client, [*session_frames(), {'direction': 'server', 'opcode': 1, 'payload': b'z' * 5000}])
 
-    result = tool(client, 'flow_export_har', vault_id=vault['id'], max_body_bytes=100)
+    result = tool(client, 'flow_export_har', max_body_bytes=100)
     messages = websocket_entry(result['har'])['_webSocketMessages']
 
     assert result['redacted'] is True and TOKEN not in json.dumps(result)

@@ -83,19 +83,18 @@ class FlowFilter(FlowMatch):
     views:        List[FlowMatch] = field(default_factory=list)
 
 
-def filter_conditions(vault_id: int, criteria: FlowFilter) -> List[ColumnElement]:
+def filter_conditions(criteria: FlowFilter) -> List[ColumnElement]:
     """
     Every condition of a history filter except the cursor.
 
     Args:
-        vault_id: Owning vault.
         criteria: Filter criteria.
 
     Returns:
         Conditions on `ProxyFlow`, combined with AND by the caller.
     """
 
-    conditions: List[ColumnElement] = [ProxyFlow.vault_id == vault_id]
+    conditions: List[ColumnElement] = []
 
     if criteria.ids:
         conditions.append(ProxyFlow.id.in_(sorted(set(criteria.ids))))
@@ -113,9 +112,9 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
 
     model = ProxyFlow
 
-    async def page_for_vault(self, vault_id: int, criteria: FlowFilter) -> List[ProxyFlow]:
+    async def page_all(self, criteria: FlowFilter) -> List[ProxyFlow]:
         """
-        Page through a vault's HTTP history, newest first (or oldest
+        Page through a workspace's HTTP history, newest first (or oldest
         first with `oldest_first`).
 
         Every filter, including tags, bookmarks and saved views, is a
@@ -123,7 +122,6 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
         the filters select.
 
         Args:
-            vault_id: Owning vault.
             criteria: Filter and pagination criteria.
 
         Returns:
@@ -134,7 +132,7 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
             column = SORT_KEYS[criteria.sort]
             query = (
                 select(ProxyFlow)
-                .where(*filter_conditions(vault_id, criteria))
+                .where(*filter_conditions(criteria))
                 .order_by(*((column.desc(), ProxyFlow.id.desc()) if criteria.descending else (column.asc(), ProxyFlow.id.asc())))
                 .limit(criteria.limit)
             )
@@ -147,7 +145,7 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
         ascending = criteria.oldest_first or not criteria.descending
         query = (
             select(ProxyFlow)
-            .where(*filter_conditions(vault_id, criteria))
+            .where(*filter_conditions(criteria))
             .order_by(ProxyFlow.id.asc() if ascending else ProxyFlow.id.desc())
             .limit(criteria.limit)
         )
@@ -160,20 +158,19 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
 
         return await self.all(query)
 
-    async def count_matching(self, vault_id: int, criteria: FlowFilter) -> int:
+    async def count_matching(self, criteria: FlowFilter) -> int:
         """
         Count the flows a history filter selects, ignoring the cursor and
         the page size.
 
         Args:
-            vault_id: Owning vault.
             criteria: Filter criteria.
 
         Returns:
             Number of matching flows.
         """
 
-        return await self.count(*filter_conditions(vault_id, criteria))
+        return await self.count(*filter_conditions(criteria))
 
     async def insert_many(self, rows: List[Dict[str, Any]]) -> None:
         """
@@ -201,12 +198,9 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
 
         return int(await self.session.scalar(insert(ProxyFlow).values(**staged).returning(ProxyFlow.id)))
 
-    async def hosts_for_vault(self, vault_id: int) -> List[tuple]:
+    async def all_hosts(self) -> List[tuple]:
         """
-        List distinct hosts seen in a vault's history with request counts.
-
-        Args:
-            vault_id: Owning vault.
+        List distinct hosts seen in a workspace's history with request counts.
 
         Returns:
             Tuples of (host, in_scope, count) ordered by count descending.
@@ -214,7 +208,6 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
 
         query = (
             select(ProxyFlow.host, ProxyFlow.in_scope, func.count(ProxyFlow.id))
-            .where(ProxyFlow.vault_id == vault_id)
             .group_by(ProxyFlow.host, ProxyFlow.in_scope)
             .order_by(func.count(ProxyFlow.id).desc())
         )
@@ -223,24 +216,21 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
 
         return [tuple(row) for row in result.all()]
 
-    async def distinct_origins(self, vault_id: int) -> List[Tuple[str, int]]:
+    async def distinct_origins(self) -> List[Tuple[str, int]]:
         """
-        Every host and port seen in a vault's history.
-
-        Args:
-            vault_id: Owning vault.
+        Every host and port seen in a workspace's history.
 
         Returns:
             Distinct (host, port).
         """
 
         result = await self.session.execute(
-            select(ProxyFlow.host, ProxyFlow.port).where(ProxyFlow.vault_id == vault_id).distinct()
+            select(ProxyFlow.host, ProxyFlow.port).distinct()
         )
 
         return [(host, port) for host, port in result.all()]
 
-    async def set_in_scope(self, vault_id: int, hosts: List[str], in_scope: bool, port: Optional[int] = None) -> int:
+    async def set_in_scope(self, hosts: List[str], in_scope: bool, port: Optional[int] = None) -> int:
         """
         Set the in-scope flag of every flow to the given hosts.
 
@@ -248,7 +238,6 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
         to stay below the database parameter limit.
 
         Args:
-            vault_id: Owning vault.
             hosts: Hosts to update.
             in_scope: New flag.
             port: Only flows to this port; None for any.
@@ -263,7 +252,6 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
             result = await self.session.execute(
                 update(ProxyFlow)
                 .where(
-                    ProxyFlow.vault_id == vault_id,
                     ProxyFlow.host.in_(hosts[start:start + 500]),
                     *([ProxyFlow.port == port] if port is not None else []),
                     ProxyFlow.in_scope.is_not(in_scope),
@@ -275,19 +263,16 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
 
         return changed
 
-    async def clear_vault(self, vault_id: int) -> Tuple[int, int]:
+    async def clear_workspace(self) -> Tuple[int, int]:
         """
-        Delete a vault's HTTP history and its annotations, except the
+        Delete a workspace's HTTP history and its annotations, except the
         flows linked to a finding as evidence.
-
-        Args:
-            vault_id: Owning vault.
 
         Returns:
             Number of deleted flows and number of flows kept as evidence.
         """
 
-        doomed = [ProxyFlow.vault_id == vault_id, ~evidence_flow()]
+        doomed = [~evidence_flow()]
 
         await AnnotationRepository(self.session).forget(AnnotationKind.FLOW, select(ProxyFlow.id).where(*doomed))
 
@@ -297,6 +282,6 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
 
         await prune_orphans(self.session)
 
-        kept = (await self.session.execute(select(func.count()).select_from(ProxyFlow).where(ProxyFlow.vault_id == vault_id))).scalar_one()
+        kept = (await self.session.execute(select(func.count()).select_from(ProxyFlow))).scalar_one()
 
         return int(result.rowcount or 0), int(kept)

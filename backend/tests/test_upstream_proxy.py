@@ -151,9 +151,9 @@ def test_research_traffic_goes_through_the_upstream(
     """
 
     port = int(echo.url.rsplit(':', 1)[1])
-    vault = client.post('/api/v1/vaults', json={'name': 'Upstream', 'target_domain': SITE}).json()
+    client.patch('/api/v1/workspace', json={'name': 'Upstream', 'target_domain': SITE})
 
-    assert client.post('/api/v1/proxy/start', json={'vault_id': vault['id']}).json()['running'] is True
+    assert client.post('/api/v1/proxy/start', json={}).json()['running'] is True
 
     client.put('/api/v1/proxy/upstream', json={'enabled': True, 'url': f'http://127.0.0.1:{http_proxy.port}'})
 
@@ -165,7 +165,7 @@ def test_research_traffic_goes_through_the_upstream(
 
     client.put('/api/v1/proxy/upstream', json={'enabled': True, 'url': f'socks5://127.0.0.1:{socks_proxy.port}', 'username': 'alice', 'password': 's3cret'})
 
-    replayed = client.post(f'/api/v1/vaults/{vault["id"]}/replay', json={'method': 'GET', 'url': f'http://{SITE}:{port}/replayed'})
+    replayed = client.post('/api/v1/replay', json={'method': 'GET', 'url': f'http://{SITE}:{port}/replayed'})
 
     assert replayed.status_code in (200, 201), replayed.text
     assert '/replayed' in replayed.json()['response_body']['content']

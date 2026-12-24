@@ -8,7 +8,7 @@
 
 **Participant** `{kind: "user" | "agent" | "provider" | "system", agent_id: "agt_…" | null}`
 
-**Ref** `{kind, id, revision_id?}`: `kind` — одно из `vault`, `target`,
+**Ref** `{kind, id, revision_id?}`: `kind` — одно из `workspace`, `target`,
 `scan`, `flow`, `ws_session`, `ws_frame`, `repeater_send`, `note`,
 `note_folder`, `file`, `finding`, `report`, `report_section`,
 `payload_collection`, `asset`, `comparison`, `repeater`, `repeater_tab`,
@@ -20,7 +20,7 @@
 **Conversation**
 
 ```json
-{ "id": 3, "vault_id": 1, "title": "Login review", "agent_id": "agt_…", "provider_id": null,
+{ "id": 3, "title": "Login review", "agent_id": "agt_…", "provider_id": null,
   "pinned": false, "archived_at": null, "share_context": true,
   "created_by": {"kind": "user", "agent_id": null},
   "created_at": "…", "updated_at": "…", "last_seq": 12, "last_event_id": 4810, "last_message_at": "…" }
@@ -29,7 +29,7 @@
 **Message**
 
 ```json
-{ "id": 41, "conversation_id": 3, "vault_id": 1, "seq": 12,
+{ "id": 41, "conversation_id": 3, "seq": 12,
   "sender": {"kind": "agent", "agent_id": "agt_…"}, "type": "text",
   "content": "Markdown", "refs": [{"kind": "flow", "id": 812}], "task_id": null,
   "delivery": "queued" | "delivered" | "failed", "failed_reason": null,
@@ -40,7 +40,7 @@
 **Task**
 
 ```json
-{ "id": 7, "vault_id": 1, "conversation_id": 3,
+{ "id": 7, "conversation_id": 3,
   "requested_by": {"kind": "user", "agent_id": null}, "assigned_agent_id": "agt_…",
   "action": "summarise traffic", "instructions": "", "context_refs": [],
   "state": "running", "state_reason": "started",
@@ -54,14 +54,14 @@ Id аренды приходит только в ответе на взятие 
 **Approval**
 
 ```json
-{ "id": 2, "vault_id": 1, "conversation_id": 3, "task_id": 7, "message_id": 44,
+{ "id": 2, "conversation_id": 3, "task_id": 7, "message_id": 44,
   "requested_by": {"kind": "agent", "agent_id": "agt_…"},
   "operation": "Replay request #812 with a modified token", "resources": [{"kind": "flow", "id": 812}],
   "grant": "testing.execute", "reason": "…", "state": "pending" | "approved" | "denied" | "expired",
   "expires_at": "…", "decided_at": null, "decided_by": null, "note": null, "created_at": "…" }
 ```
 
-**Event** `{id, type, vault_id, conversation_id, created_at, data}`, где
+**Event** `{id, type, conversation_id, created_at, data}`, где
 `data` — сохранённые данные события плюс приложенный объект
 ([Протокол Agent Bridge](bridge-protocol.md#events)).
 
@@ -70,8 +70,8 @@ Id аренды приходит только в ответе на взятие 
 | Маршрут | Тело / параметры | Ответ |
 |---|---|---|
 | `POST /hello` | `{protocol, client: {name, version?}, capabilities: []}` | `200` hello ([Протокол Agent Bridge](bridge-protocol.md#handshake)); `426` |
-| `GET /conversations` | `vault_id` (обязателен), `search`, `pinned`, `archived` (false), `offset` (0), `limit` (50, максимум 200) | `{items: [Conversation], next_offset}`: сначала закреплённые, затем по последнему сообщению |
-| `POST /conversations` | `{vault_id, title?, agent_id?, provider_id?, share_context?}` | `201` Conversation. Пользователь указывает агента или провайдера (`share_context` по умолчанию true); диалог агента — с самим собой (по умолчанию false) |
+| `GET /conversations` | `search`, `pinned`, `archived` (false), `offset` (0), `limit` (50, максимум 200) | `{items: [Conversation], next_offset}`: сначала закреплённые, затем по последнему сообщению |
+| `POST /conversations` | `{title?, agent_id?, provider_id?, share_context?}` | `201` Conversation. Пользователь указывает агента или провайдера (`share_context` по умолчанию true); диалог агента — с самим собой (по умолчанию false) |
 | `GET /conversations/{id}` | | Conversation |
 | `PATCH /conversations/{id}` | `{title?, pinned?, archived?, share_context?}` (только пользователь) | Conversation |
 | `GET /conversations/{id}/messages` | `after_seq` (0), `limit` (50, максимум 200) | `{items: [Message], next_after_seq}` в порядке `seq`; доставляет сообщения, стоящие в очереди для агента-получателя |
@@ -91,8 +91,8 @@ Id аренды приходит только в ответе на взятие 
 
 | Маршрут | Тело / параметры | Ответ |
 |---|---|---|
-| `GET /tasks` | `vault_id`, `state` (можно повторять), `conversation_id`, `limit` | `[Task]`, сначала новые |
-| `POST /tasks` | `{vault_id, conversation_id?, assigned_agent_id?, action, instructions?, context_refs?, max_attempts? (1..10), deadline_at?, sensitive?}` | `201` Task (`queued`) |
+| `GET /tasks` | `state` (можно повторять), `conversation_id`, `limit` | `[Task]`, сначала новые |
+| `POST /tasks` | `{conversation_id?, assigned_agent_id?, action, instructions?, context_refs?, max_attempts? (1..10), deadline_at?, sensitive?}` | `201` Task (`queued`) |
 | `GET /tasks/{id}` | | Task |
 | `POST /tasks/{id}/claim` | `{lease_seconds?}` или без тела (агенты) | `{task, lease_id, lease_expires_at}`; `409`, если задача уже взята |
 | `POST /tasks/{id}/progress` | `{lease_id, percent?, text?}` | Task |
@@ -105,7 +105,7 @@ Id аренды приходит только в ответе на взятие 
 
 | Маршрут | Тело / параметры | Ответ |
 |---|---|---|
-| `GET /approvals` | `vault_id`, `state` (можно повторять), `limit` | `[Approval]`, сначала новые; агент видит только свои |
+| `GET /approvals` | `state` (можно повторять), `limit` | `[Approval]`, сначала новые; агент видит только свои |
 | `POST /approvals` | `{conversation_id?, task_id?, lease_id?, operation, resources?, grant?, reason?, expires_in?}` (агенты) | `201` Approval |
 | `GET /approvals/{id}` | | Approval |
 | `POST /approvals/{id}` | `{decision: "approve" | "deny", note?}` (только пользователь) | Approval; `409`, если решение уже принято |

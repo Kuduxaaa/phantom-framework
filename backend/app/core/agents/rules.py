@@ -2,7 +2,7 @@
 The rules no grant can override (`docs/agents/permissions.md`).
 
 Everything else an agent does is decided by its grants, including
-changing a vault's scope, creating and deleting vaults, deleting or
+changing a workspace's scope, creating and deleting workspace, deleting or
 pruning captured history and finalising, reopening or exporting a
 report (the `full_access` preset grants all of it). What stays refused
 is whatever would let an agent widen its own access or reach outside

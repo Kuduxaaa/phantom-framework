@@ -85,31 +85,24 @@ class WsSessionRepository(BaseRepository[WsSession]):
             update(WsSession).where(WsSession.flow_id == flow_id).values(**values).execution_options(synchronize_session=False)
         )
 
-    async def stored_bytes(self, vault_id: int) -> int:
+    async def stored_bytes(self) -> int:
         """
-        Frame payload bytes stored in a vault.
-
-        Args:
-            vault_id: Vault.
+        Frame payload bytes stored in a workspace.
 
         Returns:
-            Sum of `stored_bytes` over the vault's sessions.
+            Sum of `stored_bytes` over the workspace's sessions.
         """
 
         total = await self.session.scalar(
             select(func.coalesce(func.sum(WsSession.stored_bytes), 0))
             .join(ProxyFlow, ProxyFlow.id == WsSession.flow_id)
-            .where(ProxyFlow.vault_id == vault_id)
         )
 
         return int(total or 0)
 
-    async def count_for_vault(self, vault_id: int) -> int:
+    async def count_all(self) -> int:
         """
-        WebSocket sessions recorded in a vault.
-
-        Args:
-            vault_id: Vault.
+        WebSocket sessions recorded in a workspace.
 
         Returns:
             Count.
@@ -118,7 +111,6 @@ class WsSessionRepository(BaseRepository[WsSession]):
         total = await self.session.scalar(
             select(func.count(WsSession.id))
             .join(ProxyFlow, ProxyFlow.id == WsSession.flow_id)
-            .where(ProxyFlow.vault_id == vault_id)
         )
 
         return int(total or 0)

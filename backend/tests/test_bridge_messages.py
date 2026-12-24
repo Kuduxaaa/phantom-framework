@@ -8,7 +8,7 @@ import asyncio
 from fastapi.testclient import TestClient
 
 from app.schemas.bridge import MessageCreate
-from tests.bridge_support import BRIDGE, connect, conversation, send, services, vault_of
+from tests.bridge_support import BRIDGE, connect, conversation, send, services
 
 
 def test_idempotent_send_returns_the_original(client: TestClient) -> None:
@@ -16,10 +16,8 @@ def test_idempotent_send_returns_the_original(client: TestClient) -> None:
     The same key returns the first message (200) without a second row;
     keys are scoped per sender.
     """
-
-    vault_id = vault_of(client)
     agent = connect(client)
-    chat = conversation(client, vault_id, agent)
+    chat = conversation(client, agent)
 
     first = send(client, chat['id'], 'once', key='k-1')
     again = send(client, chat['id'], 'twice?', key='k-1', expect=200)
@@ -37,10 +35,8 @@ def test_sequence_numbers_stay_gapless_under_concurrency(client: TestClient) -> 
     Concurrent senders get consecutive numbers with no gap or duplicate,
     and a concurrent duplicate key stores one message.
     """
-
-    vault_id = vault_of(client)
     agent = connect(client)
-    chat = conversation(client, vault_id, agent)
+    chat = conversation(client, agent)
 
     async def burst():
         """
@@ -81,10 +77,8 @@ def test_delivery_queued_until_the_agent_fetches_or_acks(client: TestClient) -> 
     A message to an offline agent stays queued; listing delivers it; ack
     delivers others; the agent can fail one and the user retry it.
     """
-
-    vault_id = vault_of(client)
     agent = connect(client)
-    chat = conversation(client, vault_id, agent)
+    chat = conversation(client, agent)
     first = send(client, chat['id'], 'one')
     second = send(client, chat['id'], 'two')
 
@@ -123,14 +117,12 @@ def test_events_are_written_with_the_change_and_forwarded_to_the_interface(clien
     A send stores its event in the same transaction and the interface's
     WebSocket receives it as bridge.message with the full message.
     """
-
-    vault_id = vault_of(client)
     agent = connect(client)
-    chat = conversation(client, vault_id, agent)
+    chat = conversation(client, agent)
 
     with client.websocket_connect('/api/v1/ws') as socket:
         socket.receive_json()
-        socket.send_json({'op': 'subscribe', 'vault_id': vault_id})
+        socket.send_json({'op': 'subscribe'})
 
         while socket.receive_json()['type'] != 'subscribed':
             pass
@@ -140,7 +132,7 @@ def test_events_are_written_with_the_change_and_forwarded_to_the_interface(clien
         while (event := socket.receive_json())['type'] != 'bridge.message':
             pass
 
-    assert event['vault_id'] == vault_id and event['data']['type'] == 'message.created'
+    assert event['data']['type'] == 'message.created'
     assert event['data']['message']['id'] == sent['id'] and event['data']['message']['content'] == 'over the socket'
     assert event['data']['event_id'] == client.get(f'{BRIDGE}/conversations/{chat["id"]}').json()['last_event_id']
 

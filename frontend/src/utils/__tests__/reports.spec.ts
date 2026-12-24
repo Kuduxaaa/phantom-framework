@@ -9,7 +9,7 @@ import { issuesBySection, issueTarget, missingFields, refusalErrors, sectionLeve
 
 function summary(id: number, status: ReportSummary['status'], updated: string, extra: Partial<ReportSummary> = {}): ReportSummary {
   return {
-    id, vault_id: 1, title: `Report ${id}`, template: 'bug_bounty', status, audience: 'technical', actor: 'user', locked: status === 'final',
+    id, title: `Report ${id}`, template: 'bug_bounty', status, audience: 'technical', actor: 'user', locked: status === 'final',
     branding: { org_name: null, accent_color: null, footer: null },
     meta: { client: null, program: null, tester: null, start_date: null, end_date: null, version: '1.0' },
     section_count: 0, finding_count: 0, open_comments: 0, snapshot_count: 0, created_at: updated, updated_at: updated, finalized_at: null,
@@ -104,10 +104,10 @@ describe('section ordering', () => {
 
 describe('export URLs', () => {
   it('builds report and snapshot downloads with the policy choice', () => {
-    expect(reportExportUrl(1, 7, { format: 'markdown', view: 'technical', reveal: false })).toBe('/api/v1/vaults/1/reports/7/export?format=markdown&view=technical&reveal=false')
-    expect(reportExportUrl(1, 7, { format: 'html', view: 'executive', reveal: true, force: true })).toBe('/api/v1/vaults/1/reports/7/export?format=html&view=executive&reveal=true&force=true')
-    expect(reportExportUrl(1, 7, { format: 'html', view: 'technical' })).toBe('/api/v1/vaults/1/reports/7/export?format=html&view=technical')
-    expect(snapshotExportUrl(1, 7, 3, { format: 'markdown', view: 'technical', reveal: false, force: true })).toBe('/api/v1/vaults/1/reports/7/snapshots/3/export?format=markdown&view=technical&reveal=false')
+    expect(reportExportUrl(7, { format: 'markdown', view: 'technical', reveal: false })).toBe('/api/v1/reports/7/export?format=markdown&view=technical&reveal=false')
+    expect(reportExportUrl(7, { format: 'html', view: 'executive', reveal: true, force: true })).toBe('/api/v1/reports/7/export?format=html&view=executive&reveal=true&force=true')
+    expect(reportExportUrl(7, { format: 'html', view: 'technical' })).toBe('/api/v1/reports/7/export?format=html&view=technical')
+    expect(snapshotExportUrl(7, 3, { format: 'markdown', view: 'technical', reveal: false, force: true })).toBe('/api/v1/reports/7/snapshots/3/export?format=markdown&view=technical&reveal=false')
   })
 
   it('reads the file name from the download answer', () => {

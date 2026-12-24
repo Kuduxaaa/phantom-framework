@@ -13,12 +13,12 @@ import { realtime } from '@/api/realtime'
 import { reportsApi } from '@/api/resources'
 import type { ReportComment, ReportSummary, ReportValidation, Snapshot, SnapshotSummary } from '@/api/reportTypes'
 import { useReportsStore } from '@/stores/reports'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 const REVALIDATE_MS = 900
 
 export const useReportReviewStore = defineStore('reportReview', () => {
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const reports = useReportsStore()
 
   const comments = ref<ReportComment[]>([])
@@ -30,27 +30,25 @@ export const useReportReviewStore = defineStore('reportReview', () => {
 
   let timer: number | undefined
 
-  function ids(): { vault: number; report: number } | null {
-    const report = reports.active
-
-    return report && vaults.activeId !== null ? { vault: vaults.activeId, report: report.id } : null
+  function openId(): number | null {
+    return workspace.ready ? (reports.active?.id ?? null) : null
   }
 
   async function validate(): Promise<ReportValidation | null> {
-    const target = ids()
+    const target = openId()
 
     window.clearTimeout(timer)
 
-    if (!target) {
+    if (target === null) {
       return null
     }
 
     validating.value = true
 
     try {
-      const result = await reportsApi.validate(target.vault, target.report)
+      const result = await reportsApi.validate(target)
 
-      if (reports.active?.id === target.report) {
+      if (reports.active?.id === target) {
         validation.value = result
         validatedAt.value = Date.now()
       }
@@ -69,53 +67,53 @@ export const useReportReviewStore = defineStore('reportReview', () => {
   }
 
   async function loadComments(): Promise<void> {
-    const target = ids()
+    const target = openId()
 
-    comments.value = target ? await reportsApi.comments(target.vault, target.report).catch(() => comments.value) : []
+    comments.value = target !== null ? await reportsApi.comments(target).catch(() => comments.value) : []
   }
 
   async function addComment(body: string, sectionId: number | null): Promise<void> {
-    const target = ids()
+    const target = openId()
 
-    if (target) {
-      comments.value = [...comments.value, await reportsApi.addComment(target.vault, target.report, body, sectionId)]
+    if (target !== null) {
+      comments.value = [...comments.value, await reportsApi.addComment(target, body, sectionId)]
     }
   }
 
   async function changeComment(id: number, input: { body?: string; resolved?: boolean }): Promise<void> {
-    const target = ids()
+    const target = openId()
 
-    if (target) {
-      const comment = await reportsApi.updateComment(target.vault, target.report, id, input)
+    if (target !== null) {
+      const comment = await reportsApi.updateComment(target, id, input)
 
       comments.value = comments.value.map((item) => (item.id === id ? comment : item))
     }
   }
 
   async function removeComment(id: number): Promise<void> {
-    const target = ids()
+    const target = openId()
 
-    if (target) {
-      await reportsApi.removeComment(target.vault, target.report, id)
+    if (target !== null) {
+      await reportsApi.removeComment(target, id)
       comments.value = comments.value.filter((item) => item.id !== id)
     }
   }
 
   async function loadSnapshots(): Promise<void> {
-    const target = ids()
+    const target = openId()
 
-    snapshots.value = target ? await reportsApi.snapshots(target.vault, target.report).catch(() => snapshots.value) : []
+    snapshots.value = target !== null ? await reportsApi.snapshots(target).catch(() => snapshots.value) : []
     snapshotsLoaded.value = true
   }
 
   async function createSnapshot(label: string | null): Promise<Snapshot | null> {
-    const target = ids()
+    const target = openId()
 
-    if (!target) {
+    if (target === null) {
       return null
     }
 
-    const snapshot = await reportsApi.createSnapshot(target.vault, target.report, label)
+    const snapshot = await reportsApi.createSnapshot(target, label)
 
     await loadSnapshots()
 

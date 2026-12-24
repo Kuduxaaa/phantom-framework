@@ -17,7 +17,6 @@ from app.core.reports.kinds import RenderFormat, SectionKind
 from app.mcp.disclosure import RevealSecrets
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.note_params import refuse_masked_text
-from app.mcp.tools.params import VaultId
 from app.mcp.tools.payload_params import optional
 from app.mcp.tools.report_params import AppendText, CommentText, Format, ReportId, SectionId, SectionText, TitleText, View
 from app.schemas.reports import CommentCreate, SectionCreate, SectionUpdate
@@ -36,7 +35,6 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('report_section_add', requires=(Resource.REPORTS, Action.CREATE))
     async def report_section_add(
-        vault_id:          VaultId,
         report_id:         ReportId,
         kind:              Annotated[SectionKind, Field(description='summary, scope, methodology, findings, finding, evidence, impact, limitations, remediation, appendix, retest or custom.')],
         title:             Optional[TitleText] = None,
@@ -67,13 +65,12 @@ def register(toolkit: Toolkit) -> None:
         ))
 
         async with toolkit.services() as services:
-            section = await services.reports.sections.add(vault_id, report_id, payload)
+            section = await services.reports.sections.add(report_id, payload)
 
         return {**disclosure.reports(section), **disclosure.marker}
 
     @toolkit.tool('report_section_update', requires=(Resource.REPORTS, Action.UPDATE))
     async def report_section_update(
-        vault_id:          VaultId,
         report_id:         ReportId,
         section_id:        SectionId,
         title:             Optional[TitleText] = None,
@@ -95,13 +92,12 @@ def register(toolkit: Toolkit) -> None:
         payload = SectionUpdate.model_validate(optional(title=title, body=body, included=included, evidence_flow_ids=evidence_flow_ids))
 
         async with toolkit.services() as services:
-            section = await services.reports.sections.change(vault_id, report_id, section_id, payload, append)
+            section = await services.reports.sections.change(report_id, section_id, payload, append)
 
         return {**disclosure.reports(section), **disclosure.marker}
 
     @toolkit.tool('report_comment_add', requires=(Resource.REPORTS, Action.CREATE))
     async def report_comment_add(
-        vault_id:   VaultId,
         report_id:  ReportId,
         body:       CommentText,
         section_id: Annotated[Optional[int], Field(description='Section the comment is about; omit for the whole report.')] = None,
@@ -119,12 +115,12 @@ def register(toolkit: Toolkit) -> None:
         payload = CommentCreate.model_validate(optional(body=body, section_id=section_id))
 
         async with toolkit.services() as services:
-            comment = await services.reports.review.comment_add(vault_id, report_id, payload)
+            comment = await services.reports.review.comment_add(report_id, payload)
 
         return {**disclosure.reports(comment), **disclosure.marker}
 
     @toolkit.tool('report_section_revisions', requires=(Resource.REPORTS, Action.READ), read_only=True)
-    async def report_section_revisions(vault_id: VaultId, report_id: ReportId, section_id: SectionId) -> Dict[str, Any]:
+    async def report_section_revisions(report_id: ReportId, section_id: SectionId) -> Dict[str, Any]:
         """
         Earlier versions of a report section, newest first: the title and body it had, who wrote that version and when it was replaced. Restoring one is a user action.
 
@@ -135,12 +131,12 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            rows = await services.reports.revisions.list(vault_id, report_id, section_id)
+            rows = await services.reports.revisions.list(report_id, section_id)
 
         return {**disclosure.reports({'revisions': [row.model_dump(mode='json') for row in rows]}), **disclosure.marker}
 
     @toolkit.tool('report_validate', requires=(Resource.REPORTS, Action.READ), read_only=True)
-    async def report_validate(vault_id: VaultId, report_id: ReportId) -> Dict[str, Any]:
+    async def report_validate(report_id: ReportId) -> Dict[str, Any]:
         """
         Check a report before the user exports it: required sections, metadata, findings and their status, broken references and evidence, credentials in the text, open comments.
 
@@ -151,13 +147,12 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            result = await services.reports.renders.validate(vault_id, report_id)
+            result = await services.reports.renders.validate(report_id)
 
         return {**disclosure.reports(result), **disclosure.marker}
 
     @toolkit.tool('report_render', requires=(Resource.REPORTS, Action.READ), read_only=True)
     async def report_render(
-        vault_id:       VaultId,
         report_id:      ReportId,
         format:         Format = RenderFormat.MARKDOWN,
         view:           View = None,
@@ -173,6 +168,6 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure(reveal_secrets)
 
         async with toolkit.services() as services:
-            rendered = await services.reports.renders.preview(vault_id, report_id, format, view)
+            rendered = await services.reports.renders.preview(report_id, format, view)
 
         return {**disclosure.reports(rendered), **disclosure.marker}

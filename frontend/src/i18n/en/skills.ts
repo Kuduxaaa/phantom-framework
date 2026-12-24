@@ -20,19 +20,16 @@ const skills = {
     all:     'All',
     builtin: 'Built-in',
     global:  'Mine',
-    vault:   'Only here',
   },
 
   scope: {
     builtin: 'Built-in · read-only',
     global:  'Your library',
-    vault:   'Your workspace',
   },
 
   scopeWord: {
     builtin: 'built-in',
     global:  'library',
-    vault:   'workspace',
   },
 
   hero: {
@@ -41,10 +38,7 @@ const skills = {
     on:           'On',
     off:          'Off',
     toggle:       'Skill on',
-    inVault:      'here',
-    offInLibrary: 'Off in your library',
     customize:    'Customize',
-    copyToVault:  'Copy to workspace',
     export:       'Export',
     delete:       'Delete',
     confirm:      'Delete this skill and all its versions? Conversations keep what they used.',
@@ -131,9 +125,6 @@ const skills = {
   create: {
     title:    'New skill',
     hint:     'Write the skill as a SKILL.md: YAML front matter, then the method in Markdown. It is checked as you type.',
-    where:    'Save to',
-    global:   'My library',
-    vault:    'Your workspace',
     submit:   'Create skill',
     creating: 'Creating…',
     cancel:   'Cancel',

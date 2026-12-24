@@ -75,7 +75,7 @@ async function rename(): Promise<void> {
  */
 async function duplicate(): Promise<void> {
   try {
-    const source = await intruderApi.get(intruder.requireVault(), props.attack.id)
+    const source = await intruderApi.get(props.attack.id)
     const copy = await intruder.create({
       name:         `${source.name} (copy)`,
       scheme:       source.scheme === 'http' ? 'http' : 'https',

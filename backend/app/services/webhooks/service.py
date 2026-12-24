@@ -120,7 +120,6 @@ class WebhookService:
             format     = webhook.format or 'phantom',
             email_to   = webhook.email_to,
             events     = list(webhook.events or []),
-            vault_ids  = webhook.vault_ids,
             enabled    = webhook.enabled,
             delivered  = counts.get('delivered', 0),
             failing    = counts.get('failed', 0),
@@ -197,7 +196,6 @@ class WebhookService:
             port      = endpoint.port,
             format    = payload.format,
             events    = self.events(payload.events),
-            vault_ids = sorted(set(payload.vault_ids)) if payload.vault_ids is not None else None,
             secret    = self.sealed(secret),
             email_to  = [item.strip() for item in payload.email_to] if payload.format == 'email' else None,
             smtp_username = (payload.smtp_username or '').strip() or None if payload.format == 'email' else None,
@@ -233,12 +231,6 @@ class WebhookService:
 
         if payload.events is not None:
             webhook.events = self.events(payload.events)
-
-        if payload.all_vaults:
-            webhook.vault_ids = None
-
-        elif payload.vault_ids is not None:
-            webhook.vault_ids = sorted(set(payload.vault_ids))
 
         if payload.enabled is not None:
             webhook.enabled = payload.enabled
@@ -312,7 +304,7 @@ class WebhookService:
             webhook_id      = webhook.id,
             delivery_id     = delivery_id,
             event           = 'ping',
-            payload         = {'id': delivery_id, 'type': 'ping', 'created_at': now.isoformat(), 'vault_id': None, 'data': {'webhook': webhook.name}},
+            payload         = {'id': delivery_id, 'type': 'ping', 'created_at': now.isoformat(), 'data': {'webhook': webhook.name}},
             next_attempt_at = now,
         )
 

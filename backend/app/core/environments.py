@@ -4,9 +4,9 @@ Private execution environments (`docs/guides/execution-environments.md`).
 An execution environment is a scan worker the user approved to run in a
 network Phantom itself cannot or should not reach (an internal segment,
 a customer's lab). It has its own identity, a token of the form
-`phx_...` shown once and stored only as its SHA-256, the vaults it may
+`phx_...` shown once and stored only as its SHA-256, the workspace it may
 scan, and the networks it may send requests to. The worker checks every
-destination against those networks before sending, on top of the vault's
+destination against those networks before sending, on top of the workspace's
 scope and engagement rules.
 """
 

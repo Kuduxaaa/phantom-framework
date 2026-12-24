@@ -2,7 +2,7 @@
 Notes exported as Markdown under the export redaction policy.
 
 One note downloads as a `.md` file, several (a folder, chosen ids or the
-whole vault) as a ZIP of `.md` files laid out by folder. `portable`
+whole workspace) as a ZIP of `.md` files laid out by folder. `portable`
 replaces references with the text a reader sees and leaves every id out
 (`app.core.notes.export`). The export policy applies to the finished
 text exactly as to body downloads: `redact` masks credentials, `reveal`
@@ -81,7 +81,7 @@ class NoteExportService(NoteFolderService):
 
         linker = NoteLinkService(self.session, self.bus)
         pairs = {pair for note in notes for pair in distinct_links(note.body)} if portable else set()
-        labels = await linker.labels(notes[0].vault_id, pairs) if pairs else {}
+        labels = await linker.labels(pairs) if pairs else {}
         rendered = []
 
         for note in notes:
@@ -101,20 +101,19 @@ class NoteExportService(NoteFolderService):
 
         return rendered
 
-    async def export_note(self, vault_id: int, note_id: int, portable: bool, reveal: Optional[bool]) -> NoteExport:
+    async def export_note(self, note_id: int, portable: bool, reveal: Optional[bool]) -> NoteExport:
         """
         One note as a Markdown file.
         """
 
-        note = await self.owned(vault_id, note_id)
+        note = await self.owned(note_id)
         redact = await self.redacts(reveal)
-        [(document, text)] = await self.render([note], await self.tree(vault_id), portable, redact)
+        [(document, text)] = await self.render([note], await self.tree(), portable, redact)
 
         return NoteExport(f'{slug(document.title)}.md', 'text/markdown; charset=utf-8', text.encode('utf-8'), 1, redact)
 
     async def export_many(
         self,
-        vault_id:         int,
         folder_id:        Optional[int],
         ids:              Sequence[int],
         portable:         bool,
@@ -123,27 +122,27 @@ class NoteExportService(NoteFolderService):
     ) -> NoteExport:
         """
         Several notes as a ZIP: chosen ids, a folder with its subfolders,
-        or (neither) the whole vault.
+        or (neither) the whole workspace.
 
         Raises:
-            NotFoundError: The vault, folder or a chosen note is not found.
+            NotFoundError: The workspace, folder or a chosen note is not found.
             InvalidValueError: More than 1,000 notes or 32 MiB of text.
         """
 
-        await self.vault(vault_id)
+        await self.workspace()
 
         redact = await self.redacts(reveal)
-        tree = await self.tree(vault_id)
+        tree = await self.tree()
 
         if ids:
-            notes = [await self.owned(vault_id, note_id) for note_id in dict.fromkeys(ids)]
+            notes = [await self.owned(note_id) for note_id in dict.fromkeys(ids)]
 
         else:
             if folder_id is not None:
-                await self.folder(vault_id, folder_id)
+                await self.folder(folder_id)
 
             scope = self.descendants(tree, folder_id) if folder_id is not None else None
-            notes = await self.notes.in_folders(vault_id, scope, include_archived, MAX_EXPORT_NOTES + 1)
+            notes = await self.notes.in_folders(scope, include_archived, MAX_EXPORT_NOTES + 1)
 
         self.check_bounds(notes)
 
@@ -153,27 +152,27 @@ class NoteExportService(NoteFolderService):
 
         return NoteExport(f'{name}.zip', 'application/zip', bundle(files), len(files), redact)
 
-    async def review(self, vault_id: int, folder_id: Optional[int], ids: Sequence[int], include_archived: bool) -> ExportReview:
+    async def review(self, folder_id: Optional[int], ids: Sequence[int], include_archived: bool) -> ExportReview:
         """
         The credentials an export of these notes (the same choice as
         `export_many`, or one note by id) would carry; nothing is
         exported.
         """
 
-        await self.vault(vault_id)
+        await self.workspace()
 
         policy = (await SettingService(self.session, self.bus).redaction()).export.mode
 
         if ids:
-            notes = [await self.owned(vault_id, note_id) for note_id in dict.fromkeys(ids)]
+            notes = [await self.owned(note_id) for note_id in dict.fromkeys(ids)]
         else:
-            tree = await self.tree(vault_id)
+            tree = await self.tree()
 
             if folder_id is not None:
-                await self.folder(vault_id, folder_id)
+                await self.folder(folder_id)
 
             scope = self.descendants(tree, folder_id) if folder_id is not None else None
-            notes = await self.notes.in_folders(vault_id, scope, include_archived, MAX_EXPORT_NOTES + 1)
+            notes = await self.notes.in_folders(scope, include_archived, MAX_EXPORT_NOTES + 1)
 
         by_kind: Dict[str, int] = {}
         items: List[ExportReviewItem] = []

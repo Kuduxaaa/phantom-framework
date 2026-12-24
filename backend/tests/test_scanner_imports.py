@@ -1,7 +1,7 @@
 """
 Results of other scanners: Nuclei JSON lines and ZAP JSON reports become
 findings that keep which tool and template or rule reported them, ZAP's
-false positives are left out, and results outside the vault's scope are
+false positives are left out, and results outside the workspace's scope are
 refused, never imported.
 """
 
@@ -10,7 +10,7 @@ import json
 from fastapi.testclient import TestClient
 
 from app.core.findings.formats.scanners import from_nuclei, from_zap
-from tests.annotations_support import target, vault_url
+from tests.annotations_support import target, workspace_url
 
 
 NUCLEI = '\n'.join(json.dumps(item) for item in [
@@ -48,9 +48,9 @@ def test_adapters_keep_attribution() -> None:
     assert 'Reported by ZAP, rule 40012, GET.' in zap[0]['description']
 
 
-def test_imports_refuse_results_outside_scope(client: TestClient, vault: dict) -> None:
-    target(client, vault['id'], '127.0.0.1')
-    base = f'{vault_url(vault["id"])}/findings/import'
+def test_imports_refuse_results_outside_scope(client: TestClient, workspace: dict) -> None:
+    target(client, '127.0.0.1')
+    base = f'{workspace_url()}/findings/import'
 
     preview = client.post(base, json={'format': 'nuclei', 'content': NUCLEI}).json()
 
@@ -61,7 +61,7 @@ def test_imports_refuse_results_outside_scope(client: TestClient, vault: dict) -
 
     assert created['created'] == 1
 
-    finding = next(row for row in client.get(f'{vault_url(vault["id"])}/findings').json() if row['title'].startswith('Cross Site'))
+    finding = next(row for row in client.get(f'{workspace_url()}/findings').json() if row['title'].startswith('Cross Site'))
 
     assert finding['source'] == 'import:zap'
     assert client.post(base, json={'format': 'zap', 'content': '{"nope": 1}'}).status_code == 422

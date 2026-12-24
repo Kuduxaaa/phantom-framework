@@ -37,12 +37,12 @@ def test_reference_client_answers_and_works_tasks(tmp_path: Path) -> None:
         hello = await asyncio.to_thread(client.hello)
 
         async with httpx.AsyncClient(base_url=live.base) as http:
-            vault = (await http.post('/api/v1/vaults', json={'name': 'Ref', 'target_domain': 'ref.test'})).json()
-            chat = (await http.post(f'{BRIDGE}/conversations', json={'vault_id': vault['id'], 'agent_id': hello['agent_id']})).json()
+            (await http.patch('/api/v1/workspace', json={'name': 'Ref', 'target_domain': 'ref.test'})).json()
+            chat = (await http.post(f'{BRIDGE}/conversations', json={'agent_id': hello['agent_id']})).json()
 
             await http.post(f'{BRIDGE}/conversations/{chat["id"]}/messages', headers={'Idempotency-Key': 'u1'}, json={'content': 'What changed?'})
 
-            created = (await http.post(f'{BRIDGE}/tasks', json={'vault_id': vault['id'], 'conversation_id': chat['id'], 'action': 'diff responses'})).json()
+            created = (await http.post(f'{BRIDGE}/tasks', json={'conversation_id': chat['id'], 'action': 'diff responses'})).json()
 
         done = []
 

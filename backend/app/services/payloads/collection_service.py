@@ -9,7 +9,7 @@ from typing import List, Optional
 from app.core.agents import Action
 from app.core.exceptions import ConflictError, InvalidValueError
 from app.core.payloads.limits import MAX_COLLECTIONS_PER_SCOPE, MAX_NAME_LENGTH, SUGGESTED_CATEGORIES
-from app.models import CollectionOrigin, PayloadCollection
+from app.models import CollectionOrigin
 from app.repositories import CollectionFilter
 from app.schemas.payloads import (
     CategoryList,
@@ -18,79 +18,71 @@ from app.schemas.payloads import (
     CollectionRead,
     CollectionUpdate,
 )
-from app.services.payloads.access import PayloadAccess, PayloadScope, current_actor
+from app.services.payloads.access import PayloadAccess, current_actor
 
 
 class PayloadCollectionService(PayloadAccess):
     """
-    Manage payload collections in a scope.
+    Manage payload collections.
     """
 
-    async def list(self, scope: PayloadScope, criteria: CollectionFilter) -> List[CollectionRead]:
+    async def list(self, criteria: CollectionFilter) -> List[CollectionRead]:
         """
         List the collections reachable in a scope.
 
         Args:
-            scope: Context of the call.
-            criteria: Filters; its vault is replaced by the scope's.
+            criteria: Filters.
 
         Returns:
-            Collections, the vault's own first.
+            Collections by name.
         """
-
-        criteria.vault_id = scope.vault_id
 
         return [self.serialize(collection) for collection in await self.collections.search(criteria)]
 
-    async def categories(self, scope: PayloadScope) -> CategoryList:
+    async def categories(self) -> CategoryList:
         """
         Suggested categories and the ones reachable collections use.
 
         Args:
-            scope: Context of the call.
 
         Returns:
             Both lists.
         """
 
-        reachable = await self.collections.search(CollectionFilter(vault_id=scope.vault_id, archived='include'))
+        reachable = await self.collections.search(CollectionFilter(archived='include'))
         in_use = sorted({collection.category for collection in reachable if collection.category})
 
         return CategoryList(suggested=list(SUGGESTED_CATEGORIES), in_use=in_use)
 
-    async def read(self, scope: PayloadScope, collection_id: int) -> CollectionRead:
+    async def read(self, collection_id: int) -> CollectionRead:
         """
         Get one collection.
 
         Args:
-            scope: Context of the call.
             collection_id: Collection primary key.
 
         Returns:
             The collection.
         """
 
-        return self.serialize(await self.collection(scope, collection_id))
+        return self.serialize(await self.collection(collection_id))
 
-    async def create(self, scope: PayloadScope, payload: CollectionCreate) -> CollectionRead:
+    async def create(self, payload: CollectionCreate) -> CollectionRead:
         """
-        Create an empty collection owned by the scope (its vault, or the
-        global library).
+        Create an empty collection.
 
         Args:
-            scope: Context of the call.
             payload: Validated input.
 
         Returns:
             The new collection.
         """
 
-        await self._check_room(scope.vault_id)
-        await self._check_name(scope.vault_id, payload.name)
+        await self._check_room()
+        await self._check_name(payload.name)
 
         collection = await self.collections.create({
             **payload.model_dump(),
-            'vault_id': scope.vault_id,
             'origin':   CollectionOrigin.MANUAL,
             'actor':    current_actor(),
         })
@@ -102,12 +94,11 @@ class PayloadCollectionService(PayloadAccess):
 
         return result
 
-    async def update(self, scope: PayloadScope, collection_id: int, payload: CollectionUpdate) -> CollectionRead:
+    async def update(self, collection_id: int, payload: CollectionUpdate) -> CollectionRead:
         """
         Rename, describe, categorise or tag a collection.
 
         Args:
-            scope: Context of the call.
             collection_id: Collection primary key.
             payload: Fields to change.
 
@@ -115,9 +106,9 @@ class PayloadCollectionService(PayloadAccess):
             The updated collection.
         """
 
-        collection = await self.collection(scope, collection_id)
+        collection = await self.collection(collection_id)
 
-        self.guard_global(collection, Action.UPDATE)
+        self.guard_change(collection, Action.UPDATE)
         self.guard_builtin(collection)
 
         changes = payload.model_dump(exclude_unset=True)
@@ -129,7 +120,7 @@ class PayloadCollectionService(PayloadAccess):
             changes.pop('tags', None)
 
         if 'name' in changes:
-            await self._check_name(collection.vault_id, changes['name'], exclude_id=collection.id)
+            await self._check_name(changes['name'], exclude_id=collection.id)
 
         await self.collections.update(collection, changes)
         await self.commit()
@@ -139,34 +130,27 @@ class PayloadCollectionService(PayloadAccess):
 
         return result
 
-    async def duplicate(self, scope: PayloadScope, collection_id: int, payload: CollectionDuplicate) -> CollectionRead:
+    async def duplicate(self, collection_id: int, payload: CollectionDuplicate) -> CollectionRead:
         """
         Copy a collection with its items, in order and with their
         provenance. The copy is never archived.
 
         Args:
-            scope: Context of the call.
             collection_id: Collection to copy.
-            payload: Name and owner of the copy.
+            payload: Name of the copy.
 
         Returns:
             The new collection.
-
-        Raises:
-            InvalidValueError: `target: vault` outside a vault scope.
         """
 
-        original = await self.collection(scope, collection_id)
-        owner = self._owner(scope, original, payload.target)
+        original = await self.collection(collection_id)
+        await self._check_room()
 
-        await self._check_room(owner)
+        name = payload.name or await self._copy_name(original.name)
 
-        name = payload.name or await self._copy_name(owner, original.name)
-
-        await self._check_name(owner, name)
+        await self._check_name(name)
 
         copy = await self.collections.create({
-            'vault_id':    owner,
             'name':        name,
             'description': original.description,
             'category':    original.category,
@@ -185,13 +169,12 @@ class PayloadCollectionService(PayloadAccess):
 
         return result
 
-    async def set_archived(self, scope: PayloadScope, collection_id: int, archived: bool) -> CollectionRead:
+    async def set_archived(self, collection_id: int, archived: bool) -> CollectionRead:
         """
         Archive a collection (kept, hidden from default listings and
         read-only) or restore it.
 
         Args:
-            scope: Context of the call.
             collection_id: Collection primary key.
             archived: Archive (True) or restore (False).
 
@@ -199,9 +182,9 @@ class PayloadCollectionService(PayloadAccess):
             The collection.
         """
 
-        collection = await self.collection(scope, collection_id)
+        collection = await self.collection(collection_id)
 
-        self.guard_global(collection, Action.UPDATE)
+        self.guard_change(collection, Action.UPDATE)
 
         if archived and collection.archived_at is None:
             await self.collections.update(collection, {'archived_at': datetime.now(timezone.utc)})
@@ -216,18 +199,17 @@ class PayloadCollectionService(PayloadAccess):
 
         return result
 
-    async def delete(self, scope: PayloadScope, collection_id: int) -> None:
+    async def delete(self, collection_id: int) -> None:
         """
         Delete a collection and all of its items.
 
         Args:
-            scope: Context of the call.
             collection_id: Collection primary key.
         """
 
-        collection = await self.collection(scope, collection_id)
+        collection = await self.collection(collection_id)
 
-        self.guard_global(collection, Action.DELETE)
+        self.guard_change(collection, Action.DELETE)
         self.guard_builtin(collection)
 
         result = self.serialize(collection)
@@ -237,43 +219,26 @@ class PayloadCollectionService(PayloadAccess):
 
         await self.collection_changed('deleted', result)
 
-    @staticmethod
-    def _owner(scope: PayloadScope, original: PayloadCollection, target: str) -> Optional[int]:
+    async def _check_room(self) -> None:
         """
-        The vault (or None for global) that will own a copy.
-        """
-
-        if target == 'global':
-            return None
-
-        if target == 'vault':
-            if scope.vault_id is None:
-                raise InvalidValueError('Duplicating into a workspace needs a workspace route', details={'field': 'target'})
-
-            return scope.vault_id
-
-        return original.vault_id
-
-    async def _check_room(self, vault_id: Optional[int]) -> None:
-        """
-        Refuse a new collection when the owner has reached the limit.
+        Refuse a new collection when the library is full.
         """
 
-        if await self.collections.count_for_owner(vault_id) >= MAX_COLLECTIONS_PER_SCOPE:
+        if await self.collections.count_own() >= MAX_COLLECTIONS_PER_SCOPE:
             raise InvalidValueError(
-                f'An owner holds at most {MAX_COLLECTIONS_PER_SCOPE:,} payload collections',
+                f'The library holds at most {MAX_COLLECTIONS_PER_SCOPE:,} payload collections',
                 details = {'limit': MAX_COLLECTIONS_PER_SCOPE},
             )
 
-    async def _check_name(self, vault_id: Optional[int], name: str, exclude_id: Optional[int] = None) -> None:
+    async def _check_name(self, name: str, exclude_id: Optional[int] = None) -> None:
         """
-        Refuse a name the owner already uses (case-insensitive).
+        Refuse a name already in use (case-insensitive).
         """
 
-        if await self.collections.name_taken(vault_id, name, exclude_id):
+        if await self.collections.name_taken(name, exclude_id):
             raise ConflictError(f'A payload collection named "{name}" already exists here', details={'field': 'name'})
 
-    async def _copy_name(self, vault_id: Optional[int], name: str) -> str:
+    async def _copy_name(self, name: str) -> str:
         """
         A free name for a copy: "name (copy)", then "name (copy 2)", ...
         """
@@ -282,7 +247,7 @@ class PayloadCollectionService(PayloadAccess):
             suffix = ' (copy)' if number == 1 else f' (copy {number})'
             candidate = name[:MAX_NAME_LENGTH - len(suffix)] + suffix
 
-            if not await self.collections.name_taken(vault_id, candidate):
+            if not await self.collections.name_taken(candidate):
                 return candidate
 
         raise ConflictError('No free name for the copy; pass a name', details={'field': 'name'})

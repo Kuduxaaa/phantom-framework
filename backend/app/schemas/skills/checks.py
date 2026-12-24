@@ -69,7 +69,7 @@ class GrantCheck(BaseModel):
 class ReferenceRead(BaseModel):
     """
     One reference, resolved for the reader. `visible` is false when the
-    reader may not read the object's kind or vault; nothing else is told.
+    reader may not read the object's kind or workspace; nothing else is told.
     """
 
     kind:    str

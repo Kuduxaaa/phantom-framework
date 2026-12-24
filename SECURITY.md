@@ -37,8 +37,8 @@ its guarantees are in scope, for example:
 
 - a web page in the user's browser changing state in Phantom, or reading
   data from it;
-- a connected agent acting beyond its token's grants or vaults, reaching
-  another vault, or reading secrets that redaction should mask;
+- a connected agent acting beyond its token's grants or workspaces, reaching
+  another workspace, or reading secrets that redaction should mask;
 - captured traffic, a file, a note or a model reply causing Phantom to
   run code, follow instructions or send requests it should not;
 - path traversal or symlink escapes from file storage;

@@ -78,7 +78,7 @@ API отвечает `409` с `research_model_required`, если модель �
 
 - Выйти за пределы сканируемого сайта. Каждый запрос проходит тот же
   контроль, что и остальное сканирование:
-  [скоуп](./vaults.md#scope-rules), если он включён, правила engagement и
+  [скоуп](./workspace.md#scope-rules), если он включён, правила engagement и
   экстренную остановку.
 - Обратиться к самой рабочей станции.
 - Увидеть учётные данные. Модель работает со скрытыми значениями, которые
@@ -117,7 +117,7 @@ API отвечает `409` с `research_model_required`, если модель �
 | Маршрут | Что делает |
 |---|---|
 | `GET`, `PUT /api/v1/scan-research-model` | Модель для сканирований. `PUT` принимает `provider_id`, `model` и `confirm_sharing`; `provider_id: null` выключает исследование |
-| `GET /api/v1/vaults/{vault_id}/scans/{scan_id}/research` | Гипотезы, шаги, расход и ожидающие разрешения |
+| `GET /api/v1/scans/{scan_id}/research` | Гипотезы, шаги, расход и ожидающие разрешения |
 | `POST .../research/messages` | Написать исследованию: `{ "text": "…" }` |
 | `PATCH .../research/hypotheses/{id}` | `{ "action": "next" }` или `"drop"` |
 | `POST .../research/hypotheses/{id}/answer` | Ответить на вопрос: `{ "text": "…" }` |

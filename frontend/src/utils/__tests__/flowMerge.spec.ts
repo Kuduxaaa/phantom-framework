@@ -62,7 +62,7 @@ describe('onBatched', () => {
     },
   }
 
-  const emit = (type: string, data: number) => handlers.get(type)?.forEach((handler) => handler({ type, vault_id: 1, data }))
+  const emit = (type: string, data: number) => handlers.get(type)?.forEach((handler) => handler({ type, data }))
 
   beforeEach(() => {
     vi.useFakeTimers()

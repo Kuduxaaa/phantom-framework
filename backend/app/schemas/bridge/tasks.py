@@ -20,12 +20,10 @@ Code = Field(min_length=1, max_length=48, pattern=r'^[a-z0-9_.-]+$')
 class TaskCreate(BridgeBody):
     """
     A new task. Without `assigned_agent_id` it goes to the conversation's
-    agent; a task with neither is claimable by any agent of the vault
+    agent; a task with neither is claimable by any agent of the workspace
     holding `bridge.update`. `context_refs` is the context the requester
     approves for the task.
     """
-
-    vault_id:          int = Field(ge=1)
     conversation_id:   Optional[int] = Field(default=None, ge=1)
     assigned_agent_id: Optional[str] = Field(default=None, max_length=24)
     action:            str = Field(min_length=1, max_length=200)
@@ -61,7 +59,6 @@ class TaskRead(BaseModel):
     """
 
     id:                  int
-    vault_id:            int
     conversation_id:     Optional[int]
     requested_by:        Participant
     assigned_agent_id:   Optional[str]
@@ -167,7 +164,6 @@ class ApprovalRead(BaseModel):
     """
 
     id:              int
-    vault_id:        int
     conversation_id: Optional[int]
     task_id:         Optional[int]
     message_id:      Optional[int]

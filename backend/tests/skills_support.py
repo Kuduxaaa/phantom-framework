@@ -55,12 +55,12 @@ def skill_md(
     return f'{front}\n{body}\n{tail}'
 
 
-def create(client: TestClient, text: str, vault_id: Optional[int] = None, expected: int = 201) -> Dict[str, Any]:
+def create(client: TestClient, text: str, expected: int = 201) -> Dict[str, Any]:
     """
     Create a skill from Markdown through REST.
     """
 
-    prefix = f'/api/v1/vaults/{vault_id}/skills' if vault_id else '/api/v1/skills'
+    prefix = '/api/v1/skills'
     response = client.post(prefix, json={'markdown': text})
 
     assert response.status_code == expected, response.text
@@ -68,9 +68,9 @@ def create(client: TestClient, text: str, vault_id: Optional[int] = None, expect
     return response.json()
 
 
-def skills_path(vault_id: Optional[int] = None) -> str:
+def skills_path() -> str:
     """
     The REST prefix of a library.
     """
 
-    return f'/api/v1/vaults/{vault_id}/skills' if vault_id else '/api/v1/skills'
+    return '/api/v1/skills'

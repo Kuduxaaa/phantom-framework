@@ -46,12 +46,11 @@ class WsWriter:
         self._wake = asyncio.Event()
         self._task: Optional[asyncio.Task] = None
 
-    def open(self, vault_id: int, extensions: Optional[str], protocol: Optional[str]) -> WsHandle:
+    def open(self, extensions: Optional[str], protocol: Optional[str]) -> WsHandle:
         """
         Start a session under the current capture limits.
 
         Args:
-            vault_id: Capture vault.
             extensions: Negotiated extensions.
             protocol: Negotiated subprotocol.
 
@@ -59,7 +58,7 @@ class WsWriter:
             Handle whose `capture` the proxy feeds.
         """
 
-        handle = WsHandle(vault_id, self)
+        handle = WsHandle(self)
         handle.capture = WsSessionCapture(self._capture.ws_limits(), handle.deliver, extensions, protocol)
         handle.capture.on_close = self.wake
 
@@ -238,7 +237,7 @@ class WsWriter:
         if handle.unannounced and (closing or final or now - handle.announced_at >= EVENT_INTERVAL):
             kind, data = handle.frames_event()
 
-            await self._bus.emit(kind, data, vault_id=handle.vault_id)
+            await self._bus.emit(kind, data)
 
             handle.unannounced = 0
             handle.announced_at = now
@@ -246,7 +245,7 @@ class WsWriter:
         if closing and handle.written == handle.summary_values():
             kind, data = handle.closed_event()
 
-            await self._bus.emit(kind, data, vault_id=handle.vault_id)
+            await self._bus.emit(kind, data)
 
             handle.finished = True
             self._handles.discard(handle)

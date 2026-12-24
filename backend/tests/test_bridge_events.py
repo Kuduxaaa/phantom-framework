@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 
 from tests.agent_support import bearer
 from tests.bridge_live import Live, serve
-from tests.bridge_support import BRIDGE, connect, conversation, poll, send, services, vault_of
+from tests.bridge_support import BRIDGE, connect, conversation, poll, send, services
 
 
 CLIENT_PATH = Path(__file__).resolve().parents[2] / 'docs' / 'examples' / 'bridge_client.py'
@@ -41,10 +41,8 @@ def test_poll_returns_ordered_events_and_waits(client: TestClient) -> None:
     Poll answers the events after the cursor in id order; with wait and
     nothing new it holds, then returns an empty page with the same cursor.
     """
-
-    vault_id = vault_of(client)
     agent = connect(client)
-    chat = conversation(client, vault_id, agent)
+    chat = conversation(client, agent)
 
     send(client, chat['id'], 'a')
     send(client, chat['id'], 'b')
@@ -67,14 +65,13 @@ def test_poll_returns_ordered_events_and_waits(client: TestClient) -> None:
 def test_agents_only_read_their_events(client: TestClient) -> None:
     """
     The user reads every event; an agent only events of its own
-    conversations and tasks, in its vaults.
+    conversations and tasks.
     """
 
-    first, second = vault_of(client, 'One'), vault_of(client, 'Two')
-    alice = connect(client, 'alice', vault_ids=[first], all_vaults=False)
+    alice = connect(client, 'alice')
     bob = connect(client, 'bob')
-    mine = conversation(client, first, alice)
-    other = conversation(client, second, bob)
+    mine = conversation(client, alice)
+    other = conversation(client, bob)
 
     send(client, mine['id'], 'to alice')
     send(client, other['id'], 'to bob')
@@ -92,10 +89,8 @@ def test_retention_keeps_the_newest_and_signals_reset(client: TestClient) -> Non
     Pruning keeps the newest events (never the head); a cursor older
     than the oldest kept event gets reset: true.
     """
-
-    vault_id = vault_of(client)
     agent = connect(client)
-    chat = conversation(client, vault_id, agent)
+    chat = conversation(client, agent)
 
     for index in range(8):
         send(client, chat['id'], f'm{index}')
@@ -168,8 +163,8 @@ def test_sse_resumes_in_order_with_heartbeat_and_deltas(tmp_path: Path) -> None:
         async with httpx.AsyncClient(base_url=live.base) as http:
             hello = (await http.post(f'{BRIDGE}/hello', headers=bearer(issued.plaintext), json={'protocol': '1', 'client': {'name': 'sse'}})).json()
             headers = {**bearer(issued.plaintext), 'X-Phantom-Agent': hello['agent_id']}
-            vault = (await http.post('/api/v1/vaults', json={'name': 'Live', 'target_domain': 'live.test'})).json()
-            chat = (await http.post(f'{BRIDGE}/conversations', json={'vault_id': vault['id'], 'agent_id': hello['agent_id']})).json()
+            (await http.patch('/api/v1/workspace', json={'name': 'Live', 'target_domain': 'live.test'})).json()
+            chat = (await http.post(f'{BRIDGE}/conversations', json={'agent_id': hello['agent_id']})).json()
 
             for index in range(3):
                 await http.post(f'{BRIDGE}/conversations/{chat["id"]}/messages', headers={'Idempotency-Key': f'k{index}'}, json={'content': f'm{index}'})

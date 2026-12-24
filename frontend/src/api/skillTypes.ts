@@ -6,7 +6,7 @@
  * engine ran against the registry and the reader's grants.
  */
 
-export type SkillScope = 'builtin' | 'global' | 'vault'
+export type SkillScope = 'builtin' | 'global'
 
 export interface SkillObjectRule {
   kind:   string
@@ -22,14 +22,12 @@ export interface SkillAppliesTo {
 export interface SkillSummary {
   id:              string
   scope:           SkillScope
-  vault_id:        number | null
   name:            string
   summary:         string
   category:        string
   version:         string
   number:          number
   enabled:         boolean
-  library_enabled: boolean
   read_only:       boolean
   origin:          string
   author:          string
@@ -220,8 +218,3 @@ export interface SkillQuery {
   scope?:    SkillScope
   enabled?:  boolean
 }
-
-/**
- * Where a skill lives: the global library (`null`) or a vault's.
- */
-export type SkillLibrary = number | null

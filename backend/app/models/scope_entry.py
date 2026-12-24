@@ -1,13 +1,13 @@
 """
-Typed scope entries of a vault (`app.core.scope_entries`).
+Typed scope entries of a workspace (`app.core.scope_entries`).
 
 One row per line of a program's scope, as written, with its kind, effect,
 bounty eligibility, source, the provider's wording and optional dates.
-`vaults.scope_rules` holds the scope in effect, recomputed from these
+`workspace.scope_rules` holds the scope in effect, recomputed from these
 rows whenever they change or a date passes.
 """
 
-from sqlalchemy import Column, Date, DateTime, ForeignKey, Index, Integer, String, func
+from sqlalchemy import Column, Date, DateTime, Index, Integer, String, func
 
 from app.database import Base
 
@@ -20,7 +20,6 @@ class ScopeEntryRecord(Base):
     __tablename__ = 'scope_entries'
 
     id = Column(Integer, primary_key=True)
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False)
     value = Column(String(2048), nullable=False)
     kind = Column(String(16), nullable=False)
     effect = Column(String(8), nullable=False)
@@ -34,5 +33,5 @@ class ScopeEntryRecord(Base):
     updated_at = Column(DateTime(timezone=True), onupdate=func.now(), nullable=True)
 
     __table_args__ = (
-        Index('ix_scope_entries_vault', 'vault_id', 'effect'),
+        Index('ix_scope_entries_effect', 'effect'),
     )

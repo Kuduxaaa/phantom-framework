@@ -1,7 +1,7 @@
 /**
- * Shapes of the vault files API (`docs/files/index.md`).
+ * Shapes of the workspace files API (`docs/files/index.md`).
  *
- * A file is a research object in one vault: identity, folder (the tree
+ * A file is a research object in one workspace: identity, folder (the tree
  * Notes uses), type read from its bytes, checksum, revisions, provenance,
  * bookmark and tags. Markdown files of at most 1 MiB are research notes
  * (`note_id`).
@@ -13,9 +13,8 @@ export type FileState = 'active' | 'archived' | 'trashed'
 
 export type FileSort = 'name' | 'updated' | 'created' | 'size' | 'kind'
 
-export interface VaultFile {
+export interface ResearchFile {
   id:               number
-  vault_id:         number
   folder_id:        number | null
   note_id:          number | null
   name:             string
@@ -45,7 +44,7 @@ export interface VaultFile {
 }
 
 export interface FilePage {
-  items:  VaultFile[]
+  items:  ResearchFile[]
   total:  number
   offset: number
   limit:  number
@@ -143,7 +142,7 @@ export interface FileBrief {
 
 export interface FileLimits {
   max_file_bytes: number
-  vault_quota:    number
+  workspace_quota:    number
   revisions_kept: number
   revision_bytes: number
   max_text_bytes: number
@@ -151,7 +150,6 @@ export interface FileLimits {
 }
 
 export interface FileStats {
-  vault_id:       number
   files:          number
   bytes:          number
   archived:       number
@@ -176,7 +174,6 @@ export type AttachmentKind = 'finding' | 'report'
  */
 export interface FileAttachment {
   id:           number
-  vault_id:     number
   file_id:      number | null
   kind:         AttachmentKind
   object_id:    number

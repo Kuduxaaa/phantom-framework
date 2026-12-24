@@ -12,7 +12,7 @@ from typing import Tuple
 
 MAX_COLLECTIONS_PER_SCOPE = 1_000
 """
-Collections one owner (a vault, or the global library) may hold.
+Collections one owner (a workspace, or the global library) may hold.
 """
 
 MAX_ITEMS_PER_COLLECTION = 500_000

@@ -14,8 +14,6 @@ class BrowserSessionRead(ReadSchema):
     """
     A running research browser. The DevTools port is not exposed.
     """
-
-    vault_id:   int
     pid:        int
     profile:    str
     executable: str
@@ -30,13 +28,13 @@ class BrowserStatus(ReadSchema):
         executable: The browser that would be launched, or None.
         headless: Launches run without a window.
         sessions: Running research browsers.
-        profiles: Vaults whose profile directory exists.
+        profile: Whether a profile directory exists.
     """
 
     executable: Optional[str] = None
     headless:   bool = False
     sessions:   List[BrowserSessionRead]
-    profiles:   List[int]
+    profile:    bool = False
 
 
 class BrowserPage(ReadSchema):
@@ -48,8 +46,8 @@ class BrowserPage(ReadSchema):
         url: Address shown in the tab.
         title: Document title.
         flow_id: The latest captured GET of exactly this address in the
-            vault, None when none was captured (yet).
-        host_flows: Captured exchanges with the tab's host in the vault.
+            workspace, None when none was captured (yet).
+        host_flows: Captured exchanges with the tab's host in the workspace.
     """
 
     id:         str
@@ -61,7 +59,7 @@ class BrowserPage(ReadSchema):
 
 class BrowserCapture(Schema):
     """
-    Take a screenshot of an open tab into the vault's files, and
+    Take a screenshot of an open tab into the workspace's files, and
     optionally keep it as evidence of a finding.
 
     Attributes:
@@ -81,7 +79,7 @@ class BrowserCaptureRead(ReadSchema):
     A screenshot taken from the research browser.
 
     Attributes:
-        file: The PNG in the vault's files.
+        file: The PNG in the workspace's files.
         page: The tab it shows.
         attachment_id: Its attachment to the finding, if one was given.
         linked_flow_id: The captured request linked to the finding.

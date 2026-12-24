@@ -96,7 +96,7 @@ class WorkflowEngine:
                 raise InvalidStateError('This workflow has problems to fix before it can run', details={'problems': found})
 
             run = WorkflowRun(
-                workflow_id = workflow_id, vault_id = workflow.vault_id, version = workflow.version, trigger = trigger, trigger_key = key,
+                workflow_id = workflow_id, version = workflow.version, trigger = trigger, trigger_key = key,
                 dry_run = dry_run, status = 'queued', state = {}, log = [line('info', f'Queued ({trigger}{", dry run" if dry_run else ""})')], created_at = now(),
             )
             session.add(run)
@@ -123,7 +123,7 @@ class WorkflowEngine:
         task.add_done_callback(self.tasks.discard)
 
     async def announce(self, run: WorkflowRun) -> None:
-        await self.container.bus.emit(EVENT, {'id': run.id, 'workflow_id': run.workflow_id, 'status': run.status}, vault_id=run.vault_id)
+        await self.container.bus.emit(EVENT, {'id': run.id, 'workflow_id': run.workflow_id, 'status': run.status})
 
     async def save(self, run_id: int, state: Dict[str, Any], entries: List[Dict[str, Any]], **values: Any) -> Optional[WorkflowRun]:
         """
@@ -182,7 +182,7 @@ class WorkflowEngine:
             workflow = await session.get(ResearchWorkflow, run.workflow_id)
             version = (await session.execute(select(WorkflowVersion).where(WorkflowVersion.workflow_id == run.workflow_id, WorkflowVersion.version == run.version))).scalar_one_or_none()
             state: Dict[str, Any] = dict(run.state or {})
-            trigger, dry_run, vault_id = run.trigger, run.dry_run, run.vault_id
+            trigger, dry_run = run.trigger, run.dry_run
 
         if workflow is None or version is None:
             await self.save(run_id, state, [line('error', 'The workflow or its version no longer exists')], status='failed', error='missing workflow', finished_at=now())
@@ -225,12 +225,12 @@ class WorkflowEngine:
 
                 if await self.save(run_id, state, [line('warning', f'{spec.title} waits for your approval', ident)], status='awaiting_approval') is not None:
                     async with self.container.session_factory() as session:
-                        await notify(session, self.container.bus, vault_id, 'workflow', f'"{workflow.name}" waits for your approval', f'Step {ident}: {spec.title}', f'/vaults/{vault_id}/workflows', f'workflow_approval:{run_id}:{ident}')
+                        await notify(session, self.container.bus, 'workflow', f'"{workflow.name}" waits for your approval', f'Step {ident}: {spec.title}', '/workflows', f'workflow_approval:{run_id}:{ident}')
 
                 return
 
             inputs = {name: outputs.get(source.split('.', 1)[0], {}).get(source.split('.', 1)[1]) for name, source in (step.get('inputs') or {}).items()}
-            context = StepContext(self.container, vault_id, run_id, ident)
+            context = StepContext(self.container, run_id, ident)
             attempts = int(current.get('attempts') or 0)
             allowed = int(step.get('retries') or 0) + 1
             entries: List[Dict[str, Any]] = []

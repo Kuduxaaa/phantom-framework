@@ -175,10 +175,10 @@ class DiagnosticsService:
 
     def background_check(self) -> Check:
         """
-        The Bridge sweeper and the file storage follower are alive.
+        The Bridge sweeper is alive.
         """
 
-        facts = {'bridge_sweeper': self.container.bridge.sweeping, 'file_follower': self.container.files.following}
+        facts = {'bridge_sweeper': self.container.bridge.sweeping}
         stopped = [name for name, alive in facts.items() if not alive]
 
         if stopped:
@@ -192,7 +192,7 @@ class DiagnosticsService:
         """
 
         status = self.container.proxy.status()
-        facts = {'running': status.running, 'host': status.bind_host, 'port': status.bind_port, 'vault_id': status.vault_id}
+        facts = {'running': status.running, 'host': status.bind_host, 'port': status.bind_port}
 
         if status.error:
             return Check('proxy', 'fail', status.error, facts)

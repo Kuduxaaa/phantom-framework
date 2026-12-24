@@ -7,14 +7,14 @@ version: 1.0.0
 applies_to:
   modules: [overview, targets, assets, proxy, history, repeater, intruder, scans]
   objects:
-    - kind: vault
+    - kind: workspace
     - kind: target
     - kind: asset
 requires_grants:
-  - vault_meta.read
+  - engagement.read
   - workspace.read
 compatible_with:
-  - vault.scope
+  - workspace.scope
   - targets.read
   - assets.read
   - history.read

@@ -100,8 +100,7 @@ class ReportDraft(Base):
 
     Attributes:
         finding_id: The finding it reports (one draft per finding).
-        vault_id: Its vault.
-        program_id: The program it is for, when the vault has one.
+        program_id: The program it is for, when the workspace has one.
         title, asset, weakness, severity, summary, steps, impact: The
             report's fields; `asset` is the affected URL or host.
         status: draft, or handed_off once the user says they submitted it
@@ -113,7 +112,6 @@ class ReportDraft(Base):
 
     id = Column(Integer, primary_key=True)
     finding_id = Column(Integer, ForeignKey('findings.id', ondelete='CASCADE'), nullable=False, unique=True)
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False, index=True)
     program_id = Column(Integer, ForeignKey('bounty_programs.id', ondelete='SET NULL'), nullable=True)
     title = Column(String(300), nullable=False)
     asset = Column(String(2048), nullable=True)

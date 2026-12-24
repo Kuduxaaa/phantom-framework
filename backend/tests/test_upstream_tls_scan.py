@@ -66,14 +66,14 @@ async def test_client_honours_exceptions_and_ca_bundle() -> None:
         assert response['status_code'] == 200
 
 
-def test_scan_records_tls_failures(client: TestClient, vault: dict) -> None:
+def test_scan_records_tls_failures(client: TestClient, workspace: dict) -> None:
     """
     A scan against an unverifiable host completes and reports the failure
     in its log and in `result_summary.tls_failures`.
     """
 
-    target = client.post(f'/api/v1/vaults/{vault["id"]}/targets', json={'identifier': '127.0.0.1'}).json()
-    base = f'/api/v1/vaults/{vault["id"]}/scans'
+    target = client.post('/api/v1/targets', json={'identifier': '127.0.0.1'}).json()
+    base = '/api/v1/scans'
 
     with tls_server() as server:
         scan = client.post(base, json={

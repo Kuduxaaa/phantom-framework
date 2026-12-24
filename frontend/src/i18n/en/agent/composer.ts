@@ -97,7 +97,7 @@ const composer = {
     wsSession:         'WebSocket',
     wsFrame:           'Frame',
     task:              'Task',
-    vault:             'Workspace',
+    workspace:         'Research',
     skill:             'Skill',
   },
 
@@ -112,7 +112,7 @@ const composer = {
     timeline:      'Timeline',
     proxySettings: 'Proxy settings',
     rules:         'Match rules',
-    vaults:        'Workspaces',
+    workspace:     'Overview',
     targets:       'Targets',
     findings:      'Findings',
     assets:        'Assets',

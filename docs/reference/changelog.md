@@ -9,6 +9,15 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **Vaults are gone; there is one workspace.** Nothing to create, choose or
+  name: everything you capture, find and write lives in the one workspace,
+  and its scope starts empty and off. The REST paths lose their
+  `/vaults/{id}` prefix, MCP tools lose `vault_id`, and the `vault_*` tools
+  became `workspace_get` and `workspace_update`, so update scripts and
+  agents that name a vault. Payloads and skills are one library each, and a
+  token with the `payloads` grant now reaches all of it. An update keeps the
+  data of an installation with one vault and stops, changing nothing, when
+  it finds more than one ([Workspace](../guides/workspace.md)).
 - **A Full scan tests ideas of its own.** After the signatures, it writes down
   what could be wrong with this application and why, tests it, and records
   only what it can repeat. The Research tab shows the reasoning and takes
@@ -43,7 +52,7 @@ migrations by itself; see the [release process](./releases.md).
   start; the host becomes a target by itself ([Scans](../guides/scans.md)).
 - **Scope is a switch, off to begin with.** Turn it on when a client or a
   program gives you limits; then anything outside is refused. Where you
-  already had rules it stays on ([Scope](../guides/vaults.md#scope-rules)).
+  already had rules it stays on ([Scope](../guides/workspace.md#scope-rules)).
 - **Agent team**: agents with a role, a prompt and skills of your choosing
   split a goal, check each other's claims and write the report. Call one
   from any conversation with `@` ([Agent team](../agents/team.md)).
@@ -83,7 +92,7 @@ migrations by itself; see the [release process](./releases.md).
   ([Access check](../guides/access-check.md)).
 - One workspace: there is no vault to choose or create any more, and no
   menu to switch in the sidebar. The API still knows them
-  ([Workspace](../guides/vaults.md)).
+  ([Workspace](../guides/workspace.md)).
 - One sidebar for everything: New conversation, Proxy and Findings, the
   other pages behind More, and your conversations on every page.
 - A shorter first run: how it looks, what you will test, and the model
@@ -97,7 +106,7 @@ migrations by itself; see the [release process](./releases.md).
 - A shorter More menu: Targets holds what you added and what Phantom
   discovered (assets), and the Library holds Signatures, Skills and
   Payloads, each as tabs. A discovered host can be added as a target from
-  its menu ([Workspace](../guides/vaults.md)).
+  its menu ([Workspace](../guides/workspace.md)).
 - Workflows say what they are for: ready-made ones to start from, and
   each reads as when it starts, what it does and what it did
   ([Workflows](../guides/workflows.md)).
@@ -111,7 +120,7 @@ migrations by itself; see the [release process](./releases.md).
   ([Files](../files/index.md)). Files sent in a conversation appear there.
 - Pin any page from More to the sidebar. Folded, the sidebar now keeps the
   logo, your conversations and More
-  ([Workspace](../guides/vaults.md)).
+  ([Workspace](../guides/workspace.md)).
 - Targets and Scans show what matters first: numbers, findings, and how a
   scan was set up. The Library and Targets lists have one filter button.
 - In a narrow window a page's list opens from its name at the top.
@@ -177,7 +186,7 @@ migrations by itself; see the [release process](./releases.md).
 ### Scope
 
 - Scope entries accept `host:port`, and the first step accepts a pasted
-  link ([Workspace](../guides/vaults.md)).
+  link ([Workspace](../guides/workspace.md)).
 
 ### Security
 
@@ -255,6 +264,15 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **Vaults are gone; there is one workspace.** Nothing to create, choose or
+  name: everything you capture, find and write lives in the one workspace,
+  and its scope starts empty and off. The REST paths lose their
+  `/vaults/{id}` prefix, MCP tools lose `vault_id`, and the `vault_*` tools
+  became `workspace_get` and `workspace_update`, so update scripts and
+  agents that name a vault. Payloads and skills are one library each, and a
+  token with the `payloads` grant now reaches all of it. An update keeps the
+  data of an installation with one vault and stops, changing nothing, when
+  it finds more than one ([Workspace](../guides/workspace.md)).
 - Works on phones and tablets: below 900 px the vault column and channel
   list open as a drawer from a top bar; below 640 px pages, panels and
   the agent fill the screen.
@@ -344,6 +362,15 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **Vaults are gone; there is one workspace.** Nothing to create, choose or
+  name: everything you capture, find and write lives in the one workspace,
+  and its scope starts empty and off. The REST paths lose their
+  `/vaults/{id}` prefix, MCP tools lose `vault_id`, and the `vault_*` tools
+  became `workspace_get` and `workspace_update`, so update scripts and
+  agents that name a vault. Payloads and skills are one library each, and a
+  token with the `payloads` grant now reaches all of it. An update keeps the
+  data of an installation with one vault and stops, changing nothing, when
+  it finds more than one ([Workspace](../guides/workspace.md)).
 - Light theme and Russian; onboarding with a sample lab vault.
 - Right-click menus on every object row, one shortcut registry, keyboard
   moves for tables and tabs, and an accessibility pass in both themes.

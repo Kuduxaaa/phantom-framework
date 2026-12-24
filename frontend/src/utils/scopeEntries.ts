@@ -1,5 +1,5 @@
 /**
- * Helpers of the vault scope card: the details of an entry as a form
+ * Helpers of the workspace scope card: the details of an entry as a form
  * draft and back, and a short line saying when an entry applies.
  */
 
@@ -52,12 +52,12 @@ export function entryInput(value: string, effect: 'include' | 'exclude', details
  */
 export function datesText(entry: Pick<ScopeEntry, 'starts_on' | 'ends_on'>): string {
   if (entry.starts_on && entry.ends_on) {
-    return t('vaults.scope.between', { from: entry.starts_on, to: entry.ends_on })
+    return t('workspace.scope.between', { from: entry.starts_on, to: entry.ends_on })
   }
 
   if (entry.starts_on) {
-    return t('vaults.scope.from', { from: entry.starts_on })
+    return t('workspace.scope.from', { from: entry.starts_on })
   }
 
-  return entry.ends_on ? t('vaults.scope.until', { to: entry.ends_on }) : ''
+  return entry.ends_on ? t('workspace.scope.until', { to: entry.ends_on }) : ''
 }

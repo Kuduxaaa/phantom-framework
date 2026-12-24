@@ -187,7 +187,7 @@ class GraphRead(BaseModel):
 class ResolveRequest(Schema):
     """
     Names to resolve; omit `names` to resolve every in-scope domain and
-    subdomain of the vault (at most 200).
+    subdomain of the workspace (at most 200).
     """
 
     names: Optional[List[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=253)]]] = Field(default=None, max_length=200)
@@ -253,7 +253,7 @@ class ScriptAnalysis(ReadSchema):
 
 class SubdomainRequest(Schema):
     """
-    Domains to search; omit to search every in-scope domain of the vault
+    Domains to search; omit to search every in-scope domain of the workspace
     (at most 5).
     """
 
@@ -281,7 +281,7 @@ class SubdomainResult(ReadSchema):
 
 class PortScanRequest(Schema):
     """
-    Hosts to scan; omit to scan the vault's in-scope hosts (at most 10).
+    Hosts to scan; omit to scan the workspace's in-scope hosts (at most 10).
     """
 
     hosts: Optional[List[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=253)]]] = Field(default=None, max_length=10)
@@ -313,7 +313,7 @@ class PortScanResult(ReadSchema):
 
 class ProbeRequest(Schema):
     """
-    Hosts to probe; omit to probe the vault's in-scope hosts (at most 20).
+    Hosts to probe; omit to probe the workspace's in-scope hosts (at most 20).
     """
 
     hosts: Optional[List[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=253)]]] = Field(default=None, max_length=20)

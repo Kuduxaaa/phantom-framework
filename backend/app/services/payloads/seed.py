@@ -207,7 +207,6 @@ class BuiltinPayloadSeeder(BaseService):
 
             if collection is None:
                 collection = await self.collections.create({
-                    'vault_id':         None,
                     'name':             document.name,
                     'description':      document.purpose,
                     'category':         document.category,

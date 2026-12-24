@@ -1,8 +1,7 @@
 """
 First-run setup (`GET /system/setup`, `POST /system/setup/complete`):
-a fresh workstation is not set up; one that already holds vaults is,
-and stays so after its vaults are deleted; only the user may finish
-setup, agents are refused at the route and in the service.
+a fresh workstation is not set up; only the user may finish setup,
+agents are refused at the route and in the service.
 """
 
 from fastapi.testclient import TestClient
@@ -21,39 +20,25 @@ COMPLETE = f'{SETUP}/complete'
 
 def test_fresh_workstation_is_not_set_up(client: TestClient) -> None:
     """
-    No vaults and no flag: setup is not complete.
+    No flag: setup is not complete.
     """
 
     response = client.get(SETUP)
 
     assert response.status_code == 200
-    assert response.json() == {'completed': False, 'vaults': 0}
+    assert response.json() == {'completed': False}
 
-
-def test_existing_vaults_count_as_set_up_and_stick(client: TestClient) -> None:
-    """
-    An install with vaults is set up; the flag is written on that read,
-    so deleting every vault afterwards does not bring the onboarding back.
-    """
-
-    vault = client.post('/api/v1/vaults', json={'name': 'Existing', 'target_domain': 'existing.test'}).json()
-
-    assert client.get(SETUP).json() == {'completed': True, 'vaults': 1}
-
-    assert client.delete(f'/api/v1/vaults/{vault["id"]}').status_code == 204
-    assert client.get(SETUP).json() == {'completed': True, 'vaults': 0}
 
 
 def test_user_completes_setup(client: TestClient) -> None:
     """
-    The user finishes setup without a vault (for example after skipping
-    every optional step); the state is kept.
+    The user finishes setup even after skipping every optional step; the state is kept.
     """
 
     response = client.post(COMPLETE)
 
     assert response.status_code == 200
-    assert response.json() == {'completed': True, 'vaults': 0}
+    assert response.json() == {'completed': True}
     assert client.get(SETUP).json()['completed'] is True
 
 
@@ -95,4 +80,4 @@ def test_agents_cannot_complete_setup(client: TestClient) -> None:
         return codes
 
     assert client.portal.call(as_agent) == ['permission_denied', 'permission_denied']
-    assert client.get(SETUP).json() == {'completed': False, 'vaults': 0}
+    assert client.get(SETUP).json() == {'completed': False}

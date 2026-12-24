@@ -2,7 +2,7 @@
 /**
  * The First-run setup card of Settings → Appearance: opens the
  * onboarding again (`/welcome?again=1`). Nothing the user already has
- * is changed; the vault step is optional while vaults exist.
+ * is changed; the workspace step is optional while workspaces exist.
  */
 
 import { useRouter } from 'vue-router'

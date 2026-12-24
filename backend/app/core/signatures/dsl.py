@@ -2,11 +2,10 @@ import re
 import base64
 import hashlib
 import hmac
-import json
 import secrets
 
-from typing import Dict, Any, Optional, List, Set
-from urllib.parse import urlencode, quote, unquote
+from typing import Dict, Any, List, Set
+from urllib.parse import quote, unquote
 
 
 MAX_GENERATED = 10 * 1024 * 1024

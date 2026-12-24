@@ -1,7 +1,6 @@
 <script setup lang="ts">
 /**
- * A new webhook: name, URL, the events it carries and the vaults it
- * covers. A receiver on this machine or the local network needs the
+ * A new webhook: name, URL and the events it carries. A receiver on this machine or the local network needs the
  * explicit confirmation the backend asks for; the checkbox is shown when
  * the URL is a loopback or private address.
  */
@@ -15,14 +14,11 @@ import { webhooksApi } from '@/api/resources'
 import type { WebhookEvent, WebhookFormat, WebhookSecret } from '@/api/webhookTypes'
 import { t } from '@/i18n'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
 import { looksLocal } from '@/utils/webhooks'
 
 const emit = defineEmits<{ created: [result: WebhookSecret]; cancel: [] }>()
 
 const ui = useUiStore()
-const vaultStore = useVaultsStore()
-const vaultList = computed(() => vaultStore.items)
 
 const name = ref<string>('')
 const url = ref<string>('')
@@ -43,8 +39,6 @@ const recipients = ref<string>('')
 const smtpUser = ref<string>('')
 const smtpPassword = ref<string>('')
 const events = ref<string[]>(['finding.created'])
-const everyVault = ref<boolean>(true)
-const chosen = ref<number[]>([])
 const confirmed = ref<boolean>(false)
 const offered = ref<WebhookEvent[]>([])
 const busy = ref<boolean>(false)
@@ -52,7 +46,7 @@ const busy = ref<boolean>(false)
 const local = computed<boolean>(() => looksLocal(url.value.replace(/^smtps?:/, 'https:')))
 const recipientList = computed<string[]>(() => recipients.value.split(',').map((item) => item.trim()).filter(Boolean))
 const ready = computed<boolean>(() => Boolean(
-  name.value.trim() && url.value.trim() && events.value.length && (everyVault.value || chosen.value.length) && (!local.value || confirmed.value)
+  name.value.trim() && url.value.trim() && events.value.length && (!local.value || confirmed.value)
   && (format.value !== 'email' || recipientList.value.length)
   && (format.value !== 'splunk' || hecToken.value.trim()),
 ))
@@ -69,10 +63,6 @@ function toggleEvent(value: string): void {
   events.value = events.value.includes(value) ? events.value.filter((item) => item !== value) : [...events.value, value]
 }
 
-function toggleVault(value: number): void {
-  chosen.value = chosen.value.includes(value) ? chosen.value.filter((item) => item !== value) : [...chosen.value, value]
-}
-
 async function submit(): Promise<void> {
   busy.value = true
 
@@ -84,7 +74,6 @@ async function submit(): Promise<void> {
       ...(format.value === 'splunk' ? { auth_token: hecToken.value.trim() } : {}),
       ...(format.value === 'email' ? { email_to: recipientList.value, smtp_username: smtpUser.value.trim() || null, smtp_password: smtpPassword.value || null } : {}),
       events:          events.value,
-      vault_ids:       everyVault.value ? null : chosen.value,
       local_confirmed: local.value && confirmed.value,
     })
 
@@ -141,18 +130,6 @@ async function submit(): Promise<void> {
       </label>
     </fieldset>
 
-    <fieldset class="p-webhook-form__set">
-      <legend>{{ t('settings.webhooks.vaults') }}</legend>
-      <label class="p-webhook-form__check"><input v-model="everyVault" type="radio" :value="true" /> {{ t('settings.webhooks.allVaults') }}</label>
-      <label class="p-webhook-form__check"><input v-model="everyVault" type="radio" :value="false" /> {{ t('settings.webhooks.someVaults') }}</label>
-      <div v-if="!everyVault" class="p-webhook-form__vaults">
-        <label v-for="vault in vaultList" :key="vault.id" class="p-webhook-form__check">
-          <input type="checkbox" :checked="chosen.includes(vault.id)" @change="toggleVault(vault.id)" />
-          {{ vault.name }}
-        </label>
-      </div>
-    </fieldset>
-
     <div class="p-webhook-form__actions">
       <PButton type="button" variant="ghost" @click="emit('cancel')">{{ t('settings.webhooks.cancel') }}</PButton>
       <PButton type="submit" :disabled="!ready || busy">{{ t('settings.webhooks.create') }}</PButton>
@@ -200,13 +177,6 @@ async function submit(): Promise<void> {
   font-family: var(--font-mono);
   font-size: 11.5px;
   color: var(--fg-muted);
-}
-
-.p-webhook-form__vaults {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-left: 22px;
 }
 
 .p-webhook-form__pair {

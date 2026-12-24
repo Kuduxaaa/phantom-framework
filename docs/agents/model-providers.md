@@ -76,8 +76,7 @@ maximum output tokens, timeout, optional pricing per million input and
 output tokens, token budgets per conversation and per day, enabled,
 connection test (result, code and time kept on the provider), grants
 (Read only to **Full access**, or the matrix) and "allowed without asking"
-(with Select all and Deselect all). Providers are global: one provider
-serves every vault. Edit, test, disable and delete from the provider's
+(with Select all and Deselect all). Edit, test, disable and delete from the provider's
 row in Settings → AI & Agents → Connections; usage is under Activity →
 Model usage.
 
@@ -184,18 +183,16 @@ turn. A call waiting for approval keeps waiting for the decision.
 ## Function calling
 
 The model is offered the MCP tools themselves (names, descriptions,
-input schemas without `vault_id` and `conversation_id`), filtered to the
-provider principal's grants, to tools whose vault is their `vault_id`
-argument or that read workstation information, and to the conversation's
+input schemas without `conversation_id`), filtered to the
+provider principal's grants, never the ones that change the workstation, and to the conversation's
 `allowed_tools` when set. Of the Bridge tools only interface control
 (`ui_open`, `ui_highlight`, `ui_select`, `ui_navigate`, grant
 `bridge.execute`) is offered, when the user granted it; the plumbing
 (inbox, replies, tasks, workspace context) never is. Each call runs
 `server.call_tool` under the provider principal (only the conversation's
-vault, transport `provider`): vault check, grant check, `require()` in
+workspace, transport `provider`): workspace check, grant check, `require()` in
 the services, hard rules, `Disclosure` redaction and one audit row, as
-for MCP. `vault_id` is forced to the conversation's vault and
-`conversation_id` to the conversation itself.
+for MCP. `conversation_id` is forced to the conversation itself.
 
 Reads run at once. Anything else (create, update, delete, export,
 execute, open-world tools) posts a tool call message and creates a Phase
@@ -238,7 +235,6 @@ messages take `share_sensitive`. Events: `ai.provider.updated`.
 
 ## Not yet
 
-Operating-system keychain store; per-provider vault limits (a provider
-reaches every vault, each turn only its conversation's); images and JSON
+Operating-system keychain store; images and JSON
 mode; resuming a provider turn after a restart; an allowlist editor in
 the interface (the API exists).

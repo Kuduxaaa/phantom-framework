@@ -1,6 +1,6 @@
 /**
- * Tool names in plain words for the conversation: `vault_get` → "Read
- * vault", `note_list` → "List notes", an icon by what the tool does, and
+ * Tool names in plain words for the conversation: `workspace_get` → "Read
+ * workspace", `note_list` → "List notes", an icon by what the tool does, and
  * a short target from its arguments ("request #812").
  */
 
@@ -9,7 +9,7 @@ import { activeLocale, t } from '@/i18n'
 
 type Verb = 'read' | 'list' | 'search' | 'create' | 'add' | 'update' | 'set' | 'delete' | 'remove' | 'send' | 'run' | 'start' | 'stop' | 'export' | 'import'
 
-type Noun = 'flow' | 'flows' | 'vault' | 'note' | 'asset' | 'finding' | 'report' | 'scan' | 'workflow'
+type Noun = 'flow' | 'flows' | 'workspace' | 'note' | 'asset' | 'finding' | 'report' | 'scan' | 'workflow'
 
 type NounForm = 'target' | 'of' | 'many'
 
@@ -35,7 +35,7 @@ const VERBS: Record<string, Verb> = {
   import:  'import',
 }
 
-const NOUNS: Noun[] = ['flow', 'flows', 'vault', 'note', 'asset', 'finding', 'report', 'scan', 'workflow']
+const NOUNS: Noun[] = ['flow', 'flows', 'workspace', 'note', 'asset', 'finding', 'report', 'scan', 'workflow']
 
 const ICONS: Record<Verb, IconName> = {
   read:   'eye',
@@ -103,7 +103,7 @@ const NAMED: Record<string, { label: string; icon: IconName }> = {
 }
 
 /**
- * A tool name in words: `vault_get` → "Read workspace", `note_list` → "List
+ * A tool name in words: `workspace_get` → "Read workspace", `note_list` → "List
  * notes"; an unknown shape is spaced out ("bridge reply").
  */
 export function toolLabel(name: string): string {

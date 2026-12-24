@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Query, Response, status as http
 
 from app.api.deps import ContainerDep, SessionDep
 from app.api.v1.connections.guard import UserOnly
-from app.schemas.bounty import AccountCreate, AccountRead, AccountUpdate, ExternalReportRead, FindingReportLink, InboxItem, InboxSeen, ProgramDetail, ProgramPage, ReportSyncResult, ProgramRead, ProgramUpdate, ProgramWorkspace, SnapshotRead, SyncResult, VaultFromProgram
+from app.schemas.bounty import AccountCreate, AccountRead, AccountUpdate, ExternalReportRead, FindingReportLink, InboxItem, InboxSeen, ProgramDetail, ProgramPage, ReportSyncResult, ProgramRead, ProgramUpdate, ProgramWorkspace, SnapshotRead, SyncResult
 from app.schemas.bounty_research import PolicyVersion, ProgramViewCreate, ProgramViewRead, ProgramViewUpdate, SyncRunRead
 from app.services.bounty_runs import BountyRunService
 from app.schemas.bounty_manual import ManualEngagement, ManualEngagementUpdate
@@ -19,10 +19,7 @@ from app.services.bounty_insights import BountyInsightService
 from app.services.bounty_reports import BountyReportService
 from app.services.bounty_research import BountyResearchService
 from app.services.bounty_service import BountyService
-from app.core.exceptions import PhantomError
 from app.services.bounty_pictures import ProgramPictureService
-from app.services.vault_avatars import VaultAvatarService
-from app.utils.logger import logger
 
 
 router = APIRouter(prefix='/bounty', tags=['bounty'], dependencies=UserOnly)
@@ -99,7 +96,7 @@ async def sync_account(account_id: int, bounty: BountyReportService = Bounty) ->
 @router.delete('/accounts/{account_id}', status_code=http.HTTP_204_NO_CONTENT)
 async def disconnect_account(account_id: int, bounty: BountyReportService = Bounty) -> Response:
     """
-    Forget the account, its token, programs and snapshots; vaults stay.
+    Forget the account, its token, programs and snapshots; workspace stay.
     """
 
     await bounty.disconnect(account_id)
@@ -135,7 +132,7 @@ async def directory(
     account_id:  Optional[int] = None,
     visibility:  Optional[str] = Query(default=None, pattern='^(public|private|invited|unknown)$'),
     listed:      Optional[bool] = None,
-    vault:       Optional[bool] = None,
+    in_use:      Optional[bool] = None,
     reported:    Optional[bool] = None,
     flags:       List[str] = Query(default=[], max_length=4),
     sort:        str = Query(default='name', pattern='^(name|started|reports|earned|scope|synced)$'),
@@ -152,11 +149,11 @@ async def directory(
     fast_payments, safe_harbor, open_scope); `asset_type` those whose latest
     scope has that kind of asset; `changed_days` those whose scope changed
     within that many days; `review` those with a widened scope waiting to
-    be adopted into their vault.
+    be adopted into their workspace.
     """
 
     return await bounty.directory(
-        search, submissions, bounties, watched, account_id, visibility, listed, vault, reported, tuple(flags), sort, order == 'desc', limit, offset,
+        search, submissions, bounties, watched, account_id, visibility, listed, in_use, reported, tuple(flags), sort, order == 'desc', limit, offset,
         asset_type=asset_type, changed_days=changed_days, review=review,
     )
 
@@ -233,37 +230,17 @@ async def refresh_program(program_id: int, bounty: BountyReportService = Bounty)
 @router.post('/programs/{program_id}/snapshots/{snapshot_id}/adopt', response_model=SnapshotRead)
 async def adopt_snapshot(program_id: int, snapshot_id: int, bounty: BountyReportService = Bounty) -> SnapshotRead:
     """
-    Apply the reviewed latest snapshot to the linked vault.
+    Apply the reviewed latest snapshot to the linked workspace.
     """
 
     return await bounty.adopt(program_id, snapshot_id)
 
 
-@router.post('/programs/{program_id}/vault', response_model=ProgramRead, status_code=http.HTTP_201_CREATED)
-async def vault_from_program(program_id: int, payload: VaultFromProgram, session: SessionDep, container: ContainerDep, bounty: BountyReportService = Bounty) -> ProgramRead:
-    """
-    Create a vault from the program's latest scope, with confirmation. The
-    program's picture, when the platform gives one, becomes the vault's;
-    a picture that cannot be read leaves the vault with its initials.
-    """
-
-    created = await bounty.create_vault(program_id, payload)
-
-    if created.vault_id is not None:
-        try:
-            await VaultAvatarService(session, container.bus).from_program(created.vault_id, getattr(container, 'avatar_transport', None))
-
-        except PhantomError as error:
-            logger.info('No picture for vault %d: %s', created.vault_id, error)
-
-    return created
-
-
 @router.put('/programs/{program_id}/workspace', response_model=ProgramRead)
 async def use_program(program_id: int, payload: ProgramWorkspace, bounty: BountyReportService = Bounty) -> ProgramRead:
     """
-    Test within the program's latest scope in an existing vault, with
-    confirmation; the vault's scope is turned on.
+    Test within the program's latest scope in an existing workspace, with
+    confirmation; the workspace's scope is turned on.
     """
 
     return await bounty.use(program_id, payload)
@@ -272,7 +249,7 @@ async def use_program(program_id: int, payload: ProgramWorkspace, bounty: Bounty
 @router.delete('/programs/{program_id}/workspace', response_model=ProgramRead)
 async def leave_program(program_id: int, bounty: BountyReportService = Bounty) -> ProgramRead:
     """
-    Take the program's scope out of the vault that follows it.
+    Take the program's scope out of the workspace that follows it.
     """
 
     return await bounty.leave(program_id)
@@ -301,13 +278,13 @@ async def list_reports(
     return await bounty.reports(state, program, account_id)
 
 
-@router.put('/findings/{vault_id}/{finding_id}/report', response_model=Optional[ExternalReportRead])
-async def link_report(vault_id: int, finding_id: int, payload: FindingReportLink, bounty: BountyReportService = Bounty) -> Optional[ExternalReportRead]:
+@router.put('/findings/{finding_id}/report', response_model=Optional[ExternalReportRead])
+async def link_report(finding_id: int, payload: FindingReportLink, bounty: BountyReportService = Bounty) -> Optional[ExternalReportRead]:
     """
     Link a finding to a synced report, or unlink it (`report_id: null`).
     """
 
-    return await bounty.link(vault_id, finding_id, payload.report_id)
+    return await bounty.link(finding_id, payload.report_id)
 
 
 @router.get('/programs/{program_id}/policy-history', response_model=List[PolicyVersion])
@@ -401,7 +378,7 @@ async def update_engagement(engagement_id: int, payload: ManualEngagementUpdate,
 @router.get('/programs/{program_id}/dashboard', response_model=DashboardRead)
 async def program_dashboard(program_id: int, session: SessionDep, container: ContainerDep) -> DashboardRead:
     """
-    The program's scope version and latest change and, with a vault, its
+    The program's scope version and latest change and, with a workspace, its
     engagement rules and the research done there.
     """
 
@@ -411,7 +388,7 @@ async def program_dashboard(program_id: int, session: SessionDep, container: Con
 @router.get('/overview', response_model=List[OverviewRow])
 async def research_overview(session: SessionDep, container: ContainerDep) -> List[OverviewRow]:
     """
-    Every program with a vault: last activity, findings by status, report
+    Every program with a workspace: last activity, findings by status, report
     drafts and your notes, most recent first.
     """
 

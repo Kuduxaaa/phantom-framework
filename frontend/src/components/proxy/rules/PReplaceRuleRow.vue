@@ -2,7 +2,7 @@
 /**
  * One match and replace rule written as a sentence: enabled switch, the
  * direction and part it rewrites, what to find (text or regex) and what
- * to put instead, whether it is limited to the vault scope, and a note.
+ * to put instead, whether it is limited to the workspace scope, and a note.
  * Edits go straight into the given rule, which belongs to the editor's
  * draft. The row has the rule menu on right-click (`replaceRuleMenu`).
  * Same look as the other rule editors (`rule-editor.css`).

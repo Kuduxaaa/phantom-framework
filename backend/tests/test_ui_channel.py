@@ -44,7 +44,7 @@ def test_answer_resolves_only_from_the_target_window() -> None:
         channel = UiChannel(timeout=2)
         inbox = bus.subscribe()
 
-        sent = asyncio.create_task(channel.send(bus, 7, 'w1', {'action': 'open'}))
+        sent = asyncio.create_task(channel.send(bus, 'w1', {'action': 'open'}))
         event = await inbox.get()
         action_id = event.data['action_id']
 
@@ -60,7 +60,7 @@ def test_answer_resolves_only_from_the_target_window() -> None:
 
     event, ignored, accepted, result, left = asyncio.run(scenario())
 
-    assert event.type == 'ui.action' and event.window == 'w1' and event.vault_id == 7 and event.data['window'] == 'w1'
+    assert event.type == 'ui.action' and event.window == 'w1' and event.data['window'] == 'w1'
     assert ignored == [False, False, False, False] and accepted is True
     assert result['status'] == 'done' and result['detail'] == {'found': True} and result['action_id'] == event.data['action_id']
     assert left is None
@@ -79,15 +79,15 @@ def test_no_answer_times_out_and_pending_is_bounded() -> None:
 
         bus = InMemoryEventBus()
         channel = UiChannel(timeout=0.05)
-        timed_out = await channel.send(bus, 1, 'w1', {})
+        timed_out = await channel.send(bus, 'w1', {})
 
         channel.timeout = 5
 
-        waiting = [asyncio.create_task(channel.send(bus, 1, 'w1', {})) for _ in range(MAX_PENDING)]
+        waiting = [asyncio.create_task(channel.send(bus, 'w1', {})) for _ in range(MAX_PENDING)]
 
         await asyncio.sleep(0)
 
-        busy = await channel.send(bus, 1, 'w1', {})
+        busy = await channel.send(bus, 'w1', {})
 
         for task in waiting:
             task.cancel()
@@ -102,15 +102,15 @@ def test_no_answer_times_out_and_pending_is_bounded() -> None:
 def test_window_events_reach_only_their_connection() -> None:
     """
     A connection receives an event aimed at a window only when it
-    carries that window, whatever vault it subscribed to.
+    carries that window.
     """
 
-    carrying = ClientState(vault_id=3, windows={'w1'})
-    other = ClientState(vault_id=3, windows={'w2'})
-    elsewhere = ClientState(vault_id=9, windows=set())
+    carrying = ClientState(windows={'w1'})
+    other = ClientState(windows={'w2'})
+    none = ClientState(windows=set())
 
-    aimed = Event('ui.action', {}, 3, window='w1')
-    broadcast = Event('bridge.message', {}, 3)
+    aimed = Event('ui.action', {}, window='w1')
+    broadcast = Event('bridge.message', {})
 
-    assert carrying.wants(aimed) is True and other.wants(aimed) is False and elsewhere.wants(aimed) is False
-    assert carrying.wants(broadcast) is True and other.wants(broadcast) is True and elsewhere.wants(broadcast) is False
+    assert carrying.wants(aimed) is True and other.wants(aimed) is False and none.wants(aimed) is False
+    assert carrying.wants(broadcast) is True and other.wants(broadcast) is True and none.wants(broadcast) is True

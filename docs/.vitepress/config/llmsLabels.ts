@@ -38,7 +38,7 @@ const en: LlmsLabels = {
   summary   : [
     'Phantom is a local-first security research workstation. It brings an intercepting',
     'proxy, a manual HTTP workspace, a scanner and findings triage, research notes and',
-    'reports into one workspace organised around vaults (one per program or engagement),',
+    'reports into one workspace,',
     'with scope enforced by the backend for every interface. People and AI agents work in',
     'the same context: the web interface, the REST API and the built-in MCP server share',
     'one service layer. Everything runs on the researcher\'s machine and listens on 127.0.0.1.',

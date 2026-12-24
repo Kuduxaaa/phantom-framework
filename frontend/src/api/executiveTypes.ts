@@ -1,5 +1,5 @@
 /**
- * A vault's executive summary (`docs/guides/executive-summary.md`).
+ * A workspace's executive summary (`docs/guides/executive-summary.md`).
  */
 
 export interface ExecutiveWeek {
@@ -9,8 +9,7 @@ export interface ExecutiveWeek {
 }
 
 export interface ExecutiveSummary {
-  vault_id:     number
-  vault:        string
+  workspace:        string
   generated_at: string
   risk:         { open: Record<string, number>; score: number; overdue: number; accepted: number }
   trend:        ExecutiveWeek[]

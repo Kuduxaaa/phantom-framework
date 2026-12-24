@@ -241,7 +241,7 @@ class Role:
         result = await getattr(self, f'on_{name}')(payload)
 
         async with self.work.sessions() as session:
-            await AgentServices(session, self.work.team.bus, self.work.team.agents).audit.record(principal, name, 'ok', vault_id=self.work.vault_id, refs=dict(principal.work))
+            await AgentServices(session, self.work.team.bus, self.work.team.agents).audit.record(principal, name, 'ok', refs=dict(principal.work))
 
         await self.work.announce()
 
@@ -335,14 +335,14 @@ class Role:
     async def exist(self, evidence: List[Dict[str, Any]]) -> None:
         """
         Raises:
-            ValueError: An object that is not in the vault.
+            ValueError: An object that is not in the workspace.
         """
 
         if not evidence:
             return
 
         async with self.work.sessions() as session:
-            links = await NoteLinkService(session, self.work.team.bus).resolve(self.work.vault_id, refs_text(evidence))
+            links = await NoteLinkService(session, self.work.team.bus).resolve(refs_text(evidence))
 
         missing = [f'{link.kind.value} {link.id}' for link in links if not link.exists]
 
@@ -359,7 +359,6 @@ class Work:
         self.team = team
         self.sessions = team.sessions
         self.run_id = run_id
-        self.vault_id = 0
         self.goal = ''
         self.agents: List[TeamAgent] = []
         self.places = asyncio.Semaphore(PARALLEL)
@@ -474,7 +473,7 @@ class Work:
                 raise TeamHalt('The model this team used is gone. Connect one in Settings, then start again.')
 
             conversation = AgentConversation(
-                vault_id=self.vault_id, title=f'{agent.name}: {row.title}'[:200], agent_id=provider.agent_id, provider_id=str(provider.id), share_context=False,
+                title=f'{agent.name}: {row.title}'[:200], agent_id=provider.agent_id, provider_id=str(provider.id), share_context=False,
                 model=(agent.model if own is provider and agent.model else None) or (run.model if provider.id == run.provider_id else None),
                 sharing_confirmed_at=now(), bypass_approvals=run.unattended, team_run_id=self.run_id, created_by_kind='user',
             )
@@ -526,7 +525,7 @@ class Work:
 
         async with self.sessions() as session:
             run = await session.get(TeamRun, self.run_id)
-            self.vault_id, self.goal = run.vault_id, run.goal
+            self.goal, = run.goal,
             chosen = {agent.id: agent for agent in (await session.execute(select(TeamAgent).where(TeamAgent.id.in_(run.agents)))).scalars()}
 
         self.agents = [chosen[agent_id] for agent_id in run.agents if agent_id in chosen]
@@ -642,7 +641,7 @@ class TeamRuntime:
             run = await session.get(TeamRun, run_id)
 
         if run is not None:
-            await self.bus.publish(Event(EVENT, {'action': 'updated', 'id': run.id, 'status': run.status, 'phase': run.phase}, run.vault_id))
+            await self.bus.publish(Event(EVENT, {'action': 'updated', 'id': run.id, 'status': run.status, 'phase': run.phase}))
 
     def launch(self, run_id: int) -> None:
         """

@@ -58,8 +58,8 @@ path:
   - "{{RootURL}}/.git/config"
 ```
 
-Every request passes the vault's scope check, so a path cannot reach a
-host the vault does not allow.
+Every request passes the workspace's scope check, so a path cannot reach a
+host the workspace does not allow.
 
 ## Raw requests
 
@@ -212,7 +212,7 @@ payload list `payload` in signatures meant to fuzz discovered parameters.
 `redirects: true` (or `follow-redirects`) makes this block follow
 redirects, `false` stops it, and leaving it out keeps the scan's setting.
 `max-redirects` limits the hops (at most 5). Every hop is checked against
-the vault's scope, like any other request; a hop out of scope ends the
+the workspace's scope, like any other request; a hop out of scope ends the
 chain with the redirect response.
 
 ## Fields with limited or no support

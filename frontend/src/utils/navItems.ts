@@ -31,7 +31,7 @@ function item(id: ViewKey, icon: IconName, key: MessageKey, path: string, shortc
  * The research itself.
  */
 export const WORKSPACE: NavItem[] = [
-  item('vaults',     'vault',     'shell.nav.vaults',     OVERVIEW_PATH, 'G V'),
+  item('workspace',     'workspace',     'shell.nav.overview',   OVERVIEW_PATH, 'G V'),
   item('proxy',      'proxy',     'shell.nav.proxy',      '/proxy',      'G P'),
   item('targets',    'target',    'shell.nav.targets',    '/targets',    'G T'),
   item('scans',      'scan',      'shell.nav.scans',      '/scans',      'G S'),
@@ -114,7 +114,7 @@ export const MAIN: (NavItem | NavGroup)[] = [...pick('proxy'), TARGETS, ...pick(
 /**
  * What "More" lists, in order.
  */
-export const MORE: (NavItem | NavGroup)[] = [...pick('vaults', 'scans', 'team', 'browser', 'programs', 'workflows', 'notes', 'files', 'reports'), SHELF]
+export const MORE: (NavItem | NavGroup)[] = [...pick('workspace', 'scans', 'team', 'browser', 'programs', 'workflows', 'notes', 'files', 'reports'), SHELF]
 
 /**
  * The group a module belongs to, if any.
@@ -134,14 +134,14 @@ export function holds(entry: NavItem | NavGroup, view: string): boolean {
  * An entry's name in the sidebar and in More.
  */
 export function labelOf(entry: NavItem | NavGroup): string {
-  return entry.id === 'vaults' ? t('shell.channels.overview') : entry.label
+  return entry.id === 'workspace' ? t('shell.channels.overview') : entry.label
 }
 
 /**
- * The module a path belongs to; the overview is the `vaults` view.
+ * The module a path belongs to; the overview is the `workspace` module.
  */
 export function viewOfPath(path: string): string {
   const segment = path.split('/')[1] ?? ''
 
-  return segment === '' || path.startsWith(OVERVIEW_PATH) ? 'vaults' : segment
+  return segment === '' || path.startsWith(OVERVIEW_PATH) ? 'workspace' : segment
 }

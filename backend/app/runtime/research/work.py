@@ -234,7 +234,7 @@ class Role:
             raise ValueError(error.message) from error
 
         async with self.work.sessions() as session:
-            await AgentServices(session, self.work.runtime.bus, self.work.runtime.agents).audit.record(principal, name, 'ok', vault_id=self.work.site.vault_id, refs=dict(principal.work))
+            await AgentServices(session, self.work.runtime.bus, self.work.runtime.agents).audit.record(principal, name, 'ok', refs=dict(principal.work))
 
         await self.work.announce()
 
@@ -438,7 +438,7 @@ class Work:
         return 'tokens' if await self.tokens() >= self.limits.tokens * share else None
 
     async def announce(self) -> None:
-        await self.runtime.bus.publish(Event(EVENT, {'id': self.site.scan_id}, self.site.vault_id))
+        await self.runtime.bus.publish(Event(EVENT, {'id': self.site.scan_id}))
 
     async def step(self, kind: str, why: str, outcome: Optional[str] = None, hypothesis_id: Optional[int] = None, flow_id: Optional[int] = None) -> None:
         async with self.sessions() as session:
@@ -502,7 +502,7 @@ class Work:
 
         async with self.sessions() as session:
             if basis:
-                links = await NoteLinkService(session, self.runtime.bus).resolve(self.site.vault_id, ' '.join(f'[[{item["kind"]}:{item["id"]}]]' for item in basis))
+                links = await NoteLinkService(session, self.runtime.bus).resolve(' '.join(f'[[{item["kind"]}:{item["id"]}]]' for item in basis))
                 gone = [f'{link.kind.value} {link.id}' for link in links if not link.exists]
 
                 if gone:
@@ -527,7 +527,7 @@ class Work:
 
         async with self.sessions() as session:
             conversation = AgentConversation(
-                vault_id=self.site.vault_id, title=title[:200], agent_id=self.agent_id, provider_id=str(self.provider_id), share_context=False, model=self.model,
+                title=title[:200], agent_id=self.agent_id, provider_id=str(self.provider_id), share_context=False, model=self.model,
                 sharing_confirmed_at=now(), bypass_approvals=False, scan_id=self.site.scan_id, created_by_kind='user',
             )
             session.add(conversation)
@@ -571,7 +571,7 @@ class Work:
 
     async def accounts(self) -> str:
         async with self.sessions() as session:
-            rows = (await session.execute(select(SessionProfile.id, SessionProfile.name, SessionProfile.role).where(SessionProfile.vault_id == self.site.vault_id).order_by(SessionProfile.id).limit(30))).all()
+            rows = (await session.execute(select(SessionProfile.id, SessionProfile.name, SessionProfile.role).order_by(SessionProfile.id).limit(30))).all()
 
         own = 'an account the user chose' if self.site.profile_id else 'nobody'
         lines = [f'- "scan": {own}', '- "none": nobody'] + [f'- "{row.id}": {redact_text(row.name)}' + (f' ({row.role})' if row.role else '') for row in rows]
@@ -745,7 +745,7 @@ class Work:
 
             for flow_id, note in zip(flows, ('Shows the problem', 'The same again', 'The control')):
                 try:
-                    await links.link(self.site.vault_id, finding_id, flow_id, note)
+                    await links.link(finding_id, flow_id, note)
 
                 except PhantomError as error:
                     logger.debug('Request %s was not linked to finding %s: %s', flow_id, finding_id, error)

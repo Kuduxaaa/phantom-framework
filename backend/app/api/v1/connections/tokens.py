@@ -50,7 +50,7 @@ async def get_token(token_id: int, connections: Connections) -> TokenRead:
 @router.patch('/{token_id}', response_model=TokenRead)
 async def update_token(token_id: int, payload: TokenUpdate, connections: Connections) -> TokenRead:
     """
-    Change name, description, grants, vaults or expiry; grant and vault
+    Change name, description, grants, workspace or expiry; grant and workspace
     changes close the token's open streams.
     """
 

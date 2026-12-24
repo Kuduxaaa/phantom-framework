@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The vault's research tags on a note: chips that can be removed, and
+ * The workspace's research tags on a note: chips that can be removed, and
  * the shared tag picker to add an existing tag or create one with a
  * colour. Saved on the backend at once.
  */

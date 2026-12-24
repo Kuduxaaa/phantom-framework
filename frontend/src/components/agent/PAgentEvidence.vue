@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * The evidence line under a complete agent or model reply: how many of
- * the `[[kind:id]]` references it cites exist in the vault, and how many
- * do not (a fabricated id, or an object of another vault), so model
+ * the `[[kind:id]]` references it cites exist, and how many do not (a
+ * fabricated id), so model
  * output never reads as an observation it is not. A long reply that
  * cites nothing says so above its text. The check runs on the backend
  * (`utils/agent/evidence.ts`); the result also labels the references in
@@ -16,7 +16,6 @@ import { t } from '@/i18n'
 import { checkEvidence, cites, summary } from '@/utils/agent/evidence'
 
 interface Props {
-  vaultId:   number
   messageId: number
   text:      string
 }
@@ -33,7 +32,7 @@ const failed = ref<boolean>(false)
 const counted = computed(() => summary(links.value ?? []))
 const cited = computed<boolean>(() => cites(props.text))
 
-watch(() => [props.vaultId, props.messageId, props.text] as const, async ([vaultId, messageId, text]) => {
+watch(() => [props.messageId, props.text] as const, async ([messageId, text]) => {
   links.value = null
   failed.value = false
 
@@ -42,7 +41,7 @@ watch(() => [props.vaultId, props.messageId, props.text] as const, async ([vault
   }
 
   try {
-    links.value = await checkEvidence(vaultId, messageId, text)
+    links.value = await checkEvidence(messageId, text)
     emit('links', links.value)
   } catch {
     failed.value = true

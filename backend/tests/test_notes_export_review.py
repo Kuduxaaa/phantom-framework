@@ -1,19 +1,19 @@
 """
 Note export review: before a note export, the credentials the chosen
-notes (ids, a folder or the vault) carry are counted with the notes
+notes (ids, a folder or the workspace) carry are counted with the notes
 holding them; nothing is exported.
 """
 
 from fastapi.testclient import TestClient
 
-from tests.annotations_support import vault_url
+from tests.annotations_support import workspace_url
 
 
 TOKEN = 'Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJlc2lnbmF0dXJl'
 
 
-def test_review_counts_credentials_in_notes(client: TestClient, vault: dict) -> None:
-    base = f'{vault_url(vault["id"])}/notes'
+def test_review_counts_credentials_in_notes(client: TestClient, workspace: dict) -> None:
+    base = f'{workspace_url()}/notes'
 
     leaky = client.post(base, json={'title': 'Login flow', 'body': f'Replay with\n\n{TOKEN}\n'}).json()
     clean = client.post(base, json={'title': 'Plan', 'body': 'Map the API first.'}).json()

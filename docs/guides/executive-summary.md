@@ -24,7 +24,7 @@ figure with no data shows a dash.
 
 ## The download
 
-`GET /api/v1/vaults/{id}/executive-summary/export` returns the same
+`GET /api/v1/workspace/executive-summary/export` returns the same
 figures as Markdown, with the weekly trend as a table, for a status email
-or a ticket. `GET /api/v1/vaults/{id}/executive-summary` returns them as
+or a ticket. `GET /api/v1/workspace/executive-summary` returns them as
 JSON.

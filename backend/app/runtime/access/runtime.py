@@ -1,5 +1,5 @@
 """
-The access-check executor: the running checks of every vault.
+The access-check executor: the running checks.
 
 Like the Intruder executor, the service decides (status, quotas, the
 emergency stop) and then tells the runtime to launch or cancel; the

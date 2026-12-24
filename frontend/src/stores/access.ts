@@ -1,5 +1,5 @@
 /**
- * Access checks of the active vault: the list shown in the proxy
+ * Access checks of the active workspace: the list shown in the proxy
  * sidebar, the open check with its rows, and a pending selection waiting
  * to be set up. `fromSelection` carries chosen history requests in and
  * bumps `focusTick`, which the proxy page watches to switch to the tool.
@@ -16,14 +16,14 @@ import { realtime } from '@/api/realtime'
 import { accessApi } from '@/api/resources'
 import type { AccessCheck, AccessCheckCreate, AccessCheckSummary, AccessRow } from '@/api/accessTypes'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 export interface PendingSelection {
   flowIds: number[]
 }
 
 export const useAccessStore = defineStore('access', () => {
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const ui = useUiStore()
 
   const checks = ref<AccessCheckSummary[]>([])
@@ -32,24 +32,12 @@ export const useAccessStore = defineStore('access', () => {
   const pending = ref<PendingSelection | null>(null)
   const loading = ref<boolean>(false)
   const focusTick = ref<number>(0)
-
-  const vaultId = computed<number | null>(() => vaults.activeId)
   const running = computed<number>(() => checks.value.filter((check) => check.status === 'running').length)
 
   let reloadTimer = 0
 
-  function requireVault(): number {
-    if (vaultId.value === null) {
-      throw new Error('The workspace is not ready yet')
-    }
-
-    return vaultId.value
-  }
-
   async function load(): Promise<void> {
-    const id = vaultId.value
-
-    if (id === null) {
+    if (!workspace.ready) {
       checks.value = []
 
       return
@@ -58,7 +46,7 @@ export const useAccessStore = defineStore('access', () => {
     loading.value = true
 
     try {
-      checks.value = await accessApi.list(id)
+      checks.value = await accessApi.list()
     } catch (error) {
       ui.fail(error)
     } finally {
@@ -89,7 +77,7 @@ export const useAccessStore = defineStore('access', () => {
     }
 
     try {
-      const check = await accessApi.get(requireVault(), id)
+      const check = await accessApi.get(id)
 
       if (activeId.value === id) {
         current.value = check
@@ -115,7 +103,7 @@ export const useAccessStore = defineStore('access', () => {
 
   async function refresh(id: number): Promise<void> {
     try {
-      const check = await accessApi.get(requireVault(), id)
+      const check = await accessApi.get(id)
 
       if (activeId.value === id) {
         current.value = check
@@ -137,7 +125,7 @@ export const useAccessStore = defineStore('access', () => {
 
   async function start(input: AccessCheckCreate): Promise<AccessCheck | null> {
     try {
-      const check = await accessApi.create(requireVault(), input)
+      const check = await accessApi.create(input)
 
       upsert(check)
       pending.value = null
@@ -154,7 +142,7 @@ export const useAccessStore = defineStore('access', () => {
 
   async function cancel(id: number): Promise<void> {
     try {
-      upsert(await accessApi.cancel(requireVault(), id))
+      upsert(await accessApi.cancel(id))
     } catch (error) {
       ui.fail(error)
     }
@@ -162,7 +150,7 @@ export const useAccessStore = defineStore('access', () => {
 
   async function rerun(id: number): Promise<void> {
     try {
-      const check = await accessApi.rerun(requireVault(), id)
+      const check = await accessApi.rerun(id)
 
       upsert(check)
       activeId.value = check.id
@@ -175,7 +163,7 @@ export const useAccessStore = defineStore('access', () => {
 
   async function remove(id: number): Promise<void> {
     try {
-      await accessApi.remove(requireVault(), id)
+      await accessApi.remove(id)
       forget(id)
       ui.notify('Check deleted')
     } catch (error) {
@@ -185,7 +173,7 @@ export const useAccessStore = defineStore('access', () => {
 
   async function recordFinding(row: AccessRow, account: string | null): Promise<number | null> {
     try {
-      const result = await accessApi.recordFinding(requireVault(), requireCheck(), row.id, account)
+      const result = await accessApi.recordFinding(requireCheck(), row.id, account)
 
       patchRow(result.row)
       ui.notify('Finding recorded')
@@ -202,8 +190,8 @@ export const useAccessStore = defineStore('access', () => {
     try {
       const check = requireCheck()
       const updated = expected
-        ? await accessApi.markExpected(requireVault(), check, row.id)
-        : await accessApi.clearExpected(requireVault(), check, row.id)
+        ? await accessApi.markExpected(check, row.id)
+        : await accessApi.clearExpected(check, row.id)
 
       patchRow(updated)
       void refresh(check)
@@ -261,7 +249,7 @@ export const useAccessStore = defineStore('access', () => {
     }
   })
 
-  watch(vaultId, () => {
+  watch(() => workspace.ready, () => {
     activeId.value = null
     current.value = null
     pending.value = null
@@ -269,7 +257,6 @@ export const useAccessStore = defineStore('access', () => {
   }, { immediate: true })
 
   return {
-    checks, activeId, current, pending, loading, focusTick, running,
-    requireVault, load, open, fromSelection, start, cancel, rerun, remove, recordFinding, setExpected, upsert,
+    checks, activeId, current, pending, loading, focusTick, running, load, open, fromSelection, start, cancel, rerun, remove, recordFinding, setExpected, upsert,
   }
 })

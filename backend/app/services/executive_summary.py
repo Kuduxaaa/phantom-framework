@@ -1,10 +1,10 @@
 """
-The executive summary of a vault (`docs/guides/executive-summary.md`).
+The executive summary of a workspace (`docs/guides/executive-summary.md`).
 
 Figures for someone who reads the outcome, not the evidence: the risk
 that is open now, how findings were opened and resolved over the last
 twelve weeks, remediation progress, how much of the attack surface was
-tested recently, and the scope. Every figure is computed from the vault's
+tested recently, and the scope. Every figure is computed from the workspace's
 own records when asked; nothing is estimated or stored. The Markdown form
 is a short document for a status update.
 """
@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.findings.remediation import CLOSED, acceptance_active, overdue
 from app.models import Finding, FindingEvent, FindingStatus, Scan, ScanStatus, Severity, Target
 from app.models.research_asset import ResearchAsset
-from app.services.vault_service import VaultService
+from app.services.workspace_service import WorkspaceService
 
 
 WEIGHTS = {Severity.CRITICAL: 10, Severity.HIGH: 6, Severity.MEDIUM: 3, Severity.LOW: 1, Severity.INFO: 0}
@@ -80,8 +80,7 @@ class ScopeRead(BaseModel):
 
 
 class ExecutiveSummary(BaseModel):
-    vault_id:     int
-    vault:        str
+    workspace:        str
     generated_at: datetime
     risk:         RiskRead
     trend:        List[WeekRead]
@@ -107,19 +106,19 @@ def as_date(value: Optional[datetime]) -> Optional[date]:
 
 class ExecutiveSummaryService:
     """
-    Computes a vault's executive summary.
+    Computes a workspace's executive summary.
     """
 
     def __init__(self, session: AsyncSession, bus):
         self.session = session
         self.bus = bus
 
-    async def summary(self, vault_id: int) -> ExecutiveSummary:
-        vault = await VaultService(self.session, self.bus).get(vault_id)
+    async def summary(self) -> ExecutiveSummary:
+        workspace = await WorkspaceService(self.session, self.bus).get()
         today = date.today()
 
         findings = list((await self.session.execute(
-            select(Finding).join(Target, Finding.target_id == Target.id).where(Target.vault_id == vault_id)
+            select(Finding).join(Target, Finding.target_id == Target.id)
         )).scalars())
 
         valid = [item for item in findings if FindingStatus(item.status) not in (FindingStatus.DUPLICATE, FindingStatus.FALSE_POSITIVE)]
@@ -153,14 +152,13 @@ class ExecutiveSummaryService:
         )
 
         return ExecutiveSummary(
-            vault_id     = vault.id,
-            vault        = vault.name,
+            workspace        = workspace.name,
             generated_at = datetime.now(timezone.utc),
             risk         = risk,
             trend        = trend,
             remediation  = remediation,
-            coverage     = await self.coverage(vault_id, today),
-            scope        = ScopeRead(included=len((vault.scope_rules or {}).get('in') or []), excluded=len((vault.scope_rules or {}).get('out') or [])),
+            coverage     = await self.coverage(today),
+            scope        = ScopeRead(included=len((workspace.scope_rules or {}).get('in') or []), excluded=len((workspace.scope_rules or {}).get('out') or [])),
         )
 
     async def resolutions(self, finding_ids: List[int]) -> Dict[int, date]:
@@ -200,15 +198,15 @@ class ExecutiveSummaryService:
 
         return [WeekRead(week=week, opened=opened, resolved=resolved) for week, (opened, resolved) in weeks.items()]
 
-    async def coverage(self, vault_id: int, today: date) -> CoverageRead:
+    async def coverage(self, today: date) -> CoverageRead:
         since = datetime.now(timezone.utc) - timedelta(days=RECENT_DAYS)
-        targets = list((await self.session.execute(select(Target).where(Target.vault_id == vault_id))).scalars())
+        targets = list((await self.session.execute(select(Target))).scalars())
         recent = [item for item in targets if item.last_scanned_at is not None and as_date(item.last_scanned_at) >= since.date()]
         scans = int((await self.session.execute(
             select(func.count()).select_from(Scan).join(Target, Scan.target_id == Target.id)
-            .where(Target.vault_id == vault_id, Scan.status == ScanStatus.COMPLETED, Scan.completed_at >= since)
+            .where(Scan.status == ScanStatus.COMPLETED, Scan.completed_at >= since)
         )).scalar_one())
-        assets = int((await self.session.execute(select(func.count()).select_from(ResearchAsset).where(ResearchAsset.vault_id == vault_id))).scalar_one())
+        assets = int((await self.session.execute(select(func.count()).select_from(ResearchAsset))).scalar_one())
 
         return CoverageRead(
             targets       = len(targets),
@@ -230,7 +228,7 @@ def summary_markdown(summary: ExecutiveSummary) -> str:
     severities = ', '.join(f'{count} {name}' for name, count in risk.open.items() if count) or 'none'
 
     lines = [
-        f'# Executive summary: {summary.vault}',
+        f'# Executive summary: {summary.workspace}',
         '',
         f'Generated {summary.generated_at.strftime("%Y-%m-%d %H:%M UTC")} from the workspace\'s records.',
         '',

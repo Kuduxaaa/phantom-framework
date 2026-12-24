@@ -8,7 +8,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { API_BASE } from '@/api/http'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { useUiStore } from '@/stores/ui'
 import { scansApi } from '@/api/resources'
 import { DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from '@/components/ui/dropdown-menu'
@@ -26,7 +26,7 @@ interface Props {
 const props = defineProps<Props>()
 
 const router = useRouter()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const ui = useUiStore()
 
 const timing = computed<string>(() => (props.state.isLive.value && props.scan.started_at ? `Running, ${props.state.timing.value}` : props.state.timing.value))
@@ -37,14 +37,12 @@ const INTERVALS = [6, 12, 24, 72, 168]
  * Repeat this scan every `hours`; each run is checked when it is due.
  */
 async function repeat(hours: number): Promise<void> {
-  const vaultId = vaults.activeId
-
-  if (vaultId === null) return
+  if (!workspace.ready) return
 
   try {
     const { url: _url, ...config } = props.scan.config
 
-    await scansApi.createSchedule(vaultId, { target_id: props.scan.target_id, url: props.scan.url, config, every_hours: hours })
+    await scansApi.createSchedule({ target_id: props.scan.target_id, url: props.scan.url, config, every_hours: hours })
     ui.notify(`Repeating every ${hours} h; each run is checked like a new scan`)
   } catch (failure) {
     ui.fail(failure)
@@ -52,7 +50,7 @@ async function repeat(hours: number): Promise<void> {
 }
 
 function diagnosticsUrl(scanId: number): string {
-  const path = `${API_BASE}/vaults/${vaults.activeId}/scans/${scanId}/diagnostics`
+  const path = `${API_BASE}/scans/${scanId}/diagnostics`
 
   return path
 }

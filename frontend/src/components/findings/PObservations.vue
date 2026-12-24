@@ -16,7 +16,6 @@ import PSeverityMark from '@/components/atoms/PSeverityMark.vue'
 import { useUiStore } from '@/stores/ui'
 
 interface Props {
-  vaultId: number
 }
 
 const props = defineProps<Props>()
@@ -33,7 +32,7 @@ const answer = ref<{ bad: boolean; text: string } | null>(null)
 const waiting = computed<Observation[]>(() => (found.value?.items ?? []).filter((item) => item.finding_id === null))
 
 async function load(): Promise<void> {
-  found.value = await observationsApi.list(props.vaultId).catch(() => null)
+  found.value = await observationsApi.list().catch(() => null)
 }
 
 function key(item: Observation): string {
@@ -44,7 +43,7 @@ async function record(item: Observation): Promise<void> {
   busy.value = true
 
   try {
-    const { finding_id: id } = await observationsApi.record(props.vaultId, item.kind, item.host)
+    const { finding_id: id } = await observationsApi.record(item.kind, item.host)
 
     emit('recorded', id)
     await load()
@@ -59,7 +58,7 @@ async function tryTokens(): Promise<void> {
   busy.value = true
 
   try {
-    const results = await Promise.all((found.value?.tokens ?? []).slice(0, 5).map((id) => observationsApi.tokens(props.vaultId, id)))
+    const results = await Promise.all((found.value?.tokens ?? []).slice(0, 5).map((id) => observationsApi.tokens(id)))
     const tokens = results.flatMap((result) => result.tokens)
     const weak = tokens.find((token) => token.weak_secret !== null)
 

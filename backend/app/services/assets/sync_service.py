@@ -1,15 +1,15 @@
 """
-Sync and rebuild: the inventory derived from a vault's research data.
+Sync and rebuild: the inventory derived from a workspace's research data.
 
 A sync runs when it is asked for (REST, MCP), never on the proxy's hot
 path. It reads targets, scans and findings whole (small, idempotent),
-then the flows captured since the vault's watermark, 500 per step, each
+then the flows captured since the workspace's watermark, 500 per step, each
 step committed with the new watermark; one call reads at most 20,000
 flows and reports what is left (`pending_flows`). A rebuild removes the
 derived evidence (observations and edge counts of proxy, scan, crawler,
 signature, finding and target sources), reads everything again, and
 marks assets with no evidence left as removed; reviews, custom fields,
-annotations, imports and manual entries stay. Syncs of one vault run
+annotations, imports and manual entries stay. Syncs run
 one at a time.
 """
 
@@ -17,14 +17,14 @@ import asyncio
 import time
 
 from datetime import datetime, timezone
-from typing import Dict, List, Tuple
+from typing import List, Tuple
 
 from app.core.assets.drafts import Evidence
 from app.core.assets.flow_evidence import facts_of, flow_evidence
 from app.core.assets.limits import SYNC_BATCH
 from app.core.assets.record_evidence import finding_evidence, scan_evidence, target_evidence
 from app.core.assets.types import ReviewState, SourceKind
-from app.models import Vault
+from app.models import Workspace
 from app.repositories import rescope_assets
 from app.schemas.assets import SyncResult
 from app.services.assets.access import SYNCED_EVENT, AssetAccess, utc
@@ -38,12 +38,12 @@ MAX_SYNC_FLOWS = 20_000
 Flows one sync call reads; a rebuild reads them all.
 """
 
-LOCKS: Dict[int, asyncio.Lock] = {}
+LOCK = asyncio.Lock()
 
 
 def record_items(targets: List, scans: List, findings: List) -> Tuple[List[Tuple[Source, Evidence]], List[Tuple[Source, Evidence]]]:
     """
-    (target items, scan and finding items) of a vault's records.
+    (target items, scan and finding items) of a workspace's records.
     """
 
     owned = [
@@ -69,58 +69,58 @@ class AssetSyncService(AssetAccess):
     Derive the inventory from stored research data.
     """
 
-    async def sync(self, vault_id: int, rebuild: bool = False) -> SyncResult:
+    async def sync(self, rebuild: bool = False) -> SyncResult:
         """
         Read what is new (or, for a rebuild, everything) into the
         inventory. Announces `assets.synced` with counts.
 
         Raises:
-            NotFoundError: The vault does not exist.
+            NotFoundError: The workspace does not exist.
         """
 
-        vault = await self.vault(vault_id)
+        workspace = await self.workspace()
 
-        async with LOCKS.setdefault(vault_id, asyncio.Lock()):
-            result = await self.run(vault, rebuild)
+        async with LOCK:
+            result = await self.run(workspace, rebuild)
 
         counts = result.model_dump(mode='json', include={'rebuild', 'flows_read', 'pending_flows', 'created', 'observed', 'relations_created', 'removed', 'restored', 'rescoped'})
 
-        await self.announce(SYNCED_EVENT, {'vault_id': vault_id, **counts}, vault_id=vault_id)
+        await self.announce(SYNCED_EVENT, {**counts})
 
         return result
 
-    async def run(self, vault: Vault, rebuild: bool) -> SyncResult:
+    async def run(self, workspace: Workspace, rebuild: bool) -> SyncResult:
         """
-        One sync under the vault's lock.
+        One sync under the workspace's lock.
         """
 
         started = time.monotonic()
-        state = await self.sources.state(vault.id)
-        policy = vault.scope
+        state = await self.sources.state()
+        policy = workspace.scope
 
         if rebuild:
-            await reset_derived(self.session, vault.id)
+            await reset_derived(self.session)
             state.flow_watermark = 0
 
-        targets = await self.sources.targets(vault.id)
-        scans = await self.sources.scans(vault.id)
-        findings = await self.sources.findings(vault.id)
+        targets = await self.sources.targets()
+        scans = await self.sources.scans()
+        findings = await self.sources.findings()
         owned, others = record_items(targets, scans, findings)
-        accepted = AssetWriter(self.session, vault.id, policy, review=ReviewState.ACCEPTED, quiet=rebuild)
-        writer = AssetWriter(self.session, vault.id, policy, quiet=rebuild)
+        accepted = AssetWriter(self.session, policy, review=ReviewState.ACCEPTED, quiet=rebuild)
+        writer = AssetWriter(self.session, policy, quiet=rebuild)
 
         await accepted.write(owned)
         await writer.write(others)
 
         result = SyncResult(rebuild=rebuild, records_read={'targets': len(targets), 'scans': len(scans), 'findings': len(findings)})
-        result.pruned_relations = await self.relations.forget_missing_peers(vault.id)
+        result.pruned_relations = await self.relations.forget_missing_peers()
 
         await self.commit()
 
         watermark = int(state.flow_watermark or 0)
 
         while rebuild or result.flows_read < MAX_SYNC_FLOWS:
-            rows = await self.sources.flows_after(vault.id, watermark, SYNC_BATCH)
+            rows = await self.sources.flows_after(watermark, SYNC_BATCH)
 
             if not rows:
                 break
@@ -134,9 +134,9 @@ class AssetSyncService(AssetAccess):
             await self.commit()
 
         if rebuild:
-            result.removed = await mark_removed(self.session, vault.id)
+            result.removed = await mark_removed(self.session)
 
-        result.rescoped = len(await rescope_assets(self.session, vault.id, policy))
+        result.rescoped = len(await rescope_assets(self.session, policy))
 
         for stats in (accepted.stats, writer.stats):
             result.created += len(stats.created_ids)
@@ -150,7 +150,7 @@ class AssetSyncService(AssetAccess):
 
         now = datetime.now(timezone.utc)
         result.flow_watermark = watermark
-        result.pending_flows = await self.sources.pending_flows(vault.id, watermark)
+        result.pending_flows = await self.sources.pending_flows(watermark)
         result.duration_ms = int((time.monotonic() - started) * 1000)
         result.synced_at = now
         state.synced_at = now

@@ -3,7 +3,7 @@ Request body limits (`docs/reference/api-conventions.md`).
 
 Nothing a client sends is read without a bound. Every request body is
 limited to `API_MAX_BODY_BYTES`; the routes that take files are limited
-to what those files may be (a vault file, a HAR archive) plus room for
+to what those files may be (a workspace file, a HAR archive) plus room for
 multipart framing. A declared `Content-Length` over the limit is refused
 before anything is read, and a body sent without one is counted as it
 arrives and refused the moment it passes the limit, so neither memory

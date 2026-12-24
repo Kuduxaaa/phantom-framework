@@ -1,5 +1,5 @@
 """
-Planning a prune of one vault's history.
+Planning a prune of the history.
 
 The limits are applied in a fixed order, each to what the previous ones
 left, and each deletes the oldest eligible flows first:
@@ -11,7 +11,7 @@ left, and each deletes the oldest eligible flows first:
    exceed `max_body_bytes`, the oldest eligible ones, by id.
 
 Annotated flows count towards the limits but are never eligible unless
-`include_annotated` is set, so a vault can stay above a limit. The plan
+`include_annotated` is set, so a workspace can stay above a limit. The plan
 ends as one `PruneMatch` (a cutoff and a boundary id), which both the dry
 run and the delete use.
 """
@@ -49,7 +49,6 @@ class PrunePlan:
 
 async def plan_prune(
     flows:    FlowRetentionRepository,
-    vault_id: int,
     limits:   RetentionLimits,
     now:      datetime,
 ) -> PrunePlan:
@@ -58,7 +57,6 @@ async def plan_prune(
 
     Args:
         flows: Repository bound to the unit of work.
-        vault_id: Vault.
         limits: Limits to apply.
         now: Current time (UTC).
 
@@ -66,9 +64,9 @@ async def plan_prune(
         The plan.
     """
 
-    total_flows, request_bytes, response_bytes, _oldest, _newest = await flows.totals(vault_id)
-    frame_bytes = await WsSessionRepository(flows.session).stored_bytes(vault_id)
-    match = PruneMatch(vault_id=vault_id, include_annotated=limits.include_annotated)
+    total_flows, request_bytes, response_bytes, _oldest, _newest = await flows.totals()
+    frame_bytes = await WsSessionRepository(flows.session).stored_bytes()
+    match = PruneMatch(include_annotated=limits.include_annotated)
 
     if limits.max_age_days is not None:
         match = replace(match, cutoff=now - timedelta(days=limits.max_age_days))

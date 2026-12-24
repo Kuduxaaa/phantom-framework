@@ -14,7 +14,7 @@ import { realtime } from '@/api/realtime'
 import { notesApi } from '@/api/resources'
 import type { NoteLinkKind, NoteSummary } from '@/api/notesTypes'
 import { useNotesStore } from '@/stores/notes'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { formatRef } from '@/utils/notes/links'
 import { plainExcerpt } from '@/utils/notes/inline'
 import { maskText } from '@/utils/secrets'
@@ -33,7 +33,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 const router = useRouter()
 const notes = useNotesStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 
 const items = ref<NoteSummary[]>([])
 const loaded = ref<boolean>(false)
@@ -41,12 +41,12 @@ const loaded = ref<boolean>(false)
 let timer: number | undefined
 
 async function load(): Promise<void> {
-  if (vaults.activeId === null) {
+  if (!workspace.ready) {
     return
   }
 
   try {
-    items.value = (await notesApi.backlinks(vaults.activeId, props.kind, props.id)).notes
+    items.value = (await notesApi.backlinks(props.kind, props.id)).notes
   } catch {
     items.value = []
   } finally {
@@ -75,7 +75,7 @@ async function create(): Promise<void> {
 const stopUpdated = realtime.on('note.updated', later)
 const stopDeleted = realtime.on('note.deleted', later)
 
-watch(() => [props.kind, props.id, vaults.activeId], () => void load(), { immediate: true })
+watch(() => [props.kind, props.id, workspace.ready], () => void load(), { immediate: true })
 
 defineExpose({ create })
 

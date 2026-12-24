@@ -71,8 +71,8 @@ describe('estimates and results', () => {
     const query = resultQuery({ status: '200 500', matched: true, errors: false, search: ' admin ' }, 'length', 'desc')
 
     expect(query).toEqual({ sort: 'length', order: 'desc', status: [200, 500], matched: true, search: 'admin' })
-    expect(resultsExportUrl(1, 7, 'csv', query, false)).toBe(
-      '/api/v1/vaults/1/attacks/7/results/export?format=csv&status=200&status=500&matched=true&search=admin&reveal=false',
+    expect(resultsExportUrl(7, 'csv', query, false)).toBe(
+      '/api/v1/attacks/7/results/export?format=csv&status=200&status=500&matched=true&search=admin&reveal=false',
     )
   })
 })

@@ -2,7 +2,7 @@
 Resolved addresses against excluded networks.
 
 A name can be in scope while it resolves into a network the program
-excludes (an internal range, a third party's addresses). When a vault
+excludes (an internal range, a third party's addresses). When a workspace
 excludes IP addresses or ranges, every request Phantom originates checks
 what the name resolves to now and is refused if any address is
 excluded. Resolutions are cached for a minute; a name that does not
@@ -72,7 +72,7 @@ async def resolved_refusal(policy: ScopePolicy, host: str) -> Optional[str]:
     None.
 
     Args:
-        policy: The vault's scope.
+        policy: The workspace's scope.
         host: Destination host, without brackets or port.
     """
 

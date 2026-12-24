@@ -49,12 +49,12 @@ from app.repositories.report_source import ReportSourceRepository
 from app.repositories.saved_view import SavedViewRepository
 from app.repositories.scan import ScanRepository
 from app.repositories.scope_entry import ScopeEntryRepository
-from app.repositories.skill import SkillRepository, SkillUsageRepository, SkillVaultSettingRepository, SkillVersionRepository
+from app.repositories.skill import SkillRepository, SkillUsageRepository, SkillVersionRepository
 from app.repositories.signature import SignatureRepository
 from app.repositories.tag import TagRepository
 from app.repositories.target import TargetRepository
-from app.repositories.vault import VaultRepository
-from app.repositories.vault_file import VaultFileRepository
+from app.repositories.workspace import WorkspaceRepository
+from app.repositories.research_file import ResearchFileRepository
 from app.repositories.file_attachment import FileAttachmentRepository
 from app.repositories.ws_frame import FrameFilter, WsFrameRepository
 from app.repositories.ws_session import WsSessionRepository
@@ -128,13 +128,12 @@ __all__ = [
     'SignatureRepository',
     'SkillRepository',
     'SkillUsageRepository',
-    'SkillVaultSettingRepository',
     'SkillVersionRepository',
     'TagRepository',
     'TargetRepository',
-    'VaultFileRepository',
+    'ResearchFileRepository',
     'FileAttachmentRepository',
-    'VaultRepository',
+    'WorkspaceRepository',
     'WsFrameRepository',
     'WsSessionRepository',
     'findings_of_target',

@@ -17,7 +17,7 @@ AttachmentNote = Annotated[str, StringConstraints(max_length=MAX_MESSAGE_CHARS, 
 
 class AttachmentCreate(Schema):
     """
-    Attach a file of the vault to a finding or report.
+    Attach a file of the workspace to a finding or report.
     """
 
     file_id:   int
@@ -47,7 +47,6 @@ class AttachmentRead(ReadSchema):
     """
 
     id:           int
-    vault_id:     int
     file_id:      Optional[int]
     kind:         AttachmentKind
     object_id:    int

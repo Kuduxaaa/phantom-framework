@@ -5,7 +5,7 @@ import { applyDelta, displayText } from '@/utils/agent/stream'
 
 function message(id: number, seq: number, extra: Partial<Message> = {}): Message {
   return {
-    id, seq, conversation_id: 1, vault_id: 1, sender: { kind: 'agent', agent_id: 'agt_1' }, type: 'text', content: `m${id}`,
+    id, seq, conversation_id: 1, sender: { kind: 'agent', agent_id: 'agt_1' }, type: 'text', content: `m${id}`,
     refs: [], task_id: null, delivery: 'delivered', failed_reason: null, streaming: false, attempts: 0,
     created_at: null, delivered_at: null, failed_at: null, completed_at: '2026-11-28T10:00:00Z', ...extra,
   }

@@ -16,7 +16,7 @@ import PSelect from '@/components/atoms/PSelect.vue'
 import { useProvidersStore } from '@/stores/providers'
 import { useTeamStore } from '@/stores/team'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { modelName } from '@/utils/agent/models'
 import PTeamFace from './PTeamFace.vue'
 
@@ -32,7 +32,7 @@ const emit = defineEmits<{ started: [id: number] }>()
 const team = useTeamStore()
 const providers = useProvidersStore()
 const ui = useUiStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 
 const goal = ref<string>('')
 const left = ref<Set<number>>(new Set())
@@ -118,7 +118,7 @@ async function start(): Promise<void> {
       </footer>
     </div>
     <p v-if="provider && !trusted">What they read, requests included, goes to {{ provider.display_name }}. Credentials stay masked unless you allowed them.</p>
-    <p v-else-if="pace === 'go'">{{ vaults.active?.scope_enabled ? 'They stay in scope either way. They just stop asking nicely.' : 'Scope is off, so name the site in your goal. Nobody will stop to ask.' }}</p>
+    <p v-else-if="pace === 'go'">{{ workspace.current?.scope_enabled ? 'They stay in scope either way. They just stop asking nicely.' : 'Scope is off, so name the site in your goal. Nobody will stop to ask.' }}</p>
   </form>
 </template>
 

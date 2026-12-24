@@ -11,7 +11,7 @@ Research Notebook and the file workspace. There is never a second copy.
 
 - The note's body (`research_notes.body`) is the only content of a
   Markdown document.
-- A Markdown file is a `vault_files` row with `note_id` set. It has no
+- A Markdown file is a `research_files` row with `note_id` set. It has no
   stored bytes and no file revisions of its own: reading, previewing or
   downloading it serves the note body, and its history is the note's
   revisions (`number` is the note revision id).
@@ -90,7 +90,7 @@ so on. Its source is `note` ("Written in Notes" in the inspector). Note
 ids, bodies, links, revisions, tags and folders are never changed by
 giving a note its file.
 
-A vault that already keeps the most files allowed (50,000) gets no new
+A workspace that already keeps the most files allowed (50,000) gets no new
 file rows; its notes work as before and get their files on a later
 start, once there is room.
 
@@ -99,8 +99,8 @@ opens its file in Files; the file's **Open in Notes** goes the other way.
 
 ## References and the graph
 
-`[[file:id]]` names a file of the vault. It resolves to the file's name,
-or reads as missing for an id that is not a file of this vault. A
+`[[file:id]]` names a file of the workspace. It resolves to the file's name,
+or reads as missing for an id that is not a file of this workspace. A
 Markdown file that is a note and the note itself are one document:
 
 - backlinks of the note include notes that wrote `[[file:id]]` of its

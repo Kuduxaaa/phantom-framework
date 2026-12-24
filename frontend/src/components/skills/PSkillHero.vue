@@ -1,9 +1,8 @@
 <script setup lang="ts">
 /**
  * Top of a skill: the name and summary, version, author
- * and where it lives (with what it overrides), the on switch (for one
- * vault in a vault's view), and the actions: customize or copy into the
- * vault, export, delete (owned skills, confirmed in place) and new.
+ * and where it lives (with what it overrides), the on switch, and the actions: customize,
+ * export, delete (owned skills, confirmed in place) and new.
  */
 
 import { computed } from 'vue'
@@ -11,13 +10,12 @@ import PMoreMenu from '@/components/molecules/PMoreMenu.vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PToggle from '@/components/atoms/PToggle.vue'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
-import type { Skill, SkillLibrary } from '@/api/skillTypes'
+import type { Skill } from '@/api/skillTypes'
 import { t } from '@/i18n'
 
 interface Props {
   skill:    Skill
   category: string
-  library:  SkillLibrary
   busy:     boolean
 }
 
@@ -28,13 +26,11 @@ const confirming = defineModel<boolean>('confirming', { required: true })
 const emit = defineEmits<{
   toggle:    [enabled: boolean]
   customize: []
-  vault:     []
   export:    []
   remove:    []
 }>()
 
 const owned = computed<boolean>(() => props.skill.scope !== 'builtin')
-const forVault = computed<boolean>(() => props.library !== null && props.skill.scope !== 'vault')
 
 const overrides = computed<string>(() =>
   props.skill.shadows.length ? t('skills.hero.overrides', { scopes: props.skill.shadows.map((scope) => t(`skills.scopeWord.${scope}`)).join(', ') }) : '')
@@ -75,20 +71,16 @@ const facts = computed<string>(() => [
             <PToggle :model-value="skill.enabled" :disabled="busy" :aria-label="t('skills.hero.toggle')" @update:model-value="(value: boolean) => emit('toggle', value)" />
             <span>
               {{ skill.enabled ? t('skills.hero.on') : t('skills.hero.off') }}
-              <small v-if="forVault">{{ t('skills.hero.inVault') }}</small>
             </span>
           </label>
           <PMoreMenu>
             <DropdownMenuItem v-if="skill.scope === 'builtin'" :disabled="busy" @select="emit('customize')">{{ t('skills.hero.customize') }}</DropdownMenuItem>
-            <DropdownMenuItem v-if="forVault" :disabled="busy" @select="emit('vault')">{{ t('skills.hero.copyToVault') }}</DropdownMenuItem>
             <DropdownMenuItem @select="emit('export')">{{ t('skills.hero.export') }}</DropdownMenuItem>
             <DropdownMenuItem v-if="owned" @select="confirming = true">{{ t('skills.hero.delete') }}</DropdownMenuItem>
           </PMoreMenu>
         </div>
       </Transition>
     </div>
-
-    <p v-if="forVault && !skill.library_enabled" class="p-skill-hero__note">{{ t('skills.hero.offInLibrary') }}</p>
 
   </header>
 </template>

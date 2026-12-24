@@ -13,13 +13,13 @@ from app.runtime.scan_runner import ScanRunner
 from tests.annotations_support import target
 
 
-def test_running_scans_fail_and_queued_ones_requeue(client: TestClient, vault: dict) -> None:
+def test_running_scans_fail_and_queued_ones_requeue(client: TestClient, workspace: dict) -> None:
     """
     A fresh runner recovers what a previous process left behind.
     """
 
     container = client.app.state.container
-    target_id = target(client, vault['id'], '127.0.0.1')['id']
+    target_id = target(client, '127.0.0.1')['id']
 
     async def store() -> dict:
         async with container.session_factory() as session:

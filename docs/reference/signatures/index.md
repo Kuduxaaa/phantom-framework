@@ -4,7 +4,7 @@ A signature is a YAML file that describes one detection: the requests we
 send to a target, the conditions that decide whether a response shows the
 problem, and the values worth keeping as evidence. The signature engine
 runs active signatures during a scan, and every signature that matches
-becomes one [finding](../../guides/findings.md) in the vault, with its
+becomes one [finding](../../guides/findings.md) in the workspace, with its
 matched requests attached as evidence.
 
 This guide covers the file format as the backend reads it today. Each page
@@ -183,7 +183,7 @@ file was removed are dropped, and your choice to enable or disable a
 built-in is kept across syncs. Built-ins are read-only: duplicate one to
 change it, and disable it instead of deleting it.
 
-Custom signatures are created in the vault workspace's **Signatures**
+Custom signatures are created in the workspace workspace's **Signatures**
 library. The editor validates the YAML with the backend as you write, and
 saving stores it as a user signature that you can edit, disable or delete.
 
@@ -209,7 +209,7 @@ A scan that includes the signature engine selects the active signatures,
 narrowed by the scan's chosen ids, tags and severities, and compiles each
 one again; a signature that no longer compiles is skipped with a warning
 in the scan log. Requests go through the scan's HTTP client, so the
-vault's scope is enforced on every request and out-of-scope hosts are
+workspace's scope is enforced on every request and out-of-scope hosts are
 refused. Timeout, redirect following, concurrency and extra headers are
 scan settings shared by every signature.
 

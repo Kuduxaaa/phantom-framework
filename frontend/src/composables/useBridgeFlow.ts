@@ -2,7 +2,7 @@
  * Adding or editing a Bridge connection in the AI composer: which
  * client it is for (Claude Code over the live channel, Codex, another
  * MCP client, or a custom Bridge client), then its name, permissions and
- * expiry, then the token, issued for every vault. The issued plaintext
+ * expiry, then the token, issued for every workspace. The issued plaintext
  * goes straight to the composer's result view and is not kept here.
  * The client choices are worded in the interface language.
  */

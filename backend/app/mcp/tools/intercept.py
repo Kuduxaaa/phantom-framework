@@ -50,7 +50,7 @@ def register(toolkit: Toolkit) -> None:
 
     api_prefix = toolkit.container.settings.API_V1_PREFIX
 
-    @toolkit.tool('intercept_get', requires=(Resource.HTTP_EVIDENCE, Action.READ), vault='proxy', read_only=True)
+    @toolkit.tool('intercept_get', requires=(Resource.HTTP_EVIDENCE, Action.READ), workstation=True, read_only=True)
     async def intercept_get() -> Dict[str, Any]:
         """
         Intercept switch, options and the messages waiting for a decision.
@@ -68,7 +68,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return disclosure.state(services.intercept.state())
 
-    @toolkit.tool('intercept_update', requires=(Resource.TESTING, Action.EXECUTE), vault='proxy', idempotent=True)
+    @toolkit.tool('intercept_update', requires=(Resource.TESTING, Action.EXECUTE), workstation=True, idempotent=True)
     async def intercept_update(
         enabled:       Annotated[Optional[bool], Field(description='Hold matching traffic. Turning it off forwards everything held, unchanged.')] = None,
         requests:      Annotated[Optional[bool], Field(description='Hold requests before they go upstream.')] = None,
@@ -90,7 +90,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return disclosure.state(await services.intercept.update(payload))
 
-    @toolkit.tool('intercept_rules_get', requires=(Resource.TESTING, Action.READ), vault='none', read_only=True)
+    @toolkit.tool('intercept_rules_get', requires=(Resource.TESTING, Action.READ), read_only=True)
     async def intercept_rules_get() -> List[InterceptRuleRead]:
         """
         The intercept filter rules, in order.
@@ -108,7 +108,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return services.intercept.rules()
 
-    @toolkit.tool('intercept_rules_set', requires=(Resource.TESTING, Action.UPDATE), vault='all', idempotent=True)
+    @toolkit.tool('intercept_rules_set', requires=(Resource.TESTING, Action.UPDATE), workstation=True, idempotent=True)
     async def intercept_rules_set(
         rules: Annotated[List[Dict[str, Any]], Field(description=f'The full ordered list (max 200); [] removes every rule. {RULE_FORMAT}')],
     ) -> Dict[str, Any]:
@@ -133,7 +133,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return disclosure.state(await services.intercept.set_rules(payload))
 
-    @toolkit.tool('intercept_rules_test', requires=(Resource.TESTING, Action.READ), vault='none', read_only=True)
+    @toolkit.tool('intercept_rules_test', requires=(Resource.TESTING, Action.READ), read_only=True)
     async def intercept_rules_test(
         sample: Annotated[Dict[str, Any], Field(description='Message to test: {direction?, method, url, headers: [[name, value]], status_code?, mime?, body?, body_encoding?}. direction defaults to "response" when status_code is given; headers and body are those of the tested message.')],
         rule:   Annotated[Optional[Dict[str, Any]], Field(description=f'One rule to test. {RULE_FORMAT}')] = None,
@@ -154,13 +154,13 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return services.intercept.test_rules(payload)
 
-    @toolkit.tool('intercept_list', requires=(Resource.HTTP_EVIDENCE, Action.READ), vault='proxy', read_only=True)
+    @toolkit.tool('intercept_list', requires=(Resource.HTTP_EVIDENCE, Action.READ), workstation=True, read_only=True)
     async def intercept_list() -> List[Dict[str, Any]]:
         """
         Messages currently held, oldest first.
 
         Returns:
-            [{id, direction, vault_id, method, url, host, port, in_scope,
+            [{id, direction, method, url, host, port, in_scope,
             status_code, body_size, body_editable, created_at, expires_at}].
         """
 
@@ -169,7 +169,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return [disclosure.item(item) for item in services.intercept.state().held]
 
-    @toolkit.tool('intercept_get_item', requires=(Resource.HTTP_EVIDENCE, Action.READ), vault='proxy', read_only=True)
+    @toolkit.tool('intercept_get_item', requires=(Resource.HTTP_EVIDENCE, Action.READ), workstation=True, read_only=True)
     async def intercept_get_item(item_id: ItemId, reveal_secrets: RevealSecrets = None) -> Dict[str, Any]:
         """
         One held message with headers and body.
@@ -191,7 +191,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return {**disclosure.item(services.intercept.item(item_id)), **disclosure.marker}
 
-    @toolkit.tool('intercept_forward', requires=(Resource.TESTING, Action.EXECUTE), vault='proxy')
+    @toolkit.tool('intercept_forward', requires=(Resource.TESTING, Action.EXECUTE), workstation=True)
     async def intercept_forward(
         item_id:       ItemId,
         method:        Annotated[Optional[str], Field(description='Requests only: new method.')] = None,
@@ -214,7 +214,7 @@ def register(toolkit: Toolkit) -> None:
         MCP endpoints.
 
         Returns:
-            {id, direction, vault_id, decision "forward", reason, edited}.
+            {id, direction, decision "forward", reason, edited}.
         """
 
         changes = {
@@ -252,19 +252,19 @@ def register(toolkit: Toolkit) -> None:
 
             return await services.intercept.forward(item_id, payload)
 
-    @toolkit.tool('intercept_drop', requires=(Resource.TESTING, Action.EXECUTE), vault='proxy', destructive=True)
+    @toolkit.tool('intercept_drop', requires=(Resource.TESTING, Action.EXECUTE), workstation=True, destructive=True)
     async def intercept_drop(item_id: ItemId) -> InterceptReleased:
         """
         Drop a held message; the client receives a 502 and nothing is sent on.
 
         Returns:
-            {id, direction, vault_id, decision "drop", reason, edited}.
+            {id, direction, decision "drop", reason, edited}.
         """
 
         async with toolkit.services() as services:
             return await services.intercept.drop(item_id)
 
-    @toolkit.tool('intercept_release_all', requires=(Resource.TESTING, Action.EXECUTE), vault='proxy')
+    @toolkit.tool('intercept_release_all', requires=(Resource.TESTING, Action.EXECUTE), workstation=True)
     async def intercept_release_all() -> InterceptReleaseResult:
         """
         Forward every held message unchanged (the switch stays as it is).

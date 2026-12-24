@@ -12,13 +12,13 @@ import type { HarImportOptions, HarImportResult } from '@/api/harTypes'
 import type { PluginContribution } from '@/api/pluginTypes'
 import { proxyApi } from '@/api/resources'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { importCount } from '@/utils/har'
 
 const PREVIEW_ROWS = 12
 
 export function useHarImport() {
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const ui = useUiStore()
 
   const file = ref<File | null>(null)
@@ -40,16 +40,14 @@ export function useHarImport() {
     preview.value = null
     error.value = null
 
-    const vaultId = vaults.activeId
-
-    if (!selected || vaultId === null) {
+    if (!selected || !workspace.ready) {
       return
     }
 
     checking.value = true
 
     try {
-      preview.value = await proxyApi.importHar(vaultId, selected, { dry_run: true, preview: PREVIEW_ROWS, ...through() })
+      preview.value = await proxyApi.importHar(selected, { dry_run: true, preview: PREVIEW_ROWS, ...through() })
     } catch (failure) {
       error.value = failure instanceof Error ? failure.message : String(failure)
     } finally {
@@ -61,16 +59,14 @@ export function useHarImport() {
    * Store the flows; resolves to whether it succeeded.
    */
   async function run(): Promise<boolean> {
-    const vaultId = vaults.activeId
-
-    if (!file.value || vaultId === null || importing.value) {
+    if (!file.value || !workspace.ready || importing.value) {
       return false
     }
 
     importing.value = true
 
     try {
-      const result = await proxyApi.importHar(vaultId, file.value, { in_scope_only: inScopeOnly.value, preview: 0, ...through() })
+      const result = await proxyApi.importHar(file.value, { in_scope_only: inScopeOnly.value, preview: 0, ...through() })
 
       ui.notify(`Imported ${result.imported.toLocaleString()} ${result.imported === 1 ? 'request' : 'requests'}`)
 

@@ -46,7 +46,7 @@ export interface ScopeRules {
   out_urls?: string[]
 }
 
-export interface VaultStats {
+export interface WorkspaceStats {
   targets: number
   findings: number
   by_severity: Partial<Record<Severity, number>>
@@ -54,34 +54,29 @@ export interface VaultStats {
   last_activity: string | null
 }
 
-export interface Vault {
-  id: number
+export interface Workspace {
   name: string
   platform: Platform
   target_domain: string
   program_url: string | null
   scope_rules: ScopeRules
   scope_enabled: boolean
-  avatar_color?: string | null
-  avatar_version?: number | null
   created_at: string | null
   updated_at: string | null
-  stats: VaultStats | null
+  stats: WorkspaceStats | null
 }
 
-export interface VaultInput {
+export interface WorkspaceInput {
   name: string
   platform?: Platform
   target_domain?: string
   program_url?: string | null
   scope_rules?: ScopeRules
   scope_enabled?: boolean
-  avatar_color?: string
 }
 
 export interface Target {
   id: number
-  vault_id: number | null
   identifier: string
   target_type: TargetType
   status: TargetStatus
@@ -256,7 +251,6 @@ export interface ExecutionEnvironment {
   id:           number
   name:         string
   token_prefix: string
-  vault_ids:    number[]
   networks:     string[]
   enabled:      boolean
   last_seen_at: string | null
@@ -267,7 +261,6 @@ export interface ExecutionEnvironment {
 
 export interface EnvironmentInput {
   name?:      string
-  vault_ids?: number[]
   networks?:  string[]
   enabled?:   boolean
 }
@@ -326,7 +319,7 @@ export interface SafetyState {
 }
 
 /**
- * Randomness analysis of token samples (`POST /vaults/{id}/sequencer/analyze`).
+ * Randomness analysis of token samples (`POST /sequencer/analyze`).
  */
 export interface SequencerSource {
   kind:      'cookie' | 'header' | 'body'
@@ -359,7 +352,7 @@ export type ScopeKind = 'host' | 'wildcard' | 'ip' | 'cidr' | 'url' | 'app' | 'o
 export type ScopeEligibility = 'eligible' | 'ineligible' | 'unknown'
 
 /**
- * One line of a vault's scope as written (`/vaults/{id}/scope/entries`).
+ * One line of a workspace's scope as written (`/scope/entries`).
  */
 export interface ScopeEntry {
   id:          number
@@ -395,7 +388,7 @@ export interface EngagementWindow {
 }
 
 /**
- * A vault's engagement rules as sent (`PUT /vaults/{id}/engagement`).
+ * A workspace's engagement rules as sent (`PUT /engagement`).
  */
 export interface EngagementRules {
   active_testing: boolean
@@ -444,29 +437,22 @@ export interface DiagnosticCheck {
   facts:  Record<string, string | number | boolean | null>
 }
 
-export interface VaultUsage {
-  vault_id:       number
-  name:           string
-  flows:          number
-  traffic_bytes:  number
-  file_bytes:     number
-  findings:       number
-  scans:          number
-  requests_sent:  number
-  model_tokens:   number
-  estimated_cost: number
+export interface WorkspaceUsage {
+  days:             number
+  flows:            number
+  traffic_bytes:    number
+  body_store_bytes: number
+  file_bytes:       number
+  findings:         number
+  scans:            number
+  requests_sent:    number
+  model_tokens:     number
+  estimated_cost:   number
 }
 
-export interface WorkspaceUsage {
-  days:              number
-  vaults:            VaultUsage[]
-  body_store_bytes:  number
-  flows:             number
-  file_bytes:        number
-  requests_sent:     number
-  model_tokens:      number
-  estimated_cost:    number
-  unassigned_tokens: number
+export interface DataPolicy {
+  flow_days:     number | null
+  secure_delete: boolean
 }
 
 export interface Diagnostics {
@@ -480,17 +466,14 @@ export interface Diagnostics {
 
 /**
  * First-run setup state (`GET /system/setup`): whether the onboarding
- * was finished (an install that already holds vaults counts as set up)
- * and how many vaults exist.
+ * was finished.
  */
 export interface SetupState {
   completed: boolean
-  vaults:    number
 }
 
 export interface RealtimeMessage<T = unknown> {
   type: string
-  vault_id: number | null
   ts?: number
   data: T
 }
@@ -584,7 +567,6 @@ export interface ScanComparison {
 
 export interface ScanSchedule {
   id:           number
-  vault_id:     number
   target_id:    number
   name:         string
   url:          string | null
@@ -601,7 +583,6 @@ export interface ScanSchedule {
 
 export interface AppNotification {
   id:         number
-  vault_id:   number | null
   kind:       'new_findings' | 'regression' | 'scope_widened' | 'scope_narrowed' | 'new_assets' | 'scan_failed' | string
   title:      string
   body:       string | null

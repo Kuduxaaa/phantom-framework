@@ -1,5 +1,5 @@
 /**
- * Everything that carries one tag in the active vault: its annotations
+ * Everything that carries one tag in the active workspace: its annotations
  * (read page by page from the backend), the captured requests, targets
  * and findings they belong to, and their bookmarks and notes. Reloads
  * when annotations or the tag change, from any window or agent.
@@ -13,7 +13,7 @@ import { annotationsApi, proxyApi } from '@/api/resources'
 import { useAnnotationsStore } from '@/stores/annotations'
 import { useFindingsStore } from '@/stores/findings'
 import { useTargetsStore } from '@/stores/targets'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import type { ProxyEntry } from '@/types'
 import { groupByKind, joinObjects } from '@/utils/tagPage'
 
@@ -24,13 +24,13 @@ const RELOAD_DELAY_MS = 300
 /**
  * Read every annotation with the tag, newest first, up to a safe cap.
  */
-async function readAnnotations(vaultId: number, tagId: number): Promise<Annotation[]> {
+async function readAnnotations(tagId: number): Promise<Annotation[]> {
   const all: Annotation[] = []
 
   let before: number | undefined
 
   while (all.length < MAX_ANNOTATIONS) {
-    const page = await annotationsApi.byTag(vaultId, tagId, before)
+    const page = await annotationsApi.byTag(tagId, before)
 
     all.push(...page)
 
@@ -47,13 +47,13 @@ async function readAnnotations(vaultId: number, tagId: number): Promise<Annotati
 /**
  * Read the captured requests carrying the tag, newest first, up to a cap.
  */
-async function readFlows(vaultId: number, tagId: number): Promise<ProxyEntry[]> {
+async function readFlows(tagId: number): Promise<ProxyEntry[]> {
   const all: ProxyEntry[] = []
 
   let before: number | undefined
 
   while (all.length < MAX_FLOWS) {
-    const page = await proxyApi.flows(vaultId, { tag: [tagId], before_id: before, limit: 1000 })
+    const page = await proxyApi.flows({ tag: [tagId], before_id: before, limit: 1000 })
 
     all.push(...page.map(toProxyEntry))
 
@@ -68,7 +68,7 @@ async function readFlows(vaultId: number, tagId: number): Promise<ProxyEntry[]> 
 }
 
 export function useTagPage(tagId: Ref<number | null>) {
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const annotations = useAnnotationsStore()
   const targets = useTargetsStore()
   const findings = useFindingsStore()
@@ -93,11 +93,10 @@ export function useTagPage(tagId: Ref<number | null>) {
   const noted = computed<number>(() => items.value.filter((item) => item.note).length)
 
   async function load(): Promise<void> {
-    const vaultId = vaults.activeId
     const id = tagId.value
     const current = ++seq
 
-    if (vaultId === null || id === null) {
+    if (!workspace.ready || id === null) {
       items.value = []
       flows.value = []
 
@@ -108,8 +107,8 @@ export function useTagPage(tagId: Ref<number | null>) {
 
     try {
       const [annotationList, flowList] = await Promise.all([
-        readAnnotations(vaultId, id),
-        readFlows(vaultId, id),
+        readAnnotations(id),
+        readFlows(id),
         targets.items.length ? Promise.resolve() : targets.load(),
         findings.items.length ? Promise.resolve() : findings.load(),
       ])
@@ -147,7 +146,7 @@ export function useTagPage(tagId: Ref<number | null>) {
     realtime.on('tag.updated', reloadSoon),
   ]
 
-  watch([tagId, () => vaults.activeId], () => {
+  watch([tagId, () => workspace.ready], () => {
     loaded.value = false
     void load()
   }, { immediate: true })

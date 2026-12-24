@@ -17,7 +17,6 @@ from mcp.server.mcpserver.exceptions import ResourceError
 from app.api.errors import error_body
 from app.core.agents.permissions import Action, Resource
 from app.core.exceptions import InvalidValueError, PhantomError
-from app.mcp.enforcement import VaultSource
 from app.mcp.toolkit import Toolkit, encode
 
 
@@ -53,18 +52,16 @@ def resource(
     name:        str,
     description: str,
     requires:    Optional[Tuple[Resource, Action]] = None,
-    vault:       VaultSource = 'argument',
 ) -> Callable[[ResourceFunction], ResourceFunction]:
     """
     Register an async function as a JSON resource or resource template.
 
     Args:
         toolkit: Tool registry bound to the runtime.
-        uri: Resource URI or RFC 6570 template, e.g. `phantom://vault/{vault_id}`.
+        uri: Resource URI or RFC 6570 template, e.g. `phantom://scan/{scan_id}`.
         name: Short resource name.
         description: What the resource holds and when it changes.
         requires: (Resource, Action) a reader needs; mandatory.
-        vault: Where the read's vault comes from.
 
     Returns:
         Decorator returning the original function.
@@ -73,7 +70,7 @@ def resource(
         TypeError: `requires` is missing.
     """
 
-    need = toolkit.register(uri, requires, vault)
+    need = toolkit.register(uri, requires)
 
     def decorator(function: ResourceFunction) -> ResourceFunction:
         """

@@ -7,9 +7,9 @@
 import { describe, expect, it } from 'vitest'
 import { WELCOME_PATH, setupRedirect, welcomeMode } from '../setup/guard'
 
-const FRESH = { completed: false, vaults: 0 }
+const FRESH = { completed: false }
 
-const DONE = { completed: true, vaults: 2 }
+const DONE = { completed: true }
 
 const to = (path: string, query: Record<string, unknown> = {}) => ({ path, query })
 

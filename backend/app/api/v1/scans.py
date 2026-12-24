@@ -30,9 +30,8 @@ async def list_engines(scans: Scans) -> List[EngineInfo]:
     return scans.engines()
 
 
-@router.get('/vaults/{vault_id}/scans', response_model=List[ScanRead])
+@router.get('/scans', response_model=List[ScanRead])
 async def list_scans(
-    vault_id:    int,
     scans:       Scans,
     target_id:   Optional[int] = None,
     scan_status: Optional[ScanStatus] = Query(default=None, alias='status'),
@@ -41,16 +40,16 @@ async def list_scans(
     List scans, newest first.
     """
 
-    return await scans.list(vault_id, target_id, scan_status)
+    return await scans.list(target_id, scan_status)
 
 
-@router.post('/vaults/{vault_id}/scans', response_model=ScanRead, status_code=status.HTTP_202_ACCEPTED)
-async def create_scan(vault_id: int, payload: ScanCreate, scans: Scans) -> ScanRead:
+@router.post('/scans', response_model=ScanRead, status_code=status.HTTP_202_ACCEPTED)
+async def create_scan(payload: ScanCreate, scans: Scans) -> ScanRead:
     """
     Validate and queue a scan; progress is streamed over the realtime channel.
     """
 
-    return await scans.create(vault_id, payload)
+    return await scans.create(payload)
 
 
 @router.get('/scan-defaults', response_model=ScanConfig)
@@ -92,99 +91,99 @@ async def put_retention(payload: ScanRetention, scans: Scans) -> ScanRetention:
     return saved
 
 
-@router.get('/vaults/{vault_id}/scan-schedules', response_model=List[ScheduleRead], dependencies=UserOnly)
-async def list_schedules(vault_id: int, scans: Scans) -> List[ScheduleRead]:
+@router.get('/scan-schedules', response_model=List[ScheduleRead], dependencies=UserOnly)
+async def list_schedules(scans: Scans) -> List[ScheduleRead]:
     """
-    The vault's scan schedules.
+    The workspace's scan schedules.
     """
 
-    return await ScanScheduleService(scans.session, scans.bus, scans.runner, scans.registry).list_schedules(vault_id)
+    return await ScanScheduleService(scans.session, scans.bus, scans.runner, scans.registry).list_schedules()
 
 
-@router.post('/vaults/{vault_id}/scan-schedules', response_model=ScheduleRead, status_code=status.HTTP_201_CREATED, dependencies=UserOnly)
-async def create_schedule(vault_id: int, payload: ScheduleCreate, scans: Scans) -> ScheduleRead:
+@router.post('/scan-schedules', response_model=ScheduleRead, status_code=status.HTTP_201_CREATED, dependencies=UserOnly)
+async def create_schedule(payload: ScheduleCreate, scans: Scans) -> ScheduleRead:
     """
     Repeat a scan on an interval; each run is checked when it is due.
     """
 
-    return await ScanScheduleService(scans.session, scans.bus, scans.runner, scans.registry).create_schedule(vault_id, payload)
+    return await ScanScheduleService(scans.session, scans.bus, scans.runner, scans.registry).create_schedule(payload)
 
 
-@router.patch('/vaults/{vault_id}/scan-schedules/{schedule_id}', response_model=ScheduleRead, dependencies=UserOnly)
-async def update_schedule(vault_id: int, schedule_id: int, payload: ScheduleUpdate, scans: Scans) -> ScheduleRead:
+@router.patch('/scan-schedules/{schedule_id}', response_model=ScheduleRead, dependencies=UserOnly)
+async def update_schedule(schedule_id: int, payload: ScheduleUpdate, scans: Scans) -> ScheduleRead:
     """
     Rename a schedule, change its interval, or pause and resume it.
     """
 
-    return await ScanScheduleService(scans.session, scans.bus, scans.runner, scans.registry).update_schedule(vault_id, schedule_id, payload)
+    return await ScanScheduleService(scans.session, scans.bus, scans.runner, scans.registry).update_schedule(schedule_id, payload)
 
 
-@router.post('/vaults/{vault_id}/scan-schedules/{schedule_id}/run', response_model=ScheduleRead, dependencies=UserOnly)
-async def run_schedule(vault_id: int, schedule_id: int, scans: Scans) -> ScheduleRead:
+@router.post('/scan-schedules/{schedule_id}/run', response_model=ScheduleRead, dependencies=UserOnly)
+async def run_schedule(schedule_id: int, scans: Scans) -> ScheduleRead:
     """
     Run a schedule now, through the same checks as a new scan.
     """
 
-    return await ScanScheduleService(scans.session, scans.bus, scans.runner, scans.registry).run_now(vault_id, schedule_id)
+    return await ScanScheduleService(scans.session, scans.bus, scans.runner, scans.registry).run_now(schedule_id)
 
 
-@router.delete('/vaults/{vault_id}/scan-schedules/{schedule_id}', status_code=status.HTTP_204_NO_CONTENT, dependencies=UserOnly)
-async def delete_schedule(vault_id: int, schedule_id: int, scans: Scans) -> Response:
+@router.delete('/scan-schedules/{schedule_id}', status_code=status.HTTP_204_NO_CONTENT, dependencies=UserOnly)
+async def delete_schedule(schedule_id: int, scans: Scans) -> Response:
     """
     Delete a schedule; its scans stay.
     """
 
-    await ScanScheduleService(scans.session, scans.bus, scans.runner, scans.registry).delete_schedule(vault_id, schedule_id)
+    await ScanScheduleService(scans.session, scans.bus, scans.runner, scans.registry).delete_schedule(schedule_id)
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.get('/vaults/{vault_id}/scans/{scan_id}', response_model=ScanDetail)
-async def get_scan(vault_id: int, scan_id: int, scans: Scans) -> ScanDetail:
+@router.get('/scans/{scan_id}', response_model=ScanDetail)
+async def get_scan(scan_id: int, scans: Scans) -> ScanDetail:
     """
     Get a scan with its activity log.
     """
 
-    return await scans.detail(vault_id, scan_id)
+    return await scans.detail(scan_id)
 
 
-@router.get('/vaults/{vault_id}/scans/{scan_id}/traffic', response_model=ScanTrafficRead, dependencies=UserOnly)
-async def scan_traffic(vault_id: int, scan_id: int, scans: Scans) -> ScanTrafficRead:
+@router.get('/scans/{scan_id}/traffic', response_model=ScanTrafficRead, dependencies=UserOnly)
+async def scan_traffic(scan_id: int, scans: Scans) -> ScanTrafficRead:
     """
     The last requests a scan sent and the pages it found; what follows
     arrives as `scan.traffic` events.
     """
 
-    return await scans.traffic(vault_id, scan_id)
+    return await scans.traffic(scan_id)
 
 
-@router.get('/vaults/{vault_id}/scans/{scan_id}/compare', response_model=ScanComparison)
-async def compare_scan(vault_id: int, scan_id: int, scans: Scans, other_id: Optional[int] = None) -> ScanComparison:
+@router.get('/scans/{scan_id}/compare', response_model=ScanComparison)
+async def compare_scan(scan_id: int, scans: Scans, other_id: Optional[int] = None) -> ScanComparison:
     """
     What this scan observed against another scan of the same target
     (default: the last finished one before it): new, persisting, gone.
     """
 
-    return await ScanCompareService(scans.session, scans.bus, scans.runner, scans.registry).compare(vault_id, scan_id, other_id)
+    return await ScanCompareService(scans.session, scans.bus, scans.runner, scans.registry).compare(scan_id, other_id)
 
 
-@router.post('/vaults/{vault_id}/scans/{scan_id}/rerun', response_model=ScanRead, status_code=status.HTTP_202_ACCEPTED)
-async def rerun_scan(vault_id: int, scan_id: int, scans: Scans) -> ScanRead:
+@router.post('/scans/{scan_id}/rerun', response_model=ScanRead, status_code=status.HTTP_202_ACCEPTED)
+async def rerun_scan(scan_id: int, scans: Scans) -> ScanRead:
     """
     Queue the same scan again; scope, engagement rules and the emergency
     stop are checked now.
     """
 
-    return await ScanCompareService(scans.session, scans.bus, scans.runner, scans.registry).rerun(vault_id, scan_id)
+    return await ScanCompareService(scans.session, scans.bus, scans.runner, scans.registry).rerun(scan_id)
 
 
-@router.get('/vaults/{vault_id}/scans/{scan_id}/diagnostics')
-async def scan_diagnostics(vault_id: int, scan_id: int, scans: Scans) -> Response:
+@router.get('/scans/{scan_id}/diagnostics')
+async def scan_diagnostics(scan_id: int, scans: Scans) -> Response:
     """
     The scan's configuration, timings, summary and log as a JSON file.
     """
 
-    document = await ScanCompareService(scans.session, scans.bus, scans.runner, scans.registry).diagnostics(vault_id, scan_id)
+    document = await ScanCompareService(scans.session, scans.bus, scans.runner, scans.registry).diagnostics(scan_id)
 
     return Response(
         content    = json.dumps(document, ensure_ascii=False, indent=2),
@@ -193,37 +192,37 @@ async def scan_diagnostics(vault_id: int, scan_id: int, scans: Scans) -> Respons
     )
 
 
-@router.post('/vaults/{vault_id}/scans/{scan_id}/pause', response_model=ScanRead)
-async def pause_scan(vault_id: int, scan_id: int, scans: Scans) -> ScanRead:
+@router.post('/scans/{scan_id}/pause', response_model=ScanRead)
+async def pause_scan(scan_id: int, scans: Scans) -> ScanRead:
     """
     Pause a running scan before its next request; it keeps its place.
     """
 
-    return await scans.pause(vault_id, scan_id)
+    return await scans.pause(scan_id)
 
 
-@router.post('/vaults/{vault_id}/scans/{scan_id}/resume', response_model=ScanRead)
-async def resume_scan(vault_id: int, scan_id: int, scans: Scans) -> ScanRead:
+@router.post('/scans/{scan_id}/resume', response_model=ScanRead)
+async def resume_scan(scan_id: int, scans: Scans) -> ScanRead:
     """
     Resume a paused scan.
     """
 
-    return await scans.resume(vault_id, scan_id)
+    return await scans.resume(scan_id)
 
 
-@router.post('/vaults/{vault_id}/scans/{scan_id}/cancel', response_model=ScanRead)
-async def cancel_scan(vault_id: int, scan_id: int, scans: Scans) -> ScanRead:
+@router.post('/scans/{scan_id}/cancel', response_model=ScanRead)
+async def cancel_scan(scan_id: int, scans: Scans) -> ScanRead:
     """
     Cancel a queued or running scan.
     """
 
-    return await scans.cancel(vault_id, scan_id)
+    return await scans.cancel(scan_id)
 
 
-@router.delete('/vaults/{vault_id}/scans/{scan_id}', status_code=status.HTTP_204_NO_CONTENT)
-async def delete_scan(vault_id: int, scan_id: int, scans: Scans) -> None:
+@router.delete('/scans/{scan_id}', status_code=status.HTTP_204_NO_CONTENT)
+async def delete_scan(scan_id: int, scans: Scans) -> None:
     """
     Delete a finished scan; its findings are kept.
     """
 
-    await scans.delete(vault_id, scan_id)
+    await scans.delete(scan_id)

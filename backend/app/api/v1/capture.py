@@ -2,8 +2,8 @@
 Capture settings, history retention, pruning, storage statistics and
 the integrity check of stored bodies; endpoints (`docs/guides/proxy/capture.md`).
 
-Registered before the proxy router, so `/vaults/{id}/flows/stats` and
-`/vaults/{id}/flows/prune` are matched before `/vaults/{id}/flows/{flow_id}`.
+Registered before the proxy router, so `/flows/stats` and
+`/flows/prune` are matched before `/flows/{flow_id}`.
 """
 
 from typing import Optional
@@ -71,27 +71,27 @@ async def update_retention_settings(payload: RetentionPolicy, container: Contain
     return await container.proxy.retention.configure(payload)
 
 
-@router.get('/vaults/{vault_id}/flows/stats', response_model=FlowStats)
-async def flow_stats(vault_id: int, retention: Retention) -> FlowStats:
+@router.get('/flows/stats', response_model=FlowStats)
+async def flow_stats(retention: Retention) -> FlowStats:
     """
     Stored flows, body bytes, time range, sources, annotated flows and
     the exchanges the capture filter skipped since start.
     """
 
-    return await retention.stats(vault_id)
+    return await retention.stats()
 
 
-@router.post('/vaults/{vault_id}/flows/prune', response_model=PruneResult)
-async def prune_flows(vault_id: int, retention: Retention, payload: Optional[PruneRequest] = None) -> PruneResult:
+@router.post('/flows/prune', response_model=PruneResult)
+async def prune_flows(retention: Retention, payload: Optional[PruneRequest] = None) -> PruneResult:
     """
-    Apply retention limits to the vault now (or preview with `dry_run`).
+    Apply retention limits to the workspace now (or preview with `dry_run`).
 
     Without `limits` the saved policy's limits apply. Annotated flows are
     kept unless `include_annotated`; the annotations of deleted flows are
     deleted with them.
     """
 
-    return await retention.prune(vault_id, payload or PruneRequest())
+    return await retention.prune(payload or PruneRequest())
 
 
 @router.get('/proxy/bodies', response_model=BodyStoreStats)

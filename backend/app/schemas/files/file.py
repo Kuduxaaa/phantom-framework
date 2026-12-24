@@ -1,5 +1,5 @@
 """
-Vault file schemas (`docs/files/index.md`).
+Workspace file schemas (`docs/files/index.md`).
 
 Names and paths are checked by the service (`app.core.files.names`), not
 here, so REST and MCP refuse them with the same message and field.
@@ -100,7 +100,6 @@ class FileRead(ReadSchema):
     """
 
     id:               int
-    vault_id:         int
     folder_id:        Optional[int] = None
     note_id:          Optional[int] = None
     name:             str

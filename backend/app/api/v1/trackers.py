@@ -52,34 +52,34 @@ async def delete_tracker(tracker_id: int, session: SessionDep, container: Contai
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.get('/vaults/{vault_id}/findings/{finding_id}/tickets', response_model=List[TicketRead])
-async def list_tickets(vault_id: int, finding_id: int, session: SessionDep, container: ContainerDep) -> List[TicketRead]:
-    return await service(session, container).tickets(vault_id, finding_id)
+@router.get('/findings/{finding_id}/tickets', response_model=List[TicketRead])
+async def list_tickets(finding_id: int, session: SessionDep, container: ContainerDep) -> List[TicketRead]:
+    return await service(session, container).tickets(finding_id)
 
 
-@router.get('/vaults/{vault_id}/findings/{finding_id}/tickets/draft', response_model=TicketDraft)
-async def draft_ticket(vault_id: int, finding_id: int, tracker_id: int, session: SessionDep, container: ContainerDep) -> TicketDraft:
+@router.get('/findings/{finding_id}/tickets/draft', response_model=TicketDraft)
+async def draft_ticket(finding_id: int, tracker_id: int, session: SessionDep, container: ContainerDep) -> TicketDraft:
     """
     The ticket to review: title, Markdown body and labels, credentials
     masked. Nothing is sent.
     """
 
-    return await service(session, container).draft(vault_id, finding_id, tracker_id)
+    return await service(session, container).draft(finding_id, tracker_id)
 
 
-@router.post('/vaults/{vault_id}/findings/{finding_id}/tickets', response_model=TicketRead, status_code=status.HTTP_201_CREATED)
-async def create_ticket(vault_id: int, finding_id: int, payload: TicketDraft, session: SessionDep, container: ContainerDep) -> TicketRead:
+@router.post('/findings/{finding_id}/tickets', response_model=TicketRead, status_code=status.HTTP_201_CREATED)
+async def create_ticket(finding_id: int, payload: TicketDraft, session: SessionDep, container: ContainerDep) -> TicketRead:
     """
     Create the reviewed ticket in its tracker (masked again) and link it.
     """
 
-    return await service(session, container).create_ticket(vault_id, finding_id, payload)
+    return await service(session, container).create_ticket(finding_id, payload)
 
 
-@router.post('/vaults/{vault_id}/findings/{finding_id}/tickets/{ticket_id}/sync', response_model=TicketRead)
-async def sync_ticket(vault_id: int, finding_id: int, ticket_id: int, session: SessionDep, container: ContainerDep) -> TicketRead:
+@router.post('/findings/{finding_id}/tickets/{ticket_id}/sync', response_model=TicketRead)
+async def sync_ticket(finding_id: int, ticket_id: int, session: SessionDep, container: ContainerDep) -> TicketRead:
     """
     Read whether a GitHub or GitLab issue is closed now.
     """
 
-    return await service(session, container).sync(vault_id, finding_id, ticket_id)
+    return await service(session, container).sync(finding_id, ticket_id)

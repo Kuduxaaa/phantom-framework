@@ -2,7 +2,7 @@
 
 The Comparer diffs two captured exchanges: two requests or two responses,
 as full messages or bodies only, side by side, in one unified column, or
-as bytes. Comparisons are research objects of their vault, kept by the
+as bytes. Comparisons are research objects of their workspace, kept by the
 backend: the one being filled survives reloads and restarts, and named
 comparisons can be saved, pinned, annotated and linked from notes. The
 backend stores which flows are compared and how; the diff itself is
@@ -10,12 +10,12 @@ computed in the interface from the two flows in history.
 
 ## Model
 
-**Comparison** (`comparisons`, cascades from the vault)
+**Comparison** (`comparisons`, cascades from the workspace)
 
 | Field | Notes |
 |---|---|
 | `title` | Up to 200 characters; required for saved comparisons, null for the working one. |
-| `saved` | False for the vault's working comparison (at most one), true for saved ones. |
+| `saved` | False for the workspace's working comparison (at most one), true for saved ones. |
 | `pinned` | Saved comparisons only; pinned ones are listed first. |
 | `left_flow_id`, `right_flow_id` | The flows shown as A and B, or null for an empty side. No foreign key (like note references). |
 | `left_ref`, `right_ref` | What each side pointed at when it was placed: method, scheme, host, port, path, status, request and response size, capture time. |
@@ -33,7 +33,7 @@ time and also reads as missing.
 
 ## Working and saved comparisons
 
-Every vault has one working comparison. The interface creates it the
+There is one working comparison. The interface creates it the
 first time a flow is placed (`PUT /comparisons/working`) and writes its
 sides and options as they change; it is not listed with the saved ones.
 "Save as…" copies what is open into a new saved comparison with a title
@@ -50,18 +50,18 @@ empty. Save the result to history first to keep it.
 
 | Bound | Value |
 |---|---|
-| Saved comparisons per vault | 500 (the working one is not counted) |
+| Saved comparisons per workspace | 500 (the working one is not counted) |
 | Title | 200 characters |
 | Note | 4,000 characters |
 | Ignored headers | 100 names of up to 128 characters, HTTP token characters |
 
-Flows placed on a side must belong to the vault (404 otherwise). A side
+Flows placed on a side must belong to the workspace (404 otherwise). A side
 set to the flow it already holds is accepted even when that flow is gone.
 Unknown option fields, views and parts are refused (422).
 
 ## REST
 
-All under `/api/v1/vaults/{vault_id}`.
+All under `/api/v1/workspace`.
 
 | Method and path | Does |
 |---|---|
@@ -78,14 +78,14 @@ status_code, request_size, response_size, captured_at, missing}`; bodies
 are never part of a comparison.
 
 Events: `comparison.updated {action: created|updated, comparison: {id,
-vault_id, saved}}` and `comparison.deleted {id, vault_id, saved}`, with no
+saved}}` and `comparison.deleted {id, saved}`, with no
 title, note or flow data.
 
 ## MCP
 
 | Tool | Does |
 |---|---|
-| `comparison_list` | Saved comparisons of a vault. |
+| `comparison_list` | Saved comparisons of a workspace. |
 | `comparison_get` | One comparison: flow summaries and options. Agents read the exchanges with `flow_get`. |
 | `comparison_create` | Save a comparison of two flows (default title "Flow A vs flow B", optional note and part), actor `agent`. |
 
@@ -97,7 +97,7 @@ interface.
 
 `[[comparison:id]]` references a comparison from a note. It resolves to
 the saved title ("Working comparison" for the working one), opens it in
-the Comparer, and reads as missing from another vault or after deletion.
+the Comparer, and reads as missing after deletion.
 The sidebar menu copies the reference.
 
 ## Findings

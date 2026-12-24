@@ -1,7 +1,7 @@
 """
 Agents that work together, and what they did (`docs/agents/team.md`).
 
-A run is one goal in one vault. It is worked on in steps, each one agent's
+A run is one goal. It is worked on in steps, each one agent's
 turn in a conversation of its own. Claims are what researchers hand in;
 each is judged by a verifier who sees only the claim. Messages are what
 agents, and the user, told the team while it worked.
@@ -68,8 +68,6 @@ class TeamRun(BaseModel):
     """
 
     __tablename__ = 'team_runs'
-
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False)
     goal = Column(Text, nullable=False)
     status = Column(String(12), nullable=False, default=TeamStatus.RUNNING.value, server_default=TeamStatus.RUNNING.value)
     phase = Column(String(12), nullable=False, default='plan', server_default='plan')
@@ -81,10 +79,6 @@ class TeamRun(BaseModel):
     report = Column(Text, nullable=True)
     error = Column(Text, nullable=True)
     finished_at = Column(DateTime(timezone=True), nullable=True)
-
-    __table_args__ = (
-        Index('ix_team_run_vault', 'vault_id', 'id'),
-    )
 
 
 class TeamStep(BaseModel):

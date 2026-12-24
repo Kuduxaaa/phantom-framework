@@ -2,12 +2,12 @@
 
 Phantom records every operation an agent, a model provider or the
 development mode performs, and the changes you make to connections:
-who (actor, agent, token), where (vault), what (operation, resource,
+who (actor, agent, token), where (workspace), what (operation, resource,
 action, object ids) and the outcome (`ok`, `denied`, `error` with its
 code). Arguments, content and credentials are never recorded.
 
 Read it in **Settings › AI & Agents › Activity**, filtered by agent,
-vault and outcome.
+workspace and outcome.
 
 ## Tamper evidence
 

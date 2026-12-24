@@ -1,25 +1,19 @@
 """
-The vault file storage of a running workstation (`docs/files/storage.md`).
+The workspace file storage of a running workstation (`docs/files/storage.md`).
 
-Holds the storage adapter and the installation's limits, sweeps
-incomplete uploads and orphaned contents before the API serves, and
-removes a vault's storage directory when the vault is deleted (its rows
-go with the vault through ON DELETE CASCADE). A deletion missed while
-the workstation was down is caught by the next start's sweep.
+Holds the storage adapter and the installation's limits, and sweeps
+incomplete uploads and orphaned contents before the API serves.
 """
 
 import asyncio
 
 from dataclasses import dataclass
-from typing import Optional
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import Settings
 from app.core.events import EventBus
 from app.core.files import LocalStorage, SweepReport, sweep
-from app.models import Vault
 from app.repositories import FileRevisionRepository
 from app.utils.logger import logger
 
@@ -27,17 +21,17 @@ from app.utils.logger import logger
 @dataclass(frozen=True)
 class FileLimits:
     """
-    Installation limits of vault files.
+    Installation limits of workspace files.
 
     Attributes:
         max_file_bytes: Largest content one upload or save may store.
-        vault_quota: Bytes of contents one vault may keep.
+        workspace_quota: Bytes of contents all files may keep.
         revisions_kept: Newest revisions kept per file.
         revision_bytes: Bytes the revisions of one file may keep.
     """
 
     max_file_bytes: int
-    vault_quota:    int
+    workspace_quota:    int
     revisions_kept: int
     revision_bytes: int
 
@@ -49,7 +43,7 @@ class FileLimits:
 
         return cls(
             max_file_bytes = settings.FILES_MAX_BYTES,
-            vault_quota    = settings.FILES_VAULT_QUOTA,
+            workspace_quota    = settings.FILES_WORKSPACE_QUOTA,
             revisions_kept = settings.FILES_REVISIONS_KEPT,
             revision_bytes = settings.FILES_REVISION_BYTES,
         )
@@ -57,7 +51,7 @@ class FileLimits:
 
 class FilesRuntime:
     """
-    Storage, limits and housekeeping of vault files.
+    Storage, limits and housekeeping of workspace files.
 
     Attributes:
         storage: The managed local storage.
@@ -69,64 +63,27 @@ class FilesRuntime:
         self.limits = FileLimits.from_settings(settings)
         self.session_factory = session_factory
         self.bus = bus
-        self.task: Optional[asyncio.Task] = None
 
     async def start(self) -> SweepReport:
         """
-        Sweep the storage, then follow vault deletions.
+        Take in contents of earlier versions, then sweep the storage.
 
         Returns:
             What the sweep removed.
         """
 
         async with self.session_factory() as session:
-            vault_ids = set((await session.execute(select(Vault.id))).scalars().all())
             referenced = await FileRevisionRepository(session).every_ref()
 
-        report = await asyncio.to_thread(sweep, self.storage, vault_ids, referenced)
+        moved = await asyncio.to_thread(self.storage.adopt_older)
 
-        if report.tmp or report.vaults or report.objects:
-            logger.info('File storage sweep removed %d incomplete uploads, %d vault directories, %d orphaned contents', report.tmp, report.vaults, report.objects)
+        if moved:
+            logger.info('File storage moved %d contents into one directory', moved)
 
-        self.task = asyncio.get_running_loop().create_task(self.follow_deletions())
+        report = await asyncio.to_thread(sweep, self.storage, referenced)
+
+        if report.tmp or report.objects:
+            logger.info('File storage sweep removed %d incomplete uploads and %d orphaned contents', report.tmp, report.objects)
 
         return report
 
-    @property
-    def following(self) -> bool:
-        """
-        Whether vault deletions are being followed.
-        """
-
-        return self.task is not None and not self.task.done()
-
-    async def follow_deletions(self) -> None:
-        """
-        Remove the storage directory of every deleted vault.
-        """
-
-        subscription = self.bus.subscribe()
-
-        try:
-            async for event in subscription:
-                if event.type == 'vault.deleted' and isinstance(event.data.get('id'), int):
-                    await asyncio.to_thread(self.storage.remove_vault, event.data['id'])
-
-        finally:
-            self.bus.unsubscribe(subscription)
-
-    async def stop(self) -> None:
-        """
-        Stop following vault deletions.
-        """
-
-        if self.task is not None:
-            self.task.cancel()
-
-            try:
-                await self.task
-
-            except (asyncio.CancelledError, Exception):
-                pass
-
-            self.task = None

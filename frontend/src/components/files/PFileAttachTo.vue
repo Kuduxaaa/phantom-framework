@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Where a file is evidence: the findings and reports it is attached to,
- * each with the revision pinned, and Attach to… searching the vault's
+ * each with the revision pinned, and Attach to… searching the workspace's
  * findings and reports in place. A final report is shown but cannot be
  * picked until it is reopened. Every row has a right-click menu (open,
  * pin the current version, copy the SHA-256, detach). The file menu's
@@ -15,7 +15,7 @@ import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { realtime } from '@/api/realtime'
 import { attachmentsApi, findingsApi, reportsApi } from '@/api/resources'
-import type { AttachmentKind, FileAttachment, VaultFile } from '@/api/fileTypes'
+import type { AttachmentKind, FileAttachment, ResearchFile } from '@/api/fileTypes'
 import type { ReportSummary } from '@/api/reportTypes'
 import type { Finding } from '@/api/types'
 import { useOpenObject } from '@/composables/useOpenObject'
@@ -25,7 +25,7 @@ import { useUiStore } from '@/stores/ui'
 import { attachedToMenu, type AttachmentAction } from '@/utils/menus/attachment'
 
 interface Props {
-  file: VaultFile
+  file: ResearchFile
 }
 
 interface Candidate {
@@ -82,7 +82,7 @@ let timer: number | undefined
 let searchTimer: number | undefined
 
 async function load(): Promise<void> {
-  items.value = await attachmentsApi.ofFile(props.file.vault_id, props.file.id).catch(() => [])
+  items.value = await attachmentsApi.ofFile(props.file.id).catch(() => [])
 }
 
 function later(): void {
@@ -92,7 +92,7 @@ function later(): void {
 
 async function search(): Promise<void> {
   try {
-    findings.value = await findingsApi.list(props.file.vault_id, { search: query.value.trim() || undefined })
+    findings.value = await findingsApi.list({ search: query.value.trim() || undefined })
   } catch (error) {
     ui.fail(error)
   }
@@ -101,7 +101,7 @@ async function search(): Promise<void> {
 async function startPick(): Promise<void> {
   picking.value = true
   query.value = ''
-  reports.value = await reportsApi.list(props.file.vault_id).catch(() => [])
+  reports.value = await reportsApi.list().catch(() => [])
   void search()
   await nextTick()
   field.value?.focus()
@@ -109,7 +109,7 @@ async function startPick(): Promise<void> {
 
 async function attach(item: Candidate): Promise<void> {
   try {
-    await attachmentsApi.create(props.file.vault_id, { file_id: props.file.id, kind: item.kind, object_id: item.id })
+    await attachmentsApi.create({ file_id: props.file.id, kind: item.kind, object_id: item.id })
     picking.value = false
     ui.notify(t('files.done.attached', { name: item.label }))
     await load()
@@ -127,17 +127,15 @@ function open(item: FileAttachment): void {
 }
 
 async function run(action: AttachmentAction, item: FileAttachment): Promise<void> {
-  const vaultId = props.file.vault_id
-
   if (action === 'object') {
     open(item)
   } else if (action === 'repin') {
-    await attachmentsApi.update(vaultId, item.id, { repin: true }).then(() => ui.notify(t('files.done.repinned'))).catch(ui.fail)
+    await attachmentsApi.update(item.id, { repin: true }).then(() => ui.notify(t('files.done.repinned'))).catch(ui.fail)
     await load()
   } else if (action === 'copyHash') {
     await navigator.clipboard.writeText(item.sha256).then(() => ui.notify(t('files.done.copiedHash'))).catch(ui.fail)
   } else if (action === 'detach') {
-    await attachmentsApi.remove(vaultId, item.id).then(() => ui.notify(t('files.done.detached'))).catch(ui.fail)
+    await attachmentsApi.remove(item.id).then(() => ui.notify(t('files.done.detached'))).catch(ui.fail)
     await load()
   }
 }

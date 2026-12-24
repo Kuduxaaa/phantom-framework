@@ -1,14 +1,14 @@
-# Модели данных: хранилища, цели, сканирования и находки
+# Модели данных: рабочего пространства, цели, сканирования и находки
 
-Модели исследовательского контекста: хранилище и его скоуп, цели внутри него, сканирования с их жизненным циклом, находки и сигнатуры. Часть [справочника по моделям данных](./index.md).
+Модели исследовательского контекста: рабочее пространство и его скоуп, цели внутри него, сканирования с их жизненным циклом, находки и сигнатуры. Часть [справочника по моделям данных](./index.md).
 
-## Vault
+## Workspace
 
-**Файл:** `vault.py` · **Таблица:** `vaults` · **Доступ:** API
+**Файл:** `workspace.py` · **Таблица:** `workspace` (одна строка, id 1) · **Доступ:** API
 
 Исследовательская программа (программа баг-баунти или проект). Это контекст
 рабочей станции: цели, сканирования, находки, трафик прокси и заметки
-принадлежат одному хранилищу.
+принадлежат одному рабочему пространству.
 
 | Поле | Тип | Примечания |
 |---|---|---|
@@ -21,17 +21,17 @@
 | `policy_version` | Integer | Not null, по умолчанию 1; растёт при каждом изменении скоупа или правил |
 
 AuthorizationDecision (`authorization_decisions`, `engagement.py`): одно
-решение шлюза работ: `vault_id` (CASCADE), `created_at`, `actor`,
+решение шлюза работ: `created_at`, `actor`,
 `agent_id` (SET NULL), `operation` (`scan`, `attack`, `repeater`,
 `replay`), `host`, `policy_version`, `outcome` (`allowed`,
 `refused`), `reason`, `message`. EngagementUsage (`engagement_usage`):
-запросы, отправленные за день работ в хранилище, уникальны для пары.
+запросы, отправленные за день работ в рабочем пространстве, уникальны для пары.
 Атаки и сканирования хранят `agent_id`, который их запустил (SET NULL).
 
 **Связи (backref задаются в дочерних моделях):** `targets` (1→N,
 `cascade='all, delete-orphan'`), `proxy_flows` (1→N, `cascade='all,
 delete-orphan'`), `workflows` (1→N). Заметки и папки заметок ссылаются на
-хранилище только внешним ключом (без связи ORM).
+рабочем пространстве только внешним ключом (без связи ORM).
 
 **Методы:** `scope` (свойство) строит неизменяемый `ScopePolicy`
 (`app/core/scope.py`) из `scope_rules`. `is_in_scope(domain)` — это
@@ -39,7 +39,7 @@ delete-orphan'`), `workflows` (1→N). Заметки и папки замето
 один out-шаблон. `is_out_scope(domain)` — его отрицание.
 
 Шаблоны скоупа (`app/core/scope_patterns.py`) проверяются при сохранении
-хранилища: `example.com` совпадает только с этим хостом, `*.example.com` —
+рабочего пространства: `example.com` совпадает только с этим хостом, `*.example.com` —
 со всеми именами под ним (кроме самого домена), `10.0.0.0/24` — со всеми
 адресами диапазона. Всё более широкое, например `*example.com` (он совпал
 бы и с `evilexample.com`), отклоняется с кодом 422 и индексом шаблона.
@@ -57,14 +57,13 @@ delete-orphan'`), `workflows` (1→N). Заметки и папки замето
 
 **Файл:** `target.py` · **Таблица:** `targets` · **Доступ:** API
 
-Конкретный актив внутри Vault. Модель ссылается сама на себя, поэтому
+Конкретный актив внутри Workspace. Модель ссылается сама на себя, поэтому
 поддерживает иерархии вида домен → поддомен → эндпоинт.
 
 | Поле | Тип | Примечания |
 |---|---|---|
 | `identifier` | String(512) | Not null, индексируется |
 | `target_type` | Enum `TargetType` | Not null, по умолчанию `WEB` |
-| `vault_id` | FK → `vaults.id` | Nullable, индексируется, `ON DELETE CASCADE` |
 | `parent_id` | FK → `targets.id` | Nullable, `ON DELETE SET NULL` |
 | `status` | Enum `TargetStatus` | Not null, по умолчанию `ACTIVE` |
 | `is_wildcard` | Boolean | По умолчанию `False` |
@@ -74,7 +73,7 @@ delete-orphan'`), `workflows` (1→N). Заметки и папки замето
 | `description` | Text | Nullable |
 | `last_scanned_at` | DateTime | Nullable, UTC без часового пояса |
 
-**Связи:** `vault` (backref `Vault.targets`), `children` / `parent`
+**Связи:** `workspace` (backref `Workspace.targets`), `children` / `parent`
 (на себя, у `children` — `cascade='all, delete-orphan'`) и backref
 `assets`, `scans`, `findings` (1→N, у каждой `cascade='all, delete-orphan'`).
 

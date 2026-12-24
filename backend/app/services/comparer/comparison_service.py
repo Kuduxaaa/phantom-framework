@@ -21,56 +21,56 @@ class ComparerService(ComparerAccess):
     Comparison use cases, shared by REST and MCP.
     """
 
-    async def list(self, vault_id: int, limit: int = MAX_SAVED) -> List[ComparisonRead]:
+    async def list(self, limit: int = MAX_SAVED) -> List[ComparisonRead]:
         """
-        A vault's saved comparisons, pinned first, then newest change
+        A workspace's saved comparisons, pinned first, then newest change
         first.
 
         Raises:
-            NotFoundError: The vault does not exist.
+            NotFoundError: The workspace does not exist.
         """
 
-        await self.vaults.get(vault_id)
+        await self.workspace.get()
 
-        return await self.reads(await self.comparisons.saved_of(vault_id, limit))
+        return await self.reads(await self.comparisons.saved_of(limit))
 
-    async def get(self, vault_id: int, comparison_id: int) -> ComparisonRead:
+    async def get(self, comparison_id: int) -> ComparisonRead:
         """
         One comparison with its sides resolved.
         """
 
-        return await self.read(await self.owned(vault_id, comparison_id))
+        return await self.read(await self.owned(comparison_id))
 
-    async def working(self, vault_id: int) -> Optional[ComparisonRead]:
+    async def working(self) -> Optional[ComparisonRead]:
         """
-        The vault's working comparison, or None before anything was
+        The workspace's working comparison, or None before anything was
         placed.
         """
 
-        await self.vaults.get(vault_id)
+        await self.workspace.get()
 
-        comparison = await self.comparisons.working(vault_id)
+        comparison = await self.comparisons.working()
 
         return await self.read(comparison) if comparison is not None else None
 
-    async def save_working(self, vault_id: int, payload: WorkingUpdate) -> ComparisonRead:
+    async def save_working(self, payload: WorkingUpdate) -> ComparisonRead:
         """
         Set the working comparison's sides and options, creating it on
         first use.
 
         Raises:
-            NotFoundError: The vault or a newly placed flow is not found.
+            NotFoundError: The workspace or a newly placed flow is not found.
         """
 
-        await self.vaults.get(vault_id)
+        await self.workspace.get()
 
-        comparison = await self.comparisons.working(vault_id)
-        changes = await self.side_changes(vault_id, payload, payload.model_fields_set, comparison)
+        comparison = await self.comparisons.working()
+        changes = await self.side_changes(payload, payload.model_fields_set, comparison)
         changes['options'] = self.merged_options(comparison, payload.options)
         changes['actor'] = current_actor().value
 
         if comparison is None:
-            comparison = await self.comparisons.add(Comparison(vault_id=vault_id, saved=False, **changes))
+            comparison = await self.comparisons.add(Comparison(saved=False, **changes))
             action = 'created'
         else:
             comparison = await self.comparisons.update(comparison, changes)
@@ -81,27 +81,26 @@ class ComparerService(ComparerAccess):
 
         return await self.read(comparison)
 
-    async def create(self, vault_id: int, payload: ComparisonCreate) -> ComparisonRead:
+    async def create(self, payload: ComparisonCreate) -> ComparisonRead:
         """
         Save a named comparison.
 
         Raises:
-            NotFoundError: The vault or a flow is not found.
-            InvalidValueError: The vault keeps the most saved comparisons.
+            NotFoundError: The workspace or a flow is not found.
+            InvalidValueError: The workspace keeps the most saved comparisons.
         """
 
-        await self.vaults.get(vault_id)
+        await self.workspace.get()
 
-        if await self.comparisons.count_saved(vault_id) >= MAX_SAVED:
+        if await self.comparisons.count_saved() >= MAX_SAVED:
             raise InvalidValueError(
                 f'A workspace may keep at most {MAX_SAVED} saved comparisons; delete one first',
                 details = {'limit': MAX_SAVED},
             )
 
-        sides = await self.side_changes(vault_id, payload, {'left_flow_id', 'right_flow_id'})
+        sides = await self.side_changes(payload, {'left_flow_id', 'right_flow_id'})
 
         comparison = await self.comparisons.add(Comparison(
-            vault_id = vault_id,
             title    = payload.title,
             saved    = True,
             pinned   = payload.pinned,
@@ -116,7 +115,7 @@ class ComparerService(ComparerAccess):
 
         return await self.read(comparison)
 
-    async def update(self, vault_id: int, comparison_id: int, payload: ComparisonUpdate) -> ComparisonRead:
+    async def update(self, comparison_id: int, payload: ComparisonUpdate) -> ComparisonRead:
         """
         Rename, pin, annotate, re-point or re-configure a comparison.
 
@@ -127,7 +126,7 @@ class ComparerService(ComparerAccess):
                 comparison (save it as a new comparison instead).
         """
 
-        comparison = await self.owned(vault_id, comparison_id)
+        comparison = await self.owned(comparison_id)
         given = payload.model_fields_set
 
         if not comparison.saved and given & set(SAVED_ONLY):
@@ -136,7 +135,7 @@ class ComparerService(ComparerAccess):
                 details = {'comparison_id': comparison_id},
             )
 
-        changes = await self.side_changes(vault_id, payload, given, comparison)
+        changes = await self.side_changes(payload, given, comparison)
 
         if payload.options is not None:
             changes['options'] = self.merged_options(comparison, payload.options)
@@ -157,14 +156,14 @@ class ComparerService(ComparerAccess):
 
         return await self.read(comparison)
 
-    async def delete(self, vault_id: int, comparison_id: int) -> None:
+    async def delete(self, comparison_id: int) -> None:
         """
         Delete a comparison; its flows stay in history.
         """
 
-        comparison = await self.owned(vault_id, comparison_id)
+        comparison = await self.owned(comparison_id)
         saved = bool(comparison.saved)
 
         await self.comparisons.delete(comparison)
         await self.commit()
-        await self.deleted(comparison_id, vault_id, saved)
+        await self.deleted(comparison_id, saved)

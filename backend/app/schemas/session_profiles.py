@@ -91,7 +91,6 @@ class CookieRead(ReadSchema):
 
 class SessionProfileRead(ReadSchema):
     id:                int
-    vault_id:          int
     name:              str
     role:              Optional[str] = None
     description:       Optional[str] = None

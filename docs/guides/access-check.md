@@ -10,7 +10,7 @@ is still tested by hand. This tests it for you, and puts the few rows that
 matter first.
 
 Everything it sends goes through the same gates as every active tool: the
-vault scope, the engagement rules, the rate limit and the emergency stop.
+workspace scope, the engagement rules, the rate limit and the emergency stop.
 By default only safe methods (GET, HEAD) are sent; the requests that change
 data are an explicit choice.
 
@@ -88,7 +88,7 @@ or **still** open.
 
 ## Model
 
-**Access check** (`access_checks`, cascades from the vault)
+**Access check** (`access_checks`, cascades from the workspace)
 
 | Field | Notes |
 |---|---|

@@ -44,9 +44,9 @@ class SkillCapability:
 
 
 CATALOG: Tuple[SkillCapability, ...] = (
-    SkillCapability('vault.scope', 'Read the workspace and its scope rules', (Resource.VAULT_META, Action.READ), ('vault_get',)),
-    SkillCapability('vault.scope_change', 'Change the workspace scope', (Resource.VAULT_META, Action.UPDATE), ('vault_update',)),
-    SkillCapability('targets.read', 'Read targets', (Resource.VAULT_META, Action.READ), ('target_list', 'target_get')),
+    SkillCapability('workspace.scope', 'Read the workspace and its scope rules', (Resource.ENGAGEMENT, Action.READ), ('workspace_get',)),
+    SkillCapability('workspace.scope_change', 'Change the workspace scope', (Resource.ENGAGEMENT, Action.UPDATE), ('workspace_update',)),
+    SkillCapability('targets.read', 'Read targets', (Resource.ENGAGEMENT, Action.READ), ('target_list', 'target_get')),
     SkillCapability('history.read', 'Search and read HTTP history', (Resource.HTTP_EVIDENCE, Action.READ), ('flow_list', 'flow_get', 'flow_body')),
     SkillCapability('history.export', 'Export HTTP history as HAR', (Resource.HTTP_EVIDENCE, Action.EXPORT), ('flow_export_har',)),
     SkillCapability('flow.replay', 'Replay a recorded request', (Resource.TESTING, Action.EXECUTE), ('flow_replay',)),

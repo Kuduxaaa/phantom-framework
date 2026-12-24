@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * What the active vault's history holds: flows, stored body bytes, the
+ * What the active workspace's history holds: flows, stored body bytes, the
  * oldest and newest recording, where flows came from, and how many are
  * annotated (kept by retention unless included).
  */

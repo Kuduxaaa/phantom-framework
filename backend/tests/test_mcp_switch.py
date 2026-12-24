@@ -21,7 +21,7 @@ from app.core.exceptions import PermissionDeniedError
 from app.services.agents import AgentServices
 from tests.agent_support import bearer
 from tests.bridge_live import Live, serve
-from tests.bridge_support import BRIDGE, connect, vault_of
+from tests.bridge_support import BRIDGE, connect
 from tests.test_bridge_events import read_events
 from tests.test_mcp import rpc
 
@@ -54,8 +54,6 @@ def test_off_refuses_agents_everywhere_but_not_the_user(client: TestClient) -> N
     Bridge call answer 503 mcp_disabled; the user's own Bridge calls work.
     On again: agents are back.
     """
-
-    vault_id = vault_of(client)
     agent = connect(client, 'switch-agent')
 
     assert client.put(SWITCH, json={'enabled': False}).json()['enabled'] is False
@@ -76,7 +74,7 @@ def test_off_refuses_agents_everywhere_but_not_the_user(client: TestClient) -> N
     assert [hello.status_code, events.status_code, bogus.status_code] == [503, 503, 503]
     assert {hello.json()['error']['code'], events.json()['error']['code'], bogus.json()['error']['code']} == {'mcp_disabled'}
 
-    user = client.post(f'{BRIDGE}/conversations', json={'vault_id': vault_id, 'agent_id': agent.agent_id})
+    user = client.post(f'{BRIDGE}/conversations', json={'agent_id': agent.agent_id})
 
     assert user.status_code == 201
 

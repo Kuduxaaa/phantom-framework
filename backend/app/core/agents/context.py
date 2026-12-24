@@ -7,7 +7,7 @@ the authenticated token (`app.mcp.principal`); code outside any agent call
 sees None, which is the user of the interface.
 
 `require` is the check services call where access depends on data only
-they know (a global payload collection reached from a vault, say); the
+they know (a global payload collection reached from a workspace, say); the
 MCP wrapper calls the same check before every capability.
 """
 
@@ -81,14 +81,13 @@ def in_agent_call() -> bool:
     return principal is not None and principal.is_agent
 
 
-def require(resource: Resource, action: Action, vault_id: Optional[int] = None) -> None:
+def require(resource: Resource, action: Action) -> None:
     """
-    Refuse an agent that lacks a grant or the vault; the user passes.
+    Refuse an agent that lacks a grant or the workspace; the user passes.
 
     Args:
         resource: Resource touched.
         action: Action performed.
-        vault_id: Vault touched, if any.
 
     Raises:
         PermissionDeniedError: `permission_denied`.
@@ -97,4 +96,4 @@ def require(resource: Resource, action: Action, vault_id: Optional[int] = None) 
     principal = _PRINCIPAL.get()
 
     if principal is not None:
-        principal.check(resource, action, vault_id)
+        principal.check(resource, action)

@@ -51,13 +51,13 @@ def expire(client: TestClient, token_id: int) -> None:
     client.portal.call(update)
 
 
-def test_create_shows_the_token_once_and_stores_only_a_digest(client: TestClient, vault: dict) -> None:
+def test_create_shows_the_token_once_and_stores_only_a_digest(client: TestClient, workspace: dict) -> None:
     """
     The plaintext is in the create response only (no-store); lists, reads
     and the database never hold it.
     """
 
-    response = client.post(API, json={'name': 'Claude Code', 'description': 'laptop', 'vault_ids': [vault['id']]})
+    response = client.post(API, json={'name': 'Claude Code', 'description': 'laptop'})
     issued = response.json()
     secret = issued['plaintext'][len('phm_pat_') + 13:]
 
@@ -66,7 +66,6 @@ def test_create_shows_the_token_once_and_stores_only_a_digest(client: TestClient
     assert response.headers['cache-control'] == 'no-store'
     assert FORMAT.match(issued['plaintext'])
     assert issued['token']['preset'] == 'read_only'
-    assert issued['token']['vault_ids'] == [vault['id']] and issued['token']['all_vaults'] is False
     assert issued['token']['status'] == 'active' and issued['token']['expires_at'] is None
 
     listed = client.get(API).text + client.get(f'{API}/{issued["token"]["id"]}').text
@@ -79,21 +78,18 @@ def test_create_shows_the_token_once_and_stores_only_a_digest(client: TestClient
     assert secret not in rows and issued['plaintext'] not in rows
 
 
-def test_create_validates_grants_vaults_and_expiry(client: TestClient, vault: dict) -> None:
+def test_create_validates_grants_and_expiry(client: TestClient, workspace: dict) -> None:
     """
-    Unknown grants, inapplicable actions, no vault, unknown vaults and a
-    past expiry are refused.
+    Unknown grants, inapplicable actions, an unknown preset and a past expiry are refused.
     """
 
     past = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
 
     for body in (
-        {'name': 'x', 'all_vaults': True, 'grants': {'sensitive': ['create']}},
-        {'name': 'x', 'all_vaults': True, 'grants': {'shell': ['execute']}},
-        {'name': 'x', 'all_vaults': True, 'preset': 'root'},
-        {'name': 'x'},
-        {'name': 'x', 'vault_ids': [vault['id'] + 99]},
-        {'name': 'x', 'all_vaults': True, 'expires_at': past},
+        {'name': 'x', 'grants': {'sensitive': ['create']}},
+        {'name': 'x', 'grants': {'shell': ['execute']}},
+        {'name': 'x', 'preset': 'root'},
+        {'name': 'x', 'expires_at': past},
     ):
         assert client.post(API, json=body).status_code == 422, body
 
@@ -108,7 +104,7 @@ def test_connections_api_is_user_only(client: TestClient) -> None:
 
     for headers in (bearer(plaintext), {'Authorization': 'Basic eDp5'}, {'Mcp-Protocol-Version': '2025-06-18'}):
         for method, path in (('GET', API), ('POST', API), ('POST', f'{API}/{token["id"]}/revoke'), ('GET', '/api/v1/connections/activity')):
-            response = client.request(method, path, headers=headers, json={'name': 'mine', 'all_vaults': True})
+            response = client.request(method, path, headers=headers, json={'name': 'mine'})
 
             assert response.status_code == 403
             assert response.json()['error']['details'] == {'setting': 'connections'}
@@ -126,7 +122,7 @@ def test_connections_api_is_user_only(client: TestClient) -> None:
 
             with agent_call():
                 for call in (
-                    lambda: services.tokens.create(TokenCreate(name='x', all_vaults=True)),
+                    lambda: services.tokens.create(TokenCreate(name='x')),
                     lambda: services.tokens.revoke(token['id']),
                     lambda: services.tokens.rotate(token['id']),
                 ):
@@ -213,31 +209,29 @@ def test_revoke_applies_to_the_next_request(client: TestClient) -> None:
     assert 'token.revoke' in operations and 'authenticate' in operations
 
 
-def test_edit_changes_grants_vaults_and_expiry(client: TestClient, vault: dict) -> None:
+def test_edit_changes_grants_and_expiry(client: TestClient, workspace: dict) -> None:
     """
-    Name, description, grants, vaults and expiry change; the next request
+    Name, description, grants, workspace and expiry change; the next request
     uses the new grants.
     """
 
-    other = client.post('/api/v1/vaults', json={'name': 'Other', 'target_domain': 'other.test'}).json()
-    plaintext, token = issue_token(client, all_vaults=False, vault_ids=[vault['id']])
+    client.patch('/api/v1/workspace', json={'name': 'Other', 'target_domain': 'other.test'})
+    plaintext, token = issue_token(client)
 
     changed = client.patch(f'{API}/{token["id"]}', json={
         'name':        'Renamed',
         'description': 'notes only',
         'grants':      {'notes': ['read', 'create']},
-        'vault_ids':   [vault['id'], other['id']],
         'expires_at':  None,
     }).json()
 
     assert changed['name'] == 'Renamed' and changed['description'] == 'notes only'
     assert changed['grants'] == {'notes': ['read', 'create']} and changed['preset'] is None
-    assert changed['vault_ids'] == sorted([vault['id'], other['id']])
 
-    listed = rpc(client, 'tools/call', {'name': 'note_list', 'arguments': {'vault_id': other['id']}}, token=plaintext).json()['result']
+    listed = rpc(client, 'tools/call', {'name': 'note_list', 'arguments': {}}, token=plaintext).json()['result']
 
     assert not listed.get('isError')
 
-    refused = rpc(client, 'tools/call', {'name': 'finding_list', 'arguments': {'vault_id': vault['id']}}, token=plaintext).json()['result']
+    refused = rpc(client, 'tools/call', {'name': 'finding_list', 'arguments': {}}, token=plaintext).json()['result']
 
     assert refused['isError'] and 'findings.read' in refused['content'][0]['text']

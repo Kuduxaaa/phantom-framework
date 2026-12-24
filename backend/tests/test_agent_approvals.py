@@ -18,20 +18,20 @@ from tests.test_agent_permissions import call
 BASE = '/api/v1/agent-approvals'
 
 
-def test_an_agent_scan_waits_for_the_user(client: TestClient, vault: dict) -> None:
+def test_an_agent_scan_waits_for_the_user(client: TestClient, workspace: dict) -> None:
     token, _issued = issue_token(client, 'Scanner', grants=FULL_ACCESS.to_json())
-    target_id = target(client, vault['id'], '127.0.0.1')['id']
+    target_id = target(client, '127.0.0.1')['id']
 
     assert client.get(f'{BASE}/mode').json() == {'mode': 'allowed'}
     assert client.put(f'{BASE}/mode', json={'mode': 'ask'}, headers=bearer(token)).status_code == 403
     assert client.put(f'{BASE}/mode', json={'mode': 'ask'}).json() == {'mode': 'ask'}
 
-    first = call(client, token, 'scan_start', vault_id=vault['id'], target_id=target_id)
+    first = call(client, token, 'scan_start', target_id=target_id)
 
     assert first['error']['code'] == 'approval_required', first
     approval_id = first['error']['details']['approval_id']
 
-    again = call(client, token, 'scan_start', vault_id=vault['id'], target_id=target_id)
+    again = call(client, token, 'scan_start', target_id=target_id)
 
     assert again['error']['details']['approval_id'] == approval_id
 
@@ -44,19 +44,19 @@ def test_an_agent_scan_waits_for_the_user(client: TestClient, vault: dict) -> No
     assert client.post(f'{BASE}/{approval_id}/decision', json={'approve': True}).json()['status'] == 'approved'
     assert client.post(f'{BASE}/{approval_id}/decision', json={'approve': False}).status_code == 409
 
-    started = call(client, token, 'scan_start', vault_id=vault['id'], target_id=target_id)
+    started = call(client, token, 'scan_start', target_id=target_id)
 
     assert started.get('status') == 'queued', started
     assert client.get(BASE).json()[0]['status'] == 'used'
 
-    asked = call(client, token, 'scan_start', vault_id=vault['id'], target_id=target_id)
+    asked = call(client, token, 'scan_start', target_id=target_id)
 
     assert asked['error']['code'] == 'approval_required' and asked['error']['details']['approval_id'] != approval_id
     assert client.post(f'{BASE}/{asked["error"]["details"]["approval_id"]}/decision', json={'approve': False}).json()['status'] == 'denied'
-    assert call(client, token, 'scan_start', vault_id=vault['id'], target_id=target_id)['error']['code'] == 'approval_required'
+    assert call(client, token, 'scan_start', target_id=target_id)['error']['code'] == 'approval_required'
 
-    assert client.post(f'/api/v1/vaults/{vault["id"]}/scans', json={'target_id': target_id}).status_code == 202
+    assert client.post('/api/v1/scans', json={'target_id': target_id}).status_code == 202
 
     client.put(f'{BASE}/mode', json={'mode': 'allowed'})
 
-    assert call(client, token, 'scan_start', vault_id=vault['id'], target_id=target_id).get('status') == 'queued'
+    assert call(client, token, 'scan_start', target_id=target_id).get('status') == 'queued'

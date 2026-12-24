@@ -18,14 +18,13 @@ def failing(draft: dict) -> list:
 
 
 def test_a_draft_is_checked_previewed_and_handed_off(client: TestClient) -> None:
-    _server, _account, vaults = linked(client)
-    vault_id = vaults['acme']
-    target = client.post(f'/api/v1/vaults/{vault_id}/targets', json={'identifier': 'api.acme.test'}).json()
-    finding = client.post(f'/api/v1/vaults/{vault_id}/findings', json={
+    linked(client)
+    target = client.post('/api/v1/targets', json={'identifier': 'api.acme.test'}).json()
+    finding = client.post('/api/v1/findings', json={
         'target_id': target['id'], 'title': 'IDOR on invoices', 'severity': 'high', 'cwe_id': 'CWE-639',
         'affected_url': 'https://api.acme.test/invoices/2', 'description': 'Invoices of other customers can be read.',
     }).json()
-    url = f'/api/v1/vaults/{vault_id}/findings/{finding["id"]}/report-draft'
+    url = f'/api/v1/findings/{finding["id"]}/report-draft'
 
     draft = client.get(url).json()
 
@@ -37,7 +36,7 @@ def test_a_draft_is_checked_previewed_and_handed_off(client: TestClient) -> None
     async def flow() -> int:
         async with client.app.state.container.session_factory() as session:
             ident = await ProxyFlowRepository(session).insert_one({
-                'vault_id': vault_id, 'method': 'GET', 'scheme': 'https', 'host': 'api.acme.test', 'port': 443, 'path': '/invoices/2',
+                'method': 'GET', 'scheme': 'https', 'host': 'api.acme.test', 'port': 443, 'path': '/invoices/2',
                 'request_headers': [], 'response_headers': [], 'status_code': 200, 'response_body': b'{"invoice": 2}',
             })
             await session.commit()
@@ -46,7 +45,7 @@ def test_a_draft_is_checked_previewed_and_handed_off(client: TestClient) -> None
 
     flow_id = client.portal.call(flow)
 
-    assert client.post(f'/api/v1/vaults/{vault_id}/findings/{finding["id"]}/requests', json={'flow_id': flow_id}).status_code == 200
+    assert client.post(f'/api/v1/findings/{finding["id"]}/requests', json={'flow_id': flow_id}).status_code == 200
 
     leaky = client.patch(url, json={
         'steps': '1. Sign in as user A.\n2. Send GET /invoices/2 with Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.secret-token-value',
@@ -76,10 +75,10 @@ def test_a_draft_is_checked_previewed_and_handed_off(client: TestClient) -> None
     assert handed['status'] == 'handed_off' and handed['handed_off_at'] and handed['external_report_id'] is None
 
 
-def test_a_vault_without_a_program_still_gets_a_draft(client: TestClient, vault: dict) -> None:
-    target = client.post(f'/api/v1/vaults/{vault["id"]}/targets', json={'identifier': '127.0.0.1'}).json()
-    finding = client.post(f'/api/v1/vaults/{vault["id"]}/findings', json={'target_id': target['id'], 'title': 'Open redirect'}).json()
-    draft = client.get(f'/api/v1/vaults/{vault["id"]}/findings/{finding["id"]}/report-draft').json()
+def test_a_workspace_without_a_program_still_gets_a_draft(client: TestClient, workspace: dict) -> None:
+    target = client.post('/api/v1/targets', json={'identifier': '127.0.0.1'}).json()
+    finding = client.post('/api/v1/findings', json={'target_id': target['id'], 'title': 'Open redirect'}).json()
+    draft = client.get(f'/api/v1/findings/{finding["id"]}/report-draft').json()
 
     program = next(check for check in draft['checks'] if check['id'] == 'program')
 

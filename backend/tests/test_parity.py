@@ -39,8 +39,8 @@ def test_interfaces_are_read_from_the_code(interfaces: Interfaces) -> None:
 
     assert 'PUT /settings/redaction' in interfaces.rest
     assert 'WS /ws' in interfaces.rest
-    assert {'flow_get', 'phantom://vaults', 'phantom://vault/{vault_id}/scan/{scan_id}'} <= interfaces.mcp
-    assert interfaces.gui['proxyApi.flow'] == 'GET /vaults/{}/flows/{}'
+    assert {'flow_get', 'phantom://workspace', 'phantom://scan/{scan_id}'} <= interfaces.mcp
+    assert interfaces.gui['proxyApi.flow'] == 'GET /flows/{}'
     assert interfaces.gui['link:realtime:/ws'] == 'WS /ws'
 
 

@@ -1,5 +1,5 @@
 /**
- * Workflows of the active vault: the list, the node catalogue and
+ * Workflows of the active workspace: the list, the node catalogue and
  * templates, the open workflow's runs, and a draft of its steps being
  * edited on the canvas. Runs and definitions update over the realtime
  * channel (`workflow.updated`, `workflow_run.updated`); the draft is
@@ -12,10 +12,10 @@ import { computed, ref, watch } from 'vue'
 import { realtime } from '@/api/realtime'
 import { workflowsApi } from '@/api/resources'
 import type { NodeSpec, Workflow, WorkflowProblem, WorkflowRun, WorkflowStep, WorkflowTemplate, WorkflowTrigger } from '@/api/workflowTypes'
-import { useVaultsStore } from './vaults'
+import { useWorkspaceStore } from './workspace'
 
 export const useWorkflowsStore = defineStore('workflows', () => {
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
 
   const items = ref<Workflow[]>([])
   const nodes = ref<Record<string, NodeSpec>>({})
@@ -44,9 +44,7 @@ export const useWorkflowsStore = defineStore('workflows', () => {
   }
 
   async function load(): Promise<void> {
-    const vaultId = vaults.activeId
-
-    if (vaultId === null) {
+    if (!workspace.ready) {
       items.value = []
 
       return
@@ -56,17 +54,15 @@ export const useWorkflowsStore = defineStore('workflows', () => {
 
     try {
       await catalogue()
-      const listed = await workflowsApi.list(vaultId)
+      const listed = await workflowsApi.list()
       const untouched = !dirty.value
 
-      if (vaultId === vaults.activeId) {
-        items.value = listed
+      items.value = listed
 
-        if (!listed.some((item) => item.id === activeId.value)) {
-          await open(null)
-        } else if (untouched) {
-          reset(active.value)
-        }
+      if (!listed.some((item) => item.id === activeId.value)) {
+        await open(null)
+      } else if (untouched) {
+        reset(active.value)
       }
     } finally {
       loading.value = false
@@ -82,7 +78,7 @@ export const useWorkflowsStore = defineStore('workflows', () => {
   async function open(id: number | null): Promise<void> {
     activeId.value = id
     reset(active.value)
-    runs.value = id !== null && vaults.activeId !== null ? await workflowsApi.runs(vaults.activeId, id) : []
+    runs.value = id !== null && workspace.ready ? await workflowsApi.runs(id) : []
   }
 
   function upsert(workflow: Workflow): void {
@@ -105,11 +101,11 @@ export const useWorkflowsStore = defineStore('workflows', () => {
   }
 
   async function save(): Promise<Workflow | undefined> {
-    if (!active.value || vaults.activeId === null) {
+    if (!active.value || !workspace.ready) {
       return undefined
     }
 
-    const saved = await workflowsApi.update(vaults.activeId, active.value.id, { steps: draft.value, triggers: draftTriggers.value })
+    const saved = await workflowsApi.update(active.value.id, { steps: draft.value, triggers: draftTriggers.value })
 
     upsert(saved)
     reset(saved)
@@ -132,18 +128,18 @@ export const useWorkflowsStore = defineStore('workflows', () => {
   }
 
   async function refreshRun(id: number): Promise<void> {
-    if (vaults.activeId !== null) {
-      upsertRun(await workflowsApi.run(vaults.activeId, id))
+    if (workspace.ready) {
+      upsertRun(await workflowsApi.run(id))
     }
   }
 
-  watch(() => vaults.activeId, () => {
+  watch(() => workspace.ready, () => {
     activeId.value = null
     void load()
   })
 
   realtime.on('workflow.updated', (message) => {
-    if (message.vault_id === vaults.activeId && !dirty.value) {
+    if (!dirty.value) {
       void load()
     }
   })
@@ -151,7 +147,7 @@ export const useWorkflowsStore = defineStore('workflows', () => {
   realtime.on('workflow_run.updated', (message) => {
     const data = message.data as { id: number; workflow_id: number }
 
-    if (message.vault_id === vaults.activeId && data.workflow_id === activeId.value) {
+    if (data.workflow_id === activeId.value) {
       void refreshRun(data.id)
     }
   })

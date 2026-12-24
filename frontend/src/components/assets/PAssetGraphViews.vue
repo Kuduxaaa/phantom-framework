@@ -3,7 +3,7 @@
  * Saved views of the asset graph, in the graph's bar: pick one to show
  * what it saved (page filters, focus and depth, findings and targets,
  * layout, highlight), save what the graph shows now under a name, update
- * the view in use, or delete one. Views live in the vault, not the
+ * the view in use, or delete one. Views live in the workspace, not the
  * browser.
  */
 
@@ -15,30 +15,30 @@ import {
 import { assetsApi } from '@/api/resources'
 import type { GraphView, GraphViewState } from '@/api/assetTypes'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 const props = defineProps<{ state: GraphViewState; current: GraphView | null }>()
 
 const emit = defineEmits<{ apply: [view: GraphView | null] }>()
 
 const ui = useUiStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 
 const views = ref<GraphView[]>([])
 const naming = ref<boolean>(false)
 const name = ref<string>('')
 
 async function load(): Promise<void> {
-  views.value = vaults.activeId === null ? [] : await assetsApi.graphViews(vaults.activeId).catch(() => [])
+  views.value = !workspace.ready ? [] : await assetsApi.graphViews().catch(() => [])
 }
 
-watch(() => vaults.activeId, () => void load(), { immediate: true })
+watch(() => workspace.ready, () => void load(), { immediate: true })
 
 async function save(): Promise<void> {
-  if (vaults.activeId === null || !name.value.trim()) return
+  if (!workspace.ready || !name.value.trim()) return
 
   try {
-    const view = await assetsApi.saveGraphView(vaults.activeId, { name: name.value.trim(), state: props.state })
+    const view = await assetsApi.saveGraphView({ name: name.value.trim(), state: props.state })
 
     naming.value = false
     name.value = ''
@@ -51,10 +51,10 @@ async function save(): Promise<void> {
 }
 
 async function update(): Promise<void> {
-  if (vaults.activeId === null || !props.current) return
+  if (!workspace.ready || !props.current) return
 
   try {
-    await assetsApi.updateGraphView(vaults.activeId, props.current.id, { state: props.state })
+    await assetsApi.updateGraphView(props.current.id, { state: props.state })
     await load()
     ui.notify(`Updated "${props.current.name}"`)
   } catch (failure) {
@@ -63,10 +63,10 @@ async function update(): Promise<void> {
 }
 
 async function remove(view: GraphView): Promise<void> {
-  if (vaults.activeId === null) return
+  if (!workspace.ready) return
 
   try {
-    await assetsApi.deleteGraphView(vaults.activeId, view.id)
+    await assetsApi.deleteGraphView(view.id)
 
     if (props.current?.id === view.id) emit('apply', null)
 

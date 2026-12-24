@@ -2,7 +2,7 @@
 Payload collection schemas.
 """
 
-from typing import List, Literal, Optional
+from typing import List, Optional
 
 from pydantic import BaseModel
 
@@ -10,8 +10,6 @@ from app.models import CollectionOrigin, PayloadActor
 from app.schemas.common import Schema, UTCDateTime
 from app.schemas.payloads.fields import Category, CollectionName, Description, Tags
 
-
-DuplicateTarget = Literal['same', 'vault', 'global']
 
 
 class CollectionCreate(Schema):
@@ -40,14 +38,9 @@ class CollectionUpdate(Schema):
 class CollectionDuplicate(Schema):
     """
     Payload for duplicating a collection with all of its items.
-
-    `target` chooses the owner of the copy: the same owner as the original,
-    the vault of the route (to adapt a global list for one program), or
-    the global library (an explicit copy out of the vault).
     """
 
     name:   Optional[CollectionName] = None
-    target: DuplicateTarget = 'same'
 
 
 class CollectionRead(BaseModel):
@@ -57,8 +50,6 @@ class CollectionRead(BaseModel):
 
     id:          int
     uid:         str
-    vault_id:    Optional[int] = None
-    scope:       Literal['global', 'vault']
     name:        str
     description: Optional[str] = None
     category:    Optional[str] = None

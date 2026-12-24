@@ -9,7 +9,7 @@ once. While it runs, the scan has the runner's in-memory state, so the
 interface shows its log and progress, a user cancel or the emergency
 stop reaches it (the worker learns it on its next report), and findings
 are recorded through the same service as local scans. Requests count
-against the vault's engagement rules through leases: the worker asks for
+against the workspace's engagement rules through leases: the worker asks for
 a batch before sending, each request in it was admitted by the same gate
 as local scans, and unused ones are given back at the end. A worker that
 stops reporting for `STALE_SECONDS` has its scan failed.
@@ -28,7 +28,7 @@ from app.core.engagement import EngagementRules, rules_from
 from app.core.events import EventBus
 from app.core.scope import extract_host
 from app.engines import FindingReport
-from app.models import ExecutionEnvironment, Scan, ScanStatus, TargetStatus
+from app.models import ExecutionEnvironment, Scan, ScanStatus, TargetStatus, current_workspace
 from app.repositories import ScanRepository
 from app.repositories.reach import scan_policy
 from app.runtime.scan_runner import STORED_LOG_LIMIT, RunState, ScanRunner
@@ -112,22 +112,17 @@ class RemoteScans:
                 return None
 
             scan = await ScanRepository(session).get_with_target(queued)
-            vault = scan.target.vault
-            state = RunState(scan_id=scan.id, vault_id=vault.id)
-            run = RemoteRun(environment.id, state, rules_from(vault.engagement), scan.target_id, time.monotonic())
+            workspace = await current_workspace(session)
+            state = RunState(scan_id=scan.id)
+            run = RemoteRun(environment.id, state, rules_from(workspace.engagement), scan.target_id, time.monotonic())
 
             self._runner._states[scan.id] = state
             self._runs[scan.id] = run
 
-            if vault.id not in (environment.vault_ids or []):
-                await self.finish(run, WorkerComplete(status='failed', error=f'{environment.name} is no longer approved for this workspace'))
-
-                return None
-
             engagement = self._runner.engagement
 
             if engagement is not None:
-                await engagement.prime(vault.id, run.rules)
+                await engagement.prime(run.rules)
 
             config = dict(scan.config or {})
             config['engines'] = [name for name in config.get('engines', []) if name != 'research'] or ['crawler']
@@ -138,10 +133,9 @@ class RemoteScans:
 
             return WorkerClaim(
                 scan_id    = scan.id,
-                vault_id   = vault.id,
                 base_url   = config.get('url', ''),
                 config     = config,
-                scope      = vault.effective_scope if vault.scope_enabled else {'in': list(scan_policy(vault.scope, extract_host(config.get('url', ''))).include), 'out': []},
+                scope      = workspace.effective_scope if workspace.scope_enabled else {'in': list(scan_policy(workspace.scope, extract_host(config.get('url', ''))).include), 'out': []},
                 networks   = list(environment.networks or []),
                 signatures = signatures,
             )
@@ -172,7 +166,7 @@ class RemoteScans:
         refused = None
 
         while granted < count:
-            refusal = engagement.admit(run.state.vault_id, run.rules)
+            refusal = engagement.admit(run.rules)
 
             if refusal is not None:
                 refused = refusal.message
@@ -194,7 +188,7 @@ class RemoteScans:
         engagement = self._runner.engagement
 
         if engagement is not None and outcome.unused:
-            engagement.release(state.vault_id, run.rules, outcome.unused)
+            engagement.release(run.rules, outcome.unused)
 
         async with self._session_factory() as session:
             scan = await ScanRepository(session).get_with_target(state.scan_id)
@@ -226,7 +220,7 @@ class RemoteScans:
             await session.commit()
             await self._runner._announce_scan(scan)
             await self._runner._announce_target(session, target)
-            await notice_scan(session, self._bus, state.vault_id, scan, target.identifier, state.observed, state.findings)
+            await notice_scan(session, self._bus, scan, target.identifier, state.observed, state.findings)
 
     def counts(self) -> Dict[int, int]:
         """

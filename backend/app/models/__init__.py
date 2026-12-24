@@ -1,5 +1,5 @@
 from app.models.base import BaseModel
-from app.models.vault import Vault, PlatformType
+from app.models.workspace import PlatformType, Workspace, current_workspace
 from app.models.target import Target, TargetType, TargetStatus
 from app.models.scan import Scan, ScanType, ScanStatus, ACTIVE_STATUSES, TERMINAL_STATUSES
 from app.models.finding import Finding, Severity, FindingStatus
@@ -22,15 +22,15 @@ from app.models.report import Report, ReportComment, ReportSection, ReportSnapsh
 from app.models.comparison import Comparison
 from app.models.research_asset import AssetObservation, ResearchAsset
 from app.models.asset_graph import AssetEvent, AssetRelation, AssetSyncState
-from app.models.agent import Agent, AgentAudit, AgentToken, agent_token_vaults
+from app.models.agent import Agent, AgentAudit, AgentToken
 from app.models.bridge import AgentConversation, AgentMessage
 from app.models.bridge_work import AgentApproval, AgentTask
 from app.models.bridge_events import AgentEvent, WorkspaceContextRecord
 from app.models.ai_provider import AiProvider, AiUsage
 from app.models.system_config import SystemConfig
-from app.models.vault_file import FileRevision, VaultFile, file_tags
+from app.models.research_file import FileRevision, ResearchFile, file_tags
 from app.models.file_attachment import FileAttachment
-from app.models.skill import Skill, SkillUsage, SkillVaultSetting, SkillVersion
+from app.models.skill import Skill, SkillUsage, SkillVersion
 from app.models.engagement import AuthorizationDecision, EngagementUsage
 from app.models.scope_entry import ScopeEntryRecord
 from app.models.request_collection import RequestCollection, RequestCollectionItem
@@ -57,13 +57,13 @@ from app.models.audit_seal import AuditSeal
 from app.models.testing_approval import TestingApproval
 from app.models.tracker import FindingTicket, Tracker
 from app.models.webhook import Webhook, WebhookDelivery
-from app.models.vault_avatar import VaultAvatar
 from app.models.program_picture import ProgramPicture
 from app.models.research_workflow import ResearchWorkflow, WorkflowRun, WorkflowVersion
 
 __all__ = [
     'BaseModel',
-    'Vault',
+    'Workspace',
+    'current_workspace',
     'PlatformType',
     'Target',
     'TargetType',
@@ -95,7 +95,6 @@ __all__ = [
     'FindingTicket',
     'Webhook',
     'WebhookDelivery',
-    'VaultAvatar',
     'ProgramPicture',
     'ResearchWorkflow',
     'WorkflowRun',
@@ -146,7 +145,6 @@ __all__ = [
     'Agent',
     'AgentAudit',
     'AgentToken',
-    'agent_token_vaults',
     'AgentConversation',
     'AgentMessage',
     'AgentTask',
@@ -155,14 +153,13 @@ __all__ = [
     'AiProvider',
     'AiUsage',
     'SystemConfig',
-    'VaultFile',
+    'ResearchFile',
     'FileAttachment',
     'FileRevision',
     'file_tags',
     'WorkspaceContextRecord',
     'Skill',
     'SkillVersion',
-    'SkillVaultSetting',
     'SkillUsage',
     'AuthorizationDecision',
     'EngagementUsage',

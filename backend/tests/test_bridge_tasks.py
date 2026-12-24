@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi.testclient import TestClient
 
 from app.core.bridge.tasks import FINAL, TRANSITIONS, TaskState, can_move
-from tests.bridge_support import BRIDGE, connect, conversation, error, services, task, vault_of
+from tests.bridge_support import BRIDGE, connect, conversation, error, services, task
 
 
 def claim(client: TestClient, task_id: int, headers: dict, **body) -> dict:
@@ -61,11 +61,9 @@ def test_claim_progress_complete_under_a_lease(client: TestClient) -> None:
     renews, a stale lease is 409, completion records results; a final
     task refuses further changes.
     """
-
-    vault_id = vault_of(client)
     agent = connect(client)
-    chat = conversation(client, vault_id, agent)
-    created = task(client, vault_id, conversation_id=chat['id'], context_refs=[{'kind': 'flow', 'id': 3}])
+    chat = conversation(client, agent)
+    created = task(client, conversation_id=chat['id'], context_refs=[{'kind': 'flow', 'id': 3}])
 
     assert created['state'] == 'queued' and created['assigned_agent_id'] == agent.agent_id
 
@@ -107,12 +105,10 @@ def test_tasks_are_private_to_their_agent(client: TestClient) -> None:
     Another agent cannot see or claim a task; the user cannot claim; an
     agent's own task context references are filtered by its grants.
     """
-
-    vault_id = vault_of(client)
     alice = connect(client, 'alice')
     bob = connect(client, 'bob', grants={'bridge': ['read', 'create', 'update'], 'notes': ['read']})
-    mine = task(client, vault_id, assigned_agent_id=alice.agent_id)
-    for_bob = task(client, vault_id, assigned_agent_id=bob.agent_id, context_refs=[{'kind': 'flow', 'id': 1}, {'kind': 'note', 'id': 2}])
+    mine = task(client, assigned_agent_id=alice.agent_id)
+    for_bob = task(client, assigned_agent_id=bob.agent_id, context_refs=[{'kind': 'flow', 'id': 1}, {'kind': 'note', 'id': 2}])
 
     assert client.get(f'{BRIDGE}/tasks/{mine["id"]}', headers=bob.headers).status_code == 404
     assert client.post(f'{BRIDGE}/tasks/{mine["id"]}/claim', headers=bob.headers).status_code == 404
@@ -121,7 +117,7 @@ def test_tasks_are_private_to_their_agent(client: TestClient) -> None:
     seen = client.get(f'{BRIDGE}/tasks/{for_bob["id"]}', headers=bob.headers).json()
 
     assert seen['context_refs'] == [{'kind': 'note', 'id': 2}]
-    assert [item['id'] for item in client.get(f'{BRIDGE}/tasks', params={'vault_id': vault_id}, headers=bob.headers).json()] == [for_bob['id']]
+    assert [item['id'] for item in client.get(f'{BRIDGE}/tasks', params={}, headers=bob.headers).json()] == [for_bob['id']]
 
 
 def test_lease_expiry_requeues_then_fails_after_max_attempts(client: TestClient) -> None:
@@ -129,10 +125,8 @@ def test_lease_expiry_requeues_then_fails_after_max_attempts(client: TestClient)
     An expired lease returns the task to queued; the old lease is stale;
     after max_attempts claims the task fails with lease_expired.
     """
-
-    vault_id = vault_of(client)
     agent = connect(client)
-    created = task(client, vault_id, assigned_agent_id=agent.agent_id, max_attempts=2)
+    created = task(client, assigned_agent_id=agent.agent_id, max_attempts=2)
     first = claim(client, created['id'], agent.headers)
 
     expire_lease(client, created['id'])
@@ -162,16 +156,14 @@ def test_deadline_cancel_pause_and_resume(client: TestClient) -> None:
     A past deadline expires the task; the user pauses and resumes; the
     requesting agent may cancel its own task, another agent may not.
     """
-
-    vault_id = vault_of(client)
     agent = connect(client)
     other = connect(client, 'other')
 
-    past = task(client, vault_id, deadline_at='2020-01-01T00:00:00Z', expect=422)
+    past = task(client, deadline_at='2020-01-01T00:00:00Z', expect=422)
 
     assert past['error']['details']['field'] == 'deadline_at'
 
-    soon = task(client, vault_id, assigned_agent_id=agent.agent_id, deadline_at=(datetime.now(timezone.utc) + timedelta(hours=1)).isoformat())
+    soon = task(client, assigned_agent_id=agent.agent_id, deadline_at=(datetime.now(timezone.utc) + timedelta(hours=1)).isoformat())
 
     async def overdue(bridge):
         """
@@ -188,7 +180,7 @@ def test_deadline_cancel_pause_and_resume(client: TestClient) -> None:
     assert services(client, lambda bridge: bridge.sweeps.sweep())['deadlines'] == 1
     assert client.get(f'{BRIDGE}/tasks/{soon["id"]}').json()['state'] == 'expired'
 
-    paused_task = task(client, vault_id, assigned_agent_id=agent.agent_id)
+    paused_task = task(client, assigned_agent_id=agent.agent_id)
     lease = claim(client, paused_task['id'], agent.headers)['lease_id']
     agent_pause = client.post(f'{BRIDGE}/tasks/{paused_task["id"]}/pause', headers=agent.headers)
     paused = client.post(f'{BRIDGE}/tasks/{paused_task["id"]}/pause').json()
@@ -200,7 +192,7 @@ def test_deadline_cancel_pause_and_resume(client: TestClient) -> None:
     assert after_pause.status_code == 409 and error(after_pause)['details']['state'] == 'paused'
     assert resumed['state'] == 'queued'
 
-    own = task(client, vault_id, headers=agent.headers, action='self-check')
+    own = task(client, headers=agent.headers, action='self-check')
 
     assert own['requested_by'] == {'kind': 'agent', 'agent_id': agent.agent_id} and own['assigned_agent_id'] == agent.agent_id
     assert client.post(f'{BRIDGE}/tasks/{own["id"]}/cancel', headers=other.headers).status_code == 404
@@ -216,14 +208,12 @@ def test_restart_recovery_pauses_sensitive_and_requeues_the_rest(client: TestCli
     queued again, sensitive ones paused (restart), streams that were open
     fail, overdue tasks expire.
     """
-
-    vault_id = vault_of(client)
     agent = connect(client)
-    chat = conversation(client, vault_id, agent)
-    plain = task(client, vault_id, assigned_agent_id=agent.agent_id)
-    sensitive = task(client, vault_id, assigned_agent_id=agent.agent_id, sensitive=True)
-    running = task(client, vault_id, assigned_agent_id=agent.agent_id)
-    overdue = task(client, vault_id, assigned_agent_id=agent.agent_id, deadline_at=(datetime.now(timezone.utc) + timedelta(hours=1)).isoformat())
+    chat = conversation(client, agent)
+    plain = task(client, assigned_agent_id=agent.agent_id)
+    sensitive = task(client, assigned_agent_id=agent.agent_id, sensitive=True)
+    running = task(client, assigned_agent_id=agent.agent_id)
+    overdue = task(client, assigned_agent_id=agent.agent_id, deadline_at=(datetime.now(timezone.utc) + timedelta(hours=1)).isoformat())
 
     claim(client, plain['id'], agent.headers)
     claim(client, sensitive['id'], agent.headers)
@@ -254,7 +244,7 @@ def test_restart_recovery_pauses_sensitive_and_requeues_the_rest(client: TestCli
 
     assert counts['tasks_requeued'] == 2 and counts['tasks_paused'] == 1 and counts['messages_failed'] == 1 and counts['deadlines'] == 1
 
-    states = {item['id']: (item['state'], item['state_reason']) for item in client.get(f'{BRIDGE}/tasks', params={'vault_id': vault_id}).json()}
+    states = {item['id']: (item['state'], item['state_reason']) for item in client.get(f'{BRIDGE}/tasks', params={}).json()}
 
     assert states[plain['id']] == ('queued', 'restart') and states[running['id']] == ('queued', 'restart')
     assert states[sensitive['id']] == ('paused', 'restart') and states[overdue['id']] == ('expired', 'deadline')

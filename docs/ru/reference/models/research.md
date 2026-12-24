@@ -7,17 +7,17 @@
 **Файлы:** `research_asset.py`, `asset_graph.py` · **Таблицы:**
 `research_assets`, `asset_observations`, `asset_relations`,
 `asset_events`, `asset_sync_states` · **Доступ:** REST
-`/vaults/{id}/assets` и MCP `asset_*` (интерфейс в работе) ·
+`/assets` и MCP `asset_*` (интерфейс в работе) ·
 **Миграция:** `b7e5c3a9d2f8` (только добавляет). Полный контракт описан в
 разделе [Asset Intelligence](../../guides/assets.md).
 
 | Модель | Ключевые поля |
 |---|---|
-| `ResearchAsset` | `vault_id` (FK, cascade), `asset_type`, `key` (уникален в пределах хранилища и типа), `value`, `host`, `review` (`discovered` / `accepted` / `ignored`), `scope` (`in` / `out` / `unknown`, вычисляется), `active`, `first_seen_at`, `last_seen_at`, `reviewed_at`, `observation_count`, `confidence`, `sources` JSON, `attributes` JSON, `custom_fields` JSON, `origin`, `actor` |
-| `AssetObservation` | `asset_id` (cascade), `vault_id`, `source_kind`, `source_ref` (уникален в пределах актива и вида), `source_id`, `observed_at`, `confidence`, `details` |
+| `ResearchAsset` | `asset_type`, `key` (уникален в пределах типа), `value`, `host`, `review` (`discovered` / `accepted` / `ignored`), `scope` (`in` / `out` / `unknown`, вычисляется), `active`, `first_seen_at`, `last_seen_at`, `reviewed_at`, `observation_count`, `confidence`, `sources` JSON, `attributes` JSON, `custom_fields` JSON, `origin`, `actor` |
+| `AssetObservation` | `asset_id` (cascade), `source_kind`, `source_ref` (уникален в пределах актива и вида), `source_id`, `observed_at`, `confidence`, `details` |
 | `AssetRelation` | `source_asset_id` / `target_asset_id` (cascade), `relation`, `peer_kind` (`asset` / `finding` / `target`), `peer_id` (уникален в пределах источника, связи и второй стороны), `origin`, `sources`, `confidence`, `observation_count`, первое и последнее обнаружение, `details` |
 | `AssetEvent` | `asset_id` (cascade), `kind`, `actor`, `details`; для каждого актива хранятся 100 последних |
-| `AssetSyncState` | `vault_id` (unique), `flow_watermark`, `synced_at`, `rebuilt_at`, `stats` |
+| `AssetSyncState` | `flow_watermark`, `synced_at`, `rebuilt_at`, `stats` |
 
 Типы, состояния, источники и связи — обычные строки (перечисления в
 `app/core/assets/types.py`), поэтому типов enum в базе данных нет.
@@ -91,7 +91,6 @@ Resolution → Port Scan → Vuln Scan.
 |---|---|---|
 | `name` | String(255) | Not null, unique |
 | `description` | Text | Nullable |
-| `vault_id` | FK → `vaults.id` | Nullable, `ON DELETE CASCADE` |
 | `steps` | JSON | Not null, определения шагов |
 | `triggers` | JSON | По умолчанию `[]` |
 | `schedule` | String(100) | Nullable |
@@ -100,7 +99,7 @@ Resolution → Port Scan → Vuln Scan.
 | `execution_count` | Integer | По умолчанию `0` |
 | `last_executed_at` | DateTime | Nullable |
 
-**Связи:** `vault` (backref `Vault.workflows`).
+**Связи:** `workspace` (backref `Workspace.workflows`).
 
 ### `WorkflowStatus`
 `DRAFT`, `ACTIVE`, `PAUSED`, `ARCHIVED`
@@ -113,12 +112,11 @@ Resolution → Port Scan → Vuln Scan.
 `note_revisions`, `note_links`, `note_tags` · **Доступ:** API
 ([Исследовательские заметки](../../guides/notes.md))
 
-Исследовательский блокнот. Note (`research_notes`) принадлежит хранилищу
+Исследовательский блокнот. Note (`research_notes`) принадлежит рабочему пространству
 (`ON DELETE CASCADE`) и, при необходимости, NoteFolder (`ON DELETE SET NULL`).
 
 | Поле | Тип | Примечания |
 |---|---|---|
-| `vault_id` | FK → `vaults.id` | Not null, `ON DELETE CASCADE` |
 | `folder_id` | FK → `note_folders.id` | Nullable, `ON DELETE SET NULL` |
 | `title` | String(200) | Not null |
 | `body` | Text | Not null, Markdown до 1 МиБ |
@@ -131,33 +129,31 @@ Resolution → Port Scan → Vuln Scan.
 **Связи:** `tags` (многие ко многим с `Tag` через `note_tags`, с обеих
 сторон `ON DELETE CASCADE`).
 
-NoteFolder (`note_folders`): `vault_id` (CASCADE), `parent_id` (на себя,
+NoteFolder (`note_folders`): `parent_id` (на себя,
 SET NULL), `name` String(100). NoteRevision (`note_revisions`): `note_id`
 (CASCADE), `title`, `body`, `size`, `actor`, `created_at`, `updated_at`.
-NoteLink (`note_links`): первичный ключ (`note_id`, `kind`, `object_id`),
-`vault_id`; внешнего ключа на объект, на который ссылается заметка, нет,
+NoteLink (`note_links`): первичный ключ (`note_id`, `kind`, `object_id`); внешнего ключа на объект, на который ссылается заметка, нет,
 поэтому удаление объекта никогда не затрагивает заметку.
 
 Таблица `notes` из начальной схемы (поля `title`, `content`, `note_type`,
-`note_tags`, `is_pinned`, `vault_id`, `target_id`) была ранним черновиком,
+`note_tags`, `is_pinned`, `target_id`) была ранним черновиком,
 которым ничто не пользовалось. Она остаётся в существующих базах, больше
 не отображается на модель и игнорируется `alembic check`
 (`RETIRED_TABLES` в `migrations/env.py`).
 
 ---
 
-## VaultFile, FileRevision
+## ResearchFile, FileRevision
 
-**Файл:** `vault_file.py` · **Таблицы:** `vault_files`, `file_revisions`,
-`file_tags` · **Доступ:** API ([Файлы хранилища](../../files/index.md))
+**Файл:** `research_file.py` · **Таблицы:** `research_files`, `file_revisions`,
+`file_tags` · **Доступ:** API ([Файлы рабочего пространства](../../files/index.md))
 
-VaultFile (`vault_files`) — метаданные одного файла хранилища; содержимое
+ResearchFile (`research_files`) — метаданные одного файла рабочего пространства; содержимое
 лежит в управляемом хранении файлов вне базы данных
 ([Хранение файлов](../../files/storage.md)).
 
 | Поле | Тип | Примечания |
 |---|---|---|
-| `vault_id` | FK → `vaults.id` | Not null, `ON DELETE CASCADE` |
 | `folder_id` | FK → `note_folders.id` | Nullable, `ON DELETE SET NULL`; дерево папок общее с заметками |
 | `note_id` | FK → `research_notes.id` | Nullable, unique, `ON DELETE CASCADE`; задаётся для файлов Markdown, которые являются заметками |
 | `name`, `name_key` | String(255) | Имя в NFC; ключ с приведённым регистром для проверки уникальности в папке |
@@ -165,7 +161,7 @@ VaultFile (`vault_files`) — метаданные одного файла хр�
 | `mime`, `kind` | String(127), String(16) | Определяются по байтам; вид `markdown`, `text`, `image`, `pdf`, `archive`, `executable`, `binary` |
 | `size` | BigInteger | Размер текущего содержимого в байтах |
 | `sha256` | String(64) | Контрольная сумма текущего содержимого |
-| `storage_ref` | String(96) | `local:v<vault>/<sha256>`; null для файлов, основанных на заметках |
+| `storage_ref` | String(96) | `local:v<workspace>/<sha256>`; null для файлов, основанных на заметках |
 | `revision`, `version` | Integer | Номер текущей ревизии; счётчик изменений для оптимистичной блокировки |
 | `flags` | JSON | `executable`, `script`, `active_content`, `mime_mismatch` |
 | `quarantined` | Boolean | Никогда не читается как текст и не отправляется агентам |
@@ -178,15 +174,13 @@ VaultFile (`vault_files`) — метаданные одного файла хр�
 **Связи:** `tags` (многие ко многим с `Tag` через `file_tags`, с обеих
 сторон `ON DELETE CASCADE`).
 
-FileRevision (`file_revisions`): `file_id` (CASCADE), `vault_id`
-(CASCADE), `number` (уникален в пределах файла), `size`, `sha256`,
+FileRevision (`file_revisions`): `file_id` (CASCADE), `number` (уникален в пределах файла), `size`, `sha256`,
 `storage_ref`, `mime`, `message`, `actor`, `agent_id` (SET NULL),
 `created_at`. Ревизии неизменяемы и ссылаются на байты, адресуемые по
 содержимому; сохранённое содержимое удаляется, только когда на него не
 ссылается ни одна ревизия.
 
-FileAttachment (`file_attachments`, `file_attachment.py`): `vault_id`
-(CASCADE), `file_id` (SET NULL, чтобы доказательство пережило удалённый
+FileAttachment (`file_attachments`, `file_attachment.py`): `file_id` (SET NULL, чтобы доказательство пережило удалённый
 файл), `object_kind` (`finding` или `report`), `object_id` (без внешнего
 ключа; удаляется вместе с объектом), `revision` (закреплена; null для
 файла заметки), `name`, `size`, `sha256`, `mime` на момент

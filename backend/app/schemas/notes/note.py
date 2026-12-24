@@ -52,7 +52,7 @@ class NoteUpdate(Schema):
 class NoteLinkRead(ReadSchema):
     """
     A resolved reference: the object's current label when it exists in the
-    vault; otherwise `exists` is false and `label` falls back to the
+    workspace; otherwise `exists` is false and `label` falls back to the
     alias written in the note, or `<kind> <id>`.
     """
 
@@ -81,7 +81,6 @@ class NoteSummary(ReadSchema):
     """
 
     id:          int
-    vault_id:    int
     folder_id:   Optional[int] = None
     title:       str
     excerpt:     str = ''
@@ -111,7 +110,7 @@ class NoteRead(NoteSummary):
     """
     A note with its body, resolved references in first-mention order,
     the notes that reference it, how many revisions it keeps and the
-    Markdown file it backs in the vault's file workspace.
+    Markdown file it backs in the workspace's file workspace.
     """
 
     body:           str
@@ -153,7 +152,7 @@ class GraphEdge(ReadSchema):
 
 class NoteGraph(ReadSchema):
     """
-    A vault's notes, the objects they reference and the references.
+    A workspace's notes, the objects they reference and the references.
     `truncated` is true when the edge bound was reached.
     """
 

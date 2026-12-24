@@ -9,7 +9,7 @@ Checks of a skill against the registry and the reader
 - Grants: `requires_grants` is informational. The engine reports which
   grants the calling agent lacks; a skill never grants anything.
 - References: resolved for the reader. An object whose kind the reader
-  may not read, or whose vault it cannot reach, is reported as not
+  may not read, or whose workspace it cannot reach, is reported as not
   visible and nothing else about it is told.
 """
 
@@ -26,7 +26,7 @@ from app.core.skills.document import SkillDocument
 from app.core.skills.references import SKILL_KIND, distinct_references
 from app.core.skills.semver import satisfies
 from app.core.skills.vocabulary import parse_grant
-from app.models import Report, VaultFile
+from app.models import Report, ResearchFile
 from app.repositories import NoteObjectRepository
 from app.schemas.skills import CapabilityCheck, DependencyCheck, GrantCheck, ReferenceRead, SkillChecks
 from app.services.skills.access import Entry
@@ -50,16 +50,6 @@ def holds(resource: Resource, action: Action) -> Optional[bool]:
         return None
 
     return principal.allows(resource, action)
-
-
-def reaches(vault_id: Optional[int]) -> bool:
-    """
-    Whether the reader may touch a vault.
-    """
-
-    principal = current_principal()
-
-    return principal is None or principal.reaches(vault_id)
 
 
 def dependency_checks(document: SkillDocument, visible: Dict[str, Entry]) -> List[DependencyCheck]:
@@ -164,41 +154,38 @@ class ReferenceResolver:
     def __init__(self, session):
         self.session = session
 
-    async def labels(self, vault_id: int, kind: str, ids: List[int]) -> Dict[int, str]:
+    async def labels(self, kind: str, ids: List[int]) -> Dict[int, str]:
         """
-        Labels of objects of one kind in a vault.
+        Labels of objects of one kind in a workspace.
         """
 
         if kind == 'file':
-            query = select(VaultFile.id, VaultFile.name).where(VaultFile.vault_id == vault_id, VaultFile.id.in_(ids), VaultFile.trashed_at.is_(None))
+            query = select(ResearchFile.id, ResearchFile.name).where(ResearchFile.id.in_(ids), ResearchFile.trashed_at.is_(None))
 
             return dict((await self.session.execute(query)).all())
 
         if kind == 'report':
-            query = select(Report.id, Report.title).where(Report.vault_id == vault_id, Report.id.in_(ids))
+            query = select(Report.id, Report.title).where(Report.id.in_(ids))
 
             return dict((await self.session.execute(query)).all())
 
-        return await NoteObjectRepository(self.session).labels(vault_id, LinkKind(kind), ids)
+        return await NoteObjectRepository(self.session).labels(LinkKind(kind), ids)
 
-    def visible(self, kind: str, vault_id: Optional[int]) -> bool:
+    def visible(self, kind: str) -> bool:
         """
-        Whether the reader may see objects of a kind in a vault.
+        Whether the reader may see objects of a kind.
         """
 
         resource = KIND_RESOURCES.get(REFERENCE_KINDS.get(kind, kind), Resource.WORKSPACE)
 
-        return holds(resource, Action.READ) is not False and reaches(vault_id)
+        return holds(resource, Action.READ) is not False
 
-    async def resolve(self, document: SkillDocument, vault_id: Optional[int], visible: Dict[str, Entry]) -> List[ReferenceRead]:
+    async def resolve(self, document: SkillDocument, visible: Dict[str, Entry]) -> List[ReferenceRead]:
         """
         Every distinct reference of a document, resolved.
 
         Args:
             document: The skill content.
-            vault_id: The vault object references are read in (the
-                skill's own, or the reader's for library skills); None
-                leaves them unresolved.
             visible: Effective skills of the library by id.
 
         Returns:
@@ -209,10 +196,10 @@ class ReferenceResolver:
         wanted: Dict[str, List[int]] = {}
 
         for item in references:
-            if item.kind != SKILL_KIND and item.object_id is not None and vault_id is not None and self.visible(item.kind, vault_id):
+            if item.kind != SKILL_KIND and item.object_id is not None and self.visible(item.kind):
                 wanted.setdefault(item.kind, []).append(item.object_id)
 
-        labels = {kind: await self.labels(vault_id, kind, ids) for kind, ids in wanted.items()}
+        labels = {kind: await self.labels(kind, ids) for kind, ids in wanted.items()}
         found = []
 
         for item in references:
@@ -225,7 +212,7 @@ class ReferenceResolver:
                 found.append(ReferenceRead(kind=item.kind, id=item.id, label=label or item.alias, exists=label is not None))
 
             else:
-                shown = vault_id is not None and self.visible(item.kind, vault_id)
-                found.append(ReferenceRead(kind=item.kind, id=item.id, label=item.alias if shown else None, exists=None, visible=shown or vault_id is None))
+                shown = self.visible(item.kind)
+                found.append(ReferenceRead(kind=item.kind, id=item.id, label=item.alias if shown else None, exists=None, visible=shown))
 
         return found

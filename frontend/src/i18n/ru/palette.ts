@@ -21,7 +21,7 @@ const palette: PaletteMessages = {
   },
 
   go: {
-    vaults:     'Открыть обзор',
+    overview:   'Открыть обзор',
     targets:    'Открыть цели',
     findings:   'Открыть находки',
     recon:      'Открыть разведку',

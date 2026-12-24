@@ -1,6 +1,6 @@
 """
 What a run needs before its first request, read in one unit of work:
-the attack and its compiled plan with set sizes, the vault scope, the
+the attack and its compiled plan with set sizes, the workspace scope, the
 upstream TLS policy, the capture body limit, and the indexes from the
 resume point on that already have a result (a run interrupted by a
 crash may have stored a few results past its resume point; they are
@@ -18,8 +18,8 @@ from app.core.intruder.limits import MAX_CONCURRENCY
 from app.core.engagement import EngagementRules, rules_from
 from app.core.scope import ScopePolicy
 from app.core.tls import UpstreamTLSPolicy
-from app.models import AttackStatus
-from app.repositories import AttackRepository, AttackResultRepository, PayloadCollectionRepository, VaultRepository
+from app.models import AttackStatus, current_workspace
+from app.repositories import AttackRepository, AttackResultRepository, PayloadCollectionRepository
 from app.services.capture import CaptureService
 from app.services.upstream_tls_service import UpstreamTLSService
 
@@ -36,13 +36,13 @@ class RunSetup:
     The inputs of one run.
 
     Attributes:
-        attack: {id, vault_id, actor, total, sent, errors, matched}.
+        attack: {id, actor, total, sent, errors, matched}.
         plan: Compiled attack.
         counts: Size of each set.
         start: First request index.
         done: Indexes from `start` on that already have a result.
-        scope: Vault scope.
-        rules: Vault engagement rules.
+        scope: Workspace scope.
+        rules: Workspace engagement rules.
         tls: Upstream TLS policy.
         body_limit: Capture body limit.
         has_base: Whether any position has a non-empty base value, so the
@@ -81,7 +81,7 @@ async def load_setup(session_factory: async_sessionmaker[AsyncSession], bus: Eve
         if attack is None or attack.status != AttackStatus.RUNNING.value:
             return None
 
-        vault = await VaultRepository(session).get(attack.vault_id)
+        workspace = await current_workspace(session)
         plan = build_plan({
             'scheme':       attack.scheme,
             'host':         attack.host,
@@ -105,7 +105,6 @@ async def load_setup(session_factory: async_sessionmaker[AsyncSession], bus: Eve
         return RunSetup(
             attack     = {
                 'id':       attack.id,
-                'vault_id': attack.vault_id,
                 'actor':    attack.actor,
                 'total':    attack.total or 0,
                 'sent':     attack.sent or 0,
@@ -116,8 +115,8 @@ async def load_setup(session_factory: async_sessionmaker[AsyncSession], bus: Eve
             counts     = plan.counts(sizes),
             start      = start,
             done       = frozenset(done),
-            scope      = vault.scope,
-            rules      = rules_from(vault.engagement),
+            scope      = workspace.scope,
+            rules      = rules_from(workspace.engagement),
             tls        = await UpstreamTLSService(session, bus).policy(),
             body_limit = await CaptureService(session, bus).body_limit(),
             has_base   = any(position.base for position in plan.template.positions),

@@ -1,6 +1,6 @@
 """
 Research annotation endpoints: tags, annotations and saved views of a
-vault (`docs/guides/annotations.md`).
+workspace (`docs/guides/annotations.md`).
 """
 
 from typing import Tuple

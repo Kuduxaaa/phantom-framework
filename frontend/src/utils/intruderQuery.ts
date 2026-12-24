@@ -53,7 +53,7 @@ export function resultQuery(filters: ResultFilters, sort: ResultSort, order: 'as
  * Link of the results export with the same filters; `reveal` always
  * states the choice under the export policy.
  */
-export function resultsExportUrl(vaultId: number, attackId: number, format: 'csv' | 'jsonl', query: ResultQuery, reveal: boolean): string {
+export function resultsExportUrl(attackId: number, format: 'csv' | 'jsonl', query: ResultQuery, reveal: boolean): string {
   const params = new URLSearchParams({ format })
 
   for (const [key, value] of Object.entries(query)) {
@@ -68,7 +68,7 @@ export function resultsExportUrl(vaultId: number, attackId: number, format: 'csv
 
   params.set('reveal', String(reveal))
 
-  const path = `${API_BASE}/vaults/${vaultId}/attacks/${attackId}/results/export`
+  const path = `${API_BASE}/attacks/${attackId}/results/export`
 
   return `${path}?${params.toString()}`
 }

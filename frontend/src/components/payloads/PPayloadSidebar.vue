@@ -45,7 +45,6 @@ function sorted(list: PayloadCollection[]): PayloadCollection[] {
 
 const sections = computed(() => [
   { key: 'own',     label: 'Your lists', items: sorted(store.own) },
-  { key: 'global',  label: 'Global',     items: sorted(store.global) },
   { key: 'builtin', label: 'Built-in',   items: sorted(store.builtin) },
 ].filter((group) => group.items.length > 0))
 

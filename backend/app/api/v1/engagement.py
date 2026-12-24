@@ -1,5 +1,5 @@
 """
-Engagement rules of a vault and the decisions of the engagement gate
+Engagement rules of a workspace and the decisions of the engagement gate
 (`docs/design/engagement-safety.md`).
 """
 
@@ -15,37 +15,36 @@ from app.schemas.engagement import DecisionRead, EngagementInput, EngagementRead
 router = APIRouter(tags=['engagement'])
 
 
-@router.get('/vaults/{vault_id}/engagement', response_model=EngagementRead)
-async def read_engagement(vault_id: int, engagement: Engagement) -> EngagementRead:
+@router.get('/engagement', response_model=EngagementRead)
+async def read_engagement(engagement: Engagement) -> EngagementRead:
     """
-    The vault's rules, their version, today's request count and whether
+    The workspace's rules, their version, today's request count and whether
     active work would be refused right now.
     """
 
-    return await engagement.read(vault_id)
+    return await engagement.read()
 
 
-@router.put('/vaults/{vault_id}/engagement', response_model=EngagementRead)
-async def update_engagement(vault_id: int, payload: EngagementInput, request: Request, engagement: Engagement) -> EngagementRead:
+@router.put('/engagement', response_model=EngagementRead)
+async def update_engagement(payload: EngagementInput, request: Request, engagement: Engagement) -> EngagementRead:
     """
-    Replace the vault's rules (user only); bumps the policy version and
+    Replace the workspace's rules (user only); bumps the policy version and
     announces `engagement.updated`.
     """
 
     refuse_agent_transport(request, 'engagement', 'Engagement rules')
 
-    return await engagement.update(vault_id, payload)
+    return await engagement.update(payload)
 
 
-@router.get('/vaults/{vault_id}/engagement/decisions', response_model=List[DecisionRead])
+@router.get('/engagement/decisions', response_model=List[DecisionRead])
 async def list_decisions(
-    vault_id:   int,
     engagement: Engagement,
     outcome:    Optional[Literal['allowed', 'refused']] = None,
     limit:      int = Query(default=100, ge=1, le=500),
 ) -> List[DecisionRead]:
     """
-    The newest decisions of the engagement gate for the vault.
+    The newest decisions of the engagement gate for the workspace.
     """
 
-    return await engagement.decisions(vault_id, outcome, limit)
+    return await engagement.decisions(outcome, limit)

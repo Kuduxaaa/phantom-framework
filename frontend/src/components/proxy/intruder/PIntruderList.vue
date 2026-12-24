@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The vault's attacks in the proxy sidebar, like Repeater tabs: a status
+ * The workspace's attacks in the proxy sidebar, like Repeater tabs: a status
  * dot (pulsing while running), the name, and progress. Picking one opens
  * it in Intruder; each row has a right-click menu (`PIntruderItem`).
  */

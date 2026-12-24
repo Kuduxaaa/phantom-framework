@@ -100,7 +100,7 @@ class AccessRun:
             for account in check.accounts:
                 if account.get('profile_id') is not None:
                     try:
-                        profile = await service.values(check.vault_id, account['profile_id'])
+                        profile = await service.values(account['profile_id'])
 
                     except Exception:
                         profile = None
@@ -165,7 +165,7 @@ class AccessRun:
 
             return
 
-        owner_answer, owner_content, baseline_flow, unstable = await self._baseline(check.vault_id, flow, owner, values.get(owner) if owner else None, sender, bucket)
+        owner_answer, owner_content, baseline_flow, unstable = await self._baseline(flow, owner, values.get(owner) if owner else None, sender, bucket)
         comparable = usable(owner_answer, owner_content)
         cells: Dict[str, Dict[str, Any]] = {}
 
@@ -176,7 +176,7 @@ class AccessRun:
                 return
 
             await bucket.acquire()
-            cells[key] = await self._cell(check.vault_id, flow, key, values.get(key), owner_answer, owner_content, unstable, sender)
+            cells[key] = await self._cell(flow, key, values.get(key), owner_answer, owner_content, unstable, sender)
 
         slots = asyncio.Semaphore(ROW_CONCURRENCY)
 
@@ -197,7 +197,7 @@ class AccessRun:
 
         await self._write(row.id, cells, state, score, comparable, baseline_flow=baseline_flow, status=owner_answer.status, size=owner_content.size, note=note, state_change=state)
 
-    async def _baseline(self, vault_id: int, flow: ProxyFlow, owner: Optional[str], values, sender: Sender, bucket: TokenBucket):
+    async def _baseline(self, flow: ProxyFlow, owner: Optional[str], values, sender: Sender, bucket: TokenBucket):
         """
         The answer the others are compared with, and the facts of it that
         change by themselves. The captured response is the baseline when
@@ -218,28 +218,28 @@ class AccessRun:
             return captured, captured_content, None, frozenset()
 
         await bucket.acquire()
-        baseline_id, fresh = await sender.send(vault_id, flow, owner, values)
+        baseline_id, fresh = await sender.send(flow, owner, values)
         fresh_content = read_content(fresh)
 
         if not usable(fresh, fresh_content):
             return captured, captured_content, baseline_id, frozenset()
 
         await bucket.acquire()
-        _again_id, again = await sender.send(vault_id, flow, owner, values)
+        _again_id, again = await sender.send(flow, owner, values)
         unstable = difference(fresh_content, read_content(again)) if usable(again, read_content(again)) else difference(fresh_content, captured_content)
 
         return fresh, fresh_content, baseline_id, unstable
 
-    async def _cell(self, vault_id: int, flow: ProxyFlow, key: str, values, owner_answer: Answer, owner_content: Content, unstable, sender: Sender) -> Dict[str, Any]:
+    async def _cell(self, flow: ProxyFlow, key: str, values, owner_answer: Answer, owner_content: Content, unstable, sender: Sender) -> Dict[str, Any]:
         """
         Send the request as one account and judge the answer.
         """
 
-        flow_id, answer = await sender.send(vault_id, flow, key, values)
+        flow_id, answer = await sender.send(flow, key, values)
 
         if answer.status == 429:
             await asyncio.sleep(RATE_LIMIT_WAIT)
-            flow_id, answer = await sender.send(vault_id, flow, key, values)
+            flow_id, answer = await sender.send(flow, key, values)
 
         content = read_content(answer)
         verdict = judge(owner_answer, owner_content, answer, content, unstable)
@@ -305,7 +305,7 @@ class AccessRun:
             await session.commit()
             data = {'check_id': self.check_id, 'row_id': row_id, 'state': state}
 
-        await self._bus.emit('access.row', data, vault_id=await self._vault())
+        await self._bus.emit('access.row', data)
 
     async def _progress(self, done: int) -> None:
         async with self._session_factory() as session:
@@ -341,11 +341,5 @@ class AccessRun:
         if check is not None:
             await self._bus.emit('access.updated', {
                 'action': action,
-                'check':  {'id': check.id, 'vault_id': check.vault_id, 'status': check.status, 'total': check.total, 'sent': check.sent, 'counts': check.counts, 'error': check.error},
-            }, vault_id=check.vault_id)
-
-    async def _vault(self) -> Optional[int]:
-        async with self._session_factory() as session:
-            check = await AccessCheckRepository(session).get(self.check_id)
-
-            return check.vault_id if check is not None else None
+                'check':  {'id': check.id, 'status': check.status, 'total': check.total, 'sent': check.sent, 'counts': check.counts, 'error': check.error},
+            })

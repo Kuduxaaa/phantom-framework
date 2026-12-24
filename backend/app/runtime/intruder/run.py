@@ -174,11 +174,11 @@ class AttackRun:
 
         options = setup.plan.options
         admission = None
-        profile = await self._profile(setup.attack['vault_id'], options.session_profile_id)
+        profile = await self._profile(options.session_profile_id)
 
         if self._engagement is not None:
-            await self._engagement.prime(setup.attack['vault_id'], setup.rules)
-            admission = self._engagement.admitter(setup.attack['vault_id'], setup.rules)
+            await self._engagement.prime(setup.rules)
+            admission = self._engagement.admitter(setup.rules)
 
         destinations = Destinations(setup.scope, self._agent or setup.attack['actor'] == 'agent', self._api_prefix, admission)
         bucket = TokenBucket(options.rate)
@@ -344,12 +344,12 @@ class AttackRun:
             await self._record(AttackStatus.PAUSED, [AttackStatus.RUNNING], 'paused', error=message, next_index=resume_at)
 
             if setup.plan.options.session_profile_id is not None:
-                await self._expire(setup.attack['vault_id'], setup.plan.options.session_profile_id, message)
+                await self._expire(setup.plan.options.session_profile_id, message)
 
         else:
             await self._record(None, [], ACTIONS[self.reason], next_index=resume_at)
 
-    async def _profile(self, vault_id: int, profile_id: Optional[int]) -> Optional[ProfileValues]:
+    async def _profile(self, profile_id: Optional[int]) -> Optional[ProfileValues]:
         """
         The decrypted session account the attack signs in with.
 
@@ -362,12 +362,12 @@ class AttackRun:
 
         try:
             async with self._session_factory() as session:
-                return await SessionProfileService(session, self._bus, self._settings).values(vault_id, profile_id)
+                return await SessionProfileService(session, self._bus, self._settings).values(profile_id)
 
         except NotFoundError as error:
             raise RuntimeError('The session account chosen for this attack no longer exists; choose another one') from error
 
-    async def _expire(self, vault_id: int, profile_id: Optional[int], reason: str) -> None:
+    async def _expire(self, profile_id: Optional[int], reason: str) -> None:
         """
         Mark the attack's session account expired after the target kept
         refusing it.
@@ -375,7 +375,7 @@ class AttackRun:
 
         try:
             async with self._session_factory() as session:
-                await SessionProfileService(session, self._bus, self._settings).mark(vault_id, int(profile_id), 'expired', f'An Intruder attack was refused: {reason[:200]}')
+                await SessionProfileService(session, self._bus, self._settings).mark(int(profile_id), 'expired', f'An Intruder attack was refused: {reason[:200]}')
 
         except Exception:
             logger.warning('Could not mark session account %s expired', profile_id, exc_info=True)

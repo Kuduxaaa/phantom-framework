@@ -46,7 +46,7 @@ class StorageLimits(ReadSchema):
     """
 
     max_file_bytes: int
-    vault_quota:    int
+    workspace_quota:    int
     revisions_kept: int
     revision_bytes: int
     max_text_bytes: int
@@ -55,14 +55,12 @@ class StorageLimits(ReadSchema):
 
 class StorageStats(ReadSchema):
     """
-    File storage of one vault. `bytes` sums the current size of every
-    file row; `stored_bytes` is what the vault's contents take on disk
+    File storage. `bytes` sums the current size of every
+    file row; `stored_bytes` is what the workspace's contents take on disk
     (each distinct content once, all revisions included) and counts
-    against `limits.vault_quota`. Note-backed files keep their text in
+    against `limits.workspace_quota`. Note-backed files keep their text in
     the note, not in file storage.
     """
-
-    vault_id:       int
     files:          int
     bytes:          int
     archived:       int

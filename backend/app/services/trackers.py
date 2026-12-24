@@ -142,9 +142,9 @@ class TrackerService:
         await self.session.delete(await self.tracker(tracker_id))
         await self.session.commit()
 
-    async def finding(self, vault_id: int, finding_id: int) -> Finding:
+    async def finding(self, finding_id: int) -> Finding:
         finding = (await self.session.execute(
-            select(Finding).join(Target, Finding.target_id == Target.id).where(Finding.id == finding_id, Target.vault_id == vault_id)
+            select(Finding).join(Target, Finding.target_id == Target.id).where(Finding.id == finding_id)
         )).scalar_one_or_none()
 
         if finding is None:
@@ -152,12 +152,12 @@ class TrackerService:
 
         return finding
 
-    async def draft(self, vault_id: int, finding_id: int, tracker_id: int) -> TicketDraft:
+    async def draft(self, finding_id: int, tracker_id: int) -> TicketDraft:
         """
         The ticket to review, masked.
         """
 
-        finding = await self.finding(vault_id, finding_id)
+        finding = await self.finding(finding_id)
         tracker = await self.tracker(tracker_id)
         severity = getattr(finding.severity, 'value', finding.severity)
         labels = [item for item in (tracker.labels or '').split(',') if item] + ['security', f'severity:{severity}']
@@ -243,12 +243,12 @@ class TrackerService:
             plugin_id, adapter_id, payload, lambda request: self.send(tracker, request), tracker.base_url, self.token_of(tracker), tracker.account,
         )
 
-    async def create_ticket(self, vault_id: int, finding_id: int, draft: TicketDraft) -> TicketRead:
+    async def create_ticket(self, finding_id: int, draft: TicketDraft) -> TicketRead:
         """
         Create the reviewed ticket and link it to the finding.
         """
 
-        finding = await self.finding(vault_id, finding_id)
+        finding = await self.finding(finding_id)
         tracker = await self.tracker(draft.tracker_id)
         ticket = Ticket(redact_text(draft.title)[:250], redact_text(draft.body), tuple(draft.labels), severity_of(finding), cwe_number(finding))
 
@@ -272,14 +272,14 @@ class TrackerService:
 
         return TicketRead.model_validate(row, from_attributes=True)
 
-    async def tickets(self, vault_id: int, finding_id: int) -> List[TicketRead]:
-        await self.finding(vault_id, finding_id)
+    async def tickets(self, finding_id: int) -> List[TicketRead]:
+        await self.finding(finding_id)
 
         rows = (await self.session.execute(select(FindingTicket).where(FindingTicket.finding_id == finding_id).order_by(FindingTicket.id))).scalars()
 
         return [TicketRead.model_validate(row, from_attributes=True) for row in rows]
 
-    async def sync(self, vault_id: int, finding_id: int, ticket_id: int) -> TicketRead:
+    async def sync(self, finding_id: int, ticket_id: int) -> TicketRead:
         """
         Read whether a GitHub or GitLab issue is closed now.
 
@@ -287,7 +287,7 @@ class TrackerService:
             InvalidValueError: The tracker does not sync, or is gone.
         """
 
-        await self.finding(vault_id, finding_id)
+        await self.finding(finding_id)
         row = await self.session.get(FindingTicket, ticket_id)
 
         if row is None or row.finding_id != finding_id:

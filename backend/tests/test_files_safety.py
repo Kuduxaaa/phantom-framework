@@ -1,7 +1,7 @@
 """
-Vault file safety tests: unsafe names and paths, Unicode normalisation,
+Workspace file safety tests: unsafe names and paths, Unicode normalisation,
 type detection against the extension, quarantine, active content,
-storage references and links, size limits and the vault quota.
+storage references and links, size limits and the workspace quota.
 """
 
 import os
@@ -22,51 +22,51 @@ from tests.files_support import ELF, HTML, PE, PNG, ZIP, content, create, files_
     '../secret.txt', 'a/b.txt', 'a\\b.txt', '..', '.', '   ', 'CON', 'nul.txt', 'Lpt1.log', 'report.',
     'tab\there.txt', 'line\nbreak.txt', 'invoice\u202etxt.exe', 'zero\u200bwidth.txt', 'a:b.txt', 'what?.txt', 'x' * 256,
 ])
-def test_unsafe_names_are_refused(client: TestClient, vault: dict, name: str) -> None:
+def test_unsafe_names_are_refused(client: TestClient, workspace: dict, name: str) -> None:
     """
     Separators, traversal, reserved device names, control, format and
     direction override characters, Windows-invalid characters and names
     over 255 bytes are refused before anything is stored.
     """
 
-    assert create(client, vault['id'], status=422, name=name, text='x')['error']['details'] == {'field': 'name'}
-    assert upload(client, vault['id'], name, b'x', status=422)['error']['details'] == {'field': 'name'}
-    assert objects(client, vault['id']) == []
+    assert create(client, status=422, name=name, text='x')['error']['details'] == {'field': 'name'}
+    assert upload(client, name, b'x', status=422)['error']['details'] == {'field': 'name'}
+    assert objects(client) == []
 
 
 @pytest.mark.parametrize('path', ['/etc/passwd', 'C:/Windows/x.txt', 'c:x.txt', '..\\x.txt', 'a/../b.txt', 'a//b.txt', './a.txt', 'a/b/'])
-def test_unsafe_paths_are_refused(client: TestClient, vault: dict, path: str) -> None:
+def test_unsafe_paths_are_refused(client: TestClient, workspace: dict, path: str) -> None:
     """
     Absolute paths, drive letters, backslashes and empty, `.` or `..`
     segments are refused.
     """
 
-    assert create(client, vault['id'], status=422, path=path, text='x')['error']['details'] == {'field': 'path'}
+    assert create(client, status=422, path=path, text='x')['error']['details'] == {'field': 'path'}
 
 
-def test_names_are_normalised_and_unique_ignoring_case(client: TestClient, vault: dict) -> None:
+def test_names_are_normalised_and_unique_ignoring_case(client: TestClient, workspace: dict) -> None:
     """
     Names are stored in NFC; decomposed and differently cased spellings of
     a name are the same name.
     """
 
-    first = create(client, vault['id'], name='  Cafe\u0301 notes.TXT ', text='x')
+    first = create(client, name='  Cafe\u0301 notes.TXT ', text='x')
 
     assert first['name'] == 'Caf\u00e9 notes.TXT' and first['extension'] == 'txt'
-    assert create(client, vault['id'], status=409, name='caf\u00e9 NOTES.txt', text='y')['error']['code'] == 'conflict'
-    assert upload(client, vault['id'], 'CAFE\u0301 notes.txt', b'z', status=409)['error']['code'] == 'conflict'
+    assert create(client, status=409, name='caf\u00e9 NOTES.txt', text='y')['error']['code'] == 'conflict'
+    assert upload(client, 'CAFE\u0301 notes.txt', b'z', status=409)['error']['code'] == 'conflict'
 
 
-def test_type_comes_from_the_bytes(client: TestClient, vault: dict) -> None:
+def test_type_comes_from_the_bytes(client: TestClient, workspace: dict) -> None:
     """
     Signatures win over extensions; disagreement is flagged.
     """
 
-    image = upload(client, vault['id'], 'shot.png', PNG)
-    disguised = upload(client, vault['id'], 'photo.jpg', PNG)
-    binary_text = upload(client, vault['id'], 'notes.txt', bytes(range(256)))
-    text_image = upload(client, vault['id'], 'fake.png', b'just words')
-    archive = upload(client, vault['id'], 'report.docx', ZIP)
+    image = upload(client, 'shot.png', PNG)
+    disguised = upload(client, 'photo.jpg', PNG)
+    binary_text = upload(client, 'notes.txt', bytes(range(256)))
+    text_image = upload(client, 'fake.png', b'just words')
+    archive = upload(client, 'report.docx', ZIP)
 
     assert image['mime'] == 'image/png' and image['kind'] == 'image' and image['flags'] == []
     assert disguised['mime'] == 'image/png' and disguised['flags'] == ['mime_mismatch']
@@ -75,105 +75,105 @@ def test_type_comes_from_the_bytes(client: TestClient, vault: dict) -> None:
     assert archive['kind'] == 'archive' and archive['flags'] == []
 
 
-def test_executables_are_quarantined(client: TestClient, vault: dict) -> None:
+def test_executables_are_quarantined(client: TestClient, workspace: dict) -> None:
     """
     Native programs are quarantined whatever their name: never read as
     text, downloaded only with acknowledgement and then as opaque bytes;
     the hex preview stays available.
     """
 
-    elf = upload(client, vault['id'], 'notes.txt', ELF)
-    exe = upload(client, vault['id'], 'tool.exe', PE)
+    elf = upload(client, 'notes.txt', ELF)
+    exe = upload(client, 'tool.exe', PE)
 
     assert elf['quarantined'] and elf['kind'] == 'executable' and elf['flags'] == ['executable', 'mime_mismatch']
     assert exe['quarantined'] and exe['flags'] == ['executable'] and exe['mime'] == 'application/vnd.microsoft.portable-executable'
 
-    refused = content(client, vault['id'], elf['id'])
-    text = get(client, vault['id'], elf['id'], '/text', status=422)
-    preview = get(client, vault['id'], elf['id'], '/preview')
-    allowed = content(client, vault['id'], elf['id'], acknowledge_risk=True)
+    refused = content(client, elf['id'])
+    text = get(client, elf['id'], '/text', status=422)
+    preview = get(client, elf['id'], '/preview')
+    allowed = content(client, elf['id'], acknowledge_risk=True)
 
     assert refused.status_code == 409 and refused.json()['error']['details'] == {'reason': 'quarantined'}
     assert text['error']['details'] == {'reason': 'quarantined'}
     assert preview['encoding'] == 'base64' and preview['length'] == len(ELF)
     assert allowed.status_code == 200 and allowed.content == ELF and allowed.headers['content-type'] == 'application/octet-stream'
-    assert [item['id'] for item in client.get(files_url(vault['id']), params={'quarantined': True}).json()['items']] == [elf['id'], exe['id']]
+    assert [item['id'] for item in client.get(files_url(), params={'quarantined': True}).json()['items']] == [elf['id'], exe['id']]
 
 
-def test_scripts_and_active_content_are_flagged_not_run(client: TestClient, vault: dict) -> None:
+def test_scripts_and_active_content_are_flagged_not_run(client: TestClient, workspace: dict) -> None:
     """
     Scripts stay readable text; HTML is never served as HTML.
     """
 
-    script = upload(client, vault['id'], 'run.sh', b'#!/bin/sh\nid\n')
-    shebang = upload(client, vault['id'], 'exploit.py', b'#!/usr/bin/env python3\nprint(1)\n')
-    page = upload(client, vault['id'], 'page.html', HTML)
-    hidden = upload(client, vault['id'], 'page.txt', HTML)
+    script = upload(client, 'run.sh', b'#!/bin/sh\nid\n')
+    shebang = upload(client, 'exploit.py', b'#!/usr/bin/env python3\nprint(1)\n')
+    page = upload(client, 'page.html', HTML)
+    hidden = upload(client, 'page.txt', HTML)
 
     assert script['flags'] == ['script'] and not script['quarantined'] and script['editable']
     assert shebang['flags'] == ['script'] and shebang['mime'] == 'text/x-python'
     assert page['flags'] == ['active_content'] and page['mime'] == 'text/html'
     assert hidden['flags'] == ['active_content']
 
-    download = content(client, vault['id'], page['id'])
-    inline = content(client, vault['id'], page['id'], inline=True)
+    download = content(client, page['id'])
+    inline = content(client, page['id'], inline=True)
 
     assert download.headers['content-type'] == 'application/octet-stream' and download.headers['content-disposition'].startswith('attachment')
     assert inline.headers['content-type'] == 'text/plain; charset=utf-8' and 'sandbox' in inline.headers['content-security-policy']
-    assert content(client, vault['id'], upload(client, vault['id'], 'a.zip', ZIP)['id'], inline=True).status_code == 422
+    assert content(client, upload(client, 'a.zip', ZIP)['id'], inline=True).status_code == 422
 
 
-def test_inline_images_are_sandboxed(client: TestClient, vault: dict) -> None:
+def test_inline_images_are_sandboxed(client: TestClient, workspace: dict) -> None:
     """
     A proven image is shown inline with its type and a sandbox policy.
     """
 
-    image = upload(client, vault['id'], 'shot.png', PNG)
-    response = content(client, vault['id'], image['id'], inline=True)
+    image = upload(client, 'shot.png', PNG)
+    response = content(client, image['id'], inline=True)
 
     assert response.headers['content-type'] == 'image/png' and response.headers['content-disposition'].startswith('inline')
     assert 'sandbox' in response.headers['content-security-policy'] and response.headers['cross-origin-resource-policy'] == 'same-origin'
 
 
-def test_storage_references_cannot_escape(client: TestClient, vault: dict) -> None:
+def test_storage_references_cannot_escape(client: TestClient, workspace: dict) -> None:
     """
-    Only well-formed references of the caller's vault resolve, and they
-    always land inside the vault's directory.
+    Only well-formed references of the caller's workspace resolve, and they
+    always land inside the workspace's directory.
     """
 
-    file = upload(client, vault['id'], 'a.txt', b'abc')
+    file = upload(client, 'a.txt', b'abc')
     ref = client.portal.call(_ref, client, file['id'])
     layout = storage(client)
 
-    assert layout.resolve(ref, vault['id']).is_relative_to(layout.vault_dir(vault['id']))
+    assert layout.resolve(ref).is_relative_to(layout.content_dir())
 
-    for crafted, vault_id in ((ref, vault['id'] + 1), ('local:v1/../../etc/passwd', 1), (ref.replace('local:', 's3:'), vault['id']), ('', 1)):
+    for crafted in ('local:../../etc/passwd', ref.replace('local:', 's3:'), ''):
         with pytest.raises(NotFoundError):
-            layout.resolve(crafted, vault_id)
+            layout.resolve(crafted)
 
 
 @pytest.mark.skipif(sys.platform == 'win32', reason='symbolic links need privileges on Windows')
-def test_symbolic_links_in_storage_are_not_followed(client: TestClient, vault: dict, tmp_path: Path) -> None:
+def test_symbolic_links_in_storage_are_not_followed(client: TestClient, workspace: dict, tmp_path: Path) -> None:
     """
     Replacing stored content with a link to a file outside the storage
     never serves that file.
     """
 
-    file = upload(client, vault['id'], 'a.txt', b'abc')
+    file = upload(client, 'a.txt', b'abc')
     outside = tmp_path / 'outside.txt'
     outside.write_text('host secret')
 
-    stored = objects(client, vault['id'])[0]
+    stored = objects(client)[0]
     stored.unlink()
     os.symlink(outside, stored)
 
-    response = content(client, vault['id'], file['id'])
+    response = content(client, file['id'])
 
     assert response.status_code == 404 and b'host secret' not in response.content
-    assert get(client, vault['id'], file['id'], '/text', status=404)['error']['code'] == 'not_found'
+    assert get(client, file['id'], '/text', status=404)['error']['code'] == 'not_found'
 
 
-def test_stored_files_are_private(client: TestClient, vault: dict) -> None:
+def test_stored_files_are_private(client: TestClient, workspace: dict) -> None:
     """
     Contents and their directories are readable by the owner only.
     """
@@ -181,23 +181,21 @@ def test_stored_files_are_private(client: TestClient, vault: dict) -> None:
     if os.name != 'posix':
         pytest.skip('POSIX permissions')
 
-    upload(client, vault['id'], 'a.txt', b'abc')
+    upload(client, 'a.txt', b'abc')
 
-    stored = objects(client, vault['id'])[0]
+    stored = objects(client)[0]
 
     assert stored.stat().st_mode & 0o077 == 0 and stored.parent.stat().st_mode & 0o077 == 0
 
 
 def test_file_limit_and_quota(tmp_path: Path) -> None:
     """
-    Content over the file limit or the vault's quota is refused with 413
+    Content over the file limit or the workspace's quota is refused with 413
     and nothing of it is kept, whether announced or streamed.
     """
 
-    with limited_client(tmp_path, FILES_MAX_BYTES=1000, FILES_VAULT_QUOTA=2500) as client:
-        vault_id = client.post('/api/v1/vaults', json={'name': 'Limits', 'target_domain': '127.0.0.1'}).json()['id']
-
-        too_big = upload(client, vault_id, 'big.bin', bytes(1001), status=413)
+    with limited_client(tmp_path, FILES_MAX_BYTES=1000, FILES_WORKSPACE_QUOTA=2500) as client:
+        too_big = upload(client, 'big.bin', bytes(1001), status=413)
 
         def chunks():
             """
@@ -207,23 +205,23 @@ def test_file_limit_and_quota(tmp_path: Path) -> None:
             for _ in range(5):
                 yield bytes(300)
 
-        streamed = client.post(f'{files_url(vault_id)}/upload', params={'name': 'stream.bin'}, content=chunks())
+        streamed = client.post(f'{files_url()}/upload', params={'name': 'stream.bin'}, content=chunks())
 
         assert too_big['error']['code'] == 'too_large' and too_big['error']['details'] == {'limit': 1000, 'reason': 'file'}
         assert streamed.status_code == 413
-        assert objects(client, vault_id) == [] and list(storage(client).tmp.iterdir()) == []
+        assert objects(client) == [] and list(storage(client).tmp.iterdir()) == []
 
-        upload(client, vault_id, 'one.bin', b'\x01' + bytes(999))
-        upload(client, vault_id, 'two.bin', b'\x02' + bytes(999))
-        upload(client, vault_id, 'same.bin', b'\x02' + bytes(999), status=413)
+        upload(client, 'one.bin', b'\x01' + bytes(999))
+        upload(client, 'two.bin', b'\x02' + bytes(999))
+        upload(client, 'same.bin', b'\x02' + bytes(999), status=413)
 
-        over = upload(client, vault_id, 'three.bin', b'\x03' * 600, status=413)
-        fits = upload(client, vault_id, 'small.txt', b'x' * 500)
-        stats = client.get(f'{files_url(vault_id)}/stats').json()
+        over = upload(client, 'three.bin', b'\x03' * 600, status=413)
+        fits = upload(client, 'small.txt', b'x' * 500)
+        stats = client.get(f'{files_url()}/stats').json()
 
         assert over['error']['details'] == {'limit': 500, 'reason': 'quota'}
         assert fits['size'] == 500 and stats['stored_bytes'] == 2500 and stats['quota_left'] == 0
-        assert len(objects(client, vault_id)) == 3
+        assert len(objects(client)) == 3
 
 
 def test_classify_unit_cases() -> None:
@@ -246,7 +244,7 @@ async def _ref(client: TestClient, file_id: int) -> str:
 
     from sqlalchemy import select
 
-    from app.models import VaultFile
+    from app.models import ResearchFile
 
     async with client.app.state.container.session_factory() as session:
-        return (await session.execute(select(VaultFile.storage_ref).where(VaultFile.id == file_id))).scalar_one()
+        return (await session.execute(select(ResearchFile.storage_ref).where(ResearchFile.id == file_id))).scalar_one()

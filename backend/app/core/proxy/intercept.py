@@ -11,7 +11,7 @@ other connection keeps flowing. A held item is resolved exactly once: by a
 user decision, by a bulk release, by the hold timeout (forwarded unchanged)
 or by its connection going away.
 
-The module has no knowledge of storage, vaults or the API.
+The module has no knowledge of storage, workspace or the API.
 """
 
 import asyncio
@@ -119,10 +119,9 @@ class FlowContext:
         scheme: http or https.
         host: Upstream host.
         port: Upstream port.
-        in_scope: Whether the host is in the capture vault's scope.
+        in_scope: Whether the host is in the capture workspace's scope.
         tunnel: True inside a CONNECT tunnel, where the upstream connection
             is fixed and the URL origin cannot be changed.
-        vault_id: Capture vault, if any.
     """
 
     scheme:   str
@@ -130,7 +129,6 @@ class FlowContext:
     port:     int
     in_scope: bool
     tunnel:   bool
-    vault_id: Optional[int] = None
 
 
 @dataclass(frozen=True)

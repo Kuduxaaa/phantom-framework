@@ -2,7 +2,7 @@
 Reading the Bridge event log for one reader.
 
 The user reads every event. An agent reads the events that concern it
-(`agent_id`) in vaults it may reach. Stored payloads hold ids and small
+(`agent_id`) in workspace it may reach. Stored payloads hold ids and small
 fields; reading attaches the current object (`message`, `task`,
 `conversation`, `approval`), a task's references filtered for the reader.
 """
@@ -28,7 +28,7 @@ def sees(principal: Optional[Principal], event: Ephemeral) -> bool:
     if is_user(principal):
         return True
 
-    return principal.agent_id in event.agent_ids and principal.reaches(event.vault_id)
+    return principal.agent_id in event.agent_ids
 
 
 class EventReadService(BridgeAccess):
@@ -51,9 +51,8 @@ class EventReadService(BridgeAccess):
         """
 
         agent_id = None if is_user(principal) else self.agent_id_of(principal)
-        vaults = None if is_user(principal) or principal.vault_ids is None else principal.vault_ids
         oldest = await self.events.oldest()
-        rows = await self.events.after(cursor, limit, agent_id, vaults)
+        rows = await self.events.after(cursor, limit, agent_id)
 
         return PollRead(
             events = await self.hydrated(principal, rows),
@@ -105,7 +104,6 @@ class EventReadService(BridgeAccess):
             events.append(EventRead(
                 id              = row.id,
                 type            = row.type,
-                vault_id        = row.vault_id,
                 conversation_id = row.conversation_id,
                 created_at      = row.created_at,
                 data            = data,

@@ -21,37 +21,15 @@ from mcp.server.subscriptions import InMemorySubscriptionBus, ResourceUpdated, S
 
 from app.core.events import Event, EventBus, Subscription
 from app.mcp.resources.bridge import BRIDGE_INBOX
-from app.mcp.resources.catalog import INTERCEPT_QUEUE, PROXY_STATUS, VAULT, VAULT_FINDINGS, VAULT_FLOWS, VAULT_SCAN, VAULTS
+from app.mcp.resources.catalog import INTERCEPT_QUEUE, PROXY_STATUS, FINDINGS, RECENT_FLOW_LIST, SCAN, WORKSPACE
 from app.mcp.resources.skills import SKILL, SKILLS
 
 
 COALESCE_SECONDS = 0.2
 
-VAULT_CHILDREN = ('target.', 'finding.', 'scan.')
+WORKSPACE_CHILDREN = ('target.', 'finding.', 'scan.')
 
 BRIDGE_EVENTS = ('bridge.conversation', 'bridge.message', 'bridge.task', 'bridge.approval')
-
-
-def vault_of(event: Event) -> Optional[int]:
-    """
-    The vault an event belongs to.
-
-    Args:
-        event: Domain event.
-
-    Returns:
-        Vault id, or None for global events.
-    """
-
-    if event.vault_id is not None:
-        return event.vault_id
-
-    if event.type.startswith('vault.'):
-        value = event.data.get('id')
-
-        return value if isinstance(value, int) else None
-
-    return None
 
 
 def changes_flow_marks(event: Event) -> bool:
@@ -84,28 +62,24 @@ def resource_uris(event: Event) -> Set[str]:
     """
 
     uris: Set[str] = set()
-    vault_id = vault_of(event)
     kind = event.type
 
-    if kind.startswith('vault.'):
-        uris.add(VAULTS)
+    if kind.startswith(('workspace.', *WORKSPACE_CHILDREN)):
+        uris.add(WORKSPACE)
 
-    if vault_id is not None and (kind.startswith('vault.') or kind.startswith(VAULT_CHILDREN)):
-        uris.add(VAULT.format(vault_id=vault_id))
+    if kind.startswith('finding.'):
+        uris.add(FINDINGS)
 
-    if vault_id is not None and kind.startswith('finding.'):
-        uris.add(VAULT_FINDINGS.format(vault_id=vault_id))
+    if kind in ('proxy.flow', 'proxy.cleared', 'proxy.imported', 'proxy.flows.deleted'):
+        uris.add(RECENT_FLOW_LIST)
 
-    if vault_id is not None and kind in ('proxy.flow', 'proxy.cleared', 'proxy.imported', 'proxy.flows.deleted'):
-        uris.add(VAULT_FLOWS.format(vault_id=vault_id))
-
-    if vault_id is not None and changes_flow_marks(event):
-        uris.add(VAULT_FLOWS.format(vault_id=vault_id))
+    if changes_flow_marks(event):
+        uris.add(RECENT_FLOW_LIST)
 
     scan_id = event.data.get('scan_id', event.data.get('id')) if kind.startswith('scan.') else None
 
-    if vault_id is not None and isinstance(scan_id, int):
-        uris.add(VAULT_SCAN.format(vault_id=vault_id, scan_id=scan_id))
+    if isinstance(scan_id, int):
+        uris.add(SCAN.format(scan_id=scan_id))
 
     if kind == 'proxy.status' or kind.startswith('intercept.'):
         uris.add(PROXY_STATUS)
@@ -113,7 +87,7 @@ def resource_uris(event: Event) -> Set[str]:
     if kind.startswith('intercept.'):
         uris.add(INTERCEPT_QUEUE)
 
-    if kind.startswith('skill.') and event.data.get('vault_id') is None:
+    if kind.startswith('skill.'):
         uris.add(SKILLS)
         uris.add(SKILL.format(skill_id=event.data.get('id')))
 

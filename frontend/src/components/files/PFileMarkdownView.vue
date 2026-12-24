@@ -7,12 +7,12 @@
 import { computed, ref, watch } from 'vue'
 import PNoteMarkdown from '@/components/notes/PNoteMarkdown.vue'
 import { filesApi } from '@/api/resources'
-import type { VaultFile } from '@/api/fileTypes'
+import type { ResearchFile } from '@/api/fileTypes'
 import { useUiStore } from '@/stores/ui'
 import { parseMarkdown } from '@/utils/notes/markdown'
 
 interface Props {
-  file: VaultFile
+  file: ResearchFile
 }
 
 const props = defineProps<Props>()
@@ -25,7 +25,7 @@ const links = new Map()
 
 watch(() => [props.file.id, props.file.version], async () => {
   try {
-    text.value = (await filesApi.text(props.file.vault_id, props.file.id)).text
+    text.value = (await filesApi.text(props.file.id)).text
   } catch (error) {
     ui.fail(error)
   }

@@ -27,10 +27,10 @@ export function exportQuery(filters: FindingExportFilters): Record<string, strin
   return query
 }
 
-export function findingExportUrl(vaultId: number, filters: FindingExportFilters, format: FindingExportFormat, reveal: boolean): string {
+export function findingExportUrl(filters: FindingExportFilters, format: FindingExportFormat, reveal: boolean): string {
   const params = new URLSearchParams({ format, reveal: String(reveal), ...exportQuery(filters) })
 
-  const path = `${API_BASE}/vaults/${vaultId}/findings/export`
+  const path = `${API_BASE}/findings/export`
 
   return `${path}?${params.toString()}`
 }

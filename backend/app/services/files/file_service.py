@@ -14,12 +14,12 @@ from app.core.agents.permissions import Action
 from app.core.exceptions import InvalidStateError
 from app.core.files import clean_name, extension, name_key
 from app.core.files.limits import MAX_SEARCH_TERMS
-from app.models import VaultFile
+from app.models import ResearchFile
 from app.repositories import FileFilter, NoteFolderRepository
 from app.schemas.files import FilePage, FileRead, FileUpdate
 from app.services.files.access import actor_identity
 from app.services.files.copy_service import FileCopies
-from app.services.notes.folder_service import NoteFolderService, tree_lock
+from app.services.notes.folder_service import TREE_LOCK, NoteFolderService
 from app.services.notes.views import utcnow
 
 
@@ -31,7 +31,7 @@ def search_terms(search: Optional[str]) -> List[str]:
     return list(dict.fromkeys(name_key(search or '').split()))[:MAX_SEARCH_TERMS]
 
 
-def refuse_trashed(file: VaultFile) -> None:
+def refuse_trashed(file: ResearchFile) -> None:
     """
     Refuse to change a file in the trash.
 
@@ -45,22 +45,20 @@ def refuse_trashed(file: VaultFile) -> None:
 
 class FileService(FileCopies):
     """
-    Files of a vault.
+    Files of a workspace.
     """
 
     async def list(
         self,
-        vault_id:  int,
         criteria:  FileFilter,
         folder_id: Optional[int] = None,
         recursive: bool = False,
         search:    Optional[str] = None,
     ) -> FilePage:
         """
-        One page of a vault's files.
+        One page of a workspace's files.
 
         Args:
-            vault_id: Owning vault.
             criteria: Filters, order and page (folders and terms are
                 filled in).
             folder_id: Only files of this folder.
@@ -68,30 +66,30 @@ class FileService(FileCopies):
             search: Words that must each appear in the name.
 
         Raises:
-            NotFoundError: The vault or the folder is not found.
+            NotFoundError: The workspace or the folder is not found.
         """
 
-        await self.vault(vault_id)
+        await self.workspace()
 
         if folder_id is not None:
-            await self.folder(vault_id, folder_id)
+            await self.folder(folder_id)
 
-            tree = {folder.id: folder for folder in await NoteFolderRepository(self.session).list_for_vault(vault_id)}
+            tree = {folder.id: folder for folder in await NoteFolderRepository(self.session).list_all()}
             criteria.folder_ids = NoteFolderService.descendants(tree, folder_id) if recursive else [folder_id]
 
         criteria.terms = search_terms(search)
-        rows, total = await self.files.search(vault_id, criteria)
+        rows, total = await self.files.search(criteria)
 
         return FilePage(items=await self.reads(rows), total=total, offset=criteria.offset, limit=criteria.limit)
 
-    async def get(self, vault_id: int, file_id: int) -> FileRead:
+    async def get(self, file_id: int) -> FileRead:
         """
         One file's metadata.
         """
 
-        return await self.read(await self.owned(vault_id, file_id))
+        return await self.read(await self.owned(file_id))
 
-    async def update(self, vault_id: int, file_id: int, payload: FileUpdate) -> FileRead:
+    async def update(self, file_id: int, payload: FileUpdate) -> FileRead:
         """
         Rename, move, tag or bookmark a file; omitted fields are
         unchanged.
@@ -102,7 +100,7 @@ class FileService(FileCopies):
             InvalidStateError: The file is in the trash.
         """
 
-        file = await self.owned(vault_id, file_id)
+        file = await self.owned(file_id)
         sent = payload.model_fields_set
 
         refuse_trashed(file)
@@ -111,13 +109,13 @@ class FileService(FileCopies):
         folder_id = payload.folder_id if 'folder_id' in sent else file.folder_id
         note = None
 
-        await self.folder(vault_id, folder_id)
+        await self.folder(folder_id)
 
         if file.note_id is not None and ({'folder_id', 'pinned', 'tag_ids'} & sent):
             note = await self.note_of(file, Action.UPDATE)
 
-        async with tree_lock(vault_id):
-            await self.ensure_free(vault_id, folder_id, name, exclude_id=file.id)
+        async with TREE_LOCK:
+            await self.ensure_free(folder_id, name, exclude_id=file.id)
 
             target = note if note is not None else file
             actor, agent_id = actor_identity()
@@ -134,7 +132,7 @@ class FileService(FileCopies):
                 target.pinned = payload.pinned
 
             if 'tag_ids' in sent:
-                target.tags = await self.vault_tags(vault_id, payload.tag_ids or [])
+                target.tags = await self.workspace_tags(payload.tag_ids or [])
 
             if note is not None:
                 note.folder_id = folder_id
@@ -153,13 +151,13 @@ class FileService(FileCopies):
 
         return await self.changed('updated', file)
 
-    async def archive(self, vault_id: int, file_id: int, archived: bool) -> FileRead:
+    async def archive(self, file_id: int, archived: bool) -> FileRead:
         """
         Archive a file (left out of default lists, still readable) or
         bring it back; a note-backed file archives its note.
         """
 
-        file = await self.owned(vault_id, file_id)
+        file = await self.owned(file_id)
 
         refuse_trashed(file)
 

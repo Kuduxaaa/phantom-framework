@@ -3,20 +3,17 @@
  * Pill switch in the proxy header (capture, intercept).
  *
  * A status dot and the state in the default slot; the action it takes is
- * the tooltip and shows on hover. `on` lights the dot; `other` marks it as running
- * somewhere else.
+ * the tooltip and shows on hover. `on` lights the dot.
  */
 
 interface Props {
   on:        boolean
-  other?:    boolean
   disabled?: boolean
   title:     string
   action:    string
 }
 
 withDefaults(defineProps<Props>(), {
-  other:    false,
   disabled: false,
 })
 
@@ -27,7 +24,7 @@ const emit = defineEmits<{ toggle: [] }>()
   <button
     type="button"
     class="p-proxy-head__capture"
-    :class="{ 'is-on': on, 'is-other': other }"
+    :class="{ 'is-on': on }"
     :disabled="disabled"
     :title="title"
     @click="emit('toggle')"
@@ -73,10 +70,6 @@ const emit = defineEmits<{ toggle: [] }>()
   height: 7px;
   border-radius: 50%;
   background: var(--fg-faint);
-}
-
-.is-other .p-proxy-head__dot {
-  background: var(--warn);
 }
 
 .is-on .p-proxy-head__dot {

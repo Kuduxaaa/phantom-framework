@@ -17,7 +17,7 @@ MAX_ACCOUNTS = 12
 
 MAX_RUNS = 100
 """
-Checks kept per vault; the oldest finished ones are dropped.
+Checks kept; the oldest finished ones are dropped.
 """
 
 MAX_RUNNING = 2

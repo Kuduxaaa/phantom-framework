@@ -50,23 +50,23 @@ def user_only(action: str) -> None:
 
 class ScanScheduleService(ScanService):
     """
-    Schedules of a vault, and running the due ones.
+    Schedules of a workspace, and running the due ones.
     """
 
-    async def owned(self, vault_id: int, schedule_id: int) -> ScanSchedule:
+    async def owned(self, schedule_id: int) -> ScanSchedule:
         row = await self.session.get(ScanSchedule, schedule_id)
 
-        if row is None or row.vault_id != vault_id:
+        if row is None:
             raise NotFoundError('Scan schedule', schedule_id)
 
         return row
 
-    async def list_schedules(self, vault_id: int) -> List[ScheduleRead]:
-        rows = (await self.session.execute(select(ScanSchedule).where(ScanSchedule.vault_id == vault_id).order_by(ScanSchedule.id))).scalars().all()
+    async def list_schedules(self) -> List[ScheduleRead]:
+        rows = (await self.session.execute(select(ScanSchedule).order_by(ScanSchedule.id))).scalars().all()
 
         return [ScheduleRead.model_validate(row) for row in rows]
 
-    async def create_schedule(self, vault_id: int, payload: ScheduleCreate) -> ScheduleRead:
+    async def create_schedule(self, payload: ScheduleCreate) -> ScheduleRead:
         """
         Add a schedule; its first run is due after `first_in_minutes`
         (default: one interval from now).
@@ -74,12 +74,11 @@ class ScanScheduleService(ScanService):
 
         user_only('Scheduling scans')
 
-        target = await TargetService(self.session, self.bus).get(vault_id, payload.target_id)
+        target = await TargetService(self.session, self.bus).get(payload.target_id)
         self.registry.validate(payload.config.engines)
 
         first = now() + (timedelta(minutes=payload.first_in_minutes) if payload.first_in_minutes is not None else timedelta(hours=payload.every_hours))
         row = ScanSchedule(
-            vault_id    = vault_id,
             target_id   = target.id,
             name        = payload.name or f'Every {payload.every_hours} h on {target.identifier}',
             url         = payload.url,
@@ -89,14 +88,14 @@ class ScanScheduleService(ScanService):
         )
         self.session.add(row)
         await self.commit()
-        await self.announce(EVENT, {'action': 'created', 'id': row.id}, vault_id=vault_id)
+        await self.announce(EVENT, {'action': 'created', 'id': row.id})
 
         return ScheduleRead.model_validate(row)
 
-    async def update_schedule(self, vault_id: int, schedule_id: int, payload: ScheduleUpdate) -> ScheduleRead:
+    async def update_schedule(self, schedule_id: int, payload: ScheduleUpdate) -> ScheduleRead:
         user_only('Changing a scan schedule')
 
-        row = await self.owned(vault_id, schedule_id)
+        row = await self.owned(schedule_id)
 
         if payload.name is not None:
             row.name = payload.name
@@ -112,17 +111,17 @@ class ScanScheduleService(ScanService):
                 row.next_run_at = now() + timedelta(minutes=1)
 
         await self.commit()
-        await self.announce(EVENT, {'action': 'updated', 'id': row.id}, vault_id=vault_id)
+        await self.announce(EVENT, {'action': 'updated', 'id': row.id})
 
         return ScheduleRead.model_validate(row)
 
-    async def delete_schedule(self, vault_id: int, schedule_id: int) -> None:
+    async def delete_schedule(self, schedule_id: int) -> None:
         user_only('Deleting a scan schedule')
 
-        row = await self.owned(vault_id, schedule_id)
+        row = await self.owned(schedule_id)
         await self.session.delete(row)
         await self.commit()
-        await self.announce(EVENT, {'action': 'deleted', 'id': schedule_id}, vault_id=vault_id)
+        await self.announce(EVENT, {'action': 'deleted', 'id': schedule_id})
 
     async def run(self, row: ScanSchedule) -> None:
         """
@@ -142,7 +141,7 @@ class ScanScheduleService(ScanService):
                 return
 
         try:
-            scan = await self.create(row.vault_id, ScanCreate(target_id=row.target_id, url=row.url, config=ScanConfig.model_validate(row.config or {})))
+            scan = await self.create(ScanCreate(target_id=row.target_id, url=row.url, config=ScanConfig.model_validate(row.config or {})))
             row.last_scan_id, row.last_outcome, row.last_message = scan.id, 'started', None
         except PhantomError as error:
             row.last_outcome, row.last_message = 'refused', str(error)[:300]
@@ -151,12 +150,12 @@ class ScanScheduleService(ScanService):
         row.last_run_at = moment
         row.next_run_at = moment + timedelta(hours=row.every_hours)
         await self.commit()
-        await self.announce(EVENT, {'action': 'ran', 'id': row.id, 'outcome': row.last_outcome}, vault_id=row.vault_id)
+        await self.announce(EVENT, {'action': 'ran', 'id': row.id, 'outcome': row.last_outcome})
 
-    async def run_now(self, vault_id: int, schedule_id: int) -> ScheduleRead:
+    async def run_now(self, schedule_id: int) -> ScheduleRead:
         user_only('Running a scan schedule')
 
-        row = await self.owned(vault_id, schedule_id)
+        row = await self.owned(schedule_id)
         await self.run(row)
 
         return ScheduleRead.model_validate(row)

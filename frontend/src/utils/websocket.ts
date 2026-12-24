@@ -144,7 +144,7 @@ export function framesQuery(filters: FrameFilters): WsFrameQuery {
  * Link of the JSON lines export with the filters; `reveal` always states
  * the user's choice under the export policy.
  */
-export function framesExportUrl(vaultId: number, flowId: number, filters: FrameFilters, reveal: boolean): string {
+export function framesExportUrl(flowId: number, filters: FrameFilters, reveal: boolean): string {
   const params = new URLSearchParams()
 
   for (const [key, value] of Object.entries(framesQuery(filters))) {
@@ -155,7 +155,7 @@ export function framesExportUrl(vaultId: number, flowId: number, filters: FrameF
 
   params.set('reveal', String(reveal))
 
-  const path = `${API_BASE}/vaults/${vaultId}/flows/${flowId}/frames/export.jsonl`
+  const path = `${API_BASE}/flows/${flowId}/frames/export.jsonl`
 
   return `${path}?${params.toString()}`
 }

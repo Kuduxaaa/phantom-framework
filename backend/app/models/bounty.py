@@ -7,7 +7,7 @@ token encrypted with the configuration key. Programs are what the
 account can see, with the provider's identifiers, link, states and raw
 fields as fetched. A scope snapshot is the program's structured scope at
 one fetch, never edited, with its checksum and the difference from the
-snapshot before it. A program may be linked to the vault created from it.
+snapshot before it. At most one program is in use: its scope is the workspace's.
 """
 
 from sqlalchemy import Float, JSON, Boolean, Column, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, false, func, true
@@ -48,7 +48,7 @@ class BountyProgram(Base):
     raw = Column(JSON, nullable=False, default=dict)
     listed = Column(Boolean, nullable=False, default=True, server_default=true())
     watched = Column(Boolean, nullable=False, default=False, server_default=false())
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='SET NULL'), nullable=True)
+    in_use = Column(Boolean, nullable=False, default=False, server_default=false())
     fetched_at = Column(DateTime(timezone=True), nullable=True)
     scope_fetched_at = Column(DateTime(timezone=True), nullable=True)
     started_at = Column(DateTime(timezone=True), nullable=True)
@@ -69,7 +69,6 @@ class BountyProgram(Base):
 
     __table_args__ = (
         UniqueConstraint('account_id', 'handle', name='uq_bounty_program_handle'),
-        Index('ix_bounty_program_vault', 'vault_id'),
         Index('ix_bounty_program_name', 'name'),
     )
 

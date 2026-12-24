@@ -8,9 +8,8 @@ account's request are linked as evidence, exactly like a finding started
 from a request or a comparison.
 """
 
-from typing import Dict, List, Optional, Tuple
+from typing import List, Optional, Tuple
 
-from app.core.access.judge import SIGNED_OUT
 from app.models import AccessRow
 
 

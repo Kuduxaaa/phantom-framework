@@ -41,7 +41,6 @@ class EventLog:
         self,
         type:            EventType,
         payload:         Dict[str, Any],
-        vault_id:        Optional[int],
         agent_id:        Optional[int] = None,
         conversation:    Optional[AgentConversation] = None,
         conversation_id: Optional[int] = None,
@@ -54,7 +53,6 @@ class EventLog:
             type: Event type.
             payload: Stored payload: ids and small fields (objects are
                 attached when the event is read).
-            vault_id: Vault it belongs to (who may read it).
             agent_id: Agent it concerns (who may read it).
             conversation: Its conversation, whose `last_event_id` moves.
             conversation_id: Its conversation id, without the object.
@@ -67,7 +65,6 @@ class EventLog:
         row = AgentEvent(
             type            = type.value,
             payload         = payload,
-            vault_id        = vault_id,
             agent_id        = agent_id,
             conversation_id = conversation.id if conversation is not None else conversation_id,
         )
@@ -110,11 +107,11 @@ class EventLog:
         ephemeral, self.ephemeral = self.ephemeral, []
 
         for row, data in pending:
-            await bus.emit(ui_type(row.type), {'event_id': row.id, 'type': row.type, **data}, vault_id=row.vault_id)
+            await bus.emit(ui_type(row.type), {'event_id': row.id, 'type': row.type, **data})
 
         for event in ephemeral:
             hub.publish(event)
-            await bus.emit(ui_type(event.type), {'type': event.type, **event.data}, vault_id=event.vault_id)
+            await bus.emit(ui_type(event.type), {'type': event.type, **event.data})
 
         if pending:
             hub.notify()

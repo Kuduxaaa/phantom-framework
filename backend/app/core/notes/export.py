@@ -5,7 +5,7 @@ A note exports as one Markdown document with a small front matter
 (title, tags, template, times). Portable exports carry nothing that only
 makes sense inside this workstation: references become the text a
 reader sees (the alias written in the note, else the object's current
-label), and no note, vault or object id is written. Several notes export
+label), and no note, workspace or object id is written. Several notes export
 as a ZIP of such files, laid out by folder. Redaction is applied by the
 caller to the finished text.
 """

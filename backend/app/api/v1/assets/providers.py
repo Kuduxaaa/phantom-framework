@@ -38,11 +38,11 @@ async def set_provider_key(name: str, payload: ProviderKey, session: SessionDep,
     return await service(session, container).set_key(name, payload.key)
 
 
-@router.post('/vaults/{vault_id}/assets/providers/lookup')
-async def provider_lookup(vault_id: int, payload: ProviderLookup, session: SessionDep, container: ContainerDep) -> Dict[str, Any]:
+@router.post('/assets/providers/lookup')
+async def provider_lookup(payload: ProviderLookup, session: SessionDep, container: ContainerDep) -> Dict[str, Any]:
     """
     Ask a provider about an in-scope domain; the names become discovered
     assets attributed to the provider.
     """
 
-    return await service(session, container).lookup(vault_id, payload)
+    return await service(session, container).lookup(payload)

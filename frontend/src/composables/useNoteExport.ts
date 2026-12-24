@@ -15,14 +15,14 @@ import type { ExportReview } from '@/api/types'
 import { useExportReviewStore } from '@/stores/exportReview'
 import { useRedactionStore } from '@/stores/redaction'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { noteHtmlDocument, withoutFrontMatter } from '@/utils/notes/exportHtml'
 
 export type NoteExportFormat = 'markdown' | 'html' | 'pdf' | 'zip'
 
 export function useNoteExport() {
   const redaction = useRedactionStore()
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const ui = useUiStore()
 
   const reviews = useExportReviewStore()
@@ -32,7 +32,7 @@ export function useNoteExport() {
   const canReveal = computed<boolean>(() => (redaction.policy?.export.mode ?? 'redact') !== 'redact')
 
   function url(note: NoteSummary | null): string {
-    const path = note ? `${API_BASE}/vaults/${vaults.activeId}/notes/${note.id}/export` : `${API_BASE}/vaults/${vaults.activeId}/notes/export`
+    const path = note ? `${API_BASE}/notes/${note.id}/export` : `${API_BASE}/notes/export`
 
     return `${path}?portable=true&reveal=${reveal.value && canReveal.value}`
   }
@@ -52,7 +52,7 @@ export function useNoteExport() {
 
   async function htmlDocument(note: NoteSummary): Promise<string> {
     const { text } = await fetchText(url(note))
-    const meta = `${vaults.active?.name ?? 'Phantom'} · exported ${new Date().toLocaleDateString()}`
+    const meta = `${workspace.current?.name ?? 'Phantom'} · exported ${new Date().toLocaleDateString()}`
 
     return noteHtmlDocument(note.title, withoutFrontMatter(text), meta)
   }
@@ -91,7 +91,7 @@ export function useNoteExport() {
   }
 
   async function loadReview(note: NoteSummary | null): Promise<ExportReview> {
-    const path = `${API_BASE}/vaults/${vaults.activeId}/notes/export/review`
+    const path = `${API_BASE}/notes/export/review`
     const { text } = await fetchText(note ? `${path}?ids=${note.id}` : path)
 
     return JSON.parse(text) as ExportReview
@@ -102,7 +102,7 @@ export function useNoteExport() {
    * the review reads what will be exported.
    */
   async function run(format: NoteExportFormat, note: NoteSummary | null, flush?: () => Promise<void>): Promise<void> {
-    if (vaults.activeId === null || busy.value) {
+    if (!workspace.ready || busy.value) {
       return
     }
 

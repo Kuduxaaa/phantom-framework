@@ -43,12 +43,12 @@ class HarExportReview(HarExportService):
     What a HAR export would carry.
     """
 
-    async def review(self, vault_id: int, criteria: FlowFilter) -> ExportReview:
-        await self.proxy.vaults.get(vault_id)
+    async def review(self, criteria: FlowFilter) -> ExportReview:
+        await self.proxy.workspace.get()
 
-        criteria = await self.proxy.resolve(vault_id, criteria)
+        criteria = await self.proxy.resolve(criteria)
         policy = (await self.settings.redaction()).export.mode
-        total = await self.flows.count_matching(vault_id, criteria)
+        total = await self.flows.count_matching(criteria)
         cursor = replace(criteria, before_id=None, after_id=None, oldest_first=True, limit=EXPORT_PAGE)
         by_kind: Dict[str, int] = {}
         by_field: Dict[str, int] = {}
@@ -57,7 +57,7 @@ class HarExportReview(HarExportService):
         read = 0
 
         while read < min(total, MAX_REVIEWED):
-            flows = await self.flows.page_for_vault(vault_id, replace(cursor, limit=min(EXPORT_PAGE, MAX_REVIEWED - read)))
+            flows = await self.flows.page_all(replace(cursor, limit=min(EXPORT_PAGE, MAX_REVIEWED - read)))
 
             if not flows:
                 break

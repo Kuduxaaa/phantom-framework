@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The File Explorer's sidebar: search by name, All files, Pinned and Recent,
- * the vault's folder tree, which Notes shares, then Unfiled, Archived
+ * the workspace's folder tree, which Notes shares, then Unfiled, Archived
  * and Trash. Files dropped on a folder (or on Unfiled) move
  * there; folders move the same way, never into their own subtree. New
  * folders are named in place; an empty tree offers the starter folders.
@@ -22,13 +22,13 @@ import { formatBytes } from '@/utils/format'
 import { useFilesStore, type FilePlace } from '@/stores/files'
 import { useNoteFoldersStore } from '@/stores/noteFolders'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { subtreeIds, visibleFolders } from '@/utils/notes/folders'
 
 const files = useFilesStore()
 const folders = useNoteFoldersStore()
 const ui = useUiStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 
 const stats = ref<FileStats | null>(null)
 const creating = ref<number | null | undefined>(undefined)
@@ -58,9 +58,7 @@ const footer = computed<string>(() => (stats.value
   : ''))
 
 async function loadStats(): Promise<void> {
-  const vault = vaults.activeId
-
-  stats.value = vault === null ? null : await filesApi.stats(vault).catch(() => null)
+  stats.value = !workspace.ready ? null : await filesApi.stats().catch(() => null)
 }
 
 async function startCreate(parentId: number | null): Promise<void> {
@@ -90,14 +88,14 @@ async function createFolder(): Promise<void> {
 }
 
 /**
- * Add the usual top-level folders (Research, Evidence, Payloads and so on) the vault lacks.
+ * Add the usual top-level folders (Research, Evidence, Payloads and so on) the workspace lacks.
  */
 async function starter(): Promise<void> {
-  if (vaults.activeId === null) {
+  if (!workspace.ready) {
     return
   }
 
-  await filesApi.starterFolders(vaults.activeId).then(() => folders.load()).catch(ui.fail)
+  await filesApi.starterFolders().then(() => folders.load()).catch(ui.fail)
 }
 
 async function drop(payload: string, target: number | null): Promise<void> {

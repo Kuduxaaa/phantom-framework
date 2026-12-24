@@ -10,7 +10,6 @@ from app.core.exceptions import ConflictError, InvalidValueError
 from app.core.reports.guidance import written
 from app.core.reports.kinds import SectionKind
 from app.core.reports.limits import MAX_EVIDENCE_PER_FINDING, MAX_SECTIONS_PER_REPORT
-from app.core.reports.templates import template_of
 from app.models import Report
 from app.schemas.reports import ReportRead, SectionCreate, SectionOrder, SectionRead, SectionUpdate
 from app.services.reports.access import current_actor
@@ -38,19 +37,19 @@ class ReportSectionService(ReportService):
 
         return (await self.section_reads(report, [await self.section(report, section_id)]))[0]
 
-    async def add(self, vault_id: int, report_id: int, payload: SectionCreate) -> SectionRead:
+    async def add(self, report_id: int, payload: SectionCreate) -> SectionRead:
         """
         Add a section at `position` (default: the end). A finding section
-        needs a finding of the vault and takes its title by default.
+        needs a finding of the workspace and takes its title by default.
 
         Raises:
-            NotFoundError: The report is not in the vault.
+            NotFoundError: The report is not in the workspace.
             InvalidStateError: The report is final.
             InvalidValueError: Bounds, or a finding, request or note not
-                in the vault.
+                in the workspace.
         """
 
-        report = await self.editable(vault_id, report_id)
+        report = await self.editable(report_id)
         rows = await self.sections.of_report(report.id)
 
         if len(rows) >= MAX_SECTIONS_PER_REPORT:
@@ -64,16 +63,16 @@ class ReportSectionService(ReportService):
             if payload.finding_id is None:
                 raise InvalidValueError('A finding section needs finding_id', details={'field': 'finding_id'})
 
-            finding = (await self.chosen_findings(vault_id, [payload.finding_id]))[payload.finding_id]
+            finding = (await self.chosen_findings([payload.finding_id]))[payload.finding_id]
             title = title or finding.title[:200]
 
         elif payload.finding_id is not None:
             raise InvalidValueError('Only finding sections take finding_id', details={'field': 'finding_id'})
 
-        await self.check_flows(vault_id, payload.evidence_flow_ids)
+        await self.check_flows(payload.evidence_flow_ids)
 
         if payload.note_id is not None:
-            notes = await self.check_notes(vault_id, [payload.note_id])
+            notes = await self.check_notes([payload.note_id])
             title = title or notes[payload.note_id][:200]
 
         section = await self.sections.create({
@@ -101,7 +100,6 @@ class ReportSectionService(ReportService):
 
     async def change(
         self,
-        vault_id:   int,
         report_id:  int,
         section_id: int,
         payload:    SectionUpdate,
@@ -115,10 +113,10 @@ class ReportSectionService(ReportService):
             NotFoundError: The report or section is not found.
             InvalidStateError: The report is final.
             InvalidValueError: Bounds, or a request or note not in the
-                vault.
+                workspace.
         """
 
-        report = await self.editable(vault_id, report_id)
+        report = await self.editable(report_id)
         section = await self.section(report, section_id)
         changes = payload.model_dump(exclude_unset=True)
         base = changes.pop('base_updated_at', None)
@@ -144,13 +142,13 @@ class ReportSectionService(ReportService):
                 changes.pop(field)
 
         if changes.get('evidence_flow_ids') is not None:
-            await self.check_flows(vault_id, changes['evidence_flow_ids'])
+            await self.check_flows(changes['evidence_flow_ids'])
 
         elif 'evidence_flow_ids' in changes:
             changes['evidence_flow_ids'] = []
 
         if changes.get('note_id') is not None:
-            await self.check_notes(vault_id, [changes['note_id']])
+            await self.check_notes([changes['note_id']])
 
         await ReportRevisionService(self.session, self.bus).keep(section, changes.get('title', section.title), changes.get('body', section.body or ''), always=resolve)
         await self.sections.update(section, {**changes, 'actor': current_actor()})
@@ -160,7 +158,7 @@ class ReportSectionService(ReportService):
 
         return await self.one(report, section.id)
 
-    async def remove(self, vault_id: int, report_id: int, section_id: int) -> None:
+    async def remove(self, report_id: int, section_id: int) -> None:
         """
         Delete a section and its comments.
 
@@ -169,7 +167,7 @@ class ReportSectionService(ReportService):
             InvalidStateError: The report is final.
         """
 
-        report = await self.editable(vault_id, report_id)
+        report = await self.editable(report_id)
         section = await self.section(report, section_id)
 
         await self.sections.delete(section)
@@ -178,17 +176,17 @@ class ReportSectionService(ReportService):
         await self.commit()
         await self.changed('section_deleted', report)
 
-    async def reorder(self, vault_id: int, report_id: int, payload: SectionOrder) -> ReportRead:
+    async def reorder(self, report_id: int, payload: SectionOrder) -> ReportRead:
         """
         Put the sections in a new order; every section id exactly once.
 
         Raises:
-            NotFoundError: The report is not in the vault.
+            NotFoundError: The report is not in the workspace.
             InvalidStateError: The report is final.
             InvalidValueError: The ids are not the report's sections.
         """
 
-        report = await self.editable(vault_id, report_id)
+        report = await self.editable(report_id)
         rows = {row.id: row for row in await self.sections.of_report(report.id)}
         current = set(rows)
 
@@ -205,7 +203,7 @@ class ReportSectionService(ReportService):
 
         return await self.read(report)
 
-    async def refresh(self, vault_id: int, report_id: int, section_id: int) -> SectionRead:
+    async def refresh(self, report_id: int, section_id: int) -> SectionRead:
         """
         Bring a finding section in line with its finding: its title
         becomes the finding's current title, and requests newly linked to
@@ -220,16 +218,16 @@ class ReportSectionService(ReportService):
             InvalidValueError: The finding no longer exists.
         """
 
-        report = await self.editable(vault_id, report_id)
+        report = await self.editable(report_id)
         section = await self.section(report, section_id)
 
         if section.kind != SectionKind.FINDING.value or section.finding_id is None:
             raise InvalidValueError('Only finding sections can be refreshed', details={'field': 'section_id'})
 
-        finding = (await self.chosen_findings(vault_id, [section.finding_id]))[section.finding_id]
-        existing = await self.sources.flows(vault_id, section.evidence_flow_ids or [])
+        finding = (await self.chosen_findings([section.finding_id]))[section.finding_id]
+        existing = await self.sources.flows(section.evidence_flow_ids or [])
         kept: List[int] = [flow_id for flow_id in section.evidence_flow_ids or [] if flow_id in existing]
-        evidence = (await self.discover(vault_id, finding, kept))[:MAX_EVIDENCE_PER_FINDING]
+        evidence = (await self.discover(finding, kept))[:MAX_EVIDENCE_PER_FINDING]
         body = written(section.body)
 
         await ReportRevisionService(self.session, self.bus).keep(section, finding.title[:200], body)

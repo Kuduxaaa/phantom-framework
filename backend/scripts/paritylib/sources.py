@@ -55,9 +55,9 @@ class Interfaces:
     What each interface exposes.
 
     Attributes:
-        rest: Route keys such as `GET /vaults/{vault_id}`.
+        rest: Route keys such as `GET /flows/{flow_id}`.
         mcp: Tool names, resource URIs and resource URI templates.
-        gui: Interface call id -> route shape (`GET /vaults/{}`).
+        gui: Interface call id -> route shape (`GET /flows/{}`).
         requires: MCP entry -> the grant it needs (`notes.read`).
     """
 

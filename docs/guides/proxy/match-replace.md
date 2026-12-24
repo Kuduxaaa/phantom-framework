@@ -28,7 +28,7 @@ that.*
   replaced by nothing is removed.
 - A header rule with an empty **Find** adds its replacement as a new
   header: Find empty, Replace `X-Debug: 1`.
-- **in scope** limits a rule to hosts in the capture vault's scope.
+- **in scope** limits a rule to hosts in the capture workspace's scope.
 - Rules run top to bottom, each on the result of the one before.
   Right-click a rule (or focus it and press Delete) to switch it off,
   duplicate it, move it or remove it.

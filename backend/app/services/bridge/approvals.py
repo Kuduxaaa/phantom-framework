@@ -50,7 +50,6 @@ class ApprovalService(BridgeAccess):
         await self.log.record(
             type,
             {'approval_id': approval.id, 'task_id': approval.task_id, 'state': approval.state},
-            vault_id        = approval.vault_id,
             agent_id        = approval.requested_by_agent_id,
             conversation_id = approval.conversation_id,
             data            = {'approval': (await self.read(approval)).model_dump(mode='json')},
@@ -91,9 +90,8 @@ class ApprovalService(BridgeAccess):
             raise InvalidValueError('An approval names a conversation or a task', details={'field': 'conversation_id'})
 
         conversation = await self.conversation(principal, conversation_id, Action.CREATE) if conversation_id else None
-        vault_id = task.vault_id if task is not None else conversation.vault_id
 
-        self.check(principal, Action.CREATE, vault_id)
+        self.check(principal, Action.CREATE)
 
         if task is not None:
             tasks.leased(task, payload.lease_id or '')
@@ -105,7 +103,6 @@ class ApprovalService(BridgeAccess):
         expires = utc_now() + (timedelta(seconds=payload.expires_in) if payload.expires_in else timedelta(minutes=minutes))
 
         approval = await self.approvals.add(AgentApproval(
-            vault_id              = vault_id,
             conversation_id       = conversation.id if conversation is not None else None,
             task_id               = task.id if task is not None else None,
             requested_by_agent_id = agent_id,
@@ -174,7 +171,7 @@ class ApprovalService(BridgeAccess):
         if approval is None or (not is_user(principal) and approval.requested_by_agent_id != principal.agent_id):
             raise NotFoundError('Approval', approval_id)
 
-        self.check(principal, Action.READ, approval.vault_id)
+        self.check(principal, Action.READ)
 
         return approval
 
@@ -185,14 +182,14 @@ class ApprovalService(BridgeAccess):
 
         return await self.read(await self.approval(principal, approval_id))
 
-    async def page(self, principal: Optional[Principal], vault_id: int, states: tuple = (), limit: int = 50) -> List[ApprovalRead]:
+    async def page(self, principal: Optional[Principal], states: tuple = (), limit: int = 50) -> List[ApprovalRead]:
         """
-        Approvals of a vault, newest first; an agent sees its own.
+        Approvals of a workspace, newest first; an agent sees its own.
         """
 
-        self.check(principal, Action.READ, vault_id)
+        self.check(principal, Action.READ)
 
         agent_id = None if is_user(principal) else self.agent_id_of(principal)
-        rows = await self.approvals.page(vault_id, states, agent_id, min(max(limit, 1), 200))
+        rows = await self.approvals.page(states, agent_id, min(max(limit, 1), 200))
 
         return [await self.read(row) for row in rows]

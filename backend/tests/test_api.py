@@ -1,5 +1,5 @@
 """
-API tests for vaults, targets, findings, signatures and security guards.
+API tests for workspace, targets, findings, signatures and security guards.
 """
 
 from fastapi.testclient import TestClient
@@ -20,30 +20,30 @@ requests:
 """
 
 
-def test_a_new_vault_starts_general_with_an_empty_scope(client: TestClient) -> None:
+def test_a_new_workspace_starts_general_with_an_empty_scope(client: TestClient) -> None:
     """
-    Nothing is in the scope until the user adds it; a vault created with
-    its scope on and no rules covers its domain and subdomains.
+    Nothing is in the scope until the user adds it; naming
+    the research and its domain leaves the scope as it was.
     """
 
     empty = {'in': [], 'out': [], 'in_urls': [], 'out_urls': []}
-    general = client.post('/api/v1/vaults', json={'name': 'Research'})
-    named = client.post('/api/v1/vaults', json={'name': 'Program', 'target_domain': 'example.com'}).json()
-    bounded = client.post('/api/v1/vaults', json={'name': 'Client', 'target_domain': 'example.com', 'scope_enabled': True}).json()
+    general = client.patch('/api/v1/workspace', json={'name': 'Research'})
+    named = client.patch('/api/v1/workspace', json={'name': 'Program', 'target_domain': 'example.com'}).json()
+    bounded = client.patch('/api/v1/workspace', json={'name': 'Client', 'target_domain': 'example.com', 'scope_enabled': True, 'scope_rules': {'in': ['example.com', '*.example.com'], 'out': []}}).json()
 
-    assert general.status_code == 201
+    assert general.status_code == 200
     assert (general.json()['target_domain'], general.json()['scope_rules'], general.json()['scope_enabled']) == ('', empty, False)
     assert named['scope_rules'] == empty and named['scope_enabled'] is False
-    assert bounded['scope_rules'] == {**empty, 'in': ['example.com', '*.example.com']}
+    assert bounded['scope_rules'] == {**empty, 'in': ['*.example.com', 'example.com']}
 
 
 def test_target_scope_is_enforced(client: TestClient) -> None:
     """
-    Targets outside the vault scope are rejected by the backend.
+    Targets outside the workspace scope are rejected by the backend.
     """
 
-    vault = client.post('/api/v1/vaults', json={'name': 'Program', 'target_domain': 'example.com', 'scope_enabled': True}).json()
-    url = f'/api/v1/vaults/{vault["id"]}/targets'
+    client.patch('/api/v1/workspace', json={'name': 'Program', 'target_domain': 'example.com', 'scope_enabled': True, 'scope_rules': {'in': ['example.com', '*.example.com'], 'out': []}})
+    url = '/api/v1/targets'
 
     created = client.post(url, json={'identifier': 'https://API.example.com/login'})
     rejected = client.post(url, json={'identifier': 'evil.com'})
@@ -56,13 +56,13 @@ def test_target_scope_is_enforced(client: TestClient) -> None:
     assert duplicate.status_code == 409
 
 
-def test_finding_triage(client: TestClient, vault: dict) -> None:
+def test_finding_triage(client: TestClient, workspace: dict) -> None:
     """
     Findings can be recorded manually and moved through triage.
     """
 
-    target = client.post(f'/api/v1/vaults/{vault["id"]}/targets', json={'identifier': '127.0.0.1'}).json()
-    base = f'/api/v1/vaults/{vault["id"]}/findings'
+    target = client.post('/api/v1/targets', json={'identifier': '127.0.0.1'}).json()
+    base = '/api/v1/findings'
 
     finding = client.post(base, json={'target_id': target['id'], 'title': 'IDOR', 'severity': 'high'}).json()
     reported = client.patch(f'{base}/{finding["id"]}', json={'status': 'reported'}).json()
@@ -72,19 +72,6 @@ def test_finding_triage(client: TestClient, vault: dict) -> None:
     assert reported['reported_at'] is not None
     assert client.get(base, params={'severity': 'high'}).json()[0]['id'] == finding['id']
     assert client.get(base, params={'severity': 'low'}).json() == []
-
-
-def test_vault_isolation(client: TestClient, vault: dict) -> None:
-    """
-    Resources of one vault are not reachable through another vault.
-    """
-
-    other = client.post('/api/v1/vaults', json={'name': 'Other', 'target_domain': 'example.org'}).json()
-    target = client.post(f'/api/v1/vaults/{vault["id"]}/targets', json={'identifier': '127.0.0.1'}).json()
-
-    response = client.patch(f'/api/v1/vaults/{other["id"]}/targets/{target["id"]}', json={'status': 'archived'})
-
-    assert response.status_code == 404
 
 
 def test_builtin_signatures_are_synced_and_read_only(client: TestClient) -> None:

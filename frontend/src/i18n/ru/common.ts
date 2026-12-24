@@ -66,7 +66,6 @@ const common: CommonMessages = {
   messages: {
     somethingWrong: 'Что-то пошло не так',
     copyFailed:     'Не удалось скопировать в буфер обмена',
-    noVault:        'Нет пространства',
     noMatches:      'Ничего не найдено',
   },
 

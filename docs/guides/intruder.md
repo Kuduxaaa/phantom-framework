@@ -2,7 +2,7 @@
 
 An attack takes one request, marks where values go, and sends variations
 of it built from payload sets, to see which response differs. It is a
-research object of its vault: bound by the vault scope and by quotas
+research object of its workspace: bound by the workspace scope and by quotas
 enforced in the backend, readable and exportable under the redaction
 policies, and runnable by an agent through MCP within stricter quotas.
 
@@ -11,7 +11,7 @@ collections of [Payload collections](payloads.md).
 
 ## Model
 
-**Attack** (`attacks`, cascades from the vault)
+**Attack** (`attacks`, cascades from the workspace)
 
 | Field | Notes |
 |---|---|
@@ -88,7 +88,7 @@ Sources:
 
 | `kind` | Fields | Values |
 |---|---|---|
-| `collection` | `collection_id` | A collection of the vault or the global library, read page by page; another vault's collection is `not_found`. |
+| `collection` | `collection_id` | A payload collection, read page by page. |
 | `list` | `values` | At most 10,000 values, 1,000,000 characters together. |
 | `numbers` | `start`, `stop`, `step` (not 0), `format` | Inclusive range in either direction, Python format spec (`d`, `04d`, `x`, `08b`). |
 | `null` | `count` | Empty payloads. |
@@ -129,7 +129,7 @@ is matched with content codings removed.
 | `update_content_length` | | on |
 | `baseline` | send the Original request first (see below) | on |
 | `auth_failures` | 0 to 1,000 | 20 |
-| `session_profile_id` | a [session account](session-profiles.md) of the vault | none |
+| `session_profile_id` | a [session account](session-profiles.md) of the workspace | none |
 
 `auth_failures` pauses the attack when that many answers in a row are
 401, 407, 419 or 440, the answers that say the session is not (or no
@@ -139,15 +139,15 @@ sent yet wait: renew the session in the template or its account, then
 resume. 0 never pauses.
 
 `session_profile_id` (**Sign in as** in the attack options) signs every
-request in as one of the vault's session accounts: its headers and the
+request in as one of the workspace's session accounts: its headers and the
 cookies of its jar that match the request replace the template's own,
 like a Repeater send. Results keep the template's request, without the
 account's values. When `auth_failures` pauses an attack that signs in,
 the account is also marked expired.
 
 Quotas (`app/core/intruder/limits.py`): 100,000 requests per attack; 2
-running attacks per vault; 100 requests/s across the workstation; 1,000
-attacks per vault. An attack an agent starts: 10,000 requests and 10
+running attacks per workspace; 100 requests/s across the workstation; 1,000
+attacks per workspace. An attack an agent starts: 10,000 requests and 10
 requests/s. Quotas are checked before start (`estimate` reports the
 same `problems`).
 
@@ -158,7 +158,7 @@ same `problems`).
   re-encoded.
 
 - Every request is checked before it is sent: the destination host and
-  the Host header host must be in the vault scope (re-read with every
+  the Host header host must be in the workspace scope (re-read with every
   result write). A payload that moves either out of scope gives an error
   result and nothing is sent. With `follow_redirects`, every hop is
   checked the same way.
@@ -176,7 +176,7 @@ same `problems`).
 - Pause stops issuing at once; requests in flight finish and are
   written; `next_index` is the first request not issued. Resume
   continues there. Cancel abandons requests in flight and keeps the
-  results. Deleting an attack (or its vault) stops it.
+  results. Deleting an attack (or its workspace) stops it.
 - When the workstation stops, running attacks are marked `paused` at
   their first request not finished. On start, attacks a crash left
   `running` are marked `paused` at their first missing result, with the
@@ -206,7 +206,7 @@ reports `baseline` false. Pause and resume do not send it again.
 
 ## REST
 
-Paths are below `/api/v1/vaults/{vault_id}`.
+Paths are below `/api/v1/workspace`.
 
 | Route | Body / query | Response |
 |---|---|---|
@@ -249,7 +249,7 @@ max_rate, agent}}`. `baseline` is true when the attack will send the
 [Original request](#the-original-request) (it is not added to `total`).
 
 Start answers `422` with `details.problems` when there are any,
-`409` with `details.limit` when the vault runs two attacks, and
+`409` with `details.limit` when the workspace runs two attacks, and
 `out_of_scope` when the endpoint host is out of scope.
 
 Result summary: `{index, payloads, method, url, status_code, length,
@@ -271,7 +271,7 @@ only (refused for agent calls and requests with MCP transport headers).
 
 | Event | Data |
 |---|---|
-| `attack.updated` | `{action, attack}`: `created`, `updated`, `started`, `resumed`, `paused`, `cancelled`, `completed`, `failed`, `deleted` with the summary; `progress` (at most every 0.5 s) with `{id, vault_id, status, total, sent, errors, matched, rate}` |
+| `attack.updated` | `{action, attack}`: `created`, `updated`, `started`, `resumed`, `paused`, `cancelled`, `completed`, `failed`, `deleted` with the summary; `progress` (at most every 0.5 s) with `{id, status, total, sent, errors, matched, rate}` |
 | `attack.results` | `{attack_id, added, sent, errors, matched, last_index}` per write |
 
 Events never carry payloads, templates or responses.
@@ -310,7 +310,7 @@ Intruder is a Proxy tool next to Repeater (`components/proxy/intruder/`).
 - **Entry points:** "Send to Intruder" in the History row menu, the
   Intruder button of the request panel (both create a draft from the
   flow with `flow_id` and Auto marking) and **Send to Intruder** in the
-  Repeater's ⋯ menu (the tab's raw request, escaped, to the endpoint the tab resolves to). The vault's
+  Repeater's ⋯ menu (the tab's raw request, escaped, to the endpoint the tab resolves to). The workspace's
   attacks are listed in the Proxy sidebar with a status dot and progress;
   "Blank attack" starts one from scratch. Right click an attack in the
   sidebar (or Shift+F10 on it) to open it, rename it in place (F2),
@@ -324,7 +324,7 @@ Intruder is a Proxy tool next to Repeater (`components/proxy/intruder/`).
   explanation; sniper and battering ram get one shared payload set,
   pitchfork and cluster bomb one per position. Each set picks its source
   in plain words — Payload list, Typed values, Numbers or Empty. Payload
-  list groups the vault's own lists first, then the built-in lists by
+  list groups the workspace's own lists first, then the built-in lists by
   purpose, and offers the one that suits the marked position (an id, a
   URL, a path) as a one-click choice that is never filled silently. Sets
   also carry processing steps as chips (add, edit, reorder, remove).

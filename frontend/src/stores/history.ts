@@ -26,13 +26,13 @@ import { prependFlows } from '@/utils/flowMerge'
 import { isFiltered, queryKey } from '@/utils/historyQuery'
 import { nextPage } from '@/utils/historySort'
 import { useProxyStore } from './proxy'
-import { useVaultsStore } from './vaults'
+import { useWorkspaceStore } from './workspace'
 
 const PAGE_SIZE = 200
 
 export const useHistoryStore = defineStore('history', () => {
   const proxy = useProxyStore()
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
 
   const query = ref<FlowQuery>({})
   const own = ref<ProxyEntry[]>([])
@@ -71,10 +71,9 @@ export const useHistoryStore = defineStore('history', () => {
   }
 
   async function loadFirst(): Promise<void> {
-    const vaultId = vaults.activeId
     const current = ++seq
 
-    if (vaultId === null) {
+    if (!workspace.ready) {
       own.value = []
 
       return
@@ -83,7 +82,7 @@ export const useHistoryStore = defineStore('history', () => {
     ownLoading.value = true
 
     try {
-      const page = await proxyApi.flows(vaultId, { ...query.value, limit: PAGE_SIZE })
+      const page = await proxyApi.flows({ ...query.value, limit: PAGE_SIZE })
 
       if (current === seq) {
         own.value = page.map(toProxyEntry)
@@ -108,11 +107,9 @@ export const useHistoryStore = defineStore('history', () => {
 
       return
     }
-
-    const vaultId = vaults.activeId
     const oldest = own.value[own.value.length - 1]
 
-    if (vaultId === null || !oldest || ownExhausted.value || ownLoading.value) {
+    if (!workspace.ready || !oldest || ownExhausted.value || ownLoading.value) {
       return
     }
 
@@ -121,7 +118,7 @@ export const useHistoryStore = defineStore('history', () => {
     ownLoading.value = true
 
     try {
-      const page = await proxyApi.flows(vaultId, { ...query.value, limit: PAGE_SIZE, ...nextPage(query.value, oldest) })
+      const page = await proxyApi.flows({ ...query.value, limit: PAGE_SIZE, ...nextPage(query.value, oldest) })
 
       if (current === seq) {
         const known = new Set(own.value.map((entry) => entry.id))
@@ -160,7 +157,7 @@ export const useHistoryStore = defineStore('history', () => {
     }
 
     const incoming = messages
-      .filter((message) => message.vault_id === vaults.activeId)
+      .filter((message) => true)
       .map((message) => toProxyEntry(message.data))
       .filter((entry) => accepts(entry))
 
@@ -174,12 +171,10 @@ export const useHistoryStore = defineStore('history', () => {
   realtime.on('proxy.cleared', (message) => {
     captures.flush()
 
-    if (message.vault_id === vaults.activeId) {
-      own.value = []
+    own.value = []
 
-      if (filtered.value && (message.data as { kept?: number }).kept) {
-        void loadFirst()
-      }
+    if (filtered.value && (message.data as { kept?: number }).kept) {
+      void loadFirst()
     }
   })
 
@@ -192,17 +187,13 @@ export const useHistoryStore = defineStore('history', () => {
     }
   })
 
-  realtime.on('proxy.imported', reloadVault)
+  realtime.on('proxy.imported', reloadWorkspace)
 
-  realtime.on('proxy.rescoped', reloadVault)
+  realtime.on('proxy.rescoped', reloadWorkspace)
 
-  realtime.on('proxy.pruned', reloadVault)
+  realtime.on('proxy.pruned', reloadWorkspace)
 
-  function reloadVault(message: { vault_id?: number | null }): void {
-    if (message.vault_id !== vaults.activeId) {
-      return
-    }
-
+  function reloadWorkspace(message: { }): void {
     void proxy.load()
 
     if (filtered.value) {
@@ -216,7 +207,7 @@ export const useHistoryStore = defineStore('history', () => {
     }
   })
 
-  watch(() => vaults.activeId, () => {
+  watch(() => workspace.ready, () => {
     query.value = {}
     own.value = []
   })

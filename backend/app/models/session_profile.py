@@ -1,11 +1,11 @@
 """
-Session profiles of a vault (`docs/guides/session-profiles.md`): the test
+Session profiles of a workspace (`docs/guides/session-profiles.md`): the test
 identities the user provides (headers and a scoped cookie jar), applied
 to Repeater sends and health checks. The values are encrypted with the
 configuration key and never leave the backend in plain text.
 """
 
-from sqlalchemy import JSON, Column, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import JSON, Column, DateTime, Integer, String, Text, UniqueConstraint, func
 
 from app.database import Base
 
@@ -29,7 +29,6 @@ class SessionProfile(Base):
     __tablename__ = 'session_profiles'
 
     id = Column(Integer, primary_key=True)
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False, index=True)
     name = Column(String(80), nullable=False)
     role = Column(String(64), nullable=True)
     description = Column(String(500), nullable=True)
@@ -44,5 +43,5 @@ class SessionProfile(Base):
     updated_at = Column(DateTime(timezone=True), onupdate=func.now(), nullable=True)
 
     __table_args__ = (
-        UniqueConstraint('vault_id', 'name', name='uq_session_profiles_vault_name'),
+        UniqueConstraint('name', name='uq_session_profiles_name'),
     )

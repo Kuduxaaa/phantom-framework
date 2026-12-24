@@ -3,7 +3,7 @@ Reviewing and storing skill content: every save, import, copy and
 restore goes through here.
 
 `review` parses and validates content, then checks it against the
-registry (dependencies, references that exist in the vault, other skills
+registry (dependencies, references that exist in the workspace, other skills
 it points at); registry findings are warnings, so a skill can be saved
 before its dependencies are imported. `insert` and `append` store a new
 skill or a new immutable version and move the current pointer.
@@ -16,9 +16,8 @@ from app.core.skills.document import SkillDocument
 from app.core.skills.validation import ValidationReport, check_document, parse_source
 from app.core.skills.vocabulary import SkillScope
 from app.models import Skill, SkillVersion
-from app.repositories.skill import scope_key
 from app.schemas.skills import SkillChecks, SkillSource
-from app.services.skills.access import Library, SkillAccess
+from app.services.skills.access import SkillAccess
 from app.services.skills.checks import ReferenceResolver, checks
 from app.services.skills.views import version_values
 
@@ -51,7 +50,6 @@ class SkillWriter(SkillAccess):
 
     async def review(
         self,
-        library:  Library,
         source:   SkillSource,
         scope:    str,
         defaults: Optional[Dict[str, Any]] = None,
@@ -61,7 +59,6 @@ class SkillWriter(SkillAccess):
         Parse and validate content for a scope of a library.
 
         Args:
-            library: Where the skill is or will be.
             source: Markdown or structured fields.
             scope: The scope it will be saved in.
             defaults: Values for keys the content leaves out.
@@ -76,11 +73,10 @@ class SkillWriter(SkillAccess):
         if document is None:
             return None, report, None
 
-        return document, *(await self.examine(library, document, scope, previous, report))
+        return document, *(await self.examine(document, scope, previous, report))
 
     async def examine(
         self,
-        library:  Library,
         document: SkillDocument,
         scope:    str,
         previous: Optional[SkillDocument] = None,
@@ -97,7 +93,7 @@ class SkillWriter(SkillAccess):
         report.warnings += found.warnings
         report.flags = found.flags
 
-        visible = {entry.skill.slug: entry for entry in await self.entries(library)}
+        visible = {entry.skill.slug: entry for entry in await self.entries()}
         result = checks(document, visible)
 
         for item in result.dependencies:
@@ -105,7 +101,7 @@ class SkillWriter(SkillAccess):
                 report.warn('dependency', f'Dependency {item.id} {item.range} is {item.status}', 'depends_on')
 
         if report.valid:
-            references = await ReferenceResolver(self.session).resolve(document, library.vault_id, visible)
+            references = await ReferenceResolver(self.session).resolve(document, visible)
 
             for item in references:
                 if item.exists is False:
@@ -113,7 +109,7 @@ class SkillWriter(SkillAccess):
 
         return report, result
 
-    async def insert(self, library: Library, document: SkillDocument, report: ValidationReport, actor: str = 'user', scope: Optional[str] = None) -> Skill:
+    async def insert(self, document: SkillDocument, report: ValidationReport, actor: str = 'user', scope: Optional[str] = None) -> Skill:
         """
         Store a new skill with its first version.
 
@@ -123,9 +119,8 @@ class SkillWriter(SkillAccess):
 
         refuse_invalid(report)
 
-        scope = scope or library.scope
-        vault_id = library.vault_id if scope == SkillScope.VAULT.value else None
-        skill = Skill(slug=document.id, scope=scope, scope_key=scope_key(scope, vault_id), vault_id=vault_id, current_number=1, enabled=True)
+        scope = scope or SkillScope.GLOBAL.value
+        skill = Skill(slug=document.id, scope=scope, current_number=1, enabled=True)
 
         self.session.add(skill)
         await self.session.flush()

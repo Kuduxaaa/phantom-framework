@@ -8,24 +8,24 @@
 ## Отправка результатов
 
 Импортируйте SARIF 2.1.0 (его пишет большинство сканеров), отчёты Nuclei
-или ZAP, JSON или CSV в находки хранилища:
+или ZAP, JSON или CSV в находки рабочего пространства:
 
 ```bash
-curl -fsS -X POST "$PHANTOM/api/v1/vaults/$VAULT/findings/import" \
+curl -fsS -X POST "$PHANTOM/api/v1/findings/import" \
   -H "Authorization: Bearer $PHANTOM_TOKEN" -H 'Content-Type: application/json' \
   --data "$(jq -n --rawfile c results.sarif '{format: "sarif", content: $c, dry_run: true}')"
 ```
 
 С `dry_run: true` (по умолчанию) Phantom только показывает, что он
 запишет: новые находки, дубликаты и строки, отклонённые потому, что они
-вне области хранилища. Утвердите их тем же запросом с `dry_run: false`
+вне области рабочего пространства. Утвердите их тем же запросом с `dry_run: false`
 — вручную или на защищённом шаге конвейера. Результаты для хостов вне
-области хранилища отклоняются всегда, а цели никогда не создаются.
+области рабочего пространства отклоняются всегда, а цели никогда не создаются.
 
 ## Можно ли выпускать сборку
 
 ```bash
-curl -fsS "$PHANTOM/api/v1/vaults/$VAULT/findings/gate?fail_on=high&fail_on_overdue=true" \
+curl -fsS "$PHANTOM/api/v1/findings/gate?fail_on=high&fail_on_overdue=true" \
   -H "Authorization: Bearer $PHANTOM_TOKEN" | tee gate.json | jq -e .passed
 ```
 
@@ -57,10 +57,10 @@ curl -fsS "$PHANTOM/api/v1/vaults/$VAULT/findings/gate?fail_on=high&fail_on_over
 - name: Phantom gate
   env:
     PHANTOM: https://phantom.example.com
-    VAULT: 3
+    WORKSPACE: 3
     PHANTOM_TOKEN: ${{ secrets.PHANTOM_TOKEN }}
   run: |
-    curl -fsS "$PHANTOM/api/v1/vaults/$VAULT/findings/gate?fail_on=high" \
+    curl -fsS "$PHANTOM/api/v1/findings/gate?fail_on=high" \
       -H "Authorization: Bearer $PHANTOM_TOKEN" | tee gate.json | jq -e .passed
 ```
 

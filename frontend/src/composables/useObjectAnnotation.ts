@@ -10,12 +10,12 @@ import { realtime } from '@/api/realtime'
 import type { Annotation, AnnotationEvent, AnnotationKind } from '@/api/annotationTypes'
 import { useAnnotationsStore } from '@/stores/annotations'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { annotationOf, EMPTY_ANNOTATION, eventTouches, type ObjectAnnotation } from '@/utils/annotationObjects'
 
 export function useObjectAnnotation(kind: AnnotationKind, objectId: Ref<number>) {
   const annotations = useAnnotationsStore()
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const ui = useUiStore()
 
   const state = ref<ObjectAnnotation>({ ...EMPTY_ANNOTATION })
@@ -59,7 +59,7 @@ export function useObjectAnnotation(kind: AnnotationKind, objectId: Ref<number>)
   }
 
   const stop = realtime.on('annotation.updated', (message) => {
-    if (message.vault_id === vaults.activeId && eventTouches(message.data as AnnotationEvent, kind, objectId.value)) {
+    if (eventTouches(message.data as AnnotationEvent, kind, objectId.value)) {
       void load()
     }
   })

@@ -21,12 +21,11 @@ class NoteRepository(BaseRepository[Note]):
 
     model = Note
 
-    async def search(self, vault_id: int, criteria: NoteFilter) -> List[Tuple[Note, str, int]]:
+    async def search(self, criteria: NoteFilter) -> List[Tuple[Note, str, int]]:
         """
         One page of notes, without loading whole bodies.
 
         Args:
-            vault_id: Owning vault.
             criteria: Filters, terms and cursor.
 
         Returns:
@@ -34,7 +33,7 @@ class NoteRepository(BaseRepository[Note]):
         """
 
         rank = rank_of(criteria.terms)
-        conditions = filter_conditions(vault_id, criteria)
+        conditions = filter_conditions(criteria)
 
         if criteria.cursor is not None:
             conditions.append(after_cursor(rank, criteria.cursor))
@@ -51,10 +50,10 @@ class NoteRepository(BaseRepository[Note]):
 
         return [(note, head or '', int(score)) for note, head, score in result.all()]
 
-    async def with_heads(self, vault_id: int, ids: Sequence[int]) -> List[Tuple[Note, str]]:
+    async def with_heads(self, ids: Sequence[int]) -> List[Tuple[Note, str]]:
         """
-        Notes of a vault by id with the start of their bodies, in the
-        order of `ids`; ids of other vaults are left out.
+        Notes of a workspace by id with the start of their bodies, in the
+        order of `ids`; unknown ids are left out.
         """
 
         if not ids:
@@ -63,26 +62,26 @@ class NoteRepository(BaseRepository[Note]):
         result = await self.session.execute(
             select(Note, func.substr(Note.body, 1, EXCERPT_CHARS * 2))
             .options(defer(Note.body))
-            .where(Note.vault_id == vault_id, Note.id.in_(sorted(set(ids))))
+            .where(Note.id.in_(sorted(set(ids))))
         )
 
         found = {note.id: (note, head or '') for note, head in result.all()}
 
         return [found[note_id] for note_id in ids if note_id in found]
 
-    async def count_for_vault(self, vault_id: int) -> int:
+    async def count_all(self) -> int:
         """
-        Notes of a vault, archived ones included.
-        """
-
-        return await self.count(Note.vault_id == vault_id)
-
-    async def listing(self, vault_id: int, include_archived: bool) -> List[Tuple[int, str]]:
-        """
-        Id and title of a vault's notes, by id.
+        Notes of a workspace, archived ones included.
         """
 
-        query = select(Note.id, Note.title).where(Note.vault_id == vault_id).order_by(Note.id)
+        return await self.count()
+
+    async def listing(self, include_archived: bool) -> List[Tuple[int, str]]:
+        """
+        Id and title of a workspace's notes, by id.
+        """
+
+        query = select(Note.id, Note.title).order_by(Note.id)
 
         if not include_archived:
             query = query.where(Note.archived_at.is_(None))
@@ -91,12 +90,11 @@ class NoteRepository(BaseRepository[Note]):
 
         return [(int(note_id), title) for note_id, title in result.all()]
 
-    async def in_folders(self, vault_id: int, folder_ids: Optional[Sequence[int]], archived: bool, limit: int) -> List[Note]:
+    async def in_folders(self, folder_ids: Optional[Sequence[int]], archived: bool, limit: int) -> List[Note]:
         """
-        Notes of some folders (None: the whole vault), oldest first.
+        Notes of some folders (None: the whole workspace), oldest first.
 
         Args:
-            vault_id: Owning vault.
             folder_ids: Folders, or None for every note.
             archived: Include archived notes.
             limit: Most notes returned.
@@ -105,7 +103,7 @@ class NoteRepository(BaseRepository[Note]):
             Notes with their bodies.
         """
 
-        conditions: List[Any] = [Note.vault_id == vault_id]
+        conditions: List[Any] = []
 
         if folder_ids is not None:
             conditions.append(Note.folder_id.in_(list(folder_ids) or [-1]))
@@ -115,9 +113,9 @@ class NoteRepository(BaseRepository[Note]):
 
         return await self.list(*conditions, order_by=(Note.id,), limit=limit)
 
-    async def titles(self, vault_id: int, ids: Sequence[int]) -> List[Tuple[int, str, Optional[datetime]]]:
+    async def titles(self, ids: Sequence[int]) -> List[Tuple[int, str, Optional[datetime]]]:
         """
-        Id, title and archive time of the given notes of a vault.
+        Id, title and archive time of the given notes of a workspace.
         """
 
         if not ids:
@@ -125,7 +123,7 @@ class NoteRepository(BaseRepository[Note]):
 
         result = await self.session.execute(
             select(Note.id, Note.title, Note.archived_at)
-            .where(Note.vault_id == vault_id, Note.id.in_(sorted(set(ids))))
+            .where(Note.id.in_(sorted(set(ids))))
             .order_by(Note.id)
         )
 

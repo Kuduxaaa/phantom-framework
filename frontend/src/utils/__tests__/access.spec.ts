@@ -20,7 +20,7 @@ function row(over: Partial<AccessRow>): AccessRow {
 
 function check(rows: AccessRow[], trusted: string[] = []): AccessCheck {
   return {
-    id: 1, vault_id: 1, previous_id: null, name: 'Check', status: 'completed', actor: 'user', accounts: [],
+    id: 1, previous_id: null, name: 'Check', status: 'completed', actor: 'user', accounts: [],
     options: { unsafe: false, rate: 5, owner: 'p1', trusted }, skipped: {}, counts: {}, total: rows.length, sent: rows.length,
     error: null, created_at: null, finished_at: null, rows,
   }

@@ -68,9 +68,9 @@ def wait(client: TestClient, path: str, statuses: set, seconds: float = 60) -> d
     raise AssertionError(f'scan did not reach {statuses}: {scan["status"]}')
 
 
-def start_scan(client: TestClient, vault: dict, server: ThreadingHTTPServer) -> str:
-    target = client.post(f'/api/v1/vaults/{vault["id"]}/targets', json={'identifier': '127.0.0.1'}).json()
-    created = client.post(f'/api/v1/vaults/{vault["id"]}/scans', json={
+def start_scan(client: TestClient, workspace: dict, server: ThreadingHTTPServer) -> str:
+    target = client.post('/api/v1/targets', json={'identifier': '127.0.0.1'}).json()
+    created = client.post('/api/v1/scans', json={
         'target_id': target['id'],
         'url':       f'http://127.0.0.1:{server.server_address[1]}/',
         'config':    {'signatures': {'tags': ['xss', 'sqli']}},
@@ -78,16 +78,16 @@ def start_scan(client: TestClient, vault: dict, server: ThreadingHTTPServer) -> 
 
     assert created.status_code == 202, created.text
 
-    return f'/api/v1/vaults/{vault["id"]}/scans/{created.json()["id"]}'
+    return f'/api/v1/scans/{created.json()["id"]}'
 
 
-def test_pause_stops_requests_and_resume_finishes(client: TestClient, vault: dict, slow_server: ThreadingHTTPServer) -> None:
+def test_pause_stops_requests_and_resume_finishes(client: TestClient, workspace: dict, slow_server: ThreadingHTTPServer) -> None:
     """
     After a pause no new request leaves (one already sent may finish);
     after a resume the scan completes.
     """
 
-    path = start_scan(client, vault, slow_server)
+    path = start_scan(client, workspace, slow_server)
     wait(client, path, {'running'})
 
     deadline = time.time() + 30
@@ -122,12 +122,12 @@ def test_pause_stops_requests_and_resume_finishes(client: TestClient, vault: dic
     assert client.post(f'{path}/resume').status_code == 409
 
 
-def test_paused_scan_can_be_cancelled(client: TestClient, vault: dict, slow_server: ThreadingHTTPServer) -> None:
+def test_paused_scan_can_be_cancelled(client: TestClient, workspace: dict, slow_server: ThreadingHTTPServer) -> None:
     """
     Cancelling a paused scan ends it as cancelled.
     """
 
-    path = start_scan(client, vault, slow_server)
+    path = start_scan(client, workspace, slow_server)
     wait(client, path, {'running'})
 
     assert client.post(f'{path}/pause').json()['status'] == 'paused'

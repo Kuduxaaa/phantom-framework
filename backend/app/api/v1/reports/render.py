@@ -24,7 +24,7 @@ from app.services.reports import ReportExport
 from app.services.reports.render_service import PluginFormat
 
 
-router = APIRouter(prefix='/vaults/{vault_id}/reports/{report_id}', tags=['reports'])
+router = APIRouter(prefix='/reports/{report_id}', tags=['reports'])
 
 
 def download(export: ReportExport) -> Response:
@@ -64,19 +64,18 @@ def plugin_format_of(request: Request, plugin: Optional[str], format_id: Optiona
 
 
 @router.get('/validate', response_model=ValidationRead)
-async def validate_report(vault_id: int, report_id: int, reports: Reports) -> ValidationRead:
+async def validate_report(report_id: int, reports: Reports) -> ValidationRead:
     """
     Blocking errors and warnings: required sections, metadata, findings,
     broken references and evidence, credentials in the text, open
     comments.
     """
 
-    return await reports.renders.validate(vault_id, report_id)
+    return await reports.renders.validate(report_id)
 
 
 @router.get('/render', response_model=RenderRead)
 async def render_report(
-    vault_id:  int,
     report_id: int,
     reports:   Reports,
     format:    RenderFormat = RenderFormat.MARKDOWN,
@@ -88,13 +87,12 @@ async def render_report(
     HTML only in a sandboxed frame.
     """
 
-    return await reports.renders.preview(vault_id, report_id, format, view)
+    return await reports.renders.preview(report_id, format, view)
 
 
 @router.get('/export')
 async def export_report(
     request:       Request,
-    vault_id:      int,
     report_id:     int,
     reports:       Reports,
     session:       SessionDep,
@@ -116,13 +114,12 @@ async def export_report(
 
     chosen = plugin_format_of(request, plugin, plugin_format, session, container)
 
-    return download(await reports.renders.export(vault_id, report_id, format, view, reveal, force, chosen))
+    return download(await reports.renders.export(report_id, format, view, reveal, force, chosen))
 
 
 @router.get('/snapshots/{snapshot_id}/export')
 async def export_snapshot(
     request:       Request,
-    vault_id:      int,
     report_id:     int,
     snapshot_id:   int,
     reports:       Reports,
@@ -139,4 +136,4 @@ async def export_snapshot(
     the export policy.
     """
 
-    return download(await reports.renders.export_snapshot(vault_id, report_id, snapshot_id, format, view, reveal, plugin_format_of(request, plugin, plugin_format, session, container)))
+    return download(await reports.renders.export_snapshot(report_id, snapshot_id, format, view, reveal, plugin_format_of(request, plugin, plugin_format, session, container)))

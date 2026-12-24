@@ -2,7 +2,7 @@
 Scan requests in the HTTP history (`docs/guides/scans.md`, "Requests in
 history"): when a scan's `http.record_history` is on, every request the
 scan engines send (in scope, admitted, actually sent) is written to the
-vault's history as a flow with source `scan`, in batches, up to
+workspace's history as a flow with source `scan`, in batches, up to
 `MAX_RECORDED` per scan. Blocked and refused requests are not written;
 they stay in the scan log. On by default.
 """
@@ -32,7 +32,7 @@ ATTEMPTS = 2
 
 class ScanHistoryRecorder:
     """
-    Writes the requests of one scan to its vault's history.
+    Writes the requests of one scan to its workspace's history.
 
     Attributes:
         recorded: Requests written so far.
@@ -41,10 +41,9 @@ class ScanHistoryRecorder:
         written: Called with each batch: (exchange, flow id) pairs.
     """
 
-    def __init__(self, session_factory: async_sessionmaker[AsyncSession], bus: EventBus, vault_id: int, scope: ScopePolicy, limit: int = MAX_RECORDED):
+    def __init__(self, session_factory: async_sessionmaker[AsyncSession], bus: EventBus, scope: ScopePolicy, limit: int = MAX_RECORDED):
         self._session_factory = session_factory
         self._bus = bus
-        self._vault_id = vault_id
         self._scope = scope
         self._limit = limit
         self._pending: List[Dict[str, Any]] = []
@@ -76,7 +75,6 @@ class ScanHistoryRecorder:
         answer = (response.get('raw') or '').encode('utf-8')
 
         return ProxyFlow(
-            vault_id           = self._vault_id,
             source             = FlowSource.SCAN,
             method             = (exchange.get('method') or 'GET').upper()[:16],
             scheme             = url.scheme or 'http',
@@ -134,4 +132,4 @@ class ScanHistoryRecorder:
             self.written([(exchange, flow.id) for exchange, flow in zip(queued, batch)])
 
         for flow in batch:
-            await self._bus.emit('proxy.flow', summary(flow).model_dump(mode='json'), vault_id=self._vault_id)
+            await self._bus.emit('proxy.flow', summary(flow).model_dump(mode='json'))

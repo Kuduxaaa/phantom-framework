@@ -39,7 +39,7 @@ def read(client: TestClient, collection_id: int, indexes: list) -> list:
 
 
 @pytest.mark.parametrize('cached', [True, False])
-def test_reader_serves_every_access_pattern(client: TestClient, vault: dict, monkeypatch: pytest.MonkeyPatch, cached: bool) -> None:
+def test_reader_serves_every_access_pattern(client: TestClient, workspace: dict, monkeypatch: pytest.MonkeyPatch, cached: bool) -> None:
     """
     Sequential reads, wrap-around to the start (the inner set of a
     cluster bomb), a jump (a resumed attack) and a missing index give the
@@ -50,8 +50,8 @@ def test_reader_serves_every_access_pattern(client: TestClient, vault: dict, mon
         monkeypatch.setattr(payloads, 'COLLECTION_CACHE_ITEMS', 2)
         monkeypatch.setattr(payloads, 'COLLECTION_PAGE', 3)
 
-    collection = create_collection(client, 'Ten', vault['id'])
-    append(client, collection, [f'v{index}' for index in range(10)], vault['id'])
+    collection = create_collection(client, 'Ten')
+    append(client, collection, [f'v{index}' for index in range(10)])
 
     order = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 7, 8, 10]
     expected = [f'v{index}' for index in order[:-1]] + [None]

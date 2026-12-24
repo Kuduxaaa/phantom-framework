@@ -3,19 +3,15 @@
  * (reference: `docs/guides/payloads.md`).
  */
 
-export type PayloadScope = 'vault' | 'global'
 export type PayloadActor = 'user' | 'agent'
 export type PayloadSourceKind = 'manual' | 'clipboard' | 'import' | 'flow'
 export type PayloadFlowPart = 'request' | 'response' | 'url' | 'request_headers' | 'request_body' | 'response_headers' | 'response_body'
 export type PayloadFormat = 'txt' | 'csv' | 'json'
 export type PayloadSeparator = 'newline' | 'comma' | 'semicolon' | 'tab' | 'null' | 'custom'
-export type DuplicateTarget = 'same' | 'vault' | 'global'
 
 export interface PayloadCollection {
   id:          number
   uid:         string
-  vault_id:    number | null
-  scope:       PayloadScope
   name:        string
   description: string | null
   category:    string | null
@@ -43,7 +39,6 @@ export interface PayloadCollectionInput {
 export interface PayloadSource {
   kind:     PayloadSourceKind
   ref:      string | null
-  vault_id: number | null
   flow_id:  number | null
   part:     PayloadFlowPart | null
 }

@@ -2,7 +2,7 @@
 Authenticating MCP requests and keeping the agent registry current.
 
 `authenticate` turns a bearer credential into a `Principal`: the token's
-grants and vaults, read from the database on every request, so a change
+grants and workspace, read from the database on every request, so a change
 or a revocation applies to the very next request. `identify` attributes
 the request to a registry agent: `initialize` records what the client
 declared (name, version, protocol, capabilities) and marks it
@@ -90,7 +90,6 @@ class AgentAuthService(AgentAccess):
 
         await self.touch_token(token, address)
 
-        vaults = None if token.all_vaults else frozenset((await self.tokens.vaults_of([token.id]))[token.id])
         agent = await self.agents.latest_of(token.id)
 
         await self.commit()
@@ -98,7 +97,6 @@ class AgentAuthService(AgentAccess):
         return Principal(
             kind        = PrincipalKind.AGENT,
             grants      = GrantSet.parse(token.grants or {}),
-            vault_ids   = vaults,
             agent_id    = agent.id if agent is not None else None,
             token_id    = token.id,
             token_label = label(token.lookup),

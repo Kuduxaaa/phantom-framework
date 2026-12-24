@@ -8,9 +8,6 @@ from typing import Annotated
 
 from pydantic import Field
 
-
-VaultId = Annotated[int, Field(description='Workspace id (from vault_list).')]
-
 TargetId = Annotated[int, Field(description='Target id within the workspace (from target_list).')]
 
 FindingId = Annotated[int, Field(description='Finding id within the workspace (from finding_list).')]

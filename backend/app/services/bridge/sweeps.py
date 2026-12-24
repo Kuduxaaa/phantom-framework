@@ -113,7 +113,6 @@ class SweepService(TaskService):
             await self.log.record(
                 EventType.APPROVAL_DECIDED,
                 {'approval_id': approval.id, 'task_id': approval.task_id, 'state': 'expired', 'reason': 'expired'},
-                vault_id        = approval.vault_id,
                 agent_id        = approval.requested_by_agent_id,
                 conversation_id = approval.conversation_id,
                 data            = {'approval': approval_read(approval, await self.public_ids([approval.requested_by_agent_id])).model_dump(mode='json')},

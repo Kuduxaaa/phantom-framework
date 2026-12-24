@@ -39,7 +39,6 @@ async def hello(payload: Hello, request: Request, caller: Caller, bridge: Bridge
 async def list_conversations(
     caller:   Caller,
     bridge:   Bridge,
-    vault_id: int = Query(ge=1),
     search:   Optional[str] = Query(default=None, max_length=200),
     pinned:   Optional[bool] = None,
     archived: bool = False,
@@ -47,11 +46,11 @@ async def list_conversations(
     limit:    int = Query(default=DEFAULT_PAGE, ge=1, le=MAX_PAGE),
 ) -> ConversationPage:
     """
-    Conversations of a vault, pinned first then by recent activity; an
+    Conversations of a workspace, pinned first then by recent activity; an
     agent sees only its own.
     """
 
-    return await bridge.conversations.page(caller, vault_id, search, pinned, archived, offset, limit)
+    return await bridge.conversations.page(caller, search, pinned, archived, offset, limit)
 
 
 @router.post('/conversations', response_model=ConversationRead, status_code=status.HTTP_201_CREATED)

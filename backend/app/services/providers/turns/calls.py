@@ -59,7 +59,6 @@ class CallContext:
     principal:    Principal
     handle:       TurnHandle
     conversation: int
-    vault_id:     int
     task_id:      int
     lease_id:     str
     provider:     str
@@ -184,7 +183,7 @@ async def run_call(context: CallContext, call: ToolCall) -> Tuple[str, bool]:
         return await context.helpers.call(call.arguments or {})
 
     capability: Optional[Capability] = context.offered.get(call.name)
-    arguments = {key: value for key, value in (call.arguments or {}).items() if key != 'vault_id'}
+    arguments = dict(call.arguments or {})
 
     await context.bridge.post(context.conversation, MessageType.TOOL_CALL, f'{call.name} {shown(arguments)}', context.task_id, refs_of(arguments))
 
@@ -230,7 +229,7 @@ async def run_call(context: CallContext, call: ToolCall) -> Tuple[str, bool]:
 
         principal = replace(principal, cleared=True)
 
-    outcome = await context.tools.call(replace(principal, prompted=True), capability, arguments, context.vault_id, context.conversation)
+    outcome = await context.tools.call(replace(principal, prompted=True), capability, arguments, context.conversation)
 
     if outcome.code == 'approval_required' and not principal.cleared:
         if signature in context.denied:
@@ -251,7 +250,7 @@ async def run_call(context: CallContext, call: ToolCall) -> Tuple[str, bool]:
 
             return await record(context, call.name, Outcome(False, json.dumps({'error': {'code': 'denied', 'message': 'The user denied this step'}}), 'denied')), False
 
-        outcome = await context.tools.call(replace(principal, cleared=True), capability, arguments, context.vault_id, context.conversation)
+        outcome = await context.tools.call(replace(principal, cleared=True), capability, arguments, context.conversation)
 
     return await record(context, call.name, outcome), not outcome.ok
 

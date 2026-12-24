@@ -23,7 +23,7 @@ vi.mock('@/api/resources', () => ({
 const { default: PWebhookForm } = await import('@/components/settings/webhooks/PWebhookForm.vue')
 
 function hook(fields: Partial<Webhook> = {}): Webhook {
-  return { id: 1, name: 'Jira', url: 'https://hooks.test/x', mode: 'remote', format: 'phantom', events: ['finding.created'], vault_ids: null, enabled: true, delivered: 0, failing: 0, created_at: '', updated_at: '', ...fields }
+  return { id: 1, name: 'Jira', url: 'https://hooks.test/x', mode: 'remote', format: 'phantom', events: ['finding.created'], enabled: true, delivered: 0, failing: 0, created_at: '', updated_at: '', ...fields }
 }
 
 describe('webhook form', () => {
@@ -51,7 +51,7 @@ describe('webhook form', () => {
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
-    expect(created).toEqual([{ name: 'Local bridge', url: 'http://127.0.0.1:9000/hook', format: 'phantom', events: ['finding.created'], vault_ids: null, local_confirmed: true }])
+    expect(created).toEqual([{ name: 'Local bridge', url: 'http://127.0.0.1:9000/hook', format: 'phantom', events: ['finding.created'], local_confirmed: true }])
     expect(wrapper.emitted('created')?.[0]?.[0]).toMatchObject({ secret: 'whsec_abc' })
   })
 })

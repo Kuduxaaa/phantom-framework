@@ -3,7 +3,7 @@ Launching Phantom's research browser (`docs/guides/research-browser.md`,
 `docs/design/browser-audit.md`).
 
 A Chrome or Chromium of the system runs with a profile of its own per
-vault, its traffic sent through Phantom's proxy (loopback included, so
+workspace, its traffic sent through Phantom's proxy (loopback included, so
 local labs are captured too), Phantom's per-host certificates accepted
 by their key pin instead of a CA installed in the system, the DevTools
 port bound to loopback only, and Chrome's own background traffic
@@ -94,7 +94,7 @@ def arguments(profile: Path, proxy: str, debug_port: int, pin: str, start_url: s
     The command line after the executable.
 
     Args:
-        profile: The vault's profile directory.
+        profile: The workspace's profile directory.
         proxy: Phantom's proxy as `host:port`.
         debug_port: Loopback DevTools port.
         pin: SPKI pin of Phantom's per-host certificates.

@@ -2,11 +2,10 @@
 Scheduled history retention.
 
 A background task applies the saved retention policy (`proxy.retention`)
-to every vault every `interval_minutes`, while the policy is enabled and
+every `interval_minutes`, while the policy is enabled and
 sets at least one limit. Saving a policy restarts the interval, so a new
 policy first runs one full interval after it was saved; `POST
-/vaults/{id}/flows/prune` applies it at once. Each vault is pruned in its
-own transaction, so a failure in one vault does not stop the others.
+/flows/prune` applies it at once.
 """
 
 import asyncio
@@ -111,40 +110,30 @@ class RetentionRuntime:
 
     async def run_once(self) -> RetentionRun:
         """
-        Apply the saved policy to every vault now.
+        Apply the saved policy now.
 
         Returns:
             The run's outcome, also kept as `last_run`.
         """
 
-        limits = self.policy.limits()
         deleted = 0
         size = 0
-        vaults = 0
         error: Optional[str] = None
 
-        async with self._session_factory() as session:
-            vault_ids = await RetentionService(session, self._bus).vault_ids()
+        try:
+            async with self._session_factory() as session:
+                result = await RetentionService(session, self._bus).enforce(self.policy.limits())
 
-        for vault_id in vault_ids:
-            try:
-                async with self._session_factory() as session:
-                    result = await RetentionService(session, self._bus).enforce(vault_id, limits)
+            deleted, size = result.deleted, result.bytes
 
-            except SQLAlchemyError as failure:
-                logger.exception('Retention failed for vault %d', vault_id)
-                error = f'workspace {vault_id}: {failure.__class__.__name__}'
+        except SQLAlchemyError as failure:
+            logger.exception('Retention failed')
+            error = failure.__class__.__name__
 
-                continue
-
-            vaults += 1
-            deleted += result.deleted
-            size += result.bytes
-
-        self.last_run = RetentionRun(at=datetime.now(timezone.utc), vaults=vaults, deleted=deleted, bytes=size, error=error)
+        self.last_run = RetentionRun(at=datetime.now(timezone.utc), deleted=deleted, bytes=size, error=error)
 
         if deleted:
-            logger.info('Retention pruned %d flows (%d body bytes) in %d vaults', deleted, size, vaults)
+            logger.info('Retention pruned %d flows (%d body bytes)', deleted, size)
 
         return self.last_run
 

@@ -40,7 +40,7 @@ MAX_VALUE = 200
 
 WINDOW_PATTERN = r'^[A-Za-z0-9_-]{1,64}$'
 
-PARTS = ('vault_id', 'module', 'page', 'open', 'selection', 'visible', 'filters', 'state')
+PARTS = ('module', 'page', 'open', 'selection', 'visible', 'filters', 'state')
 
 Scalar = Union[bool, int, float, str, None]
 
@@ -146,8 +146,6 @@ class WorkspaceContext(BaseModel):
     """
 
     model_config = ConfigDict(extra='forbid')
-
-    vault_id:  Optional[int] = Field(default=None, ge=1)
     module:    Optional[str] = Field(default=None, max_length=40, pattern=r'^[a-z_-]+$')
     page:      Optional[str] = Field(default=None, max_length=80, pattern=r'^[a-z0-9_/-]+$')
     open:      List[Ref] = Field(default_factory=list, max_length=MAX_OPEN)

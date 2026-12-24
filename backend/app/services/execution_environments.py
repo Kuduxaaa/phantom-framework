@@ -1,7 +1,7 @@
 """
 Managing private execution environments
 (`docs/guides/execution-environments.md`): the user approves an
-environment for chosen vaults and networks, gets its token once, can
+environment for chosen workspace and networks, gets its token once, can
 rotate or disable it, and removes it. A worker presents the token to
 take work; a disabled environment or an unknown token gets nothing.
 """
@@ -14,13 +14,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.environments import PREFIX, new_token, parse_networks, token_hash
 from app.core.exceptions import InvalidValueError, NotFoundError, PermissionDeniedError
-from app.models import ExecutionEnvironment, Scan, ScanStatus, Vault
+from app.models import ExecutionEnvironment, Scan, ScanStatus
 from app.schemas.execution_environment import EnvironmentCreate, EnvironmentRead, EnvironmentSecret, EnvironmentUpdate
 
 
 def read(row: ExecutionEnvironment, queued: int = 0, running: int = 0) -> EnvironmentRead:
     return EnvironmentRead(
-        id=row.id, name=row.name, token_prefix=row.token_prefix, vault_ids=list(row.vault_ids or []), networks=list(row.networks or []),
+        id=row.id, name=row.name, token_prefix=row.token_prefix, networks=list(row.networks or []),
         enabled=bool(row.enabled), last_seen_at=row.last_seen_at, created_at=row.created_at, queued=queued, running=running,
     )
 
@@ -41,15 +41,6 @@ class ExecutionEnvironments:
             raise NotFoundError('Execution environment', environment_id)
 
         return row
-
-    async def checked_vaults(self, vault_ids: List[int]) -> List[int]:
-        wanted = sorted(set(vault_ids))
-        found = set((await self.session.execute(select(Vault.id).where(Vault.id.in_(wanted)))).scalars())
-
-        if len(found) != len(wanted):
-            raise InvalidValueError('One of the workspaces does not exist', details={'field': 'vault_ids'})
-
-        return wanted
 
     @staticmethod
     def checked_networks(networks: List[str]) -> List[str]:
@@ -78,7 +69,6 @@ class ExecutionEnvironments:
             name         = payload.name.strip(),
             token_hash   = token_hash(token),
             token_prefix = token[:len(PREFIX) + 6],
-            vault_ids    = await self.checked_vaults(payload.vault_ids),
             networks     = self.checked_networks(payload.networks),
             enabled      = True,
         )
@@ -94,9 +84,6 @@ class ExecutionEnvironments:
 
         if payload.name is not None:
             row.name = payload.name.strip()
-
-        if payload.vault_ids is not None:
-            row.vault_ids = await self.checked_vaults(payload.vault_ids)
 
         if payload.networks is not None:
             row.networks = self.checked_networks(payload.networks)

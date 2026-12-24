@@ -6,7 +6,7 @@ One syntax, written in the Markdown body:
     [[finding:3]]              a reference
     [[flow:812|login replay]]  a reference with the text to show
 
-`kind` is one of `LinkKind`, `id` the object's numeric id in the vault,
+`kind` is one of `LinkKind`, `id` the object's numeric id in the workspace,
 and the optional text after `|` (up to 200 characters, no `]` or line
 break) is what a reader sees instead of the object's own label.
 References inside fenced code blocks and inline code spans are text,
@@ -14,7 +14,7 @@ not references. Nothing is copied from the object: the note keeps only
 the kind and the id, and reads resolve them to the object's current
 label, or report it missing.
 
-`[[file:id]]` names a file of the vault's workspace. A Markdown file that
+`[[file:id]]` names a file of the workspace's workspace. A Markdown file that
 is a note and the note itself are one document: graph and backlinks read
 `[[file:id]]` of such a file as `[[note:id]]` of its note.
 """

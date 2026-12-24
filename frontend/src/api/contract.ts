@@ -9,7 +9,7 @@
 
 import type { CollectionItem, RequestCollection } from './collectionTypes'
 import type { AuthorizationDecision, Engagement, ScopeEntry, SequencerReport } from './types'
-import type { FileAttachment, FileRevision, VaultFile } from './fileTypes'
+import type { FileAttachment, FileRevision, ResearchFile } from './fileTypes'
 import type { AttachmentRead, DecisionRead, EngagementRead, FileRead, FileRevisionRead, ScopeEntryRead, SequencerRead, RequestCollectionRead, CollectionItemRead } from './generated/schema'
 
 /**
@@ -30,7 +30,7 @@ export type ContractChecks = [
   Expect<Problems<Covered<Omit<Engagement, 'today' | 'refused_now' | 'windows'>, EngagementRead>>>,
   Expect<Problems<Covered<AuthorizationDecision, DecisionRead>>>,
   Expect<Problems<Covered<FileAttachment, AttachmentRead>>>,
-  Expect<Problems<Covered<VaultFile, FileRead>>>,
+  Expect<Problems<Covered<ResearchFile, FileRead>>>,
   Expect<Problems<Covered<FileRevision, FileRevisionRead>>>,
   Expect<Problems<Covered<Omit<SequencerReport, 'positions' | 'fips'>, SequencerRead>>>,
   Expect<Problems<Covered<RequestCollection, RequestCollectionRead>>>,

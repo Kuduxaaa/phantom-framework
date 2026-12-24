@@ -7,7 +7,6 @@ from sqlalchemy import (
     Boolean,
     Column,
     Enum as SaEnum,
-    ForeignKey,
     Index,
     Integer,
     JSON,
@@ -16,7 +15,7 @@ from sqlalchemy import (
     false,
 )
 
-from sqlalchemy.orm import relationship, backref
+from sqlalchemy.orm import relationship
 from sqlalchemy.types import TypeDecorator
 
 from app.core.scope_patterns import netloc
@@ -72,7 +71,7 @@ class HeaderPairs(TypeDecorator):
 
 class ProxyFlow(BaseModel):
     """
-    One HTTP request/response exchange in a vault's history.
+    One HTTP request/response exchange in a workspace's history.
 
     Bodies are stored as raw bytes, truncated to the configured body limit;
     the `*_truncated` flags record when that happened. They live apart from
@@ -84,16 +83,13 @@ class ProxyFlow(BaseModel):
     `intercepted` and `edited` record that a side of the exchange was held in
     intercept and edited before it was sent; the stored messages are always
     the ones that were actually sent. `import_batch` names the HAR import
-    an imported flow came from. Retention prunes by `created_at` per vault
-    (`ix_flow_vault_created`, `docs/guides/proxy/capture.md`). `kind` is 'websocket' for
+    an imported flow came from. Retention prunes by `created_at`
+    (`ix_flow_created`, `docs/guides/proxy/capture.md`). `kind` is 'websocket' for
     the handshake of a WebSocket session; its frames go with the flow
     (ON DELETE CASCADE).
     """
 
     __tablename__ = 'proxy_flows'
-
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False, index=True)
-    vault = relationship('Vault', backref=backref('proxy_flows', cascade='all, delete-orphan', passive_deletes=True))
 
     source = Column(SaEnum(FlowSource), default=FlowSource.PROXY, nullable=False)
 
@@ -176,9 +172,8 @@ class ProxyFlow(BaseModel):
         self._set_body('response', data)
 
     __table_args__ = (
-        Index('ix_flow_vault_id_desc', 'vault_id', 'id'),
-        Index('ix_flow_vault_created', 'vault_id', 'created_at'),
-        Index('ix_flow_vault_label', 'vault_id', 'session_label'),
+        Index('ix_flow_created', 'created_at'),
+        Index('ix_flow_label', 'session_label'),
         {'sqlite_autoincrement': True},
     )
 

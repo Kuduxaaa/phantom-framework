@@ -3,7 +3,7 @@ Payload library references in signatures (`docs/guides/signatures.md`).
 
 A request's `payloads` maps each placeholder to a list of values, or to
 a reference to a payload collection: `collection:<id>`. Before a scan
-runs, the runner loads the referenced collections the scan's vault can
+runs, the runner loads the referenced collections the scan's workspace can
 reach (its own and the global ones) and puts their values in place, so
 the scanner only ever sees lists. A signature whose reference cannot be
 resolved is skipped, never run with an empty list.

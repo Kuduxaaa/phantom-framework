@@ -51,23 +51,23 @@ def nmap(port: int) -> str:
     )
 
 
-def test_probe_reads_technologies_from_the_answer(client: TestClient, vault: dict, site: ThreadingHTTPServer) -> None:
+def test_probe_reads_technologies_from_the_answer(client: TestClient, workspace: dict, site: ThreadingHTTPServer) -> None:
     port = site.server_address[1]
-    imported = client.post(f'/api/v1/vaults/{vault["id"]}/assets/import', json={'format': 'nmap', 'content': nmap(port), 'dry_run': False})
+    imported = client.post('/api/v1/assets/import', json={'format': 'nmap', 'content': nmap(port), 'dry_run': False})
 
     assert imported.status_code == 200, imported.text
 
-    result = client.post(f'/api/v1/vaults/{vault["id"]}/assets/probe', json={})
+    result = client.post('/api/v1/assets/probe', json={})
 
     assert result.status_code == 200, result.text
     assert {'host': '127.0.0.1', 'url': f'http://127.0.0.1:{port}/', 'status': 200} in result.json()['answered']
     assert site.hits == ['/']
 
-    technologies = {item['value'].lower() for item in client.get(f'/api/v1/vaults/{vault["id"]}/assets', params={'type': 'technology', 'limit': 50}).json()['items']}
+    technologies = {item['value'].lower() for item in client.get('/api/v1/assets', params={'type': 'technology', 'limit': 50}).json()['items']}
 
     assert any('nginx' in value for value in technologies), technologies
     assert any('php' in value for value in technologies), technologies
 
-    flows = client.get(f'/api/v1/vaults/{vault["id"]}/flows').json()
+    flows = client.get('/api/v1/flows').json()
 
     assert any(flow['source'] == 'replay' and flow['port'] == port for flow in flows)

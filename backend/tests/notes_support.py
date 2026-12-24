@@ -11,94 +11,94 @@ from sqlalchemy import select, text
 
 from app.models.notes import NoteRevision
 
-from tests.annotations_support import vault_url
+from tests.annotations_support import workspace_url
 
 
 JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U'
 
 
-def notes_url(vault_id: int) -> str:
+def notes_url() -> str:
     """
-    The note routes of a vault.
+    The note routes of a workspace.
     """
 
-    return f'{vault_url(vault_id)}/notes'
+    return f'{workspace_url()}/notes'
 
 
-def create(client: TestClient, vault_id: int, status: int = 201, **fields: Any) -> Dict[str, Any]:
+def create(client: TestClient, status: int = 201, **fields: Any) -> Dict[str, Any]:
     """
     Create a note.
     """
 
-    response = client.post(notes_url(vault_id), json=fields)
+    response = client.post(notes_url(), json=fields)
 
     assert response.status_code == status, response.text
 
     return response.json()
 
 
-def patch(client: TestClient, vault_id: int, note_id: int, status: int = 200, **fields: Any) -> Dict[str, Any]:
+def patch(client: TestClient, note_id: int, status: int = 200, **fields: Any) -> Dict[str, Any]:
     """
     Change a note.
     """
 
-    response = client.patch(f'{notes_url(vault_id)}/{note_id}', json=fields)
+    response = client.patch(f'{notes_url()}/{note_id}', json=fields)
 
     assert response.status_code == status, response.text
 
     return response.json()
 
 
-def read(client: TestClient, vault_id: int, note_id: int, status: int = 200) -> Dict[str, Any]:
+def read(client: TestClient, note_id: int, status: int = 200) -> Dict[str, Any]:
     """
     Read one note.
     """
 
-    response = client.get(f'{notes_url(vault_id)}/{note_id}')
+    response = client.get(f'{notes_url()}/{note_id}')
 
     assert response.status_code == status, response.text
 
     return response.json()
 
 
-def page(client: TestClient, vault_id: int, status: int = 200, **query: Any) -> Dict[str, Any]:
+def page(client: TestClient, status: int = 200, **query: Any) -> Dict[str, Any]:
     """
     One page of the note list.
     """
 
-    response = client.get(notes_url(vault_id), params=query)
+    response = client.get(notes_url(), params=query)
 
     assert response.status_code == status, response.text
 
     return response.json()
 
 
-def titles(client: TestClient, vault_id: int, **query: Any) -> List[str]:
+def titles(client: TestClient, **query: Any) -> List[str]:
     """
     Titles of the first page of the note list.
     """
 
-    return [item['title'] for item in page(client, vault_id, **query)['items']]
+    return [item['title'] for item in page(client, **query)['items']]
 
 
-def folder(client: TestClient, vault_id: int, name: str, parent_id: Optional[int] = None, status: int = 201) -> Dict[str, Any]:
+def folder(client: TestClient, name: str, parent_id: Optional[int] = None, status: int = 201) -> Dict[str, Any]:
     """
     Create a folder.
     """
 
-    response = client.post(f'{notes_url(vault_id)}/folders', json={'name': name, 'parent_id': parent_id})
+    response = client.post(f'{notes_url()}/folders', json={'name': name, 'parent_id': parent_id})
 
     assert response.status_code == status, response.text
 
     return response.json()
 
 
-def revisions(client: TestClient, vault_id: int, note_id: int) -> List[Dict[str, Any]]:
+def revisions(client: TestClient, note_id: int) -> List[Dict[str, Any]]:
     """
     A note's revision list.
     """
 
-    response = client.get(f'{notes_url(vault_id)}/{note_id}/revisions')
+    response = client.get(f'{notes_url()}/{note_id}/revisions')
 
     assert response.status_code == 200, response.text
 

@@ -111,12 +111,12 @@ def test_accept_value_is_checked() -> None:
     assert not other.upgraded and other.status == 200
 
 
-def test_paths_that_upgrade_become_assets(client: TestClient, vault: dict, server: Server, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_paths_that_upgrade_become_assets(client: TestClient, workspace: dict, server: Server, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(service, 'FALLBACK', [('http', server.port)])
     monkeypatch.setattr(service, 'PATHS', ('/', '/ws', '/hub'))
-    client.post(f'/api/v1/vaults/{vault["id"]}/assets/import', json={'format': 'csv', 'content': 'type,value\nip,127.0.0.1\n', 'dry_run': False})
+    client.post('/api/v1/assets/import', json={'format': 'csv', 'content': 'type,value\nip,127.0.0.1\n', 'dry_run': False})
 
-    result = client.post(f'/api/v1/vaults/{vault["id"]}/assets/websockets', json={})
+    result = client.post('/api/v1/assets/websockets', json={})
 
     assert result.status_code == 200, result.text
     assert result.json()['tried'] == 3
@@ -124,34 +124,34 @@ def test_paths_that_upgrade_become_assets(client: TestClient, vault: dict, serve
     assert result.json()['found'][0]['protocol'] == 'graphql-ws'
     assert result.json()['created'] >= 1
 
-    sockets = client.get(f'/api/v1/vaults/{vault["id"]}/assets', params={'type': 'websocket', 'limit': 50}).json()['items']
+    sockets = client.get('/api/v1/assets', params={'type': 'websocket', 'limit': 50}).json()['items']
 
     assert any(item['value'].endswith(f':{server.port}/ws') for item in sockets)
     assert all(extra == b'' for extra in server.extra)
 
 
-def test_no_service_is_reported(client: TestClient, vault: dict, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_no_service_is_reported(client: TestClient, workspace: dict, monkeypatch: pytest.MonkeyPatch) -> None:
     closed = socket.socket()
     closed.bind(('127.0.0.1', 0))
     port = closed.getsockname()[1]
     closed.close()
 
     monkeypatch.setattr(service, 'FALLBACK', [('http', port)])
-    client.post(f'/api/v1/vaults/{vault["id"]}/assets/import', json={'format': 'csv', 'content': 'type,value\nip,127.0.0.1\n', 'dry_run': False})
+    client.post('/api/v1/assets/import', json={'format': 'csv', 'content': 'type,value\nip,127.0.0.1\n', 'dry_run': False})
 
-    result = client.post(f'/api/v1/vaults/{vault["id"]}/assets/websockets', json={}).json()
+    result = client.post('/api/v1/assets/websockets', json={}).json()
 
     assert result['found'] == []
     assert {'host': f'127.0.0.1:{port}', 'reason': 'no answer'} in result['skipped']
 
 
-def test_emergency_stop_refuses(client: TestClient, vault: dict) -> None:
+def test_emergency_stop_refuses(client: TestClient, workspace: dict) -> None:
     client.post('/api/v1/system/halt', json={'reason': 'test'})
-    halted = client.post(f'/api/v1/vaults/{vault["id"]}/assets/websockets', json={})
+    halted = client.post('/api/v1/assets/websockets', json={})
     client.post('/api/v1/system/resume')
 
     assert halted.status_code in (409, 423), halted.text
 
 
-def test_agents_cannot_run_it(client: TestClient, vault: dict) -> None:
-    assert client.post(f'/api/v1/vaults/{vault["id"]}/assets/websockets', json={}, headers={'Authorization': 'Bearer phm_pat_x'}).status_code == 403
+def test_agents_cannot_run_it(client: TestClient, workspace: dict) -> None:
+    assert client.post('/api/v1/assets/websockets', json={}, headers={'Authorization': 'Bearer phm_pat_x'}).status_code == 403

@@ -46,7 +46,7 @@ def leaks(result: Any) -> list:
     return [secret for secret in SECRETS if secret in text]
 
 
-def capture(client: TestClient, vault: dict, echo: EchoServer, settings: Settings, pool: ThreadPoolExecutor) -> Dict[str, Any]:
+def capture(client: TestClient, workspace: dict, echo: EchoServer, settings: Settings, pool: ThreadPoolExecutor) -> Dict[str, Any]:
     """
     Send one credential-carrying request through the proxy started over MCP.
 
@@ -54,7 +54,7 @@ def capture(client: TestClient, vault: dict, echo: EchoServer, settings: Setting
         The flow summary as listed by flow_list.
     """
 
-    tool(client, 'proxy_start', vault_id=vault['id'])
+    tool(client, 'proxy_start')
 
     response = browse(
         pool, settings, 'POST', f'{echo.url}/login?user=alice&access_token={QUERY_TOKEN}',
@@ -65,7 +65,7 @@ def capture(client: TestClient, vault: dict, echo: EchoServer, settings: Setting
     assert response.status_code == 200
 
     page = wait_until(lambda: (lambda result: result if result['flows'] else None)(
-        tool(client, 'flow_list', vault_id=vault['id'])
+        tool(client, 'flow_list')
     ))
 
     return page
@@ -85,7 +85,7 @@ def set_policy(client: TestClient, **policy: Any) -> Dict[str, Any]:
 
 def test_mcp_client_cannot_read_raw_secrets_or_change_the_policy(
     client:   TestClient,
-    vault:    dict,
+    workspace:    dict,
     echo:     EchoServer,
     settings: Settings,
     pool:     ThreadPoolExecutor,
@@ -96,14 +96,14 @@ def test_mcp_client_cannot_read_raw_secrets_or_change_the_policy(
     tool or a replay to the workstation, and the stored data is untouched.
     """
 
-    page = capture(client, vault, echo, settings, pool)
+    page = capture(client, workspace, echo, settings, pool)
     flow_id = page['flows'][0]['id']
 
     assert page['redacted'] is True
     assert leaks(page) == []
     assert page['flows'][0]['query'].startswith('user=alice&access_token=••••••••')
 
-    detail = tool(client, 'flow_get', vault_id=vault['id'], flow_id=flow_id)
+    detail = tool(client, 'flow_get', flow_id=flow_id)
     headers = dict(detail['request_headers'])
 
     assert detail['redacted'] is True
@@ -113,18 +113,18 @@ def test_mcp_client_cannot_read_raw_secrets_or_change_the_policy(
     assert json.loads(detail['request_body']['content'])['user'] == 'alice'
 
     for part in ('request', 'response'):
-        body = tool(client, 'flow_body', vault_id=vault['id'], flow_id=flow_id, part=part)
+        body = tool(client, 'flow_body', flow_id=flow_id, part=part)
 
         assert body['redacted'] is True
         assert leaks(base64.b64decode(body['data']).decode('utf-8')) == []
 
-    denied = tool_error(client, 'flow_get', vault_id=vault['id'], flow_id=flow_id, reveal_secrets=True)
+    denied = tool_error(client, 'flow_get', flow_id=flow_id, reveal_secrets=True)
 
     assert denied['code'] == 'permission_denied'
     assert 'reveal' in denied['message']
-    assert tool_error(client, 'flow_body', vault_id=vault['id'], flow_id=flow_id, part='request', reveal_secrets=True)['code'] == 'permission_denied'
+    assert tool_error(client, 'flow_body', flow_id=flow_id, part='request', reveal_secrets=True)['code'] == 'permission_denied'
 
-    is_error, result = call(client, 'flow_replay', vault_id=vault['id'], method='PUT', url='http://127.0.0.1:8000/api/v1/settings/redaction', body='{"mcp":{"mode":"reveal"}}')
+    is_error, result = call(client, 'flow_replay', method='PUT', url='http://127.0.0.1:8000/api/v1/settings/redaction', body='{"mcp":{"mode":"reveal"}}')
 
     assert is_error and result['error']['code'] == 'permission_denied'
 
@@ -133,7 +133,7 @@ def test_mcp_client_cannot_read_raw_secrets_or_change_the_policy(
     assert not [name for name in names if 'redaction' in name or name.startswith('settings')]
     assert client.get('/api/v1/settings/redaction').json() == DEFAULTS
 
-    stored = client.get(f'/api/v1/vaults/{vault["id"]}/flows/{flow_id}').json()
+    stored = client.get(f'/api/v1/flows/{flow_id}').json()
 
     assert dict(stored['request_headers'])['Authorization'] == f'Bearer {JWT}'
 
@@ -142,7 +142,7 @@ def test_mcp_client_cannot_read_raw_secrets_or_change_the_policy(
 
 def test_user_policy_allows_reveal_argument_or_full_reveal(
     client:   TestClient,
-    vault:    dict,
+    workspace:    dict,
     echo:     EchoServer,
     settings: Settings,
     pool:     ThreadPoolExecutor,
@@ -152,30 +152,30 @@ def test_user_policy_allows_reveal_argument_or_full_reveal(
     values for that call only; in reveal mode everything is returned as is.
     """
 
-    flow_id = capture(client, vault, echo, settings, pool)['flows'][0]['id']
+    flow_id = capture(client, workspace, echo, settings, pool)['flows'][0]['id']
 
     set_policy(client, mcp={'mode': 'redact', 'allow_reveal_argument': True})
 
-    revealed = tool(client, 'flow_get', vault_id=vault['id'], flow_id=flow_id, reveal_secrets=True)
+    revealed = tool(client, 'flow_get', flow_id=flow_id, reveal_secrets=True)
 
     assert revealed['redacted'] is False
     assert dict(revealed['request_headers'])['Authorization'] == f'Bearer {JWT}'
-    assert leaks(tool(client, 'flow_get', vault_id=vault['id'], flow_id=flow_id)) == []
+    assert leaks(tool(client, 'flow_get', flow_id=flow_id)) == []
 
     set_policy(client, mcp={'mode': 'reveal', 'allow_reveal_argument': False})
 
-    listed = tool(client, 'flow_list', vault_id=vault['id'])
+    listed = tool(client, 'flow_list')
 
     assert listed['redacted'] is False
     assert QUERY_TOKEN in listed['flows'][0]['query']
-    assert PASSWORD in tool(client, 'flow_get', vault_id=vault['id'], flow_id=flow_id)['request_body']['content']
+    assert PASSWORD in tool(client, 'flow_get', flow_id=flow_id)['request_body']['content']
 
     tool(client, 'proxy_stop')
 
 
 def test_replay_from_flow_sends_the_stored_credentials(
     client:   TestClient,
-    vault:    dict,
+    workspace:    dict,
     echo:     EchoServer,
     settings: Settings,
     pool:     ThreadPoolExecutor,
@@ -185,12 +185,11 @@ def test_replay_from_flow_sends_the_stored_credentials(
     when it names the flow, and the recorded result is redacted again.
     """
 
-    flow_id = capture(client, vault, echo, settings, pool)['flows'][0]['id']
-    detail = tool(client, 'flow_get', vault_id=vault['id'], flow_id=flow_id)
+    flow_id = capture(client, workspace, echo, settings, pool)['flows'][0]['id']
+    detail = tool(client, 'flow_get', flow_id=flow_id)
 
     replayed = tool(
         client, 'flow_replay',
-        vault_id     = vault['id'],
         method       = 'POST',
         url          = f'{echo.url}/again',
         headers      = detail['request_headers'],
@@ -208,7 +207,7 @@ def test_replay_from_flow_sends_the_stored_credentials(
     assert leaks(replayed) == []
 
     count = len(echo.received)
-    refused = tool_error(client, 'flow_replay', vault_id=vault['id'], method='GET', url=f'{echo.url}/plain', headers=detail['request_headers'])
+    refused = tool_error(client, 'flow_replay', method='GET', url=f'{echo.url}/plain', headers=detail['request_headers'])
 
     assert refused['code'] == 'invalid_value'
     assert 'headers.Authorization' in refused['details']['fields']
@@ -219,7 +218,7 @@ def test_replay_from_flow_sends_the_stored_credentials(
 
 def test_held_message_is_redacted_and_forward_restores_it(
     client:   TestClient,
-    vault:    dict,
+    workspace:    dict,
     echo:     EchoServer,
     settings: Settings,
     pool:     ThreadPoolExecutor,
@@ -229,7 +228,7 @@ def test_held_message_is_redacted_and_forward_restores_it(
     forwarding the masked headers and body unchanged sends the originals.
     """
 
-    tool(client, 'proxy_start', vault_id=vault['id'])
+    tool(client, 'proxy_start')
     tool(client, 'intercept_update', enabled=True)
 
     pending = browse(
@@ -267,17 +266,16 @@ def test_held_message_is_redacted_and_forward_restores_it(
     tool(client, 'proxy_stop')
 
 
-def test_findings_and_scans_are_redacted_for_agents_only(client: TestClient, vault: dict) -> None:
+def test_findings_and_scans_are_redacted_for_agents_only(client: TestClient, workspace: dict) -> None:
     """
     Finding PoC, URL and evidence are masked in MCP results while the REST
     API (masked by the interface itself) returns them as stored.
     """
 
-    target = tool(client, 'target_create', vault_id=vault['id'], identifier='127.0.0.1')
+    target = tool(client, 'target_create', identifier='127.0.0.1')
 
     finding = tool(
         client, 'finding_create',
-        vault_id     = vault['id'],
         target_id    = target['id'],
         title        = 'Token in URL',
         affected_url = f'http://127.0.0.1/cb?access_token={QUERY_TOKEN}',
@@ -285,17 +283,16 @@ def test_findings_and_scans_are_redacted_for_agents_only(client: TestClient, vau
     )
 
     assert leaks(finding) == []
-    assert leaks(tool(client, 'finding_get', vault_id=vault['id'], finding_id=finding['id'])) == []
-    assert leaks(tool(client, 'finding_list', vault_id=vault['id'])) == []
-    assert tool_error(client, 'finding_get', vault_id=vault['id'], finding_id=finding['id'], reveal_secrets=True)['code'] == 'permission_denied'
+    assert leaks(tool(client, 'finding_get', finding_id=finding['id'])) == []
+    assert leaks(tool(client, 'finding_list')) == []
+    assert tool_error(client, 'finding_get', finding_id=finding['id'], reveal_secrets=True)['code'] == 'permission_denied'
 
-    rest = client.get(f'/api/v1/vaults/{vault["id"]}/findings/{finding["id"]}').json()
+    rest = client.get(f'/api/v1/findings/{finding["id"]}').json()
 
     assert JWT in rest['poc'] and QUERY_TOKEN in rest['affected_url']
 
     scan = tool(
         client, 'scan_start',
-        vault_id  = vault['id'],
         target_id = target['id'],
         url       = 'http://127.0.0.1:9/',
         config    = {'engines': ['crawler'], 'crawl': {'depth': 0, 'max_pages': 1}, 'http': {'headers': {'Authorization': f'Bearer {JWT}'}}},
@@ -303,9 +300,9 @@ def test_findings_and_scans_are_redacted_for_agents_only(client: TestClient, vau
 
     assert leaks(scan) == []
     assert scan['config']['http']['headers']['Authorization'].startswith('Bearer ••••••••')
-    assert leaks(tool(client, 'scan_list', vault_id=vault['id'])) == []
-    assert leaks(tool(client, 'scan_get', vault_id=vault['id'], scan_id=scan['id'])) == []
-    assert tool(client, 'scan_logs', vault_id=vault['id'], scan_id=scan['id'])['redacted'] is True
+    assert leaks(tool(client, 'scan_list')) == []
+    assert leaks(tool(client, 'scan_get', scan_id=scan['id'])) == []
+    assert tool(client, 'scan_logs', scan_id=scan['id'])['redacted'] is True
 
 
 @pytest.mark.parametrize('url', [
@@ -313,9 +310,9 @@ def test_findings_and_scans_are_redacted_for_agents_only(client: TestClient, vau
     'http://127.0.0.1:3000/api/v1/mcp',
     'http://[::1]:8000/mcp',
 ])
-def test_replay_to_the_workstation_control_plane_is_refused(client: TestClient, vault: dict, url: str) -> None:
+def test_replay_to_the_workstation_control_plane_is_refused(client: TestClient, workspace: dict, url: str) -> None:
     """
     Settings and MCP endpoints on loopback cannot be targeted by replays.
     """
 
-    assert tool_error(client, 'flow_replay', vault_id=vault['id'], method='GET', url=url)['code'] == 'permission_denied'
+    assert tool_error(client, 'flow_replay', method='GET', url=url)['code'] == 'permission_denied'

@@ -16,7 +16,7 @@ import type { FindingExportFormat } from '@/utils/findingExport'
 import { findingTotals } from '@/utils/findingView'
 
 interface Props {
-  vaultName: string
+  workspaceName: string
   all:       Finding[]
   shown:     number
   canRecord: boolean

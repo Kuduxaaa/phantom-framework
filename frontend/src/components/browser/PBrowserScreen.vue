@@ -15,7 +15,6 @@ import { useUiStore } from '@/stores/ui'
 import { forwardedKey } from '@/utils/browserSteps'
 
 interface Props {
-  vaultId: number
   seat:    BrowserSeat
 }
 
@@ -43,10 +42,10 @@ async function refresh(): Promise<void> {
   }
 
   loading.value = true
-  const { vaultId, seat } = props
+  const { seat } = props
 
   try {
-    const blob = await driveApi.screen(vaultId, seat.name, {
+    const blob = await driveApi.screen(seat.name, {
       width:  Math.min(3840, Math.max(320, Math.round(width.value))),
       height: Math.min(2160, Math.max(240, Math.round(height.value))),
       scale:  Math.min(3, Math.max(1, window.devicePixelRatio)),
@@ -82,7 +81,7 @@ function drop(): void {
 
 async function send(event: BrowserInputEvent): Promise<void> {
   try {
-    await driveApi.input(props.vaultId, props.seat.name, event)
+    await driveApi.input(props.seat.name, event)
     await refresh()
   } catch (error) {
     ui.fail(error)

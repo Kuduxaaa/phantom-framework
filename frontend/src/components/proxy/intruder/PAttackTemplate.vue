@@ -32,7 +32,7 @@ async function auto(): Promise<void> {
   suggesting.value = true
 
   try {
-    const preview = await intruderApi.positions(intruder.requireVault(), clearMarkers(props.state.draft.template))
+    const preview = await intruderApi.positions(clearMarkers(props.state.draft.template))
 
     if (!preview.suggestions.length) {
       ui.notify('No ids or parameter values to mark')

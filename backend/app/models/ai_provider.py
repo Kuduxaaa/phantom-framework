@@ -69,7 +69,6 @@ class AiUsage(BaseModel):
 
     provider_id = Column(Integer, nullable=True)
     conversation_id = Column(Integer, nullable=True)
-    vault_id = Column(Integer, nullable=True)
     model = Column(String(128), nullable=True)
 
     input_tokens = Column(Integer, nullable=False, default=0, server_default='0')

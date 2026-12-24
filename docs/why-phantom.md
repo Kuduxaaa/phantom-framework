@@ -25,7 +25,7 @@ safety-boundary deviation among their most frequent problems, and one
 respondent described boundaries being lost as the context gets
 compressed in long sessions.
 
-**What Phantom does.** Scope is a property of the vault, stored in the
+**What Phantom does.** Scope is a property of the workspace, stored in the
 database and checked by the backend on every path that sends traffic:
 creating a target, starting a scan, every request a scan engine sends
 (redirects included), Repeater sends, replays and Intruder attacks. An
@@ -33,14 +33,14 @@ out-of-scope host is refused with the error code `out_of_scope` before
 any packet leaves the machine. The interface, the REST API and agents
 over MCP all call the same services, so an agent meets exactly the same
 check as a person, whatever its context window still holds. An agent can
-narrow a vault's scope but never widen it.
+narrow a workspace's scope but never widen it.
 
-Scope says where; the vault's engagement rules say when and how much.
+Scope says where; the workspace's engagement rules say when and how much.
 Active testing on or off, engagement dates, testing windows and a daily
 request budget are checked before every scan, attack, Repeater send and
 replay, and refusals are logged with who asked. **Stop all active work**
 halts everything Phantom sends to targets, for people and agents alike.
-See [Workspace and scope](./guides/vaults.md#where-scope-is-enforced).
+See [Workspace and scope](./guides/workspace.md#where-scope-is-enforced).
 
 ## Assurance belongs in the harness, not the prompt
 
@@ -53,7 +53,7 @@ still reconnoitred a primary target outside its grant, and the author
 scores that property as partial.
 
 **What Phantom does.** Every MCP tool declares the grant it needs, and a
-wrapper checks the token's vaults and grants before the tool runs.
+wrapper checks the token's grants before the tool runs.
 Grants are read only from the database, never from tool arguments,
 captured traffic or notes. A set of hard rules (tokens, model providers,
 redaction policies, external submission) stays with the user whatever
@@ -66,7 +66,7 @@ grant. See
 Measured against the five properties, honestly:
 
 - **Enforced authorization:** covered, as above. Scope is a rule set
-  on the vault, not a signed grant bound to a client and an operator.
+  on the workspace, not a signed grant bound to a client and an operator.
 - **Tamper-evident accountability:** covered for agents. Every agent
   call writes an audit row, and rows are sealed each minute into a
   SHA-256 hash chain that can be verified on demand. Your own actions,
@@ -74,7 +74,7 @@ Measured against the five properties, honestly:
   keeping the head hash outside Phantom is left to you. See [Audit trail](./reference/audit.md).
 - **Evidence grounding:** partial. A finding can link captured requests,
   each fingerprinted with SHA-256 at linking time and checked later, and
-  cited objects in an agent's reply are checked against the vault. A
+  cited objects in an agent's reply are checked against the workspace. A
   finding without evidence is still accepted.
 - **Computed severity:** partial. A CVSS 3.1 or 4.0 vector is scored on
   the backend and a score that does not match is refused, but the
@@ -98,15 +98,15 @@ reported by LLM-assisted participants [1].
 AI works inside it as a participant with fenced access, not as a scanner
 that runs on its own. Agents connect over [MCP](./agents/mcp.md) or as
 [model providers](./agents/model-providers.md) on the Agent page, with
-tokens limited to chosen vaults and grants. By default an agent that
+tokens limited to chosen grants. By default an agent that
 wants to start a scan or an Intruder attack waits for your approval,
 which it cannot give itself ([Agent approvals](./guides/agent-approvals.md)).
-A vault an agent creates starts with active testing off. Findings move
+A workspace an agent creates starts with active testing off. Findings move
 through triage states (`suspected`, `new`, `triaging`, `validated` and
 on). An agent's finding starts as `new`, and every change of status or
 severity records whether a person or an agent made it.
 Each reply on the Agent page carries an evidence line that marks cited
-objects as found or not found in the vault, and flags longer replies
+objects as found or not found in the workspace, and flags longer replies
 that cite nothing ([Evidence and evaluation](./agents/ai-evaluation.md)).
 
 ## The engagement is the memory
@@ -119,9 +119,9 @@ evidence for one finding was often spread across several artifacts, and
 that more findings with fragmented evidence raise the cost of
 validation [1].
 
-**What Phantom does.** The vault holds the engagement, not the model's
+**What Phantom does.** The workspace holds the engagement, not the model's
 context. Captured traffic, targets, scans, findings, notes, files and
-reports live in one vault as connected objects. A note or a finding can
+reports live in one workspace as connected objects. A note or a finding can
 reference `[[flow:812]]` or `[[finding:3]]`, which resolve to the live
 object and appear as backlinks ([Research notes](./guides/notes.md)).
 A finding links the requests that prove it and keeps the scope as it was

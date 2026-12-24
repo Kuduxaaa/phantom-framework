@@ -31,7 +31,6 @@ export interface ContextPart {
 }
 
 export interface ContextBase {
-  vault_id: number | null
   module:   string
   page:     string
 }
@@ -121,7 +120,6 @@ export function mergeParts(base: ContextBase, parts: ContextPart[]): WorkspaceCo
   }
 
   return boundContext({
-    vault_id:  base.vault_id,
     module,
     page,
     open,
@@ -158,7 +156,6 @@ export function boundContext(context: WorkspaceContext, maxBytes: number = LIMIT
   const text = selectionText?.text.trim() ? { text: selectionText.text.slice(0, LIMITS.text), source: refs([selectionText.source], 1)[0]! } : null
 
   const bounded: WorkspaceContext = {
-    vault_id:  context.vault_id ?? null,
     module:    context.module ? context.module.toLowerCase().replace(/[^a-z_-]/g, '').slice(0, 40) || null : null,
     page:      context.page ? context.page.toLowerCase().replace(/[^a-z0-9_/-]/g, '').slice(0, 80) || null : null,
     open:      refs(context.open, LIMITS.open),
@@ -185,12 +182,12 @@ export function boundContext(context: WorkspaceContext, maxBytes: number = LIMIT
 
 /**
  * What to send after `previous` to describe `next`: a replace when
- * nothing was sent or the vault, module or page changed, otherwise a
+ * nothing was sent or the workspace, module or page changed, otherwise a
  * patch of the parts that changed (empty parts as `[]`, `{}` or null, as
  * the schema expects), or nothing.
  */
 export function contextChange(previous: WorkspaceContext | null, next: WorkspaceContext): ContextChange {
-  if (!previous || previous.vault_id !== next.vault_id || previous.module !== next.module || previous.page !== next.page) {
+  if (!previous || previous.module !== next.module || previous.page !== next.page) {
     return { kind: 'replace', context: next }
   }
 

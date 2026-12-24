@@ -30,16 +30,15 @@ router = APIRouter(prefix='/bridge', tags=['bridge'])
 async def list_tasks(
     caller:          Caller,
     bridge:          Bridge,
-    vault_id:        int = Query(ge=1),
     state:           Optional[List[TaskState]] = Query(default=None),
     conversation_id: Optional[int] = Query(default=None, ge=1),
     limit:           int = Query(default=DEFAULT_PAGE, ge=1, le=MAX_PAGE),
 ) -> List[TaskRead]:
     """
-    Tasks of a vault, newest first; an agent sees its own and unassigned ones.
+    Tasks of a workspace, newest first; an agent sees its own and unassigned ones.
     """
 
-    return await bridge.tasks.page(caller, vault_id, state, conversation_id, limit)
+    return await bridge.tasks.page(caller, state, conversation_id, limit)
 
 
 @router.post('/tasks', response_model=TaskRead, status_code=status.HTTP_201_CREATED)
@@ -129,15 +128,14 @@ async def resume_task(task_id: int, caller: Caller, bridge: Bridge) -> TaskRead:
 async def list_approvals(
     caller:   Caller,
     bridge:   Bridge,
-    vault_id: int = Query(ge=1),
     state:    Optional[List[Literal['pending', 'approved', 'denied', 'expired']]] = Query(default=None),
     limit:    int = Query(default=DEFAULT_PAGE, ge=1, le=MAX_PAGE),
 ) -> List[ApprovalRead]:
     """
-    Approvals of a vault, newest first; an agent sees its own.
+    Approvals of a workspace, newest first; an agent sees its own.
     """
 
-    return await bridge.approvals.page(caller, vault_id, tuple(state or ()), limit)
+    return await bridge.approvals.page(caller, tuple(state or ()), limit)
 
 
 @router.post('/approvals', response_model=ApprovalRead, status_code=status.HTTP_201_CREATED)

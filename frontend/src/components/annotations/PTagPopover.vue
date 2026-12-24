@@ -5,7 +5,7 @@
  *
  * The trigger is the default slot. Toggling a tag adds it to, or removes
  * it from, every target in one batch request; creating a tag creates it
- * in the vault and adds it at once. `open` is bound with `v-model` so the
+ * in the workspace and adds it at once. `open` is bound with `v-model` so the
  * `T` shortcut can open it.
  */
 

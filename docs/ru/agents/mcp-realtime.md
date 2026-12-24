@@ -22,12 +22,11 @@
 
 | URI | Содержимое | Меняется при |
 |---|---|---|
-| `phantom://vaults` | Список хранилищ с правилами скоупа и статистикой | `vault.*` |
-| `phantom://vault/{vault_id}` | Одно хранилище, текущая статистика | `vault.*`, `target.*`, `finding.*`, `scan.*` |
-| `phantom://vault/{vault_id}/flows/recent` | 50 самых новых сводок записей трафика | `proxy.flow`, `proxy.cleared` |
-| `phantom://vault/{vault_id}/findings` | Находки, самые критичные первыми | `finding.*` |
-| `phantom://vault/{vault_id}/scan/{scan_id}` | Статус и прогресс сканирования, последние 50 строк журнала | `scan.updated`, `scan.log`, `scan.deleted` |
-| `phantom://proxy/status` | Слушатель, хранилище перехвата, переключатель Intercept, число удержанных сообщений | `proxy.status`, `intercept.*` |
+| `phantom://workspace` | Рабочее пространство: правила скоупа и текущая статистика | `workspace.*`, `target.*`, `finding.*`, `scan.*` |
+| `phantom://flows/recent` | 50 самых новых сводок записей трафика | `proxy.flow`, `proxy.cleared` |
+| `phantom://findings` | Находки, самые критичные первыми | `finding.*` |
+| `phantom://scan/{scan_id}` | Статус и прогресс сканирования, последние 50 строк журнала | `scan.updated`, `scan.log`, `scan.deleted` |
+| `phantom://proxy/status` | Слушатель, рабочее пространство перехвата, переключатель Intercept, число удержанных сообщений | `proxy.status`, `intercept.*` |
 | `phantom://intercept/queue` | Параметры Intercept и удержанные сообщения | `intercept.*` |
 
 Все ресурсы имеют тип `application/json`, используют схемы REST и те же
@@ -35,10 +34,6 @@
 сообщение которой — тело ошибки REST. Перехваченные данные в ресурсах
 маскируются всегда: аргумент `reveal_secrets` для отдельного вызова есть
 только у детальных инструментов и только если пользователь это разрешил.
-
-Сканирования адресуются в пределах хранилища (`/vault/{vault_id}/scan/{scan_id}`),
-как и любая другая операция со сканированием, поэтому URI никогда не
-достаёт до сканирования за пределами своего хранилища.
 
 ## Транспорты и что каждый может отправлять
 
@@ -99,14 +94,14 @@
   ресурсы.
 - Живая проверка по настоящему HTTP (uvicorn на временной базе данных,
   клиент SDK через Streamable HTTP): согласован `2026-07-28`,
-  `resources.subscribe: true`, `vault_create` породил
-  `ResourceUpdated('phantom://vaults')` в открытом потоке listen, и ресурс
-  вернул новое хранилище.
+  `resources.subscribe: true`, изменение рабочего пространства породило
+  `ResourceUpdated('phantom://workspace')` в открытом потоке listen, и ресурс
+  вернул новое рабочее пространство.
 
 ## Рекомендации по опросу
 
 Опрашивайте ресурс или инструмент, соответствующий представлению:
-`phantom://vault/{id}/scan/{scan_id}` или `scan_get`, пока идёт
+`phantom://workspace/{id}/scan/{scan_id}` или `scan_get`, пока идёт
 сканирование, `phantom://intercept/queue` или `intercept_list`, пока
 включён перехват, `flow_list` с постраничной выдачей по `before_id` для
 истории. Поток listen — лишь подсказка прочитать раньше. Если поток

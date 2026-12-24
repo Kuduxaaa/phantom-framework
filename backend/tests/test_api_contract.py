@@ -18,12 +18,12 @@ from app.config import Settings
 from tests.test_api import VALID_TEMPLATE
 
 
-VAULT = {'id', 'name', 'platform', 'target_domain', 'program_url', 'scope_rules', 'created_at', 'updated_at', 'stats'}
+WORKSPACE = {'name', 'platform', 'target_domain', 'program_url', 'scope_rules', 'created_at', 'updated_at', 'stats'}
 
-VAULT_STATS = {'targets', 'findings', 'by_severity', 'active_scans', 'last_activity'}
+WORKSPACE_STATS = {'targets', 'findings', 'by_severity', 'active_scans', 'last_activity'}
 
 TARGET = {
-    'id', 'vault_id', 'identifier', 'target_type', 'status', 'is_wildcard', 'ip_address', 'tech_stack',
+    'id', 'identifier', 'target_type', 'status', 'is_wildcard', 'ip_address', 'tech_stack',
     'risk_score', 'description', 'last_scanned_at', 'created_at', 'findings_count',
 }
 
@@ -46,11 +46,11 @@ SIGNATURE = {
 }
 
 FLOW = {
-    'id', 'vault_id', 'source', 'method', 'scheme', 'host', 'port', 'path', 'query', 'status_code',
+    'id', 'source', 'method', 'scheme', 'host', 'port', 'path', 'query', 'status_code',
     'response_size', 'mime_type', 'duration_ms', 'in_scope', 'error', 'created_at',
 }
 
-PROXY_STATUS = {'running', 'host', 'port', 'bind_host', 'bind_port', 'intercepting', 'held', 'vault_id', 'ca_cert_url', 'error'}
+PROXY_STATUS = {'running', 'host', 'port', 'bind_host', 'bind_port', 'intercepting', 'held', 'ca_cert_url', 'error'}
 
 
 def has_fields(payload: dict, fields: Iterable[str]) -> bool:
@@ -68,9 +68,9 @@ def has_fields(payload: dict, fields: Iterable[str]) -> bool:
     return set(fields) <= set(payload)
 
 
-def test_system_info_and_vault_crud(client: TestClient) -> None:
+def test_system_info_and_workspace(client: TestClient) -> None:
     """
-    systemApi.info and vaultsApi.list/get/update/remove.
+    systemApi.info and workspaceApi.get/update.
     """
 
     info = client.get('/api/v1/system/info').json()
@@ -79,7 +79,7 @@ def test_system_info_and_vault_crud(client: TestClient) -> None:
     assert {'crawler', 'signature'} <= set(info['engines'])
     assert has_fields(info['proxy'], PROXY_STATUS)
 
-    created = client.post('/api/v1/vaults', json={
+    created = client.patch('/api/v1/workspace', json={
         'name':          'Program',
         'platform':      'hackerone',
         'target_domain': 'example.com',
@@ -87,14 +87,13 @@ def test_system_info_and_vault_crud(client: TestClient) -> None:
         'scope_rules':   {'in': ['example.com'], 'out': ['admin.example.com']},
     }).json()
 
-    listed = client.get('/api/v1/vaults').json()
+    shown = client.get('/api/v1/workspace').json()
 
-    assert [vault['id'] for vault in listed] == [created['id']]
-    assert has_fields(listed[0], VAULT)
-    assert has_fields(listed[0]['stats'], VAULT_STATS)
-    assert client.get(f'/api/v1/vaults/{created["id"]}').json() == listed[0]
+    assert has_fields(created, WORKSPACE - {'stats'})
+    assert has_fields(shown, WORKSPACE)
+    assert has_fields(shown['stats'], WORKSPACE_STATS)
 
-    updated = client.patch(f'/api/v1/vaults/{created["id"]}', json={
+    updated = client.patch('/api/v1/workspace', json={
         'name':        'Renamed',
         'program_url': 'https://hackerone.com/example',
         'scope_rules': {'in': ['*.example.com'], 'out': []},
@@ -104,20 +103,17 @@ def test_system_info_and_vault_crud(client: TestClient) -> None:
     assert updated['program_url'] == 'https://hackerone.com/example'
     assert updated['scope_rules'] == {'in': ['*.example.com'], 'out': [], 'in_urls': [], 'out_urls': []}
 
-    cleared = client.patch(f'/api/v1/vaults/{created["id"]}', json={'program_url': None}).json()
+    cleared = client.patch('/api/v1/workspace', json={'program_url': None}).json()
 
     assert cleared['program_url'] is None
-    assert client.delete(f'/api/v1/vaults/{created["id"]}').status_code == 204
-    assert client.get(f'/api/v1/vaults/{created["id"]}').status_code == 404
-    assert client.get('/api/v1/vaults').json() == []
 
 
-def test_target_list_patch_and_remove(client: TestClient, vault: dict) -> None:
+def test_target_list_patch_and_remove(client: TestClient, workspace: dict) -> None:
     """
     targetsApi.list/update/remove, including the list filters.
     """
 
-    base = f'/api/v1/vaults/{vault["id"]}/targets'
+    base = '/api/v1/targets'
     target = client.post(base, json={'identifier': '127.0.0.1', 'target_type': 'api', 'description': 'lab'}).json()
 
     listed = client.get(base).json()
@@ -135,13 +131,13 @@ def test_target_list_patch_and_remove(client: TestClient, vault: dict) -> None:
     assert client.get(base).json() == []
 
 
-def test_finding_get_filters_and_remove(client: TestClient, vault: dict) -> None:
+def test_finding_get_filters_and_remove(client: TestClient, workspace: dict) -> None:
     """
     findingsApi.list with status and target filters, get and remove.
     """
 
-    target = client.post(f'/api/v1/vaults/{vault["id"]}/targets', json={'identifier': '127.0.0.1'}).json()
-    base = f'/api/v1/vaults/{vault["id"]}/findings'
+    target = client.post('/api/v1/targets', json={'identifier': '127.0.0.1'}).json()
+    base = '/api/v1/findings'
 
     finding = client.post(base, json={
         'target_id':    target['id'],
@@ -167,7 +163,7 @@ def test_finding_get_filters_and_remove(client: TestClient, vault: dict) -> None
     assert client.get(f'{base}/{finding["id"]}').status_code == 404
 
 
-def test_engines_scan_list_and_remove(client: TestClient, vault: dict, lab_server: str) -> None:
+def test_engines_scan_list_and_remove(client: TestClient, workspace: dict, lab_server: str) -> None:
     """
     scansApi.engines/list/get/remove.
     """
@@ -176,8 +172,8 @@ def test_engines_scan_list_and_remove(client: TestClient, vault: dict, lab_serve
 
     assert all(has_fields(engine, ENGINE) for engine in engines)
 
-    target = client.post(f'/api/v1/vaults/{vault["id"]}/targets', json={'identifier': '127.0.0.1'}).json()
-    base = f'/api/v1/vaults/{vault["id"]}/scans'
+    target = client.post('/api/v1/targets', json={'identifier': '127.0.0.1'}).json()
+    base = '/api/v1/scans'
 
     scan = client.post(base, json={
         'target_id': target['id'],
@@ -232,31 +228,24 @@ def test_signature_get_update_remove_and_filters(client: TestClient) -> None:
     assert client.get(f'/api/v1/signatures/{created["id"]}').status_code == 404
 
 
-def test_proxy_vault_hosts_clear_ca_and_history_filters(
+def test_proxy_workspace_hosts_clear_ca_and_history_filters(
     client:     TestClient,
-    vault:      dict,
+    workspace:      dict,
     lab_server: str,
     settings:   Settings,
 ) -> None:
     """
-    proxyApi.setVault/hosts/clear/flows filters and cursor, the CA download
+    proxyApi.start/hosts/clear/flows filters and cursor, the CA download
     and replay keeping body whitespace.
     """
 
-    other = client.post('/api/v1/vaults', json={'name': 'Other', 'target_domain': 'example.org'}).json()
-
-    assert client.post('/api/v1/proxy/start', json={'vault_id': other['id']}).json()['vault_id'] == other['id']
-
-    switched = client.put('/api/v1/proxy/vault', json={'vault_id': vault['id']}).json()
-
-    assert switched['vault_id'] == vault['id']
-    assert has_fields(switched, PROXY_STATUS)
+    assert has_fields(client.post('/api/v1/proxy/start', json={}).json(), PROXY_STATUS)
 
     with httpx.Client(proxy=f'http://127.0.0.1:{settings.PROXY_PORT}', trust_env=False) as browser:
         browser.get(f'{lab_server}/search?q=one')
         browser.get(f'{lab_server}/?q=two')
 
-    base = f'/api/v1/vaults/{vault["id"]}/flows'
+    base = '/api/v1/flows'
     flows = []
 
     for _ in range(100):
@@ -269,7 +258,6 @@ def test_proxy_vault_hosts_clear_ca_and_history_filters(
 
     assert len(flows) == 2
     assert all(has_fields(flow, FLOW) for flow in flows)
-    assert client.get(f'/api/v1/vaults/{other["id"]}/flows').json() == []
 
     page = client.get(base, params={'limit': 1}).json()
     older = client.get(base, params={'limit': 1, 'before_id': page[0]['id']}).json()
@@ -287,7 +275,7 @@ def test_proxy_vault_hosts_clear_ca_and_history_filters(
     assert ca.text.startswith('-----BEGIN CERTIFICATE-----')
     assert 'PRIVATE KEY' not in ca.text
 
-    replayed = client.post(f'/api/v1/vaults/{vault["id"]}/replay', json={
+    replayed = client.post('/api/v1/replay', json={
         'method':  'POST',
         'url':     f'{lab_server}/',
         'headers': [['Content-Type', 'text/plain']],

@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from app.config import settings
 from app.core.evidence.digest import exchange_sha256
 from app.models import ProxyFlow
-from tests.annotations_support import seed_flows, target, vault_url
+from tests.annotations_support import seed_flows, target, workspace_url
 
 
 def test_digest_covers_every_part() -> None:
@@ -28,14 +28,14 @@ def test_digest_covers_every_part() -> None:
     assert exchange_sha256('GET', 'u', None, [], b'ab', [], b'') != exchange_sha256('GET', 'u', None, [], b'a', [], b'b')
 
 
-def test_links_keep_version_and_digest(client: TestClient, vault: dict) -> None:
-    host = target(client, vault['id'], '127.0.0.1')
-    finding = client.post(f'{vault_url(vault["id"])}/findings', json={'target_id': host['id'], 'title': 'IDOR'}).json()
-    [flow_id] = seed_flows(client, vault['id'], [{'path': '/orders/2', 'response_body': b'{"owner": "someone else"}'}])
+def test_links_keep_version_and_digest(client: TestClient, workspace: dict) -> None:
+    host = target(client, '127.0.0.1')
+    finding = client.post(f'{workspace_url()}/findings', json={'target_id': host['id'], 'title': 'IDOR'}).json()
+    [flow_id] = seed_flows(client, [{'path': '/orders/2', 'response_body': b'{"owner": "someone else"}'}])
 
     assert finding['app_version'] == settings.VERSION
 
-    [row] = client.post(f'{vault_url(vault["id"])}/findings/{finding["id"]}/requests', json={'flow_id': flow_id}).json()
+    [row] = client.post(f'{workspace_url()}/findings/{finding["id"]}/requests', json={'flow_id': flow_id}).json()
 
     assert (row['app_version'], row['intact'], len(row['sha256'])) == (settings.VERSION, True, 64)
 
@@ -47,4 +47,4 @@ def test_links_keep_version_and_digest(client: TestClient, vault: dict) -> None:
 
     client.portal.call(tamper)
 
-    assert client.get(f'{vault_url(vault["id"])}/findings/{finding["id"]}/requests').json()[0]['intact'] is False
+    assert client.get(f'{workspace_url()}/findings/{finding["id"]}/requests').json()[0]['intact'] is False

@@ -5,21 +5,21 @@ finding data read live and frozen by a snapshot.
 
 from fastapi.testclient import TestClient
 
-from tests.annotations_support import vault_url
+from tests.annotations_support import workspace_url
 from tests.notes_support import patch as patch_note
 from tests.reports_support import call, create_report, engagement, get_report, report_url, sections_of
 
 
-def test_add_change_and_remove_sections(client: TestClient, vault: dict) -> None:
+def test_add_change_and_remove_sections(client: TestClient, workspace: dict) -> None:
     """
     Sections are added at a position, changed field by field, and
     removed with positions closed up; a finding section takes the
-    finding's title and needs a finding of the vault.
+    finding's title and needs a finding of the workspace.
     """
 
-    data = engagement(client, vault)
-    report = create_report(client, vault['id'])
-    url = report_url(vault['id'], report['id'])
+    data = engagement(client, workspace)
+    report = create_report(client)
+    url = report_url(report['id'])
 
     first = call(client, 'POST', f'{url}/sections', expect=201, kind='impact', body='Real impact.', position=0)
     found = call(client, 'POST', f'{url}/sections', expect=201, kind='finding', finding_id=data['high']['id'], evidence_flow_ids=[data['flows'][0]])
@@ -34,19 +34,19 @@ def test_add_change_and_remove_sections(client: TestClient, vault: dict) -> None
 
     call(client, 'DELETE', f'{url}/sections/{first["id"]}', expect=204)
 
-    after = get_report(client, vault['id'], report['id'])
+    after = get_report(client, report['id'])
 
     assert [section['position'] for section in after['sections']] == list(range(len(after['sections'])))
     assert first['id'] not in [section['id'] for section in after['sections']]
 
 
-def test_reorder_needs_every_section_once(client: TestClient, vault: dict) -> None:
+def test_reorder_needs_every_section_once(client: TestClient, workspace: dict) -> None:
     """
     The new order must name every section exactly once.
     """
 
-    report = create_report(client, vault['id'], template='executive')
-    url = report_url(vault['id'], report['id'])
+    report = create_report(client, template='executive')
+    url = report_url(report['id'])
     ids = [section['id'] for section in report['sections']]
 
     reordered = call(client, 'PUT', f'{url}/sections/order', section_ids=list(reversed(ids)))
@@ -57,21 +57,21 @@ def test_reorder_needs_every_section_once(client: TestClient, vault: dict) -> No
     assert partial['error']['details']['missing'] == [ids[-1]] and foreign['error']['details']['unknown'] == [99999]
 
 
-def test_finding_sections_read_live_until_a_snapshot_freezes_them(client: TestClient, vault: dict) -> None:
+def test_finding_sections_read_live_until_a_snapshot_freezes_them(client: TestClient, workspace: dict) -> None:
     """
     A change to a finding shows in the next read and preview of every
     report that includes it; a snapshot keeps the version it rendered.
     """
 
-    data = engagement(client, vault)
-    report = create_report(client, vault['id'], finding_ids=[data['high']['id']])
-    url = report_url(vault['id'], report['id'])
+    data = engagement(client, workspace)
+    report = create_report(client, finding_ids=[data['high']['id']])
+    url = report_url(report['id'])
 
     snapshot = call(client, 'POST', f'{url}/snapshots', expect=201, label='before triage')
 
-    call(client, 'PATCH', f'{vault_url(vault["id"])}/findings/{data["high"]["id"]}', title='Stored XSS (admin panel)', severity='critical')
+    call(client, 'PATCH', f'{workspace_url()}/findings/{data["high"]["id"]}', title='Stored XSS (admin panel)', severity='critical')
 
-    live = sections_of(get_report(client, vault['id'], report['id']), 'finding')[0]
+    live = sections_of(get_report(client, report['id']), 'finding')[0]
     preview = call(client, 'GET', f'{url}/render')['content']
     frozen = call(client, 'GET', f'{url}/snapshots/{snapshot["id"]}')['markdown']
 
@@ -80,20 +80,20 @@ def test_finding_sections_read_live_until_a_snapshot_freezes_them(client: TestCl
     assert '**1 finding:** 1 high.' in frozen and 'Stored XSS (admin panel)' not in frozen and 'snapshot: 1' in frozen
 
 
-def test_refresh_takes_the_title_and_new_evidence(client: TestClient, vault: dict) -> None:
+def test_refresh_takes_the_title_and_new_evidence(client: TestClient, workspace: dict) -> None:
     """
     Refresh retitles a finding section after its finding and adds
     requests newly referenced by notes about it; only finding sections
     can be refreshed.
     """
 
-    data = engagement(client, vault)
-    report = create_report(client, vault['id'], finding_ids=[data['high']['id']], auto_evidence=False)
-    url = report_url(vault['id'], report['id'])
+    data = engagement(client, workspace)
+    report = create_report(client, finding_ids=[data['high']['id']], auto_evidence=False)
+    url = report_url(report['id'])
     section = sections_of(report, 'finding')[0]
 
-    call(client, 'PATCH', f'{vault_url(vault["id"])}/findings/{data["high"]["id"]}', title='Stored XSS, renamed')
-    patch_note(client, vault['id'], data['note']['id'], body=f'[[finding:{data["high"]["id"]}]] via [[flow:{data["flows"][1]}]] and [[flow:{data["flows"][0]}]]')
+    call(client, 'PATCH', f'{workspace_url()}/findings/{data["high"]["id"]}', title='Stored XSS, renamed')
+    patch_note(client, data['note']['id'], body=f'[[finding:{data["high"]["id"]}]] via [[flow:{data["flows"][1]}]] and [[flow:{data["flows"][0]}]]')
 
     refreshed = call(client, 'POST', f'{url}/sections/{section["id"]}/refresh')
     other = call(client, 'POST', f'{url}/sections/{report["sections"][0]["id"]}/refresh', expect=422)
@@ -102,22 +102,22 @@ def test_refresh_takes_the_title_and_new_evidence(client: TestClient, vault: dic
     assert other['error']['details'] == {'field': 'section_id'}
 
 
-def test_deleted_objects_read_as_missing(client: TestClient, vault: dict) -> None:
+def test_deleted_objects_read_as_missing(client: TestClient, workspace: dict) -> None:
     """
     Deleting a finding or note never touches a report: the section
     reads its finding as missing and the reference as gone.
     """
 
-    data = engagement(client, vault)
-    report = create_report(client, vault['id'], finding_ids=[data['high']['id']], note_ids=[data['note']['id']])
-    url = report_url(vault['id'], report['id'])
+    data = engagement(client, workspace)
+    report = create_report(client, finding_ids=[data['high']['id']], note_ids=[data['note']['id']])
+    url = report_url(report['id'])
     summary = report['sections'][0]
 
     call(client, 'PATCH', f'{url}/sections/{summary["id"]}', body=f'See [[note:{data["note"]["id"]}]].')
-    call(client, 'DELETE', f'{vault_url(vault["id"])}/findings/{data["high"]["id"]}', expect=204)
-    call(client, 'DELETE', f'{vault_url(vault["id"])}/notes/{data["note"]["id"]}', expect=204)
+    call(client, 'DELETE', f'{workspace_url()}/findings/{data["high"]["id"]}', expect=204)
+    call(client, 'DELETE', f'{workspace_url()}/notes/{data["note"]["id"]}', expect=204)
 
-    after = get_report(client, vault['id'], report['id'])
+    after = get_report(client, report['id'])
     preview = call(client, 'GET', f'{url}/render')['content']
 
     assert sections_of(after, 'finding')[0]['finding'] == {'id': data['high']['id'], 'exists': False, 'title': '', 'severity': 'info', 'status': 'new', 'cvss_score': None}

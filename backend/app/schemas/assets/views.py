@@ -44,7 +44,6 @@ class GraphViewUpdate(Schema):
 
 class GraphViewRead(ReadSchema):
     id:         int
-    vault_id:   int
     name:       str
     state:      GraphViewState
     created_at: Optional[UTCDateTime] = None

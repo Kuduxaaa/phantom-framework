@@ -24,8 +24,6 @@ from app.services.bridge.ui_control import Planned
 
 ConversationId = Annotated[Optional[int], Field(ge=1, description='Your conversation; your most recent one sharing context in the workspace when omitted.')]
 
-VaultId = Annotated[Optional[int], Field(ge=1, description='Workspace of the conversation.')]
-
 Window = Annotated[Optional[str], Field(pattern=r'^[A-Za-z0-9_-]{1,64}$', description='Browser window id (from workspace_context_get); the most recent one when omitted.')]
 
 DETAIL_KEYS = ('found', 'matched', 'reason')
@@ -73,12 +71,12 @@ def register(toolkit: Toolkit) -> None:
         if planned.status is not None:
             return answer(planned)
 
-        outcome = await toolkit.container.bridge.state.ui.send(toolkit.container.bus, planned.vault_id, planned.window, planned.data)
+        outcome = await toolkit.container.bridge.state.ui.send(toolkit.container.bus, planned.window, planned.data)
 
         return answer(planned, outcome)
 
     @toolkit.tool('ui_open', requires=(Resource.BRIDGE, Action.EXECUTE))
-    async def ui_open(ref: UiRef, conversation_id: ConversationId = None, vault_id: VaultId = None, window: Window = None) -> Dict[str, Any]:
+    async def ui_open(ref: UiRef, conversation_id: ConversationId = None, window: Window = None) -> Dict[str, Any]:
         """
         Open a research object in the user's window, natively and without a reload: a request (flow), note, finding, report, report_section, comparison, repeater_tab or asset. You need the read grant for it. Unsaved work in the window is saved first; nothing else changes.
 
@@ -88,7 +86,7 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            planned = await services.bridge.ui.open(current_principal(), ref, None, conversation_id=conversation_id, vault_id=vault_id, window=window)
+            planned = await services.bridge.ui.open(current_principal(), ref, None, conversation_id=conversation_id, window=window)
 
         return await deliver(planned)
 
@@ -101,7 +99,6 @@ def register(toolkit: Toolkit) -> None:
         line_end:        Annotated[Optional[int], Field(ge=1, description='Last line of the range (inclusive).')] = None,
         part:            Annotated[Optional[str], Field(pattern='^(request|response)$', description='For a flow: request (default) or response.')] = None,
         conversation_id: ConversationId = None,
-        vault_id:        VaultId = None,
         window:          Window = None,
     ) -> Dict[str, Any]:
         """
@@ -114,7 +111,7 @@ def register(toolkit: Toolkit) -> None:
         highlight = Highlight(text=text, occurrence=occurrence, line_start=line_start, line_end=line_end, part=part)
 
         async with toolkit.services() as services:
-            planned = await services.bridge.ui.open(current_principal(), ref, highlight, conversation_id=conversation_id, vault_id=vault_id, window=window)
+            planned = await services.bridge.ui.open(current_principal(), ref, highlight, conversation_id=conversation_id, window=window)
 
         return await deliver(planned)
 
@@ -123,7 +120,6 @@ def register(toolkit: Toolkit) -> None:
         module:          Annotated[str, Field(pattern='^history$', description='Module whose rows to select: history.')],
         ids:             Annotated[List[Annotated[int, Field(ge=1)]], Field(min_length=1, max_length=MAX_SELECT, description='Row ids (flow ids for history).')],
         conversation_id: ConversationId = None,
-        vault_id:        VaultId = None,
         window:          Window = None,
     ) -> Dict[str, Any]:
         """
@@ -134,7 +130,7 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            planned = await services.bridge.ui.select(current_principal(), module, ids, conversation_id=conversation_id, vault_id=vault_id, window=window)
+            planned = await services.bridge.ui.select(current_principal(), module, ids, conversation_id=conversation_id, window=window)
 
         return await deliver(planned)
 
@@ -142,7 +138,6 @@ def register(toolkit: Toolkit) -> None:
     async def ui_navigate(
         target:          Annotated[str, Field(pattern='^(' + '|'.join(sorted(NAVIGATION)) + ')$', description='Page: ' + ', '.join(sorted(NAVIGATION)) + '.')],
         conversation_id: ConversationId = None,
-        vault_id:        VaultId = None,
         window:          Window = None,
     ) -> Dict[str, Any]:
         """
@@ -153,6 +148,6 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            planned = await services.bridge.ui.navigate(current_principal(), target, conversation_id=conversation_id, vault_id=vault_id, window=window)
+            planned = await services.bridge.ui.navigate(current_principal(), target, conversation_id=conversation_id, window=window)
 
         return await deliver(planned)

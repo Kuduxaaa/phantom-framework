@@ -19,7 +19,6 @@ class WsHandle:
     Pending messages and stored counters of one session.
 
     Attributes:
-        vault_id: Vault the session is recorded in.
         capture: The proxy-side session capture.
         flow_id: Handshake flow, once stored.
         discarded: The session is not recorded.
@@ -35,8 +34,7 @@ class WsHandle:
         reported_drops: Drops already added to the capture counters.
     """
 
-    def __init__(self, vault_id: int, writer: Any):
-        self.vault_id = vault_id
+    def __init__(self, writer: Any):
         self.capture: Optional[WsSessionCapture] = None
         self.flow_id: Optional[int] = None
         self.discarded = False

@@ -56,7 +56,7 @@ const providers = {
 
   grants: {
     title: 'Permissions',
-    hint:  "The functions the model can call are Phantom's own capabilities, limited to these grants. In a conversation it works in that conversation's workspace, and may create new workspaces when granted. Read only is the default.",
+    hint:  "The functions the model can call are Phantom's own capabilities, limited to these grants. Read only is the default.",
   },
 
   limits: {

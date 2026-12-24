@@ -33,7 +33,7 @@ def register(toolkit: Toolkit) -> None:
     @resource(
         toolkit, BRIDGE_INBOX, 'bridge inbox',
         'Messages waiting for you and your open Bridge tasks. Changes on every message, task or approval event of your conversations.',
-        requires=(Resource.BRIDGE, Action.READ), vault='none',
+        requires=(Resource.BRIDGE, Action.READ),
     )
     async def bridge_inbox() -> Dict[str, Any]:
         """

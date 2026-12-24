@@ -138,7 +138,7 @@ def test_catastrophic_regex_times_out_harmlessly() -> None:
 
 def test_rules_rewrite_traffic_without_intercept(
     client:   TestClient,
-    vault:    dict,
+    workspace:    dict,
     echo:     EchoServer,
     settings: Settings,
     pool:     ThreadPoolExecutor,
@@ -149,7 +149,7 @@ def test_rules_rewrite_traffic_without_intercept(
     flow shows what was sent and flags it as edited.
     """
 
-    assert client.post('/api/v1/proxy/start', json={'vault_id': vault['id']}).json()['running'] is True
+    assert client.post('/api/v1/proxy/start', json={}).json()['running'] is True
 
     saved = client.put(RULES, json={'rules': [
         rule('request', 'header', '', 'X-Phantom: on'),
@@ -173,7 +173,7 @@ def test_rules_rewrite_traffic_without_intercept(
     assert json.loads(answer.content)['method'] == 'PUT'
     assert answer.headers.get('content-length') in (None, str(len(answer.content)))
 
-    flow = latest_flow(client, vault['id'])
+    flow = latest_flow(client)
 
     assert flow['edited'] is True
     assert flow['intercepted'] is False
@@ -181,7 +181,7 @@ def test_rules_rewrite_traffic_without_intercept(
 
 def test_rewritten_request_is_what_intercept_holds(
     client:   TestClient,
-    vault:    dict,
+    workspace:    dict,
     echo:     EchoServer,
     settings: Settings,
     pool:     ThreadPoolExecutor,
@@ -191,7 +191,7 @@ def test_rewritten_request_is_what_intercept_holds(
     forwarding it unchanged sends the rewritten request.
     """
 
-    start(client, vault)
+    start(client, workspace)
     client.put(RULES, json={'rules': [rule('request', 'header', '', 'X-Phantom: held')]})
 
     pending = browse(pool, settings, 'GET', f'{echo.url}/page')
@@ -208,7 +208,7 @@ def test_rewritten_request_is_what_intercept_holds(
 
 def test_rules_rewrite_inside_tls_tunnels(
     client:   TestClient,
-    vault:    dict,
+    workspace:    dict,
     tls_echo: EchoServer,
     settings: Settings,
     pool:     ThreadPoolExecutor,
@@ -220,7 +220,7 @@ def test_rules_rewrite_inside_tls_tunnels(
 
     trust(client, tls_echo)
 
-    assert client.post('/api/v1/proxy/start', json={'vault_id': vault['id']}).json()['running'] is True
+    assert client.post('/api/v1/proxy/start', json={}).json()['running'] is True
 
     client.put(RULES, json={'rules': [rule('request', 'first_line', '/old', '/new')]})
 

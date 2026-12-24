@@ -5,7 +5,7 @@ the access rules and the event log.
 The caller is a `Principal`: the user of the interface (None, or kind
 `user`) or an agent. The user sees and may do everything except what
 needs an agent identity (claiming tasks, requesting approvals). An agent
-needs the `bridge` grant for the action and the conversation's vault, and
+needs the `bridge` grant for the action and the conversation's workspace, and
 sees only conversations it takes part in; another agent's conversation is
 reported exactly like one that does not exist.
 """
@@ -19,7 +19,6 @@ from app.core.agents.principal import Principal, PrincipalKind
 from app.core.events import EventBus
 from app.core.exceptions import NotFoundError, PermissionDeniedError
 from app.models import Agent, AgentConversation, AgentTask
-from app.repositories import VaultRepository
 from app.runtime.agents import AgentRuntime
 from app.runtime.bridge_state import BridgeState
 from app.services.base import BaseService
@@ -95,16 +94,16 @@ class BridgeAccess(BridgeRepositories, BaseService):
         await self.publish()
 
     @staticmethod
-    def check(principal: Optional[Principal], action: Action, vault_id: Optional[int]) -> None:
+    def check(principal: Optional[Principal], action: Action) -> None:
         """
-        Refuse an agent without the `bridge` grant or the vault.
+        Refuse an agent without the `bridge` grant or the workspace.
 
         Raises:
             PermissionDeniedError: `permission_denied`.
         """
 
         if not is_user(principal):
-            principal.check(Resource.BRIDGE, action, vault_id)
+            principal.check(Resource.BRIDGE, action)
 
     @staticmethod
     def agent_id_of(principal: Optional[Principal]) -> int:
@@ -136,24 +135,13 @@ class BridgeAccess(BridgeRepositories, BaseService):
         if not is_user(principal):
             raise PermissionDeniedError(f'Only the user can {operation}', details={'operation': operation, 'reason': 'user_only'})
 
-    async def vault_exists(self, vault_id: int) -> None:
-        """
-        Refuse an unknown vault.
-
-        Raises:
-            NotFoundError: It does not exist.
-        """
-
-        if await VaultRepository(self.session).get(vault_id) is None:
-            raise NotFoundError('Workspace', vault_id)
-
     async def conversation(self, principal: Optional[Principal], conversation_id: int, action: Action = Action.READ) -> AgentConversation:
         """
         A conversation the caller may act on.
 
         Raises:
             NotFoundError: Unknown, or another agent's conversation.
-            PermissionDeniedError: The grant or the vault is missing.
+            PermissionDeniedError: The grant or the workspace is missing.
         """
 
         found = await self.conversations.get(conversation_id)
@@ -161,18 +149,18 @@ class BridgeAccess(BridgeRepositories, BaseService):
         if found is None or (not is_user(principal) and found.agent_id != principal.agent_id):
             raise NotFoundError('Conversation', conversation_id)
 
-        self.check(principal, action, found.vault_id)
+        self.check(principal, action)
 
         return found
 
     async def task(self, principal: Optional[Principal], task_id: int, action: Action = Action.READ) -> AgentTask:
         """
         A task the caller may act on: the user any; an agent its own,
-        and unassigned tasks of its vaults.
+        and unassigned tasks of its workspace.
 
         Raises:
             NotFoundError: Unknown, or another agent's task.
-            PermissionDeniedError: The grant or the vault is missing.
+            PermissionDeniedError: The grant or the workspace is missing.
         """
 
         found = await self.tasks.get(task_id)
@@ -183,10 +171,10 @@ class BridgeAccess(BridgeRepositories, BaseService):
         if not is_user(principal):
             mine = found.assigned_agent_id in (None, principal.agent_id)
 
-            if not mine or not principal.reaches(found.vault_id):
+            if not mine:
                 raise NotFoundError('Task', task_id)
 
-            self.check(principal, action, found.vault_id)
+            self.check(principal, action)
 
         return found
 

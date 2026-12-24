@@ -1,6 +1,6 @@
 """
 References between notes and research objects: resolving them, the
-notes that reference an object (backlinks) and the vault's reference
+notes that reference an object (backlinks) and the workspace's reference
 graph.
 
 A note and the Markdown file it backs are one document, so
@@ -47,16 +47,15 @@ class NoteLinkService(NoteAccess):
     Resolve references and walk them backwards.
     """
 
-    async def labels(self, vault_id: int, pairs: Iterable[Tuple[LinkKind, int]]) -> Labels:
+    async def labels(self, pairs: Iterable[Tuple[LinkKind, int]]) -> Labels:
         """
         Current labels of referenced objects, one query per kind.
 
         Args:
-            vault_id: The notes' vault.
             pairs: (kind, id) pairs.
 
         Returns:
-            Label by pair; None for an object that is not in the vault.
+            Label by pair; None for an object that is not in the workspace.
         """
 
         wanted: Dict[LinkKind, List[int]] = {}
@@ -67,18 +66,18 @@ class NoteLinkService(NoteAccess):
         labels: Labels = {}
 
         for kind, ids in wanted.items():
-            found = await self.objects.labels(vault_id, kind, ids)
+            found = await self.objects.labels(kind, ids)
 
             for object_id in ids:
                 labels[(kind, object_id)] = found.get(object_id)
 
         return labels
 
-    async def resolve(self, vault_id: int, body: str) -> List[NoteLinkRead]:
+    async def resolve(self, body: str) -> List[NoteLinkRead]:
         """
         The references of a body, in first-mention order, resolved now.
 
-        A missing object (deleted, or never in this vault) reads
+        A missing object (deleted, or never in this workspace) reads
         `exists: false` with the alias or `<kind> <id>` as its label.
         """
 
@@ -88,21 +87,21 @@ class NoteLinkService(NoteAccess):
             pair = (match.kind, match.object_id)
             aliases[pair] = aliases.get(pair) or match.alias
 
-        labels = await self.labels(vault_id, aliases)
+        labels = await self.labels(aliases)
 
         return [
             self.link(kind, object_id, labels.get((kind, object_id)), alias)
             for (kind, object_id), alias in aliases.items()
         ]
 
-    async def resolve_many(self, vault_id: int, bodies: List[str]) -> List[List[NoteLinkRead]]:
+    async def resolve_many(self, bodies: List[str]) -> List[List[NoteLinkRead]]:
         """
         The references of several texts, resolved with one query per
-        kind: how answers and messages are checked against the vault.
+        kind: how answers and messages are checked against the workspace.
         """
 
         found = [{(match.kind, match.object_id): match.alias for match in find_links(body)} for body in bodies]
-        labels = await self.labels(vault_id, {pair for refs in found for pair in refs})
+        labels = await self.labels({pair for refs in found for pair in refs})
 
         return [[self.link(kind, object_id, labels.get((kind, object_id)), alias) for (kind, object_id), alias in refs.items()] for refs in found]
 
@@ -120,7 +119,7 @@ class NoteLinkService(NoteAccess):
             alias  = alias,
         )
 
-    async def names(self, vault_id: int, kind: LinkKind, object_id: int) -> List[Tuple[LinkKind, int]]:
+    async def names(self, kind: LinkKind, object_id: int) -> List[Tuple[LinkKind, int]]:
         """
         Every reference that names the same object: a note with the files
         it backs, a note-backed file with its note; any other object only
@@ -128,7 +127,7 @@ class NoteLinkService(NoteAccess):
         """
 
         if kind == LinkKind.FILE:
-            note_id = (await self.objects.file_notes(vault_id, [object_id])).get(object_id)
+            note_id = (await self.objects.file_notes([object_id])).get(object_id)
 
             if note_id is None:
                 return [(kind, object_id)]
@@ -136,54 +135,54 @@ class NoteLinkService(NoteAccess):
             kind, object_id = LinkKind.NOTE, note_id
 
         if kind == LinkKind.NOTE:
-            return [(kind, object_id), *((LinkKind.FILE, file_id) for file_id in await self.objects.note_files(vault_id, object_id))]
+            return [(kind, object_id), *((LinkKind.FILE, file_id) for file_id in await self.objects.note_files(object_id))]
 
         return [(kind, object_id)]
 
-    async def citing(self, vault_id: int, kind: LinkKind, object_id: int) -> List[int]:
+    async def citing(self, kind: LinkKind, object_id: int) -> List[int]:
         """
         Ids of the notes that reference an object under any of its names.
         """
 
-        return await self.links.citing(vault_id, await self.names(vault_id, kind, object_id), MAX_BACKLINKS)
+        return await self.links.citing(await self.names(kind, object_id), MAX_BACKLINKS)
 
-    async def backlinks(self, vault_id: int, kind: LinkKind, object_id: int) -> Backlinks:
+    async def backlinks(self, kind: LinkKind, object_id: int) -> Backlinks:
         """
-        The notes of a vault that reference one object, most recently
+        The notes of a workspace that reference one object, most recently
         changed first, archived ones included. The object need not exist
         any more.
 
         Raises:
-            NotFoundError: The vault does not exist.
+            NotFoundError: The workspace does not exist.
         """
 
-        await self.vault(vault_id)
+        await self.workspace()
 
-        labels = await self.labels(vault_id, [(kind, object_id)])
-        ids = await self.citing(vault_id, kind, object_id)
-        rows = await self.notes.with_heads(vault_id, ids)
+        labels = await self.labels([(kind, object_id)])
+        ids = await self.citing(kind, object_id)
+        rows = await self.notes.with_heads(ids)
 
         return Backlinks(object=self.link(kind, object_id, labels[(kind, object_id)]), notes=await self.summaries(rows))
 
-    async def graph(self, vault_id: int, include_archived: bool = False) -> NoteGraph:
+    async def graph(self, include_archived: bool = False) -> NoteGraph:
         """
-        The vault's notes, the objects they reference and each reference.
+        The workspace's notes, the objects they reference and each reference.
 
         Every note is a node, referenced or not; a referenced object that
         is missing is a node with `exists: false`. A reference to a
         note-backed file is drawn to its note. At most 5,000 edges.
 
         Raises:
-            NotFoundError: The vault does not exist.
+            NotFoundError: The workspace does not exist.
         """
 
-        await self.vault(vault_id)
+        await self.workspace()
 
-        edges = await self.links.edges(vault_id, include_archived, MAX_GRAPH_EDGES + 1)
+        edges = await self.links.edges(include_archived, MAX_GRAPH_EDGES + 1)
         truncated = len(edges) > MAX_GRAPH_EDGES
         edges = edges[:MAX_GRAPH_EDGES]
 
-        documents = await self.objects.file_notes(vault_id, [object_id for _, kind, object_id in edges if kind == LinkKind.FILE.value])
+        documents = await self.objects.file_notes([object_id for _, kind, object_id in edges if kind == LinkKind.FILE.value])
         pairs = []
 
         for note_id, kind, object_id in edges:
@@ -194,8 +193,8 @@ class NoteLinkService(NoteAccess):
 
         pairs = list(dict.fromkeys(pairs))
         targets = list(dict.fromkeys(target for _, target in pairs))
-        labels = await self.labels(vault_id, targets)
-        notes = await self.notes.listing(vault_id, include_archived)
+        labels = await self.labels(targets)
+        notes = await self.notes.listing(include_archived)
 
         nodes = {key(LinkKind.NOTE, note_id): node(LinkKind.NOTE, note_id, title) for note_id, title in notes}
 

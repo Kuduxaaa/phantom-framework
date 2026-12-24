@@ -17,7 +17,7 @@ ObjectIds = Union[Iterable[int], Select]
 @dataclass
 class AnnotationFilter:
     """
-    Criteria for listing a vault's annotations.
+    Criteria for listing a workspace's annotations.
 
     Attributes:
         kind: Only annotations of this object kind.
@@ -43,12 +43,11 @@ class AnnotationRepository(BaseRepository[Annotation]):
 
     model = Annotation
 
-    async def search(self, vault_id: int, criteria: AnnotationFilter) -> List[Annotation]:
+    async def search(self, criteria: AnnotationFilter) -> List[Annotation]:
         """
-        A vault's annotations, newest first.
+        A workspace's annotations, newest first.
 
         Args:
-            vault_id: Owning vault.
             criteria: Filters and cursor.
 
         Returns:
@@ -57,7 +56,6 @@ class AnnotationRepository(BaseRepository[Annotation]):
 
         query = (
             select(Annotation)
-            .where(Annotation.vault_id == vault_id)
             .order_by(Annotation.id.desc())
             .limit(criteria.limit)
         )
@@ -84,12 +82,11 @@ class AnnotationRepository(BaseRepository[Annotation]):
 
         return await self.all(query)
 
-    async def for_objects(self, vault_id: int, kind: AnnotationKind, ids: Iterable[int]) -> List[Annotation]:
+    async def for_objects(self, kind: AnnotationKind, ids: Iterable[int]) -> List[Annotation]:
         """
         The annotations of some objects.
 
         Args:
-            vault_id: Owning vault.
             kind: Object kind.
             ids: Object ids.
 
@@ -106,7 +103,6 @@ class AnnotationRepository(BaseRepository[Annotation]):
         query = (
             select(Annotation)
             .where(
-                Annotation.vault_id == vault_id,
                 Annotation.object_kind == kind,
                 Annotation.object_id.in_(candidates),
             )
@@ -198,13 +194,12 @@ class AnnotationRepository(BaseRepository[Annotation]):
 
         return int(result.rowcount or 0)
 
-    async def forget_kind(self, vault_id: int, kind: AnnotationKind) -> int:
+    async def forget_kind(self, kind: AnnotationKind) -> int:
         """
-        Delete every annotation of one kind in a vault, e.g. when its whole
+        Delete every annotation of one kind in a workspace, e.g. when its whole
         history is cleared.
 
         Args:
-            vault_id: Owning vault.
             kind: Object kind.
 
         Returns:
@@ -212,7 +207,7 @@ class AnnotationRepository(BaseRepository[Annotation]):
         """
 
         result = await self.session.execute(
-            delete(Annotation).where(Annotation.vault_id == vault_id, Annotation.object_kind == kind)
+            delete(Annotation).where(Annotation.object_kind == kind)
         )
 
         return int(result.rowcount or 0)

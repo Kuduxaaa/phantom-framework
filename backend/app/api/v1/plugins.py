@@ -228,9 +228,8 @@ async def uninstall_plugin(plugin_id: str, session: SessionDep, container: Conta
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.get('/vaults/{vault_id}/flows/{flow_id}/body/{part}/render', response_model=PluginRenderRead)
+@router.get('/flows/{flow_id}/body/{part}/render', response_model=PluginRenderRead)
 async def render_body(
-    vault_id:  int,
     flow_id:   int,
     part:      BodyPart,
     exports:   BodyExports,
@@ -249,8 +248,8 @@ async def render_body(
     policy asks.
     """
 
-    body, masked = await exports.download(vault_id, flow_id, part, True, reveal)
-    flow = await ProxyService(session, container.bus).owned(vault_id, flow_id)
+    body, masked = await exports.download(flow_id, part, True, reveal)
+    flow = await ProxyService(session, container.bus).owned(flow_id)
     headers = [(str(name), str(value)) for name, value in (getattr(flow, f'{part}_headers') or [])]
     headers = redact_headers(headers) if masked else headers
     media_type = body.media_type.split(';', 1)[0].strip().lower()

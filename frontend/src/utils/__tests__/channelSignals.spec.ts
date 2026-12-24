@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { channelSignals, shortCount } from '@/utils/channelSignals'
-import type { VaultStats } from '@/types'
+import type { WorkspaceStats } from '@/types'
 
-const stats = (over: Partial<VaultStats> = {}): VaultStats => ({
+const stats = (over: Partial<WorkspaceStats> = {}): WorkspaceStats => ({
   targets: 0, findings: 0, critical: 0, high: 0, medium: 0, low: 0, info: 0, scans_running: 0, ...over,
 })
 
 describe('channelSignals', () => {
-  it('shows nothing for an empty vault with the proxy off', () => {
+  it('shows nothing for an empty workspace with the proxy off', () => {
     expect(channelSignals({ stats: stats(), capturing: false })).toEqual({})
   })
 

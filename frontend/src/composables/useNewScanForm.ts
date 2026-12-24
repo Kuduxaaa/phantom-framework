@@ -19,7 +19,7 @@ import { environmentsApi, proxyApi, scansApi, sessionProfilesApi } from '@/api/r
 import type { SessionProfile } from '@/api/sessionProfileTypes'
 import type { ExecutionEnvironment } from '@/api/types'
 import { useScansStore } from '@/stores/scans'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
 import type { Target } from '@/types'
@@ -38,7 +38,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
   const scans = useScansStore()
   const targets = useTargetsStore()
   const ui = useUiStore()
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const router = useRouter()
 
   const research = useResearchModel()
@@ -82,7 +82,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
   const accounts = ref<SessionProfile[]>([])
 
   /**
-   * The vault's session accounts a scan can sign in as.
+   * The workspace's session accounts a scan can sign in as.
    */
   const accountOptions = computed(() => [
     { value: '', label: t('scans.create.nobody') },
@@ -149,7 +149,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
 
   async function loadAccounts(): Promise<void> {
     try {
-      accounts.value = vaults.activeId === null ? [] : await sessionProfilesApi.list(vaults.activeId)
+      accounts.value = !workspace.ready ? [] : await sessionProfilesApi.list()
     } catch {
       accounts.value = []
     }
@@ -162,15 +162,15 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
    */
   async function suggestUrl(chosen: Target | undefined): Promise<void> {
     const last = scans.items.filter((scan) => scan.target_id === chosen?.id).sort((left, right) => right.id - left.id)[0]
-    const guess = last?.url ?? defaultUrl(chosen, undefined, chosen ? scopedPort(chosen.identifier, vaults.active?.scope_rules.in ?? []) : null)
+    const guess = last?.url ?? defaultUrl(chosen, undefined, chosen ? scopedPort(chosen.identifier, workspace.current?.scope_rules.in ?? []) : null)
 
     url.value = guess
 
-    if (last || !chosen || vaults.activeId === null) {
+    if (last || !chosen || !workspace.ready) {
       return
     }
 
-    const [seen] = await proxyApi.flows(vaults.activeId, { host: chosen.identifier, limit: 1 }).catch(() => [])
+    const [seen] = await proxyApi.flows({ host: chosen.identifier, limit: 1 }).catch(() => [])
 
     if (seen && url.value === guess) {
       url.value = defaultUrl(chosen, seen)
@@ -185,12 +185,12 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
 
   /**
    * Where a scan can run: this workstation, or an enabled execution
-   * environment approved for the active vault.
+   * environment.
    */
   const environmentOptions = computed(() => [
     { value: '', label: t('scans.create.here') },
     ...environments.value
-      .filter((item) => item.enabled && vaults.activeId !== null && item.vault_ids.includes(vaults.activeId))
+      .filter((item) => item.enabled)
       .map((item) => ({ value: String(item.id), label: item.name })),
   ])
 
@@ -277,15 +277,11 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     void research.load()
   }
 
-  watch(
-    () => props.open,
-    (open) => {
+  watch(() => props.open, (open) => {
       if (open) {
         reset()
       }
-    },
-    { immediate: true },
-  )
+    }, { immediate: true })
 
   watch(url, () => {
     error.value = ''

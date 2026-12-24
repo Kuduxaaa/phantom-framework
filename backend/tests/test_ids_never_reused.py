@@ -14,13 +14,13 @@ from tests.annotations_support import target
 API = '/api/v1'
 
 
-def test_a_deleted_finding_keeps_its_id(client: TestClient, vault: dict) -> None:
+def test_a_deleted_finding_keeps_its_id(client: TestClient, workspace: dict) -> None:
     """
     The next finding gets a new id.
     """
 
-    findings = f'{API}/vaults/{vault["id"]}/findings'
-    target_id = target(client, vault['id'], '127.0.0.1')['id']
+    findings = f'{API}/findings'
+    target_id = target(client, '127.0.0.1')['id']
 
     def create() -> int:
         response = client.post(findings, json={'title': 'IDOR', 'severity': 'high', 'target_id': target_id})

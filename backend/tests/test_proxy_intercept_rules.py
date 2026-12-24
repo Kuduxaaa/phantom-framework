@@ -52,7 +52,7 @@ def rule(field: str, operator: str, value: str, **changes) -> dict:
 
 def test_exclude_rule_lets_matching_requests_through(
     client:   TestClient,
-    vault:    dict,
+    workspace:    dict,
     echo:     EchoServer,
     settings: Settings,
     pool:     ThreadPoolExecutor,
@@ -62,7 +62,7 @@ def test_exclude_rule_lets_matching_requests_through(
     flagged; other requests are still held.
     """
 
-    start(client, vault)
+    start(client, workspace)
 
     state = client.put(RULES, json={'rules': [rule('path', 'ends_with', '.png', action='exclude')]}).json()
 
@@ -72,7 +72,7 @@ def test_exclude_rule_lets_matching_requests_through(
     assert browse(pool, settings, 'GET', f'{echo.url}/logo.png').result(timeout=10).status_code == 200
     assert client.get('/api/v1/proxy/intercept').json()['held'] == []
 
-    flow = latest_flow(client, vault['id'])
+    flow = latest_flow(client)
 
     assert flow['path'] == '/logo.png'
     assert flow['intercepted'] is False
@@ -90,7 +90,7 @@ def test_exclude_rule_lets_matching_requests_through(
 
 def test_include_rule_holds_only_matching_requests(
     client:   TestClient,
-    vault:    dict,
+    workspace:    dict,
     echo:     EchoServer,
     settings: Settings,
     pool:     ThreadPoolExecutor,
@@ -100,7 +100,7 @@ def test_include_rule_holds_only_matching_requests(
     matches the request headers case-insensitively by name.
     """
 
-    start(client, vault)
+    start(client, workspace)
 
     client.put(RULES, json={'rules': [
         rule('method', 'equals', 'post'),
@@ -129,7 +129,7 @@ def test_include_rule_holds_only_matching_requests(
 
 def test_response_rules_and_direction(
     client:   TestClient,
-    vault:    dict,
+    workspace:    dict,
     echo:     EchoServer,
     settings: Settings,
     pool:     ThreadPoolExecutor,
@@ -139,7 +139,7 @@ def test_response_rules_and_direction(
     (path); request-only include rules leave responses alone.
     """
 
-    start(client, vault, requests=False, responses=True)
+    start(client, workspace, requests=False, responses=True)
 
     client.put(RULES, json={'rules': [
         rule('mime', 'equals', 'text/html', target='response'),
@@ -174,7 +174,7 @@ def test_response_rules_and_direction(
 
 def test_new_rules_release_unselected_held_messages(
     client:   TestClient,
-    vault:    dict,
+    workspace:    dict,
     echo:     EchoServer,
     settings: Settings,
     pool:     ThreadPoolExecutor,
@@ -184,7 +184,7 @@ def test_new_rules_release_unselected_held_messages(
     with reason 'disabled'; the others stay held.
     """
 
-    start(client, vault)
+    start(client, workspace)
 
     first = browse(pool, settings, 'GET', f'{echo.url}/keep')
     second = browse(pool, settings, 'GET', f'{echo.url}/skip')

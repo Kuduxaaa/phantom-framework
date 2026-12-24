@@ -12,7 +12,6 @@ export interface Webhook {
   format:     WebhookFormat
   email_to?:  string[] | null
   events:     string[]
-  vault_ids:  number[] | null
   enabled:    boolean
   delivered:  number
   failing:    number
@@ -39,7 +38,6 @@ export interface WebhookInput {
   smtp_password?:  string | null
   auth_token?:     string | null
   events:          string[]
-  vault_ids:       number[] | null
   local_confirmed: boolean
 }
 
@@ -47,7 +45,6 @@ export interface WebhookDelivery {
   id:              number
   delivery_id:     string
   event:           string
-  vault_id:        number | null
   status:          'pending' | 'delivered' | 'failed'
   attempts:        number
   response_code:   number | null

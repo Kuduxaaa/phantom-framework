@@ -8,7 +8,6 @@ import type { FlowKind, WsSessionSummary } from './websocketTypes'
 
 export interface FlowSummary {
   id: number
-  vault_id: number
   source: FlowSource
   method: string
   scheme: string
@@ -79,7 +78,6 @@ export interface ProxyStatus {
   bind_port: number
   intercepting: boolean
   held: number
-  vault_id: number | null
   ca_cert_url: string
   error: string | null
   session_label?: string | null

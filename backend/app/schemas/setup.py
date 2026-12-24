@@ -8,8 +8,7 @@ from pydantic import BaseModel
 
 class SetupRead(BaseModel):
     """
-    Whether the workstation was set up, and how many vaults it holds.
+    Whether the workstation was set up.
     """
 
     completed: bool
-    vaults:    int

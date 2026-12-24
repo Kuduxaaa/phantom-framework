@@ -95,7 +95,7 @@ class AssetExportService(AssetAccess):
 
         return decision == 'redact'
 
-    async def records(self, vault_id: int, criteria: AssetFilter) -> List[Dict[str, Any]]:
+    async def records(self, criteria: AssetFilter) -> List[Dict[str, Any]]:
         """
         Summary records of the selected assets, oldest id first.
 
@@ -103,14 +103,14 @@ class AssetExportService(AssetAccess):
             InvalidValueError: More than 50,000 assets are selected.
         """
 
-        if await self.assets.total(vault_id, criteria) > MAX_EXPORT_ASSETS:
+        if await self.assets.total(criteria) > MAX_EXPORT_ASSETS:
             raise InvalidValueError(f'At most {MAX_EXPORT_ASSETS} assets per export; narrow the filter', details={'limit': MAX_EXPORT_ASSETS})
 
         found: List[Dict[str, Any]] = []
         cursor: Optional[str] = None
 
         while True:
-            rows = await self.assets.page(vault_id, criteria, 'value', decode_cursor(cursor), PAGE)
+            rows = await self.assets.page(criteria, 'value', decode_cursor(cursor), PAGE)
             found += [summary(row).model_dump(mode='json', exclude={'bookmarked', 'tag_ids', 'has_note', 'finding_count'}) for row in rows]
 
             if len(rows) < PAGE:
@@ -118,15 +118,15 @@ class AssetExportService(AssetAccess):
 
             cursor = encode_cursor(rows[-1].value, rows[-1].id)
 
-    async def export(self, vault_id: int, criteria: AssetFilter, format: str, reveal: Optional[bool]) -> AssetExport:
+    async def export(self, criteria: AssetFilter, format: str, reveal: Optional[bool]) -> AssetExport:
         """
         The selected assets as a JSON, CSV or CycloneDX file.
         """
 
-        await self.vault(vault_id)
+        await self.workspace()
 
         redact = await self.redacts(reveal)
-        records = [masked(record) if redact else record for record in await self.records(vault_id, criteria)]
+        records = [masked(record) if redact else record for record in await self.records(criteria)]
         stamp = f'{datetime.now(timezone.utc):%Y%m%d-%H%M%S}'
 
         if format == 'csv':
@@ -138,15 +138,15 @@ class AssetExportService(AssetAccess):
                 record['sources'] = sorted(record.get('sources') or {})
                 writer.writerow([cell(record.get(column, '')) for column in COLUMNS])
 
-            return AssetExport(f'assets-{vault_id}-{stamp}.csv', 'text/csv; charset=utf-8', buffer.getvalue().encode('utf-8'), len(records), redact)
+            return AssetExport(f'assets-{stamp}.csv', 'text/csv; charset=utf-8', buffer.getvalue().encode('utf-8'), len(records), redact)
 
         if format == 'cyclonedx':
-            document = bom(vault_id, records, redact, settings.VERSION)
+            document = bom(records, redact, settings.VERSION)
             data = json.dumps(document, ensure_ascii=False, indent=2).encode('utf-8')
 
-            return AssetExport(f'assets-{vault_id}-{stamp}.cdx.json', 'application/vnd.cyclonedx+json', data, len(document['components']) + len(document['services']), redact)
+            return AssetExport(f'assets-{stamp}.cdx.json', 'application/vnd.cyclonedx+json', data, len(document['components']) + len(document['services']), redact)
 
-        document = {'vault_id': vault_id, 'exported_at': datetime.now(timezone.utc).isoformat(), 'redacted': redact, 'count': len(records), 'assets': records}
+        document = {'exported_at': datetime.now(timezone.utc).isoformat(), 'redacted': redact, 'count': len(records), 'assets': records}
         data = json.dumps(document, ensure_ascii=False, indent=2).encode('utf-8')
 
-        return AssetExport(f'assets-{vault_id}-{stamp}.json', 'application/json', data, len(records), redact)
+        return AssetExport(f'assets-{stamp}.json', 'application/json', data, len(records), redact)

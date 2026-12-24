@@ -1,5 +1,5 @@
 """
-Scheduled active re-check of a vault's assets (`docs/guides/assets.md`,
+Scheduled active re-check of a workspace's assets (`docs/guides/assets.md`,
 "Re-check on a schedule").
 """
 
@@ -16,7 +16,7 @@ RecheckStep = Literal['ports', 'certificates', 'probe', 'websockets']
 
 class RecheckPlan(Schema):
     """
-    How often the vault's assets are re-checked, and with what.
+    How often the workspace's assets are re-checked, and with what.
 
     Attributes:
         every_hours: Hours between runs; 0 turns the re-check off.

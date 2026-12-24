@@ -1,5 +1,5 @@
 """
-Governed workflows of a vault (`docs/guides/workflows.md`).
+Governed workflows of a workspace (`docs/guides/workflows.md`).
 
 A workflow keeps its current definition and every earlier one as a
 numbered version; a run records the version it ran, how it was
@@ -17,7 +17,6 @@ class ResearchWorkflow(Base):
     __tablename__ = 'research_workflows'
 
     id = Column(Integer, primary_key=True)
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False)
     name = Column(String(120), nullable=False)
     description = Column(Text, nullable=True)
     enabled = Column(Boolean, nullable=False, default=True, server_default=true())
@@ -27,8 +26,6 @@ class ResearchWorkflow(Base):
     template = Column(String(60), nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
-
-    __table_args__ = (Index('ix_research_workflow_vault', 'vault_id'),)
 
 
 class WorkflowVersion(Base):
@@ -49,7 +46,6 @@ class WorkflowRun(Base):
 
     id = Column(Integer, primary_key=True)
     workflow_id = Column(Integer, ForeignKey('research_workflows.id', ondelete='CASCADE'), nullable=False)
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False)
     version = Column(Integer, nullable=False)
     trigger = Column(String(16), nullable=False)
     trigger_key = Column(String(200), nullable=True)

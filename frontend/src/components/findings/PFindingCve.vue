@@ -12,24 +12,24 @@ import PButton from '@/components/atoms/PButton.vue'
 import { findingsApi } from '@/api/resources'
 import type { CveData } from '@/api/types'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { fmtRel } from '@/utils/time'
 
 const props = defineProps<{ findingId: number; cve: string }>()
 
 const ui = useUiStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 
 const data = ref<CveData | null>(null)
 const loading = ref<boolean>(false)
 
 async function load(refresh = false): Promise<void> {
-  if (vaults.activeId === null) return
+  if (!workspace.ready) return
 
   loading.value = true
 
   try {
-    data.value = await findingsApi.cve(vaults.activeId, props.findingId, refresh)
+    data.value = await findingsApi.cve(props.findingId, refresh)
   } catch (failure) {
     ui.fail(failure)
   } finally {

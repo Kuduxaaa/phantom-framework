@@ -17,7 +17,7 @@ from app.core.payloads import ExportFormat, ImportFormat, SeparatorName
 from app.core.payloads.limits import MAX_PREVIEW_ITEMS
 from app.mcp.disclosure import RevealSecrets
 from app.mcp.toolkit import Toolkit
-from app.mcp.tools.payload_params import CollectionId, PayloadText, ScopeVaultId, optional, refuse_masked
+from app.mcp.tools.payload_params import CollectionId, PayloadText, optional, refuse_masked
 from app.schemas.payloads import ImportPreviewRequest, ImportTarget
 
 
@@ -74,7 +74,6 @@ def register(toolkit: Toolkit) -> None:
     @toolkit.tool('payload_import_preview', requires=(Resource.PAYLOADS, Action.READ), read_only=True)
     async def payload_import_preview(
         content:       PayloadText,
-        vault_id:      ScopeVaultId = None,
         format:        Format = 'txt',
         separator:     Separator = None,
         delimiter:     Delimiter = None,
@@ -101,15 +100,12 @@ def register(toolkit: Toolkit) -> None:
         })
 
         async with toolkit.services() as services:
-            scope = await services.payloads.scope(vault_id)
-
-            return await services.payloads.imports.preview(scope, payload)
+            return await services.payloads.imports.preview(payload)
 
     @toolkit.tool('payload_import', requires=(Resource.PAYLOADS, Action.CREATE))
     async def payload_import(
         collection_id: CollectionId,
         content:       PayloadText,
-        vault_id:      ScopeVaultId = None,
         format:        Format = 'txt',
         separator:     Separator = None,
         delimiter:     Delimiter = None,
@@ -135,14 +131,11 @@ def register(toolkit: Toolkit) -> None:
         refuse_masked([content])
 
         async with toolkit.services() as services:
-            scope = await services.payloads.scope(vault_id)
-
-            return await services.payloads.imports.run(scope, collection_id, payload)
+            return await services.payloads.imports.run(collection_id, payload)
 
     @toolkit.tool('payload_export', requires=(Resource.PAYLOADS, Action.EXPORT), read_only=True)
     async def payload_export(
         collection_id:  CollectionId,
-        vault_id:       ScopeVaultId = None,
         format:         Annotated[ExportFormat, Field(description='txt, json or csv.')] = 'txt',
         separator:      Annotated[SeparatorName, Field(description='txt separator.')] = 'newline',
         delimiter:      Delimiter = None,
@@ -162,9 +155,8 @@ def register(toolkit: Toolkit) -> None:
         clipped = False
 
         async with toolkit.services() as services:
-            scope = await services.payloads.scope(vault_id)
             export = await services.payloads.exports.export(
-                scope, collection_id, format, separator, delimiter, view=disclosure.payload_items,
+                collection_id, format, separator, delimiter, view=disclosure.payload_items,
             )
 
             async for chunk in export.chunks:

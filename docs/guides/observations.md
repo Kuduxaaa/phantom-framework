@@ -34,6 +34,6 @@ and the secret stay masked, and nothing leaves your machine.
 
 | Route | MCP | Does |
 |---|---|---|
-| `GET /api/v1/vaults/{id}/observations` | `observation_list` | What the newest requests show |
-| `POST /api/v1/vaults/{id}/observations/finding` | `observation_record` | Record one as a finding |
-| `POST /api/v1/vaults/{id}/observations/tokens` | `jwt_check` | Check the tokens of a request |
+| `GET /api/v1/observations` | `observation_list` | What the newest requests show |
+| `POST /api/v1/observations/finding` | `observation_record` | Record one as a finding |
+| `POST /api/v1/observations/tokens` | `jwt_check` | Check the tokens of a request |

@@ -11,7 +11,7 @@ Run options of an attack.
 | `follow_redirects` | follow up to 5 redirects, each checked against the scope | off |
 | `update_content_length` | replace Content-Length with the real body length | on |
 | `auth_failures` | 0-1,000 consecutive 401 / 407 / 419 / 440 answers that pause the attack (0: never) | 20 |
-| `session_profile_id` | a session account of the vault every request signs in as | none |
+| `session_profile_id` | a session account of the workspace every request signs in as | none |
 | `baseline` | send the template with its base values first, as the "Original" row to compare against | on |
 """
 

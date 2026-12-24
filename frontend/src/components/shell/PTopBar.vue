@@ -30,7 +30,7 @@ const page = computed<string>(() => {
 
   const item = [...PRIMARY, SETTINGS].find((nav) => nav.id === place.view.value)
 
-  return item?.id === 'vaults' ? t('shell.channels.overview') : (item?.label ?? '')
+  return item?.id === 'workspace' ? t('shell.channels.overview') : (item?.label ?? '')
 })
 
 </script>

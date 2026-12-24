@@ -1,7 +1,7 @@
 # Design: Intruder payloads
 
 Status: built (backend `5e60241`, interface `65054d0`) as a first-class payload collection
-resource shared by every tool: model, REST (global and vault trees), MCP
+resource shared by every tool: model, REST (global and workspace trees), MCP
 and tests; see `docs/guides/payloads.md`. The list editor, the import row and the
 "Add to payloads" selection action are still to be built in the interface
 (roadmap M2, UTIL). The "payload set" below is called a payload collection
@@ -12,13 +12,13 @@ configuration screen.
 
 ## Payload sets
 
-A payload set is a named, vault-scoped list of values, stored on the
+A payload set is a named, workspace-scoped list of values, stored on the
 backend and usable by Intruder, Repeater and signatures. It is a research
 object, so it can be tagged and annotated ([Design: research annotations and saved views](research-annotations.md)).
 
 | Field | Notes |
 |---|---|
-| `name` | Unique per vault. |
+| `name` | Unique per workspace. |
 | `items` | Ordered values; duplicates allowed but flagged. |
 | `source` | `manual`, `import:<filename>`, `selection:<flow id>`, for provenance. |
 | `size` | Count and total bytes are shown; large sets are paged, not loaded at once. |

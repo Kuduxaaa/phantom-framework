@@ -34,7 +34,7 @@ class ReplaceRuleSpec(Schema):
             adds `replace` as a header line.
         replace: Replacement; empty removes what matched.
         regex: Treat `match` as a regular expression.
-        in_scope_only: Apply only to hosts in the capture vault's scope.
+        in_scope_only: Apply only to hosts in the capture workspace's scope.
         comment: Free note.
     """
 

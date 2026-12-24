@@ -113,20 +113,20 @@ class BountyReportService(BountyService):
 
         return [await self.read_report(row) for row in rows]
 
-    async def link(self, vault_id: int, finding_id: int, report_id: Optional[int]) -> Optional[ExternalReportRead]:
+    async def link(self, finding_id: int, report_id: Optional[int]) -> Optional[ExternalReportRead]:
         """
-        Link a finding of a vault to an external report, or unlink it
+        Link a finding of a workspace to an external report, or unlink it
         (`report_id` None). A report may stand for several findings.
 
         Raises:
-            NotFoundError: The finding is not in the vault, or the report
+            NotFoundError: The finding is not in the workspace, or the report
                 is unknown.
         """
 
         user_only('Linking a finding to a report')
 
         finding = (await self.session.execute(
-            select(Finding).join(Target, Target.id == Finding.target_id).where(Finding.id == finding_id, Target.vault_id == vault_id)
+            select(Finding).join(Target, Target.id == Finding.target_id).where(Finding.id == finding_id)
         )).scalar_one_or_none()
 
         if finding is None:
@@ -142,6 +142,6 @@ class BountyReportService(BountyService):
 
         await self.session.execute(update(Finding).where(Finding.id == finding.id).values(external_report_id=report_id))
         await self.commit()
-        await self.announce('finding.updated', {'id': finding.id, 'vault_id': vault_id, 'external_report_id': report_id}, vault_id=vault_id)
+        await self.announce('finding.updated', {'id': finding.id, 'external_report_id': report_id})
 
         return await self.read_report(report) if report is not None else None

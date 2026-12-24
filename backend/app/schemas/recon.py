@@ -11,7 +11,7 @@ from app.schemas.common import ReadSchema, Schema, UTCDateTime
 
 class ReconCreate(Schema):
     """
-    A run to start: a host, `host:port` or URL in the vault's scope.
+    A run to start: a host, `host:port` or URL in the workspace's scope.
     Without `active` nothing is sent to the host; only the DNS and public
     records are asked.
     """

@@ -35,7 +35,6 @@ class MessageRead(BaseModel):
 
     id:              int
     conversation_id: int
-    vault_id:        int
     seq:             int
     sender:          Participant
     type:            str

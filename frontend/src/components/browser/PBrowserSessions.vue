@@ -2,7 +2,7 @@
 /**
  * The browser's sessions side by side: the user's own profile, then one
  * per account, each with cookies of its own. Adding one offers the
- * vault's session accounts and a clean session. With `onlyAdd` just that
+ * workspace's session accounts and a clean session. With `onlyAdd` just that
  * button is shown, for a page that lists the sessions itself.
  */
 
@@ -13,12 +13,12 @@ import PIcon from '@/components/atoms/PIcon.vue'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useBrowserDriveStore } from '@/stores/browserDrive'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 defineProps<{ onlyAdd?: boolean }>()
 
 const drive = useBrowserDriveStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const ui = useUiStore()
 
 const accounts = ref<SessionProfile[]>([])
@@ -27,8 +27,8 @@ const busy = ref<boolean>(false)
 const free = computed(() => accounts.value.filter((item) => !drive.drive.sessions.some((seat) => seat.name === item.name)))
 
 async function load(open: boolean): Promise<void> {
-  if (open && vaults.activeId !== null) {
-    accounts.value = await sessionProfilesApi.list(vaults.activeId).catch(() => [])
+  if (open && workspace.ready) {
+    accounts.value = await sessionProfilesApi.list().catch(() => [])
   }
 }
 

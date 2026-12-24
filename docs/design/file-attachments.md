@@ -14,7 +14,7 @@ One table, `file_attachments`:
 
 | Column | Meaning |
 |---|---|
-| `vault_id` | The vault of the file and of the object |
+| `workspace_id` | The workspace of the file and of the object |
 | `file_id` | The file; set to null when the file is deleted for good |
 | `object_kind` | `finding` or `report` |
 | `object_id` | The object's id; no foreign key, like report sources |
@@ -39,7 +39,7 @@ the copy (`POST /files/{id}/redacted-copy`, user action).
 
 ## Rules
 
-- **Same vault.** The file and the object must be in the vault of the
+- **Same workspace.** The file and the object must be in the workspace of the
   route; anything else reads as not found.
 - **No copies.** The pinned revision keeps its bytes because revision
   retention never drops a pinned revision. It does not count toward the
@@ -63,11 +63,11 @@ the copy (`POST /files/{id}/redacted-copy`, user action).
 
 | Method | Route | Does |
 |---|---|---|
-| GET | `/vaults/{id}/attachments?kind=&object_id=` | Files attached to one object, newest first |
-| POST | `/vaults/{id}/attachments` | Attach `{file_id, kind, object_id, note?}`; 201, or 200 when re-pinned |
-| PATCH | `/vaults/{id}/attachments/{attachment_id}` | Change the note, or `repin: true` |
-| DELETE | `/vaults/{id}/attachments/{attachment_id}` | Detach |
-| GET | `/vaults/{id}/files/{file_id}/attachments` | Where a file is attached |
+| GET | `/attachments?kind=&object_id=` | Files attached to one object, newest first |
+| POST | `/attachments` | Attach `{file_id, kind, object_id, note?}`; 201, or 200 when re-pinned |
+| PATCH | `/attachments/{attachment_id}` | Change the note, or `repin: true` |
+| DELETE | `/attachments/{attachment_id}` | Detach |
+| GET | `/files/{file_id}/attachments` | Where a file is attached |
 
 Events: `attachment.updated` (`action`, `attachment`) and
 `attachment.deleted` (`id`, `kind`, `object_id`).
@@ -83,12 +83,12 @@ file), with the same checks.
   (icon, name, pinned revision, size, the note, "changed since" when the
   file has a newer revision, "deleted" when purged) with a right-click
   menu (open, open the pinned revision, re-pin, edit note, detach), and
-  Attach file… opening a file picker of the vault.
+  Attach file… opening a file picker of the workspace.
 - **Report Studio**: the same section in the side panel's Files tab;
   read-only while the report is final.
 - **File inspector**: Attached to, listing findings and reports with a
   right-click menu (open, re-pin, copy SHA-256, detach), and Attach to…
-  searching the vault's findings and reports; a final report is listed
+  searching the workspace's findings and reports; a final report is listed
   but cannot be picked. The file menu's Attach as evidence… opens it.
 - **Rendered reports**: a finding section lists its files under
   Evidence files (name, pinned revision, size, SHA-256, note) as

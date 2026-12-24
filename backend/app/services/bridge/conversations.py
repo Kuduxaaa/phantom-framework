@@ -2,7 +2,7 @@
 Conversation use cases: create, list and search, read, and the user's
 changes (rename, pin, archive, context sharing).
 
-An agent opens conversations with itself only, in vaults it may reach
+An agent opens conversations with itself only, in workspace it may reach
 with `bridge.create`; it lists only its own. Renaming, pinning, archiving
 and pausing context sharing are the user's, and so are a provider
 conversation's model, its confirmation of what is shared and its tool
@@ -55,14 +55,12 @@ class ConversationService(BridgeAccess):
         Open a conversation.
 
         Raises:
-            PermissionDeniedError: An agent without `bridge.create` or the vault.
-            NotFoundError: Unknown vault or agent.
+            PermissionDeniedError: An agent without `bridge.create` or the workspace.
+            NotFoundError: Unknown workspace or agent.
             InvalidValueError: Both an agent and a provider.
         """
 
-        self.check(principal, Action.CREATE, payload.vault_id)
-
-        await self.vault_exists(payload.vault_id)
+        self.check(principal, Action.CREATE)
 
         if payload.agent_id and payload.provider_id:
             raise InvalidValueError('A conversation is with an agent or a provider, not both', details={'field': 'provider_id'})
@@ -78,7 +76,6 @@ class ConversationService(BridgeAccess):
             share = bool(payload.share_context)
 
         conversation = await self.conversations.add(AgentConversation(
-            vault_id             = payload.vault_id,
             title                = (payload.title or '').strip() or DEFAULT_TITLE,
             agent_id             = agent_id,
             provider_id          = provider_id,
@@ -114,7 +111,6 @@ class ConversationService(BridgeAccess):
         row = await self.log.record(
             type,
             {'conversation_id': conversation.id, 'action': action},
-            vault_id     = conversation.vault_id,
             agent_id     = conversation.agent_id,
             conversation = conversation,
         )
@@ -132,7 +128,6 @@ class ConversationService(BridgeAccess):
     async def page(
         self,
         principal: Optional[Principal],
-        vault_id:  int,
         search:    Optional[str] = None,
         pinned:    Optional[bool] = None,
         archived:  bool = False,
@@ -140,14 +135,13 @@ class ConversationService(BridgeAccess):
         limit:     int = 50,
     ) -> ConversationPage:
         """
-        Conversations of a vault: pinned first, then by recent activity;
+        Conversations of a workspace: pinned first, then by recent activity;
         an agent sees only its own.
         """
 
-        self.check(principal, Action.READ, vault_id)
+        self.check(principal, Action.READ)
 
         criteria = ConversationFilter(
-            vault_id  = vault_id,
             agent_id  = None if is_user(principal) else self.agent_id_of(principal),
             search    = search,
             pinned    = pinned,

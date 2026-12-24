@@ -38,15 +38,15 @@ NAVIGATION: Dict[str, Tuple[str, Resource]] = {
     'notes/graph':        ('notes', Resource.NOTES),
     'findings':           ('findings', Resource.FINDINGS),
     'reports':            ('reports', Resource.REPORTS),
-    'targets':            ('targets', Resource.VAULT_META),
+    'targets':            ('targets', Resource.ENGAGEMENT),
     'assets':             ('targets', Resource.WORKSPACE),
-    'scans':              ('scans', Resource.VAULT_META),
+    'scans':              ('scans', Resource.ENGAGEMENT),
     'payloads':           ('payloads', Resource.PAYLOADS),
     'agent':              ('agent', Resource.BRIDGE),
-    'settings/overview':  ('settings', Resource.VAULT_META),
-    'settings/agents':    ('settings', Resource.VAULT_META),
-    'settings/providers': ('settings', Resource.VAULT_META),
-    'settings/activity':  ('settings', Resource.VAULT_META),
+    'settings/overview':  ('settings', Resource.ENGAGEMENT),
+    'settings/agents':    ('settings', Resource.ENGAGEMENT),
+    'settings/providers': ('settings', Resource.ENGAGEMENT),
+    'settings/activity':  ('settings', Resource.ENGAGEMENT),
 }
 """
 Pages an agent may bring up, with the module they belong to and the

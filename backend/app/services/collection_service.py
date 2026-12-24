@@ -1,7 +1,7 @@
 """
-Request collections of a vault (`docs/guides/collections.md`).
+Request collections of a workspace (`docs/guides/collections.md`).
 
-Collections hold request definitions by vault; reading needs
+Collections hold request definitions by workspace; reading needs
 `http_evidence.read` and changing needs `http_evidence.update` (they are
 research data like history), exports carry definitions only, and an
 import creates a new collection, never touching an existing one.
@@ -22,7 +22,7 @@ from app.schemas.collections import (
 )
 from app.schemas.repeater.fields import TabSettings
 from app.services.base import BaseService
-from app.services.vault_service import VaultService
+from app.services.workspace_service import WorkspaceService
 
 
 EVENT = 'collection.updated'
@@ -78,20 +78,20 @@ class CollectionService(BaseService):
     def __init__(self, session, bus):
         super().__init__(session, bus)
 
-        self.vaults = VaultService(session, bus)
+        self.workspace = WorkspaceService(session, bus)
 
-    async def owned(self, vault_id: int, collection_id: int) -> RequestCollection:
+    async def owned(self, collection_id: int) -> RequestCollection:
         row = await self.session.get(RequestCollection, collection_id)
 
-        if row is None or row.vault_id != vault_id:
+        if row is None:
             raise NotFoundError('Collection', collection_id)
 
         return row
 
-    async def owned_item(self, vault_id: int, collection_id: int, item_id: int) -> RequestCollectionItem:
+    async def owned_item(self, collection_id: int, item_id: int) -> RequestCollectionItem:
         row = await self.session.get(RequestCollectionItem, item_id)
 
-        if row is None or row.vault_id != vault_id or row.collection_id != collection_id:
+        if row is None or row.collection_id != collection_id:
             raise NotFoundError('Collection item', item_id)
 
         return row
@@ -104,89 +104,89 @@ class CollectionService(BaseService):
     async def read(self, row: RequestCollection) -> RequestCollectionRead:
         count = (await self.session.execute(select(func.count()).select_from(RequestCollectionItem).where(RequestCollectionItem.collection_id == row.id))).scalar_one()
 
-        return RequestCollectionRead(id=row.id, vault_id=row.vault_id, name=row.name, description=row.description, item_count=count, created_at=row.created_at, updated_at=row.updated_at)
+        return RequestCollectionRead(id=row.id, name=row.name, description=row.description, item_count=count, created_at=row.created_at, updated_at=row.updated_at)
 
-    async def changed(self, vault_id: int, collection_id: int, action: str) -> None:
-        await self.announce(EVENT, {'collection_id': collection_id, 'action': action}, vault_id=vault_id)
+    async def changed(self, collection_id: int, action: str) -> None:
+        await self.announce(EVENT, {'collection_id': collection_id, 'action': action})
 
-    async def list(self, vault_id: int) -> List[RequestCollectionRead]:
-        require(Resource.HTTP_EVIDENCE, Action.READ, vault_id)
+    async def list(self) -> List[RequestCollectionRead]:
+        require(Resource.HTTP_EVIDENCE, Action.READ)
 
-        await self.vaults.get(vault_id)
-        rows = (await self.session.execute(select(RequestCollection).where(RequestCollection.vault_id == vault_id).order_by(func.lower(RequestCollection.name), RequestCollection.id))).scalars().all()
+        await self.workspace.get()
+        rows = (await self.session.execute(select(RequestCollection).order_by(func.lower(RequestCollection.name), RequestCollection.id))).scalars().all()
 
         return [await self.read(row) for row in rows]
 
-    async def get(self, vault_id: int, collection_id: int) -> CollectionDetail:
-        require(Resource.HTTP_EVIDENCE, Action.READ, vault_id)
+    async def get(self, collection_id: int) -> CollectionDetail:
+        require(Resource.HTTP_EVIDENCE, Action.READ)
 
-        row = await self.owned(vault_id, collection_id)
+        row = await self.owned(collection_id)
         summary = await self.read(row)
 
         return CollectionDetail(**summary.model_dump(), items=[item_read(item) for item in await self.items(row.id)])
 
-    async def create(self, vault_id: int, payload: CollectionCreate) -> RequestCollectionRead:
-        require(Resource.HTTP_EVIDENCE, Action.UPDATE, vault_id)
+    async def create(self, payload: CollectionCreate) -> RequestCollectionRead:
+        require(Resource.HTTP_EVIDENCE, Action.UPDATE)
 
-        await self.vaults.get(vault_id)
-        count = (await self.session.execute(select(func.count()).select_from(RequestCollection).where(RequestCollection.vault_id == vault_id))).scalar_one()
+        await self.workspace.get()
+        count = (await self.session.execute(select(func.count()).select_from(RequestCollection))).scalar_one()
 
         if count >= MAX_COLLECTIONS:
             raise InvalidValueError(f'A workspace holds at most {MAX_COLLECTIONS} collections', details={'limit': MAX_COLLECTIONS})
 
-        row = RequestCollection(vault_id=vault_id, name=payload.name, description=payload.description)
+        row = RequestCollection(name=payload.name, description=payload.description)
         self.session.add(row)
         await self.session.flush()
         await self.commit()
-        await self.changed(vault_id, row.id, 'created')
+        await self.changed(row.id, 'created')
 
         return await self.read(row)
 
-    async def update(self, vault_id: int, collection_id: int, payload: CollectionUpdate) -> RequestCollectionRead:
-        require(Resource.HTTP_EVIDENCE, Action.UPDATE, vault_id)
+    async def update(self, collection_id: int, payload: CollectionUpdate) -> RequestCollectionRead:
+        require(Resource.HTTP_EVIDENCE, Action.UPDATE)
 
-        row = await self.owned(vault_id, collection_id)
+        row = await self.owned(collection_id)
 
         for key, value in payload.model_dump(exclude_unset=True).items():
             setattr(row, key, value)
 
         await self.commit()
         await self.session.refresh(row)
-        await self.changed(vault_id, row.id, 'updated')
+        await self.changed(row.id, 'updated')
 
         return await self.read(row)
 
-    async def remove(self, vault_id: int, collection_id: int) -> None:
-        require(Resource.HTTP_EVIDENCE, Action.DELETE, vault_id)
+    async def remove(self, collection_id: int) -> None:
+        require(Resource.HTTP_EVIDENCE, Action.DELETE)
 
-        row = await self.owned(vault_id, collection_id)
+        row = await self.owned(collection_id)
 
         await self.session.execute(delete(RequestCollectionItem).where(RequestCollectionItem.collection_id == row.id))
         await self.session.delete(row)
         await self.commit()
-        await self.changed(vault_id, collection_id, 'deleted')
+        await self.changed(collection_id, 'deleted')
 
-    async def add_item(self, vault_id: int, collection_id: int, payload: ItemInput) -> CollectionItemRead:
-        require(Resource.HTTP_EVIDENCE, Action.UPDATE, vault_id)
+    async def add_item(self, collection_id: int, payload: ItemInput) -> CollectionItemRead:
+        require(Resource.HTTP_EVIDENCE, Action.UPDATE)
 
-        row = await self.owned(vault_id, collection_id)
+        row = await self.owned(collection_id)
         existing = await self.items(row.id)
 
         if len(existing) >= MAX_ITEMS:
             raise InvalidValueError(f'A collection holds at most {MAX_ITEMS} requests', details={'limit': MAX_ITEMS})
 
-        item = RequestCollectionItem(collection_id=row.id, vault_id=vault_id, position=len(existing), actor=actor(), **item_values(payload))
+        item = RequestCollectionItem(collection_id=row.id, position=len(existing), actor=actor(), **item_values(payload))
         self.session.add(item)
         await self.session.flush()
         await self.commit()
-        await self.changed(vault_id, row.id, 'item_added')
+        await self.changed(row.id, 'item_added')
 
         return item_read(item)
 
-    async def update_item(self, vault_id: int, collection_id: int, item_id: int, payload: ItemUpdate) -> CollectionItemRead:
-        require(Resource.HTTP_EVIDENCE, Action.UPDATE, vault_id)
+    async def update_item(self, collection_id: int, item_id: int, payload: ItemUpdate) -> CollectionItemRead:
+        require(Resource.HTTP_EVIDENCE, Action.UPDATE)
 
-        item = await self.owned_item(vault_id, collection_id, item_id)
+        item = await self.owned_item(collection_id, item_id)
         changes = payload.model_dump(exclude_unset=True, exclude={'settings', 'position'})
 
         for key, value in changes.items():
@@ -206,14 +206,14 @@ class CollectionService(BaseService):
 
         await self.commit()
         await self.session.refresh(item)
-        await self.changed(vault_id, collection_id, 'item_updated')
+        await self.changed(collection_id, 'item_updated')
 
         return item_read(item)
 
-    async def remove_item(self, vault_id: int, collection_id: int, item_id: int) -> None:
-        require(Resource.HTTP_EVIDENCE, Action.UPDATE, vault_id)
+    async def remove_item(self, collection_id: int, item_id: int) -> None:
+        require(Resource.HTTP_EVIDENCE, Action.UPDATE)
 
-        item = await self.owned_item(vault_id, collection_id, item_id)
+        item = await self.owned_item(collection_id, item_id)
 
         await self.session.delete(item)
         await self.session.flush()
@@ -222,14 +222,14 @@ class CollectionService(BaseService):
             row.position = index
 
         await self.commit()
-        await self.changed(vault_id, collection_id, 'item_removed')
+        await self.changed(collection_id, 'item_removed')
 
-    async def export(self, vault_id: int, collection_id: int) -> CollectionExport:
+    async def export(self, collection_id: int) -> CollectionExport:
         """
         A collection as JSON to import elsewhere; definitions only.
         """
 
-        detail = await self.get(vault_id, collection_id)
+        detail = await self.get(collection_id)
 
         return CollectionExport(
             name        = detail.name,
@@ -237,7 +237,7 @@ class CollectionService(BaseService):
             items       = [ItemInput(name=item.name, raw=item.raw, scheme=item.scheme, host=item.host, port=item.port, settings=item.settings, note=item.note) for item in detail.items],
         )
 
-    async def import_collection(self, vault_id: int, payload: CollectionExport) -> RequestCollectionRead:
+    async def import_collection(self, payload: CollectionExport) -> RequestCollectionRead:
         """
         Create a new collection from an export.
 
@@ -248,12 +248,12 @@ class CollectionService(BaseService):
         if payload.format != EXPORT_FORMAT:
             raise InvalidValueError(f'Expected a {EXPORT_FORMAT} export', details={'field': 'format', 'format': payload.format})
 
-        created = await self.create(vault_id, CollectionCreate(name=payload.name, description=payload.description))
+        created = await self.create(CollectionCreate(name=payload.name, description=payload.description))
 
         for index, item in enumerate(payload.items):
-            self.session.add(RequestCollectionItem(collection_id=created.id, vault_id=vault_id, position=index, actor=actor(), **item_values(item)))
+            self.session.add(RequestCollectionItem(collection_id=created.id, position=index, actor=actor(), **item_values(item)))
 
         await self.commit()
-        await self.changed(vault_id, created.id, 'imported')
+        await self.changed(created.id, 'imported')
 
-        return await self.read(await self.owned(vault_id, created.id))
+        return await self.read(await self.owned(created.id))

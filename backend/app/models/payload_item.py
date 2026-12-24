@@ -21,7 +21,7 @@ class PayloadSource(str, enum.Enum):
 
     MANUAL items were typed, CLIPBOARD items pasted, IMPORT items read from
     a file (`source_ref` is the file name), and FLOW items selected in a
-    captured message (`source_vault_id`, `source_flow_id`, `source_part`).
+    captured message (`source_flow_id`, `source_part`).
     """
 
     MANUAL    = 'manual'
@@ -52,7 +52,6 @@ class PayloadItem(BaseModel):
 
     source = Column(SaEnum(PayloadSource), nullable=False, default=PayloadSource.MANUAL)
     source_ref = Column(String(255), nullable=True)
-    source_vault_id = Column(Integer, nullable=True)
     source_flow_id = Column(Integer, nullable=True)
     source_part = Column(String(32), nullable=True)
     actor = Column(SaEnum(PayloadActor), nullable=False, default=PayloadActor.USER)

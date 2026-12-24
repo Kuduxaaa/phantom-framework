@@ -46,8 +46,6 @@ class ConversationCreate(BridgeBody):
     user's choice only) runs its calls without asking; left out, it is on
     for a provider with full access.
     """
-
-    vault_id:         int = Field(ge=1)
     title:            Optional[str] = Field(default=None, max_length=MAX_TITLE)
     agent_id:         Optional[str] = Field(default=None, max_length=24)
     provider_id:      Optional[str] = Field(default=None, max_length=64)
@@ -78,7 +76,6 @@ class ConversationRead(BaseModel):
     """
 
     id:                   int
-    vault_id:             int
     title:                str
     agent_id:             Optional[str]
     provider_id:          Optional[str]

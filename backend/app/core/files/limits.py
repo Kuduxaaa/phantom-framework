@@ -1,7 +1,7 @@
 """
-Fixed bounds of vault files (`docs/files/index.md`).
+Fixed bounds of workspace files (`docs/files/index.md`).
 
-Sizes that depend on the installation (largest file, vault quota,
+Sizes that depend on the installation (largest file, workspace quota,
 revision retention) are settings (`FILES_*` in `app.config`); the bounds
 here are constants the backend enforces whichever interface a request
 came through.
@@ -19,7 +19,7 @@ Characters a name or path argument may carry before it is checked.
 
 MAX_EXTENSION_CHARS = 32
 
-MAX_FILES_PER_VAULT = 50_000
+MAX_FILES_PER_WORKSPACE = 50_000
 
 MAX_TAGS_PER_FILE = 32
 
@@ -71,5 +71,5 @@ Files named in the storage statistics' largest-files list.
 
 STARTER_FOLDERS = ('Research', 'Evidence', 'Payloads', 'Notes', 'Reports', 'Scripts', 'Documents', 'Attachments')
 """
-Optional top-level folders offered to a new vault; never imposed.
+Optional top-level folders offered to a new workspace; never imposed.
 """

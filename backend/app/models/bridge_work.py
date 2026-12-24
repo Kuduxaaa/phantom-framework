@@ -22,8 +22,6 @@ class AgentTask(BaseModel):
     """
 
     __tablename__ = 'agent_tasks'
-
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False)
     conversation_id = Column(Integer, ForeignKey('agent_conversations.id', ondelete='SET NULL'), nullable=True)
 
     requested_by_kind = Column(String(8), nullable=False)
@@ -53,7 +51,6 @@ class AgentTask(BaseModel):
     cancel_requested_at = Column(DateTime(timezone=True), nullable=True)
 
     __table_args__ = (
-        Index('ix_agent_tasks_vault', 'vault_id', 'state'),
         Index('ix_agent_tasks_agent', 'assigned_agent_id', 'state'),
         Index('ix_agent_tasks_lease', 'state', 'lease_expires_at'),
     )
@@ -65,8 +62,6 @@ class AgentApproval(BaseModel):
     """
 
     __tablename__ = 'agent_approvals'
-
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False)
     conversation_id = Column(Integer, ForeignKey('agent_conversations.id', ondelete='CASCADE'), nullable=True)
     task_id = Column(Integer, ForeignKey('agent_tasks.id', ondelete='CASCADE'), nullable=True)
     message_id = Column(Integer, ForeignKey('agent_messages.id', ondelete='SET NULL'), nullable=True)
@@ -85,5 +80,4 @@ class AgentApproval(BaseModel):
 
     __table_args__ = (
         Index('ix_agent_approvals_state', 'state', 'expires_at'),
-        Index('ix_agent_approvals_vault', 'vault_id', 'state'),
     )

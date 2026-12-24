@@ -7,7 +7,7 @@ defaults never carry a session account.
 from fastapi.testclient import TestClient
 
 
-def test_defaults_apply_only_when_no_config_is_sent(client: TestClient, vault: dict) -> None:
+def test_defaults_apply_only_when_no_config_is_sent(client: TestClient, workspace: dict) -> None:
     built_in = client.get('/api/v1/scan-defaults').json()
 
     assert built_in['engines'] == ['crawler', 'signature']
@@ -24,14 +24,14 @@ def test_defaults_apply_only_when_no_config_is_sent(client: TestClient, vault: d
     assert saved.json()['http']['session_profile_id'] is None
     assert client.get('/api/v1/scan-defaults').json()['crawl']['max_pages'] == 7
 
-    target = client.post(f'/api/v1/vaults/{vault["id"]}/scans'.replace('/scans', '/targets'), json={'identifier': '127.0.0.1'}).json()
-    plain = client.post(f'/api/v1/vaults/{vault["id"]}/scans', json={'target_id': target['id'], 'url': 'http://127.0.0.1:9/'}).json()
+    target = client.post('/api/v1/scans'.replace('/scans', '/targets'), json={'identifier': '127.0.0.1'}).json()
+    plain = client.post('/api/v1/scans', json={'target_id': target['id'], 'url': 'http://127.0.0.1:9/'}).json()
 
     assert plain['config']['engines'] == ['crawler']
     assert plain['config']['crawl']['max_pages'] == 7
     assert plain['config']['http']['concurrency'] == 3
 
-    own = client.post(f'/api/v1/vaults/{vault["id"]}/scans', json={'target_id': target['id'], 'url': 'http://127.0.0.1:9/', 'config': {'engines': ['signature']}}).json()
+    own = client.post('/api/v1/scans', json={'target_id': target['id'], 'url': 'http://127.0.0.1:9/', 'config': {'engines': ['signature']}}).json()
 
     assert own['config']['engines'] == ['signature']
     assert own['config']['crawl']['max_pages'] == 100

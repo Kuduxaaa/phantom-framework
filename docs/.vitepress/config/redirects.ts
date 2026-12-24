@@ -57,7 +57,7 @@ function rootPage(base: string): string {
  * with the English page at once, keeping the query and the fragment, and
  * falls back to a refresh and a plain link.
  *
- * @param target Absolute path of the English page, with the base.
+ * @param target Absolute path of the page, with the base.
  */
 function stubPage(target: string): string {
   const head = [
@@ -69,9 +69,16 @@ function stubPage(target: string): string {
   return shell('Phantom Framework', head, `<p>This page moved to <a href="${target}">${target}</a>.</p>`)
 }
 
+/** Pages that moved, by language, from their old address to the new one. */
+const MOVED: [string, string][] = [
+  ['en/guides/vaults', 'en/guides/workspace'],
+  ['ru/guides/vaults', 'ru/guides/workspace'],
+  ['en/design/vault-files', 'en/design/workspace-files'],
+]
+
 /**
  * Write the root redirect, a stub for every English page at its old
- * unprefixed address (`/guides/vaults` → `/en/guides/vaults`), and a copy
+ * unprefixed address (`/guides/workspace` → `/en/guides/workspace`), and a copy
  * of each English Markdown export at its old `.md` address, so links
  * shared before the `/en/` prefix keep working on static hosting.
  *
@@ -83,6 +90,11 @@ export function writeRedirects(siteConfig: SiteConfig, english: string[]): void 
   const out  = siteConfig.outDir
 
   writeFileSync(join(out, 'index.html'), rootPage(base))
+
+  MOVED.forEach(([from, to]) => {
+    mkdirSync(dirname(join(out, `${from}.html`)), { recursive: true })
+    writeFileSync(join(out, `${from}.html`), stubPage(`${base}${to}`))
+  })
 
   english.filter((page) => page !== 'index.md').forEach((page) => {
     const clean  = cleanPath(page)

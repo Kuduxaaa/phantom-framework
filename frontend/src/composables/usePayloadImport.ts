@@ -115,7 +115,7 @@ export function usePayloadImport(collectionId: Ref<number>) {
     previewing.value = true
 
     try {
-      preview.value = await payloadsApi.preview(store.requireVault(), { ...body, collection_id: collectionId.value, preview_items: 50 })
+      preview.value = await payloadsApi.preview({ ...body, collection_id: collectionId.value, preview_items: 50 })
       previewError.value = null
     } catch (error) {
       preview.value = null
@@ -133,7 +133,7 @@ export function usePayloadImport(collectionId: Ref<number>) {
     importing.value = true
 
     try {
-      const result = await payloadsApi.importItems(store.requireVault(), collectionId.value, { ...request.value, mode: mode.value })
+      const result = await payloadsApi.importItems(collectionId.value, { ...request.value, mode: mode.value })
       const skipped = result.skipped_duplicates + result.skipped_empty
 
       ui.notify(`Imported ${result.imported.toLocaleString()} ${result.imported === 1 ? 'payload' : 'payloads'}${skipped ? `, skipped ${skipped.toLocaleString()}` : ''}`)

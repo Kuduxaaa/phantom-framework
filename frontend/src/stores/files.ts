@@ -1,9 +1,9 @@
 /**
- * The File Explorer of the active vault: which place is shown (a folder
+ * The File Explorer of the active workspace: which place is shown (a folder
  * of the tree Notes shares, or All, Pinned, Recent, Unfiled, Archived,
  * Trash), the search, sort and view, the listed files, the selection
  * and the open file. The backend owns the files; `file.updated` and
- * `file.deleted` on the vault's channel refresh what is shown, so
+ * `file.deleted` on the workspace's channel refresh what is shown, so
  * changes from another window or an agent appear at once.
  */
 
@@ -12,18 +12,18 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { realtime } from '@/api/realtime'
 import { filesApi } from '@/api/resources'
-import type { FileSort, FileUpdate, VaultFile } from '@/api/fileTypes'
+import type { FileSort, FileUpdate, ResearchFile } from '@/api/fileTypes'
 import { placeQuery, type FilePlace } from '@/utils/files/places'
 import { t, tn } from '@/i18n'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 export type { FilePlace }
 
 const REFRESH_MS = 250
 
 export const useFilesStore = defineStore('files', () => {
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const ui = useUiStore()
 
   const place = ref<FilePlace>('all')
@@ -32,36 +32,26 @@ export const useFilesStore = defineStore('files', () => {
   const order = useLocalStorage<'asc' | 'desc'>('phantom.files.order', 'asc')
   const view = useLocalStorage<'list' | 'grid'>('phantom.files.view', 'list')
 
-  const items = ref<VaultFile[]>([])
+  const items = ref<ResearchFile[]>([])
   const total = ref<number>(0)
   const loading = ref<boolean>(false)
   const error = ref<string | null>(null)
   const loaded = ref<boolean>(false)
   const selected = ref<Set<number>>(new Set())
   const activeId = ref<number | null>(null)
-  const active = ref<VaultFile | null>(null)
+  const active = ref<ResearchFile | null>(null)
   const uploading = ref<number>(0)
   const evidencePick = ref<number | null>(null)
 
   let ticket = 0
   let timer: ReturnType<typeof setTimeout> | undefined
-
-  const vaultId = computed<number | null>(() => vaults.activeId)
-  const selection = computed<VaultFile[]>(() => items.value.filter((item) => selected.value.has(item.id)))
+  const selection = computed<ResearchFile[]>(() => items.value.filter((item) => selected.value.has(item.id)))
   const folderId = computed<number | null>(() => (typeof place.value === 'number' ? place.value : null))
-
-  function vault(): number {
-    if (vaultId.value === null) {
-      throw new Error(t('files.errors.noVault'))
-    }
-
-    return vaultId.value
-  }
 
   async function load(): Promise<void> {
     const mine = ++ticket
 
-    if (vaultId.value === null) {
+    if (!workspace.ready) {
       items.value = []
       total.value = 0
       loaded.value = true
@@ -72,7 +62,7 @@ export const useFilesStore = defineStore('files', () => {
     loading.value = true
 
     try {
-      const page = await filesApi.list(vaultId.value, placeQuery(place.value, search.value, sort.value, order.value))
+      const page = await filesApi.list(placeQuery(place.value, search.value, sort.value, order.value))
 
       if (mine === ticket) {
         items.value = page.items
@@ -110,12 +100,12 @@ export const useFilesStore = defineStore('files', () => {
 
     active.value = items.value.find((item) => item.id === id) ?? null
 
-    if (vaultId.value === null) {
+    if (!workspace.ready) {
       return
     }
 
     try {
-      const file = await filesApi.get(vault(), id)
+      const file = await filesApi.get(id)
 
       if (activeId.value === id) {
         active.value = file
@@ -159,7 +149,7 @@ export const useFilesStore = defineStore('files', () => {
       if (activeId.value !== null) {
         const fresh = items.value.find((item) => item.id === activeId.value)
 
-        active.value = fresh ?? (await filesApi.get(vault(), activeId.value).catch(() => null))
+        active.value = fresh ?? (await filesApi.get(activeId.value).catch(() => null))
       }
 
       if (message) {
@@ -175,13 +165,11 @@ export const useFilesStore = defineStore('files', () => {
   }
 
   async function upload(files: File[], folder: number | null = folderId.value): Promise<void> {
-    const target = vault()
-
     uploading.value += files.length
 
     try {
       for (const file of files) {
-        await filesApi.upload(target, file, file.name, folder).catch(ui.fail)
+        await filesApi.upload(file, file.name, folder).catch(ui.fail)
         uploading.value--
       }
     } finally {
@@ -192,27 +180,27 @@ export const useFilesStore = defineStore('files', () => {
     ui.notify(tn('files.done.uploaded', files.length))
   }
 
-  function create(name: string): Promise<VaultFile | null> {
-    return change(() => filesApi.create(vault(), { name, folder_id: folderId.value, text: '' }), t('files.done.created', { name }))
+  function create(name: string): Promise<ResearchFile | null> {
+    return change(() => filesApi.create({ name, folder_id: folderId.value, text: '' }), t('files.done.created', { name }))
   }
 
-  function update(id: number, input: FileUpdate, message?: string): Promise<VaultFile | null> {
-    return change(() => filesApi.update(vault(), id, input), message)
+  function update(id: number, input: FileUpdate, message?: string): Promise<ResearchFile | null> {
+    return change(() => filesApi.update(id, input), message)
   }
 
   function move(ids: number[], folder: number | null): Promise<unknown> {
-    return change(() => Promise.all(ids.map((id) => filesApi.update(vault(), id, { folder_id: folder }))), tn('files.done.moved', ids.length))
+    return change(() => Promise.all(ids.map((id) => filesApi.update(id, { folder_id: folder }))), tn('files.done.moved', ids.length))
   }
 
-  function duplicate(id: number): Promise<VaultFile | null> {
-    return change(() => filesApi.duplicate(vault(), id), t('files.done.duplicated'))
+  function duplicate(id: number): Promise<ResearchFile | null> {
+    return change(() => filesApi.duplicate(id), t('files.done.duplicated'))
   }
 
   /**
    * Copy a text file with credentials masked; the original is unchanged.
    */
-  async function redactedCopy(id: number): Promise<VaultFile | null> {
-    const result = await change(() => filesApi.redactedCopy(vault(), id))
+  async function redactedCopy(id: number): Promise<ResearchFile | null> {
+    const result = await change(() => filesApi.redactedCopy(id))
 
     if (result) {
       ui.notify(result.changed ? t('files.done.redacted', { name: result.file.name }) : t('files.done.redactedClean', { name: result.file.name }))
@@ -223,7 +211,7 @@ export const useFilesStore = defineStore('files', () => {
 
   function archive(ids: number[], value: boolean): Promise<unknown> {
     return change(
-      () => Promise.all(ids.map((id) => (value ? filesApi.archive(vault(), id) : filesApi.unarchive(vault(), id)))),
+      () => Promise.all(ids.map((id) => (value ? filesApi.archive(id) : filesApi.unarchive(id)))),
       value ? tn('files.done.archived', ids.length) : tn('files.done.unarchived', ids.length),
     )
   }
@@ -233,11 +221,11 @@ export const useFilesStore = defineStore('files', () => {
       void open(null)
     }
 
-    return change(() => Promise.all(ids.map((id) => filesApi.trash(vault(), id))), tn('files.done.trashed', ids.length))
+    return change(() => Promise.all(ids.map((id) => filesApi.trash(id))), tn('files.done.trashed', ids.length))
   }
 
   function restore(ids: number[]): Promise<unknown> {
-    return change(() => Promise.all(ids.map((id) => filesApi.restore(vault(), id))), tn('files.done.restored', ids.length))
+    return change(() => Promise.all(ids.map((id) => filesApi.restore(id))), tn('files.done.restored', ids.length))
   }
 
   function purge(ids: number[]): Promise<unknown> {
@@ -245,19 +233,19 @@ export const useFilesStore = defineStore('files', () => {
       void open(null)
     }
 
-    return change(() => Promise.all(ids.map((id) => filesApi.purge(vault(), id))), tn('files.done.purged', ids.length))
+    return change(() => Promise.all(ids.map((id) => filesApi.purge(id))), tn('files.done.purged', ids.length))
   }
 
   function emptyTrash(): Promise<unknown> {
     void open(null)
 
-    return change(() => filesApi.emptyTrash(vault()), t('files.done.emptied'))
+    return change(() => filesApi.emptyTrash(), t('files.done.emptied'))
   }
 
   /**
    * Take a file the open view already holds in its new state (after a save).
    */
-  function replace(file: VaultFile): void {
+  function replace(file: ResearchFile): void {
     items.value = items.value.map((item) => (item.id === file.id ? file : item))
 
     if (activeId.value === file.id) {
@@ -269,14 +257,14 @@ export const useFilesStore = defineStore('files', () => {
    * Show the open file as changed elsewhere. A change that came through
    * its note carries only id and version, so the file is read again.
    */
-  async function refreshActive(file: Partial<VaultFile> & { id: number; vault_id: number }): Promise<void> {
+  async function refreshActive(file: Partial<ResearchFile> & { id: number; }): Promise<void> {
     if ('name' in file) {
-      active.value = file as VaultFile
+      active.value = file as ResearchFile
 
       return
     }
 
-    const fresh = await filesApi.get(file.vault_id, file.id).catch(() => null)
+    const fresh = await filesApi.get(file.id).catch(() => null)
 
     if (fresh && activeId.value === fresh.id) {
       active.value = fresh
@@ -284,9 +272,9 @@ export const useFilesStore = defineStore('files', () => {
   }
 
   realtime.on('file.updated', (message) => {
-    const data = message.data as { file?: VaultFile } | undefined
+    const data = message.data as { file?: ResearchFile } | undefined
 
-    if (data?.file && data.file.vault_id === vaultId.value) {
+    if (data?.file) {
       if (activeId.value === data.file.id) {
         void refreshActive(data.file)
       }
@@ -296,20 +284,18 @@ export const useFilesStore = defineStore('files', () => {
   })
 
   realtime.on('file.deleted', (message) => {
-    const data = message.data as { id?: number; vault_id?: number } | undefined
+    const data = message.data as { id?: number } | undefined
 
-    if (data?.vault_id === vaultId.value) {
-      if (data.id === activeId.value) {
-        void open(null)
-      }
-
-      later()
+    if (data?.id === activeId.value) {
+      void open(null)
     }
+
+    later()
   })
 
   realtime.on('reconnected', () => loaded.value && later())
 
-  watch(vaultId, (_next, previous) => {
+  watch(() => workspace.ready, (_next, previous) => {
     if (previous !== null) {
       place.value = 'all'
       selected.value = new Set()

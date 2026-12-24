@@ -1,7 +1,7 @@
 """
 Comparer use cases (`docs/guides/comparer.md`), shared by REST and MCP.
 
-The backend keeps comparisons as research objects of a vault; the diff
+The backend keeps comparisons as research objects of a workspace; the diff
 itself is computed by the interface from the two flows.
 
 | Module | Concern |

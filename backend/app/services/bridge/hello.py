@@ -4,7 +4,7 @@ The Bridge handshake: version negotiation and agent identity.
 `hello` registers the client as an agent of its token, keyed by the
 client name (like MCP's `initialize`): what it says about itself is
 stored as declared; what it may do comes from the token. It marks the
-agent connected and answers with the grants, the permitted vaults, the
+agent connected and answers with the grants, the
 server capabilities and the head of the event log.
 """
 
@@ -41,7 +41,7 @@ class HelloService(BridgeWithdrawal):
         if is_user(principal) or principal.token_id is None:
             raise PermissionDeniedError('hello is for agents: send Authorization: Bearer phm_pat_…', details={'reason': 'agent_identity'})
 
-        self.check(principal, Action.READ, None)
+        self.check(principal, Action.READ)
 
         if payload.protocol not in PROTOCOL_VERSIONS:
             raise UnsupportedProtocolError(
@@ -83,8 +83,6 @@ class HelloService(BridgeWithdrawal):
             agent_id            = agent.public_id,
             protocol            = payload.protocol,
             granted             = GrantSet.parse(token.grants or {}).to_json(),
-            vaults              = None if principal.vault_ids is None else sorted(principal.vault_ids),
-            all_vaults          = principal.vault_ids is None,
             server_capabilities = list(SERVER_CAPABILITIES),
             resume_after        = head,
             oldest_event_id     = oldest,

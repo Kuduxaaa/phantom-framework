@@ -12,7 +12,7 @@ import type { NoteLinkKind } from '@/api/notesTypes'
 import { useFindingsStore } from '@/stores/findings'
 import { useScansStore } from '@/stores/scans'
 import { useTargetsStore } from '@/stores/targets'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { LINK_KINDS, type LinkQuery } from '@/utils/notes/links'
 
 export interface LinkSuggestion {
@@ -30,7 +30,7 @@ function matches(text: string, query: string): boolean {
 }
 
 export function useLinkSuggestions(context: Ref<LinkQuery | null>, currentNoteId: Ref<number | null>) {
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const targets = useTargetsStore()
   const findings = useFindingsStore()
   const scans = useScansStore()
@@ -63,30 +63,30 @@ export function useLinkSuggestions(context: Ref<LinkQuery | null>, currentNoteId
     return []
   }
 
-  async function remote(vaultId: number, kind: NoteLinkKind, query: string): Promise<LinkSuggestion[]> {
+  async function remote(kind: NoteLinkKind, query: string): Promise<LinkSuggestion[]> {
     switch (kind) {
       case 'flow':
-        return (await proxyApi.flows(vaultId, { search: query.trim() || undefined, limit: LIMIT }))
+        return (await proxyApi.flows({ search: query.trim() || undefined, limit: LIMIT }))
           .map((flow) => item('flow', flow.id, `${flow.method} ${flow.host}${flow.path}`, `#${flow.id} · ${flow.status_code ?? 'no response'}`))
       case 'note':
-        return (await notesApi.list(vaultId, { search: query.trim() || undefined, limit: LIMIT })).items
+        return (await notesApi.list({ search: query.trim() || undefined, limit: LIMIT })).items
           .filter((note) => note.id !== currentNoteId.value)
           .map((note) => item('note', note.id, note.title, 'Note'))
       case 'payloads':
-        return (await payloadsApi.collections(vaultId, { search: query.trim() || undefined }))
+        return (await payloadsApi.collections({ search: query.trim() || undefined }))
           .map((collection) => item('payloads', collection.id, collection.name, `${collection.item_count} payloads`))
       case 'attack':
-        return (await intruderApi.list(vaultId)).filter((attack) => matches(attack.name, query)).map((attack) => item('attack', attack.id, attack.name, attack.status))
+        return (await intruderApi.list()).filter((attack) => matches(attack.name, query)).map((attack) => item('attack', attack.id, attack.name, attack.status))
       case 'repeater':
-        return (await repeaterApi.tabs(vaultId))
+        return (await repeaterApi.tabs())
           .filter((tab) => matches(`${tab.name ?? ''} ${tab.request_line ?? ''}`, query))
           .map((tab) => item('repeater', tab.id, tab.name ?? tab.request_line ?? `Repeater tab ${tab.id}`, 'Repeater'))
       case 'comparison':
-        return (await comparerApi.list(vaultId))
+        return (await comparerApi.list())
           .filter((comparison) => matches(comparison.title ?? '', query))
           .map((comparison) => item('comparison', comparison.id, comparison.title ?? `Comparison ${comparison.id}`, 'Comparison'))
       case 'file':
-        return (await filesApi.list(vaultId, { search: query.trim() || undefined, limit: LIMIT })).items
+        return (await filesApi.list({ search: query.trim() || undefined, limit: LIMIT })).items
           .filter((file) => file.note_id === null || file.note_id !== currentNoteId.value)
           .map((file) => item('file', file.id, file.name, file.note_id !== null ? 'Note file' : file.kind))
       default:
@@ -96,9 +96,8 @@ export function useLinkSuggestions(context: Ref<LinkQuery | null>, currentNoteId
 
   async function search(next: LinkQuery | null): Promise<void> {
     const run = ++generation
-    const vaultId = vaults.activeId
 
-    if (!next || vaultId === null) {
+    if (!next || !workspace.ready) {
       items.value = []
 
       return
@@ -117,7 +116,7 @@ export function useLinkSuggestions(context: Ref<LinkQuery | null>, currentNoteId
     loading.value = true
 
     try {
-      const found = await remote(vaultId, next.kind, next.query)
+      const found = await remote(next.kind, next.query)
 
       if (run === generation) {
         items.value = found.slice(0, LIMIT)

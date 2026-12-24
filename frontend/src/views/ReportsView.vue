@@ -18,13 +18,13 @@ import { useContextPart } from '@/composables/useWorkspaceContext'
 import { titledItem } from '@/utils/agent/contextParts'
 import { maskText } from '@/utils/secrets'
 import { useReportsStore } from '@/stores/reports'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 const route = useRoute()
 const router = useRouter()
 const reports = useReportsStore()
 const findings = useFindingsStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 
 const creating = ref<boolean>(false)
 const startTemplate = ref<ReportTemplateName | null>(null)
@@ -47,7 +47,7 @@ function requested(): number | null {
 async function openFromRoute(): Promise<void> {
   const id = requested()
 
-  if (vaults.activeId === null || route.name !== 'reports' || (reports.active?.id ?? null) === id) {
+  if (!workspace.ready || route.name !== 'reports' || (reports.active?.id ?? null) === id) {
     return
   }
 
@@ -104,7 +104,7 @@ onMounted(() => {
 
 watch(() => route.query.finding, () => void startFromRoute())
 
-watch([() => route.query.report, () => vaults.activeId], () => void openFromRoute())
+watch([() => route.query.report, () => workspace.ready], () => void openFromRoute())
 
 watch(() => reports.active?.id ?? null, (id) => {
   if (id !== requested() && !reports.opening) {

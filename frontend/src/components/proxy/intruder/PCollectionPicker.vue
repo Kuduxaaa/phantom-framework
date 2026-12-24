@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Pick a payload list of the vault or the global library: a searchable
+ * Pick a payload list of the workspace or the global library: a searchable
  * dropdown listing the user's own lists first, then the built-in starter
  * lists grouped by purpose. When the marked position's base value hints
  * at a kind of attack, the fitting built-in list is offered as a
@@ -59,7 +59,7 @@ function choose(id: number): void {
 
 async function load(open: boolean): Promise<void> {
   if (open && !collections.value.length) {
-    collections.value = await payloadsApi.collections(intruder.requireVault(), { builtin: 'include' }).catch(() => [])
+    collections.value = await payloadsApi.collections({ builtin: 'include' }).catch(() => [])
   }
 }
 

@@ -267,7 +267,7 @@ def _date(value: Any, field_name: str) -> Optional[date]:
 
 def effective_rules(entries: Iterable[ScopeEntry], today: date) -> Dict[str, List[str]]:
     """
-    The vault scope in effect on a day, in the stored rules shape:
+    The workspace scope in effect on a day, in the stored rules shape:
     network entries as patterns, URL entries as prefixes, app and other
     entries left out, except an `other` exclusion (a legacy pattern),
     which stays an exclusion: exclusions are never dropped.

@@ -8,11 +8,11 @@ set it.
 from fastapi.testclient import TestClient
 
 from tests.agent_support import issue_token
-from tests.annotations_support import vault_url
+from tests.annotations_support import workspace_url
 
 
-def test_ownership_is_recorded_by_the_user(client: TestClient, vault: dict) -> None:
-    base = f'{vault_url(vault["id"])}/assets'
+def test_ownership_is_recorded_by_the_user(client: TestClient, workspace: dict) -> None:
+    base = f'{workspace_url()}/assets'
     asset = client.post(base, json={'type': 'subdomain', 'value': 'api.127.0.0.1.nip.test'}).json()
 
     assert (asset['ownership'], asset['ownership_method']) == ('unverified', None)

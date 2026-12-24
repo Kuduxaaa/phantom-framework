@@ -4,7 +4,7 @@ What a page driven by an agent may send
 
 Every request of the page passes `decide`. Pages may load their images,
 scripts and styles from anywhere, or nothing would render. They may not
-navigate outside the vault's scope, and a request that can change data
+navigate outside the workspace's scope, and a request that can change data
 (anything but GET, HEAD and OPTIONS) leaves only while the user has
 allowed it, and never to a host outside the scope. A GraphQL query is a
 read sent as POST, so it passes; a mutation does not. Pure functions.
@@ -87,7 +87,7 @@ def decide(policy: ScopePolicy, method: str, url: str, kind: str, body: Optional
     Whether a page's request may leave.
 
     Args:
-        policy: The vault's scope.
+        policy: The workspace's scope.
         kind: DevTools resource type (`Document`, `XHR`, `Script`…).
         body: Request body, when known.
         changes: The user allowed changes for this step.

@@ -23,12 +23,12 @@ async def refresh_due(session_factory: Any, bus: Any, settings: Any) -> int:
     """
 
     async with session_factory() as session:
-        due = [(row.vault_id, row.id) for row in await SessionLoginService(session, bus, settings).due(datetime.now(timezone.utc))]
+        due = [row.id for row in await SessionLoginService(session, bus, settings).due(datetime.now(timezone.utc))]
 
-    for vault_id, profile_id in due:
+    for profile_id in due:
         try:
             async with session_factory() as session:
-                result = await SessionLoginService(session, bus, settings).run(vault_id, profile_id, scheduled=True)
+                result = await SessionLoginService(session, bus, settings).run(profile_id, scheduled=True)
 
             logger.info('Session profile %d refreshed by its login recipe: %s', profile_id, 'signed in' if result.ok else 'stopped')
 

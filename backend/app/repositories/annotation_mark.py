@@ -37,12 +37,11 @@ class AnnotationMarkRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    async def marks(self, vault_id: int, kind: AnnotationKind, ids: Iterable[int]) -> Dict[int, AnnotationMark]:
+    async def marks(self, kind: AnnotationKind, ids: Iterable[int]) -> Dict[int, AnnotationMark]:
         """
         Bookmark and tags of many objects in one query.
 
         Args:
-            vault_id: Owning vault.
             kind: Object kind.
             ids: Object ids, e.g. one page of history.
 
@@ -59,7 +58,6 @@ class AnnotationMarkRepository:
             select(Annotation.object_id, Annotation.bookmarked, annotation_tags.c.tag_id)
             .outerjoin(annotation_tags, annotation_tags.c.annotation_id == Annotation.id)
             .where(
-                Annotation.vault_id == vault_id,
                 Annotation.object_kind == kind,
                 Annotation.object_id.in_(candidates),
             )

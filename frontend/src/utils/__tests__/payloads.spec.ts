@@ -22,11 +22,11 @@ describe('decodeDelimiter', () => {
 })
 
 describe('exportUrl', () => {
-  it('builds vault-tree links with the separator only where it applies', () => {
-    expect(exportUrl(1, 3, 'txt')).toBe('/api/v1/vaults/1/payloads/collections/3/export?format=txt&separator=newline')
-    expect(exportUrl(1, 3, 'json', 'comma')).toBe('/api/v1/vaults/1/payloads/collections/3/export?format=json')
-    expect(exportUrl(2, 9, 'txt', 'custom', '\\r\\n')).toBe(
-      '/api/v1/vaults/2/payloads/collections/9/export?format=txt&separator=custom&delimiter=%5Cr%5Cn',
+  it('builds links with the separator only where it applies', () => {
+    expect(exportUrl(3, 'txt')).toBe('/api/v1/payloads/collections/3/export?format=txt&separator=newline')
+    expect(exportUrl(3, 'json', 'comma')).toBe('/api/v1/payloads/collections/3/export?format=json')
+    expect(exportUrl(9, 'txt', 'custom', '\\r\\n')).toBe(
+      '/api/v1/payloads/collections/9/export?format=txt&separator=custom&delimiter=%5Cr%5Cn',
     )
   })
 })
@@ -99,7 +99,7 @@ describe('suggestedListRef', () => {
 
 describe('groupBuiltins', () => {
   const collection = (over: Partial<PayloadCollection>): PayloadCollection => ({
-    id: 1, uid: 'u', vault_id: null, scope: 'global', name: 'n', description: null, category: null,
+    id: 1, uid: 'u', scope: 'global', name: 'n', description: null, category: null,
     tags: [], origin: 'manual', source_ref: null, actor: 'user', builtin: false, read_only: false,
     item_count: 1, total_bytes: 1, archived: false, archived_at: null, created_at: '', updated_at: null,
     ...over,

@@ -35,20 +35,15 @@ class TaskService(TaskBase):
         Queue a task.
 
         Raises:
-            PermissionDeniedError: An agent without `bridge.create` or the vault.
-            NotFoundError: Unknown vault, conversation or agent.
-            InvalidValueError: A conversation of another vault, a deadline
+            PermissionDeniedError: An agent without `bridge.create` or the workspace.
+            NotFoundError: Unknown workspace, conversation or agent.
+            InvalidValueError: A deadline
                 in the past.
         """
 
-        self.check(principal, Action.CREATE, payload.vault_id)
-
-        await self.vault_exists(payload.vault_id)
+        self.check(principal, Action.CREATE)
 
         conversation = await self.conversation(principal, payload.conversation_id, Action.CREATE) if payload.conversation_id else None
-
-        if conversation is not None and conversation.vault_id != payload.vault_id:
-            raise InvalidValueError('The conversation belongs to another workspace', details={'field': 'conversation_id'})
 
         if is_user(principal):
             named = (await self.agent_by_public_id(payload.assigned_agent_id)).id if payload.assigned_agent_id else None
@@ -62,7 +57,6 @@ class TaskService(TaskBase):
             raise InvalidValueError('The deadline is in the past', details={'field': 'deadline_at'})
 
         task = await self.tasks.add(AgentTask(
-            vault_id              = payload.vault_id,
             conversation_id       = conversation.id if conversation is not None else None,
             requested_by_kind     = 'user' if is_user(principal) else 'agent',
             requested_by_agent_id = None if is_user(principal) else principal.agent_id,
@@ -83,20 +77,18 @@ class TaskService(TaskBase):
     async def page(
         self,
         principal:       Optional[Principal],
-        vault_id:        int,
         states:          Optional[List[TaskState]] = None,
         conversation_id: Optional[int] = None,
         limit:           int = 50,
     ) -> List[TaskRead]:
         """
-        Tasks of a vault, newest first; an agent sees its own and the
+        Tasks of a workspace, newest first; an agent sees its own and the
         unassigned ones.
         """
 
-        self.check(principal, Action.READ, vault_id)
+        self.check(principal, Action.READ)
 
         criteria = TaskFilter(
-            vault_id        = vault_id,
             states          = tuple(state.value for state in states or ()),
             conversation_id = conversation_id,
             agent_id        = None if is_user(principal) else self.agent_id_of(principal),
@@ -178,7 +170,6 @@ class TaskService(TaskBase):
                 await self.log.record(
                     EventType.APPROVAL_DECIDED,
                     {'approval_id': approval.id, 'task_id': task_id, 'state': 'expired', 'reason': note},
-                    vault_id        = approval.vault_id,
                     agent_id        = approval.requested_by_agent_id,
                     conversation_id = approval.conversation_id,
                     data            = {'approval': approval_read(approval, await self.public_ids([approval.requested_by_agent_id])).model_dump(mode='json')},

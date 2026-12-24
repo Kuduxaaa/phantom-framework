@@ -5,7 +5,7 @@ that serves them, so adapter tests never reach the network.
 
 import json
 
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 import httpx
 

@@ -1,8 +1,8 @@
 /**
  * The command palette's catalogue and search: navigation, creation
- * actions, the agent's commands, proxy control, vault switching and jumps to targets,
+ * actions, the agent's commands, proxy control, workspace switching and jumps to targets,
  * findings, notes, captured requests, signatures and tags of the active
- * vault, filtered by the query and grouped in display order. Groups are ids; `groupLabel`
+ * workspace, filtered by the query and grouped in display order. Groups are ids; `groupLabel`
  * names them in the interface language.
  */
 
@@ -23,7 +23,7 @@ import { useSafetyStore } from '@/stores/safety'
 import { useTargetsStore } from '@/stores/targets'
 import { useTemplatesStore } from '@/stores/templates'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { enumLabel } from '@/utils/menus/finding'
 import { tagPath } from '@/utils/tagPage'
 
@@ -57,7 +57,7 @@ export function usePaletteCommands(query: Ref<string>) {
   const ui = useUiStore()
   const router = useRouter()
   const decoder = useDecoderStore()
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const targets = useTargetsStore()
   const findings = useFindingsStore()
   const templates = useTemplatesStore()
@@ -75,13 +75,13 @@ export function usePaletteCommands(query: Ref<string>) {
   watchDebounced(query, async (value) => {
     const search = value.trim()
 
-    if (search.length < 2 || vaults.activeId === null) {
+    if (search.length < 2 || !workspace.ready) {
       notes.value = []
 
       return
     }
 
-    const page = await notesApi.list(vaults.activeId, { search, limit: 8 }).catch(() => null)
+    const page = await notesApi.list({ search, limit: 8 }).catch(() => null)
 
     if (query.value.trim() === search) {
       notes.value = page?.items ?? []
@@ -100,10 +100,10 @@ export function usePaletteCommands(query: Ref<string>) {
   }
 
   const commands = computed<Command[]>(() => {
-    const hasVault = vaults.activeId !== null
+    const hasWorkspace = workspace.ready
 
     const list: Command[] = [
-      { id: 'go-vaults', group: 'Navigate', label: t('palette.go.vaults'), kbd: 'G V', icon: 'grid', run: nav('/overview') },
+      { id: 'go-overview', group: 'Navigate', label: t('palette.go.overview'), kbd: 'G V', icon: 'grid', run: nav('/overview') },
       { id: 'go-targets', group: 'Navigate', label: t('palette.go.targets'), kbd: 'G T', icon: 'target', run: nav('/targets') },
       { id: 'go-findings', group: 'Navigate', label: t('palette.go.findings'), kbd: 'G F', icon: 'bug', run: nav('/findings') },
       { id: 'go-recon', group: 'Navigate', label: t('palette.go.recon'), kbd: 'G C', icon: 'crosshair', run: nav('/recon') },
@@ -128,7 +128,7 @@ export function usePaletteCommands(query: Ref<string>) {
         : { id: 'stop-all', group: 'Actions', label: t('shell.halt.stop'), sub: t('shell.halt.stopSub'), icon: 'stop', run: () => safety.stop().then(() => ui.notify(t('shell.halt.stopped'))).catch(ui.fail) },
     ]
 
-    if (hasVault) {
+    if (hasWorkspace) {
       list.push(
         { id: 'new-target', group: 'Actions', label: t('palette.actions.newTarget'), icon: 'plus', run: () => ui.open('target') },
         { id: 'new-scan', group: 'Actions', label: t('palette.actions.newScan'), icon: 'play', run: () => ui.open('scan') },
@@ -198,7 +198,7 @@ export function usePaletteCommands(query: Ref<string>) {
         })
       }
 
-      if (hasVault) {
+      if (hasWorkspace) {
         const search = query.value.trim()
 
         list.push({

@@ -24,13 +24,12 @@ async def record_call(
     principal:  Optional[Principal],
     operation:  str,
     need:       Requirement,
-    vault_id:   Optional[int],
     outcome:    str,
     error_code: Optional[str],
     arguments:  Mapping[str, Any],
 ) -> None:
     """
-    Write one audit row: who, the grant checked, the vault, the outcome
+    Write one audit row: who, the grant checked, the workspace, the outcome
     and the ids the call named; never other arguments or content.
 
     Args:
@@ -38,13 +37,12 @@ async def record_call(
         principal: Who called.
         operation: Tool name or resource URI template.
         need: The capability's requirement.
-        vault_id: Vault the call touched.
         outcome: `ok`, `denied` or `error`.
         error_code: Error code when not `ok`.
         arguments: Call arguments (only `*_id` / `*_ids` are kept).
     """
 
-    resource, action = need.effective(vault_id)
+    resource, action = need.resource, need.action
 
     try:
         async with container.session_factory() as session:
@@ -54,7 +52,6 @@ async def record_call(
                 outcome,
                 resource   = resource.value,
                 action     = action.value,
-                vault_id   = vault_id,
                 error_code = error_code,
                 refs       = {**object_refs(arguments), **dict(principal.work if principal is not None else ())},
             )

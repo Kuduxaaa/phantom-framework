@@ -9,7 +9,7 @@ summary and log.
 from fastapi.testclient import TestClient
 
 from app.models import Scan, ScanStatus, ScanType
-from tests.annotations_support import target, vault_url
+from tests.annotations_support import target, workspace_url
 
 
 def stored_scan(client: TestClient, target_id: int, observed: list) -> int:
@@ -24,10 +24,10 @@ def stored_scan(client: TestClient, target_id: int, observed: list) -> int:
     return client.portal.call(store)
 
 
-def test_compare_rerun_and_diagnostics(client: TestClient, vault: dict) -> None:
-    host = target(client, vault['id'], '127.0.0.1')
-    base = f'{vault_url(vault["id"])}/scans'
-    finding = client.post(f'{vault_url(vault["id"])}/findings', json={'target_id': host['id'], 'title': 'Old XSS', 'affected_url': 'http://127.0.0.1/a'}).json()
+def test_compare_rerun_and_diagnostics(client: TestClient, workspace: dict) -> None:
+    host = target(client, '127.0.0.1')
+    base = f'{workspace_url()}/scans'
+    finding = client.post(f'{workspace_url()}/findings', json={'target_id': host['id'], 'title': 'Old XSS', 'affected_url': 'http://127.0.0.1/a'}).json()
 
     first = stored_scan(client, host['id'], [{'signature_pk': None, 'title': 'Old XSS', 'severity': 'high', 'url': 'http://127.0.0.1/a'}, {'signature_pk': None, 'title': 'Fixed bug', 'severity': 'low', 'url': 'http://127.0.0.1/b'}])
     second = stored_scan(client, host['id'], [{'signature_pk': None, 'title': 'old xss', 'severity': 'high', 'url': 'http://127.0.0.1/a'}, {'signature_pk': None, 'title': 'New SQLi', 'severity': 'critical', 'url': 'http://127.0.0.1/c'}])
@@ -50,16 +50,16 @@ def test_compare_rerun_and_diagnostics(client: TestClient, vault: dict) -> None:
     assert rerun.status_code == 202, rerun.text
     assert rerun.json()['id'] not in (first, second) and rerun.json()['config']['url'] == 'http://127.0.0.1/'
 
-    client.patch(vault_url(vault['id']), json={'scope_rules': {'in': ['elsewhere.test'], 'out': []}})
+    client.patch('/api/v1/workspace', json={'scope_rules': {'in': ['elsewhere.test'], 'out': []}})
 
     assert client.post(f'{base}/{second}/rerun').status_code in (403, 409, 422)
 
 
-def test_compare_counts_a_weakness_once_and_survives_a_deleted_finding(client: TestClient, vault: dict) -> None:
-    host = target(client, vault['id'], '127.0.0.1')
-    base = f'{vault_url(vault["id"])}/scans'
+def test_compare_counts_a_weakness_once_and_survives_a_deleted_finding(client: TestClient, workspace: dict) -> None:
+    host = target(client, '127.0.0.1')
+    base = f'{workspace_url()}/scans'
     url = 'http://127.0.0.1/search'
-    finding = client.post(f'{vault_url(vault["id"])}/findings', json={'target_id': host['id'], 'title': 'Reflected XSS', 'affected_url': url}).json()
+    finding = client.post(f'{workspace_url()}/findings', json={'target_id': host['id'], 'title': 'Reflected XSS', 'affected_url': url}).json()
     leak = {'signature_pk': None, 'title': 'Leak', 'severity': 'high', 'url': 'http://127.0.0.1/orders/1', 'finding_id': 9999}
 
     stored_scan(client, host['id'], [leak])

@@ -18,7 +18,7 @@ published site is at <https://kuduxaaa.github.io/phantom-framework/>.
 
 | Page | Covers |
 |---|---|
-| [Workspace and scope](guides/vaults.md) | The workspace, scope entries and where scope is enforced, targets, engagement rules, data policy, emergency stop |
+| [Workspace and scope](guides/workspace.md) | The workspace, scope entries and where scope is enforced, targets, engagement rules, data policy, emergency stop |
 | [Session profiles](guides/session-profiles.md) | Test accounts Repeater, scans and attacks can send as |
 | [Proxy](guides/proxy/index.md) | Starting the proxy, browser and CA setup, listener and TLS settings, how it is built, security |
 | [HTTP history](guides/proxy/history.md) | What a flow stores, display decoding, the message viewer, downloads, deletion, replay |
@@ -38,7 +38,7 @@ published site is at <https://kuduxaaa.github.io/phantom-framework/>.
 | [Request collections](guides/collections.md) | Saved requests with variables |
 | [Intruder](guides/intruder.md) | Attacks from a captured request: positions, payload sources, attack modes, results |
 | [Access check](guides/access-check.md) | Broken access control: chosen requests sent as every account and signed out, a matrix of who got the owner's data |
-| [Payload collections](guides/payloads.md) | Global and vault payload lists, provenance, import and export |
+| [Payload collections](guides/payloads.md) | Global and workspace payload lists, provenance, import and export |
 | [Comparer](guides/comparer.md) | Saved comparisons of flows by reference, Split, Unified and Bytes views |
 | [Decoder](guides/decoder.md) | Offline encodings, compression, hashes, step chains and the token inspector |
 | [Sequencer](guides/sequencer.md) | How random a site's tokens are |
@@ -54,7 +54,7 @@ published site is at <https://kuduxaaa.github.io/phantom-framework/>.
 
 | Page | Covers |
 |---|---|
-| [Research notes](guides/notes.md) | Markdown notes per vault, folders, tags, `[[kind:id]]` references and backlinks, revisions, templates, export |
+| [Research notes](guides/notes.md) | Markdown notes per workspace, folders, tags, `[[kind:id]]` references and backlinks, revisions, templates, export |
 | [Annotations and tags](guides/annotations.md) | Tags, bookmarks and notes on flows, targets and findings; saved history views |
 | [Findings](guides/findings.md) | Manual and engine-produced findings, triage states, evidence, connections |
 | [Asset Intelligence](guides/assets.md) | Typed assets with canonical keys, observations, provenance, relations and imports |
@@ -63,7 +63,7 @@ published site is at <https://kuduxaaa.github.io/phantom-framework/>.
 | [Issue trackers](guides/trackers.md) | Sending findings to GitHub, GitLab, Jira, Linear and DefectDojo |
 | [Webhooks](guides/webhooks.md) | Telling other systems when something changes |
 | [Notifications](guides/notifications.md) | What the bell shows, rules and quiet hours |
-| [Usage](guides/usage.md) | What this installation holds and did, per vault and in total |
+| [Usage](guides/usage.md) | What this installation holds and did, per workspace and in total |
 
 ## Agents and MCP
 
@@ -80,7 +80,7 @@ published site is at <https://kuduxaaa.github.io/phantom-framework/>.
 | [Bridge protocol](agents/bridge-protocol.md) | Handshake, messages and delivery, streaming, tasks, approvals, events, errors |
 | [Bridge routes](agents/bridge-routes.md) | Every Bridge route with its body and answer |
 | [Model providers](agents/model-providers.md) | Cloud and local model providers: setup, sharing, grants, budgets and usage |
-| [Evidence and evaluation](agents/ai-evaluation.md) | Evidence citations checked against the vault, and the fixtures that test injection and permissions |
+| [Evidence and evaluation](agents/ai-evaluation.md) | Evidence citations checked against the workspace, and the fixtures that test injection and permissions |
 | [Skills](skills/index.md) | Research procedures an agent loads when a task calls for one |
 | [Skill format](skills/format.md) | `SKILL.md`: fields, sections, limits |
 | [Writing skills](skills/development.md) | Making your own |
@@ -104,7 +104,7 @@ published site is at <https://kuduxaaa.github.io/phantom-framework/>.
 
 | Page | Covers |
 |---|---|
-| [Vault files](files/index.md) | Files as research objects: identity, folders, revisions, links |
+| [Workspace files](files/index.md) | Files as research objects: identity, folders, revisions, links |
 | [File storage](files/storage.md) | The storage adapter and on-disk layout |
 | [Markdown files and notes](files/markdown-notes.md) | How Markdown files and research notes share one model |
 
@@ -138,7 +138,7 @@ Decisions and designs behind modules that are built or being built:
 [workspace context](design/workspace-context.md),
 [Intruder](design/intruder.md), [Intruder payloads](design/intruder-payloads.md),
 [annotations and views](design/research-annotations.md) and
-[files](design/vault-files.md).
+[files](design/workspace-files.md).
 
 ## Roadmap
 

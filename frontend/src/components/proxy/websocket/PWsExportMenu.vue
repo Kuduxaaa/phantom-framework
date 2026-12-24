@@ -19,7 +19,7 @@ import {
 import { probe } from '@/api/http'
 import { useRedactionStore } from '@/stores/redaction'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { framesExportUrl, type FrameFilters } from '@/utils/websocket'
 
 interface Props {
@@ -30,7 +30,7 @@ interface Props {
 const props = defineProps<Props>()
 
 const redaction = useRedactionStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const ui = useUiStore()
 const router = useRouter()
 
@@ -39,13 +39,11 @@ const exporting = ref<boolean>(false)
 const canReveal = computed<boolean>(() => (redaction.policy?.export.mode ?? 'redact') !== 'redact')
 
 async function run(reveal: boolean): Promise<void> {
-  const vaultId = vaults.activeId
-
-  if (vaultId === null || exporting.value) {
+  if (!workspace.ready || exporting.value) {
     return
   }
 
-  const url = framesExportUrl(vaultId, props.flowId, props.filters, reveal)
+  const url = framesExportUrl(props.flowId, props.filters, reveal)
 
   exporting.value = true
 

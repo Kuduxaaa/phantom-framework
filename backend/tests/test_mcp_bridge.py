@@ -11,7 +11,7 @@ from app.core.events import Event
 from app.mcp.realtime import resource_uris
 from app.mcp.resources.bridge import BRIDGE_INBOX
 from tests.agent_support import issue_token
-from tests.bridge_support import BRIDGE, conversation, send, task, vault_of
+from tests.bridge_support import BRIDGE, conversation, send, task
 from tests.test_mcp import rpc
 
 
@@ -41,15 +41,13 @@ def test_inbox_reply_and_tasks_over_mcp(client: TestClient) -> None:
     The inbox delivers waiting messages and lists open tasks; replies are
     the agent's own; claims and updates follow the lease rules.
     """
-
-    vault_id = vault_of(client)
     token, agent_id = mcp_agent(client)
 
     assert agent_id.startswith('agt_')
 
-    chat = client.post(f'{BRIDGE}/conversations', json={'vault_id': vault_id, 'agent_id': agent_id}).json()
+    chat = client.post(f'{BRIDGE}/conversations', json={'agent_id': agent_id}).json()
     waiting = send(client, chat['id'], 'please summarise')
-    queued = task(client, vault_id, conversation_id=chat['id'])
+    queued = task(client, conversation_id=chat['id'])
 
     inbox = call(client, token, 'bridge_inbox')
 
@@ -82,12 +80,10 @@ def test_mcp_bridge_grants_and_isolation(client: TestClient) -> None:
     Read only may reply but not claim; another agent's conversation is
     not found; a token without bridge cannot read the inbox.
     """
-
-    vault_id = vault_of(client)
     reader, reader_id = mcp_agent(client, 'read_only')
     other, _other_id = mcp_agent(client, 'research_assistant')
-    chat = client.post(f'{BRIDGE}/conversations', json={'vault_id': vault_id, 'agent_id': reader_id}).json()
-    queued = task(client, vault_id, conversation_id=chat['id'])
+    chat = client.post(f'{BRIDGE}/conversations', json={'agent_id': reader_id}).json()
+    queued = task(client, conversation_id=chat['id'])
 
     assert call(client, reader, 'bridge_reply', conversation_id=chat['id'], content='hi')['created'] is True
     assert call(client, reader, 'task_claim', task_id=queued['id'])['error']['details']['action'] == 'update'
@@ -103,18 +99,16 @@ def test_workspace_context_and_inbox_resource(client: TestClient) -> None:
     workspace_context_get answers the shared, redacted view; the inbox
     resource reads the agent's inbox; Bridge events map to its URI.
     """
-
-    vault_id = vault_of(client)
     token, agent_id = mcp_agent(client)
 
     assert call(client, token, 'workspace_context_get')['shared'] is False
 
-    chat = conversation(client, vault_id, None, agent_id=agent_id)
+    chat = conversation(client, None, agent_id=agent_id)
 
     with client.websocket_connect('/api/v1/ws') as socket:
         socket.receive_json()
-        socket.send_json({'op': 'subscribe', 'vault_id': vault_id})
-        socket.send_json({'op': 'context', 'window': 'w', 'version': 1, 'replace': {'vault_id': vault_id, 'module': 'notes', 'page': 'notes', 'open': [{'kind': 'note', 'id': 5}]}})
+        socket.send_json({'op': 'subscribe'})
+        socket.send_json({'op': 'context', 'window': 'w', 'version': 1, 'replace': {'module': 'notes', 'page': 'notes', 'open': [{'kind': 'note', 'id': 5}]}})
 
         received = set()
 
@@ -131,6 +125,6 @@ def test_workspace_context_and_inbox_resource(client: TestClient) -> None:
     inbox = json.loads(read['text'])
 
     assert [item['content'] for item in inbox['messages']] == ['resource check']
-    assert resource_uris(Event('bridge.message', {'event_id': 1}, vault_id)) == {BRIDGE_INBOX}
-    assert resource_uris(Event('bridge.task', {}, vault_id)) == {BRIDGE_INBOX}
-    assert BRIDGE_INBOX not in resource_uris(Event('bridge.delta', {}, vault_id))
+    assert resource_uris(Event('bridge.message', {'event_id': 1})) == {BRIDGE_INBOX}
+    assert resource_uris(Event('bridge.task', {})) == {BRIDGE_INBOX}
+    assert BRIDGE_INBOX not in resource_uris(Event('bridge.delta', {}))

@@ -1,7 +1,7 @@
 """
 Scope policy.
 
-A pure, dependency-free implementation of vault scope rules shared by every
+A pure, dependency-free implementation of workspace scope rules shared by every
 layer that must enforce scope: services (target creation, scan start), the
 engines' HTTP client, and the proxy. Patterns are exact hosts, `*.`
 suffixes, IP literals or CIDR ranges (`app.core.scope_patterns`), matched
@@ -9,7 +9,7 @@ against the bare host, or any of the first three with a port, matched
 against host and port; out-of-scope patterns always win over in-scope
 ones.
 
-Vaults saved by older versions may hold patterns that are no longer
+Rules saved by older versions may hold patterns that are no longer
 accepted, such as `*example.com`. They stay conservative: an invalid
 in-scope pattern matches nothing (scope can only shrink), while an invalid
 out-of-scope pattern keeps its old shell-wildcard match (exclusions are
@@ -168,7 +168,7 @@ def _as_list(patterns: Any) -> List[str]:
 @dataclass(frozen=True)
 class ScopePolicy:
     """
-    Immutable in/out scope rules for one vault.
+    Immutable in/out scope rules.
 
     Attributes:
         include: Patterns that put a host in scope.
@@ -192,7 +192,7 @@ class ScopePolicy:
         not say are enabled; only an explicit false turns them off.
 
         Args:
-            rules: Scope rules as stored on a vault.
+            rules: Scope rules as stored on a workspace.
 
         Returns:
             ScopePolicy instance.

@@ -8,7 +8,7 @@ with the reason; the emergency stop refuses the scan.
 import socket
 import threading
 
-from typing import Iterator, List
+from typing import Iterator
 
 import pytest
 
@@ -60,41 +60,41 @@ def free_port() -> int:
     return port
 
 
-def test_open_ports_become_services(client: TestClient, vault: dict, greeter: int, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_open_ports_become_services(client: TestClient, workspace: dict, greeter: int, monkeypatch: pytest.MonkeyPatch) -> None:
     closed = free_port()
 
     monkeypatch.setattr(service_ports, 'PORTS', {greeter: 'ssh', closed: 'http'})
     monkeypatch.setattr(core_ports, 'GREETERS', frozenset({greeter}))
 
-    client.post(f'/api/v1/vaults/{vault["id"]}/assets/import', json={'format': 'csv', 'content': 'type,value\nip,127.0.0.1\n', 'dry_run': False})
+    client.post('/api/v1/assets/import', json={'format': 'csv', 'content': 'type,value\nip,127.0.0.1\n', 'dry_run': False})
 
-    result = client.post(f'/api/v1/vaults/{vault["id"]}/assets/ports', json={})
+    result = client.post('/api/v1/assets/ports', json={})
 
     assert result.status_code == 200, result.text
     assert result.json()['scanned'] == ['127.0.0.1']
     assert result.json()['open'] == 1
     assert result.json()['imported']['assets'] >= 1
 
-    services = client.get(f'/api/v1/vaults/{vault["id"]}/assets', params={'type': 'service', 'limit': 50}).json()['items']
+    services = client.get('/api/v1/assets', params={'type': 'service', 'limit': 50}).json()['items']
     found = [item for item in services if str(greeter) in item['value']]
 
     assert found, services
     assert not any(str(closed) in item['value'] for item in services)
 
-    detail = client.get(f'/api/v1/vaults/{vault["id"]}/assets/{found[0]["id"]}').json()
+    detail = client.get(f'/api/v1/assets/{found[0]["id"]}').json()
 
     assert 'OpenSSH_9.6' in str(detail.get('attributes'))
 
 
-def test_skipped_hosts_and_emergency_stop(client: TestClient, vault: dict, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_skipped_hosts_and_emergency_stop(client: TestClient, workspace: dict, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(service_ports, 'PORTS', {free_port(): 'http'})
 
-    nothing = client.post(f'/api/v1/vaults/{vault["id"]}/assets/ports', json={}).json()
+    nothing = client.post('/api/v1/assets/ports', json={}).json()
 
     assert nothing['scanned'] == [] and nothing['imported'] is None
 
     client.post('/api/v1/system/halt', json={'reason': 'test'})
-    halted = client.post(f'/api/v1/vaults/{vault["id"]}/assets/ports', json={})
+    halted = client.post('/api/v1/assets/ports', json={})
     client.post('/api/v1/system/resume')
 
     assert halted.status_code in (409, 423), halted.text

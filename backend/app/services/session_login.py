@@ -87,12 +87,12 @@ class SessionLoginService(SessionProfileService):
 
         return missing
 
-    async def login(self, vault_id: int, profile_id: int) -> LoginRead:
+    async def login(self, profile_id: int) -> LoginRead:
         """
         A profile's recipe; agents see secret names without hints.
         """
 
-        return self.login_read(await self.owned(vault_id, profile_id))
+        return self.login_read(await self.owned(profile_id))
 
     @staticmethod
     def referenced(recipe: LoginRecipe, values: Dict[str, str]) -> LoginRecipe:
@@ -116,7 +116,7 @@ class SessionLoginService(SessionProfileService):
 
         return LoginRecipe(steps=steps, apply=apply, refresh_minutes=recipe.refresh_minutes)
 
-    async def save_login(self, vault_id: int, profile_id: int, payload: LoginUpdate) -> LoginRead:
+    async def save_login(self, profile_id: int, payload: LoginUpdate) -> LoginRead:
         """
         Replace the recipe and its secrets.
 
@@ -127,7 +127,7 @@ class SessionLoginService(SessionProfileService):
 
         self.refuse_agents('change')
 
-        row = await self.owned(vault_id, profile_id)
+        row = await self.owned(profile_id)
         data = self.decrypt(row)
         stored: Dict[str, str] = data.get('vars', {})
         values: Dict[str, str] = {}
@@ -149,22 +149,22 @@ class SessionLoginService(SessionProfileService):
 
         await self.commit()
         await self.session.refresh(row)
-        await self.changed(vault_id, row.id, 'login')
+        await self.changed(row.id, 'login')
 
         return self.login_read(row)
 
-    async def draft(self, vault_id: int, profile_id: int, payload: LoginDraft) -> LoginRead:
+    async def draft(self, profile_id: int, payload: LoginDraft) -> LoginRead:
         """
         Replace the recipe's steps with drafts of captured requests, their
         credentials lifted into the profile's secrets.
 
         Raises:
-            NotFoundError: A request is not in the vault.
+            NotFoundError: A request is not in the workspace.
         """
 
         self.refuse_agents('change')
 
-        row = await self.owned(vault_id, profile_id)
+        row = await self.owned(profile_id)
         data = self.decrypt(row)
         values: Dict[str, str] = dict(data.get('vars', {}))
         steps = []
@@ -172,7 +172,7 @@ class SessionLoginService(SessionProfileService):
         for flow_id in payload.flow_ids:
             flow = await self.session.get(ProxyFlow, flow_id)
 
-            if flow is None or flow.vault_id != vault_id:
+            if flow is None:
                 raise NotFoundError('Request', flow_id)
 
             body = None
@@ -197,11 +197,11 @@ class SessionLoginService(SessionProfileService):
 
         await self.commit()
         await self.session.refresh(row)
-        await self.changed(vault_id, row.id, 'login')
+        await self.changed(row.id, 'login')
 
         return self.login_read(row)
 
-    async def run(self, vault_id: int, profile_id: int, scheduled: bool = False) -> LoginRunRead:
+    async def run(self, profile_id: int, scheduled: bool = False) -> LoginRunRead:
         """
         Run the recipe and, when every step passes, rebuild the profile's
         headers and jar from it.
@@ -214,7 +214,7 @@ class SessionLoginService(SessionProfileService):
         if not scheduled:
             self.refuse_agents('sign in with')
 
-        row = await self.owned(vault_id, profile_id)
+        row = await self.owned(profile_id)
 
         if not row.login:
             raise InvalidValueError('Write or draft a login recipe for this profile first', details={'field': 'login'})
@@ -242,7 +242,7 @@ class SessionLoginService(SessionProfileService):
                 parts = urlsplit(url)
                 headers = [(render(pair[0], values) or '', render(pair[1], values) or '') for pair in step.headers]
                 headers = apply_profile(headers, parts.hostname or '', parts.path or '/', ProfileValues(headers=(), cookies=tuple(jar)))
-                flow = await proxy.replay(vault_id, ReplayRequest(method=step.method, url=url, headers=headers, body=render(step.body, values)), scrub=scrub)
+                flow = await proxy.replay(ReplayRequest(method=step.method, url=url, headers=headers, body=render(step.body, values)), scrub=scrub)
 
             except (LoginError, PhantomError) as error:
                 failure = result.error = str(error)
@@ -304,7 +304,7 @@ class SessionLoginService(SessionProfileService):
 
         await self.commit()
         await self.session.refresh(row)
-        await self.changed(vault_id, row.id, 'login')
+        await self.changed(row.id, 'login')
 
         return LoginRunRead(ok=failure is None, steps=results, profile=self.read(row))
 

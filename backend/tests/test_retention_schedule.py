@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.runtime import retention as retention_module
-from tests.annotations_support import seed_flows, two_vaults
+from tests.annotations_support import seed_flows, scoped_workspace
 from tests.capture_support import API, days_ago, stored_flows
 from tests.test_proxy_intercept import wait_until
 from tests.test_proxy_settings import build_client
@@ -50,26 +50,25 @@ def test_policy_defaults_validation_and_persistence(settings: Settings) -> None:
         assert policy['enabled'] is True and policy['max_age_days'] == 14 and policy['interval_minutes'] == 30
 
 
-def test_scheduled_run_prunes_every_vault(client: TestClient) -> None:
+def test_scheduled_run_prunes_the_history(client: TestClient) -> None:
     """
-    One run applies the saved limits to each vault separately and records
+    One run applies the saved limits and records
     its outcome.
     """
 
-    first, second = two_vaults(client)
-    seed_flows(client, first, [{'response_body': b'x' * 4} for _ in range(5)])
-    seed_flows(client, second, [{'created_at': days_ago(90)}, {}, {}])
+    scoped_workspace(client)
+    seed_flows(client, [{'created_at': days_ago(90)}, *[{'response_body': b'x' * 4} for _ in range(5)]])
 
     client.put(f'{API}/proxy/retention', json={'enabled': True, 'max_flows': 2, 'max_age_days': 30})
 
     run = client.portal.call(client.app.state.container.proxy.retention.run_once)
 
-    assert run.vaults == 2 and run.deleted == 4 and run.bytes == 12 and run.error is None
-    assert len(stored_flows(client, first)) == 2 and len(stored_flows(client, second)) == 2
+    assert run.deleted == 4 and run.bytes == 12 and run.error is None
+    assert len(stored_flows(client)) == 2
 
     last = client.get(f'{API}/proxy/retention').json()['last_run']
 
-    assert last['deleted'] == 4 and last['vaults'] == 2
+    assert last['deleted'] == 4
 
 
 def test_periodic_task_runs_only_while_enabled(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -80,16 +79,16 @@ def test_periodic_task_runs_only_while_enabled(client: TestClient, monkeypatch: 
 
     monkeypatch.setattr(retention_module, 'MINUTE', 0.05)
 
-    vault_id, _ = two_vaults(client)
-    seed_flows(client, vault_id, [{} for _ in range(4)])
+    scoped_workspace(client)
+    seed_flows(client, [{} for _ in range(4)])
 
     client.put(f'{API}/proxy/retention', json={'enabled': False, 'max_flows': 1, 'interval_minutes': 1})
     time.sleep(0.4)
 
-    assert len(stored_flows(client, vault_id)) == 4
+    assert len(stored_flows(client)) == 4
 
     client.put(f'{API}/proxy/retention', json={'enabled': True, 'max_flows': 1, 'interval_minutes': 1})
 
-    wait_until(lambda: len(stored_flows(client, vault_id)) == 1)
+    wait_until(lambda: len(stored_flows(client)) == 1)
 
-    assert client.get(f'{API}/proxy/retention').json()['last_run']['vaults'] == 2
+    assert client.get(f'{API}/proxy/retention').json()['last_run'] is not None

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Optional, Tuple
 
 from app.core.files import TEXT_KINDS
-from app.models import FileRevision, NoteRevision, VaultFile
+from app.models import FileRevision, NoteRevision, ResearchFile
 from app.schemas.files import FileRead, FileRevisionRead
 
 
@@ -34,7 +34,7 @@ def sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode('utf-8')).hexdigest()
 
 
-def state_of(file: VaultFile) -> str:
+def state_of(file: ResearchFile) -> str:
     """
     `trashed`, `archived` or `active`.
     """
@@ -45,14 +45,13 @@ def state_of(file: VaultFile) -> str:
     return 'archived' if file.archived_at is not None else 'active'
 
 
-def file_read(file: VaultFile, note: Optional[NoteFacts] = None) -> FileRead:
+def file_read(file: ResearchFile, note: Optional[NoteFacts] = None) -> FileRead:
     """
     A file's metadata; a note-backed file shows its note's pin and tags.
     """
 
     return FileRead(
         id               = file.id,
-        vault_id         = file.vault_id,
         folder_id        = file.folder_id,
         note_id          = file.note_id,
         name             = file.name,
@@ -102,7 +101,7 @@ def revision_read(revision: FileRevision, current: int) -> FileRevisionRead:
     )
 
 
-def note_revision_read(revision: NoteRevision, file: VaultFile, number: int, current: bool, body: Optional[str] = None) -> FileRevisionRead:
+def note_revision_read(revision: NoteRevision, file: ResearchFile, number: int, current: bool, body: Optional[str] = None) -> FileRevisionRead:
     """
     A note revision shown as a revision of the file it backs.
     """

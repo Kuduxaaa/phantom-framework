@@ -51,7 +51,7 @@ from app.mcp.tools import (
     system,
     tags,
     ui,
-    vaults,
+    workspace,
     views,
     websocket,
     workflows,
@@ -60,7 +60,7 @@ from app.mcp.tools import (
 
 GROUPS = (
     system,
-    vaults,
+    workspace,
     engagement,
     scope,
     sequencer,

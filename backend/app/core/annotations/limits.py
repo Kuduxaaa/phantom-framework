@@ -8,9 +8,9 @@ documents them.
 """
 
 
-MAX_TAGS_PER_VAULT = 500
+MAX_TAGS_PER_WORKSPACE = 500
 """
-Tags one vault may hold.
+Tags that may exist.
 """
 
 MAX_TAG_NAME_LENGTH = 48
@@ -32,7 +32,7 @@ Objects in one batch change or one batch read.
 
 MAX_VIEWS_PER_MODULE = 200
 """
-Saved views one vault may hold for one module.
+Saved views that may exist for one module.
 """
 
 MAX_VIEW_NAME_LENGTH = 64

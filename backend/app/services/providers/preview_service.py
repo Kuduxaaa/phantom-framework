@@ -41,15 +41,14 @@ class PreviewService(ProviderAccess):
         if token is None:
             raise InvalidStateError('This provider was removed', details={'provider_id': provider_id})
 
-        vaults = None if token.all_vaults else (await self.tokens.vaults_of([token.id]))[token.id]
-        principal = provider_principal(provider, token, payload.vault_id, vaults)
+        principal = provider_principal(provider, token)
         contexts = ContextService(self.session, self.bus, self.runtime, bridge_state)
         reveal = await contexts.reveals(principal)
 
         view = None
 
-        if payload.share_context and principal.vault_ids:
-            entry = await contexts.entry(None, {payload.vault_id})
+        if payload.share_context:
+            entry = await contexts.entry(None)
             view = shape_view(entry.context, principal, reveal) if entry is not None else None
 
         refs = [
@@ -58,7 +57,7 @@ class PreviewService(ProviderAccess):
         ]
 
         tools = self.state.tools
-        offered = await tools.allowed(principal, payload.vault_id) if tools is not None and principal.vault_ids else []
+        offered = await tools.allowed(principal) if tools is not None else []
         auto = list(token.auto_approve or [])
 
         return SharingPreview(

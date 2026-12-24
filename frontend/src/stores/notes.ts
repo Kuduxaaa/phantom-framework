@@ -1,5 +1,5 @@
 /**
- * Research notes of the active vault: the filtered list (summaries,
+ * Research notes of the active workspace: the filtered list (summaries,
  * paged with the backend's cursor), the templates and the open note.
  *
  * The backend owns every note. Changes made here go through the API and
@@ -14,7 +14,7 @@ import { realtime } from '@/api/realtime'
 import { notesApi } from '@/api/resources'
 import type { Note, NoteInput, NoteListQuery, NoteSummary, NoteTemplate, NoteTemplateName } from '@/api/notesTypes'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { duplicateInput } from '@/utils/notes/listView'
 
 const LOCAL_ECHO_MS = 3000
@@ -33,7 +33,7 @@ export interface NoteFilter {
 }
 
 export const useNotesStore = defineStore('notes', () => {
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const ui = useUiStore()
 
   const notes = ref<NoteSummary[]>([])
@@ -48,14 +48,6 @@ export const useNotesStore = defineStore('notes', () => {
   })
 
   const pinned = computed(() => notes.value.filter((note) => note.pinned))
-
-  function vaultId(): number {
-    if (vaults.activeId === null) {
-      throw new Error('The workspace is not ready yet')
-    }
-
-    return vaults.activeId
-  }
 
   function query(): NoteListQuery {
     return {
@@ -73,7 +65,7 @@ export const useNotesStore = defineStore('notes', () => {
   }
 
   async function load(more = false): Promise<void> {
-    if (vaults.activeId === null) {
+    if (!workspace.ready) {
       notes.value = []
 
       return
@@ -82,7 +74,7 @@ export const useNotesStore = defineStore('notes', () => {
     loading.value = true
 
     try {
-      const page = await notesApi.list(vaults.activeId, { ...query(), cursor: more ? cursor.value ?? undefined : undefined })
+      const page = await notesApi.list({ ...query(), cursor: more ? cursor.value ?? undefined : undefined })
 
       notes.value = more ? [...notes.value, ...page.items] : page.items
       cursor.value = page.next_cursor
@@ -95,8 +87,8 @@ export const useNotesStore = defineStore('notes', () => {
   }
 
   async function loadTemplates(): Promise<void> {
-    if (vaults.activeId !== null && !templates.value.length) {
-      templates.value = await notesApi.templates(vaults.activeId).catch(() => [])
+    if (workspace.ready && !templates.value.length) {
+      templates.value = await notesApi.templates().catch(() => [])
     }
   }
 
@@ -128,7 +120,7 @@ export const useNotesStore = defineStore('notes', () => {
     }
 
     try {
-      active.value = await notesApi.get(vaultId(), id)
+      active.value = await notesApi.get(id)
     } catch (failure) {
       active.value = null
       ui.fail(failure)
@@ -138,7 +130,7 @@ export const useNotesStore = defineStore('notes', () => {
   async function create(input: NoteInput & { template?: NoteTemplateName | null } = {}): Promise<Note | null> {
     try {
       const folder = typeof filter.folder === 'number' ? filter.folder : null
-      const note = await notesApi.create(vaultId(), { folder_id: folder, ...input })
+      const note = await notesApi.create({ folder_id: folder, ...input })
 
       upsert(note)
       active.value = note
@@ -154,7 +146,7 @@ export const useNotesStore = defineStore('notes', () => {
   async function update(id: number, input: NoteInput): Promise<Note> {
     lastLocalSave.value = Date.now()
 
-    const note = await notesApi.update(vaultId(), id, input)
+    const note = await notesApi.update(id, input)
 
     lastLocalSave.value = Date.now()
 
@@ -163,7 +155,7 @@ export const useNotesStore = defineStore('notes', () => {
 
   async function setArchived(id: number, archived: boolean): Promise<void> {
     try {
-      const note = await (archived ? notesApi.archive(vaultId(), id) : notesApi.restore(vaultId(), id))
+      const note = await (archived ? notesApi.archive(id) : notesApi.restore(id))
 
       accept(note)
       notes.value = notes.value.filter((item) => item.id !== id || !item.archived_at === !filter.archived)
@@ -175,7 +167,7 @@ export const useNotesStore = defineStore('notes', () => {
 
   async function remove(id: number): Promise<void> {
     try {
-      await notesApi.remove(vaultId(), id)
+      await notesApi.remove(id)
       forget(id)
       ui.notify('Note deleted')
     } catch (failure) {
@@ -189,7 +181,7 @@ export const useNotesStore = defineStore('notes', () => {
    */
   async function duplicate(id: number): Promise<void> {
     try {
-      const copy = await notesApi.create(vaultId(), duplicateInput(await notesApi.get(vaultId(), id)))
+      const copy = await notesApi.create(duplicateInput(await notesApi.get(id)))
 
       upsert(copy)
       active.value = copy
@@ -240,7 +232,7 @@ export const useNotesStore = defineStore('notes', () => {
 
   realtime.on('note.deleted', (message) => forget((message.data as { id: number }).id))
 
-  watch(() => vaults.activeId, () => {
+  watch(() => workspace.ready, () => {
     active.value = null
     templates.value = []
     void load()

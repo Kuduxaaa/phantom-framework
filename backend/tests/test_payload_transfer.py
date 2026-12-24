@@ -21,15 +21,15 @@ def b64(data: bytes) -> str:
     return base64.b64encode(data).decode('ascii')
 
 
-def test_preview_parses_without_saving(client: TestClient, vault: dict) -> None:
+def test_preview_parses_without_saving(client: TestClient, workspace: dict) -> None:
     """
     A preview reports counts, the first values, the encoding and whether
     the result fits, and stores nothing.
     """
 
-    prefix = base(vault['id'])
-    collection = create(client, 'Target', vault['id'])
-    append(client, collection, ['b'], vault['id'])
+    prefix = base()
+    collection = create(client, 'Target')
+    append(client, collection, ['b'])
 
     preview = client.post(f'{prefix}/import/preview', json={
         'content_base64': b64('a\r\n b\r\n\r\na\r\nb\r\n'.encode('utf-8')),
@@ -55,12 +55,12 @@ def test_preview_parses_without_saving(client: TestClient, vault: dict) -> None:
     assert client.get(f'{prefix}/collections/{collection["id"]}').json()['item_count'] == 1
 
 
-def test_preview_custom_separators_and_encodings(client: TestClient, vault: dict) -> None:
+def test_preview_custom_separators_and_encodings(client: TestClient, workspace: dict) -> None:
     """
     Custom delimiters with escapes, presets, and non-UTF-8 files.
     """
 
-    url = f'{base(vault["id"])}/import/preview'
+    url = f'{base()}/import/preview'
 
     def preview(**fields) -> dict:
         """
@@ -93,13 +93,13 @@ def test_preview_custom_separators_and_encodings(client: TestClient, vault: dict
     assert client.post(url, json={'content_base64': b64(b'\xff'), 'encoding': 'utf-8'}).status_code == 422
 
 
-def test_import_csv_and_json(client: TestClient, vault: dict) -> None:
+def test_import_csv_and_json(client: TestClient, workspace: dict) -> None:
     """
     CSV takes one column (by index or header name); JSON takes arrays.
     """
 
-    prefix = base(vault['id'])
-    collection = create(client, 'Creds', vault['id'])
+    prefix = base()
+    collection = create(client, 'Creds')
     url = f'{prefix}/collections/{collection["id"]}/import'
 
     csv_result = client.post(url, json={
@@ -116,58 +116,58 @@ def test_import_csv_and_json(client: TestClient, vault: dict) -> None:
     json_result = client.post(url, json={'content': json.dumps(['<svg>', ' x ', 7]), 'format': 'json', 'origin': 'clipboard'}).json()
 
     assert json_result['imported'] == 3
-    assert values(client, collection, vault['id']) == ['p,1', 'toor', 'b', '<svg>', ' x ', '7']
+    assert values(client, collection) == ['p,1', 'toor', 'b', '<svg>', ' x ', '7']
 
     items = client.get(f'{prefix}/collections/{collection["id"]}/items').json()['items']
 
-    assert items[0]['source'] == {'kind': 'import', 'ref': 'creds.csv', 'vault_id': None, 'flow_id': None, 'part': None}
+    assert items[0]['source'] == {'kind': 'import', 'ref': 'creds.csv', 'flow_id': None, 'part': None}
     assert items[-1]['source']['kind'] == 'clipboard'
     assert client.post(url, json={'content': '{"no": 1}', 'format': 'json'}).status_code == 422
 
 
-def test_import_modes_dedupe_against_collection_and_limits(client: TestClient, vault: dict) -> None:
+def test_import_modes_dedupe_against_collection_and_limits(client: TestClient, workspace: dict) -> None:
     """
     Append keeps existing items (skipping known values with dedupe);
     replace swaps the items in one transaction; over-limit imports fail
     without changing anything.
     """
 
-    prefix = base(vault['id'])
-    collection = create(client, 'Words', vault['id'])
-    append(client, collection, ['admin', 'guest'], vault['id'])
+    prefix = base()
+    collection = create(client, 'Words')
+    append(client, collection, ['admin', 'guest'])
     url = f'{prefix}/collections/{collection["id"]}/import'
 
     appended = client.post(url, json={'content': 'root\nadmin\nroot\n', 'dedupe': True}).json()
 
     assert (appended['imported'], appended['skipped_duplicates']) == (1, 2)
-    assert values(client, collection, vault['id']) == ['admin', 'guest', 'root']
+    assert values(client, collection) == ['admin', 'guest', 'root']
 
     replaced = client.post(url, json={'content': 'x\ny', 'mode': 'replace'}).json()
 
     assert (replaced['imported'], replaced['replaced']) == (2, 3)
-    assert values(client, collection, vault['id']) == ['x', 'y']
+    assert values(client, collection) == ['x', 'y']
 
     too_long = client.post(url, json={'content': 'ok\n' + 'z' * 70_000, 'mode': 'replace'})
 
     assert too_long.status_code == 422
-    assert values(client, collection, vault['id']) == ['x', 'y']
+    assert values(client, collection) == ['x', 'y']
 
     oversized = client.post(url, json={'content_base64': b64(b'a' * (MAX_IMPORT_BYTES + 1))})
 
     assert oversized.status_code == 422
-    assert values(client, collection, vault['id']) == ['x', 'y']
+    assert values(client, collection) == ['x', 'y']
 
 
-def test_export_formats_round_trip(client: TestClient, vault: dict) -> None:
+def test_export_formats_round_trip(client: TestClient, workspace: dict) -> None:
     """
     TXT uses the chosen separator; JSON and CSV keep every value exactly
     and import back into an identical collection.
     """
 
-    prefix = base(vault['id'])
-    collection = create(client, 'Export me!', vault['id'], tags=['t'])
+    prefix = base()
+    collection = create(client, 'Export me!', tags=['t'])
     stored = ['a', ' spaced ', '', 'comma,quote"', 'multi\nline', 'ünïcode ✓']
-    append(client, collection, stored, vault['id'])
+    append(client, collection, stored)
     url = f'{prefix}/collections/{collection["id"]}/export'
 
     text = client.get(url, params={'format': 'txt', 'separator': 'custom', 'delimiter': '\\0'})
@@ -188,11 +188,11 @@ def test_export_formats_round_trip(client: TestClient, vault: dict) -> None:
     csv_text = client.get(url, params={'format': 'csv'}).text
 
     for format, content, extra in (('json', document.text, {}), ('csv', csv_text, {'csv_column': 'value', 'csv_header': True})):
-        copy = create(client, f'From {format}', vault['id'])
+        copy = create(client, f'From {format}')
         response = client.post(f'{prefix}/collections/{copy["id"]}/import', json={'content': content, 'format': format, **extra})
 
         assert response.status_code == 200, response.text
-        assert values(client, copy, vault['id']) == stored
+        assert values(client, copy) == stored
 
     assert client.get(url, params={'format': 'xml'}).status_code == 422
     assert client.get(f'{prefix}/collections/999/export').status_code == 404

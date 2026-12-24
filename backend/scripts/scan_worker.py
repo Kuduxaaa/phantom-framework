@@ -6,9 +6,9 @@ A scan worker for a private execution environment
 
 It runs Phantom's own scan engines where it is started, so it reaches
 what that machine reaches, and checks each request three ways before
-sending: the vault's scope (as on the workstation), the environment's
+sending: the scope (as on the workstation), the environment's
 networks (every address the host resolves to must be inside them), and
-the vault's engagement rules (requests are leased from the server in
+the engagement rules (requests are leased from the server in
 small batches, so budgets, windows and the emergency stop hold). It
 polls for queued scans of its environment, reports log, progress and
 findings as it goes, stops when the user cancels, and gives back unused

@@ -1,7 +1,7 @@
 """
 Driving the research browsers (`docs/guides/research-browser.md`).
 
-A browser has sessions: `main` is the vault's own profile, the others are
+A browser has sessions: `main` is the workspace's own profile, the others are
 isolated accounts with cookies and storage of their own, each sending
 through its own listener so History knows whose request it was. A session
 has one page under control and at most one holder: an agent while it
@@ -54,9 +54,9 @@ class Seat:
         listener: Its own proxy listener, None for `main`.
         profile_id: Session account it signs in as.
         values: That account's headers and cookies.
-        policy: The vault's scope, renewed at each step.
+        policy: The workspace's scope, renewed at each step.
         trusted: Where the account's headers may go: the scope, or the
-            vault's targets and `visited` while it is off.
+            workspace's targets and `visited` while it is off.
         visited: Hosts the user opened here themselves.
         tab: The page under control.
         holder: `agent`, `user` or None.
@@ -152,15 +152,15 @@ class BrowserDriveRuntime:
         self.proxy = proxy
         self.bus = bus
         self.safety = safety
-        self._rooms: Dict[int, Room] = {}
+        self._room: Optional[Room] = None
         self._lock = asyncio.Lock()
 
-    async def announce(self, vault_id: int) -> None:
-        await self.bus.emit(EVENT, {'vault_id': vault_id}, vault_id=vault_id)
+    async def announce(self) -> None:
+        await self.bus.emit(EVENT, {})
 
-    async def room(self, vault_id: int, launch: bool = False) -> Room:
+    async def room(self, launch: bool = False) -> Room:
         """
-        The control connection of the vault's browser, opening the browser
+        The control connection of the workspace's browser, opening the browser
         first with `launch`.
 
         Raises:
@@ -168,31 +168,31 @@ class BrowserDriveRuntime:
         """
 
         async with self._lock:
-            session = self.browser.session(vault_id)
+            session = self.browser.session()
 
             if session is None and launch:
-                session = self.browser.launch(vault_id)
+                session = self.browser.launch()
 
-            known = self._rooms.get(vault_id)
+            known = self._room
 
             if session is None:
                 if known is not None:
-                    await self._forget(vault_id)
+                    await self._forget()
 
-                raise InvalidStateError('Open the research browser of this workspace first', details={'vault_id': vault_id})
+                raise InvalidStateError('Open the research browser first', details={})
 
             if known is not None and known.browser is session and not known.connection.closed.is_set():
                 return known
 
-            await self._forget(vault_id)
+            await self._forget()
             connection = await Connection.connect(await browser_socket(session.debug_port))
             room = Room(session, connection, {MAIN: Seat(MAIN)})
-            self._rooms[vault_id] = room
+            self._room = room
 
             return room
 
-    async def _forget(self, vault_id: int) -> None:
-        room = self._rooms.pop(vault_id, None)
+    async def _forget(self) -> None:
+        room, self._room = self._room, None
 
         if room is None:
             return
@@ -206,20 +206,20 @@ class BrowserDriveRuntime:
 
         await room.connection.close()
 
-    def seats(self, vault_id: int) -> List[Seat]:
+    def seats(self) -> List[Seat]:
         """
         The sessions of a running browser, `main` first.
         """
 
-        room = self._rooms.get(vault_id)
-        session = self.browser.session(vault_id)
+        room = self._room
+        session = self.browser.session()
 
         if session is None:
             return []
 
         return list(room.seats.values()) if room is not None and room.browser is session else [Seat(MAIN)]
 
-    async def seat(self, vault_id: int, name: str) -> Seat:
+    async def seat(self, name: str) -> Seat:
         """
         A session by name.
 
@@ -227,7 +227,7 @@ class BrowserDriveRuntime:
             NotFoundError: No such session is open.
         """
 
-        room = await self.room(vault_id)
+        room = await self.room()
         seat = room.seats.get(name)
 
         if seat is None:
@@ -235,7 +235,7 @@ class BrowserDriveRuntime:
 
         return seat
 
-    async def open_seat(self, vault_id: int, name: str, policy: ScopePolicy, profile_id: Optional[int] = None, values: Optional[ProfileValues] = None, record: bool = True) -> Seat:
+    async def open_seat(self, name: str, policy: ScopePolicy, profile_id: Optional[int] = None, values: Optional[ProfileValues] = None, record: bool = True) -> Seat:
         """
         Open an isolated session, or return the one with that name.
 
@@ -247,7 +247,7 @@ class BrowserDriveRuntime:
         if not NAME.match(name):
             raise InvalidValueError('A session name has up to 64 characters, without / \\ ? # or %', details={'field': 'name'})
 
-        room = await self.room(vault_id, launch=True)
+        room = await self.room(launch=True)
 
         async with self._lock:
             if name in room.seats:
@@ -256,7 +256,7 @@ class BrowserDriveRuntime:
             if len(room.seats) >= MAX_SESSIONS:
                 raise InvalidStateError(f'At most {MAX_SESSIONS} browser sessions are open at once; close one first', details={'limit': MAX_SESSIONS})
 
-            listener = await self.proxy.open_side(vault_id, name, record)
+            listener = await self.proxy.open_side(name, record)
 
             try:
                 created = await room.connection.send('Target.createBrowserContext', {'disposeOnDetach': True, 'proxyServer': f'http://127.0.0.1:{listener.port}', 'proxyBypassList': '<-loopback>'})
@@ -275,11 +275,11 @@ class BrowserDriveRuntime:
                 except DriverError:
                     logger.warning('The browser refused cookie %s of session %s', cookie['name'], name)
 
-        await self.announce(vault_id)
+        await self.announce()
 
         return seat
 
-    async def close_seat(self, vault_id: int, name: str) -> None:
+    async def close_seat(self, name: str) -> None:
         """
         Close an isolated session and everything in it.
         """
@@ -287,7 +287,7 @@ class BrowserDriveRuntime:
         if name == MAIN:
             raise InvalidStateError('Close the browser to close its main session')
 
-        room = await self.room(vault_id)
+        room = await self.room()
         seat = room.seats.pop(name, None)
 
         if seat is None:
@@ -305,9 +305,9 @@ class BrowserDriveRuntime:
         if seat.listener is not None:
             await seat.listener.close()
 
-        await self.announce(vault_id)
+        await self.announce()
 
-    async def tab(self, vault_id: int, seat: Seat, page_id: Optional[str] = None) -> Tab:
+    async def tab(self, seat: Seat, page_id: Optional[str] = None) -> Tab:
         """
         The page under control: the one asked for, the one already held,
         or a new one.
@@ -316,7 +316,7 @@ class BrowserDriveRuntime:
             NotFoundError: No open page has this id in this session.
         """
 
-        room = await self.room(vault_id)
+        room = await self.room()
 
         if page_id is not None and (not seat.live or seat.tab.page.target_id != page_id):
             targets = (await room.connection.send('Target.getTargets'))['targetInfos']
@@ -381,7 +381,7 @@ class BrowserDriveRuntime:
         else:
             await seat.tab.guard(None, self.signer(seat))
 
-    def rest(self, vault_id: int, seat: Seat) -> None:
+    def rest(self, seat: Seat) -> None:
         """
         Let the page go once its agent has been quiet for a while.
         """
@@ -399,23 +399,23 @@ class BrowserDriveRuntime:
                 except (DriverError, TimeoutError):
                     pass
 
-                await self.announce(vault_id)
+                await self.announce()
 
         seat.watch = asyncio.create_task(later())
 
-    async def release(self, vault_id: int, name: str) -> Seat:
-        seat = await self.seat(vault_id, name)
+    async def release(self, name: str) -> Seat:
+        seat = await self.seat(name)
         await self.hold(seat, None)
-        await self.announce(vault_id)
+        await self.announce()
 
         return seat
 
-    async def cookies(self, vault_id: int, seat: Seat) -> List[Dict[str, Any]]:
+    async def cookies(self, seat: Seat) -> List[Dict[str, Any]]:
         """
         The session's cookies.
         """
 
-        room = await self.room(vault_id)
+        room = await self.room()
 
         return list((await room.connection.send('Storage.getCookies', {'browserContextId': seat.context_id} if seat.context_id else {})).get('cookies', []))
 
@@ -426,7 +426,7 @@ class BrowserDriveRuntime:
 
         stopped = 0
 
-        for vault_id, room in list(self._rooms.items()):
+        for room in [self._room] if self._room is not None else []:
             for seat in room.seats.values():
                 if seat.holder != 'agent':
                     continue
@@ -442,18 +442,17 @@ class BrowserDriveRuntime:
                 except (DriverError, TimeoutError):
                     seat.holder, seat.by = None, None
 
-            await self.announce(vault_id)
+            await self.announce()
 
         return stopped
 
-    async def forget(self, vault_id: int) -> None:
+    async def forget(self) -> None:
         """
         Drop the control connection (the browser is being closed).
         """
 
         async with self._lock:
-            await self._forget(vault_id)
+            await self._forget()
 
     async def close(self) -> None:
-        for vault_id in list(self._rooms):
-            await self.forget(vault_id)
+        await self.forget()

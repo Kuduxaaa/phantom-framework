@@ -69,17 +69,17 @@ class AssetImportService(AssetAccess):
 
         return [(row.number, with_parents(row.draft), row.custom_fields) for row in report.rows], report, None
 
-    async def run(self, vault_id: int, payload: ImportRequest) -> ImportResult:
+    async def run(self, payload: ImportRequest) -> ImportResult:
         """
         Dry-run or apply an import.
 
         Raises:
-            NotFoundError: The vault does not exist.
+            NotFoundError: The workspace does not exist.
             InvalidValueError: The file cannot be read.
             PermissionDeniedError: An agent tried to apply an import.
         """
 
-        vault = await self.vault(vault_id)
+        workspace = await self.workspace()
 
         if not payload.dry_run:
             user_only('Applying an import')
@@ -90,7 +90,7 @@ class AssetImportService(AssetAccess):
         for _row, evidence, _fields in items:
             merged.merge(evidence)
 
-        existing = await self.assets.by_identities(vault_id, [(draft.type.value, draft.key) for draft in merged.assets])
+        existing = await self.assets.by_identities([(draft.type.value, draft.key) for draft in merged.assets])
         rows = {id(evidence.assets[0]): row for row, evidence, _fields in items if evidence.assets}
 
         preview = [
@@ -115,16 +115,16 @@ class AssetImportService(AssetAccess):
         if payload.dry_run:
             return result
 
-        return await self.apply(vault_id, vault.scope, payload, items, result)
+        return await self.apply(workspace.scope, payload, items, result)
 
-    async def apply(self, vault_id: int, policy: Any, payload: ImportRequest, items: List, result: ImportResult) -> ImportResult:
+    async def apply(self, policy: Any, payload: ImportRequest, items: List, result: ImportResult) -> ImportResult:
         """
         Write the parsed items as one import batch.
         """
 
         batch = f'import:{hashlib.sha256(payload.content.encode("utf-8")).hexdigest()[:32]}'
         review = ReviewState(payload.review or 'accepted')
-        writer = AssetWriter(self.session, vault_id, policy, actor=current_actor(), review=review)
+        writer = AssetWriter(self.session, policy, actor=current_actor(), review=review)
         source = Source(SourceKind.IMPORT, batch, None, datetime.now(timezone.utc))
         stats = await writer.write([(source, evidence) for _row, evidence, _fields in items])
 
@@ -136,7 +136,7 @@ class AssetImportService(AssetAccess):
                 asset.custom_fields = dict(list(combined.items())[:MAX_CUSTOM_FIELDS])
 
         await self.commit()
-        await self.changed(vault_id, 'imported', sorted(stats.created_ids))
+        await self.changed('imported', sorted(stats.created_ids))
 
         result.created = len(stats.created_ids)
         result.batch = batch

@@ -49,13 +49,13 @@ class SkillImport(SkillSource):
 
 class SkillCopy(BaseModel):
     """
-    Copy a skill into the library or a vault, optionally under a new id.
+    Copy a skill into the library or a workspace, optionally under a new id.
     """
 
     model_config = ConfigDict(extra='forbid')
 
     id:    Optional[str] = Field(default=None, pattern=SLUG)
-    scope: Optional[str] = Field(default=None, pattern=r'^(builtin|global|vault)$', description='The layer to copy from; the visible one by default.')
+    scope: Optional[str] = Field(default=None, pattern=r'^(builtin|global)$', description='The layer to copy from; the visible one by default.')
 
 
 class SuggestRequest(SuggestContext):

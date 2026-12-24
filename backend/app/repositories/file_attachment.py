@@ -17,19 +17,18 @@ class FileAttachmentRepository(BaseRepository[FileAttachment]):
 
     model = FileAttachment
 
-    async def of_object(self, vault_id: int, kind: str, object_id: int) -> List[FileAttachment]:
+    async def of_object(self, kind: str, object_id: int) -> List[FileAttachment]:
         """
         The attachments of one object, newest first.
         """
 
         return await self.list(
-            FileAttachment.vault_id == vault_id,
             FileAttachment.object_kind == kind,
             FileAttachment.object_id == object_id,
             order_by = (FileAttachment.created_at.desc(), FileAttachment.id.desc()),
         )
 
-    async def of_objects(self, vault_id: int, kind: str, object_ids: Sequence[int]) -> Dict[int, List[FileAttachment]]:
+    async def of_objects(self, kind: str, object_ids: Sequence[int]) -> Dict[int, List[FileAttachment]]:
         """
         The attachments of several objects of one kind, oldest first, by
         object id.
@@ -41,7 +40,6 @@ class FileAttachmentRepository(BaseRepository[FileAttachment]):
             return {}
 
         rows = await self.list(
-            FileAttachment.vault_id == vault_id,
             FileAttachment.object_kind == kind,
             FileAttachment.object_id.in_(wanted),
             order_by = (FileAttachment.created_at, FileAttachment.id),
@@ -96,12 +94,11 @@ class FileAttachmentRepository(BaseRepository[FileAttachment]):
 
         return {int(file_id): int(count) for file_id, count in result.all()}
 
-    async def drop_objects(self, vault_id: int, kind: str, object_ids: Union[Sequence[int], Select]) -> None:
+    async def drop_objects(self, kind: str, object_ids: Union[Sequence[int], Select]) -> None:
         """
         Remove the attachments of objects being deleted.
 
         Args:
-            vault_id: The objects' vault.
             kind: Object kind.
             object_ids: Ids, or a select of ids (a target's findings).
         """
@@ -110,7 +107,6 @@ class FileAttachmentRepository(BaseRepository[FileAttachment]):
 
         await self.session.execute(
             delete(FileAttachment).where(
-                FileAttachment.vault_id == vault_id,
                 FileAttachment.object_kind == kind,
                 FileAttachment.object_id.in_(ids),
             )

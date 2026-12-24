@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from app.models import Scan, ScanStatus, ScanType
 from app.services.scan_retention import prune
 from tests.agent_support import issue_token
-from tests.annotations_support import target, vault_url
+from tests.annotations_support import target, workspace_url
 
 
 def store(client: TestClient, target_id: int, status: ScanStatus, days_ago: int) -> int:
@@ -30,12 +30,12 @@ def store(client: TestClient, target_id: int, status: ScanStatus, days_ago: int)
     return client.portal.call(run)
 
 
-def test_retention_keeps_recent_live_and_latest(client: TestClient, vault: dict) -> None:
-    host = target(client, vault['id'], '127.0.0.1')
+def test_retention_keeps_recent_live_and_latest(client: TestClient, workspace: dict) -> None:
+    host = target(client, '127.0.0.1')
     old = [store(client, host['id'], ScanStatus.COMPLETED, days) for days in (90, 80, 70)]
     recent = store(client, host['id'], ScanStatus.COMPLETED, 1)
     live = store(client, host['id'], ScanStatus.RUNNING, 120)
-    finding = client.post(f'{vault_url(vault["id"])}/findings', json={'title': 'Kept', 'severity': 'low', 'target_id': host['id']}).json()
+    finding = client.post(f'{workspace_url()}/findings', json={'title': 'Kept', 'severity': 'low', 'target_id': host['id']}).json()
     container = client.app.state.container
 
     assert client.get('/api/v1/scan-retention').json() == {'days': None, 'keep_latest': 3}
@@ -45,11 +45,11 @@ def test_retention_keeps_recent_live_and_latest(client: TestClient, vault: dict)
 
     assert saved.status_code == 200, saved.text
 
-    remaining = {row['id'] for row in client.get(f'{vault_url(vault["id"])}/scans').json()}
+    remaining = {row['id'] for row in client.get(f'{workspace_url()}/scans').json()}
 
     assert remaining >= {recent, live}
     assert not remaining & set(old)
-    assert client.get(f'{vault_url(vault["id"])}/findings/{finding["id"]}').status_code == 200
+    assert client.get(f'{workspace_url()}/findings/{finding["id"]}').status_code == 200
 
 
 def test_agents_cannot_change_retention(client: TestClient) -> None:

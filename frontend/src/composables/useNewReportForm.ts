@@ -12,7 +12,7 @@ import type { NoteSummary } from '@/api/notesTypes'
 import type { MetaField, ReportMeta, ReportTemplate, ReportTemplateName } from '@/api/reportTypes'
 import { useFindingsStore } from '@/stores/findings'
 import { useReportsStore } from '@/stores/reports'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import type { Finding, Severity } from '@/types'
 import { cleanFields, metaProblems, missingMeta } from '@/utils/reports/details'
 import { findingReview } from '@/utils/reports/finding'
@@ -28,7 +28,7 @@ function emptyMeta(): ReportMeta {
 export function useNewReportForm() {
   const reports = useReportsStore()
   const findings = useFindingsStore()
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
 
   const step = ref<1 | 2>(1)
   const templateName = ref<ReportTemplateName>('bug_bounty')
@@ -85,8 +85,8 @@ export function useNewReportForm() {
   }
 
   async function loadNotes(): Promise<void> {
-    if (vaults.activeId !== null) {
-      notes.value = (await notesApi.list(vaults.activeId, { limit: 100 }).catch(() => ({ items: [] as NoteSummary[] }))).items
+    if (workspace.ready) {
+      notes.value = (await notesApi.list({ limit: 100 }).catch(() => ({ items: [] as NoteSummary[] }))).items
     }
   }
 

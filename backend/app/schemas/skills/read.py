@@ -21,7 +21,6 @@ class SkillSummary(BaseModel):
 
     id:              str
     scope:           str
-    vault_id:        Optional[int] = None
     name:            str
     summary:         str
     category:        str

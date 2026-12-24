@@ -4,7 +4,7 @@ introspection").
 
 Sends the standard introspection query to one GraphQL endpoint through
 the replay tool, so the request is scope-checked, admitted by the
-vault's engagement rules and recorded in history like any replay. When
+workspace's engagement rules and recorded in history like any replay. When
 the server answers with a schema, it is imported as a GraphQL inventory
 (the API, its endpoint and its query, mutation and subscription names).
 A server with introspection turned off says so in its answer, which is
@@ -62,18 +62,17 @@ def body_text(flow: FlowDetail) -> str:
     return body.content
 
 
-async def introspect(proxy, facade, vault_id: int, url: str) -> Introspection:
+async def introspect(proxy, facade, url: str) -> Introspection:
     """
     Ask one endpoint for its schema and import it.
 
     Args:
         proxy: ProxyService (replay with scope and engagement checks).
         facade: Asset services of the request.
-        vault_id: Vault.
         url: The GraphQL endpoint.
     """
 
-    flow = await proxy.replay(vault_id, ReplayRequest(
+    flow = await proxy.replay(ReplayRequest(
         method  = 'POST',
         url     = url,
         headers = [('Content-Type', 'application/json'), ('Accept', 'application/json')],
@@ -100,6 +99,6 @@ async def introspect(proxy, facade, vault_id: int, url: str) -> Introspection:
 
         return Introspection(flow, None, message or f'No schema in the answer ({flow.status_code}); introspection may be turned off')
 
-    imported = await facade.imports.run(vault_id, ImportRequest(format='graphql', content=text, dry_run=False, base_url=url, review='discovered'))
+    imported = await facade.imports.run(ImportRequest(format='graphql', content=text, dry_run=False, base_url=url, review='discovered'))
 
     return Introspection(flow, imported, None)

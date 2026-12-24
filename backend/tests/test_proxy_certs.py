@@ -82,13 +82,13 @@ def test_names_get_a_dns_san_and_strict_extensions(tmp_path: Path) -> None:
     assert cert.extensions.get_extension_for_class(x509.BasicConstraints).value.ca is False
 
 
-def test_client_verifies_phantom_cert_for_ip_target(client: TestClient, vault: dict, settings: Settings) -> None:
+def test_client_verifies_phantom_cert_for_ip_target(client: TestClient, workspace: dict, settings: Settings) -> None:
     """
     A client that trusts Phantom's CA and checks host names accepts the
     certificate presented for a CONNECT to a bare IP address.
     """
 
-    start_proxy(client, vault)
+    start_proxy(client, workspace)
 
     trusted = ssl.create_default_context(cafile=str(settings.PROXY_CA_DIR / 'ca.pem'))
 

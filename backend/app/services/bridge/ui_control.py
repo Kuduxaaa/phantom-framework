@@ -4,9 +4,9 @@ highlights, selects or navigates to something in the user's window.
 
 An action is planned here, in one unit of work: the agent's own
 conversation (named, or its most recent one sharing context in the
-vault), the read grant for what it shows, the object resolved in the
-conversation's vault, and the target window: a live window showing that
-vault, the one named or the most recently updated. Sending and waiting
+workspace), the read grant for what it shows, the object resolved in the
+conversation's workspace, and the target window: a live window showing that
+workspace, the one named or the most recently updated. Sending and waiting
 for the window's answer happen outside the database session
 (`app.runtime.ui_channel`).
 """
@@ -14,7 +14,7 @@ for the window's answer happen outside the database session
 from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable, Dict, List, Optional
 
-from app.core.agents.permissions import Action, Resource
+from app.core.agents.permissions import Action
 from app.core.agents.principal import Principal
 from app.core.bridge.refs import KIND_RESOURCES
 from app.core.bridge.ui_actions import HIGHLIGHTABLE, NAVIGATION, SELECTABLE, Highlight, UiRef
@@ -35,14 +35,12 @@ class Planned:
     Attributes:
         status: None when ready; else `no_window`.
         reason: Why not (`no_conversation`, `not_shared`, `no_window`).
-        vault_id: Vault of the conversation.
         window: Target window.
         data: The `ui.action` event object.
     """
 
     status:   Optional[str] = None
     reason:   Optional[str] = None
-    vault_id: Optional[int] = None
     window:   Optional[str] = None
     data:     Dict[str, Any] = field(default_factory=dict)
 
@@ -73,8 +71,8 @@ class UiControlService(BridgeAccess):
             The resolved object and highlight.
             """
 
-            principal.check(KIND_RESOURCES[ref.kind], Action.READ, conversation.vault_id)
-            resolved = await resolve(self.session, ref.kind, ref.id, conversation.vault_id)
+            principal.check(KIND_RESOURCES[ref.kind], Action.READ)
+            resolved = await resolve(self.session, ref.kind, ref.id)
 
             return {'ref': resolved.payload(), 'highlight': highlight.model_dump(exclude_none=True) if highlight else None}
 
@@ -86,7 +84,7 @@ class UiControlService(BridgeAccess):
 
         Raises:
             InvalidValueError: A module without selectable rows.
-            NotFoundError: Unknown conversation, or a row of another vault.
+            NotFoundError: Unknown conversation or row.
             PermissionDeniedError: The read grant for the rows is missing.
         """
 
@@ -97,12 +95,12 @@ class UiControlService(BridgeAccess):
 
         async def payload(conversation: AgentConversation) -> Dict[str, Any]:
             """
-            The rows, each checked in the conversation's vault.
+            The rows, each checked in the conversation's workspace.
             """
 
-            principal.check(KIND_RESOURCES[kind], Action.READ, conversation.vault_id)
+            principal.check(KIND_RESOURCES[kind], Action.READ)
 
-            rows = [(await resolve(self.session, kind, row_id, conversation.vault_id)).payload() for row_id in dict.fromkeys(ids)]
+            rows = [(await resolve(self.session, kind, row_id)).payload() for row_id in dict.fromkeys(ids)]
 
             return {'module': module, 'refs': rows}
 
@@ -127,25 +125,24 @@ class UiControlService(BridgeAccess):
             The page.
             """
 
-            principal.check(entry[1], Action.READ, conversation.vault_id)
+            principal.check(entry[1], Action.READ)
 
             return {'target': target_page, 'module': entry[0]}
 
         return await self.plan(principal, 'navigate', payload, **target)
 
-    async def plan(self, principal: Principal, action: str, payload: Payload, conversation_id: Optional[int] = None, vault_id: Optional[int] = None, window: Optional[str] = None) -> Planned:
+    async def plan(self, principal: Principal, action: str, payload: Payload, conversation_id: Optional[int] = None, window: Optional[str] = None) -> Planned:
         """
         The conversation, the payload and the target window of an action.
 
         Raises:
             PermissionDeniedError: No agent identity, or `bridge.execute`
-                missing on the conversation's vault.
+                missing on the conversation's workspace.
             NotFoundError: The named conversation is not the agent's.
-            InvalidValueError: It is in another vault than `vault_id`.
         """
 
         agent_id = self.agent_id_of(principal)
-        conversation = await self.pick(principal, agent_id, conversation_id, vault_id)
+        conversation = await self.pick(principal, agent_id, conversation_id)
 
         if conversation is None:
             return Planned('no_window', 'no_conversation')
@@ -158,42 +155,33 @@ class UiControlService(BridgeAccess):
         }
 
         if not conversation.share_context or conversation.archived_at is not None:
-            return Planned('no_window', 'not_shared', conversation.vault_id, None, data)
+            return Planned('no_window', 'not_shared', None, data)
 
-        live = [entry.window for entry in self.state.contexts.of_vault(conversation.vault_id) if self.state.ui.live(entry.window)]
+        live = [entry.window for entry in self.state.contexts.newest_first() if self.state.ui.live(entry.window)]
         chosen = window if window in live else (None if window else next(iter(live), None))
 
         if chosen is None:
-            return Planned('no_window', 'no_window', conversation.vault_id, None, data)
+            return Planned('no_window', 'no_window', None, data)
 
-        return Planned(None, None, conversation.vault_id, chosen, data)
+        return Planned(None, None, chosen, data)
 
-    async def pick(self, principal: Principal, agent_id: int, conversation_id: Optional[int], vault_id: Optional[int]) -> Optional[AgentConversation]:
+    async def pick(self, principal: Principal, agent_id: int, conversation_id: Optional[int]) -> Optional[AgentConversation]:
         """
         The named conversation, or the agent's most recent one sharing
-        context (in `vault_id` when given).
+        context.
         """
 
         if conversation_id is not None:
-            found = await self.conversation(principal, conversation_id, Action.EXECUTE)
+            return await self.conversation(principal, conversation_id, Action.EXECUTE)
 
-            if vault_id is not None and found.vault_id != vault_id:
-                raise InvalidValueError('The conversation is in another workspace', details={'field': 'conversation_id'})
+        self.check(principal, Action.EXECUTE)
 
-            return found
-
-        if vault_id is not None:
-            self.check(principal, Action.EXECUTE, vault_id)
-
-        allowed = [vault_id] if vault_id is not None else (None if principal.vault_ids is None else list(principal.vault_ids))
-        shared = [row for row in await self.conversations.shared_of(agent_id, allowed) if principal.reaches(row.vault_id)]
+        shared = await self.conversations.shared_of(agent_id)
 
         if not shared:
             return None
 
         found = max(shared, key=lambda row: (row.last_message_at is not None, row.last_message_at or row.created_at, row.id))
-
-        principal.check(Resource.BRIDGE, Action.EXECUTE, found.vault_id)
 
         return found
 

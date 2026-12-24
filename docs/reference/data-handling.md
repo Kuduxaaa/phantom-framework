@@ -13,8 +13,8 @@ connected.
 
 | Data | `run.py` | Docker Compose |
 |---|---|---|
-| Database (vaults, traffic, findings, notes, reports, audit) | SQLite file in the data folder | `pgdata` volume (PostgreSQL) |
-| Vault files, plugins | `~/.phantom/files`, `~/.phantom/plugins` | `files`, `plugins` volumes |
+| Database (traffic, findings, notes, reports, audit) | SQLite file in the data folder | `pgdata` volume (PostgreSQL) |
+| Workspace files, plugins | `~/.phantom/files`, `~/.phantom/plugins` | `files`, `plugins` volumes |
 | Interception CA | `~/.ph-proxy` | `ca` volume |
 | Configuration key | key file next to the database | `keys` volume, or `PHANTOM_CONFIG_KEY` |
 
@@ -25,12 +25,12 @@ a server.
 
 | Data | Kept |
 |---|---|
-| Captured traffic | by the retention policy (count, body size, age per vault; annotated requests kept); Proxy › Settings |
+| Captured traffic | by the retention policy (count, body size, age per workspace; annotated requests kept); Proxy › Settings |
 | Scans | by the scan retention setting |
 | Audit trail | newest 20,000 rows and the last 90 days, removed in whole sealed blocks |
 | Webhook deliveries | newest 200 per webhook |
 | Notifications | read 30 days, unread 90 |
-| Everything else | until you delete it; deleting a vault deletes its data |
+| Everything else | until you delete it; deleting a workspace deletes its data |
 
 ## Encryption
 

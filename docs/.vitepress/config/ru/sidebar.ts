@@ -32,7 +32,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
     text      : 'Перехват',
     collapsed : false,
     items     : [
-      { text: 'Рабочее пространство и скоуп', link: '/ru/guides/vaults' },
+      { text: 'Рабочее пространство и скоуп', link: '/ru/guides/workspace' },
       { text: 'Прокси',                link: '/ru/guides/proxy/' },
       { text: 'HTTP-история',          link: '/ru/guides/proxy/history' },
       { text: 'Протоколы и Intercept', link: '/ru/guides/proxy/protocols' },
@@ -144,7 +144,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
         link      : '/ru/reference/models/',
         collapsed : true,
         items     : [
-          { text: 'Хранилища, цели, сканирования, находки', link: '/ru/reference/models/workspace' },
+          { text: 'Рабочее пространство, цели, сканирования, находки', link: '/ru/reference/models/workspace' },
           { text: 'Трафик и настройки',                     link: '/ru/reference/models/traffic' },
           { text: 'Исследовательские объекты',              link: '/ru/reference/models/research' },
           { text: 'Агенты и система',                       link: '/ru/reference/models/agents' },
@@ -193,7 +193,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
       english('Intruder', '/design/intruder'),
       english('Полезные нагрузки Intruder', '/design/intruder-payloads'),
       english('Аннотации и представления', '/design/research-annotations'),
-      english('Файлы', '/design/vault-files'),
+      english('Файлы', '/design/workspace-files'),
     ],
   },
   {

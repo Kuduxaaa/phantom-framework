@@ -39,7 +39,7 @@ Outcome = Literal['ok', 'denied', 'error']
 class TokenCreate(BaseModel):
     """
     A new token. Grants default to the `preset` (Read only unless given);
-    `all_vaults` false needs at least one vault id. `expires_at` null
+    `expires_at` null
     means the token never expires.
     """
 
@@ -49,8 +49,6 @@ class TokenCreate(BaseModel):
     description: Optional[str] = Field(default=None, max_length=2000)
     preset:      Optional[str] = Field(default=None, max_length=40)
     grants:      Optional[Grants] = None
-    all_vaults:  bool = False
-    vault_ids:   List[int] = Field(default_factory=list, max_length=500)
     expires_at:  Optional[datetime] = None
 
 
@@ -64,8 +62,6 @@ class TokenUpdate(BaseModel):
     name:        Optional[str] = Field(default=None, min_length=1, max_length=120)
     description: Optional[str] = Field(default=None, max_length=2000)
     grants:      Optional[Grants] = None
-    all_vaults:  Optional[bool] = None
-    vault_ids:   Optional[List[int]] = Field(default=None, max_length=500)
     expires_at:  Optional[datetime] = None
 
 
@@ -82,8 +78,6 @@ class TokenRead(BaseModel):
     status:          TokenStatus
     grants:          Grants
     preset:          Optional[str]
-    all_vaults:      bool
-    vault_ids:       List[int]
     created_at:      Instant
     expires_at:      Instant
     last_used_at:    Instant
@@ -128,8 +122,6 @@ class AgentRead(BaseModel):
     protocol_version:       Optional[str]
     declared_capabilities:  Dict[str, Any]
     granted:                Grants
-    all_vaults:             bool
-    vault_ids:              List[int]
     status:                 AgentStatus
     token_id:               int
     token_name:             str
@@ -164,7 +156,6 @@ class AuditRead(BaseModel):
     agent_id:    Optional[str]
     agent_name:  Optional[str]
     token_id:    Optional[int]
-    vault_id:    Optional[int]
     transport:   str
     operation:   str
     resource:    Optional[str]

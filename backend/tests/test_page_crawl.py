@@ -51,14 +51,14 @@ def test_a_scan_finds_what_only_the_browser_sees(headless) -> None:  # noqa: F81
     App.seen = []
 
     try:
-        vault = client.post(f'{API}/vaults', json={'name': 'Lab', 'target_domain': '127.0.0.1'}).json()['id']
-        scan = client.post(f'{API}/vaults/{vault}/scans', json={
-            'target_id': target(client, vault, '127.0.0.1')['id'], 'url': f'http://127.0.0.1:{server.server_address[1]}/',
+        client.patch(f'{API}/workspace', json={'name': 'Lab', 'target_domain': '127.0.0.1'})
+        scan = client.post(f'{API}/scans', json={
+            'target_id': target(client, '127.0.0.1')['id'], 'url': f'http://127.0.0.1:{server.server_address[1]}/',
             'config': {'engines': ['crawler'], 'crawl': {'browser': True, 'browser_pages': 5, 'api_metadata': False}, 'access': {'enabled': False}},
         }).json()
 
         for _ in range(150):
-            done = client.get(f'{API}/vaults/{vault}/scans/{scan["id"]}').json()
+            done = client.get(f'{API}/scans/{scan["id"]}').json()
 
             if done['status'] in ('completed', 'failed'):
                 break

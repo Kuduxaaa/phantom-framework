@@ -2,7 +2,7 @@
 Sending a tab and cancelling a send in flight.
 
 A send goes through the same exchange as `/replay` (`app.runtime.replay`):
-the vault scope, the upstream TLS policy and UTF-8 header values on the
+the workspace scope, the upstream TLS policy and UTF-8 header values on the
 wire, recorded in history as a replay flow. Before anything is sent, the
 destination and the Host header must be in scope and, inside an MCP
 call, the destination may not be the workstation's own control plane;
@@ -33,7 +33,7 @@ from app.core.scope_resolve import resolved_refusal
 from app.core.sessions.profile import ProfileValues, apply_profile
 from app.core.wire_url import wire_target
 from app.mcp.guards import refuse_workstation_control
-from app.models import FlowSource, ProxyFlow, RepeaterSend, RepeaterTab, SendStatus, Vault
+from app.models import FlowSource, ProxyFlow, RepeaterSend, RepeaterTab, SendStatus, Workspace
 from app.repositories import ProxyFlowRepository
 from app.runtime.flows import detail, flow_values, summary
 from app.runtime.intruder.checks import Destinations, normalized
@@ -67,7 +67,7 @@ class RepeaterSendService(RepeaterAccess):
     Send a tab, cancel a send.
     """
 
-    def refuse(self, vault: Vault, request: OutgoingRequest, agent: bool) -> None:
+    def refuse(self, workspace: Workspace, request: OutgoingRequest, agent: bool) -> None:
         """
         Refuse a destination before anything is sent.
 
@@ -78,19 +78,19 @@ class RepeaterSendService(RepeaterAccess):
                 settings, retention or MCP endpoints.
         """
 
-        if not vault.scope.allows(request.url):
-            raise ScopeViolationError(request.host, vault.name)
+        if not workspace.scope.allows(request.url):
+            raise ScopeViolationError(request.host, workspace.name)
 
-        outside = next((host for host in request.named_hosts if not vault.scope.covers_host(host)), None)
+        outside = next((host for host in request.named_hosts if not workspace.scope.covers_host(host)), None)
 
         if outside is not None:
-            raise ScopeViolationError(outside, vault.name)
+            raise ScopeViolationError(outside, workspace.name)
 
         if agent:
             refuse_workstation_control(request.url, self.runtime.api_prefix)
             refuse_workstation_control(normalized(request.url), self.runtime.api_prefix)
 
-    async def prepare(self, vault_id: int, tab_id: int, payload: Optional[SendRequest]) -> RepeaterTab:
+    async def prepare(self, tab_id: int, payload: Optional[SendRequest]) -> RepeaterTab:
         """
         The tab to send, with draft changes from the request saved first.
 
@@ -98,7 +98,7 @@ class RepeaterSendService(RepeaterAccess):
             InvalidStateError: The tab is closed or already sending.
         """
 
-        tab = await self.owned(vault_id, tab_id)
+        tab = await self.owned(tab_id)
 
         if tab.closed_at is not None:
             raise InvalidStateError('Reopen the tab to send it', details={'tab_id': tab.id})
@@ -114,7 +114,7 @@ class RepeaterSendService(RepeaterAccess):
 
         return tab
 
-    async def profile(self, vault_id: int, tab: RepeaterTab) -> Optional[Tuple[ProfileMeta, ProfileValues]]:
+    async def profile(self, tab: RepeaterTab) -> Optional[Tuple[ProfileMeta, ProfileValues]]:
         """
         The test identity a tab sends as, or None; a profile deleted since
         it was chosen is simply not applied.
@@ -126,19 +126,18 @@ class RepeaterSendService(RepeaterAccess):
         service = SessionProfileService(self.session, self.bus, self.runtime.settings)
 
         try:
-            row = await service.owned(vault_id, tab.session_profile_id)
+            row = await service.owned(tab.session_profile_id)
 
         except NotFoundError:
             return None
 
-        return ProfileMeta(row.id, row.role or row.name), await service.values(vault_id, row.id)
+        return ProfileMeta(row.id, row.role or row.name), await service.values(row.id)
 
-    async def send(self, vault_id: int, tab_id: int, payload: Optional[SendRequest] = None) -> SendResult:
+    async def send(self, tab_id: int, payload: Optional[SendRequest] = None) -> SendResult:
         """
         Send a tab's draft and record the send.
 
         Args:
-            vault_id: Owning vault.
             tab_id: Tab to send.
             payload: Draft changes to save before sending.
 
@@ -152,13 +151,13 @@ class RepeaterSendService(RepeaterAccess):
             PermissionDeniedError: An agent targets the workstation.
             NotFoundError: The tab was deleted while sending.
             EngagementHaltedError: The emergency stop is on.
-            EngagementRefusedError: The vault's engagement rules refuse it.
+            EngagementRefusedError: The workspace's engagement rules refuse it.
         """
 
         refuse_if_halted(self.runtime.safety, 'repeater')
 
-        tab = await self.prepare(vault_id, tab_id, payload)
-        vault = await self.vaults.get(vault_id)
+        tab = await self.prepare(tab_id, payload)
+        workspace = await self.workspace.get()
         agent = in_agent_call()
 
         try:
@@ -168,18 +167,18 @@ class RepeaterSendService(RepeaterAccess):
         except (RequestError, httpx.InvalidURL) as error:
             raise InvalidValueError(f'The request cannot be sent: {error}', details={'tab_id': tab.id}) from error
 
-        profile = await self.profile(vault_id, tab)
+        profile = await self.profile(tab)
 
         if profile is not None:
             request = replace(request, headers=apply_profile(request.headers, request.host, wire_target(request.url), profile[1]))
 
-        self.refuse(vault, request, agent)
+        self.refuse(workspace, request, agent)
 
-        if await resolved_refusal(vault.scope, request.host):
-            raise ScopeViolationError(request.host, vault.name)
+        if await resolved_refusal(workspace.scope, request.host):
+            raise ScopeViolationError(request.host, workspace.name)
 
         if self.runtime.engagement is not None:
-            await self.runtime.engagement.authorize(vault, 'repeater', request.host, count=1)
+            await self.runtime.engagement.authorize(workspace, 'repeater', request.host, count=1)
 
         call = ReplayCall(
             method           = request.method,
@@ -192,7 +191,7 @@ class RepeaterSendService(RepeaterAccess):
             exact            = True,
             target           = request.target,
             version          = request.version,
-            check            = Destinations(vault.scope, agent, self.runtime.api_prefix).check,
+            check            = Destinations(workspace.scope, agent, self.runtime.api_prefix).check,
         )
 
         revision = {'raw': tab.raw, 'scheme': tab.scheme, 'host': tab.host, 'port': tab.port, 'options': settings_of(tab)}
@@ -207,7 +206,7 @@ class RepeaterSendService(RepeaterAccess):
         self.runtime.claim(tab.id, task)
 
         try:
-            await self.announce(EVENT, {'action': 'sending', 'tab': sending.model_dump(mode='json')}, vault_id=vault_id)
+            await self.announce(EVENT, {'action': 'sending', 'tab': sending.model_dump(mode='json')})
             await asyncio.wait({task})
 
         finally:
@@ -224,13 +223,13 @@ class RepeaterSendService(RepeaterAccess):
         flow = None
 
         if not cancelled:
-            flow = await ProxyFlowRepository(self.session).add(ProxyFlow(**flow_values(exchange, vault_id, vault.scope, FlowSource.REPLAY, label=profile[0].label if profile else None)))
+            flow = await ProxyFlowRepository(self.session).add(ProxyFlow(**flow_values(exchange, workspace.scope, FlowSource.REPLAY, label=profile[0].label if profile else None)))
 
         if not await self.tabs.count(RepeaterTab.id == tab.id):
             await self.commit()
 
             if flow is not None:
-                await self.announce('proxy.flow', summary(flow).model_dump(mode='json'), vault_id=vault_id)
+                await self.announce('proxy.flow', summary(flow).model_dump(mode='json'))
 
             raise NotFoundError('Repeater tab', tab.id)
 
@@ -243,7 +242,7 @@ class RepeaterSendService(RepeaterAccess):
 
             if profile is not None and exchange.status_code in EXPIRED_STATUSES:
                 await SessionProfileService(self.session, self.bus, self.runtime.settings).mark(
-                    vault_id, profile[0].id, 'expired', f'A Repeater send to {request.host} answered {exchange.status_code}: sign in again and update the profile',
+                    profile[0].id, 'expired', f'A Repeater send to {request.host} answered {exchange.status_code}: sign in again and update the profile',
                 )
 
         send = await self.sends.add(RepeaterSend(
@@ -266,13 +265,13 @@ class RepeaterSendService(RepeaterAccess):
         await self.session.refresh(tab)
 
         if flow is not None:
-            await self.announce('proxy.flow', summary(flow).model_dump(mode='json'), vault_id=vault_id)
+            await self.announce('proxy.flow', summary(flow).model_dump(mode='json'))
 
         await self.sent(tab, send)
 
         return SendResult(send=send_read(send), flow=detail(flow) if flow is not None else None, tab=await self.summary(tab))
 
-    async def cancel(self, vault_id: int, tab_id: int) -> CancelResult:
+    async def cancel(self, tab_id: int) -> CancelResult:
         """
         Cancel a tab's send in flight; the send records `cancelled`.
 
@@ -280,6 +279,6 @@ class RepeaterSendService(RepeaterAccess):
             Whether a send was in flight.
         """
 
-        tab = await self.owned(vault_id, tab_id)
+        tab = await self.owned(tab_id)
 
         return CancelResult(tab_id=tab.id, cancelled=self.runtime.cancel(tab.id))

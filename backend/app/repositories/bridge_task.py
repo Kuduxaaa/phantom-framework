@@ -23,7 +23,6 @@ class TaskFilter:
     Criteria of a task listing.
 
     Attributes:
-        vault_id: Vault.
         states: Only these states.
         conversation_id: Only tasks of a conversation.
         agent_id: Tasks assigned to this agent (or, with `unassigned`,
@@ -31,8 +30,6 @@ class TaskFilter:
         unassigned: Include unassigned tasks.
         limit: Page size.
     """
-
-    vault_id:        int
     states:          tuple = ()
     conversation_id: Optional[int] = None
     agent_id:        Optional[int] = None
@@ -49,10 +46,10 @@ class TaskRepository(BaseRepository[AgentTask]):
 
     async def page(self, criteria: TaskFilter) -> List[AgentTask]:
         """
-        Tasks of a vault, newest first.
+        Tasks of a workspace, newest first.
         """
 
-        query = select(AgentTask).where(AgentTask.vault_id == criteria.vault_id)
+        query = select(AgentTask)
 
         if criteria.states:
             query = query.where(AgentTask.state.in_(criteria.states))
@@ -138,12 +135,12 @@ class ApprovalRepository(BaseRepository[AgentApproval]):
 
     model = AgentApproval
 
-    async def page(self, vault_id: int, states: tuple = (), agent_id: Optional[int] = None, limit: int = 50) -> List[AgentApproval]:
+    async def page(self, states: tuple = (), agent_id: Optional[int] = None, limit: int = 50) -> List[AgentApproval]:
         """
-        Approvals of a vault, newest first.
+        Approvals of a workspace, newest first.
         """
 
-        query = select(AgentApproval).where(AgentApproval.vault_id == vault_id)
+        query = select(AgentApproval)
 
         if states:
             query = query.where(AgentApproval.state.in_(states))

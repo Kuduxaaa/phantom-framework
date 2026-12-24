@@ -3,7 +3,7 @@ The part of a scan's crawl that runs in a real browser
 (`docs/guides/scans.md`): pages of a JavaScript application are opened one
 after another in a headless browser of their own, and the addresses that
 exist only once their code has run (links, forms, API calls) are handed to
-the crawler. The pages may read, never change data; the vault's scope, the
+the crawler. The pages may read, never change data; the workspace's scope, the
 engagement rules, a pause and the emergency stop apply as to every request.
 """
 
@@ -73,7 +73,6 @@ class PageCrawlRuntime:
 
     async def crawl(
         self,
-        vault_id:  int,
         start:     str,
         policy:    ScopePolicy,
         limit:     int,
@@ -97,7 +96,7 @@ class PageCrawlRuntime:
             return PageFindings()
 
         home = Path(await asyncio.to_thread(tempfile.mkdtemp, prefix='phantom-crawl-'))
-        listener = await self.proxy.open_side(vault_id, LABEL, record)
+        listener = await self.proxy.open_side(LABEL, record)
         process: Optional[subprocess.Popen] = None
         connection: Optional[Connection] = None
 

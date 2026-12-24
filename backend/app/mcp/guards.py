@@ -4,7 +4,7 @@ Requests an agent may not send through the workstation.
 Replay, intercept edits, Repeater and Intruder let an agent choose where
 a request goes. The REST API serves the interface on this machine
 without a credential, so a request an agent sends to it would act as the
-user: mint tokens, read other vaults, purge files, change policies.
+user: mint tokens, purge files, change policies.
 Every path of the API (`/api/v1/...`) and of the MCP endpoint (`/mcp`)
 is therefore refused when the destination is this machine: a loopback
 or unspecified address, an address of one of its interfaces, or a name

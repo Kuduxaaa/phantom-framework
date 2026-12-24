@@ -33,6 +33,6 @@ JSON Web Token из запроса можно проверить без сети
 
 | Маршрут | MCP | Что делает |
 |---|---|---|
-| `GET /api/v1/vaults/{id}/observations` | `observation_list` | Что видно в последних запросах |
-| `POST /api/v1/vaults/{id}/observations/finding` | `observation_record` | Записать наблюдение как находку |
-| `POST /api/v1/vaults/{id}/observations/tokens` | `jwt_check` | Проверить токены запроса |
+| `GET /api/v1/observations` | `observation_list` | Что видно в последних запросах |
+| `POST /api/v1/observations/finding` | `observation_record` | Записать наблюдение как находку |
+| `POST /api/v1/observations/tokens` | `jwt_check` | Проверить токены запроса |

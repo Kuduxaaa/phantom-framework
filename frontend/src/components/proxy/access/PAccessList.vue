@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The vault's access checks in the proxy sidebar: a status dot (pulsing
+ * The workspace's access checks in the proxy sidebar: a status dot (pulsing
  * while running), the name, and how many requests it found exposed.
  * Picking one opens its matrix.
  */

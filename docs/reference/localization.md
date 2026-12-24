@@ -95,7 +95,7 @@ in four seconds.
 ## Interpolation and markup
 
 Placeholders are named: `'Switch to {name}'`, called as
-`t('palette.actions.switchVault', { name: vault.name })`. Never build a
+`t('palette.actions.switchWorkspace', { name: workspace.name })`. Never build a
 sentence from fragments (`t('a') + host + t('b')`): word order differs
 between languages.
 
@@ -168,7 +168,7 @@ Comparer.
 | request / response | запрос / ответ |
 | payload | полезная нагрузка |
 | scope, in scope | скоуп, в скоупе |
-| vault | хранилище |
+| workspace | хранилище |
 | target | цель |
 | finding | находка |
 | scan | сканирование |
@@ -209,7 +209,7 @@ The documentation uses the same terms, plus these:
 | wordlist, attack, position | словарь, атака, позиция |
 | endpoint, route, event | эндпоинт, маршрут, событие |
 | redaction, secret | маскирование, секрет |
-| file storage | хранение файлов (not хранилище, which is the vault) |
+| file storage | хранение файлов (not хранилище, which is the workspace) |
 | backend, frontend | бэкенд, фронтенд |
 | roadmap, milestone | дорожная карта, этап |
 | verification log, parity matrix | журнал проверок, матрица соответствия |
@@ -251,7 +251,7 @@ opens the English page.
   `docs/ru/`, and an entry in the Russian sidebar.
 - A Russian page keeps the English page's headings one for one, in the
   same order. The build gives each Russian heading the English heading's
-  anchor, so links such as `vaults.md#scope` work in both languages.
+  anchor, so links such as `workspace.md#scope` work in both languages.
 - Links inside a Russian page point to Russian pages. A link to a page
   that is not translated goes to its English address, one folder further
   up and under `en/` (`../../en/roadmap/status.md` instead of

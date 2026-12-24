@@ -8,12 +8,12 @@ runtime opens and replaced as a whole when the settings change. The
 per-body limit and the budget are applied to the shared `ProxySettings`
 in place, so new exchanges use them at once.
 
-Counters (skipped per vault and reason, dropped, budget truncations) are
+Counters (skipped per reason, dropped, budget truncations) are
 kept since the backend started; they are not persisted.
 """
 
-from collections import Counter, defaultdict
-from typing import DefaultDict, Dict, Optional
+from collections import Counter
+from typing import Dict, Optional
 
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -63,7 +63,7 @@ class CaptureRuntime:
         self.ws_dropped = 0
         self.session_label: Optional[str] = None
 
-        self._skipped: DefaultDict[int, Counter] = defaultdict(Counter)
+        self._skipped: Counter = Counter()
 
         settings.budget = self.budget
 
@@ -176,14 +176,13 @@ class CaptureRuntime:
             budget        = self.budget,
         )
 
-    def skips(self, vault_id: int, exchange: CapturedExchange, in_scope: bool) -> bool:
+    def skips(self, exchange: CapturedExchange, in_scope: bool) -> bool:
         """
         Decide whether an exchange is left out of history, and count it.
 
         Args:
-            vault_id: Capture vault.
             exchange: Finished exchange.
-            in_scope: Its host is in the vault scope.
+            in_scope: Its host is in the workspace scope.
 
         Returns:
             True when the exchange is not recorded.
@@ -195,30 +194,19 @@ class CaptureRuntime:
         if reason is None:
             return False
 
-        self._skipped[vault_id][reason] += 1
+        self._skipped[reason] += 1
 
         return True
 
-    def skipped(self, vault_id: Optional[int] = None) -> Dict[str, int]:
+    def skipped(self) -> Dict[str, int]:
         """
         Skipped exchanges per reason since start.
-
-        Args:
-            vault_id: One vault, or None for every vault.
 
         Returns:
             {reason: count}.
         """
 
-        if vault_id is not None:
-            return dict(self._skipped.get(vault_id, {}))
-
-        total: Counter = Counter()
-
-        for counts in self._skipped.values():
-            total.update(counts)
-
-        return dict(total)
+        return dict(self._skipped)
 
     def counters(self) -> CaptureCounters:
         """

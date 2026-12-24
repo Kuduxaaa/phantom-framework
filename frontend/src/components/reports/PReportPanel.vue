@@ -2,7 +2,7 @@
 /**
  * Side panel of the open report, in four tabs: Validation (errors and
  * warnings, each leading to its fix), Comments (on the open section, or
- * the whole report), Files (vault files attached as evidence, fixed
+ * the whole report), Files (workspace files attached as evidence, fixed
  * while the report is final) and Details (who it is for, branding). Arrow keys
  * move between tabs. The width is dragged from its left edge and
  * remembered.

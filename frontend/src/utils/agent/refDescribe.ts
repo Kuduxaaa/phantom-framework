@@ -54,7 +54,7 @@ const ICONS: Partial<Record<BridgeRefKind, IconName>> = {
   ws_session:         'plug',
   ws_frame:           'plug',
   task:               'clock',
-  vault:              'vault',
+  workspace:              'workspace',
   tag:                'tag',
   conversation:       'comment',
   message:            'comment',

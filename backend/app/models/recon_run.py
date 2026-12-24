@@ -5,7 +5,7 @@ step, with everything learned about it.
 
 import enum
 
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Index, Integer, JSON, String, Text, true
+from sqlalchemy import Boolean, Column, DateTime, Integer, JSON, String, Text, true
 
 from app.models.base import BaseModel
 
@@ -39,8 +39,6 @@ class ReconRun(BaseModel):
     """
 
     __tablename__ = 'recon_runs'
-
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False)
     host = Column(String(255), nullable=False)
     port = Column(Integer, nullable=True)
     active = Column(Boolean, nullable=False, default=True, server_default=true())
@@ -51,7 +49,3 @@ class ReconRun(BaseModel):
     checks = Column(JSON, nullable=False, default=lambda: [])
     error = Column(Text, nullable=True)
     finished_at = Column(DateTime(timezone=True), nullable=True)
-
-    __table_args__ = (
-        Index('ix_recon_run_vault', 'vault_id', 'id'),
-    )

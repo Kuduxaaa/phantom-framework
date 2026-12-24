@@ -18,14 +18,14 @@ import { useComparerStore } from './comparer'
 import { useHistoryStore } from './history'
 import { useProxyStore } from './proxy'
 import { useUiStore } from './ui'
-import { useVaultsStore } from './vaults'
+import { useWorkspaceStore } from './workspace'
 import { nextAfterDelete, requestCount, withKept, withoutIds } from '@/utils/flowDelete'
 
 export const useFlowDeleteStore = defineStore('flowDelete', () => {
   const proxy = useProxyStore()
   const history = useHistoryStore()
   const comparer = useComparerStore()
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const ui = useUiStore()
 
   const pending = ref<number[] | null>(null)
@@ -53,16 +53,15 @@ export const useFlowDeleteStore = defineStore('flowDelete', () => {
    */
   async function confirm(): Promise<void> {
     const ids = pending.value
-    const vaultId = vaults.activeId
 
-    if (!ids || vaultId === null || busy.value) {
+    if (!ids || !workspace.ready || busy.value) {
       return
     }
 
     busy.value = true
 
     try {
-      const result = ids.length === 1 ? await proxyApi.deleteFlow(vaultId, ids[0]!) : await proxyApi.deleteFlows(vaultId, ids)
+      const result = ids.length === 1 ? await proxyApi.deleteFlow(ids[0]!) : await proxyApi.deleteFlows(ids)
 
       forget(result.ids)
       ui.notify(withKept(`Deleted ${requestCount(result.deleted)}`, result.kept.length))
@@ -109,17 +108,13 @@ export const useFlowDeleteStore = defineStore('flowDelete', () => {
   }
 
   async function refreshHosts(): Promise<void> {
-    const vaultId = vaults.activeId
-
-    if (vaultId !== null) {
-      proxy.hosts = await proxyApi.hosts(vaultId)
+    if (workspace.ready) {
+      proxy.hosts = await proxyApi.hosts()
     }
   }
 
   realtime.on('proxy.flows.deleted', (message) => {
-    if (message.vault_id === vaults.activeId) {
-      forget(((message.data as { ids?: number[] }).ids) ?? [])
-    }
+    forget(((message.data as { ids?: number[] }).ids) ?? [])
   })
 
   return { pending, busy, label, ask, cancel, confirm }

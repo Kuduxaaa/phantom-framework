@@ -51,7 +51,7 @@ StepText = Annotated[str, StringConstraints(max_length=MAX_STEP_CHARS)]
 
 class CollectionSourceSpec(Exact):
     """
-    Values of a payload collection of this vault or the global library.
+    Values of a payload collection of this workspace or the global library.
     """
 
     kind:          Literal['collection']

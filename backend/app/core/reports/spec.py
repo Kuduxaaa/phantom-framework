@@ -13,7 +13,7 @@ from app.core.reports.kinds import ReportTemplate, ReportView, SectionKind
 
 SCOPE_MARK = '{scope}'
 """
-Replaced in a starter body with the vault's scope when a report is made.
+Replaced in a starter body with the workspace's scope when a report is made.
 """
 
 

@@ -2,7 +2,7 @@
  * Arrow-key navigation for a list of buttons or links inside `root`.
  *
  * Items are found with `selector` at the time of the key press, so lists
- * that change (filtered rows, new vaults) keep working. Disabled and
+ * that change (filtered rows, new workspaces) keep working. Disabled and
  * hidden items are skipped. Typing in a field inside the list is never
  * intercepted.
  */

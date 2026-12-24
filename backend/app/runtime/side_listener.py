@@ -19,26 +19,24 @@ class SideListener:
     The listener and the sink of its traffic.
 
     Attributes:
-        vault_id: Vault its traffic belongs to.
         label: Session label of its traffic, or None.
         port: Loopback port.
     """
 
-    def __init__(self, proxy: Any, vault_id: int, label: Optional[str], port: int):
+    def __init__(self, proxy: Any, label: Optional[str], port: int):
         self.proxy = proxy
-        self.vault_id = vault_id
         self.label = label
         self.port = port
         self.server: Optional[ProxyServer] = None
 
     def submit(self, exchange: CapturedExchange) -> None:
         exchange.label = self.label
-        self.proxy._writer.submit(self.vault_id, exchange)
+        self.proxy._writer.submit(exchange)
 
     def open_websocket(self, exchange: CapturedExchange, extensions: Optional[str], protocol: Optional[str]) -> Optional[WsSessionCapture]:
         exchange.label = self.label
-        handle = self.proxy._ws.open(self.vault_id, extensions, protocol)
-        self.proxy._writer.submit(self.vault_id, exchange, handle)
+        handle = self.proxy._ws.open(extensions, protocol)
+        self.proxy._writer.submit(exchange, handle)
 
         return handle.capture
 

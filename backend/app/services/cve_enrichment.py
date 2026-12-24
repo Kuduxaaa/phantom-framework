@@ -88,7 +88,7 @@ class CveEnrichmentService(FindingService):
 
         return record
 
-    async def enrichment(self, vault_id: int, finding_id: int, refresh: bool = False) -> Dict[str, Any]:
+    async def enrichment(self, finding_id: int, refresh: bool = False) -> Dict[str, Any]:
         """
         The published data of the finding's CVE, fetched when missing or
         stale (or on `refresh`) by the user.
@@ -97,7 +97,7 @@ class CveEnrichmentService(FindingService):
             InvalidValueError: The finding names no CVE.
         """
 
-        finding = await self.get(vault_id, finding_id)
+        finding = await self.get(finding_id)
         cve = normal_cve(finding.cve_id)
 
         if cve is None:

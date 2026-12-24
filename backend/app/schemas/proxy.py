@@ -34,7 +34,6 @@ class FlowSummary(ReadSchema):
     """
 
     id:            int
-    vault_id:      int
     source:        FlowSource
     method:        str
     scheme:        str
@@ -144,7 +143,6 @@ class ProxyStatus(ReadSchema):
         port: Port users configure.
         bind_host: Address the listener actually binds to.
         bind_port: Port the listener actually binds to.
-        vault_id: Vault receiving captured traffic.
         ca_cert_url: Download URL of the interception CA.
         error: Last start failure.
         intercepting: The intercept switch is on (messages are held only
@@ -161,7 +159,6 @@ class ProxyStatus(ReadSchema):
     port:         int
     bind_host:    str
     bind_port:    int
-    vault_id:     Optional[int] = None
     ca_cert_url:  str
     error:        Optional[str] = None
     intercepting: bool = False
@@ -228,17 +225,9 @@ class ProxyListenUpdate(Schema):
     port: int = Field(ge=1, le=65535)
 
 
-class ProxyControl(Schema):
-    """
-    Payload for starting the proxy or switching its capture vault.
-    """
-
-    vault_id: int
-
-
 class FlowDeleteRequest(Schema):
     """
-    Flows to delete from a vault's history (at most 1000, repeats dropped).
+    Flows to delete from a workspace's history (at most 1000, repeats dropped).
     """
 
     ids: BatchIds
@@ -250,7 +239,7 @@ class FlowDeleteResult(ReadSchema):
 
     Attributes:
         deleted: Number of deleted flows.
-        ids: Their ids, ascending; ids of other vaults or unknown ids are
+        ids: Their ids, ascending; unknown ids are
             not listed.
         kept: Requested ids that are evidence of a finding, not deleted.
     """

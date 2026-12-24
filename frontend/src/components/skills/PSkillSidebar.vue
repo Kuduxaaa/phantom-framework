@@ -1,8 +1,7 @@
 <script setup lang="ts">
 /**
  * The skill library: search by name, id or summary, a filter by where a
- * skill lives (built-in, the user's own, the open vault's),
- * and the matching skills, grouped by category when groups hold several. New and Import sit in the
+ * skill lives (built-in or the user's own), and the matching skills, grouped by category when groups hold several. New and Import sit in the
  * header; an imported SKILL.md goes to the user's library.
  */
 
@@ -30,8 +29,7 @@ const query = ref<string>('')
 const filter = ref<Filter>('all')
 const picker = ref<HTMLInputElement | null>(null)
 
-const choices = computed(() => (['all', 'builtin', 'global', 'vault'] as Filter[])
-  .filter((value) => value !== 'vault' || skills.items.some((item) => item.scope === 'vault'))
+const choices = computed(() => (['all', 'builtin', 'global'] as Filter[])
   .map((value) => ({ value, label: t(`skills.filter.${value}`), count: value === 'all' ? skills.items.length : skills.items.filter((item) => item.scope === value).length })))
 
 const matching = computed<SkillSummary[]>(() => {

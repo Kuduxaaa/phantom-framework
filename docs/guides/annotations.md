@@ -6,13 +6,10 @@ can join a captured request, a target and a finding into one line of
 inquiry. One backend service (`app/services/annotations/`) serves the
 interface, REST and MCP. Design background: `design/research-annotations.md`.
 
-Everything is vault-scoped. A tag, view or object of another vault answers
-exactly like one that does not exist.
-
 ## Model
 
-**Tag** (`tags`): `id`, `vault_id`, `name` (1-48 characters, no control
-characters or commas, unique per vault case-insensitively, case kept),
+**Tag** (`tags`): `id`, `name` (1-48 characters, no control
+characters or commas, unique per workspace case-insensitively, case kept),
 `color`, `created_at`, `updated_at`. Reads add `count`, the number of
 objects carrying the tag.
 
@@ -24,10 +21,10 @@ Palette (`TagColor`), fixed so tags stay legible on the Kuro theme:
 
 | Field | Notes |
 |---|---|
-| `object_kind`, `object_id` | `flow`, `target`, `finding` or `asset` ([Asset Intelligence](assets.md); migration `b7e5c3a9d2f8`). Unique together. The service checks the object exists in the route's vault (SQL cannot enforce a polymorphic reference). |
+| `object_kind`, `object_id` | `flow`, `target`, `finding` or `asset` ([Asset Intelligence](assets.md); migration `b7e5c3a9d2f8`). Unique together. The service checks the object exists in the route's workspace (SQL cannot enforce a polymorphic reference). |
 | `bookmarked` | The star. |
 | `note` | Markdown, up to 4,000 characters, trimmed; empty means none. |
-| `tag_ids` | Tags of the same vault, returned ascending. |
+| `tag_ids` | Tags, returned ascending. |
 | `actor` | Last writer: `user` (REST, interface) or `agent` (MCP). Set by the backend. |
 
 An annotation with no bookmark, note or tag is deleted. Deleting an object
@@ -35,17 +32,17 @@ deletes its annotation in the same transaction:
 
 | Delete path | Annotations removed |
 |---|---|
-| `DELETE /vaults/{id}/flows` (clear history) | every flow annotation of the vault |
-| `DELETE /vaults/{id}/flows/{flow_id}`, `POST /vaults/{id}/flows/delete` | the deleted flows' |
-| `DELETE /vaults/{id}/targets/{target_id}` | the target's, and those of its findings (deleted with it) |
-| `DELETE /vaults/{id}/findings/{finding_id}` | the finding's |
-| `DELETE /vaults/{id}` | all of the vault's tags, annotations and views (ON DELETE CASCADE) |
+| `DELETE /flows` (clear history) | every flow annotation of the workspace |
+| `DELETE /flows/{flow_id}`, `POST /flows/delete` | the deleted flows' |
+| `DELETE /targets/{target_id}` | the target's, and those of its findings (deleted with it) |
+| `DELETE /findings/{finding_id}` | the finding's |
+| `DELETE /workspace` | all of the workspace's tags, annotations and views (ON DELETE CASCADE) |
 
 Deleting a tag removes it from every annotation (an annotation left with
 nothing is deleted) and from every saved view query.
 
-**Saved view** (`saved_views`): `id`, `vault_id`, `module` (`history`),
-`name` (1-64, unique per vault and module, case-insensitive), `query`
+**Saved view** (`saved_views`): `id`, `module` (`history`),
+`name` (1-64, unique per workspace and module, case-insensitive), `query`
 (versioned, below), `columns` (optional JSON layout, stored as given, up to
 16 KiB), `pinned`. Listed pinned first, then by name.
 
@@ -58,16 +55,16 @@ interface; going over fails with `invalid_value` and stores nothing.
 
 | Limit | Value |
 |---|---|
-| Tags per vault | 500 |
+| Tags per workspace | 500 |
 | Tags per object | 32 |
 | Note | 4,000 characters |
 | Objects per batch change or batch read | 1,000 |
-| Saved views per vault and module | 200 |
+| Saved views per workspace and module | 200 |
 | View query: hosts / methods / tag ids | 100 / 16 / 32 |
 
 ## REST
 
-Paths are under `/api/v1/vaults/{vault_id}`. Errors use the standard body
+Paths are under `/api/v1/workspace`. Errors use the standard body
 `{"error": {"code", "message", "details"}}`.
 
 ### Tags
@@ -80,7 +77,7 @@ Paths are under `/api/v1/vaults/{vault_id}`. Errors use the standard body
 | `DELETE /tags/{tag_id}` | | `204` |
 
 ```json
-{"id": 3, "vault_id": 1, "name": "idor-candidate", "color": "red", "count": 12,
+{"id": 3, "name": "idor-candidate", "color": "red", "count": 12,
  "created_at": "2026-11-27T09:12:40Z", "updated_at": null}
 ```
 
@@ -95,16 +92,16 @@ Paths are under `/api/v1/vaults/{vault_id}`. Errors use the standard body
 
 `PUT` changes only the fields sent: `bookmarked: null` keeps the bookmark,
 `note: null` or `""` removes the note, `tag_ids` replaces the tags (`null`
-or `[]` removes them). A missing object is `404`; a tag of another vault is
+or `[]` removes them). A missing object is `404`; an unknown tag is
 `422` with `{"field": "tag_ids", "tag_ids": [..]}`.
 
 ```json
-PUT /api/v1/vaults/1/annotations/flow/812
+PUT /api/v1/annotations/flow/812
 {"bookmarked": true, "note": "Session fixation? Cookie survives login.", "tag_ids": [3, 5]}
 ```
 
 ```json
-{"id": 41, "vault_id": 1, "object_kind": "flow", "object_id": 812, "bookmarked": true,
+{"id": 41, "object_kind": "flow", "object_id": 812, "bookmarked": true,
  "note": "Session fixation? Cookie survives login.", "tag_ids": [3, 5], "actor": "user",
  "created_at": "2026-11-27T09:14:02Z", "updated_at": "2026-11-27T09:14:02Z"}
 ```
@@ -114,13 +111,13 @@ An empty state reads `{"id": null, ..., "bookmarked": false, "note": null,
 
 The batch is for multi-select and never changes notes. It needs at least
 one change, cannot add and remove the same tag, and is all or nothing:
-an id that is not an object of the vault (`{"field": "ids", "missing":
+an id that is not an object of the workspace (`{"field": "ids", "missing":
 [..]}`), a foreign tag, or an object that would exceed 32 tags refuses the
 whole batch. `affected` counts objects whose bookmark or tags changed;
 `annotations` holds every object's state in request order.
 
 ```json
-POST /api/v1/vaults/1/annotations/batch
+POST /api/v1/annotations/batch
 {"kind": "flow", "ids": [812, 813, 820], "bookmarked": true, "add_tag_ids": [3]}
 ```
 
@@ -148,11 +145,11 @@ The backend validates the query on every write and stores it normalised
 (methods upper-case, hosts lower-case, repeats dropped, every field
 present). A missing or unknown `v` is refused with `{"field": "query.v",
 "supported": [1]}`, unknown fields and bad values with per-field details,
-and tags of another vault with `{"field": "query.tag_ids"}`.
+and unknown tags with `{"field": "query.tag_ids"}`.
 
 ## History filters
 
-`GET /vaults/{id}/flows` evaluates every filter in the database, in the
+`GET /flows` evaluates every filter in the database, in the
 same keyset query, so `before_id` pages stay exact under any filter:
 
 | Parameter | Meaning |
@@ -164,7 +161,7 @@ same keyset query, so `before_id` pages stay exact under any filter:
 | `view_id` | The saved history view's query must also hold; a missing view is `404`. |
 
 Different filters, and the view, must all hold; request filters narrow a
-view. Tag ids of another vault match nothing.
+view. Unknown tag ids match nothing.
 
 `FlowSummary` carries `bookmarked` and `tag_ids` (one extra query per page,
 never one per row), so the history table needs no second request.
@@ -173,7 +170,7 @@ never one per row), so the history table needs no second request.
 
 ## Events
 
-Announced after the commit, routed by `vault_id`:
+Announced after the commit:
 
 | Event | Data |
 |---|---|
@@ -186,7 +183,7 @@ listener and a note may hold pasted text. `has_note` tells the interface to
 read the note when it shows one. A batch announces once, listing only the
 objects that changed. Deleting a tag sends `tag.updated` (clients drop the
 id locally) and `view.updated` for each view that lost it. MCP clients get
-`notifications/resources/updated` for `phantom://vault/{id}/flows/recent`
+`notifications/resources/updated` for `phantom://workspace/{id}/flows/recent`
 on flow annotation changes and tag deletions.
 
 ## MCP
@@ -246,7 +243,7 @@ Targets and findings (`components/annotations/PObjectAnnotations.vue`,
 - Star, removable tag chips, the same tag popover as History (search,
   check, create with a colour) and an autosaved Markdown note.
 - A tag chip opens the tag's page (below); its tooltip shows how many
-  objects in the vault carry it.
+  objects in the workspace carry it.
 - The state is read with `GET /annotations?kind=&ids=` when the object
   changes and reloaded on `annotation.updated` events for it, so changes
   from agents or other windows show at once. Escape inside the tag
@@ -256,7 +253,7 @@ Tag manager (`components/annotations/PTagManager.vue`, `PTagRow.vue`),
 opened from "Manage tags…" at the foot of the tag popover or of the
 History tag filter:
 
-- Every tag of the vault with its count, most used first, with a filter
+- Every tag of the workspace with its count, most used first, with a filter
   once there are more than six.
 - Click the name to rename it (Enter saves, Escape cancels), the dot to
   pick one of the nine palette colours.
@@ -285,13 +282,13 @@ captured request, a target and a finding read as one line of inquiry.
   Reloads on `annotation.updated` and `tag.updated`. Right-click an
   object to open it, copy its link (`[[kind:id]]`) or attach it to the
   agent conversation.
-- The page's list holds every tag of the vault with its count. Right-click a
+- The page's list holds every tag of the workspace with its count. Right-click a
   tag (or Shift+F10) to open it, show it in History, rename it in place
   (F2), recolour it, or delete it after a confirmation in the row that
   says how many objects carry it.
 
 ## Not yet
 
-Moving payload collection tags ([Payload collections](payloads.md)) onto vault tags, scan
+Moving payload collection tags ([Payload collections](payloads.md)) onto workspace tags, scan
 annotations, tag hierarchies, shared tags and annotation
 history.

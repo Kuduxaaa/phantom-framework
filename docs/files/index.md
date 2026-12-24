@@ -1,12 +1,12 @@
-# Vault files
+# Workspace files
 
 Status: **available** (backend, REST and MCP in Phase E; the Files page
 in Phase F; every note's file, `[[file:id]]` references, graph nodes and
 evidence attachments in Phase G).
 
-Every vault has its own file workspace. Files are research objects: they
+Files are research objects: they
 have identity, a folder, provenance, revisions, tags and an owner (the
-vault). Nothing outside the vault can reach them, and nothing in a file
+workspace). Nothing outside the workspace can reach them, and nothing in a file
 can widen what an agent may do.
 
 ## What a file is
@@ -14,8 +14,7 @@ can widen what an agent may do.
 | Field | Notes |
 |---|---|
 | `id` | stable; references use it, so renames and moves never break links |
-| `vault_id` | owner; deleting the vault deletes its files and their storage |
-| `folder_id` | the vault's folder tree (shared with Notes) or none |
+| `folder_id` | the workspace's folder tree (shared with Notes) or none |
 | `note_id` | set when the file is a Markdown document that is a research note |
 | `name`, `extension` | Unicode NFC; unique per folder ignoring case; safe names only |
 | `mime`, `kind` | read from the bytes, not trusted from the name (see Safety) |
@@ -25,7 +24,7 @@ can widen what an agent may do.
 | `source`, `origin` | `upload`, `created` or `duplicate`; the uploaded name or `file:<id>` |
 | `actor`, `agent_id` | the last writer, from the authenticated principal |
 | `creator`, `creator_agent_id` | the first writer |
-| `pinned`, `tag_ids` | bookmark and the vault's research tags |
+| `pinned`, `tag_ids` | bookmark and the workspace's research tags |
 | `state` | `active`, `archived` or `trashed` |
 | `editable` | text that takes new text (Markdown and text kinds, not quarantined) |
 
@@ -34,12 +33,12 @@ Kinds: `markdown`, `text`, `image`, `pdf`, `archive`, `executable`,
 
 ## Folders
 
-Files and notes share **one folder tree per vault** (`note_folders`), so
+Files and notes share **one folder tree per workspace** (`note_folders`), so
 a folder means the same thing in Notes and in Files. Folders are created,
 renamed, moved and deleted with the note folder routes
-(`/vaults/{id}/notes/folders`); deleting a folder moves its notes, files
+(`/notes/folders`); deleting a folder moves its notes, files
 and subfolders to its parent, and stops with `409` when a moved file's
-name is taken there. `POST /vaults/{id}/files/starter-folders` creates
+name is taken there. `POST /files/starter-folders` creates
 whichever of Research, Evidence, Payloads, Notes, Reports, Scripts,
 Documents and Attachments the top level does not have yet. Nothing is
 imposed.
@@ -50,7 +49,7 @@ below `folder_id` when one is sent.
 
 ## REST
 
-All under `/api/v1/vaults/{vault_id}/files`.
+All under `/api/v1/files`.
 
 | Route | What it does |
 |---|---|
@@ -77,7 +76,7 @@ All under `/api/v1/vaults/{vault_id}/files`.
 
 Changes announce `file.updated` (`action`: created, updated, trashed,
 restored, archived, unarchived, restored_revision, note_changed) and
-purges `file.deleted` on the realtime channel of the vault.
+purges `file.deleted` on the realtime channel of the workspace.
 
 Saves are guarded by the version: a save or restore sent with an
 `expected_version` that is no longer current is refused with `409
@@ -124,22 +123,22 @@ characters saying what it shows.
   name, pinned revision, size, SHA-256 and the note, as they were
   pinned. A snapshot keeps them as they were when it was taken. A
   finding with evidence files no longer gets the `no_evidence` warning.
-- File and object must be in the same vault. A trashed file cannot be
+- A trashed file cannot be
   attached.
 
 | Method | Route | Does |
 |---|---|---|
-| GET | `/vaults/{id}/attachments?kind=finding&object_id=3` | Files attached to a finding or report |
-| POST | `/vaults/{id}/attachments` | Attach `{file_id, kind, object_id, note?}`; 200 when re-pinned |
-| PATCH | `/vaults/{id}/attachments/{attachment_id}` | `{note}` or `{repin: true}` |
-| DELETE | `/vaults/{id}/attachments/{attachment_id}` | Detach; the file stays |
-| GET | `/vaults/{id}/files/{file_id}/attachments` | Where a file is attached |
+| GET | `/attachments?kind=finding&object_id=3` | Files attached to a finding or report |
+| POST | `/attachments` | Attach `{file_id, kind, object_id, note?}`; 200 when re-pinned |
+| PATCH | `/attachments/{attachment_id}` | `{note}` or `{repin: true}` |
+| DELETE | `/attachments/{attachment_id}` | Detach; the file stays |
+| GET | `/files/{file_id}/attachments` | Where a file is attached |
 
 Changes are announced as `attachment.updated` and `attachment.deleted`.
 In the interface, a finding's **Evidence** tab and the **Files** tab of
 Report Studio list the attached files and attach one by search; the file
 inspector shows **Attached to** and, with **Attach to…**, searches the
-vault's findings and reports. **Attach as evidence…** in the file menu
+workspace's findings and reports. **Attach as evidence…** in the file menu
 opens that search.
 
 ## Safety
@@ -176,14 +175,14 @@ Files are untrusted research data.
   on disk are reported (`409`, reason `integrity`) instead of served.
   `GET /verify` checks any file.
 - **Limits.** One file at most `FILES_MAX_BYTES` (default 100 MiB), one
-  vault at most `FILES_VAULT_QUOTA` of stored contents (default 5 GiB),
-  text saves through JSON at most 8 MiB, at most 50,000 files per vault.
+  workspace at most `FILES_WORKSPACE_QUOTA` of stored contents (default 5 GiB),
+  text saves through JSON at most 8 MiB, at most 50,000 files per workspace.
   Over a limit: `413 too_large` with `limit` and `reason` (`file`,
   `quota`, `text`); nothing is kept.
 
 ## Agents
 
-Agents use the MCP tools listed in [MCP](../agents/mcp.md#vault-files):
+Agents use the MCP tools listed in [MCP](../agents/mcp.md#workspace-files):
 `file_list`, `file_get`, `file_read`, `file_create`, `file_update`,
 `file_write`, `file_delete`, `file_revisions`, `file_folder_list`,
 `file_folder_create`, `file_stats`, `file_attachments`, `file_attach`,
@@ -215,7 +214,7 @@ limits.
 
 ## The Files page
 
-**Files** under **More** (`G E`) is the vault's file workspace.
+**Files** under **More** (`G E`) is the workspace's file workspace.
 
 - **Sidebar.** Search by name, then the places: All files, Pinned,
   Recent (the fifty changed last), Unfiled, Archived and Trash. Below
@@ -256,4 +255,4 @@ limits.
   adapters other than local storage.
 
 See [File storage](storage.md) for storage internals and
-`design/vault-files.md` for the interface.
+`design/workspace-files.md` for the interface.

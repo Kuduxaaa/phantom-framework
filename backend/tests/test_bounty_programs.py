@@ -2,7 +2,7 @@
 Bounty accounts and the program directory against the recorded HackerOne
 shapes: a refused token is not kept, a kept token is never returned and
 is stored encrypted, sync is read-only and keeps programs that disappear
-as unlisted, scope refreshes make snapshots only on change, a vault is
+as unlisted, scope refreshes make snapshots only on change, a workspace is
 created from a program only with confirmation and gets the scope with
 eligibility and exclusions, narrowing applies at once while widening
 waits for adoption, and agents can do none of it.
@@ -62,7 +62,7 @@ def test_accounts_keep_tokens_secret(client: TestClient) -> None:
     assert client.post(f'{BASE}/accounts/{account["id"]}/check').json()['status'] == 'forbidden'
 
 
-def test_sync_refresh_vault_and_review(client: TestClient) -> None:
+def test_sync_refresh_workspace_and_review(client: TestClient) -> None:
     server = setup(client)
     account = connect(client)
 
@@ -80,36 +80,34 @@ def test_sync_refresh_vault_and_review(client: TestClient) -> None:
 
     assert len(first['items']) == 3 and first['diff'] is None
     assert client.post(f'{BASE}/programs/{acme}/refresh').json()['id'] == first['id']
-    assert client.post(f'{BASE}/programs/{acme}/vault', json={}).status_code == 409
+    assert client.put(f'{BASE}/programs/{acme}/workspace', json={}).status_code == 409
 
-    linked = client.post(f'{BASE}/programs/{acme}/vault', json={'confirm': True}).json()
-    vault_id = linked['vault_id']
-    entries = {row['value']: row for row in client.get(f'/api/v1/vaults/{vault_id}/scope/entries').json()}
+    assert client.put(f'{BASE}/programs/{acme}/workspace', json={'confirm': True}).json()['in_use'] is True
 
-    assert client.get(f'/api/v1/vaults/{vault_id}').json()['target_domain'] == 'api.acme.test'
+    entries = {row['value']: row for row in client.get('/api/v1/scope/entries').json()}
+
     assert (entries['api.acme.test']['effect'], entries['api.acme.test']['eligibility']) == ('include', 'eligible')
     assert entries['*.acme.test']['eligibility'] == 'unknown'
     assert entries['legacy.acme.test']['effect'] == 'exclude'
-    assert client.post(f'{BASE}/programs/{acme}/vault', json={'confirm': True}).status_code == 409
 
     server.scopes['acme'] = server.scopes['acme'][:2]
     narrowed = client.post(f'{BASE}/programs/{acme}/refresh').json()
 
     assert (narrowed['widened'], len(narrowed['diff']['removed'])) == (False, 1) and narrowed['adopted_at'] is not None
-    assert 'legacy.acme.test' not in {row['value'] for row in client.get(f'/api/v1/vaults/{vault_id}/scope/entries').json()}
+    assert 'legacy.acme.test' not in {row['value'] for row in client.get('/api/v1/scope/entries').json()}
 
     server.scopes['acme'] = [*server.scopes['acme'], scope('20', 'URL', 'new.acme.test')]
     widened = client.post(f'{BASE}/programs/{acme}/refresh').json()
 
     assert (widened['widened'], widened['adopted_at']) == (True, None)
     assert client.get(f'{BASE}/programs/{acme}').json()['pending_review'] is True
-    assert 'new.acme.test' not in {row['value'] for row in client.get(f'/api/v1/vaults/{vault_id}/scope/entries').json()}
+    assert 'new.acme.test' not in {row['value'] for row in client.get('/api/v1/scope/entries').json()}
     assert client.post(f'{BASE}/programs/{acme}/snapshots/{first["id"]}/adopt').status_code == 409
 
     adopted = client.post(f'{BASE}/programs/{acme}/snapshots/{widened["id"]}/adopt').json()
 
     assert adopted['adopted_at'] is not None
-    assert 'new.acme.test' in {row['value'] for row in client.get(f'/api/v1/vaults/{vault_id}/scope/entries').json()}
+    assert 'new.acme.test' in {row['value'] for row in client.get('/api/v1/scope/entries').json()}
 
     server.programs = server.programs[:1]
 
@@ -126,45 +124,44 @@ def test_agents_are_refused(client: TestClient) -> None:
     assert response.status_code in (401, 403)
 
 
-def test_a_vault_follows_a_programs_scope(client: TestClient) -> None:
+def test_a_workspace_follows_a_programs_scope(client: TestClient) -> None:
     server = setup(client)
     server.scopes['quiet'] = [scope('20', 'URL', 'quiet.test')]
     account = connect(client)
     client.post(f'{BASE}/accounts/{account["id"]}/sync')
     programs = {row['handle']: row['id'] for row in client.get(f'{BASE}/programs').json()}
-    vault = client.post('/api/v1/vaults', json={'name': 'Research', 'target_domain': 'mine.test'}).json()
+    workspace = client.patch('/api/v1/workspace', json={'name': 'Research', 'target_domain': 'mine.test'}).json()
     path = f'{BASE}/programs/{programs["acme"]}/workspace'
-    ours = {'vault_id': vault['id'], 'confirm': True}
+    ours = {'confirm': True}
 
     def values() -> set:
-        return {row['value'] for row in client.get(f'/api/v1/vaults/{vault["id"]}/scope/entries').json()}
+        return {row['value'] for row in client.get('/api/v1/scope/entries').json()}
 
     before = values()
 
-    assert vault['scope_enabled'] is False
+    assert workspace['scope_enabled'] is False
     assert client.put(path, json=ours).status_code == 409
 
     for program_id in programs.values():
         client.post(f'{BASE}/programs/{program_id}/refresh')
 
-    assert client.put(path, json={'vault_id': vault['id']}).status_code == 409
-    assert client.put(path, json={'vault_id': 9999, 'confirm': True}).status_code == 404
+    assert client.put(path, json={}).status_code == 409
 
     used = client.put(path, json=ours)
 
-    assert used.status_code == 200 and used.json()['vault_id'] == vault['id']
-    assert client.get(f'/api/v1/vaults/{vault["id"]}').json()['scope_enabled'] is True
+    assert used.status_code == 200
+    assert client.get('/api/v1/workspace').json()['scope_enabled'] is True
     assert {'api.acme.test', '*.acme.test'} <= values() and before <= values()
 
-    client.put(f'{BASE}/programs/{programs["quiet"]}/workspace', json=ours)
+    moved = client.put(f'{BASE}/programs/{programs["quiet"]}/workspace', json=ours).json()
 
     assert values() == before | {'quiet.test'}
-    assert client.get(f'{BASE}/programs/{programs["acme"]}').json()['vault_id'] is None
+    assert moved['in_use'] is True and client.get(f'{BASE}/programs/{programs["acme"]}').json()['in_use'] is False
 
     left = client.delete(f'{BASE}/programs/{programs["quiet"]}/workspace').json()
 
-    assert left['vault_id'] is None and values() == before
-    assert client.get(f'/api/v1/vaults/{vault["id"]}').json()['scope_enabled'] is True
+    assert left['in_use'] is False
+    assert client.get('/api/v1/workspace').json()['scope_enabled'] is True
 
     token, _row = issue_token(client)
 

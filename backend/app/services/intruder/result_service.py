@@ -55,12 +55,11 @@ class AttackResultService(AttackService):
 
         self.results = AttackResultRepository(session)
 
-    async def page(self, vault_id: int, attack_id: int, criteria: ResultFilter, cursor: Optional[str] = None) -> ResultPage:
+    async def page(self, attack_id: int, criteria: ResultFilter, cursor: Optional[str] = None) -> ResultPage:
         """
         One page of an attack's results.
 
         Args:
-            vault_id: Owning vault.
             attack_id: Attack primary key.
             criteria: Filters, sort and page size.
             cursor: `next_cursor` of the previous page.
@@ -69,7 +68,7 @@ class AttackResultService(AttackService):
             ResultPage.
         """
 
-        await self.owned(vault_id, attack_id)
+        await self.owned(attack_id)
 
         baseline = await self.results.baseline(attack_id)
         length = baseline.response_size if baseline is not None else None
@@ -85,7 +84,7 @@ class AttackResultService(AttackService):
             next_cursor = f'{self.results.sort_value(last, criteria)}:{last.idx}' if more and last else None,
         )
 
-    async def original(self, vault_id: int, attack_id: int) -> ResultDetail:
+    async def original(self, attack_id: int) -> ResultDetail:
         """
         The baseline ("Original") result with its request and response.
 
@@ -94,7 +93,7 @@ class AttackResultService(AttackService):
                 an empty insertion point, or it predates baselines).
         """
 
-        await self.owned(vault_id, attack_id)
+        await self.owned(attack_id)
 
         baseline = await self.results.baseline(attack_id)
 
@@ -103,7 +102,7 @@ class AttackResultService(AttackService):
 
         return result_detail(baseline)
 
-    async def row(self, vault_id: int, attack_id: int, index: int) -> AttackResult:
+    async def row(self, attack_id: int, index: int) -> AttackResult:
         """
         One stored result.
 
@@ -111,7 +110,7 @@ class AttackResultService(AttackService):
             NotFoundError: The attack or the result does not exist.
         """
 
-        await self.owned(vault_id, attack_id)
+        await self.owned(attack_id)
 
         result = await self.results.by_index(attack_id, index)
 
@@ -120,14 +119,14 @@ class AttackResultService(AttackService):
 
         return result
 
-    async def detail(self, vault_id: int, attack_id: int, index: int) -> ResultDetail:
+    async def detail(self, attack_id: int, index: int) -> ResultDetail:
         """
         One result with its request and response.
         """
 
-        return result_detail(await self.row(vault_id, attack_id, index))
+        return result_detail(await self.row(attack_id, index))
 
-    async def save(self, vault_id: int, attack_id: int, index: int) -> FlowDetail:
+    async def save(self, attack_id: int, index: int) -> FlowDetail:
         """
         Save a result to history as a flow (`source = intruder`).
 
@@ -135,8 +134,8 @@ class AttackResultService(AttackService):
             InvalidStateError: The request was never sent.
         """
 
-        result = await self.row(vault_id, attack_id, index)
-        vault = await self.vaults.get(vault_id)
+        result = await self.row(attack_id, index)
+        workspace = await self.workspace.get()
 
         if not result.sent:
             raise InvalidStateError('This request was not sent, so there is no exchange to save', details={'index': index})
@@ -145,7 +144,6 @@ class AttackResultService(AttackService):
         host = (url.hostname or '').lower()
 
         flow = await ProxyFlowRepository(self.session).add(ProxyFlow(
-            vault_id           = vault_id,
             source             = FlowSource.INTRUDER,
             method             = result.method,
             scheme             = url.scheme,
@@ -165,11 +163,11 @@ class AttackResultService(AttackService):
             response_truncated = result.response_truncated,
             mime_type          = result.mime_type,
             duration_ms        = result.duration_ms,
-            in_scope           = vault.scope.covers_host(result.url),
+            in_scope           = workspace.scope.covers_host(result.url),
             error              = result.error,
         ))
 
         await self.commit()
-        await self.announce('proxy.flow', summary(flow).model_dump(mode='json'), vault_id=vault_id)
+        await self.announce('proxy.flow', summary(flow).model_dump(mode='json'))
 
         return detail(flow)

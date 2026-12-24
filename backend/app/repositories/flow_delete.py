@@ -1,5 +1,5 @@
 """
-Deleting chosen flows of a vault's history.
+Deleting chosen flows of a workspace's history.
 
 Runs in the caller's transaction: the annotations of the flows go first
 (`AnnotationRepository.forget`), then the flows; WebSocket summaries and
@@ -29,12 +29,11 @@ class FlowDeleteRepository(BaseRepository[ProxyFlow]):
 
     model = ProxyFlow
 
-    async def owned(self, vault_id: int, ids: Sequence[int]) -> List[int]:
+    async def owned(self, ids: Sequence[int]) -> List[int]:
         """
-        The ids among `ids` that are flows of the vault.
+        The ids among `ids` that are flows of the workspace.
 
         Args:
-            vault_id: Owning vault.
             ids: Requested flow ids.
 
         Returns:
@@ -46,7 +45,7 @@ class FlowDeleteRepository(BaseRepository[ProxyFlow]):
 
         result = await self.session.execute(
             select(ProxyFlow.id)
-            .where(ProxyFlow.vault_id == vault_id, ProxyFlow.id.in_(sorted(set(ids))))
+            .where(ProxyFlow.id.in_(sorted(set(ids))))
             .order_by(ProxyFlow.id)
         )
 
@@ -64,14 +63,13 @@ class FlowDeleteRepository(BaseRepository[ProxyFlow]):
 
         return [int(flow_id) for flow_id in result.scalars().all()]
 
-    async def delete(self, vault_id: int, ids: Sequence[int]) -> int:
+    async def delete(self, ids: Sequence[int]) -> int:
         """
-        Delete flows of a vault with their annotations, and clear the
+        Delete flows of a workspace with their annotations, and clear the
         references of attacks, Repeater tabs and Repeater sends to them.
 
         Args:
-            vault_id: Owning vault.
-            ids: Flow ids known to belong to the vault.
+            ids: Flow ids known to belong to the workspace.
 
         Returns:
             Number of deleted flows.
@@ -84,16 +82,16 @@ class FlowDeleteRepository(BaseRepository[ProxyFlow]):
 
         await self.session.execute(
             update(Attack)
-            .where(Attack.vault_id == vault_id, Attack.source_flow_id.in_(ids))
+            .where(Attack.source_flow_id.in_(ids))
             .values(source_flow_id=None)
             .execution_options(synchronize_session=False)
         )
 
-        await RepeaterTabRepository(self.session).forget_flows(vault_id, ids)
+        await RepeaterTabRepository(self.session).forget_flows(ids)
 
         result = await self.session.execute(
             delete(ProxyFlow)
-            .where(ProxyFlow.vault_id == vault_id, ProxyFlow.id.in_(ids))
+            .where(ProxyFlow.id.in_(ids))
             .execution_options(synchronize_session=False)
         )
 

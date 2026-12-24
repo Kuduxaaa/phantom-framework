@@ -63,7 +63,6 @@ async def record(
 
     data = {
         'id':         attack.id,
-        'vault_id':   attack.vault_id,
         'status':     attack.status,
         'total':      attack.total,
         'sent':       attack.sent,
@@ -74,4 +73,4 @@ async def record(
         'error':      attack.error,
     }
 
-    await bus.emit('attack.updated', {'action': action, 'attack': data}, vault_id=attack.vault_id)
+    await bus.emit('attack.updated', {'action': action, 'attack': data})

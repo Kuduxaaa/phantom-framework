@@ -3,7 +3,7 @@ The process a plugin runs in (started by `app.core.plugins.host`).
 
 It is started as a plain file with `python -I`, so it imports nothing of
 Phantom: a plugin sees only the request it is given, never the database,
-settings, keys or other vaults. It reads one JSON request from stdin,
+settings or keys. It reads one JSON request from stdin,
 imports the plugin's entry module, calls the named handler with the
 request's input, and writes one JSON reply to stdout. Anything the
 plugin prints goes to stderr, so it cannot forge the reply.

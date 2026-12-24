@@ -9,7 +9,7 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 from fastapi.testclient import TestClient
 from httpx import Response
 
-from tests.annotations_support import vault_url
+from tests.annotations_support import workspace_url
 
 
 SECRET = 'hunter2-very-secret'
@@ -17,27 +17,27 @@ SECRET = 'hunter2-very-secret'
 TOKEN = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U'
 
 
-def export(client: TestClient, vault_id: int, **params: Any) -> Response:
+def export(client: TestClient, **params: Any) -> Response:
     """
     Request a HAR export.
     """
 
-    return client.get(f'{vault_url(vault_id)}/flows/export.har', params=params)
+    return client.get(f'{workspace_url()}/flows/export.har', params=params)
 
 
-def exported(client: TestClient, vault_id: int, **params: Any) -> Tuple[Response, Dict[str, Any]]:
+def exported(client: TestClient, **params: Any) -> Tuple[Response, Dict[str, Any]]:
     """
     A HAR export that must succeed, with its parsed document.
     """
 
-    response = export(client, vault_id, **params)
+    response = export(client, **params)
 
     assert response.status_code == 200, response.text
 
     return response, json.loads(response.content)
 
 
-def upload(client: TestClient, vault_id: int, content: Union[bytes, Dict[str, Any]], **params: Any) -> Response:
+def upload(client: TestClient, content: Union[bytes, Dict[str, Any]], **params: Any) -> Response:
     """
     Upload a HAR file to the import route.
     """
@@ -45,18 +45,18 @@ def upload(client: TestClient, vault_id: int, content: Union[bytes, Dict[str, An
     data = content if isinstance(content, bytes) else json.dumps(content).encode('utf-8')
 
     return client.post(
-        f'{vault_url(vault_id)}/flows/import',
+        f'{workspace_url()}/flows/import',
         params = params,
         files  = {'file': ('capture.har', data, 'application/json')},
     )
 
 
-def imported(client: TestClient, vault_id: int, content: Union[bytes, Dict[str, Any]], **params: Any) -> Dict[str, Any]:
+def imported(client: TestClient, content: Union[bytes, Dict[str, Any]], **params: Any) -> Dict[str, Any]:
     """
     An import that must succeed.
     """
 
-    response = upload(client, vault_id, content, **params)
+    response = upload(client, content, **params)
 
     assert response.status_code == 200, response.text
 
@@ -116,24 +116,24 @@ def entry(
     }
 
 
-def history(client: TestClient, vault_id: int) -> List[Dict[str, Any]]:
+def history(client: TestClient, ) -> List[Dict[str, Any]]:
     """
-    Every flow summary of a vault, newest first.
+    Every flow summary of a workspace, newest first.
     """
 
-    response = client.get(f'{vault_url(vault_id)}/flows', params={'limit': 1000})
+    response = client.get(f'{workspace_url()}/flows', params={'limit': 1000})
 
     assert response.status_code == 200, response.text
 
     return response.json()
 
 
-def detail(client: TestClient, vault_id: int, flow_id: int) -> Dict[str, Any]:
+def detail(client: TestClient, flow_id: int) -> Dict[str, Any]:
     """
     One flow in detail.
     """
 
-    response = client.get(f'{vault_url(vault_id)}/flows/{flow_id}')
+    response = client.get(f'{workspace_url()}/flows/{flow_id}')
 
     assert response.status_code == 200, response.text
 

@@ -3,13 +3,13 @@ Agent token helpers shared by the MCP tests.
 
 Tokens are issued through the real token service of the running test
 application, exactly like the Connections interface does. `default_token`
-issues one Full research token on every vault per application and keeps
+issues one Full research token on every workspace per application and keeps
 it on the application state, so existing MCP tests act as a fully granted
 agent; tests about permissions issue their own tokens.
 """
 
 from datetime import datetime
-from typing import Dict, Iterable, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from fastapi.testclient import TestClient
 
@@ -23,8 +23,6 @@ def issue_token(
     name:       str = 'Test agent',
     preset:     Optional[str] = None,
     grants:     Optional[Dict[str, List[str]]] = None,
-    all_vaults: bool = True,
-    vault_ids:  Iterable[int] = (),
     expires_at: Optional[datetime] = None,
 ) -> Tuple[str, dict]:
     """
@@ -38,8 +36,6 @@ def issue_token(
         name       = name,
         preset     = preset,
         grants     = grants,
-        all_vaults = all_vaults,
-        vault_ids  = list(vault_ids),
         expires_at = expires_at,
     )
 
@@ -60,7 +56,7 @@ def issue_token(
 
 def default_token(client: TestClient) -> str:
     """
-    The application's Full research token on every vault.
+    The application's Full research token on every workspace.
     """
 
     state = client.app.state

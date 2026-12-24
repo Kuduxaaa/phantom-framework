@@ -15,7 +15,7 @@ import type { PluginContribution } from '@/api/pluginTypes'
 import type { PayloadFlowPart } from '@/api/payloadTypes'
 import { usePluginsStore } from '@/stores/plugins'
 import { useRedactionStore } from '@/stores/redaction'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { mediaMatches } from '@/utils/plugins'
 
 interface Props {
@@ -28,7 +28,7 @@ const props = defineProps<Props>()
 
 const plugins = usePluginsStore()
 const redaction = useRedactionStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 
 const shown = ref<PluginContribution | null>(null)
 const text = ref<string>('')
@@ -66,9 +66,7 @@ async function show(renderer: PluginContribution): Promise<void> {
     return
   }
 
-  const vaultId = vaults.activeId
-
-  if (vaultId === null || side.value === null) {
+  if (!workspace.ready || side.value === null) {
     return
   }
 
@@ -79,7 +77,7 @@ async function show(renderer: PluginContribution): Promise<void> {
   try {
     const policy = await redaction.ensure()
     const reveal = policy?.export.mode === 'ask' ? false : undefined
-    const result = await pluginsApi.render(vaultId, props.flowId, side.value, renderer.plugin, renderer.id, reveal)
+    const result = await pluginsApi.render(props.flowId, side.value, renderer.plugin, renderer.id, reveal)
 
     text.value = result.text
     masked.value = result.masked

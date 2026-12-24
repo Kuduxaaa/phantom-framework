@@ -36,7 +36,7 @@ export function useReportRowActions() {
       if (isOpen(report)) {
         await reports.update({ title: next })
       } else {
-        await reportsApi.update(report.vault_id, report.id, { title: next })
+        await reportsApi.update(report.id, { title: next })
         await reports.load()
       }
 
@@ -51,7 +51,7 @@ export function useReportRowActions() {
       if (isOpen(report)) {
         await reports.setStatus(status)
       } else {
-        await reportsApi.status(report.vault_id, report.id, status)
+        await reportsApi.status(report.id, status)
         await reports.load()
       }
 

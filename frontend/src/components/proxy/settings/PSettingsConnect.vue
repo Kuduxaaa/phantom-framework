@@ -2,7 +2,7 @@
 /**
  * "Connect a browser" card: the proxy address to copy and the three steps
  * to get traffic flowing, the first of which starts or stops capture into
- * the active vault.
+ * the active workspace.
  */
 
 import { computed, ref } from 'vue'
@@ -11,11 +11,11 @@ import PIcon from '@/components/atoms/PIcon.vue'
 import PSettingsCard from './PSettingsCard.vue'
 import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 const proxy = useProxyStore()
 const ui = useUiStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 
 const toggling = ref<boolean>(false)
 
@@ -90,7 +90,7 @@ async function toggleCapture(): Promise<void> {
           v-if="index === 0"
           size="sm"
           :variant="proxy.capturingHere ? 'ghost' : 'accent'"
-          :disabled="toggling || !vaults.active"
+          :disabled="toggling || !workspace.current"
           @click="toggleCapture"
         >
           {{ proxy.capturingHere ? 'Stop' : 'Start capture' }}

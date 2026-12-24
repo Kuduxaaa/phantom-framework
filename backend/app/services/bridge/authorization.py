@@ -1,7 +1,7 @@
 """
 What an authorization change does to an agent's Bridge work.
 
-When the user revokes or rotates a token, edits its grants or vaults, or
+When the user revokes or rotates a token, edits its grants or workspace, or
 disconnects an agent, the work handed to the affected agents stops: their
 open tasks are cancelled (`authorization_changed`), their pending
 approvals expire, and messages still queued for them fail. Nothing
@@ -63,7 +63,7 @@ class BridgeWithdrawal(TaskService):
         messages = self.share(MessageService)
 
         for agent_id in agents:
-            for message in await self.messages.queued_for(agent_id, None, 10_000):
+            for message in await self.messages.queued_for(agent_id, 10_000):
                 conversation = await self.conversations.get(message.conversation_id)
 
                 await self.messages.update(message, {'delivery': Delivery.FAILED.value, 'failed_reason': reason, 'failed_at': now})
@@ -88,7 +88,6 @@ class BridgeWithdrawal(TaskService):
         await self.log.record(
             EventType.APPROVAL_DECIDED,
             {'approval_id': approval.id, 'task_id': None, 'state': 'expired', 'reason': reason},
-            vault_id        = approval.vault_id,
             agent_id        = approval.requested_by_agent_id,
             conversation_id = approval.conversation_id,
         )
@@ -101,6 +100,5 @@ class BridgeWithdrawal(TaskService):
         await self.log.record(
             EventType.AGENT_STATUS,
             {'agent_id': public_id, 'status': status},
-            vault_id = None,
             agent_id = agent_id,
         )

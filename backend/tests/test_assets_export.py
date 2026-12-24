@@ -8,7 +8,7 @@ import io
 
 from fastapi.testclient import TestClient
 
-from tests.assets_support import assets_url, create, scoped_vault, shop_flows, sync
+from tests.assets_support import assets_url, create, shop_flows, sync
 from tests.har_support import set_export
 from tests.websocket_support import TOKEN
 
@@ -18,13 +18,11 @@ def test_json_export_follows_the_filter_and_redacts(client: TestClient) -> None:
     The filter selects what is exported; credentials are masked under
     the default policy and kept when the policy reveals them.
     """
+    shop_flows(client)
+    sync(client)
+    create(client, type='domain', value='workspace.shop.test', custom_fields={'auth': f'Bearer {TOKEN}'})
 
-    vault_id = scoped_vault(client)
-    shop_flows(client, vault_id)
-    sync(client, vault_id)
-    create(client, vault_id, type='domain', value='vault.shop.test', custom_fields={'auth': f'Bearer {TOKEN}'})
-
-    response = client.get(f'{assets_url(vault_id)}/export', params={'type': 'subdomain'})
+    response = client.get(f'{assets_url()}/export', params={'type': 'subdomain'})
     document = response.json()
 
     assert response.status_code == 200 and response.headers['x-phantom-redacted'] == 'true'
@@ -33,7 +31,7 @@ def test_json_export_follows_the_filter_and_redacts(client: TestClient) -> None:
 
     set_export(client, 'reveal')
 
-    assert TOKEN in client.get(f'{assets_url(vault_id)}/export', params={'search': 'vault'}).text
+    assert TOKEN in client.get(f'{assets_url()}/export', params={'search': 'workspace'}).text
 
 
 def test_csv_export_is_formula_safe_and_ask_needs_a_choice(client: TestClient) -> None:
@@ -41,10 +39,8 @@ def test_csv_export_is_formula_safe_and_ask_needs_a_choice(client: TestClient) -
     CSV has a header and one row per asset, a leading `=` is neutralised;
     an `ask` policy refuses until the request chooses.
     """
-
-    vault_id = scoped_vault(client)
-    create(client, vault_id, type='technology', value='=HYPERLINK("x")')
-    response = client.get(f'{assets_url(vault_id)}/export', params={'format': 'csv'})
+    create(client, type='technology', value='=HYPERLINK("x")')
+    response = client.get(f'{assets_url()}/export', params={'format': 'csv'})
     rows = list(csv.reader(io.StringIO(response.text)))
 
     assert response.headers['content-type'].startswith('text/csv') and rows[0][:3] == ['id', 'type', 'value']
@@ -52,8 +48,8 @@ def test_csv_export_is_formula_safe_and_ask_needs_a_choice(client: TestClient) -
 
     set_export(client, 'ask')
 
-    assert client.get(f'{assets_url(vault_id)}/export').status_code == 409
-    assert client.get(f'{assets_url(vault_id)}/export', params={'reveal': 'false'}).headers['x-phantom-redacted'] == 'true'
+    assert client.get(f'{assets_url()}/export').status_code == 409
+    assert client.get(f'{assets_url()}/export', params={'reveal': 'false'}).headers['x-phantom-redacted'] == 'true'
 
 
 def test_cyclonedx_export_maps_technologies_hosts_and_endpoints(client: TestClient) -> None:
@@ -62,14 +58,12 @@ def test_cyclonedx_export_maps_technologies_hosts_and_endpoints(client: TestClie
     their versions, hosts and endpoints are services, parameters are
     left out, and credentials stay masked.
     """
+    shop_flows(client)
+    sync(client)
+    create(client, type='technology', value='Django')
+    create(client, type='domain', value='workspace.shop.test', custom_fields={'auth': f'Bearer {TOKEN}'})
 
-    vault_id = scoped_vault(client)
-    shop_flows(client, vault_id)
-    sync(client, vault_id)
-    create(client, vault_id, type='technology', value='Django')
-    create(client, vault_id, type='domain', value='vault.shop.test', custom_fields={'auth': f'Bearer {TOKEN}'})
-
-    response = client.get(f'{assets_url(vault_id)}/export', params={'format': 'cyclonedx'})
+    response = client.get(f'{assets_url()}/export', params={'format': 'cyclonedx'})
     document = response.json()
     names = {item['name'] for item in document['services']}
     types = {prop['value'] for item in document['services'] for prop in item['properties'] if prop['name'] == 'phantom:type'}
@@ -77,7 +71,7 @@ def test_cyclonedx_export_maps_technologies_hosts_and_endpoints(client: TestClie
     assert response.status_code == 200 and response.headers['content-type'].startswith('application/vnd.cyclonedx+json')
     assert document['bomFormat'] == 'CycloneDX' and document['specVersion'] == '1.6' and document['serialNumber'].startswith('urn:uuid:')
     assert any(item['name'] == 'Django' and item['type'] == 'framework' for item in document['components'])
-    assert 'vault.shop.test' in names and 'parameter' not in types and 'subdomain' in types
+    assert 'workspace.shop.test' in names and 'parameter' not in types and 'subdomain' in types
     assert all(item['bom-ref'].startswith('asset-') for item in document['services'] + document['components'])
     assert any(item.get('endpoints') for item in document['services'] if 'endpoint' in {prop['value'] for prop in item['properties']})
     assert TOKEN not in response.text and int(response.headers['x-phantom-entries']) == len(document['components']) + len(document['services'])

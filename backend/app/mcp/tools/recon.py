@@ -11,7 +11,6 @@ from app.core.agents.permissions import Action, Resource
 from app.core.redaction import redact_data
 from app.mcp.disclosure import Disclosure
 from app.mcp.toolkit import Toolkit
-from app.mcp.tools.params import VaultId
 from app.schemas.recon import ReconCreate, ReconFindingCreate
 
 
@@ -46,7 +45,6 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('recon_start', requires=(Resource.TESTING, Action.EXECUTE), open_world=True)
     async def recon_start(
-        vault_id: VaultId,
         host:     Annotated[str, Field(min_length=1, max_length=2048, description='Host name, address, host:port or URL. Must be in scope.')],
         active:   Annotated[bool, Field(description='Also send requests to the host (ports, pages, TLS). False asks only the DNS and public records.')] = True,
     ) -> Dict[str, Any]:
@@ -67,25 +65,24 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            run = await services.recon.create(vault_id, ReconCreate(host=host, active=active))
+            run = await services.recon.create(ReconCreate(host=host, active=active))
 
         return shown(run.model_dump(mode='json'), None, SHOWN, disclosure)
 
     @toolkit.tool('recon_list', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
-    async def recon_list(vault_id: VaultId) -> Dict[str, Any]:
+    async def recon_list() -> Dict[str, Any]:
         """
-        The vault's recon runs, newest first, without what they learned.
+        The workspace's recon runs, newest first, without what they learned.
 
         Returns:
             {runs: [{id, host, status, issues, subdomains, steps, ...}]}.
         """
 
         async with toolkit.services() as services:
-            return {'runs': [run.model_dump(mode='json') for run in await services.recon.list(vault_id)]}
+            return {'runs': [run.model_dump(mode='json') for run in await services.recon.list()]}
 
     @toolkit.tool('recon_get', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
     async def recon_get(
-        vault_id: VaultId,
         run_id:   RunId,
         sections: Annotated[Optional[List[Section]], Field(description='Only these parts of the result; all when omitted.')] = None,
         limit:    Annotated[int, Field(ge=1, le=1000, description='Most subdomains and archived URLs returned.')] = SHOWN,
@@ -104,12 +101,12 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            run = await services.recon.get(vault_id, run_id)
+            run = await services.recon.get(run_id)
 
         return shown(run.model_dump(mode='json'), sections, limit, disclosure)
 
     @toolkit.tool('recon_cancel', requires=(Resource.TESTING, Action.EXECUTE))
-    async def recon_cancel(vault_id: VaultId, run_id: RunId) -> Dict[str, Any]:
+    async def recon_cancel(run_id: RunId) -> Dict[str, Any]:
         """
         Stop a run; what it learned stays.
 
@@ -120,13 +117,12 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            run = await services.recon.cancel(vault_id, run_id)
+            run = await services.recon.cancel(run_id)
 
         return shown(run.model_dump(mode='json'), None, SHOWN, disclosure)
 
     @toolkit.tool('recon_finding', requires=(Resource.FINDINGS, Action.CREATE))
     async def recon_finding(
-        vault_id: VaultId,
         run_id:   RunId,
         check:    Annotated[str, Field(min_length=1, max_length=2200, description='Check id from recon_get, with state warn or bad.')],
     ) -> Dict[str, Any]:
@@ -139,4 +135,4 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            return (await services.recon.record_finding(vault_id, run_id, ReconFindingCreate(check=check))).model_dump(mode='json')
+            return (await services.recon.record_finding(run_id, ReconFindingCreate(check=check))).model_dump(mode='json')

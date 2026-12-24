@@ -62,7 +62,7 @@ async function save(): Promise<void> {
   busy.value = true
 
   try {
-    await sessionProfilesApi.create(access.requireVault(), parsed.value)
+    await sessionProfilesApi.create(parsed.value)
     name.value = ''
     role.value = ''
     header.value = ''

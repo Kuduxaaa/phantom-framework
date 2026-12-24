@@ -64,9 +64,9 @@ def graphql() -> Iterator[ThreadingHTTPServer]:
         server.server_close()
 
 
-def test_introspection_imports_the_schema(client: TestClient, vault: dict, graphql: ThreadingHTTPServer) -> None:
+def test_introspection_imports_the_schema(client: TestClient, workspace: dict, graphql: ThreadingHTTPServer) -> None:
     base = f'http://127.0.0.1:{graphql.server_address[1]}'
-    path = f'/api/v1/vaults/{vault["id"]}/assets/graphql-introspection'
+    path = '/api/v1/assets/graphql-introspection'
 
     found = client.post(path, json={'url': f'{base}/graphql'})
 
@@ -75,7 +75,7 @@ def test_introspection_imports_the_schema(client: TestClient, vault: dict, graph
     assert found.json()['imported']['assets'] >= 1
     assert '__schema' in graphql.queries[0]
 
-    flow = client.get(f'/api/v1/vaults/{vault["id"]}/flows/{found.json()["flow_id"]}').json()
+    flow = client.get(f'/api/v1/flows/{found.json()["flow_id"]}').json()
 
     assert flow['method'] == 'POST' and flow['path'] == '/graphql'
 

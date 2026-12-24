@@ -1,7 +1,7 @@
 """
-Note folders: a tree per vault, at most eight levels deep.
+Note folders: a tree, at most eight levels deep.
 
-Changes to a vault's tree run one at a time behind a per-vault lock, so
+Changes to a workspace's tree run one at a time behind a per-workspace lock, so
 two requests cannot both pass the sibling-name check and create the same
 name. Phantom serves from one process; a multi-process deployment would
 need a database constraint instead.
@@ -11,29 +11,15 @@ import asyncio
 from typing import Dict, List, Optional
 
 from app.core.exceptions import ConflictError, InvalidValueError
-from app.core.notes.limits import MAX_FOLDER_DEPTH, MAX_FOLDERS_PER_VAULT
+from app.core.notes.limits import MAX_FOLDER_DEPTH, MAX_FOLDERS_PER_WORKSPACE
 from app.models import NoteFolder
-from app.repositories import VaultFileRepository
+from app.repositories import ResearchFileRepository
 from app.schemas.notes import FolderCreate, FolderRead, FolderUpdate
 from app.services.notes.access import FOLDER_EVENT, NoteAccess
 from app.services.notes.views import folder_read, utcnow
 
 
-_TREE_LOCKS: Dict[int, asyncio.Lock] = {}
-
-
-def tree_lock(vault_id: int) -> asyncio.Lock:
-    """
-    The lock that serialises folder changes in one vault.
-
-    Args:
-        vault_id: Owning vault.
-
-    Returns:
-        The vault's lock, created on first use.
-    """
-
-    return _TREE_LOCKS.setdefault(vault_id, asyncio.Lock())
+TREE_LOCK = asyncio.Lock()
 
 
 class NoteFolderService(NoteAccess):
@@ -41,12 +27,12 @@ class NoteFolderService(NoteAccess):
     List, create, rename, move and delete folders.
     """
 
-    async def tree(self, vault_id: int) -> Dict[int, NoteFolder]:
+    async def tree(self) -> Dict[int, NoteFolder]:
         """
-        Every folder of a vault by id.
+        Every folder of a workspace by id.
         """
 
-        return {folder.id: folder for folder in await self.folders.list_for_vault(vault_id)}
+        return {folder.id: folder for folder in await self.folders.list_all()}
 
     @staticmethod
     def descendants(tree: Dict[int, NoteFolder], folder_id: int) -> List[int]:
@@ -86,32 +72,32 @@ class NoteFolderService(NoteAccess):
 
         return 1 + max((self.height(tree, child) for child in children), default=0)
 
-    async def list(self, vault_id: int) -> List[FolderRead]:
+    async def list(self) -> List[FolderRead]:
         """
-        A vault's folders by name, each with its direct note count.
+        A workspace's folders by name, each with its direct note count.
         """
 
-        await self.vault(vault_id)
+        await self.workspace()
 
-        counts = await self.folders.note_counts(vault_id)
+        counts = await self.folders.note_counts()
 
-        return [folder_read(folder, counts.get(folder.id, 0)) for folder in (await self.tree(vault_id)).values()]
+        return [folder_read(folder, counts.get(folder.id, 0)) for folder in (await self.tree()).values()]
 
-    async def place(self, vault_id: int, name: str, parent_id: Optional[int], levels: int, exclude_id: Optional[int] = None) -> None:
+    async def place(self, name: str, parent_id: Optional[int], levels: int, exclude_id: Optional[int] = None) -> None:
         """
         Check that a folder spanning `levels` levels may sit in a parent
         under a name.
 
         Raises:
-            NotFoundError: The parent is not a folder of the vault.
+            NotFoundError: The parent is not a folder of the workspace.
             InvalidValueError: The tree would be too deep.
             ConflictError: A sibling has the name.
         """
 
-        tree = await self.tree(vault_id)
+        tree = await self.tree()
 
         if parent_id is not None:
-            await self.folder(vault_id, parent_id)
+            await self.folder(parent_id)
 
         depth = len(self.path(tree, parent_id)) + levels
 
@@ -121,36 +107,36 @@ class NoteFolderService(NoteAccess):
                 details = {'field': 'parent_id', 'limit': MAX_FOLDER_DEPTH},
             )
 
-        if await self.folders.name_taken(vault_id, parent_id, name, exclude_id):
+        if await self.folders.name_taken(parent_id, name, exclude_id):
             raise ConflictError(f'A folder named "{name}" already exists here', details={'field': 'name'})
 
-    async def create(self, vault_id: int, payload: FolderCreate) -> FolderRead:
+    async def create(self, payload: FolderCreate) -> FolderRead:
         """
         Create a folder.
 
         Raises:
-            InvalidValueError: The vault has the most folders allowed.
+            InvalidValueError: The workspace has the most folders allowed.
         """
 
-        async with tree_lock(vault_id):
-            await self.vault(vault_id)
+        async with TREE_LOCK:
+            await self.workspace()
 
-            if await self.folders.count_for_vault(vault_id) >= MAX_FOLDERS_PER_VAULT:
+            if await self.folders.count_all() >= MAX_FOLDERS_PER_WORKSPACE:
                 raise InvalidValueError(
-                    f'A workspace may keep at most {MAX_FOLDERS_PER_VAULT} note folders',
-                    details = {'limit': MAX_FOLDERS_PER_VAULT},
+                    f'A workspace may keep at most {MAX_FOLDERS_PER_WORKSPACE} note folders',
+                    details = {'limit': MAX_FOLDERS_PER_WORKSPACE},
                 )
 
-            await self.place(vault_id, payload.name, payload.parent_id, 1)
+            await self.place(payload.name, payload.parent_id, 1)
 
             now = utcnow()
-            folder = await self.folders.add(NoteFolder(vault_id=vault_id, parent_id=payload.parent_id, name=payload.name, created_at=now, updated_at=now))
+            folder = await self.folders.add(NoteFolder(parent_id=payload.parent_id, name=payload.name, created_at=now, updated_at=now))
 
             await self.commit()
 
             return await self.announce_folder('created', folder)
 
-    async def update(self, vault_id: int, folder_id: int, payload: FolderUpdate) -> FolderRead:
+    async def update(self, folder_id: int, payload: FolderUpdate) -> FolderRead:
         """
         Rename a folder or move it (with everything inside it).
 
@@ -159,9 +145,9 @@ class NoteFolderService(NoteAccess):
                 tree would be too deep.
         """
 
-        async with tree_lock(vault_id):
-            folder = await self.folder(vault_id, folder_id)
-            tree = await self.tree(vault_id)
+        async with TREE_LOCK:
+            folder = await self.folder(folder_id)
+            tree = await self.tree()
             sent = payload.model_fields_set
             parent_id = payload.parent_id if 'parent_id' in sent else folder.parent_id
             name = payload.name or folder.name
@@ -169,7 +155,7 @@ class NoteFolderService(NoteAccess):
             if parent_id is not None and parent_id in self.descendants(tree, folder.id):
                 raise InvalidValueError('A folder cannot move inside itself', details={'field': 'parent_id'})
 
-            await self.place(vault_id, name, parent_id, self.height(tree, folder.id), exclude_id=folder.id)
+            await self.place(name, parent_id, self.height(tree, folder.id), exclude_id=folder.id)
 
             folder = await self.folders.update(folder, {'name': name, 'parent_id': parent_id, 'updated_at': utcnow()})
 
@@ -177,7 +163,7 @@ class NoteFolderService(NoteAccess):
 
             return await self.announce_folder('updated', folder)
 
-    async def delete(self, vault_id: int, folder_id: int) -> None:
+    async def delete(self, folder_id: int) -> None:
         """
         Delete a folder; its notes, files and subfolders move to its
         parent.
@@ -187,9 +173,9 @@ class NoteFolderService(NoteAccess):
                 parent.
         """
 
-        async with tree_lock(vault_id):
-            folder = await self.folder(vault_id, folder_id)
-            tree = await self.tree(vault_id)
+        async with TREE_LOCK:
+            folder = await self.folder(folder_id)
+            tree = await self.tree()
             siblings = {item.name.lower() for item in tree.values() if item.parent_id == folder.parent_id and item.id != folder.id}
             clashes = [item.name for item in tree.values() if item.parent_id == folder.id and item.name.lower() in siblings]
 
@@ -199,9 +185,9 @@ class NoteFolderService(NoteAccess):
                     details = {'field': 'name', 'names': clashes},
                 )
 
-            files = VaultFileRepository(self.session)
-            taken = await files.keys_in(vault_id, folder.parent_id)
-            moving = await files.keys_in(vault_id, folder.id)
+            files = ResearchFileRepository(self.session)
+            taken = await files.keys_in(folder.parent_id)
+            moving = await files.keys_in(folder.id)
 
             if taken & moving:
                 raise ConflictError(
@@ -217,16 +203,16 @@ class NoteFolderService(NoteAccess):
             await self.folders.delete(folder)
             await self.commit()
 
-        await self.announce(FOLDER_EVENT, {'action': 'deleted', 'folder': {'id': folder_id, 'vault_id': vault_id}}, vault_id=vault_id)
+        await self.announce(FOLDER_EVENT, {'action': 'deleted', 'folder': {'id': folder_id}})
 
     async def announce_folder(self, action: str, folder: NoteFolder) -> FolderRead:
         """
         Announce a folder change and return the folder's representation.
         """
 
-        counts = await self.folders.note_counts(folder.vault_id)
+        counts = await self.folders.note_counts()
         read = folder_read(folder, counts.get(folder.id, 0))
 
-        await self.announce(FOLDER_EVENT, {'action': action, 'folder': read.model_dump(mode='json')}, vault_id=folder.vault_id)
+        await self.announce(FOLDER_EVENT, {'action': action, 'folder': read.model_dump(mode='json')})
 
         return read

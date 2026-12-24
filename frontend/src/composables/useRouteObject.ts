@@ -1,7 +1,7 @@
 /**
  * The object a list page has open, from its address (`/scans/12`): the
  * id, a way to open another, and the way back to the list once the open
- * one is gone (deleted, or not in this vault).
+ * one is gone (deleted, or not in this workspace).
  */
 
 import { computed, watch } from 'vue'

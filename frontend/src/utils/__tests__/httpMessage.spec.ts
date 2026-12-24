@@ -4,7 +4,7 @@ import { prettyJson, tokenizeHead } from '../httpSyntax'
 import type { FlowDetail } from '@/api/types'
 
 const flow = {
-  id: 1, vault_id: 1, source: 'proxy', method: 'POST', scheme: 'https', host: 'api.example.com', port: 443,
+  id: 1, source: 'proxy', method: 'POST', scheme: 'https', host: 'api.example.com', port: 443,
   path: '/v2/login', query: 'next=/home', status_code: 200, response_size: 2, mime_type: 'application/json',
   duration_ms: 10, in_scope: true, error: null, intercepted: false, edited: false, created_at: null,
   url: 'https://api.example.com/v2/login?next=/home', http_version: '1.1',

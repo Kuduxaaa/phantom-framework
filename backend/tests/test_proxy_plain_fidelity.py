@@ -29,12 +29,12 @@ def through(port: int, data: bytes) -> bytes:
     return answer
 
 
-def test_plain_requests_are_relayed_as_written(client: TestClient, vault: dict, settings: Settings) -> None:
+def test_plain_requests_are_relayed_as_written(client: TestClient, workspace: dict, settings: Settings) -> None:
     """
     What the site receives is what history stores.
     """
 
-    start_proxy(client, vault['id'])
+    start_proxy(client)
 
     with raw_server() as server:
         origin = f'http://127.0.0.1:{server.port}'
@@ -43,7 +43,7 @@ def test_plain_requests_are_relayed_as_written(client: TestClient, vault: dict, 
         answer = through(settings.PROXY_PORT, f'GET {origin}/a? HTTP/1.1\r\n{host}X-A: 1\r\nx-a: 2\r\n\r\n'.encode())
         through(settings.PROXY_PORT, f'POST {origin}/b HTTP/1.0\r\n{host}Content-Length: 3\r\n\r\nabc'.encode())
 
-        wait_until(lambda: len(stored_flows(client, vault['id'])) == 2)
+        wait_until(lambda: len(stored_flows(client)) == 2)
 
     first, second = (data.decode() for data in server.received)
     names = [line.split(':', 1)[0].lower() for line in (first + second).split('\r\n') if ':' in line]

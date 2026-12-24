@@ -14,7 +14,7 @@ describe('sidebar modules', () => {
     expect(groupOf('payloads')?.id).toBe('library')
     expect(groupOf('proxy')).toBeNull()
 
-    for (const view of ['targets', 'assets', 'signatures', 'skills', 'payloads', 'vaults']) {
+    for (const view of ['targets', 'assets', 'signatures', 'skills', 'payloads', 'workspace']) {
       expect([...MAIN, ...MORE].filter((entry) => holds(entry, view))).toHaveLength(1)
     }
 
@@ -24,8 +24,8 @@ describe('sidebar modules', () => {
   })
 
   it('name the view of a path, the overview included', () => {
-    expect(viewOfPath(OVERVIEW_PATH)).toBe('vaults')
-    expect(viewOfPath('/')).toBe('vaults')
+    expect(viewOfPath(OVERVIEW_PATH)).toBe('workspace')
+    expect(viewOfPath('/')).toBe('workspace')
     expect(viewOfPath('/proxy')).toBe('proxy')
     expect(viewOfPath('/tags/3')).toBe('tags')
   })

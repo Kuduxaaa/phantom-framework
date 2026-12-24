@@ -30,7 +30,7 @@ def register(toolkit: Toolkit) -> None:
         toolkit: Tool registry bound to the runtime.
     """
 
-    @toolkit.tool('match_replace_get', requires=(Resource.TESTING, Action.READ), vault='none', read_only=True)
+    @toolkit.tool('match_replace_get', requires=(Resource.TESTING, Action.READ), read_only=True)
     async def match_replace_get() -> ReplaceRulesState:
         """
         The proxy's match and replace rules, in the order they run.
@@ -46,7 +46,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return services.rewrites.rules()
 
-    @toolkit.tool('match_replace_test', requires=(Resource.TESTING, Action.READ), vault='none', read_only=True)
+    @toolkit.tool('match_replace_test', requires=(Resource.TESTING, Action.READ), read_only=True)
     async def match_replace_test(
         sample:   Annotated[Dict[str, Any], Field(description='Message: {direction?, method, url, headers: [[name, value]], status_code?, body?, body_encoding?}; direction defaults to "response" when status_code is given.')],
         rules:    Annotated[Optional[List[Dict[str, Any]]], Field(description=f'Rules to try; omit to test the saved rules. {RULE_FORMAT}')] = None,

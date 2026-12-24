@@ -13,7 +13,7 @@ check, in what order, what counts as proof, and when to stop.
   automation that attacks systems; Phantom's tools do the testing, under
   scope and permissions.
 - **Evidence first.** Every claim the skill leads to should point at
-  evidence in the vault: a request, a comparison, a note.
+  evidence in the workspace: a request, a comparison, a note.
 - **Small core, deep sections.** Put the checklist and the essential rules
   in the core; move detail into sections that load only when needed.
 - **Name Phantom capabilities, not tools of a specific agent.** Write "diff
@@ -49,12 +49,12 @@ skill.
 Phantom validates on every save: front matter, limits, references,
 dependencies and flagged instructions. `POST /api/v1/skills/validate`
 shows the same report without saving, compared with the current version
-when the id exists. Try the skill on a test vault with an agent and look
-at which sections it loaded (`GET /api/v1/vaults/{id}/skills/usage`).
+when the id exists. Try the skill with an agent and look
+at which sections it loaded (`GET /api/v1/skills/usage`).
 
 ## Starting from a built-in skill
 
-Built-in skills are read-only. Copy one into your library or a vault
+Built-in skills are read-only. Copy one into your library
 (`POST /api/v1/skills/{id}/copy`); the copy keeps its author, license and
 attribution, records where it came from, and shadows the built-in skill
 with the same id until you delete it.

@@ -6,17 +6,16 @@ already in memory.
 from datetime import datetime
 from typing import AsyncIterator, Optional
 
-from app.models import FileRevision, VaultFile
+from app.models import FileRevision, ResearchFile
 
 
-def revision_row(file: VaultFile, actor: str, agent_id: Optional[int], now: datetime, message: Optional[str] = None) -> FileRevision:
+def revision_row(file: ResearchFile, actor: str, agent_id: Optional[int], now: datetime, message: Optional[str] = None) -> FileRevision:
     """
     The revision row of a file's current content.
     """
 
     return FileRevision(
         file_id     = file.id,
-        vault_id    = file.vault_id,
         number      = file.revision,
         size        = file.size,
         sha256      = file.sha256,

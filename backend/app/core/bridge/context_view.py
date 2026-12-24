@@ -3,8 +3,7 @@ The part of a workspace context one reader may see
 (`docs/design/workspace-context.md`, "How it flows").
 
 Pure: given the stored context, the reader and whether its disclosure
-reveals credentials, drop what its grants do not allow (other vaults,
-references of resources it cannot read, the filters and rows of a module
+reveals credentials, drop what its grants do not allow (references of resources it cannot read, the filters and rows of a module
 it cannot read), mask credentials in summaries, filters and selected text,
 cap the size and mark the result as untrusted data.
 """
@@ -126,19 +125,13 @@ def shape_view(stored: Dict[str, Any], principal: Optional[Principal], reveal: b
         reveal: The reader's disclosure returns credentials unmasked.
 
     Returns:
-        The view, or None when the reader may not reach its vault.
+        The view.
     """
-
-    vault_id = stored.get('vault_id')
-
-    if principal is not None and vault_id is not None and not principal.reaches(vault_id):
-        return None
 
     module_readable = principal is None or principal.allows(module_resource(stored.get('module')), Action.READ)
     previous = stored.get('previous') or None
 
     view: Dict[str, Any] = {
-        'vault_id':  vault_id,
         'module':    stored.get('module'),
         'page':      stored.get('page'),
         'open':      visible_refs(principal, stored.get('open')),

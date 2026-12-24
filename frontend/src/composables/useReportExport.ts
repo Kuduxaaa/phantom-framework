@@ -18,7 +18,7 @@ import type { PluginContribution } from '@/api/pluginTypes'
 import type { ReportIssue, ReportSummary, ReportView, SnapshotSummary } from '@/api/reportTypes'
 import { useRedactionStore } from '@/stores/redaction'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { filenameFrom, reportExportUrl, snapshotExportUrl } from '@/utils/reports/exportUrl'
 import { refusalErrors } from '@/utils/reports/validation'
 
@@ -41,7 +41,7 @@ const LABELS: Record<ReportExportKind, string> = { markdown: 'Markdown', html: '
 
 export function useReportExport() {
   const redaction = useRedactionStore()
-  const vaults = useVaultsStore()
+  const workspace = useWorkspaceStore()
   const ui = useUiStore()
 
   const reveal = ref<boolean>(false)
@@ -53,9 +53,8 @@ export function useReportExport() {
   function url(kind: ReportExportKind, request: ExportRequest): string {
     const format = kind === 'markdown' ? 'markdown' as const : kind === 'docx' ? 'docx' as const : 'html' as const
     const options = { format, view: request.view, reveal: reveal.value && canReveal.value, force: request.force }
-    const vault = request.report.vault_id
 
-    return request.snapshot ? snapshotExportUrl(vault, request.report.id, request.snapshot.id, options) : reportExportUrl(vault, request.report.id, options)
+    return request.snapshot ? snapshotExportUrl(request.report.id, request.snapshot.id, options) : reportExportUrl(request.report.id, options)
   }
 
   function download(blob: Blob, name: string): void {
@@ -101,7 +100,7 @@ export function useReportExport() {
   }
 
   async function run(kind: ReportExportKind, request: ExportRequest): Promise<void> {
-    if (vaults.activeId === null || busy.value) {
+    if (!workspace.ready || busy.value) {
       return
     }
 
@@ -149,7 +148,7 @@ export function useReportExport() {
   }
 
   async function runPlugin(format: PluginContribution, request: ExportRequest): Promise<void> {
-    if (vaults.activeId === null || busy.value) {
+    if (!workspace.ready || busy.value) {
       return
     }
 
@@ -161,8 +160,7 @@ export function useReportExport() {
       await redaction.ensure()
 
       const options = { format: 'markdown' as const, view: request.view, reveal: reveal.value && canReveal.value, force: request.force, plugin: { plugin: format.plugin, id: format.id } }
-      const vault = request.report.vault_id
-      const url = request.snapshot ? snapshotExportUrl(vault, request.report.id, request.snapshot.id, options) : reportExportUrl(vault, request.report.id, options)
+      const url = request.snapshot ? snapshotExportUrl(request.report.id, request.snapshot.id, options) : reportExportUrl(request.report.id, options)
       const { blob, headers } = await fetchBlob(url)
       const href = URL.createObjectURL(blob)
       const link = document.createElement('a')

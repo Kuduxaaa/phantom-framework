@@ -1,9 +1,9 @@
 """
-Checking `[[kind:id]]` references against a vault
+Checking `[[kind:id]]` references against a workspace
 (`docs/agents/model-providers.md`, Evidence).
 
 The Agent page sends the text of an agent's or a model's answer and gets
-each reference it cites with whether that object exists in the vault and
+each reference it cites with whether that object exists in the workspace and
 its current label, so the user sees which evidence is real before
 relying on it. Nothing is stored; the user's interface only.
 """
@@ -17,7 +17,7 @@ from app.api.deps import ContainerDep, SessionDep
 from app.api.v1.settings import refuse_agent_transport
 from app.schemas.notes import NoteLinkRead
 from app.services.notes.link_service import NoteLinkService
-from app.services.vault_service import VaultService
+from app.services.workspace_service import WorkspaceService
 
 
 def user_only(request: Request) -> None:
@@ -42,20 +42,20 @@ class ReferenceCheck(BaseModel):
 class ReferenceResults(BaseModel):
     """
     The references of each text, in the order sent; `exists: false` for
-    an object that is not in the vault.
+    an object that is not in the workspace.
     """
 
     results: List[List[NoteLinkRead]]
 
 
-@router.post('/vaults/{vault_id}/references/resolve', response_model=ReferenceResults)
-async def resolve_references(vault_id: int, payload: ReferenceCheck, session: SessionDep, container: ContainerDep) -> ReferenceResults:
+@router.post('/references/resolve', response_model=ReferenceResults)
+async def resolve_references(payload: ReferenceCheck, session: SessionDep, container: ContainerDep) -> ReferenceResults:
     """
-    Resolve the `[[kind:id]]` references of each text in this vault.
+    Resolve the `[[kind:id]]` references of each text in this workspace.
     """
 
-    await VaultService(session, container.bus).get(vault_id)
+    await WorkspaceService(session, container.bus).get()
 
     texts = [text[:200_000] for text in payload.texts]
 
-    return ReferenceResults(results=await NoteLinkService(session, container.bus).resolve_many(vault_id, texts))
+    return ReferenceResults(results=await NoteLinkService(session, container.bus).resolve_many(texts))

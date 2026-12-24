@@ -48,31 +48,29 @@ async def app_handler(lab: Lab, request: web.Request) -> web.Response:
     return web.Response(text='ok')
 
 
-def profiles(vault_id: int) -> str:
-    return f'/api/v1/vaults/{vault_id}/session-profiles'
+def profiles() -> str:
+    return '/api/v1/session-profiles'
 
 
-def flows(client: TestClient, vault_id: int) -> list:
+def flows(client: TestClient, ) -> list:
     async def load() -> list:
         async with client.app.state.container.session_factory() as session:
-            return list((await session.execute(select(ProxyFlow).where(ProxyFlow.vault_id == vault_id).order_by(ProxyFlow.id))).scalars())
+            return list((await session.execute(select(ProxyFlow).order_by(ProxyFlow.id))).scalars())
 
     return client.portal.call(load)
 
 
-def test_a_drafted_recipe_signs_in_without_recording_credentials(client: TestClient, vault: dict) -> None:
-    vault_id = vault['id']
-
+def test_a_drafted_recipe_signs_in_without_recording_credentials(client: TestClient, workspace: dict) -> None:
     with serving(Lab(mode='login'), app_handler) as lab:
-        captured = client.post(f'/api/v1/vaults/{vault_id}/replay', json={
+        captured = client.post('/api/v1/replay', json={
             'method':  'POST',
             'url':     f'{lab.url}/login',
             'headers': [['Content-Type', 'application/x-www-form-urlencoded'], ['Cookie', 'old=1']],
             'body':    f'username=alice&password={PASSWORD.replace("!", "%21")}',
         }).json()
 
-        profile = client.post(profiles(vault_id), json={'name': 'Alice', 'check': {'url': f'{lab.url}/me'}}).json()
-        url = f'{profiles(vault_id)}/{profile["id"]}/login'
+        profile = client.post(profiles(), json={'name': 'Alice', 'check': {'url': f'{lab.url}/me'}}).json()
+        url = f'{profiles()}/{profile["id"]}/login'
 
         drafted = client.post(f'{url}/draft', json={'flow_ids': [captured['id']]})
 
@@ -90,7 +88,7 @@ def test_a_drafted_recipe_signs_in_without_recording_credentials(client: TestCli
 
         assert saved['unresolved'] == [] and saved['secrets'][1]['hint'] in ('', PASSWORD[-4:])
 
-        before = len(flows(client, vault_id))
+        before = len(flows(client))
         run = client.post(f'{url}/run')
 
         assert run.status_code == 200, run.text
@@ -101,12 +99,12 @@ def test_a_drafted_recipe_signs_in_without_recording_credentials(client: TestCli
         assert [item['name'] for item in result['profile']['headers']] == ['Authorization']
         assert [item['name'] for item in result['profile']['cookies']] == ['sid']
 
-        recorded = flows(client, vault_id)[before:]
+        recorded = flows(client)[before:]
 
         assert len(recorded) == 1 and b'{{password}}' in recorded[0].request_body and PASSWORD.encode() not in recorded[0].request_body
         assert 'Sup3r' not in json.dumps(recorded[0].request_headers)
 
-        checked = client.post(f'{profiles(vault_id)}/{profile["id"]}/check').json()
+        checked = client.post(f'{profiles()}/{profile["id"]}/check').json()
 
         assert checked['health'] == 'healthy'
 
@@ -116,9 +114,9 @@ def test_a_drafted_recipe_signs_in_without_recording_credentials(client: TestCli
         assert failed['ok'] is False and 'expected 200' in failed['steps'][0]['error'] and failed['profile']['health'] == 'failing'
 
 
-def test_secret_values_written_in_a_recipe_become_references(client: TestClient, vault: dict) -> None:
-    profile = client.post(profiles(vault['id']), json={'name': 'Bob'}).json()
-    url = f'{profiles(vault["id"])}/{profile["id"]}/login'
+def test_secret_values_written_in_a_recipe_become_references(client: TestClient, workspace: dict) -> None:
+    profile = client.post(profiles(), json={'name': 'Bob'}).json()
+    url = f'{profiles()}/{profile["id"]}/login'
     recipe = {'steps': [{'url': 'http://127.0.0.1/login', 'body': f'{{"user":"bob","pass":"{PASSWORD}"}}', 'headers': [['X-Key', PASSWORD]]}], 'apply': [{'name': 'X-Session', 'template': '{{session}}'}]}
 
     saved = client.put(url, json={'recipe': recipe, 'secrets': [{'name': 'pass', 'value': PASSWORD}]}).json()
@@ -129,10 +127,10 @@ def test_secret_values_written_in_a_recipe_become_references(client: TestClient,
     assert client.post(f'{url}/run').json()['ok'] is False
 
 
-def test_scheduled_refresh_runs_due_recipes_and_pauses_on_failure(client: TestClient, vault: dict) -> None:
+def test_scheduled_refresh_runs_due_recipes_and_pauses_on_failure(client: TestClient, workspace: dict) -> None:
     with serving(Lab(mode='login'), app_handler) as lab:
-        profile = client.post(profiles(vault['id']), json={'name': 'Carol'}).json()
-        url = f'{profiles(vault["id"])}/{profile["id"]}/login'
+        profile = client.post(profiles(), json={'name': 'Carol'}).json()
+        url = f'{profiles()}/{profile["id"]}/login'
         recipe = {'steps': [{'url': f'{lab.url}/login', 'headers': [['Content-Type', 'application/x-www-form-urlencoded']], 'body': 'username={{username}}&password={{password}}', 'expect_status': 200}], 'refresh_minutes': 5}
 
         client.put(url, json={'recipe': recipe, 'secrets': [{'name': 'username', 'value': 'alice'}, {'name': 'password', 'value': PASSWORD}]})
@@ -167,9 +165,9 @@ def test_scheduled_refresh_runs_due_recipes_and_pauses_on_failure(client: TestCl
         assert run_due() == 0
 
 
-def test_agents_cannot_save_draft_or_run_recipes(client: TestClient, vault: dict) -> None:
-    profile = client.post(profiles(vault['id']), json={'name': 'Dave'}).json()
-    url = f'{profiles(vault["id"])}/{profile["id"]}/login'
+def test_agents_cannot_save_draft_or_run_recipes(client: TestClient, workspace: dict) -> None:
+    profile = client.post(profiles(), json={'name': 'Dave'}).json()
+    url = f'{profiles()}/{profile["id"]}/login'
     headers = bearer(default_token(client))
 
     assert client.put(url, json={'recipe': None, 'secrets': []}, headers=headers).status_code == 403

@@ -134,27 +134,27 @@ def test_split_target() -> None:
     assert split_target('http://a.test/x/../y?a=../b') == ('/x/../y', 'a=../b')
 
 
-def test_repeater_sends_and_records_the_written_path(client: TestClient, vault: dict, server: RawServer) -> None:
+def test_repeater_sends_and_records_the_written_path(client: TestClient, workspace: dict, server: RawServer) -> None:
     """
     Dot segments reach the target and the history.
     """
 
-    tab = target_tab(client, vault['id'], server, raw=raw('/files/../../etc/passwd?f=../x{1}'))
-    result = verb(client, vault['id'], tab['id'], 'send')
+    tab = target_tab(client, server, raw=raw('/files/../../etc/passwd?f=../x{1}'))
+    result = verb(client, tab['id'], 'send')
 
     assert server.targets() == ['/files/../../etc/passwd?f=../x{1}']
     assert result['flow']['path'] == '/files/../../etc/passwd' and result['flow']['query'] == 'f=../x{1}'
 
 
-def test_intruder_payloads_are_not_normalised(client: TestClient, vault: dict, server: RawServer) -> None:
+def test_intruder_payloads_are_not_normalised(client: TestClient, workspace: dict, server: RawServer) -> None:
     """
     A traversal payload in the path arrives as a traversal.
     """
 
-    attack = create_attack(client, vault['id'], server, template=template('/files/§x§'), payload_sets=[values('../../etc/passwd', '..%2f..%2fx')])
+    attack = create_attack(client, server, template=template('/files/§x§'), payload_sets=[values('../../etc/passwd', '..%2f..%2fx')])
 
-    client.post(f'/api/v1/vaults/{vault["id"]}/attacks/{attack["id"]}/start')
-    finished(client, vault['id'], attack['id'])
+    client.post(f'/api/v1/attacks/{attack["id"]}/start')
+    finished(client, attack['id'])
 
     assert sorted(server.targets()) == ['/files/..%2f..%2fx', '/files/../../etc/passwd']
 
@@ -179,13 +179,13 @@ def test_scan_client_sends_as_written_and_follows_redirects(server: RawServer) -
     assert server.targets() == ['/a/../b', '/next']
 
 
-def test_proxy_changes_neither_request_nor_response(client: TestClient, vault: dict, settings: Settings, server: RawServer) -> None:
+def test_proxy_changes_neither_request_nor_response(client: TestClient, workspace: dict, settings: Settings, server: RawServer) -> None:
     """
     The target passes as written; the response keeps its length and gains
     no header.
     """
 
-    started = client.post('/api/v1/proxy/start', json={'vault_id': vault['id']})
+    started = client.post('/api/v1/proxy/start', json={})
 
     assert started.status_code == 200, started.text
 
@@ -197,13 +197,13 @@ def test_proxy_changes_neither_request_nor_response(client: TestClient, vault: d
     assert body == b'hello' and names == {b'content-length', b'x-only', b'connection'}
 
 
-def test_proxy_does_not_hide_a_response_cut_short(client: TestClient, vault: dict, settings: Settings, server: RawServer) -> None:
+def test_proxy_does_not_hide_a_response_cut_short(client: TestClient, workspace: dict, settings: Settings, server: RawServer) -> None:
     """
     A body shorter than declared ends the client's connection.
     """
 
     server.answers.append(b'HTTP/1.1 200 OK\r\nContent-Length: 50\r\n\r\nhello')
-    client.post('/api/v1/proxy/start', json={'vault_id': vault['id']})
+    client.post('/api/v1/proxy/start', json={})
 
     answer = through_proxy(settings.PROXY_PORT, f'GET http://127.0.0.1:{server.port}/ HTTP/1.1\r\nHost: x\r\n\r\n'.encode())
 

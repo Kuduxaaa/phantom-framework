@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Files: the vault's file workspace. The sidebar holds the places and
+ * Files: the workspace's file workspace. The sidebar holds the places and
  * the folder tree Notes shares; the main panel lists the place shown or
  * the open file with its viewer and inspector. Upload takes several
  * files at once (or a drop onto the list); New names a text file in
@@ -17,11 +17,11 @@ import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import { t } from '@/i18n'
 import { useFilesStore } from '@/stores/files'
 import { useNoteFoldersStore } from '@/stores/noteFolders'
-import { useVaultsStore } from '@/stores/vaults'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 const files = useFilesStore()
 const folders = useNoteFoldersStore()
-const vaults = useVaultsStore()
+const workspace = useWorkspaceStore()
 const route = useRoute()
 const router = useRouter()
 
@@ -80,7 +80,7 @@ function openLinked(): void {
   const id = Number(route.query.file)
   const next = Number.isInteger(id) && id > 0 ? id : null
 
-  if (route.name === 'files' && vaults.activeId !== null && next !== files.activeId) {
+  if (route.name === 'files' && workspace.ready && next !== files.activeId) {
     void files.open(next)
   }
 }
@@ -91,7 +91,7 @@ onMounted(() => {
   openLinked()
 })
 
-watch([() => route.query.file, () => vaults.activeId], openLinked)
+watch([() => route.query.file, () => workspace.ready], openLinked)
 
 watch(() => files.activeId, (id) => {
   const current = route.query.file ? Number(route.query.file) : null
@@ -110,7 +110,7 @@ watch(() => files.activeId, (id) => {
   <PMainPanel>
     <input ref="picker" type="file" multiple hidden @change="picked" />
 
-    <PEmptyTorii v-if="vaults.activeId === null" :title="t('files.empty.noVault')" :hint="t('files.empty.noVaultHint')" />
+    <PEmptyTorii v-if="!workspace.ready" :title="t('files.empty.noWorkspace')" :hint="t('files.empty.noWorkspaceHint')" />
 
     <template v-else>
       <div v-if="naming" class="p-files__naming">

@@ -3,7 +3,7 @@ Asset graph, sync and import preview tools.
 
 The graph is read from stored relations only: no tool here sends
 traffic. `asset_sync` derives new assets from research data already in
-the vault (flows, targets, scans, findings); rebuilding is left to the
+the workspace (flows, targets, scans, findings); rebuilding is left to the
 user. Imports can only be previewed by agents (`dry_run`).
 """
 
@@ -16,7 +16,6 @@ from app.core.assets.limits import DEFAULT_GRAPH_NODES, MAX_GRAPH_DEPTH, MAX_GRA
 from app.core.redaction import redact_data, redact_text
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.asset_params import Reviews, Scopes, Types, criteria
-from app.mcp.tools.params import VaultId
 from app.schemas.assets import ImportRequest
 
 
@@ -30,7 +29,6 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('asset_graph', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
     async def asset_graph(
-        vault_id:         VaultId,
         focus:            Annotated[Optional[int], Field(description='Asset id to centre on; omit for the filtered inventory.')] = None,
         depth:            Annotated[int, Field(ge=1, le=MAX_GRAPH_DEPTH, description='Hops from the focus asset.')] = 1,
         types:            Types = None,
@@ -53,7 +51,7 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            graph = await services.assets.graph.graph(vault_id, criteria(types, reviews, scopes), focus, depth, limit, include_findings)
+            graph = await services.assets.graph.graph(criteria(types, reviews, scopes), focus, depth, limit, include_findings)
 
         record = graph.model_dump(mode='json')
 
@@ -67,9 +65,9 @@ def register(toolkit: Toolkit) -> None:
         return {**record, **disclosure.marker}
 
     @toolkit.tool('asset_sync', requires=(Resource.WORKSPACE, Action.UPDATE), idempotent=True)
-    async def asset_sync(vault_id: VaultId) -> Dict[str, Any]:
+    async def asset_sync() -> Dict[str, Any]:
         """
-        Add what the vault's stored research data shows to the inventory: hosts, services,
+        Add what the workspace's stored research data shows to the inventory: hosts, services,
         endpoints and technologies of captured flows past the last sync, and the assets of
         targets, scans and findings. New assets are `discovered`. Sends no traffic.
 
@@ -79,13 +77,12 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            result = await services.assets.sync.sync(vault_id)
+            result = await services.assets.sync.sync()
 
         return result.model_dump(mode='json')
 
     @toolkit.tool('asset_import_preview', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
     async def asset_import_preview(
-        vault_id: VaultId,
         format:   Annotated[Literal['csv', 'json', 'openapi'], Field(description='csv (type,value,... header), json (list of {type, value}) or openapi (JSON/YAML).')],
         content:  Annotated[str, Field(min_length=1, max_length=MAX_IMPORT_BYTES, description='The file as text.')],
         base_url: Annotated[Optional[str], Field(description='Absolute API URL when the OpenAPI description has none.', max_length=2048)] = None,
@@ -102,7 +99,7 @@ def register(toolkit: Toolkit) -> None:
         payload = ImportRequest(format=format, content=content, dry_run=True, base_url=base_url)
 
         async with toolkit.services() as services:
-            result = await services.assets.imports.run(vault_id, payload)
+            result = await services.assets.imports.run(payload)
 
         record = result.model_dump(mode='json')
 
