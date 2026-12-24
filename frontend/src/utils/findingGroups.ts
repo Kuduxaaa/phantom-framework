@@ -70,7 +70,7 @@ export function findingPlace(finding: Pick<Finding, 'affected_url' | 'target_ide
 export function findingDetail(finding: Pick<Finding, 'title'>): string {
   const detail = TITLE.exec(finding.title)?.[2] ?? ''
 
-  return detail.replace(/ [A-Z]{3,7} \S+$/, '').replace(/^the account /, '')
+  return detail.replace(/(^| )[A-Z]{3,7} \S+$/, '').replace(/^the account /, '')
 }
 
 /**

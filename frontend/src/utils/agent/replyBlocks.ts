@@ -7,11 +7,22 @@
  */
 
 import type { Inline } from '@/utils/notes/inline'
+import { isLinkKind } from '@/utils/notes/links'
 import type { Block } from '@/utils/notes/markdown'
 
 const SECTION_LEVEL = 3
 
 const BARE = /^[^\p{L}\p{N}]*$/u
+
+const MARK = /\[\[([a-z_]+)(?::(\d+))?\]\]/g
+
+/**
+ * A reply without reference marks nothing can open (`[[scope:1]]`, a tool
+ * name in brackets): they read as plain words.
+ */
+export function readableMarks(text: string): string {
+  return text.replace(MARK, (whole, kind: string, id?: string) => (id && isLinkKind(kind) ? whole : [kind.replaceAll('_', ' '), id].filter(Boolean).join(' ')))
+}
 
 /**
  * Whether a paragraph's inline nodes are bold text alone, apart from

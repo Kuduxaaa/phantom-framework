@@ -18,6 +18,7 @@ from app.core.proxy.handler.tunnel_hold import TunnelHoldMixin
 from app.core.proxy.handler.wire import log_headers, read_headers, split_request_line, status_code
 from app.core.proxy.handler.ws_capture import WsCaptureMixin
 from app.core.proxy.upstream import UpstreamConnection
+from app.core.scope_patterns import netloc
 
 
 class TunnelMixin(TunnelHoldMixin, WsCaptureMixin):
@@ -84,9 +85,8 @@ class TunnelMixin(TunnelHoldMixin, WsCaptureMixin):
 
         request_headers_raw, request_headers = await read_headers(client_reader)
         method, target, version = split_request_line(request_line)
-        netloc = upstream.host if upstream.port == 443 else f'{upstream.host}:{upstream.port}'
 
-        exchange = self._new_exchange(method, f'https://{netloc}{target}', request_headers, version)
+        exchange = self._new_exchange(method, f'https://{netloc("https", upstream.host, upstream.port)}{target}', request_headers, version)
         expects_continue = header_has(request_headers, 'expect', '100-continue')
         plan = await self._plan(exchange, tunnel=True)
 

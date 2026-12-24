@@ -16,6 +16,14 @@ describe('groupFindings', () => {
     expect(groups.map((group) => [group.name, group.findings.map((item) => item.id)])).toEqual([['Broken access control', [3, 1]], ['Reflected XSS', [2]]])
   })
 
+  it('names a scanner finding by its weakness and keeps the place out of the detail', () => {
+    const sort = finding(1, 'SQL injection: GET /api/products', { cwe_id: 'CWE-89' })
+    const search = finding(2, 'SQL injection: POST /api/search', { cwe_id: 'CWE-89' })
+
+    expect(groupFindings([sort, search]).map((group) => [group.name, group.findings.length])).toEqual([['SQL injection', 2]])
+    expect(findingDetail(sort)).toBe('')
+  })
+
   it('orders groups by their worst finding and keeps different CWEs apart', () => {
     const groups = groupFindings([finding(1, ana), finding(2, bob, { cwe_id: 'CWE-862', severity: 'CRITICAL' })])
 

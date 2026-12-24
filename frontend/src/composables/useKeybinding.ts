@@ -4,6 +4,8 @@
  * The handler receives the original `KeyboardEvent` and is responsible for
  * `preventDefault` if needed. Keys match in every keyboard layout
  * (`utils/keys.ts`), so Ctrl+K works with a Georgian layout too.
+ * A key the focused field already used (Ctrl+B is bold in a text box) is
+ * left alone.
  */
 
 import { onMounted, onBeforeUnmount } from 'vue'
@@ -33,7 +35,7 @@ export function useKeybinding(
   opts: KeybindingOptions = {},
 ): void {
   function onKeyDown(event: KeyboardEvent): void {
-    if (matches(event, key, opts)) handler(event)
+    if (!event.defaultPrevented && matches(event, key, opts)) handler(event)
   }
   onMounted(() => window.addEventListener('keydown', onKeyDown))
   onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))

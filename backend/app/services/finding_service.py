@@ -419,8 +419,9 @@ class FindingService(BaseService):
         Fold a fresh report of a weakness already found at one place into the
         finding that holds it, so one weakness stays one finding but keeps
         the strongest the scan saw: the highest severity, and the report
-        that actually shows the response bytes (its evidence and title) over
-        one that only names the issue.
+        that actually shows the response bytes (its evidence, title and
+        description, which belong together) over one that only names the
+        issue.
         """
 
         changed = False
@@ -433,6 +434,12 @@ class FindingService(BaseService):
         if not self._has_reflection(existing.evidence) and self._has_reflection(values.get('evidence')):
             existing.evidence = values.get('evidence')
             existing.title = values.get('title') or existing.title
+            existing.description = values.get('description') or existing.description
+            existing.affected_parameter = values.get('affected_parameter') or existing.affected_parameter
+            changed = True
+
+        if not existing.remediation and values.get('remediation'):
+            existing.remediation = values['remediation']
             changed = True
 
         if changed:
@@ -487,6 +494,7 @@ class FindingService(BaseService):
                 cwe_id             = weakness,
                 affected_url       = values.get('affected_url'),
                 affected_parameter = values.get('affected_parameter'),
+                any_parameter      = signature_id is not None,
             )
 
             if same_weakness is not None:

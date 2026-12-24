@@ -129,7 +129,7 @@ const vaults: VaultsMessages = {
     addHeader:   'Добавить заголовок',
     addCookie:   'Добавить cookie',
     checkUrl:    'URL проверки',
-    checkHint:   'Запрос, который удаётся только после входа, например /api/me',
+    checkHint:   'Запрос, который удаётся только после входа, например https://shop.example/api/me',
     expect:      'Ожидаемый статус',
     expectText:  'Ответ содержит',
     never:       'не проверялась',

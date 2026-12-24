@@ -2,7 +2,7 @@ id: xss-reflected-executable
 name: Reflected XSS - Executable Context
 version: 2.1
 author: GochaOqradze
-severity: high
+severity: medium
 description: >
   Detects reflected cross-site scripting by injecting context-aware
   payloads through URL parameters and confirming they are reflected in an

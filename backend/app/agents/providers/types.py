@@ -153,7 +153,7 @@ class ErrorEvent:
         code: Stable error code (`ERROR_CODES`).
         message: What happened, safe to show (never a credential).
         retry_after: Seconds the provider asked to wait, if any.
-        transient: A network failure that one retry may fix.
+        transient: A passing failure that a retry may fix.
     """
 
     code:        str

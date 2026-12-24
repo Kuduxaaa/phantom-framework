@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * A reference to a research object inside a note: its kind and current
- * label, opening the object on click. A deleted or unreachable object is
+ * label, opening the object on click. A request also shows its number,
+ * since several often share one address. A deleted or unreachable object is
  * shown struck through as missing and cannot be opened.
  */
 
@@ -35,7 +36,7 @@ const label = computed<string>(() => maskText(props.alias ?? props.link?.label ?
     :title="exists ? `Open ${kindLabel(kind).toLowerCase()} ${id}` : `${kindLabel(kind)} ${id} no longer exists`"
     @click="openObject(kind, id)"
   >
-    <span class="p-note-ref__kind">{{ kindLabel(kind) }}</span>
+    <span class="p-note-ref__kind">{{ kindLabel(kind) }}{{ kind === 'flow' && link?.label && !alias ? ` #${id}` : '' }}</span>
     <span class="p-note-ref__label">{{ label }}</span>
     <span v-if="!exists" class="p-note-ref__missing">missing</span>
   </button>

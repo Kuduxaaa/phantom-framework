@@ -2,7 +2,7 @@ id: fuzz-param-ssti
 name: Template Injection - Parameter Fuzzing
 version: 1.0
 author: Phantom Team
-severity: medium
+severity: high
 info:
   cwe-id: CWE-1336
 description: >

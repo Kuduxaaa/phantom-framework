@@ -10,10 +10,25 @@ describe('history search language', () => {
     expect(terms).toEqual({
       text: 'login color:red', mime: 'json', body: 'session expired',
       since: Date.parse('2026-11-30T00:00:00Z'), until: Date.parse('2026-11-30T18:00:00Z'), source: null, label: null,
+      status: null, method: null, host: null, path: null, port: null,
     })
     expect(parseSearch('source:repeater').source).toBe('replay')
     expect(parseSearch('until:2026-11-30').until).toBe(Date.parse('2026-12-01T00:00:00Z'))
     expect(parseSearch('since:yesterday').text).toBe('since:yesterday')
+  })
+
+  it('finds a status, a method, a host, a path and a port', () => {
+    const live = { ...row, port: 8443, status: 404, method: 'POST' as const }
+
+    for (const search of ['8443', '404', 'app.test:8443/api', 'status:404', 'status:4xx', 'method:post', 'port:8443 host:app path:/login']) {
+      expect(rowMatchesSearch(live, search), search).toBe(true)
+    }
+
+    for (const search of ['9999', 'status:5xx', 'method:get', 'port:443', 'path:/other']) {
+      expect(rowMatchesSearch(live, search), search).toBe(false)
+    }
+
+    expect(parseSearch('status:oops').text).toBe('status:oops')
   })
 
   it('tests a live row, never by body', () => {

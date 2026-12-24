@@ -77,3 +77,21 @@ def test_source_keeps_one_origin(client: TestClient, vault: dict) -> None:
     assert found('source:repeater') == [ids[1]] == found('source:replay')
     assert found('source:har') == [ids[2]]
     assert parse_search('source:carrier').text == 'source:carrier'
+
+
+def test_status_method_host_path_and_port(client: TestClient, vault: dict) -> None:
+    ids = seed_flows(client, vault['id'], [
+        {'host': 'shop.test', 'port': 8443, 'path': '/api/orders', 'method': 'GET', 'status_code': 200},
+        {'host': 'shop.test', 'port': 80, 'path': '/api/orders', 'method': 'POST', 'status_code': 404},
+        {'host': 'cdn.test', 'port': 80, 'path': '/a.js', 'method': 'GET', 'status_code': 403},
+    ])
+
+    def found(search: str) -> list:
+        return sorted(flow['id'] for flow in client.get(f'/api/v1/vaults/{vault["id"]}/flows', params={'search': search}).json())
+
+    assert found('8443') == ids[:1] and found('404') == [ids[1]]
+    assert found('shop.test:8443/api') == ids[:1]
+    assert found('status:404') == [ids[1]] and found('status:4xx') == ids[1:]
+    assert found('method:post') == [ids[1]] and found('port:80 host:cdn') == [ids[2]]
+    assert found('path:/orders status:2xx') == ids[:1]
+    assert parse_search('status:oops').text == 'status:oops'

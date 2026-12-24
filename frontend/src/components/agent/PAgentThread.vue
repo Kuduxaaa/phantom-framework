@@ -61,6 +61,7 @@ const working = computed(() => workingState(props.rows, props.online))
 const turns = computed(() => threadTurns(visibleRows(props.rows)))
 const replying = computed<number | null>(() => props.rows.flatMap((row) => (row.kind === 'task' && row.task.state === 'running' && isPlainReply(row.task) ? [row.task.id] : []))[0] ?? null)
 const latest = computed<string | null>(() => latestAgentTurn(turns.value))
+const lastMessage = computed<number | null>(() => props.rows.flatMap((row) => (row.kind === 'message' ? [row.message.id] : [])).at(-1) ?? null)
 const replies = computed(() => new Map<string, Reply | null>(turns.value.map((turn) => [turn.key, turn.speaker === 'agent' ? turnReply(turn.items, (message) => maskText(text(message))) : null])))
 const streamed = computed<number>(() => props.rows.reduce((sum, row) => sum + (row.kind === 'message' ? messages.streams[row.message.id]?.text.length ?? 0 : 0), 0))
 
@@ -148,7 +149,9 @@ defineExpose({ follow })
             :gap="messages.streams[item.message.id]?.gap"
             :online="online"
             :busy="replying !== null"
+            :last="!working && item.message.id === lastMessage"
             @retry="messages.retry(item.message)"
+            @again="messages.send(item.message.conversation_id, t('agent.turn.againText'), [])"
           />
         </template>
 

@@ -1,7 +1,7 @@
 """
 One model round of a turn: stream the answer into the conversation as
 it arrives (deltas coalesced into small pieces), collect the tool calls
-and the usage, and retry once when a transient network error happened
+and the usage, and retry a few times when a transient error happened
 before anything was produced.
 
 A model that reasons visibly (DeepSeek's `reasoning_content`, Anthropic
@@ -12,6 +12,7 @@ tools, a reasoning model) sends the answer only at the end.
 """
 
 import asyncio
+import time
 
 from typing import Optional
 
@@ -34,7 +35,9 @@ FLUSH_CHARS = 64
 
 FLUSH_SECONDS = 0.08
 
-RETRY_DELAY = 1.0
+RETRY_DELAYS = (1.0, 4.0, 10.0)
+
+RETRY_WITHIN = 60.0
 
 
 class Channel:
@@ -189,14 +192,19 @@ async def once(adapter: Adapter, request: ChatRequest, stream: RoundStream) -> C
 
 async def run_round(adapter: Adapter, request: ChatRequest, stream: RoundStream) -> Collected:
     """
-    Stream one answer, retrying once on a transient network error that
-    happened before any text, reasoning or call was produced.
+    Stream one answer, retrying after growing pauses on a transient error
+    that happened before any text, reasoning or call was produced. A
+    provider that already took a minute to fail is not asked again.
     """
 
+    started = time.monotonic()
     got = await once(adapter, request, stream)
 
-    if got.error is not None and got.error.transient and not got.text and not got.reasoning and not got.calls:
-        await asyncio.sleep(RETRY_DELAY)
+    for delay in RETRY_DELAYS:
+        if got.error is None or not got.error.transient or got.text or got.reasoning or got.calls or time.monotonic() - started > RETRY_WITHIN:
+            break
+
+        await asyncio.sleep(max(delay, got.error.retry_after or 0))
 
         got = await once(adapter, request, stream)
 

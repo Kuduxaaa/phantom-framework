@@ -13,6 +13,8 @@ const thread = {
     you:        'You, {time}',
     retry:      'Retry',
     agentError: 'The agent reported an error.',
+    again:      'Try again',
+    againText:  'Please try again.',
     writing:    'Writing',
     gap:        'Part of this reply was missed; the full text appears when it completes.',
   },

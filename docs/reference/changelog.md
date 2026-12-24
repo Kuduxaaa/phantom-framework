@@ -9,6 +9,18 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **Scanner findings read like findings.** The title names the weakness and
+  the place, and each one says what it means, how to fix it, which input is
+  affected and what proved it ([Findings](../guides/findings.md)).
+- **History search understands more**: `status:4xx`, `method:POST`, `host:`,
+  `path:`, `port:`, or just `host:8443/path`
+  ([History](../guides/proxy/history.md)).
+- **A model that is briefly unavailable is asked again** before a reply
+  fails, and a failed reply has Try again
+  ([Model providers](../agents/model-providers.md)).
+- Ctrl+B in a text box makes text bold and no longer folds the sidebar too.
+- Headers that are not valid UTF-8, IPv6 addresses, malformed addresses and
+  very large ids no longer cause a server error.
 - **Scan any address straight away.** Choose New scan, paste an address and
   start; the host becomes a target by itself ([Scans](../guides/scans.md)).
 - **Scope is a switch, off to begin with.** Turn it on when a client or a

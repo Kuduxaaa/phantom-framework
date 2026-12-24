@@ -127,7 +127,7 @@ const vaults = {
     addHeader:   'Add header',
     addCookie:   'Add cookie',
     checkUrl:    'Check URL',
-    checkHint:   'A request that only succeeds while signed in, e.g. /api/me',
+    checkHint:   'A request that only succeeds while signed in, e.g. https://shop.example/api/me',
     expect:      'Expected status',
     expectText:  'Answer contains',
     never:       'never checked',

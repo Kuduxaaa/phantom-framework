@@ -2,7 +2,7 @@ id: xss-via-header
 name: XSS via HTTP Request Headers
 version: 1.0
 author: Phantom Team
-severity: high
+severity: medium
 info:
   cwe-id: CWE-79
 description: >

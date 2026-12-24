@@ -20,6 +20,8 @@ import ssl
 from dataclasses import dataclass
 from typing import Dict, Optional, Tuple
 
+from app.core.scope_patterns import netloc
+
 
 TIMEOUT = 6.0
 
@@ -123,8 +125,7 @@ async def handshake(address: str, port: int, tls: bool, host: str, path: str) ->
         context.verify_mode = ssl.CERT_NONE
 
     key = base64.b64encode(os.urandom(16)).decode('ascii')
-    default = 443 if tls else 80
-    host_header = host if port == default else f'{host}:{port}'
+    host_header = netloc('https' if tls else 'http', host, port)
 
     try:
         reader, writer = await asyncio.wait_for(

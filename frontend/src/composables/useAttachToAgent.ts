@@ -64,15 +64,20 @@ export function useAttachToAgent() {
 
   /**
    * Put a research task into the composer: its references and its
-   * instruction after any text already written.
+   * instruction after any text already written, once however often it is
+   * asked for.
    */
   function start(task: TaskDraft): void {
     const before = composer.draft.text.trim()
 
     composer.attach(task.refs)
-    composer.setText(before ? `${before}
+
+    if (!before.includes(task.text)) {
+      composer.setText(before ? `${before}
 
 ${task.text}` : task.text)
+    }
+
     composer.focusTick += 1
     reveal()
   }

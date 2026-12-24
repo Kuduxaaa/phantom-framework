@@ -2,7 +2,7 @@ id: fuzz-param-rce
 name: Remote Code Execution - Parameter Fuzzing
 version: 1.0
 author: Phantom Team
-severity: medium
+severity: high
 info:
   cwe-id: CWE-78
 description: >

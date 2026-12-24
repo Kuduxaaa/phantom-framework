@@ -168,6 +168,7 @@ class FindingRepository(BaseRepository[Finding]):
         cwe_id:             str,
         affected_url:       Optional[str],
         affected_parameter: Optional[str],
+        any_parameter:      bool = False,
     ) -> Optional[Finding]:
         """
         Find an existing finding of the same weakness at the same place,
@@ -180,6 +181,9 @@ class FindingRepository(BaseRepository[Finding]):
             cwe_id: Normalised CWE of the new finding.
             affected_url: Affected URL.
             affected_parameter: Affected parameter, if any.
+            any_parameter: Whether the parameter is left out. Signatures
+                stop at their first match, so which parameter of a page
+                they name depends on timing and must not change the count.
 
         Returns:
             Existing equivalent finding or None.
@@ -189,9 +193,11 @@ class FindingRepository(BaseRepository[Finding]):
             Finding.target_id == target_id,
             Finding.cwe_id == cwe_id,
             Finding.affected_url == affected_url,
-            Finding.affected_parameter == affected_parameter,
         )
 
-        result = await self.session.execute(query)
+        if not any_parameter:
+            query = query.where(Finding.affected_parameter == affected_parameter)
+
+        result = await self.session.execute(query.order_by(Finding.id))
 
         return result.scalars().first()

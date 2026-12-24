@@ -27,6 +27,7 @@ from app.core.proxy.handler.bodies import buffer_body
 from app.core.proxy.handler.capture_hooks import CaptureMixin
 from app.core.proxy.handler.wire import read_headers, split_request_line
 from app.core.proxy.upstream import UpstreamConnection
+from app.core.scope_patterns import netloc
 from app.core.tls import tls_failure_message
 
 
@@ -224,9 +225,8 @@ class ConnectMixin(CaptureMixin):
 
             _, headers = await read_headers(client_reader)
             method, target, version = split_request_line(request_line)
-            netloc = host if port == 443 else f'{host}:{port}'
 
-            exchange = self._new_exchange(method, f'https://{netloc}{target}', headers, version)
+            exchange = self._new_exchange(method, f'https://{netloc("https", host, port)}{target}', headers, version)
 
             if not header_has(headers, 'expect', '100-continue'):
                 buffered = await buffer_body(client_reader, headers, request_framing(headers), self._settings.body_limit)

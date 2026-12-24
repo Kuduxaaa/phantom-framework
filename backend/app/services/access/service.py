@@ -31,6 +31,7 @@ from app.core.events import EventBus
 from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundError, PermissionDeniedError
 from app.core.redaction import in_agent_call
 from app.core.scope import extract_host
+from app.core.scope_patterns import netloc
 from app.core.sessions.profile import ProfileValues
 from app.models import AccessCheck, AccessExpectation, AccessRow, AccessStatus, Finding, ProxyFlow
 from app.repositories import (
@@ -746,10 +747,8 @@ class AccessService(BaseService):
         account = next((item for item in check.accounts if item['key'] == account_key), {'name': account_key, 'role': None})
         title, impact = wording(row, account.get('name', account_key), account.get('role'), account_key == SIGNED_OUT)
         target_id = await self._target_for(vault_id, row.host)
-        default_port = 443 if row.scheme == 'https' else 80
-        netloc = row.host if row.port == default_port else f'{row.host}:{row.port}'
         signed_out = account_key == SIGNED_OUT
-        affected_url = f'{row.scheme}://{netloc}{row.path}'
+        affected_url = f'{row.scheme}://{netloc(row.scheme, row.host, row.port)}{row.path}'
         cwe = 'CWE-306' if signed_out else 'CWE-639'
         fix = FIX_SIGNED_OUT if signed_out else FIX_OTHER_ACCOUNT
 

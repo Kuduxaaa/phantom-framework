@@ -80,11 +80,13 @@ export function isPlainReply(task: Task): boolean {
 /**
  * The rows worth showing: a plain reply's task is left out while it runs
  * or waits for an approval (the Working line, the text and the approval
- * card say so) and once it is done. Paused, failed and cancelled ones
- * stay.
+ * card say so), once it is done, and once an error message tells why it
+ * failed. Paused and cancelled ones stay.
  */
 export function visibleRows(rows: TimelineRow[]): TimelineRow[] {
-  return rows.filter((row) => row.kind !== 'task' || !isPlainReply(row.task) || !['running', 'awaiting_approval', 'completed'].includes(row.task.state))
+  const explained = new Set(rows.flatMap((row) => (row.kind === 'message' && row.message.type === 'error' ? [row.message.task_id] : [])))
+
+  return rows.filter((row) => row.kind !== 'task' || !isPlainReply(row.task) || !(['running', 'awaiting_approval', 'completed'].includes(row.task.state) || (row.task.state === 'failed' && explained.has(row.task.id))))
 }
 
 /**

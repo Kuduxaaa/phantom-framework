@@ -48,6 +48,10 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/FindingsView.vue'),
   },
   {
+    path: '/findings/:id(\\d+)',
+    redirect: (to) => ({ path: '/findings', query: { finding: String(to.params.id) } }),
+  },
+  {
     path: '/assets',
     name: 'assets',
     meta: { title: 'Assets' },

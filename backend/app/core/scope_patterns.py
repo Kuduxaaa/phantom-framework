@@ -51,6 +51,18 @@ def split_port(pattern: str) -> Tuple[str, Optional[int]]:
     return host.strip('[]'), int(port)
 
 
+def netloc(scheme: str, host: str, port: Optional[int]) -> str:
+    """
+    The authority of a URL: the host, with brackets around an IPv6
+    literal, and the port unless it is the scheme's own.
+    """
+
+    if port is None or port == (443 if scheme in ('https', 'wss') else 80):
+        return f'[{host}]' if ':' in host else host
+
+    return join_port(host, port)
+
+
 def join_port(host: str, port: Optional[int]) -> str:
     """
     `host:port`, with brackets around an IPv6 literal; the host alone

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import List, Optional, Sequence
 
-from sqlalchemy import ColumnElement, and_, exists, func, or_, select
+from sqlalchemy import ColumnElement, String, and_, cast, exists, func, or_, select
 
 from app.core.proxy.search_terms import SearchTerms, parse_search
 from app.repositories.bytes_match import contains_bytes
@@ -30,8 +30,7 @@ class FlowMatch:
         hosts: Any of these exact hosts.
         methods: Any of these HTTP methods.
         status_classes: Any of these status families, e.g. 4 for 4xx.
-        search: A history search: words in the host or path, and the
-            `type:`, `body:`, `since:` and `until:` operators
+        search: A history search: words and operators such as `status:`
             (`app.core.proxy.search_terms`).
         tag_ids: Flows carrying any of these tags.
         bookmarked: Only bookmarked (True) or not bookmarked (False) flows.
@@ -109,10 +108,34 @@ def search_conditions(terms: SearchTerms) -> List[ColumnElement]:
     if terms.text:
         pattern = f'%{terms.text.lower()}%'
 
-        conditions.append(or_(
+        places = [
             func.lower(ProxyFlow.host).like(pattern),
             func.lower(ProxyFlow.path).like(pattern),
-        ))
+            func.lower(ProxyFlow.host + ':' + cast(ProxyFlow.port, String) + ProxyFlow.path).like(pattern),
+        ]
+
+        if terms.text.isascii() and terms.text.isdigit() and len(terms.text) <= 5:
+            places += [ProxyFlow.port == int(terms.text), ProxyFlow.status_code == int(terms.text)]
+
+        conditions.append(or_(*places))
+
+    if terms.status:
+        conditions.append(ProxyFlow.status_code == terms.status)
+
+    if terms.family:
+        conditions.append(status_condition([terms.family]))
+
+    if terms.port is not None:
+        conditions.append(ProxyFlow.port == terms.port)
+
+    if terms.method:
+        conditions.append(func.upper(ProxyFlow.method) == terms.method)
+
+    if terms.host:
+        conditions.append(func.lower(ProxyFlow.host).like(f'%{terms.host}%'))
+
+    if terms.path:
+        conditions.append(func.lower(ProxyFlow.path).like(f'%{terms.path}%'))
 
     if terms.mime:
         conditions.append(func.lower(ProxyFlow.mime_type).like(f'%{terms.mime}%'))

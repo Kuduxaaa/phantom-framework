@@ -22,6 +22,7 @@ from app.core.agents.context import require
 from app.core.agents.permissions import Action, Resource
 from app.core.bounty import report_formats as formats
 from app.core.bounty.readiness import readiness, ready
+from app.core.scope_patterns import netloc
 from app.models import BountyProgram, BountyScopeSnapshot, FileAttachment, Finding, FindingRequest, ProxyFlow, ReportDraft, Target
 from app.schemas.report_drafts import CheckRead, DraftHandoff, DraftRead, DraftUpdate
 from app.services.agents.access import refuse_agents
@@ -117,9 +118,7 @@ class ReportDraftService(BaseService):
         requests = []
 
         for method, scheme, host, port, path, query, status in flows:
-            default = 443 if scheme == 'https' else 80
-            netloc = host if port == default else f'{host}:{port}'
-            requests.append((method, f'{scheme}://{netloc}{path}{"?" + query if query else ""}', status))
+            requests.append((method, f'{scheme}://{netloc(scheme, host, port)}{path}{"?" + query if query else ""}', status))
 
         files = (await self.session.execute(
             select(FileAttachment.name).where(FileAttachment.vault_id == vault_id, FileAttachment.object_kind == 'finding', FileAttachment.object_id == finding_id).order_by(FileAttachment.id)

@@ -5,7 +5,10 @@ A search is words and operators:
 
     login type:json body:"session expired" since:2026-11-30 until:2026-12-01T18:00
 
-- free words match the host or the path (case-insensitive substring);
+- free words match the host or the path (case-insensitive substring); a
+  number also matches that port or status, and `host:port` both;
+- `status:` matches a status (`404`) or a family (`4xx`);
+- `method:`, `host:`, `path:` and `port:` match that part of the request;
 - `type:` matches the response content type (`json`, `text/html`);
 - `body:` matches the stored request or response body (case-sensitive
   bytes, as captured: a compressed body only matches once decoded, which
@@ -34,6 +37,8 @@ TOKEN = re.compile(r'(\w+):"([^"]*)"|(\w+):(\S+)|"([^"]*)"|(\S+)')
 
 MAX_VALUE = 200
 
+FAMILY = re.compile(r'^([1-5])(?:xx)?$', re.IGNORECASE)
+
 SOURCES = {'browser': 'proxy', 'proxy': 'proxy', 'repeater': 'replay', 'replay': 'replay', 'intruder': 'intruder', 'import': 'import', 'har': 'import', 'scan': 'scan'}
 
 
@@ -50,10 +55,16 @@ class SearchTerms:
     until:  Optional[datetime] = None
     source: Optional[str] = None
     label:  Optional[str] = None
+    status: Optional[int] = None
+    family: Optional[int] = None
+    method: Optional[str] = None
+    host:   Optional[str] = None
+    path:   Optional[str] = None
+    port:   Optional[int] = None
 
     @property
     def empty(self) -> bool:
-        return not any((self.text, self.mime, self.body, self.since, self.until, self.source, self.label))
+        return not any((self.text, self.mime, self.body, self.since, self.until, self.source, self.label, self.status, self.family, self.method, self.host, self.path, self.port))
 
 
 def moment(value: str, end: bool) -> Optional[datetime]:
@@ -87,7 +98,7 @@ def parse_search(search: Optional[str]) -> SearchTerms:
         return SearchTerms()
 
     words: List[str] = []
-    values = {'mime': None, 'body': None, 'since': None, 'until': None, 'source': None, 'label': None}
+    values = {'mime': None, 'body': None, 'since': None, 'until': None, 'source': None, 'label': None, 'status': None, 'family': None, 'method': None, 'host': None, 'path': None, 'port': None}
 
     for match in TOKEN.finditer(search):
         key = (match.group(1) or match.group(3) or '').lower()
@@ -106,6 +117,21 @@ def parse_search(search: Optional[str]) -> SearchTerms:
         elif key == 'label' and value:
             values['label'] = value.lower()
 
+        elif key == 'status' and FAMILY.match(value):
+            values['family'] = int(value[0])
+
+        elif key == 'status' and re.fullmatch(r'[1-5]\d\d', value):
+            values['status'] = int(value)
+
+        elif key == 'port' and value.isascii() and value.isdigit() and int(value) <= 65535:
+            values['port'] = int(value)
+
+        elif key == 'method' and value:
+            values['method'] = value.upper()
+
+        elif key in ('host', 'path') and value:
+            values[key] = value.lower()
+
         elif key in ('since', 'until') and moment(value, key == 'until'):
             values[key] = moment(value, key == 'until')
 
@@ -114,4 +140,4 @@ def parse_search(search: Optional[str]) -> SearchTerms:
 
     text = ' '.join(words).strip() or None
 
-    return SearchTerms(text=text, mime=values['mime'], body=values['body'], since=values['since'], until=values['until'], source=values['source'], label=values['label'])
+    return SearchTerms(text=text, mime=values['mime'], body=values['body'], since=values['since'], until=values['until'], source=values['source'], label=values['label'], status=values['status'], family=values['family'], method=values['method'], host=values['host'], path=values['path'], port=values['port'])

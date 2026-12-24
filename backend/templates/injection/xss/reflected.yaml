@@ -2,7 +2,7 @@ id: xss-reflected
 name: Reflected XSS - Tag Injection Detection
 version: 1.0
 author: Phantom Team
-severity: high
+severity: medium
 info:
   cwe-id: CWE-79
   confidence: firm

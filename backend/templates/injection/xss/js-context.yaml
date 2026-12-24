@@ -2,7 +2,7 @@ id: xss-js-context
 name: Reflected XSS in JavaScript Context
 version: 1.0
 author: Phantom Team
-severity: high
+severity: medium
 info:
   cwe-id: CWE-79
 description: >

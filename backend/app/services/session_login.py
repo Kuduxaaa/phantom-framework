@@ -22,6 +22,7 @@ from sqlalchemy import select
 
 from app.core.exceptions import InvalidValueError, NotFoundError, PhantomError
 from app.core.agents.context import in_agent_call
+from app.core.scope_patterns import netloc
 from app.core.sessions.login import Extraction, LoginError, draft_step, extract, merge_jar, references, render, scrub_flow, set_cookies, to_references
 from app.core.sessions.profile import JarCookie, ProfileValues, apply_profile
 from app.models import ProxyFlow
@@ -184,9 +185,7 @@ class SessionLoginService(SessionProfileService):
                     body = None
 
             query = f'?{flow.query}' if flow.query else ''
-            default = 443 if flow.scheme == 'https' else 80
-            netloc = flow.host if flow.port == default else f'{flow.host}:{flow.port}'
-            url = f'{flow.scheme}://{netloc}{flow.path}{query}'
+            url = f'{flow.scheme}://{netloc(flow.scheme, flow.host, flow.port)}{flow.path}{query}'
             steps.append(LoginStep(**draft_step(flow.method, url, [tuple(pair) for pair in flow.request_headers or []], body, values)))
 
         current = LoginRecipe(**row.login) if row.login else None

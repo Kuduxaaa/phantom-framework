@@ -42,7 +42,8 @@ def extract_host(value: str) -> str:
         value: Anything a user may type as a target (URL, host, wildcard).
 
     Returns:
-        Lower-cased host without scheme, credentials, port, path or trailing dot.
+        Lower-cased host without scheme, credentials, port, path or trailing dot;
+        empty when there is none, so a malformed address is never in scope.
     """
 
     candidate = value.strip()
@@ -54,7 +55,11 @@ def extract_host(value: str) -> str:
     if '://' not in candidate:
         candidate = f'//{candidate}'
 
-    host = (urlsplit(candidate).hostname or '').rstrip('.').lower()
+    try:
+        host = (urlsplit(candidate).hostname or '').rstrip('.').lower()
+
+    except ValueError:
+        return ''
 
     return _to_ascii(host)
 

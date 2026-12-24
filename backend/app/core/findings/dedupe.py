@@ -17,6 +17,8 @@ from dataclasses import dataclass
 from typing import Optional
 from urllib.parse import parse_qsl, urlsplit
 
+from app.core.scope_patterns import join_port
+
 
 DEFAULT_PORTS = {'http': 80, 'https': 443}
 
@@ -84,7 +86,7 @@ def normal_url(url: Optional[str]) -> str:
     host = (parts.hostname or '').lower()
 
     if port is not None and DEFAULT_PORTS.get(scheme) != port:
-        host = f'{host}:{port}'
+        host = join_port(host, port)
 
     path = parts.path or '/'
 

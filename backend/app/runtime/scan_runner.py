@@ -43,7 +43,7 @@ from app.core.scope import extract_host
 from app.core.sessions.profile import ProfileValues
 from app.engines.http import ScopedHTTPClient, SessionRejected
 from app.engines.registry import EngineRegistry
-from app.models import Finding, Scan, ScanStatus, Signature, Target, TargetStatus
+from app.models import Finding, Scan, ScanStatus, Signature, SignatureSource, Target, TargetStatus
 from app.models.scan import ACTIVE_STATUSES
 from app.repositories import PayloadCollectionRepository, PayloadItemRepository, ScanRepository, SignatureRepository
 from app.repositories.reach import scan_policy
@@ -753,7 +753,7 @@ class ScanRunner:
             definition = await self._resolve_payload_refs(session, signature.signature_id, compiled.definition, state, loaded)
 
             if definition is not None:
-                prepared.append({'pk': signature.id, 'definition': definition})
+                prepared.append({'pk': signature.id, 'builtin': signature.source == SignatureSource.BUILTIN, 'definition': definition})
 
         return prepared
 
@@ -942,7 +942,7 @@ class ScanRunner:
             state.matched_signatures.add(report.signature_pk)
 
         if len(state.observed) < MAX_OBSERVED:
-            state.observed.append({'signature_pk': report.signature_pk, 'title': report.title, 'severity': report.severity, 'url': report.affected_url, 'finding_id': record.finding.id if record.finding is not None else None})
+            state.observed.append({'signature_pk': report.signature_pk, 'title': record.finding.title if record.finding is not None else report.title, 'severity': record.finding.severity if record.finding is not None else report.severity, 'url': report.affected_url, 'finding_id': record.finding.id if record.finding is not None else None})
 
         if record.finding is not None:
             state.confirmed_ids.add(record.finding.id)

@@ -4,7 +4,7 @@ streaming a POST as server-sent events, and turning HTTP and network
 failures into `ErrorEvent`s with stable codes (`failures`).
 
 An adapter never retries and never logs request or response content; the
-runtime decides about the one retry for transient network errors.
+runtime decides about retrying transient errors.
 """
 
 import asyncio

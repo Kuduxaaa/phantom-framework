@@ -105,7 +105,7 @@ export function scanFacts(scan: ScanRecord): Fact[] {
     ].filter(Boolean)
 
     if (crawler.browser_urls) {
-      inputs.push(`${counted(crawler.browser_urls, 'address')} from the browser`)
+      inputs.push(`${counted(crawler.browser_urls, 'address', 'addresses')} from the browser`)
     }
 
     facts.push({ label: 'Pages crawled', value: (crawler.pages_crawled ?? 0).toLocaleString(), hint: inputs.join(', ') || undefined })

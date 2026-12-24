@@ -16,6 +16,7 @@ from app.core.proxy.capture import CapturedExchange
 from app.core.proxy.content import content_codings, decode_content, is_textual, media_type, sniff_mime
 from app.core.scope import ScopePolicy
 from app.core.scope_patterns import join_port
+from app.core.wire_text import storable, storable_pairs
 from app.models import FlowSource, ProxyFlow, WsSession
 from app.repositories.annotation_mark import AnnotationMark
 from app.schemas.proxy import BodyKind, BodyPart, FlowDetail, FlowSummary, MessageBody
@@ -50,19 +51,19 @@ def flow_values(
         'scheme':             exchange.scheme,
         'host':               exchange.host[:255],
         'port':               exchange.port,
-        'path':               exchange.path,
-        'query':              exchange.query,
+        'path':               storable(exchange.path),
+        'query':              storable(exchange.query),
         'http_version':       exchange.http_version,
-        'request_headers':    [list(pair) for pair in exchange.request_headers],
+        'request_headers':    storable_pairs(exchange.request_headers),
         'request_body':       exchange.request.getvalue() or None,
         'request_size':       exchange.request.size,
         'request_truncated':  exchange.request.truncated,
         'status_code':        exchange.status_code,
-        'response_headers':   [list(pair) for pair in exchange.response_headers],
+        'response_headers':   storable_pairs(exchange.response_headers),
         'response_body':      exchange.response.getvalue() or None,
         'response_size':      exchange.response.size,
         'response_truncated': exchange.response.truncated,
-        'mime_type':          exchange.mime_type,
+        'mime_type':          storable(exchange.mime_type),
         'duration_ms':        exchange.duration_ms,
         'in_scope':           policy.covers_host(join_port(exchange.host, exchange.port)),
         'error':              exchange.error,

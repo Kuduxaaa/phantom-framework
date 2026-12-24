@@ -2,7 +2,7 @@ id: xss-polyglot
 name: XSS Polyglot Payload Detection
 version: 1.0
 author: GochaOqradze, BRuteLogic, RodoAssis
-severity: high
+severity: medium
 info:
   cwe-id: CWE-79
 description: >

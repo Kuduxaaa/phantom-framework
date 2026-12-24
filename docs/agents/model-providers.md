@@ -171,9 +171,10 @@ open provider tasks are cancelled with `restart`, never resumed), then
 runs up to 100 rounds: budget check, stream (deltas through the Phase B
 streaming API, first piece at once then small batches, finalize), usage
 row, function calls. Stop cancels the task; the runtime cancels the
-stream at once and the partial answer is finalized. One retry, after 1 s,
-only for a transient network error before anything was produced; every
-other failure posts an error message with the code and fails the task.
+stream at once and the partial answer is finalized. Up to three
+retries, after 1, 4 and 10 s, for a passing failure (network, gateway
+error, short rate limit) before anything was produced; every other
+failure posts an error message with the code and fails the task.
 
 A message sent while a turn runs redirects it: the model reads it before
 its next round, calls it had asked for that did not start yet are skipped,

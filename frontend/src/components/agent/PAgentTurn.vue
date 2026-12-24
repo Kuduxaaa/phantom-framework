@@ -7,7 +7,8 @@
  * highlighted code with Copy in its own scrolling box, reference chips
  * that open their module; a bold-only line becomes a section heading,
  * `replyBlocks.ts`), streaming with a thin vermillion caret that never
- * shifts the layout, and errors with what went wrong. A complete reply
+ * shifts the layout, and errors with what went wrong and, on the last
+ * one, Try again. A complete reply
  * gets its evidence line (`PAgentEvidence`): the references it cites,
  * checked against the vault, also label the chips in its text.
  */
@@ -19,7 +20,7 @@ import type { BridgeRef, Message } from '@/api/bridgeTypes'
 import { t } from '@/i18n'
 import { formatClock } from '@/i18n/format'
 import { deliveryLabel, messageShape } from '@/utils/agent/activity'
-import { replyBlocks } from '@/utils/agent/replyBlocks'
+import { readableMarks, replyBlocks } from '@/utils/agent/replyBlocks'
 import { parseMarkdown } from '@/utils/notes/markdown'
 import { maskText } from '@/utils/secrets'
 import PAgentEvidence from './PAgentEvidence.vue'
@@ -33,14 +34,16 @@ interface Props {
   gap?:    boolean
   online:  boolean
   busy?:   boolean
+  last?:   boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   gap:  false,
   busy: false,
+  last: false,
 })
 
-const emit = defineEmits<{ retry: [] }>()
+const emit = defineEmits<{ retry: []; again: [] }>()
 
 const links = ref(new Map<string, NoteLink>())
 
@@ -48,8 +51,9 @@ function checked(found: NoteLink[]): void {
   links.value = new Map(found.map((link) => [`${link.kind}:${link.id}`, link]))
 }
 
+const failure = computed<string[]>(() => maskText(props.message.content).split('\n\n').filter(Boolean))
 const shape = computed(() => messageShape(props.message))
-const blocks = computed(() => replyBlocks(parseMarkdown(props.text)))
+const blocks = computed(() => replyBlocks(parseMarkdown(readableMarks(props.text))))
 const refs = computed<BridgeRef[]>(() => props.message.refs ?? [])
 const note = computed<string | null>(() => deliveryLabel(props.message.delivery, props.online, props.message.failed_reason, props.busy))
 
@@ -77,7 +81,9 @@ const time = computed<string>(() => {
   </article>
 
   <article v-else-if="shape === 'error'" class="p-turn p-turn--error" role="alert">
-    <div class="p-turn__body">{{ maskText(message.content) || t('agent.turn.agentError') }}</div>
+    <div class="p-turn__body">{{ failure[0] ?? t('agent.turn.agentError') }}</div>
+    <div v-if="failure.length > 1" class="p-turn__cause">{{ failure.slice(1).join('\n') }}</div>
+    <button v-if="last" type="button" class="p-turn__again" @click="emit('again')">{{ t('agent.turn.again') }}</button>
   </article>
 
   <p v-else-if="shape === 'system'" class="p-turn p-turn--system">{{ maskText(message.content) }}</p>

@@ -158,6 +158,27 @@ async def handle_integrity_error(_request: Request, _error: IntegrityError) -> J
     )
 
 
+async def handle_overflow(_request: Request, error: OverflowError) -> JSONResponse:
+    """
+    Answer an id or number the database cannot hold as a malformed value.
+
+    Args:
+        _request: Incoming request (unused).
+        error: Raised by the database driver.
+
+    Returns:
+        JSON error response.
+    """
+
+    if 'SQLite' not in str(error):
+        raise error
+
+    return JSONResponse(
+        status_code = status.HTTP_422_UNPROCESSABLE_CONTENT,
+        content     = error_body('invalid_value', 'A number in the request is too large'),
+    )
+
+
 def register_error_handlers(app: FastAPI) -> None:
     """
     Install the error handlers on an application.
@@ -169,3 +190,4 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(PhantomError, handle_phantom_error)
     app.add_exception_handler(RequestValidationError, handle_validation_error)
     app.add_exception_handler(IntegrityError, handle_integrity_error)
+    app.add_exception_handler(OverflowError, handle_overflow)

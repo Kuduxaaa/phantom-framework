@@ -17,6 +17,7 @@ from typing import Any, AsyncIterator, Dict, List
 
 from app.core.exceptions import ProviderFailedError
 from app.agents.providers.base import Adapter, parsed_arguments
+from app.agents.providers.failures import CONTEXT_WORDS
 from app.agents.providers.types import (
     ChatMessage,
     ChatRequest,
@@ -90,7 +91,12 @@ class ChunkReader:
         events: List[StreamEvent] = []
 
         if isinstance(chunk.get('error'), dict):
-            return [ErrorEvent('unavailable', str(chunk['error'].get('message') or 'The provider failed'))]
+            message = str(chunk['error'].get('message') or 'The provider failed')
+
+            if any(word in message.lower() for word in CONTEXT_WORDS):
+                return [ErrorEvent('context_exceeded', message)]
+
+            return [ErrorEvent('unavailable', message, transient=True)]
 
         for choice in chunk.get('choices') or []:
             delta = choice.get('delta') or {}

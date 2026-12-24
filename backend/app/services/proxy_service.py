@@ -273,14 +273,17 @@ class ProxyService(BaseService):
         vault = await self.vaults.get(vault_id)
         url = payload.url if '://' in payload.url else f'https://{payload.url}'
 
-        if not vault.scope.allows(url):
-            raise ScopeViolationError(extract_host(url) or url, vault.name)
-
         try:
             parsed = httpx.URL(url)
 
         except httpx.InvalidURL as error:
             raise InvalidValueError(f'Invalid URL: {error}', details={'field': 'url'}) from error
+
+        if not extract_host(url):
+            raise InvalidValueError('The URL names no valid host', details={'field': 'url'})
+
+        if not vault.scope.allows(url):
+            raise ScopeViolationError(extract_host(url) or url, vault.name)
 
         named = next((value for name, value in payload.headers if name.strip().lower() == 'host' and not vault.scope.covers_host(host_of(value) or value)), None)
 

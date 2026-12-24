@@ -30,6 +30,7 @@ from app.core.proxy.handler.base import logger
 from app.core.proxy.handler.capture_hooks import CaptureMixin
 from app.core.proxy.intercept import DROPPED, Action, InterceptPlan, RequestMessage, ResponseMessage
 from app.core.proxy.upstream import UpstreamConnection
+from app.core.scope_patterns import netloc
 
 
 MAX_BODY = 256 * 1024 * 1024
@@ -122,15 +123,15 @@ class H2TunnelMixin(CaptureMixin):
         pseudo, headers = split(raw)
         method = pseudo.get(':method', 'GET').upper()
         path = pseudo.get(':path', '/')
-        netloc = upstream.host if upstream.port == 443 else f'{upstream.host}:{upstream.port}'
-        authority = pseudo.get(':authority') or netloc
+        place = netloc('https', upstream.host, upstream.port)
+        authority = pseudo.get(':authority') or place
 
         if method == 'CONNECT':
             await client.reset(stream.id, ErrorCodes.REFUSED_STREAM)
 
             return
 
-        exchange = self._new_exchange(method, f'https://{netloc}{path}', headers, 'HTTP/2')
+        exchange = self._new_exchange(method, f'https://{place}{path}', headers, 'HTTP/2')
         upstream_stream: Optional[Stream] = None
 
         try:

@@ -2,7 +2,7 @@ id: crlf-injection
 name: CRLF Injection / HTTP Response Splitting
 version: 1.0
 author: GochaOqradze
-severity: high
+severity: medium
 description: >
   Detects CRLF injection vulnerabilities by injecting carriage return and
   line feed characters with a Set-Cookie header. If the injected cookie

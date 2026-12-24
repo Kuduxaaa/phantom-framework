@@ -22,7 +22,7 @@ defineExpose({ focus })
 <template>
   <label class="p-history__search">
     <PIcon name="search" :size="14" />
-    <input ref="input" title="Words in the host or path, or type:, body:, since:, until:" v-model="search" type="search" autocomplete="off" spellcheck="false" placeholder="Search" aria-label="Search history: words in the host or path, type:, body:, since:, until:" @keydown.esc="search = ''" />
+    <input ref="input" title="Words, a port or a status, or status:, method:, host:, path:, type:, body:, since:, until:" v-model="search" type="search" autocomplete="off" spellcheck="false" placeholder="Search" aria-label="Search history: words, a port or a status, or operators such as status: and body:" @keydown.esc="search = ''" />
     <kbd v-if="!search">/</kbd>
   </label>
 </template>

@@ -1,6 +1,7 @@
 import asyncio
 import itertools
 import json
+import re
 from typing import Dict, Any, List, Optional
 from urllib.parse import urljoin, urlparse
 
@@ -649,7 +650,7 @@ class SignatureScanner:
             'method': request_config.get('method', 'GET'),
             'status_code': response.get('status_code'),
             'extracted': extracted,
-            'reflection': self._reflection(response),
+            'reflection': self._reflection(response) or self._matched_text(response, request_matchers or signature.get('matchers', [])),
             'metadata': signature.get('metadata', {}),
         }
 
@@ -692,6 +693,38 @@ class SignatureScanner:
 
         return None
     
+    def _matched_text(self, response: Dict[str, Any], matchers: List[Dict[str, Any]]) -> Optional[str]:
+        """
+        The part of the body that a word or regex matcher recognised, such
+        as a database error, with a little text around it. None when the
+        match came from something else, such as a status or a delay.
+        """
+
+        body = response.get('body')
+
+        if not isinstance(body, str) or not body:
+            return None
+
+        for matcher in matchers:
+            if matcher.get('negative') or matcher.get('part', 'body') != 'body':
+                continue
+
+            for pattern in matcher.get('regex') or []:
+                try:
+                    found = re.search(pattern, body, re.MULTILINE | re.DOTALL)
+
+                except re.error:
+                    continue
+
+                if found and found.group(0).strip():
+                    return self._excerpt(body, found.group(0)[:200])[:400]
+
+            for word in matcher.get('words') or []:
+                if isinstance(word, str) and len(word) >= 4 and word in body:
+                    return self._excerpt(body, word)[:400]
+
+        return None
+
     @staticmethod
     def _uses_oob(signature: Dict[str, Any]) -> bool:
         """

@@ -9,10 +9,12 @@ templates. Every match is reported as one finding per signature.
 
 import asyncio
 import copy
+import re
 
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 from urllib.parse import urlsplit, urlunsplit
 
+from app.core.findings.weakness import weakness_of
 from app.core.scanners.injection import expand_injection_paths
 from app.core.scanners.signature_scanner import SignatureScanner
 from app.engines.base import Engine, FindingReport, ScanContext
@@ -37,6 +39,27 @@ def strip_query(url: str) -> str:
     parts = urlsplit(url)
 
     return urlunsplit((parts.scheme, parts.netloc, parts.path, '', ''))
+
+
+
+def parameter_of(matches: List[Dict[str, Any]]) -> Optional[str]:
+    """
+    The query parameter that carried the payload of the first match, or
+    None when it went elsewhere (a path, a header, a body).
+    """
+
+    if not matches:
+        return None
+
+    url, payload = str(matches[0].get('url') or ''), matches[0].get('payload')
+    start = url.find(str(payload)) if payload else -1
+
+    if start < 0:
+        return None
+
+    name = re.search(r'[?&]([^=&?#]+)=[^&]*$', url[:start])
+
+    return name.group(1)[:200] if name else None
 
 
 @engine_registry.register
@@ -155,14 +178,30 @@ class SignatureEngine(Engine):
         if metadata.get('limitations'):
             evidence['limitations'] = str(metadata['limitations']).strip()[:2000]
 
+        title = str(definition.get('name') or definition.get('id'))
+        description = (definition.get('description') or '').strip() or None
+        remediation = metadata.get('remediation')
+        known = weakness_of(metadata.get('cwe_id'))
+
+        if known is not None and entry.get('builtin'):
+            place = f'{matches[0].get("method") or "GET"} {urlsplit(first_url).path or "/"}' if first_url else 'this host'
+            title = f'{known.name}: {place}'
+            description = known.meaning
+            evidence['signature'] = str(definition.get('name') or definition.get('id'))
+
+        if known is not None and not remediation:
+            remediation = known.fix
+
         return FindingReport(
-            title        = str(definition.get('name') or definition.get('id')),
+            title        = title,
             severity     = str(definition.get('severity') or 'info').lower(),
             affected_url = strip_query(first_url) if first_url else None,
             signature_pk = entry.get('pk'),
-            description  = (definition.get('description') or '').strip() or None,
-            remediation  = metadata.get('remediation'),
+            description  = description,
+            remediation  = remediation,
             cwe_id       = metadata.get('cwe_id'),
             evidence     = evidence,
             confidence   = metadata.get('confidence'),
+
+            affected_parameter = parameter_of(matches),
         )

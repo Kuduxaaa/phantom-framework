@@ -4,7 +4,8 @@ Provider failures as stable codes (`docs/agents/model-providers.md`):
 `context_exceeded` (413 or a context message), `invalid_model` (404, or
 400 naming the model), `unavailable` (5xx, redirects, connection
 failures), `interrupted` (a stream cut short), `bad_request`. Network
-failures are marked transient (one retry may fix them).
+failures, gateway errors and short rate limits are marked transient (a
+retry may fix them).
 """
 
 import json
@@ -17,6 +18,10 @@ from app.agents.providers.types import ErrorEvent
 
 
 MESSAGE_LIMIT = 300
+
+PASSING = (500, 502, 503, 504, 529)
+
+SHORT_WAIT = 20.0
 
 CONTEXT_WORDS = ('context length', 'context_length', 'maximum context', 'too many tokens', 'prompt is too long', 'token limit', 'context window')
 
@@ -43,7 +48,7 @@ def http_failure(status: int, body: str, headers: Mapping[str, str], clean: Call
         return ErrorEvent('auth', message)
 
     if status == 429:
-        return ErrorEvent('rate_limit', message, retry_after=retry_after)
+        return ErrorEvent('rate_limit', message, retry_after=retry_after, transient=retry_after is not None and retry_after <= SHORT_WAIT)
 
     if status == 413 or any(word in lowered for word in CONTEXT_WORDS):
         return ErrorEvent('context_exceeded', message)
@@ -52,7 +57,7 @@ def http_failure(status: int, body: str, headers: Mapping[str, str], clean: Call
         return ErrorEvent('invalid_model', message)
 
     if status >= 500:
-        return ErrorEvent('unavailable', message, retry_after=retry_after)
+        return ErrorEvent('unavailable', message, retry_after=retry_after, transient=status in PASSING and (retry_after or 0) <= SHORT_WAIT)
 
     return ErrorEvent('bad_request', message)
 

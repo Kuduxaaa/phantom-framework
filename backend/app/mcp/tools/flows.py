@@ -46,7 +46,7 @@ def register(toolkit: Toolkit) -> None:
         host:           Annotated[Optional[str], Field(description='Exact host.', max_length=255)] = None,
         method:         Annotated[Optional[str], Field(description='HTTP method, e.g. "POST".', max_length=16)] = None,
         status_class:   Annotated[Optional[int], Field(ge=1, le=5, description='Status class: 2 = 2xx, 4 = 4xx, ...')] = None,
-        search:         Annotated[Optional[str], Field(description='Words in the host or path, and operators type:json, body:"text", since:2026-11-30, until:2026-11-30T18:00.', max_length=255)] = None,
+        search:         Annotated[Optional[str], Field(description='Words in the host or path, and operators status:404 (or 4xx), method:post, host:, path:, port:, type:json, body:"text", since:2026-11-30, until:2026-11-30T18:00.', max_length=255)] = None,
         hosts:          Annotated[Optional[List[Host]], Field(description='Any of these exact hosts.', max_length=MAX_QUERY_HOSTS)] = None,
         methods:        Annotated[Optional[List[Method]], Field(description='Any of these methods.', max_length=MAX_QUERY_METHODS)] = None,
         status_classes: Annotated[Optional[List[StatusClass]], Field(description='Any of these status classes (1-5).', max_length=5)] = None,

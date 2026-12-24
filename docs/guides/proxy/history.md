@@ -151,7 +151,10 @@ The search field (and `search` on the route, saved views and the
 
 | Write | Finds |
 |---|---|
-| `login` | Host or path containing the words |
+| `login`, `shop.test:8443/api` | Host, port and path containing the words |
+| `8443`, `404` | A number also finds that port or status |
+| `status:404`, `status:4xx` | A response status, or a family |
+| `method:post`, `host:api`, `path:/orders`, `port:8443` | That part of the request |
 | `type:json` | Response content type containing `json` |
 | `body:token` or `body:"session expired"` | Request or response body containing the text |
 | `since:2026-11-30`, `until:2026-11-30T18:00` | Captured on or after, or before; a date covers the whole day (UTC) |

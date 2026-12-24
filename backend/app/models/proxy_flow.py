@@ -17,7 +17,10 @@ from sqlalchemy import (
 )
 
 from sqlalchemy.orm import relationship, backref
+from sqlalchemy.types import TypeDecorator
 
+from app.core.scope_patterns import netloc
+from app.core.wire_text import storable_pairs
 from app.models.base import BaseModel
 from app.models.flow_blob import FlowBlob
 
@@ -52,6 +55,19 @@ class FlowKind(str, enum.Enum):
 
     HTTP      = 'http'
     WEBSOCKET = 'websocket'
+
+
+class HeaderPairs(TypeDecorator):
+    """
+    Header pairs as JSON. Rows written before undecodable bytes were
+    handled hold lone surrogates; they are made readable on the way out.
+    """
+
+    impl = JSON
+    cache_ok = True
+
+    def process_result_value(self, value, _dialect):
+        return storable_pairs(value) if value else value
 
 
 class ProxyFlow(BaseModel):
@@ -89,13 +105,13 @@ class ProxyFlow(BaseModel):
     query = Column(Text, nullable=True)
     http_version = Column(String(16), nullable=True)
 
-    request_headers = Column(JSON, default=lambda: [])
+    request_headers = Column(HeaderPairs, default=lambda: [])
     request_sha = Column(String(64), nullable=True, index=True)
     request_size = Column(Integer, default=0)
     request_truncated = Column(Boolean, default=False)
 
     status_code = Column(Integer, nullable=True, index=True)
-    response_headers = Column(JSON, default=lambda: [])
+    response_headers = Column(HeaderPairs, default=lambda: [])
     response_sha = Column(String(64), nullable=True, index=True)
     response_size = Column(Integer, default=0)
     response_truncated = Column(Boolean, default=False)
@@ -182,8 +198,7 @@ class ProxyFlow(BaseModel):
             Absolute URL including non-default port and query string.
         """
 
-        default_port = 443 if self.scheme == 'https' else 80
-        netloc = self.host if self.port == default_port else f'{self.host}:{self.port}'
         query = f'?{self.query}' if self.query else ''
+        path = self.path if self.path.startswith('/') else f'/{self.path}'
 
-        return f'{self.scheme}://{netloc}{self.path}{query}'
+        return f'{self.scheme}://{netloc(self.scheme, self.host, self.port)}{path}{query}'

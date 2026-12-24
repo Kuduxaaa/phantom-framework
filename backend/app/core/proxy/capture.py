@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from typing import Iterable, List, Optional, Protocol, Tuple
 
 from app.core.proxy.capture_budget import MemoryBudget, Reservation
+from app.core.scope_patterns import netloc
 
 
 Headers = List[Tuple[str, str]]
@@ -195,15 +196,9 @@ class CapturedExchange:
             URL including a non-default port and the query string.
         """
 
-        default_port = 443 if self.scheme == 'https' else 80
-        netloc = self.host if self.port == default_port else f'{self.host}:{self.port}'
-
-        if ':' in self.host:
-            netloc = f'[{self.host}]' if self.port == default_port else f'[{self.host}]:{self.port}'
-
         query = f'?{self.query}' if self.query else ''
 
-        return f'{self.scheme}://{netloc}{self.path}{query}'
+        return f'{self.scheme}://{netloc(self.scheme, self.host, self.port)}{self.path}{query}'
 
     @property
     def mime_type(self) -> Optional[str]:
