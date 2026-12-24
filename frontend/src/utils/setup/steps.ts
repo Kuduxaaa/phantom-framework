@@ -1,11 +1,10 @@
 /**
  * The steps of the first-run onboarding and what the footer may do on
- * each: how it looks, what will be tested, and the model that works in
- * it. After the last one the app opens.
+ * each: how it looks, and the model that works in it. After the last one
+ * the app opens, general and with an empty scope: nothing asks what will
+ * be tested.
  *
- * The target is required on a workstation without one, and optional when
- * research already exists or in a development preview. The agent step is
- * always optional: a model Phantom calls itself, or an external agent
+ * The agent step is always optional: a model Phantom calls itself, or an external agent
  * with a token, whose plaintext stays in memory for the rest of the flow
  * so moving back never loses it. Enter runs the primary action unless
  * focus is on something that handles Enter itself; Escape goes one step
@@ -13,11 +12,9 @@
  * menu or focus is in a text field.
  */
 
-import type { WelcomeMode } from './guard'
+export type StepKey = 'look' | 'agent'
 
-export type StepKey = 'look' | 'vault' | 'agent'
-
-export const STEPS: readonly StepKey[] = ['look', 'vault', 'agent']
+export const STEPS: readonly StepKey[] = ['look', 'agent']
 
 /**
  * Where the agent step stands: choosing a provider, its key and model, a
@@ -25,17 +22,13 @@ export const STEPS: readonly StepKey[] = ['look', 'vault', 'agent']
  */
 export type AgentStage = 'pick' | 'model' | 'connected' | 'clients' | 'token' | 'issued'
 
-export type PrimaryAction = 'continue' | 'createVault' | 'skipVault' | 'later' | 'connect' | 'createToken' | 'open'
+export type PrimaryAction = 'continue' | 'later' | 'connect' | 'createToken' | 'open'
 
 export interface FlowFacts {
-  vaultRequired: boolean
-  vaultCreated:  boolean
-  vaultDraft:    boolean
-  vaultValid:    boolean
-  agentStage:    AgentStage
-  modelReady:    boolean
-  tokenValid:    boolean
-  busy:          boolean
+  agentStage: AgentStage
+  modelReady: boolean
+  tokenValid: boolean
+  busy:       boolean
 }
 
 export interface KeyFacts {
@@ -53,13 +46,6 @@ const OWN_ENTER = ['TEXTAREA', 'BUTTON', 'A', 'SELECT']
 const OWN_KEYS = ['combobox', 'listbox', 'menu', 'menuitem', 'option', 'dialog']
 
 const TYPING = ['INPUT', 'TEXTAREA']
-
-/**
- * Whether this flow must create a vault before going on.
- */
-export function vaultRequired(mode: WelcomeMode, vaults: number): boolean {
-  return mode !== 'preview' && vaults === 0
-}
 
 /**
  * The position of a step, from 0.
@@ -88,14 +74,6 @@ export function previousStep(step: StepKey): StepKey | null {
  * What the primary footer button does on a step.
  */
 export function primaryAction(step: StepKey, facts: FlowFacts): PrimaryAction {
-  if (step === 'vault') {
-    if (facts.vaultCreated) {
-      return 'continue'
-    }
-
-    return facts.vaultDraft || facts.vaultRequired ? 'createVault' : 'skipVault'
-  }
-
   if (step === 'agent') {
     switch (facts.agentStage) {
       case 'connected':
@@ -122,10 +100,6 @@ export function canRunPrimary(step: StepKey, facts: FlowFacts): boolean {
   }
 
   const action = primaryAction(step, facts)
-
-  if (action === 'createVault') {
-    return facts.vaultValid
-  }
 
   if (action === 'connect') {
     return facts.modelReady

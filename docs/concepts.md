@@ -124,8 +124,8 @@ interface, so a person and an agent always see the same vault.
 
 ## A research session, end to end
 
-1. **Set the scope.** Name a domain on the first run, or write the rules
-   in Overview. Add the targets you intend to test.
+1. **Set the scope, if you have limits.** It is empty at first; write the
+   rules in Overview. Add the targets you intend to test.
 2. **Capture traffic.** Turn capture on, trust Phantom's CA in a
    dedicated browser profile and browse the application. Every exchange
    lands in the HTTP history, flagged in or out of scope.

@@ -1056,7 +1056,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
         policy = 'User only; scope on lab.localhost and 127.0.0.1 only; built through the normal services, named as sample data, deleted with the vault; once per workstation (409 after)',
         notes  = (
             ('mcp', 'not exposed: onboarding is the user\'s'),
-            ('gui', 'empty Vaults page and the command palette'),
+            ('gui', 'no page: made through the API'),
         ),
     ),
     Capability(

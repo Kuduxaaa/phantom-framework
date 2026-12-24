@@ -151,16 +151,6 @@ const shell = {
     close:  'Close',
   },
 
-  newVault: {
-    domain:      'Domain',
-    domainHint:  'A domain or an IP address. Paste a whole link if that is easier.',
-    scope:       'Scope',
-    scopeHint:   'One host, {pattern}, IP or CIDR range per line; add :port to allow only that port. Exclusions win. Only what you list may be tested.',
-    inScope:     'In scope',
-    outOfScope:  'Out of scope',
-    failed:      'Cannot save the domain',
-  },
-
   choice: {
     recommended: 'Recommended',
   },

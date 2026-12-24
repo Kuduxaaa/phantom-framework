@@ -1,12 +1,11 @@
 /**
- * The state of the first-run onboarding: the current step, what will be
- * tested (`useVaultForm`), and who works in it: a model Phantom calls
+ * The state of the first-run onboarding: the current step and who
+ * works in it: a model Phantom calls
  * (`useModelConnect`) or an external agent with a token (`useBridgeFlow`,
  * the same flow as Settings → AI & Agents → Add connection → Bridge).
  *
  * Each is a real backend object, created only when the user asks for it;
- * language and theme apply as soon as they are picked. The domain also
- * becomes the first target. An issued token stays in memory until the
+ * language and theme apply as soon as they are picked. An issued token stays in memory until the
  * onboarding closes. The agent step is the last: connecting a model, or
  * skipping, marks setup as complete (not in a development preview) and
  * opens the app. Step rules live in `utils/setup/steps.ts`.
@@ -14,21 +13,17 @@
 
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { targetsApi, vaultsApi } from '@/api/resources'
 import type { TokenIssued } from '@/api/connectionsTypes'
-import type { Vault } from '@/types'
 import type { BridgeClient } from '@/composables/useAiComposer'
 import { useBridgeFlow } from '@/composables/useBridgeFlow'
 import { useModelConnect } from '@/composables/useModelConnect'
-import { useVaultForm } from '@/composables/useVaultForm'
 import { t } from '@/i18n'
 import { useProvidersStore } from '@/stores/providers'
 import { useSetupStore } from '@/stores/setup'
-import { useVaultsStore } from '@/stores/vaults'
 import type { WelcomeMode } from '@/utils/setup/guard'
 import {
   type AgentStage, type FlowFacts, type PrimaryAction, type StepKey,
-  canGoBack, canRunPrimary, nextStep, previousStep, primaryAction, stepIndex, vaultRequired,
+  canGoBack, canRunPrimary, nextStep, previousStep, primaryAction, stepIndex,
 } from '@/utils/setup/steps'
 
 export interface IssuedAgent {
@@ -39,16 +34,12 @@ export interface IssuedAgent {
 export function useWelcomeFlow(mode: WelcomeMode) {
   const router = useRouter()
   const setup = useSetupStore()
-  const vaults = useVaultsStore()
 
-  const vault = useVaultForm()
   const bridge = useBridgeFlow()
   const model = useModelConnect()
   const providers = useProvidersStore()
 
   const step = ref<StepKey>('look')
-  const existing = ref<number>(setup.state?.vaults ?? 0)
-  const created = ref<Vault | null>(null)
   const agent = ref<IssuedAgent | null>(null)
   const external = ref<boolean>(false)
   const opening = ref<boolean>(false)
@@ -71,14 +62,10 @@ export function useWelcomeFlow(mode: WelcomeMode) {
   })
 
   const facts = computed<FlowFacts>(() => ({
-    vaultRequired: vaultRequired(mode, existing.value) && created.value === null,
-    vaultCreated:  created.value !== null,
-    vaultDraft:    vault.touched.value,
-    vaultValid:    vault.valid.value,
-    agentStage:    agentStage.value,
-    modelReady:    model.ready.value,
-    tokenValid:    bridge.form.problem.value === null,
-    busy:          vault.submitting.value || bridge.saving.value || model.saving.value || opening.value,
+    agentStage: agentStage.value,
+    modelReady: model.ready.value,
+    tokenValid: bridge.form.problem.value === null,
+    busy:       bridge.saving.value || model.saving.value || opening.value,
   }))
 
   const action = computed<PrimaryAction>(() => primaryAction(step.value, facts.value))
@@ -145,32 +132,6 @@ export function useWelcomeFlow(mode: WelcomeMode) {
   }
 
   /**
-   * Fill an empty workstation with the sample research instead of a
-   * domain, and go on.
-   */
-  async function sample(): Promise<void> {
-    if (facts.value.busy) {
-      return
-    }
-
-    opening.value = true
-    error.value = null
-
-    try {
-      const made = await vaultsApi.sample()
-
-      await vaults.load()
-      vaults.setActive(made.id)
-      created.value = vaults.active ?? null
-      advance()
-    } catch (failure) {
-      error.value = t('welcome.failed', { error: failure instanceof Error ? failure.message : String(failure) })
-    } finally {
-      opening.value = false
-    }
-  }
-
-  /**
    * Run the footer's primary action.
    */
   async function primary(): Promise<void> {
@@ -179,18 +140,6 @@ export function useWelcomeFlow(mode: WelcomeMode) {
     }
 
     const current = action.value
-
-    if (current === 'createVault') {
-      const made = await vault.submit()
-
-      if (made) {
-        created.value = made
-        await targetsApi.create(made.id, { identifier: made.target_domain, target_type: 'web', description: null }).catch(() => undefined)
-        advance()
-      }
-
-      return
-    }
 
     if (current === 'createToken') {
       const client = bridge.client.value ?? 'claude_code'
@@ -230,7 +179,7 @@ export function useWelcomeFlow(mode: WelcomeMode) {
     }
   }
 
-  return { mode, step, vault, bridge, model, external, created, agent, opening, error, facts, action, ready, backable, agentStage, back, finish, primary, sample, visit }
+  return { mode, step, bridge, model, external, agent, opening, error, facts, action, ready, backable, agentStage, back, finish, primary, visit }
 }
 
 export type WelcomeFlow = ReturnType<typeof useWelcomeFlow>

@@ -66,7 +66,7 @@ class VaultCreate(Schema):
 
     name:          Name
     platform:      PlatformType = PlatformType.CUSTOM
-    target_domain: HostPattern
+    target_domain: Optional[HostPattern] = None
     program_url:   Optional[HttpUrl] = None
     scope_rules:   Optional[ScopeRules] = None
     scope_enabled: Optional[bool] = Field(default=None, description='Whether the scope rules apply. Left out, they do when rules are given.')

@@ -2,7 +2,7 @@
 /**
  * The footer of the onboarding: the keyboard hints on the left, Back,
  * Skip for now (while connecting an agent) and the step's primary action
- * on the right (Continue, Skip, Connect, Create token, Open Phantom),
+ * on the right (Continue, Connect, Create token, Open Phantom),
  * named by `utils/setup/steps.ts`.
  */
 
@@ -23,15 +23,11 @@ const props = defineProps<Props>()
 const label = computed<string>(() => {
   const flow = props.flow
 
-  if (flow.vault.submitting.value || flow.bridge.saving.value || flow.model.saving.value) {
+  if (flow.bridge.saving.value || flow.model.saving.value) {
     return t('welcome.actions.creating')
   }
 
   switch (flow.action.value) {
-    case 'createVault':
-      return t('welcome.actions.createVault')
-    case 'skipVault':
-      return t('welcome.actions.skipVault')
     case 'later':
       return t('welcome.actions.later')
     case 'connect':
@@ -45,7 +41,7 @@ const label = computed<string>(() => {
   }
 })
 
-const quiet = computed<boolean>(() => ['skipVault', 'later'].includes(props.flow.action.value))
+const quiet = computed<boolean>(() => props.flow.action.value === 'later')
 </script>
 
 <template>

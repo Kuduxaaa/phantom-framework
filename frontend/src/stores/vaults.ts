@@ -1,7 +1,8 @@
 /**
  * The workspace the research lives in, which the backend calls a vault.
  *
- * There is one, made during setup; the interface does not ask which.
+ * There is one, made by itself and general: no domain, and an empty scope
+ * until the user adds rules. The interface does not ask which.
  * An older installation may hold several: the last one opened is
  * remembered in localStorage, and changing it re-subscribes the realtime
  * channel and reloads every store that depends on it.
@@ -96,7 +97,7 @@ export const useVaultsStore = defineStore('vaults', () => {
    * Make the workspace of an installation that has none.
    */
   function createEmpty(): Promise<Vault> {
-    return create({ name: 'Research', target_domain: 'localhost', scope_rules: { in: [], out: [] } })
+    return create({ name: 'Research' })
   }
 
   async function refresh(id: number): Promise<void> {

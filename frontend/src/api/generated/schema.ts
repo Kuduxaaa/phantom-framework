@@ -5062,7 +5062,7 @@ export interface ValidationReport {
 export interface VaultCreate {
   name: string
   platform?: PlatformType
-  target_domain: string
+  target_domain?: string | null
   program_url?: string | null
   scope_rules?: ScopeRules | null
   scope_enabled?: boolean | null

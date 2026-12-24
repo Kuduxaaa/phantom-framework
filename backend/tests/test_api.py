@@ -20,15 +20,21 @@ requests:
 """
 
 
-def test_vault_gets_default_scope(client: TestClient) -> None:
+def test_a_new_vault_starts_general_with_an_empty_scope(client: TestClient) -> None:
     """
-    A vault created without rules covers its domain and subdomains.
+    Nothing is in the scope until the user adds it; a vault created with
+    its scope on and no rules covers its domain and subdomains.
     """
 
-    response = client.post('/api/v1/vaults', json={'name': 'Program', 'target_domain': 'example.com'})
+    empty = {'in': [], 'out': [], 'in_urls': [], 'out_urls': []}
+    general = client.post('/api/v1/vaults', json={'name': 'Research'})
+    named = client.post('/api/v1/vaults', json={'name': 'Program', 'target_domain': 'example.com'}).json()
+    bounded = client.post('/api/v1/vaults', json={'name': 'Client', 'target_domain': 'example.com', 'scope_enabled': True}).json()
 
-    assert response.status_code == 201
-    assert response.json()['scope_rules'] == {'in': ['example.com', '*.example.com'], 'out': [], 'in_urls': [], 'out_urls': []}
+    assert general.status_code == 201
+    assert (general.json()['target_domain'], general.json()['scope_rules'], general.json()['scope_enabled']) == ('', empty, False)
+    assert named['scope_rules'] == empty and named['scope_enabled'] is False
+    assert bounded['scope_rules'] == {**empty, 'in': ['example.com', '*.example.com']}
 
 
 def test_target_scope_is_enforced(client: TestClient) -> None:

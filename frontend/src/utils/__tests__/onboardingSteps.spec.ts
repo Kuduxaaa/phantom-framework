@@ -1,24 +1,19 @@
 /**
- * The onboarding's step rules: order, whether the first vault is
- * required, what the primary action is and when it may run, and which
+ * The onboarding's step rules: order, what the primary action is and when it may run, and which
  * key presses continue or go back.
  */
 
 import { describe, expect, it } from 'vitest'
 import {
   type FlowFacts, type KeyFacts, STEPS,
-  canGoBack, canRunPrimary, enterContinues, escapeGoesBack, nextStep, previousStep, primaryAction, vaultRequired,
+  canGoBack, canRunPrimary, enterContinues, escapeGoesBack, nextStep, previousStep, primaryAction,
 } from '../setup/steps'
 
 const facts = (overrides: Partial<FlowFacts> = {}): FlowFacts => ({
-  vaultRequired: true,
-  vaultCreated:  false,
-  vaultDraft:    false,
-  vaultValid:    false,
-  agentStage:    'pick',
-  modelReady:    false,
-  tokenValid:    false,
-  busy:          false,
+  agentStage: 'pick',
+  modelReady: false,
+  tokenValid: false,
+  busy:       false,
   ...overrides,
 })
 
@@ -34,50 +29,21 @@ const key = (overrides: Partial<KeyFacts> = {}): KeyFacts => ({
 })
 
 describe('step order', () => {
-  it('runs look, target, agent', () => {
-    expect(STEPS).toEqual(['look', 'vault', 'agent'])
+  it('runs look, agent', () => {
+    expect(STEPS).toEqual(['look', 'agent'])
   })
 
   it('moves forward and back without leaving the list', () => {
-    expect(nextStep('look')).toBe('vault')
+    expect(nextStep('look')).toBe('agent')
     expect(nextStep('agent')).toBe('agent')
-    expect(previousStep('vault')).toBe('look')
+    expect(previousStep('agent')).toBe('look')
     expect(previousStep('look')).toBeNull()
-  })
-})
-
-describe('vaultRequired', () => {
-  it('requires a vault only on a workstation without one, outside a preview', () => {
-    expect(vaultRequired('first', 0)).toBe(true)
-    expect(vaultRequired('again', 0)).toBe(true)
-    expect(vaultRequired('first', 3)).toBe(false)
-    expect(vaultRequired('again', 1)).toBe(false)
-    expect(vaultRequired('preview', 0)).toBe(false)
   })
 })
 
 describe('primary action', () => {
   it('continues on the look step', () => {
     expect(primaryAction('look', facts())).toBe('continue')
-  })
-
-  it('creates a required vault and waits for a valid form', () => {
-    expect(primaryAction('vault', facts())).toBe('createVault')
-    expect(canRunPrimary('vault', facts())).toBe(false)
-    expect(canRunPrimary('vault', facts({ vaultDraft: true, vaultValid: true }))).toBe(true)
-  })
-
-  it('skips an optional vault left empty, creates one once filled in', () => {
-    const optional = facts({ vaultRequired: false })
-
-    expect(primaryAction('vault', optional)).toBe('skipVault')
-    expect(canRunPrimary('vault', optional)).toBe(true)
-    expect(primaryAction('vault', { ...optional, vaultDraft: true })).toBe('createVault')
-    expect(canRunPrimary('vault', { ...optional, vaultDraft: true })).toBe(false)
-  })
-
-  it('continues past a vault already created', () => {
-    expect(primaryAction('vault', facts({ vaultCreated: true, vaultRequired: false }))).toBe('continue')
   })
 
   it('connects a model once it is ready, or opens the app without one', () => {
@@ -105,7 +71,7 @@ describe('primary action', () => {
 describe('back', () => {
   it('is offered after the first step and never while saving', () => {
     expect(canGoBack('look', facts())).toBe(false)
-    expect(canGoBack('vault', facts())).toBe(true)
+    expect(canGoBack('agent', facts())).toBe(true)
     expect(canGoBack('agent', facts({ busy: true }))).toBe(false)
   })
 })
@@ -130,10 +96,10 @@ describe('keys', () => {
   it('goes back on Escape where that is safe', () => {
     const escape = key({ key: 'Escape' })
 
-    expect(escapeGoesBack(escape, 'vault', facts())).toBe(true)
+    expect(escapeGoesBack(escape, 'agent', facts())).toBe(true)
     expect(escapeGoesBack(escape, 'look', facts())).toBe(false)
-    expect(escapeGoesBack(escape, 'vault', facts({ busy: true }))).toBe(false)
-    expect(escapeGoesBack({ ...escape, tag: 'INPUT' }, 'vault', facts())).toBe(false)
+    expect(escapeGoesBack(escape, 'agent', facts({ busy: true }))).toBe(false)
+    expect(escapeGoesBack({ ...escape, tag: 'INPUT' }, 'agent', facts())).toBe(false)
     expect(escapeGoesBack({ ...escape, role: 'menu' }, 'agent', facts())).toBe(false)
     expect(escapeGoesBack({ ...escape, handled: true }, 'agent', facts())).toBe(false)
   })

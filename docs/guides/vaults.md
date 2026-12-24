@@ -22,7 +22,7 @@ open another, right-click it in the **Usage** table in Settings. A vault is crea
 |---|---|
 | `name` | Required |
 | `platform` | `hackerone`, `bugcrowd`, `intigriti`, `yeswehack` or `custom` (default). A label for your own organisation; Phantom never contacts the platform. |
-| `target_domain` | The program's main domain |
+| `target_domain` | Optional: the program's main domain |
 | `program_url` | Optional link to the program or engagement brief |
 | `scope_rules` | `{"in": [...], "out": [...]}`, up to 500 patterns each |
 
@@ -58,7 +58,7 @@ report references.
 
 ## Scope rules
 
-**Scope is a switch, and it is off to begin with.** While it is off you
+**Scope is a switch. It is off and empty to begin with.** While it is off you
 can test any address you point Phantom at; the rules are kept but refuse
 nothing. Turn it on in Overview, under **Scope**, when a client or a
 bounty program gives you limits. While it is on:

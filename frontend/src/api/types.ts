@@ -72,7 +72,7 @@ export interface Vault {
 export interface VaultInput {
   name: string
   platform?: Platform
-  target_domain: string
+  target_domain?: string
   program_url?: string | null
   scope_rules?: ScopeRules
   scope_enabled?: boolean

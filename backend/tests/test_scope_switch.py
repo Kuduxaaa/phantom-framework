@@ -30,7 +30,7 @@ def replay(client: TestClient, vault_id: int, url: str):
 def test_a_new_vault_reaches_any_host_until_scope_is_on(client: TestClient) -> None:
     vault = create(client)
 
-    assert vault['scope_enabled'] is False and vault['scope_rules']['in'] == ['example.test', '*.example.test']
+    assert vault['scope_enabled'] is False and vault['scope_rules']['in'] == []
 
     with target_server() as server:
         url = f'http://127.0.0.1:{server.port}/r/a'

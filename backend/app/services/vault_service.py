@@ -26,7 +26,8 @@ from app.services.base import BaseService
 
 def default_scope(target_domain: str) -> dict:
     """
-    Scope rules used when a vault is created without explicit rules.
+    Scope rules of a vault created with its scope on but no rules. With
+    the scope off it starts empty.
 
     Args:
         target_domain: Primary domain of the program.
@@ -165,16 +166,17 @@ class VaultService(BaseService):
 
         require(Resource.VAULT_META, Action.CREATE)
 
-        rules = payload.scope_rules.to_rules() if payload.scope_rules else default_scope(payload.target_domain)
+        enabled = scope_on(payload)
+        rules = payload.scope_rules.to_rules() if payload.scope_rules else default_scope(payload.target_domain) if enabled and payload.target_domain else {}
         rules = {'in': [], 'out': [], 'in_urls': [], 'out_urls': [], **rules}
 
         vault = await self.vaults.create({
             'name':          payload.name,
             'platform':      payload.platform,
-            'target_domain': payload.target_domain,
+            'target_domain': payload.target_domain or '',
             'program_url':   str(payload.program_url) if payload.program_url else None,
             'scope_rules':   rules,
-            'scope_enabled': scope_on(payload),
+            'scope_enabled': enabled,
             'engagement':    {'active_testing': False} if in_agent_call() else None,
             'avatar_color':  payload.avatar_color or None,
         })

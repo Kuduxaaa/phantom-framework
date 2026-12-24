@@ -34,19 +34,21 @@ def scope_markdown(vault: Vault) -> str:
     targets' domain alone, since its rules bound nothing.
     """
 
+    domain = [vault.target_domain] if vault.target_domain else []
+
     if not vault.scope_enabled:
-        return f'**In scope**\n\n- `{vault.target_domain}`'
+        return f'**In scope**\n\n- `{domain[0]}`' if domain else 'No scope rules are set.'
 
     rules = vault.scope_rules or {}
-    inside = [*(rules.get('in') or []), *(rules.get('in_urls') or [])] or [vault.target_domain]
+    inside = [*(rules.get('in') or []), *(rules.get('in_urls') or [])] or domain
     outside = [*(rules.get('out') or []), *(rules.get('out_urls') or [])]
 
-    parts = ['**In scope**', '\n'.join(f'- `{pattern}`' for pattern in inside)]
+    parts = ['**In scope**', '\n'.join(f'- `{pattern}`' for pattern in inside)] if inside else []
 
     if outside:
         parts += ['**Out of scope**', '\n'.join(f'- `{pattern}`' for pattern in outside)]
 
-    return '\n\n'.join(parts)
+    return '\n\n'.join(parts) or 'No scope rules are set.'
 
 
 class ReportBuilder(ReportResolver):

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * The first-run onboarding, full-screen and outside the app shell, in
- * three short steps: how it looks, what will be tested, and the model
- * that works in it (`useWelcomeFlow`). Shown while the backend reports
+ * two short steps: how it looks, and the model that works in it
+ * (`useWelcomeFlow`). Shown while the backend reports
  * that setup was never finished, again from Settings → Appearance
  * (`?again=1`), and in a development build as a preview (`?preview=1`)
  * that never marks setup as finished.
@@ -22,7 +22,6 @@ import PThemeChoices from '@/components/molecules/PThemeChoices.vue'
 import PToastStack from '@/components/organisms/PToastStack.vue'
 import PWelcomeAgent from '@/components/welcome/PWelcomeAgent.vue'
 import PWelcomeFooter from '@/components/welcome/PWelcomeFooter.vue'
-import PWelcomeVault from '@/components/welcome/PWelcomeVault.vue'
 import { useKeybinding } from '@/composables/useKeybinding'
 import { useLocale } from '@/composables/useLocale'
 import { useWelcomeFlow } from '@/composables/useWelcomeFlow'
@@ -58,8 +57,6 @@ const heading = computed<{ title: string; lead: string }>(() => {
   switch (flow.step.value) {
     case 'look':
       return { title: t('welcome.look.title'), lead: t('welcome.look.lead') }
-    case 'vault':
-      return { title: t('welcome.vault.title'), lead: flow.facts.value.vaultRequired || flow.created.value ? t('welcome.vault.lead') : t('welcome.vault.leadOptional') }
     default:
       return agentHeading.value
   }
@@ -130,7 +127,6 @@ useKeybinding('Escape', (event) => {
               <PSegmented v-model="locale" :options="options" :label="t('settings.language.label')" />
             </div>
           </template>
-          <PWelcomeVault v-else-if="flow.step.value === 'vault'" :form="flow.vault" :created="flow.created.value" :sample="flow.facts.value.vaultRequired" @sample="flow.sample()" />
           <PWelcomeAgent v-else :flow="flow" />
 
           <PWelcomeFooter :flow="flow" />

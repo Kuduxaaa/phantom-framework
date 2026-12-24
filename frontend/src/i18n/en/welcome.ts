@@ -8,7 +8,6 @@ const welcome = {
 
   steps: {
     look:  'Look',
-    vault: 'Target',
     agent: 'Agent',
   },
 
@@ -20,19 +19,6 @@ const welcome = {
   look: {
     title: 'Make it yours',
     lead:  'Applies at once, and you can change it any time in Settings.',
-  },
-
-  vault: {
-    title:        'What will you test?',
-    lead:         'A domain you have permission to test. It becomes your first target. You can scan anything else later, too.',
-    leadOptional: 'You already have research here, so this step is optional. Skip it, or add a separate place for another domain.',
-    scopeShow:    'Add scope rules now',
-    scopeHide:    'Leave scope rules for later',
-    scopeHint:    'Only needed when a client or a program gives you limits. Without rules nothing is blocked.',
-    sample:       'Nothing to test yet?',
-    sampleAction: 'Look around with sample data',
-    created:      '{name} is ready',
-    createdText:  'It is your first target. Scope rules are in Overview, if you ever need them.',
   },
 
   agent: {
@@ -52,8 +38,6 @@ const welcome = {
   failed: 'Cannot finish setup: {error}',
 
   actions: {
-    createVault: 'Continue',
-    skipVault:   'Skip',
     later:       'Skip for now',
     connect:     'Connect',
     createToken: 'Create token',

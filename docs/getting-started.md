@@ -123,25 +123,25 @@ set up, it shows a short full-screen setup before anything else:
 
 1. **Make it yours**: a dark or light theme, or the one of your operating
    system, and the language, English or Russian.
-2. **What will you test?** One domain you have permission to test, typed
-   or pasted as a link (only its host is kept). It comes into scope with
-   its subdomains and becomes your first target; scope rules can be added here or later in Overview. This step is
-   required while the workstation is empty.
-3. **Who should do the work?** Choose a model provider and paste its API
+2. **Who should do the work?** Choose a model provider and paste its API
    key, or allow the address of Ollama or LM Studio on this machine.
    Phantom lists the models, and you choose what the model may do: only
    look, help with the work (the default: notes, findings, files and
-   workflows, no testing and no deleting), or everything. It still asks
-   before it changes or tests anything. If you already work in Claude
+   workflows, no testing and no deleting; it asks before each change), or
+   everything, which works on its own and never asks. If you already work in Claude
    Code, Codex or another MCP client, **Connect it instead** creates a
    token for it.
+
+Nothing asks what you will test: Phantom starts general, with an empty
+scope that refuses nothing. Add targets and scope rules when you need
+them.
 
 Then the conversation opens, with a few first things to ask. A model can
 be connected later too: until there is one, the Agent page offers the
 same choice.
 
 Enter continues and Escape goes one step back. Theme and language are
-preferences of this browser; the target, the model and the token are
+preferences of this browser; the model and the token are
 created on the backend only when you continue past their step. A
 workstation that already holds research counts as set up, so upgrading
 never shows this flow. To walk through it again, open **Settings →
@@ -149,8 +149,8 @@ Appearance → Run setup again**.
 
 ## Explore a sample
 
-To look around before testing anything, choose **Look around with sample
-data** on the second step of the first run. It fills Phantom with research
+To look around before testing anything, send `POST /api/v1/vaults/sample`
+once. It fills Phantom with research
 scoped to this machine's lab names only (`lab.localhost`, `127.0.0.1`):
 a target, three findings of different severities, a note that links them
 and a report draft. Start with its note, **Start here**. It is ordinary
@@ -160,8 +160,9 @@ Nothing is sent anywhere.
 
 ## Your first session
 
-1. Open **Overview** under **More** and write the scope rules: the hosts
-   you are allowed to test, and the ones you are not ([Workspace and scope](./guides/vaults.md)).
+1. If a client or a program gives you limits, open **Overview** under
+   **More** and write the scope rules: the hosts you may test, and the
+   ones you may not ([Workspace and scope](./guides/vaults.md)).
 2. Open **Proxy** and turn capture on. Download the CA from the proxy
    settings, trust it in a dedicated browser profile, and set that
    browser's proxy to `127.0.0.1:8080` ([Proxy](./guides/proxy/index.md)).
