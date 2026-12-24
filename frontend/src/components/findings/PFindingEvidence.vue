@@ -7,7 +7,7 @@
  * attached as evidence.
  */
 
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import PCodeBlock from '@/components/atoms/PCodeBlock.vue'
 import PAttachedFiles from '@/components/files/PAttachedFiles.vue'
 import PMessageView from '@/components/proxy/message/PMessageView.vue'
@@ -24,13 +24,14 @@ const props = defineProps<Props>()
 
 const matches = computed<EvidenceMatch[]>(() => props.finding.evidence?.matches ?? [])
 const total = computed<number>(() => props.finding.evidence?.total_matches ?? matches.value.length)
+const linked = ref<number>(0)
 </script>
 
 <template>
   <div class="p-finding-evidence">
-    <p v-if="!matches.length && !finding.poc" class="p-finding-evidence__muted">No matched requests or reproduction recorded. Link requests from HTTP history (right click, Link to finding…).</p>
+    <p v-if="!matches.length && !finding.poc && !linked" class="p-finding-evidence__muted">No matched requests or reproduction recorded. Link requests from HTTP history (right click, Link to finding…).</p>
 
-    <PFindingRequests :finding="finding" />
+    <PFindingRequests :finding="finding" @count="linked = $event" />
 
     <p v-if="finding.evidence?.limitations" class="p-finding-evidence__limits" role="note">
       <strong>What this check cannot tell:</strong> {{ finding.evidence.limitations }}

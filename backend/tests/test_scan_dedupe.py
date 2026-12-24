@@ -6,11 +6,32 @@ CWE at the same URL and parameter is skipped.
 
 from fastapi.testclient import TestClient
 
+from app.models import Scan, ScanStatus, ScanType
 from app.services.finding_service import FindingService
 from tests.annotations_support import target, vault_url
 
 
-def record(client: TestClient, vault_id: int, target_id: int, signature_id: int, title: str, cwe: str, url: str, severity: str = 'high', evidence=None):
+def make_scan(client: TestClient, target_id: int) -> int:
+    async def go():
+        async with client.app.state.container.session_factory() as session:
+            scan = Scan(target_id=target_id, scan_type=ScanType.VULNERABILITY_SCAN, status=ScanStatus.COMPLETED, findings_count=0)
+            session.add(scan)
+            await session.commit()
+
+            return scan.id
+
+    return client.portal.call(go)
+
+
+def scan_count(client: TestClient, scan_id: int) -> int:
+    async def go():
+        async with client.app.state.container.session_factory() as session:
+            return (await session.get(Scan, scan_id)).findings_count
+
+    return client.portal.call(go)
+
+
+def record(client: TestClient, vault_id: int, target_id: int, signature_id: int, title: str, cwe: str, url: str, severity: str = 'high', evidence=None, scan_id=None):
     async def go():
         async with client.app.state.container.session_factory() as session:
             service = FindingService(session, client.app.state.container.bus)
@@ -18,7 +39,7 @@ def record(client: TestClient, vault_id: int, target_id: int, signature_id: int,
             return await service.record_from_engine(
                 vault_id     = vault_id,
                 target_id    = target_id,
-                scan_id      = None,
+                scan_id      = scan_id,
                 signature_id = signature_id,
                 values       = {
                     'title':              title,
@@ -69,6 +90,39 @@ def test_a_re_scan_reports_the_same_weakness_again(client: TestClient, vault: di
     xss = [row for row in listed if row.get('cwe_id') == 'CWE-79' and row.get('affected_url') == url]
 
     assert len(xss) == 1
+
+
+def test_a_re_scan_leaves_the_old_scan_count_matching_its_list(client: TestClient, vault: dict) -> None:
+    """
+    When a re-scan re-confirms a weakness, the finding moves to the new
+    scan. The old scan then owns no findings, so its stored count must
+    drop to zero rather than keep reading one above an empty list.
+    """
+
+    host = target(client, vault['id'], '127.0.0.1')
+    url = 'http://127.0.0.1:8097/search'
+
+    first_scan = make_scan(client, host['id'])
+    second_scan = make_scan(client, host['id'])
+
+    created = record(client, vault['id'], host['id'], 11, 'Reflected XSS - Tag Injection', 'CWE-79', url, scan_id=first_scan)
+
+    assert created.created
+    assert scan_count(client, first_scan) == 0  # the runner sets this at completion; recording does not
+
+    # Simulate the first scan having recorded its one finding.
+    async def seed():
+        async with client.app.state.container.session_factory() as session:
+            scan = await session.get(Scan, first_scan)
+            scan.findings_count = 1
+            await session.commit()
+
+    client.portal.call(seed)
+
+    reconfirm = record(client, vault['id'], host['id'], 11, 'Reflected XSS - Tag Injection', 'CWE-79', url, scan_id=second_scan)
+
+    assert reconfirm.confirmed and not reconfirm.created
+    assert scan_count(client, first_scan) == 0
 
 
 def test_a_different_place_or_weakness_is_its_own_finding(client: TestClient, vault: dict) -> None:

@@ -33,6 +33,7 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+const emit = defineEmits<{ count: [number] }>()
 
 const ui = useUiStore()
 const vaults = useVaultsStore()
@@ -70,6 +71,7 @@ async function saveCaption(row: FindingRequestItem): Promise<void> {
 
 watch(() => [props.finding.id, props.finding.updated_at?.getTime()], async () => {
   rows.value = vaults.activeId === null ? [] : await findingsApi.requests(vaults.activeId, props.finding.id).catch(() => [])
+  emit('count', rows.value.length)
 }, { immediate: true })
 
 async function run(action: LinkedRequestAction, row: FindingRequestItem): Promise<void> {

@@ -15,7 +15,7 @@ approval the user already uses, and never creates or changes accounts.
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlsplit
 
-from sqlalchemy import update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access.content import Answer, read_content
@@ -32,7 +32,7 @@ from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundEr
 from app.core.redaction import in_agent_call
 from app.core.scope import extract_host
 from app.core.sessions.profile import ProfileValues
-from app.models import AccessCheck, AccessExpectation, AccessRow, AccessStatus, Finding, ProxyFlow
+from app.models import AccessCheck, AccessExpectation, AccessRow, AccessStatus, Finding, ProxyFlow, Scan
 from app.repositories import (
     AccessCheckRepository, AccessExpectationRepository, AccessRowRepository, ProxyFlowRepository,
 )
@@ -329,7 +329,27 @@ class AccessService(BaseService):
             recorded.append(result.finding_id)
 
         if scan_id is not None and recorded:
+            # The scans these findings move away from (a re-scan re-links a
+            # finding first recorded by an earlier scan) must have their
+            # counts corrected, or an old scan reads more findings than its
+            # own list now shows.
+            superseded = set((await self.session.execute(
+                select(Finding.scan_id).where(
+                    Finding.id.in_(recorded),
+                    Finding.scan_id.is_not(None),
+                    Finding.scan_id != scan_id,
+                )
+            )).scalars().all())
+
             await self.session.execute(update(Finding).where(Finding.id.in_(recorded)).values(scan_id=scan_id, source='scan'))
+            await self.commit()
+
+            for previous in superseded:
+                scan = await self.session.get(Scan, previous)
+
+                if scan is not None:
+                    scan.findings_count = await self.session.scalar(select(func.count()).select_from(Finding).where(Finding.scan_id == previous))
+
             await self.commit()
 
         return recorded

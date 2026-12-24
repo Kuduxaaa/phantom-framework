@@ -15,7 +15,7 @@ from app.core.exceptions import InvalidValueError, NotFoundError, PermissionDeni
 from app.core.findings.cvss import VectorError, score_vector
 from app.core.findings.normalize import CONFIDENCE, normal_cwe, normal_title
 from app.core.reports.severity import rank
-from app.models import AnnotationKind, Finding, FindingEvent, FindingStatus, Severity, Vault
+from app.models import AnnotationKind, Finding, FindingEvent, FindingStatus, Scan, Severity, Vault
 from app.repositories import AnnotationRepository, FileAttachmentRepository, FindingFilter, FindingRepository
 from app.schemas.finding import FindingBatch, FindingCreate, FindingEventRead, FindingRead, FindingUpdate, RiskAcceptance
 from app.services.base import BaseService
@@ -532,10 +532,18 @@ class FindingService(BaseService):
         """
 
         finding_id = existing.id
+        previous_scan_id = existing.scan_id
 
-        if existing.scan_id != scan_id:
+        if previous_scan_id != scan_id:
             existing.scan_id = scan_id
             await self.commit()
+
+            # The finding moved to this scan, so the scan it moved from no
+            # longer owns it: keep that scan's count equal to the findings
+            # its own list shows, or an old scan reads "4 findings" above an
+            # empty list.
+            if previous_scan_id is not None:
+                await self._recount_scan(previous_scan_id)
 
         fresh = await self.get(vault_id, finding_id)
 
@@ -543,6 +551,20 @@ class FindingService(BaseService):
             return EngineRecord(finding=None, created=False, confirmed=False)
 
         return EngineRecord(finding=self.serialize(fresh), created=False, confirmed=True)
+
+    async def _recount_scan(self, scan_id: int) -> None:
+        """
+        Set a scan's stored finding count to the findings still attributed
+        to it, so its summary matches the list it shows.
+        """
+
+        scan = await self.session.get(Scan, scan_id)
+
+        if scan is None:
+            return
+
+        scan.findings_count = await self.findings.count(Finding.scan_id == scan_id)
+        await self.commit()
 
     async def _announce_created(self, vault_id: int, finding_id: int) -> FindingRead:
         """
