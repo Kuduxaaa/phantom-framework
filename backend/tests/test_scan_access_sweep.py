@@ -5,12 +5,54 @@ admin route), leaves properly protected endpoints alone, and does not
 record a weakness twice when the scan is run again.
 """
 
+from types import SimpleNamespace
+
 import pytest
 
 from fastapi.testclient import TestClient
 
-from app.services.access.service import AccessService
+from app.services.access.service import AccessService, cover_flows
 from tests.access_support import capture, make_account, practice_app
+
+
+def _flow(id, scheme, port, path, authed=True, method='GET', host='127.0.0.1'):
+    headers = [['Authorization', 'Bearer t']] if authed else []
+    return SimpleNamespace(id=id, method=method, scheme=scheme, host=host, port=port, path=path, request_headers=headers)
+
+
+def test_cover_flows_keeps_each_scheme_and_port_but_collapses_repeats() -> None:
+    flows = [
+        _flow(1, 'http', 8097, '/api/orders/1'),
+        _flow(2, 'http', 8097, '/api/orders/1'),   # a repeat of the same endpoint
+        _flow(3, 'http', 8097, '/api/orders/1'),
+        _flow(4, 'https', 8444, '/api/orders/1'),  # same path, other scheme/port
+    ]
+
+    kept = cover_flows(flows)
+    endpoints = {(f.scheme, f.port, f.path) for f in kept}
+
+    assert endpoints == {('http', 8097, '/api/orders/1'), ('https', 8444, '/api/orders/1')}
+    assert len(kept) == 2
+
+
+def test_cover_flows_prefers_a_signed_in_capture() -> None:
+    flows = [
+        _flow(1, 'https', 8444, '/api/orders/1', authed=False),
+        _flow(2, 'https', 8444, '/api/orders/1', authed=True),
+    ]
+
+    kept = cover_flows(flows)
+
+    assert len(kept) == 1
+    assert kept[0].id == 2
+
+
+def test_cover_flows_filters_by_host() -> None:
+    flows = [_flow(1, 'http', 8097, '/a', host='good'), _flow(2, 'http', 8097, '/a', host='bad')]
+
+    kept = cover_flows(flows, hosts={'good'})
+
+    assert [f.host for f in kept] == ['good']
 
 
 @pytest.fixture

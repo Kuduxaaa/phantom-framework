@@ -59,6 +59,42 @@ EVENT = 'access.updated'
 PRIVILEGED_ROLES = frozenset({'admin', 'administrator', 'superadmin', 'superuser', 'root', 'staff', 'owner', 'manager'})
 
 
+def _signed_in(flow: ProxyFlow) -> bool:
+    """
+    Whether a captured request carried credentials, so it can establish the
+    owner of an endpoint for the authorization sweep.
+    """
+
+    return carries_credentials([tuple(pair) for pair in flow.request_headers or []])
+
+
+def cover_flows(flows: List[ProxyFlow], hosts: Optional[set] = None) -> List[ProxyFlow]:
+    """
+    One representative captured request per endpoint for an authorization
+    sweep, keyed by method, scheme, host, port and path. Keeping scheme and
+    port in the key is what makes the same path reachable over HTTP and over
+    HTTPS (or on another port) two endpoints, so one is not hidden behind
+    the other; collapsing the many repeats of a single endpoint is what
+    keeps those repeats from filling the flow cap and crowding others out. A
+    capture that carries credentials is preferred, so the endpoint's owner
+    is known; the engine replays each across every account regardless.
+    """
+
+    chosen: Dict[Any, ProxyFlow] = {}
+
+    for flow in flows:
+        if hosts is not None and flow.host not in hosts:
+            continue
+
+        endpoint = (flow.method, flow.scheme, flow.host, flow.port, flow.path)
+        current = chosen.get(endpoint)
+
+        if current is None or (not _signed_in(current) and _signed_in(flow)):
+            chosen[endpoint] = flow
+
+    return list(chosen.values())
+
+
 def privileged_role(role: Optional[str]) -> bool:
     """
     Whether an account's role marks it as privileged, so that reading
@@ -285,7 +321,7 @@ class AccessService(BaseService):
 
         vault = await self.vaults.get(vault_id)
         rows = await self.flows.list(ProxyFlow.vault_id == vault_id, order_by=[ProxyFlow.id])
-        flow_ids = [flow.id for flow in rows if hosts is None or flow.host in hosts]
+        flow_ids = [flow.id for flow in cover_flows(rows, hosts)]
 
         if not flow_ids:
             return None
