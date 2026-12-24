@@ -22,6 +22,16 @@
 - [x] Support manual user interaction and review of browser activity; do not access unrelated profiles by default. — The researcher drives the visible browser; its traffic is reviewed in History like any capture; only the vault's dedicated profile directory is used, and Botonomus's profile warm-up is deliberately not carried over (`docs/design/browser-audit.md`).
 - [x] Block unauthorized destinations and require review for actions with external effects. — Strict scope refuses requests, WebSocket upgrades and CONNECT tunnels to hosts outside the capture vault's scope (403, nothing sent or recorded); intercept rules hold chosen requests (for example every `POST`, `PUT` or `DELETE`) for review before they leave (`app/core/proxy/handler/proxy_handler.py`, `test_proxy_strict_scope.py`, `test_proxy_intercept_rules.py`).
 
+### BROWSER-AGENT — The browser as a shared workspace [P1]
+
+- [ ] The agent drives the research browser: open, read, click, fill and scroll, while the user watches and can take over at any moment.
+- [ ] Nothing that changes data leaves the page without approval: submits, deletes and purchases wait for the user, and a state-changing request the page sends by itself is held back.
+- [ ] Agent navigation stays inside the vault's scope, engagement rules and emergency stop; page text is handed to the model as untrusted data.
+- [ ] Isolated sessions per account (Ana, Bob), each with its own cookies and storage, its requests labelled with the account in History, and its sign-in usable by the access check.
+- [ ] Crawl JavaScript applications in a real browser, so addresses that only appear when code runs reach the scanner.
+- [ ] One record per step: the action, the requests it caused, console messages, dialogs and a screenshot, kept as evidence of a finding in one move.
+- [ ] Prove script execution: open a suspected cross-site scripting finding in the browser and record whether its code ran.
+
 ### SESSION — Authenticated research [P1]
 
 - [x] Per-vault session profiles, user-provided test accounts and scoped cookie jars. — Test accounts per vault with headers and a cookie jar scoped by domain (host-only or with subdomains) and path, encrypted with the configuration key and never returned (migration `f6b1d4e8a3c5`, `test_session_profiles.py`, `test_session_profile_apply.py`, `docs/guides/session-profiles.md`); Repeater tabs send as an account.

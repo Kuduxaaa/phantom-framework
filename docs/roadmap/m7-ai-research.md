@@ -14,6 +14,20 @@
 - [x] Add model selection, token budgets, usage metrics, per-task cost estimation and opt-out controls. — Per-conversation model, per-conversation and per-day token budgets (`budget_exceeded` before the model is called), usage by provider, day and conversation with estimated cost in Settings, and providers can be disabled or removed (`test_provider_runtime.py`, `test_provider_api.py`).
 - [x] Make AI optional: the core workspace remains usable without a model connection. — Every module works with no provider or agent connected; agents and providers are added from AI & Agents only when wanted, and the backend and interface suites run without any model.
 
+### TEAM — Specialised agents on one investigation [P1]
+
+Several agents work on one research goal, each with a role, its own
+permissions and its own conversation with the model.
+
+- [ ] Coordinator: turns the user's goal into tasks, assigns them and decides what is done.
+- [ ] Researcher: investigates with the proxy history, the browser, recon and testing tools.
+- [ ] Verifier: reproduces each result from its evidence alone, without seeing the Researcher's reasoning, and confirms or rejects it.
+- [ ] Reporter: writes the report from verified evidence only, and cannot send traffic.
+- [ ] A shared research context: goal, scope, assets, evidence, findings and open questions, readable by every role.
+- [ ] Permissions isolated per role and never wider than the user's grant; no agent can widen its own or another's.
+- [ ] One audit trail of the investigation: who did what, with which permission, on what evidence, and who approved it.
+- [ ] Budgets for the whole investigation, a visible plan, and pause, redirect and stop at any time, including the emergency stop.
+
 ### AGENT-UX — Workspace [P2]
 
 - [x] Dedicated Agent page using the established Phantom design system. — The Agent page (`/agent`, G A) with conversations sidebar, thread, composer, tool steps and approvals, built from the shared components and tokens (`components/agent/`).

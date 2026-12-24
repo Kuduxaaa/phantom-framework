@@ -14,6 +14,17 @@
 - [x] Provide incremental result comparison, safe rerun of a recorded assessment and exportable diagnostics. — Scans keep every issue observed; Compare lists new, persisting and no-longer-observed issues against the previous scan of the target; Re-run queues the same scan with scope, engagement rules and the emergency stop checked again; Diagnostics downloads configuration, timings, summary, observations and log (`app/services/scan_compare.py`, `test_scan_compare.py`).
 - [x] Evaluate integrations with approved external scanners through adapter contracts; preserve source attribution and authorization boundaries. — Read-only adapters for Nuclei JSON lines and ZAP JSON reports map results into the finding import (`app/core/findings/formats/scanners.py`); each finding keeps its tool as source (`import:nuclei`, `import:zap`) and names the template, matcher or rule; results outside the vault scope are refused; Phantom never runs the tools (`test_scanner_imports.py`).
 
+### COVERAGE — Checks from CSG Scanner [P1]
+
+Ideas proven in the maintainer's earlier scanner, written anew for Phantom.
+
+- [ ] Passive checks over recorded history, with no new traffic: cookie flags, stack traces, directory listings, mixed content, weak CSP and HSTS, serialized objects and private addresses.
+- [ ] JSON Web Tokens: find them in captured traffic, flag `alg: none`, and test a token offline against common secrets when the user asks.
+- [ ] Recon additions: SPF lookup limit, more takeover services, weak TLS ciphers and exposed-service leads.
+- [ ] Known-vulnerable versions of common web libraries, reported as suspected; the full data model stays in [M10 INTEL](m10-code-and-autonomy.md).
+- [ ] Scan a captured request at every input: path, body, JSON and cookie values, with context-aware XSS, boolean SQL injection and NoSQL checks.
+- [ ] Turn OpenAPI, GraphQL and Postman descriptions into unsent requests in Collections.
+
 ### ASSET — Inventory & reconnaissance [P1/P2]
 
 - [x] Normalize domains, subdomains, IP addresses, services, URLs, APIs, repositories and technology observations as typed assets. — *Progress (backend, `c58c34e`):* 13 typed assets per vault (`research_assets`, migration `b7e5c3a9d2f8`) with canonical keys: lower-case IDNA hosts, compressed IPv6, `host:port/protocol` services, `METHOD scheme://host:port/{id}` endpoint templates, APIs, header-fingerprinted technologies, certificates, e-mail, repositories (`docs/guides/assets.md`, `test_assets_keys.py`, `test_assets_fingerprints.py`). Interface: the Assets page lists them by type with filters and counts (`views/AssetsView.vue`, `docs/guides/assets.md`).
