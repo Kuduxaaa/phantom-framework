@@ -53,7 +53,7 @@ const sortedHosts = computed<HostSummary[]>(() => {
   for (const item of proxy.hosts) {
     const seen = merged.get(item.host)
 
-    merged.set(item.host, seen ? { ...seen, count: seen.count + item.count, in_scope: seen.in_scope || item.in_scope } : item)
+    merged.set(item.host, seen ? { ...seen, count: seen.count + item.count, in_scope_count: seen.in_scope_count + item.in_scope_count, in_scope: seen.in_scope || item.in_scope } : item)
   }
 
   return [...merged.values()].sort((a, b) => b.count - a.count)
@@ -62,7 +62,7 @@ const sortedHosts = computed<HostSummary[]>(() => {
 const totalCount = computed<number>(() => proxy.hosts.reduce((sum, item) => sum + item.count, 0))
 
 const inScopeCount = computed<number>(() =>
-  proxy.hosts.filter((item) => item.in_scope).reduce((sum, item) => sum + item.count, 0),
+  proxy.hosts.reduce((sum, item) => sum + item.in_scope_count, 0),
 )
 
 function pickHost(value: string | null): void {

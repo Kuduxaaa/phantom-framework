@@ -2014,6 +2014,7 @@ export interface HostSummary {
   host: string
   in_scope: boolean
   count: number
+  in_scope_count?: number
 }
 
 export interface HttpOptions {

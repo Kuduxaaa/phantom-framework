@@ -57,7 +57,7 @@ async function remove(): Promise<void> {
 <template>
   <Transition name="p-target-hero-swap" mode="out-in">
     <div v-if="confirming" key="confirm" class="p-target-hero__actions">
-      <span class="p-target-hero__warn">Deletes the target and its findings.</span>
+      <span class="p-target-hero__warn">Deletes the target with its scans and findings.</span>
       <PButton variant="ghost" :disabled="deleting" @click="confirming = false">Cancel</PButton>
       <button type="button" class="p-target-hero__danger" :disabled="deleting" @click="remove">Delete target</button>
     </div>

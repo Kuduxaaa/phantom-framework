@@ -130,7 +130,7 @@ class ReportReviewService(ReportRenderService):
             raise InvalidValueError(f'A report keeps at most {MAX_SNAPSHOTS_PER_REPORT} snapshots', details={'limit': MAX_SNAPSHOTS_PER_REPORT})
 
         number = await self.snapshots.last_number(report.id) + 1
-        document = replace(await self.document(report), snapshot=number)
+        document = replace(await self.document(report, live=True), snapshot=number)
         markdown = render_markdown(document, RenderOptions())
 
         return await self.snapshots.create({

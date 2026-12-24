@@ -135,3 +135,29 @@ def test_a_workspace_with_no_accounts_says_why_it_was_skipped(client, workspace,
 
 def test_a_workspace_with_accounts_but_no_requests_is_skipped(client, workspace, app, accounts) -> None:
     assert sweep(client) == {'skipped': 'no_requests'}
+
+
+def test_a_scan_sweep_does_not_recreate_a_deleted_target(client, workspace, app, accounts) -> None:
+    """
+    A sweep that is part of a scan never brings back a target the user
+    deleted mid-scan: it records nothing for a host that has no target and
+    creates no target of its own.
+    """
+
+    capture(client, app, '/api/invoices/1', 'alice-token', {'invoice': 'INV-1001', 'owner': 'alice@example.com', 'amount': 4210.75})
+
+    first = sweep(client, scan_id=None)
+
+    assert first['finding_ids']
+
+    host = client.get('/api/v1/findings').json()
+    rows = host if isinstance(host, list) else host.get('items', [])
+    target_id = next(row['target_id'] for row in rows if row.get('cwe_id') in ('CWE-639', 'CWE-306'))
+
+    assert client.delete(f'/api/v1/targets/{target_id}').status_code == 204
+
+    again = sweep(client, scan_id=999)
+
+    assert again['finding_ids'] == []
+    assert client.get('/api/v1/targets').json() == []
+    assert scan_findings(client) == []

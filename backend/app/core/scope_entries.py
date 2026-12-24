@@ -19,6 +19,7 @@ An entry outside its dates is kept but not in effect. Out-of-scope
 entries always win.
 """
 
+import ipaddress
 import posixpath
 import re
 
@@ -131,6 +132,47 @@ def pattern_problem(value: str) -> str:
     return f'{value!r} is not a scope pattern'
 
 
+IPV4_SHAPE = re.compile(r'^\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?$')
+"""
+A dotted-decimal value: it must be a real IPv4 address or it is refused,
+never read as a host name.
+"""
+
+
+def impossible_address(raw: str) -> bool:
+    """
+    Whether a value plainly tries to be a URL or an IP address but cannot
+    be one (999.1.1.1, four colons, http://[bad), so it is refused instead
+    of kept as free text. Genuine free text, which attempts neither, is
+    left alone.
+    """
+
+    if '://' in raw:
+        return parse_url(raw) is None
+
+    if IPV4_SHAPE.match(raw):
+        try:
+            ipaddress.IPv4Address(raw.split(':')[0])
+
+        except ValueError:
+            return True
+
+        return False
+
+    looks_ipv6 = '::' in raw or (raw.count(':') >= 2 and '.' not in raw.split('/')[0])
+
+    if looks_ipv6:
+        core = raw[1:raw.index(']')] if raw.startswith('[') and ']' in raw else raw.split('/')[0]
+
+        try:
+            ipaddress.IPv6Address(core)
+
+        except ValueError:
+            return True
+
+    return False
+
+
 def detect_kind(value: str) -> str:
     """
     What an entry is, read from its text.
@@ -200,6 +242,9 @@ def entry_from(data: Mapping[str, Any]) -> ScopeEntry:
 
     if not raw or len(raw) > MAX_VALUE:
         raise InvalidValueError(f'An entry needs a value of at most {MAX_VALUE} characters', details={'field': 'value'})
+
+    if not data.get('kind') and impossible_address(raw):
+        raise InvalidValueError(f'{raw!r} is not a valid address, URL or host pattern', details={'field': 'value'})
 
     kind = str(data.get('kind') or detect_kind(raw))
 

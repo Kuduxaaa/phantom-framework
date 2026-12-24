@@ -185,7 +185,9 @@ class ProxyService(BaseService):
 
         Returns:
             Hosts with request counts, most requested first. A host counts
-            as in scope when any of its requests does.
+            as in scope when any of its requests does, and carries how many
+            of its requests are in scope, so a count over hosts agrees with
+            the filtered history even when scope has ports or paths.
         """
 
         await self.workspace.get()
@@ -194,7 +196,12 @@ class ProxyService(BaseService):
 
         for host, in_scope, count in await self.flows.all_hosts():
             known = found.get(host)
-            found[host] = HostSummary(host=host, in_scope=in_scope or (known is not None and known.in_scope), count=count + (known.count if known is not None else 0))
+            found[host] = HostSummary(
+                host           = host,
+                in_scope       = in_scope or (known is not None and known.in_scope),
+                count          = count + (known.count if known is not None else 0),
+                in_scope_count = (count if in_scope else 0) + (known.in_scope_count if known is not None else 0),
+            )
 
         return sorted(found.values(), key=lambda item: -item.count)
 

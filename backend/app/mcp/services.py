@@ -71,7 +71,7 @@ class Services:
         Target use cases.
         """
 
-        return TargetService(self.session, self.container.bus)
+        return TargetService(self.session, self.container.bus, self.container.runner)
 
     @property
     def bridge(self) -> BridgeServices:

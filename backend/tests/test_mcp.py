@@ -374,7 +374,7 @@ def test_recorded_flow_list_detail_body_and_clear(
     assert flow['in_scope'] is True
     assert tool(client, 'flow_list', method='GET')['flows'] == []
     assert tool(client, 'flow_list', status_class=2, search='submit')['flows'][0]['id'] == flow['id']
-    assert tool(client, 'flow_hosts') == [{'host': '127.0.0.1', 'in_scope': True, 'count': 1}]
+    assert tool(client, 'flow_hosts') == [{'host': '127.0.0.1', 'in_scope': True, 'count': 1, 'in_scope_count': 1}]
 
     detail = tool(client, 'flow_get', flow_id=flow['id'])
 

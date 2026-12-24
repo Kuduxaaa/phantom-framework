@@ -36,6 +36,24 @@ migrations by itself; see the [release process](./releases.md).
   needs no restart. With it set, scans test every parameter they found for
   blind SSRF and name the one that called back. Agents can make callback URLs and read what reached them
   ([Out-of-band callbacks](../guides/oob.md)).
+- **Deleting a target stops its scans.** A target's running or queued scans
+  are cancelled before it is deleted, so none keeps sending traffic, and a
+  scan's authorization sweep no longer brings a deleted target or finding
+  back.
+- **A final report is frozen.** A locked report shows and exports the version
+  saved when it was finalised, so editing or deleting its findings never
+  changes it or makes it contradict itself.
+- **The delete-target prompt names the scans** it will remove, not only the
+  findings.
+- **The in-scope count in the Proxy sidebar matches the history** when scope
+  has ports or paths, counting requests rather than whole hosts.
+- **The Findings badge counts open findings only,** like the targets table,
+  so a resolved finding does not keep it lit.
+- **Impossible scope values are refused.** An entry that tries to be an IP
+  address or a URL but cannot be one (`999.1.1.1`, `http://[bad`) is an
+  error, not kept as free text.
+- **A finding's affected URL cannot be a `javascript:`, `data:` or
+  `vbscript:` URL.**
 - **An assistant never ends in silence.** A model that finishes without any
   text is asked for its answer, and you are told when none comes.
 - **Applications on different ports of one host are told apart:** scans and

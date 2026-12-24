@@ -14,9 +14,9 @@ from typing import Dict, List, Optional, Sequence
 from app.core.agents.context import current_principal
 from app.core.agents.permissions import Action, Resource
 from app.core.notes.links import distinct_links
-from app.core.reports.document import DocSection, EvidenceData, FileEvidenceData, FindingData, ReportDocument, without_exchanges
+from app.core.reports.document import DocSection, EvidenceData, FileEvidenceData, FindingData, ReportDocument, document_from, without_exchanges
 from app.core.reports.guidance import written
-from app.core.reports.kinds import SectionKind
+from app.core.reports.kinds import ReportStatus, SectionKind
 from app.core.reports.limits import MAX_REFERENCES_PER_REPORT
 from app.core.reports.references import collect, label_key
 from app.core.reports.templates import template_of
@@ -122,17 +122,27 @@ class ReportResolver(ReportAccess):
 
         return {label_key(kind, object_id): label for (kind, object_id), label in found.items()}
 
-    async def document(self, report: Report, sections: Optional[List[ReportSection]] = None) -> ReportDocument:
+    async def document(self, report: Report, sections: Optional[List[ReportSection]] = None, live: bool = False) -> ReportDocument:
         """
-        The report resolved now.
+        The report resolved now, or, for a final report, the version frozen
+        when it was finalised, so a locked report never changes under later
+        edits to its findings and never contradicts itself. `live` resolves
+        it from current data even when final (used to take the snapshot).
 
         Args:
             report: The report.
             sections: Its sections, when already loaded.
+            live: Resolve from current data even for a final report.
 
         Returns:
             The document every renderer reads.
         """
+
+        if not live and report.status == ReportStatus.FINAL.value:
+            frozen = await self.snapshots.final_for(report.id)
+
+            if frozen is not None:
+                return document_from(frozen.document)
 
         rows = sections if sections is not None else await self.sections.of_report(report.id)
         workspace = await WorkspaceService(self.session, self.bus).get()

@@ -6,6 +6,7 @@ from typing import Dict
 
 from sqlalchemy import func, select
 
+from app.core.findings.remediation import CLOSED
 from app.models import Finding, Scan, Target, Workspace
 from app.models.scan import ACTIVE_STATUSES
 from app.repositories.base import BaseRepository
@@ -20,11 +21,13 @@ class WorkspaceRepository(BaseRepository[Workspace]):
 
     async def statistics(self) -> Dict[str, object]:
         """
-        Aggregate counters of the research.
+        Aggregate counters of the research. Findings are counted while they
+        are open, so a count agrees with the open-only counts elsewhere and
+        a resolved finding does not keep a module badge lit.
 
         Returns:
-            Target count, finding counts per severity, active scan count and
-            the timestamp of the most recent activity.
+            Target count, open finding counts per severity, active scan
+            count and the timestamp of the most recent activity.
         """
 
         targets = await self.session.execute(
@@ -34,6 +37,7 @@ class WorkspaceRepository(BaseRepository[Workspace]):
         severity_rows = await self.session.execute(
             select(Finding.severity, func.count(Finding.id))
             .join(Target, Finding.target_id == Target.id)
+            .where(Finding.status.not_in(CLOSED))
             .group_by(Finding.severity)
         )
 
@@ -46,6 +50,7 @@ class WorkspaceRepository(BaseRepository[Workspace]):
         last_finding = await self.session.execute(
             select(func.max(Finding.created_at))
             .join(Target, Finding.target_id == Target.id)
+            .where(Finding.status.not_in(CLOSED))
         )
 
         last_scan = await self.session.execute(

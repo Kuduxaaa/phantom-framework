@@ -374,7 +374,7 @@ class AccessService(BaseService):
                 continue
 
             try:
-                result = await self.record_finding(check_id, row.id, AccessFindingCreate())
+                result = await self.record_finding(check_id, row.id, AccessFindingCreate(), create_target=scan_id is None)
 
             except (InvalidValueError, InvalidStateError, NotFoundError, PermissionDeniedError):
                 continue
@@ -710,7 +710,7 @@ class AccessService(BaseService):
         await self.session.delete(found)
         await self.commit()
 
-    async def record_finding(self, check_id: int, row_id: int, payload: AccessFindingCreate) -> AccessFindingRead:
+    async def record_finding(self, check_id: int, row_id: int, payload: AccessFindingCreate, create_target: bool = True) -> AccessFindingRead:
         """
         Record a finding from a row, with both requests as evidence.
         """
@@ -747,7 +747,7 @@ class AccessService(BaseService):
 
         account = next((item for item in check.accounts if item['key'] == account_key), {'name': account_key, 'role': None})
         title, impact = wording(row, account.get('name', account_key), account.get('role'), account_key == SIGNED_OUT)
-        target_id = await self._target_for(row.host)
+        target_id = await self._target_for(row.host, create_target)
         signed_out = account_key == SIGNED_OUT
         affected_url = f'{row.scheme}://{netloc(row.scheme, row.host, row.port)}{row.path}'
         cwe = 'CWE-306' if signed_out else 'CWE-639'
@@ -792,9 +792,11 @@ class AccessService(BaseService):
 
         return AccessFindingRead(finding_id=finding.id, title=title, row=row_read(row))
 
-    async def _target_for(self, host: str) -> int:
+    async def _target_for(self, host: str, create: bool = True) -> int:
         """
-        The target for a host, created if the workspace has none for it.
+        The target for a host. A sweep that is part of a scan (`create`
+        False) never makes one, so a target deleted mid-scan is not brought
+        back; it raises NotFoundError instead, and the row is skipped.
         """
 
         targets = TargetService(self.session, self.bus)
@@ -802,6 +804,9 @@ class AccessService(BaseService):
 
         if existing is not None:
             return existing.id
+
+        if not create:
+            raise NotFoundError('Target', host)
 
         created = await targets.create(TargetCreate(identifier=host))
 

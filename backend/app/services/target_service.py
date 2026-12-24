@@ -2,13 +2,14 @@
 Target use cases, including scope enforcement on creation.
 """
 
-from typing import List, Optional
+from typing import Any, List, Optional
 
 from app.core.exceptions import ConflictError, InvalidValueError, NotFoundError, ScopeViolationError
 from app.core.scope import extract_host, port_problem
 from app.core.scope_patterns import is_valid_scope_pattern
 from app.models import AnnotationKind, Target, TargetStatus, Workspace
-from app.repositories import AnnotationRepository, FileAttachmentRepository, TargetRepository, findings_of_target
+from app.models.scan import ACTIVE_STATUSES
+from app.repositories import AnnotationRepository, FileAttachmentRepository, ScanRepository, TargetRepository, findings_of_target
 from app.schemas.target import TargetCreate, TargetRead, TargetUpdate
 from app.services.base import BaseService
 from app.services.workspace_service import WorkspaceService
@@ -18,6 +19,18 @@ class TargetService(BaseService):
     """
     Manage the targets of a workspace.
     """
+
+    def __init__(self, session: Any, bus: Any, runner: Optional[Any] = None):
+        """
+        Args:
+            session: Unit of work.
+            bus: Event bus.
+            runner: The scan runner, so deleting a target can first cancel
+                the scans running against it; None where none is wired.
+        """
+
+        super().__init__(session, bus)
+        self.runner = runner
 
     @property
     def targets(self) -> TargetRepository:
@@ -200,6 +213,9 @@ class TargetService(BaseService):
         """
 
         target = await self.get(target_id)
+
+        await self._cancel_scans(target_id)
+
         annotations = AnnotationRepository(self.session)
 
         await annotations.forget(AnnotationKind.FINDING, findings_of_target(target.id))
@@ -209,3 +225,19 @@ class TargetService(BaseService):
         await self.commit()
 
         await self.announce('target.deleted', {'id': target_id})
+
+    async def _cancel_scans(self, target_id: int) -> None:
+        """
+        Cancel the target's running or queued scans before it is deleted,
+        so none keeps sending traffic or records a finding once the target
+        is gone.
+        """
+
+        if self.runner is None:
+            return
+
+        scans = ScanRepository(self.session)
+
+        for scan in await scans.list_all(target_id=target_id):
+            if scan.status in ACTIVE_STATUSES:
+                await self.runner.cancel(scan.id)

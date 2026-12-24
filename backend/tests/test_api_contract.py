@@ -267,7 +267,7 @@ def test_proxy_workspace_hosts_clear_ca_and_history_filters(
     assert len(client.get(base, params={'host': '127.0.0.1', 'method': 'GET', 'status_class': 2, 'in_scope': 'true'}).json()) == 2
     assert client.get(base, params={'in_scope': 'false'}).json() == []
     assert client.get(base, params={'status_class': 6}).status_code == 422
-    assert client.get(f'{base}/hosts').json() == [{'host': '127.0.0.1', 'in_scope': True, 'count': 2}]
+    assert client.get(f'{base}/hosts').json() == [{'host': '127.0.0.1', 'in_scope': True, 'count': 2, 'in_scope_count': 2}]
 
     ca = client.get('/api/v1/proxy/ca.pem')
 

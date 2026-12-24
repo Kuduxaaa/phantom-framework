@@ -87,6 +87,14 @@ class FindingCreate(Schema):
     def tidy_cve(cls, value: Optional[str]) -> Optional[str]:
         return normal_cve(value)
 
+    @field_validator('affected_url')
+    @classmethod
+    def safe_affected_url(cls, value: Optional[str]) -> Optional[str]:
+        if value and re.match(r'\s*(?:javascript|data|vbscript)\s*:', value, re.IGNORECASE):
+            raise ValueError('An affected URL cannot be a javascript:, data: or vbscript: URL')
+
+        return value
+
 
 class FindingUpdate(Schema):
     """

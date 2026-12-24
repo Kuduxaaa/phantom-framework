@@ -115,9 +115,10 @@ class HostSummary(ReadSchema):
     A host seen in history with its request count.
     """
 
-    host:     str
-    in_scope: bool
-    count:    int
+    host:           str
+    in_scope:       bool
+    count:          int
+    in_scope_count: int = 0
 
 
 class ReplayRequest(Schema):

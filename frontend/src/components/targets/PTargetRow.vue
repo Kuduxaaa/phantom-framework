@@ -108,7 +108,7 @@ function keep(): void {
 
 <template>
   <div ref="root">
-    <PRowConfirm v-if="confirming" :message="`Delete ${target.identifier} and its findings?`" :busy="busy" @keep="keep" @confirm="remove" />
+    <PRowConfirm v-if="confirming" :message="`Delete ${target.identifier} with its scans and findings?`" :busy="busy" @keep="keep" @confirm="remove" />
 
     <ContextMenu v-else :modal="false">
       <ContextMenuTrigger as-child>

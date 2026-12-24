@@ -119,3 +119,36 @@ def test_snapshots_are_immutable_versions_with_checksums(client: TestClient, wor
     assert [item['number'] for item in listed] == [2, 1] and 'markdown' not in listed[0]
     assert call(client, 'GET', f'{url}/snapshots/{first["id"]}')['markdown'] == first['markdown']
     assert call(client, 'GET', f'{url}/snapshots/99999', expect=404)['error']['code'] == 'not_found'
+
+
+def test_a_final_report_is_frozen_against_later_finding_edits(client: TestClient, workspace: dict) -> None:
+    """
+    Once a report is final, editing or deleting its findings does not
+    change what it renders or exports: it shows the version frozen at
+    finalisation, so it never contradicts itself.
+    """
+
+    data = engagement(client, workspace)
+    report = complete_pentest(client, workspace, data)
+
+    move(client, report['id'], 'in_review')
+    move(client, report['id'], 'final')
+
+    before = call(client, 'GET', f'{report_url(report["id"])}/render', format='markdown')['content']
+
+    assert 'Stored XSS in comments' in before
+
+    call(client, 'PATCH', f'/api/v1/findings/{data["high"]["id"]}', title='CHANGED', severity='low')
+
+    after = call(client, 'GET', f'{report_url(report["id"])}/render', format='markdown')['content']
+
+    assert after == before
+    assert 'Stored XSS in comments' in after and 'CHANGED' not in after
+
+    call(client, 'DELETE', f'/api/v1/findings/{data["high"]["id"]}', expect=204)
+
+    assert call(client, 'GET', f'{report_url(report["id"])}/render', format='markdown')['content'] == before
+
+    reopened = move(client, report['id'], 'draft')
+
+    assert reopened['locked'] is False

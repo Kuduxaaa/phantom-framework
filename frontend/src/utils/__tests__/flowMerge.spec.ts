@@ -33,17 +33,18 @@ describe('prependFlows', () => {
 
 describe('countHosts', () => {
   it('bumps known hosts and appends new ones in order', () => {
-    const hosts = [{ host: 'a.test', in_scope: true, count: 2 }]
+    const hosts = [{ host: 'a.test', in_scope: true, count: 2, in_scope_count: 2 }]
 
     countHosts(hosts, [
       { host: 'b.test', in_scope: false },
       { host: 'a.test', in_scope: true },
       { host: 'b.test', in_scope: false },
+      { host: 'a.test', in_scope: false },
     ])
 
     expect(hosts).toEqual([
-      { host: 'a.test', in_scope: true, count: 3 },
-      { host: 'b.test', in_scope: false, count: 2 },
+      { host: 'a.test', in_scope: true, count: 4, in_scope_count: 3 },
+      { host: 'b.test', in_scope: false, count: 2, in_scope_count: 0 },
     ])
   })
 })

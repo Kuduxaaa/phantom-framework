@@ -30,6 +30,21 @@ class ReportSnapshotRepository(BaseRepository[ReportSnapshot]):
             .order_by(ReportSnapshot.number.desc())
         )
 
+    async def final_for(self, report_id: int) -> Optional[ReportSnapshot]:
+        """
+        The report's newest snapshot taken at finalisation, with its stored
+        document; None when the report was never finalised.
+        """
+
+        rows = await self.all(
+            select(ReportSnapshot)
+            .where(ReportSnapshot.report_id == report_id, ReportSnapshot.reason == 'final')
+            .order_by(ReportSnapshot.number.desc())
+            .limit(1)
+        )
+
+        return rows[0] if rows else None
+
     async def last_number(self, report_id: int) -> int:
         """
         The newest snapshot number of a report, 0 for none.

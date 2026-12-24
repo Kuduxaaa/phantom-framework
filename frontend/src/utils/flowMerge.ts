@@ -47,24 +47,25 @@ export function prependFlows<T extends Row>(current: T[], incoming: T[], max: nu
 }
 
 /**
- * Count new captures into the host list, apart for traffic in and out
- * of scope as the backend counts it: bump known hosts, append new
- * ones in order of first appearance. Mutates and returns `hosts`.
+ * Count new captures into the host list: one row per host with its total
+ * and how many of its requests are in scope, so the sidebar's in-scope
+ * count agrees with the filtered history. Mutates and returns `hosts`.
  */
 export function countHosts(hosts: HostSummary[], added: Array<{ host: string; in_scope: boolean }>): HostSummary[] {
-  const key = (item: { host: string; in_scope: boolean }): string => `${item.host}|${item.in_scope}`
-  const byHost = new Map(hosts.map((item) => [key(item), item]))
+  const byHost = new Map(hosts.map((item) => [item.host, item]))
 
   for (const entry of added) {
-    const known = byHost.get(key(entry))
+    const known = byHost.get(entry.host)
 
     if (known) {
       known.count += 1
+      known.in_scope_count += entry.in_scope ? 1 : 0
+      known.in_scope = known.in_scope || entry.in_scope
     } else {
-      const item = { host: entry.host, in_scope: entry.in_scope, count: 1 }
+      const item = { host: entry.host, in_scope: entry.in_scope, count: 1, in_scope_count: entry.in_scope ? 1 : 0 }
 
       hosts.push(item)
-      byHost.set(key(item), item)
+      byHost.set(item.host, item)
     }
   }
 
