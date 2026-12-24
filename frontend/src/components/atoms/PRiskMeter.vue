@@ -1,63 +1,55 @@
 <script setup lang="ts">
 /**
- * Compact risk-score visualization — a thin bar with the numeric score beside it.
- *
- * Color tracks the score band (low → critical) with the standard severity palette.
+ * How bad things stand, as ten steps in the colour of the worst open
+ * severity with its name beside them (`utils/risk.ts`).
  */
+
 import { computed } from 'vue'
+import type { Finding } from '@/types'
+import { RISK_STEPS, riskOf } from '@/utils/risk'
 
 interface Props {
-  score?: number
-  width?: number
+  findings: Pick<Finding, 'severity' | 'status'>[]
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  score: 0,
-  width: 80,
-})
+const props = defineProps<Props>()
 
-const pct = computed<number>(() => Math.max(0, Math.min(100, props.score)))
-
-const color = computed<string>(() => {
-  const v = pct.value
-  if (v >= 75) return 'var(--sev-critical)'
-  if (v >= 50) return 'var(--sev-high)'
-  if (v >= 25) return 'var(--sev-medium)'
-  return 'var(--sev-low)'
-})
+const risk = computed(() => riskOf(props.findings))
 </script>
 
 <template>
-  <div class="p-risk-meter">
-    <div class="p-risk-meter__track" :style="{ width: `${width}px` }">
-      <div class="p-risk-meter__fill" :style="{ width: `${pct}%`, background: color }" />
-    </div>
-    <span class="p-risk-meter__value tabular">{{ pct }}</span>
-  </div>
+  <span class="p-risk" :title="risk.title" :style="{ '--risk': risk.level ? `var(--sev-${risk.level.toLowerCase()})` : 'var(--fg-faint)' }">
+    <span class="p-risk__steps" aria-hidden="true"><i v-for="step in RISK_STEPS" :key="step" :class="{ 'is-on': step <= risk.filled }" /></span>
+    <span class="p-risk__label">{{ risk.label }}</span>
+  </span>
 </template>
 
 <style scoped>
-.p-risk-meter {
+.p-risk {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  font-size: 13px;
+  white-space: nowrap;
 }
 
-.p-risk-meter__track {
-  height: 3px;
-  background: var(--line);
-  border-radius: 999px;
-  overflow: hidden;
+.p-risk__steps {
+  display: inline-flex;
+  gap: 2px;
 }
 
-.p-risk-meter__fill {
-  height: 100%;
-  transition: width 400ms var(--ease-out);
+.p-risk__steps i {
+  width: 3px;
+  height: 12px;
+  border-radius: 1px;
+  background: var(--fill-4);
 }
 
-.p-risk-meter__value {
-  font-size: var(--t-xs);
-  color: var(--fg-muted);
-  min-width: 22px;
+.p-risk__steps i.is-on {
+  background: var(--risk);
+}
+
+.p-risk__label {
+  color: var(--risk);
 }
 </style>

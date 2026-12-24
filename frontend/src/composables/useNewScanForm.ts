@@ -1,6 +1,6 @@
 /**
  * State and submission of the new-scan form: target and start URL,
- * engines, signature severities and tags, crawl and HTTP settings, and
+ * a ready-made profile (`utils/scanProfiles.ts`) or engines, signature severities and tags, crawl and HTTP settings, and
  * which session account it signs in as (none by default), and where it
  * runs (this workstation or an approved execution environment; a scan on
  * an environment cannot use an account).
@@ -22,6 +22,7 @@ import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
 import type { Target } from '@/types'
 import { defaultUrl, parseHeaders, scopedPort, toInt } from '@/utils/scanForm'
+import { SCAN_PROFILES, profileOf, type ScanProfileId } from '@/utils/scanProfiles'
 
 interface NewScanProps {
   open:      boolean
@@ -50,6 +51,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
   const timeout = ref<number>(15)
   const followRedirects = ref<boolean>(false)
   const recordHistory = ref<boolean>(false)
+  const access = ref<boolean>(true)
   const headers = ref<string>('')
   const error = ref<string>('')
   const submitting = ref<boolean>(false)
@@ -88,9 +90,28 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
       timeout.value = config.http.timeout
       followRedirects.value = config.http.follow_redirects
       recordHistory.value = Boolean(config.http.record_history)
+      access.value = config.access?.enabled ?? true
     } catch {
       return
     }
+  }
+
+  /**
+   * The ready-made profile the settings amount to, if any.
+   */
+  const profile = computed<ScanProfileId | null>(() => profileOf({
+    engines: selectedEngines.value, severities: severities.value, tags: tags.value, depth: depth.value, maxPages: maxPages.value, access: access.value,
+  }))
+
+  function useProfile(id: ScanProfileId): void {
+    const chosen = SCAN_PROFILES.find((item) => item.id === id)!
+
+    selectedEngines.value = [...chosen.engines]
+    severities.value = [...chosen.severities]
+    tags.value = chosen.tags
+    depth.value = chosen.depth
+    maxPages.value = chosen.maxPages
+    access.value = chosen.access
   }
 
   async function loadAccounts(): Promise<void> {
@@ -184,6 +205,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     timeout.value = 15
     followRedirects.value = false
     recordHistory.value = false
+    access.value = true
     headers.value = ''
     error.value = ''
     environment.value = ''
@@ -246,6 +268,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
             headers: parseHeaders(headers.value),
             session_profile_id: account.value ? Number(account.value) : null,
           },
+          access: { enabled: access.value },
         },
       })
 
@@ -271,6 +294,9 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     concurrency,
     followRedirects,
     recordHistory,
+    access,
+    profile,
+    useProfile,
     headers,
     environment,
     environmentOptions,

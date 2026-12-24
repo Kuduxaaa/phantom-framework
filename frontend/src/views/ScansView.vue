@@ -11,6 +11,7 @@ import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PPageHead from '@/components/molecules/PPageHead.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
+import PScanLatest from '@/components/scans/PScanLatest.vue'
 import PScanPage from '@/components/scans/PScanPage.vue'
 import PScanRetention from '@/components/scans/PScanRetention.vue'
 import PScanSchedules from '@/components/scans/PScanSchedules.vue'
@@ -40,6 +41,12 @@ watch(id, (next) => {
 }, { immediate: true })
 
 const hint = computed<string>(() => (scans.running.length ? `${scans.running.length} running` : counted(scans.items.length, 'run')))
+
+/**
+ * The scan the page opens with: the one that runs, or else the newest.
+ */
+const latest = computed(() => scans.running[0] ?? scans.items[0])
+const earlier = computed(() => scans.items.filter((item) => item.id !== latest.value?.id))
 </script>
 
 <template>
@@ -56,9 +63,16 @@ const hint = computed<string>(() => (scans.running.length ? `${scans.running.len
             </PButton>
           </PPageHead>
 
+          <PScanLatest v-if="latest" :key="latest.id" :scan="latest" @open="open" />
           <PScanSchedules />
-          <PScanTable :scans="scans.items" @open="open" />
-          <PScanRetention />
+
+          <section class="p-scans__earlier">
+            <header>
+              <h2 v-if="earlier.length">Earlier runs</h2>
+              <PScanRetention />
+            </header>
+            <PScanTable v-if="earlier.length" :scans="earlier" @open="open" />
+          </section>
         </div>
       </div>
 
@@ -88,6 +102,24 @@ const hint = computed<string>(() => (scans.running.length ? `${scans.running.len
 </template>
 
 <style scoped>
+.p-scans__earlier {
+  margin-top: 16px;
+}
+
+.p-scans__earlier header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+
+.p-scans__earlier h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
 .p-scan-swap-enter-active,
 .p-scan-swap-leave-active {
   transition:

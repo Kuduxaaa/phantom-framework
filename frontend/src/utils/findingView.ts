@@ -3,6 +3,7 @@
  * triage options, references, the timeline and evidence text.
  */
 
+import { shellQuote } from './httpMessage'
 import type { FindingChange } from '@/api/types'
 import type { EvidenceMatch, Finding, FindingStatus, Severity } from '@/types'
 
@@ -199,6 +200,14 @@ export function matchBody(match: EvidenceMatch): string {
   }
 
   return lines.join('\n')
+}
+
+/**
+ * A match as a cURL command. Only GET: a match keeps no body or headers,
+ * and a command without them would not repeat the request.
+ */
+export function matchCurl(match: EvidenceMatch): string | null {
+  return match.url && (match.method ?? 'GET') === 'GET' ? `curl ${shellQuote(match.url)}` : null
 }
 
 export function extractedEntries(match: EvidenceMatch): [string, string][] {

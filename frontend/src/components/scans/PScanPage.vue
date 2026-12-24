@@ -1,22 +1,32 @@
 <script setup lang="ts">
 /**
- * One scan: progress and live log while it runs; once it is over, what
- * it covered in a few numbers and what it found, by weakness. What it
- * was asked to do stands beside either.
+ * One scan: how it stands in a line of facts, the stages it goes through
+ * with what it found by severity, and under them its findings, what
+ * changed since an earlier scan, its log and its setup. A running or
+ * failed scan opens on the log, a finished one on its findings.
  */
 
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import PBackLink from '@/components/atoms/PBackLink.vue'
-import PIcon from '@/components/atoms/PIcon.vue'
-import PFactStrip from '@/components/molecules/PFactStrip.vue'
+import PRiskMeter from '@/components/atoms/PRiskMeter.vue'
+import PFindingSplit from '@/components/findings/PFindingSplit.vue'
+import PSeverityBar from '@/components/molecules/PSeverityBar.vue'
+import PTargetTabs from '@/components/targets/PTargetTabs.vue'
+import PScanChanges from './PScanChanges.vue'
 import PScanHero from './PScanHero.vue'
 import PScanLog from './PScanLog.vue'
-import PScanProgress from './PScanProgress.vue'
-import PScanResult from './PScanResult.vue'
+import PScanNotes from './PScanNotes.vue'
 import PScanSetup from './PScanSetup.vue'
+import PScanStages from './PScanStages.vue'
 import type { ScanViewState } from '@/composables/useScanView'
+import { useFindingsStore } from '@/stores/findings'
+import { useScansStore } from '@/stores/scans'
 import type { ScanRecord } from '@/types'
-import { scanFacts } from '@/utils/scanView'
+import { scanFindings } from '@/utils/scanFindings'
+import { scanStages } from '@/utils/scanStages'
+import { nothingFound, scanFacts } from '@/utils/scanView'
+
+type Tab = 'findings' | 'changes' | 'activity' | 'setup'
 
 interface Props {
   scan:  ScanRecord
@@ -25,15 +35,32 @@ interface Props {
 
 const props = defineProps<Props>()
 
-/**
- * A finished scan shows what it found; the log opens on request, and by
- * itself when the scan failed.
- */
-const showLog = ref<boolean>(false)
+const findings = useFindingsStore()
+const scans = useScansStore()
 
-watch(() => props.scan.status, (status) => {
-  showLog.value = status === 'FAILED'
+const tab = ref<Tab>('findings')
+
+const found = computed(() => scanFindings(props.scan, findings.items))
+const stages = computed(() => scanStages(props.scan, scans.progress[props.scan.id] ?? {}))
+const facts = computed(() => scanFacts(props.scan))
+
+const tabs = computed<{ id: Tab; label: string; count?: number }[]>(() => [
+  { id: 'findings', label: 'Findings', count: found.value.length },
+  ...(props.scan.status === 'COMPLETED' ? [{ id: 'changes' as const, label: 'Changes' }] : []),
+  { id: 'activity', label: 'Activity', count: props.state.lines.value.length },
+  { id: 'setup', label: 'Setup' },
+])
+
+watch(() => props.scan.status, (status, before) => {
+  if (before === undefined || (tab.value === 'activity' && status === 'COMPLETED')) {
+    tab.value = status === 'COMPLETED' || (status === 'CANCELLED' && found.value.length) ? 'findings' : 'activity'
+  }
 }, { immediate: true })
+
+function read(id: number): void {
+  findings.inspect(id)
+  tab.value = 'findings'
+}
 </script>
 
 <template>
@@ -42,28 +69,33 @@ watch(() => props.scan.status, (status) => {
       <PBackLink to="/scans" label="Scans" />
       <PScanHero :scan="scan" :state="state" />
 
-      <PFactStrip v-if="state.isFinished.value" :facts="scanFacts(scan)" />
-      <PScanProgress :scan="scan" :state="state" />
-
-      <div class="p-scan__body">
-        <div class="p-scan__main">
-          <template v-if="state.isFinished.value">
-            <PScanResult :scan="scan" />
-
-            <section>
-              <button type="button" class="p-scan__toggle" :aria-expanded="showLog" @click="showLog = !showLog">
-                <PIcon name="chevron-right" :size="12" />
-                Log <span>{{ state.lines.value.length }}</span>
-              </button>
-              <PScanLog v-if="showLog" :lines="state.lines.value" :live="false" :scan-id="scan.id" />
-            </section>
-          </template>
-
-          <PScanLog v-else :lines="state.lines.value" :live="state.isLive.value" :scan-id="scan.id" />
+      <dl v-if="facts.length" class="p-scan__facts">
+        <div v-for="fact in facts" :key="fact.label" :title="fact.hint">
+          <dt>{{ fact.label }}</dt>
+          <dd>{{ fact.value }}<small v-if="fact.warn">{{ fact.hint }}</small></dd>
         </div>
+        <div v-if="found.length" class="is-risk">
+          <dt>Risk</dt>
+          <dd><PRiskMeter :findings="found" /></dd>
+        </div>
+      </dl>
 
-        <PScanSetup class="p-scan__side" :scan="scan" />
-      </div>
+      <section class="p-scan__card">
+        <PScanStages :stages="stages" />
+        <PSeverityBar v-if="found.length" class="p-scan__mix" :findings="found" />
+      </section>
+
+      <PScanNotes :scan="scan" :state="state" />
+
+      <PTargetTabs v-model="tab" :tabs="tabs" />
+
+      <template v-if="tab === 'findings'">
+        <PFindingSplit v-if="found.length" :findings="found" />
+        <p v-else class="p-block__empty">{{ nothingFound(scan) }}</p>
+      </template>
+      <PScanChanges v-else-if="tab === 'changes'" :scan="scan" @open="read" />
+      <PScanLog v-else-if="tab === 'activity'" class="p-scan__log" :lines="state.lines.value" :live="state.isLive.value" :scan-id="scan.id" />
+      <PScanSetup v-else :scan="scan" />
     </div>
   </div>
 </template>
@@ -80,24 +112,54 @@ watch(() => props.scan.status, (status) => {
   display: flex;
   flex-direction: column;
   gap: 24px;
-  max-width: 1080px;
-  min-height: 100%;
+  max-width: 1240px;
   margin: 0 auto;
   padding: 40px 48px 56px;
 }
 
-.p-scan__body {
-  flex: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 264px;
-  gap: 32px 56px;
+.p-scan__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 36px;
+  margin: 0;
 }
 
-.p-scan__main {
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
-  min-width: 0;
+.p-scan__facts dt {
+  font-size: 12.5px;
+  color: var(--fg-faint);
+}
+
+.p-scan__facts dd {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.p-scan__facts small {
+  margin-left: 8px;
+  font-size: 12.5px;
+  color: var(--warn);
+}
+
+.p-scan__facts .is-risk {
+  margin-left: auto;
+}
+
+.p-scan__card {
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-4);
+}
+
+.p-scan__mix {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.p-scan__log {
+  flex: none;
+  height: clamp(320px, 60vh, 720px);
 }
 
 @container (max-width: 820px) {
@@ -105,13 +167,8 @@ watch(() => props.scan.status, (status) => {
     padding: 28px 24px 40px;
   }
 
-  .p-scan__body {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-  }
-
-  .p-scan__side {
-    grid-row: 2;
+  .p-scan__facts .is-risk {
+    margin-left: 0;
   }
 }
 
@@ -120,28 +177,9 @@ watch(() => props.scan.status, (status) => {
     gap: 22px;
     padding: 20px 16px 32px;
   }
-}
 
-.p-scan__toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 32px;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.p-scan__toggle span {
-  font-weight: 400;
-  color: var(--fg-faint);
-}
-
-.p-scan__toggle svg {
-  color: var(--fg-faint);
-  transition: transform var(--dur-fast) var(--ease);
-}
-
-.p-scan__toggle[aria-expanded='true'] svg {
-  transform: rotate(90deg);
+  .p-scan__card {
+    padding: 18px 16px;
+  }
 }
 </style>

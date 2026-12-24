@@ -1,18 +1,10 @@
 /**
- * Pure helpers for the scan page: durations, finding counts read from the
- * log, stage progress, what a finished scan covered and what it was asked to do.
+ * Pure helpers for the scan page: durations, stage progress, what a finished scan covered and what it was asked to do.
  */
 
-import type { ScanLogLine } from '@/api/types'
 import type { Fact } from '@/components/molecules/PFactStrip.vue'
 import type { IconName } from '@/components/icons/icon-paths'
 import type { ScanRecord, ScanStatus } from '@/types'
-
-export type MatchSeverity = 'critical' | 'high' | 'medium' | 'low'
-
-export const MATCH_SEVERITIES: MatchSeverity[] = ['critical', 'high', 'medium', 'low']
-
-const SEVERITY_PREFIX = /^\[(critical|high|medium|low|info)\]/i
 
 export interface StageProgress {
   name:  string
@@ -32,27 +24,6 @@ export function formatDuration(seconds: number): string {
   const rest = Math.round(seconds % 60)
 
   return minutes < 60 ? `${minutes}m ${rest}s` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`
-}
-
-/**
- * Findings per severity, read from the `[severity]` prefix of finding lines.
- */
-export function findingCounts(lines: ScanLogLine[]): Record<MatchSeverity, number> {
-  const counts: Record<MatchSeverity, number> = { critical: 0, high: 0, medium: 0, low: 0 }
-
-  for (const line of lines) {
-    if (line.level !== 'finding') {
-      continue
-    }
-
-    const severity = SEVERITY_PREFIX.exec(line.text)?.[1]?.toLowerCase()
-
-    if (severity && severity in counts) {
-      counts[severity as MatchSeverity] += 1
-    }
-  }
-
-  return counts
 }
 
 /**
@@ -94,6 +65,19 @@ export function enginesText(engines: string[]): string {
 }
 
 /**
+ * Where a scan began, without the slash an address of a site ends in.
+ */
+export function scanOrigin(scan: Pick<ScanRecord, 'url' | 'target_identifier'>): string {
+  try {
+    const url = new URL(scan.url)
+
+    return url.pathname === '/' && !url.search ? url.origin : `${url.origin}${url.pathname}`
+  } catch {
+    return scan.target_identifier || scan.url
+  }
+}
+
+/**
  * How a scan ended, in two words.
  */
 export function outcomeText(scan: ScanRecord): string {
@@ -109,7 +93,7 @@ export function outcomeText(scan: ScanRecord): string {
  * that did not run has none.
  */
 export function scanFacts(scan: ScanRecord): Fact[] {
-  const facts: Fact[] = [{ label: 'Findings', value: scan.findings_count.toLocaleString() }]
+  const facts: Fact[] = []
   const crawler = scan.summary.crawler as Record<string, number> | undefined
   const signature = scan.summary.signature as Record<string, number> | undefined
 
@@ -137,6 +121,27 @@ export function scanFacts(scan: ScanRecord): Fact[] {
   }
 
   return facts
+}
+
+/**
+ * What an empty result does and does not mean.
+ */
+export function nothingFound(scan: ScanRecord): string {
+  if (['QUEUED', 'RUNNING', 'PAUSED'].includes(scan.status)) {
+    return 'Nothing found so far. Findings appear here as the scan records them.'
+  }
+
+  if (scan.status !== 'COMPLETED') {
+    return 'It stopped before it recorded anything.'
+  }
+
+  if (scan.findings_count) {
+    return 'Its findings were recorded before or have been deleted.'
+  }
+
+  return !scan.engines.includes('signature')
+    ? 'This scan only looked for pages; no signature was run.'
+    : 'No signature matched. That says nothing about access control or business logic: look at those by hand, or ask the agent.'
 }
 
 /**

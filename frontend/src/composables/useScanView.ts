@@ -1,7 +1,6 @@
 /**
  * State and actions of the scan page for the active scan: status, timing,
- * stage progress, finding counts from the log, and
- * cancel or delete.
+ * its log, and pause, cancel, run again or delete.
  */
 
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -11,7 +10,7 @@ import { useScansStore } from '@/stores/scans'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
 import type { ScanRecord, ScanStatus } from '@/types'
-import { findingCounts, formatDuration, stagePercent, type StageProgress } from '@/utils/scanView'
+import { formatDuration } from '@/utils/scanView'
 import { fmtRel } from '@/utils/time'
 
 export const LIVE: ScanStatus[] = ['QUEUED', 'RUNNING']
@@ -37,13 +36,6 @@ export function useScanView() {
   const isPaused = computed<boolean>(() => scan.value?.status === 'PAUSED')
   const isFinished = computed<boolean>(() => Boolean(scan.value && !isLive.value && !isPaused.value))
   const lines = computed<ScanLogLine[]>(() => (scan.value ? (scans.logs[scan.value.id] ?? []) : []))
-  const counts = computed(() => findingCounts(lines.value))
-
-  const stages = computed<StageProgress[]>(() =>
-    Object.entries(scan.value ? (scans.progress[scan.value.id] ?? {}) : {}).map(([name, progress]) => ({ name, ...progress })),
-  )
-
-  const percent = computed<number>(() => (isFinished.value ? 100 : stagePercent(stages.value)))
 
   const blockedHosts = computed<string[]>(() => {
     const hosts = scan.value?.summary?.blocked_hosts
@@ -136,7 +128,7 @@ export function useScanView() {
   onBeforeUnmount(() => window.clearInterval(ticker))
 
   return {
-    scan, isLive, isPaused, isFinished, lines, counts, stages, percent, blockedHosts, timing,
+    scan, isLive, isPaused, isFinished, lines, blockedHosts, timing,
     busy, confirmingDelete, cancel, pause, resume, remove, rerun, newScan,
   }
 }

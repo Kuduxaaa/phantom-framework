@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /**
- * How many findings of each severity, as coloured dots with counts.
+ * How many findings of each severity, as signal bars with counts.
  */
 
 import { computed } from 'vue'
+import PSeverityMark from '@/components/atoms/PSeverityMark.vue'
 import type { Finding } from '@/types'
 import { severityMix } from '@/utils/findingGroups'
 
@@ -19,7 +20,7 @@ const mix = computed(() => severityMix(props.findings))
 <template>
   <span class="p-mix">
     <span v-for="part in mix" :key="part.severity" :title="`${part.count} ${part.severity.toLowerCase()}`">
-      <i :style="{ background: `var(--sev-${part.severity.toLowerCase()})` }" aria-hidden="true" />{{ part.count }}<span class="sr-only"> {{ part.severity.toLowerCase() }}</span>
+      <PSeverityMark :level="part.severity" />{{ part.count }}<span class="sr-only"> {{ part.severity.toLowerCase() }}</span>
     </span>
   </span>
 </template>
@@ -38,11 +39,5 @@ const mix = computed(() => severityMix(props.findings))
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   color: var(--fg);
-}
-
-.p-mix i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
 }
 </style>

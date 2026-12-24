@@ -1,12 +1,13 @@
 <script setup lang="ts">
 /**
- * Severity indicator — Linear-style colored dot with capitalized label.
+ * Severity indicator: signal bars (`PSeverityMark`) with its name.
  *
  * Two presentations:
- *   - `dot`  → just dot + text, no chip background. Use inline.
- *   - `pill` → tinted pill with border + dot + text. Use in tables.
+ *   - `dot`  → quieter text, for use inline.
+ *   - `pill` → for tables and headings.
  */
 import { computed } from 'vue'
+import PSeverityMark from './PSeverityMark.vue'
 import type { Severity } from '@/types'
 import { enumLabel } from '@/utils/menus/finding'
 
@@ -21,19 +22,16 @@ const props = withDefaults(defineProps<Props>(), {
   size: 'sm',
 })
 
-const lower = computed<string>(() => String(props.level).toLowerCase())
 const shown = computed<string>(() => enumLabel(String(props.level)).toLowerCase())
-
-const dotColor = computed<string>(() => `var(--sev-${lower.value})`)
 </script>
 
 <template>
   <span v-if="variant === 'dot'" class="p-severity-dot">
-    <span class="p-severity-dot__mark" :style="{ background: dotColor }" />
+    <PSeverityMark :level="level" />
     {{ shown }}
   </span>
   <span v-else class="p-severity-badge" :class="{ 'is-lg': size === 'lg' }">
-    <span class="p-severity-badge__dot" :style="{ background: dotColor }" />
+    <PSeverityMark :level="level" />
     {{ shown }}
   </span>
 </template>
@@ -49,13 +47,6 @@ const dotColor = computed<string>(() => `var(--sev-${lower.value})`)
   text-transform: capitalize;
 }
 
-.p-severity-dot__mark {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
 .p-severity-badge {
   display: inline-flex;
   align-items: center;
@@ -69,12 +60,5 @@ const dotColor = computed<string>(() => `var(--sev-${lower.value})`)
 .p-severity-badge.is-lg {
   font-size: 13.5px;
   color: var(--fg);
-}
-
-.p-severity-badge__dot {
-  width: 7px;
-  height: 7px;
-  flex-shrink: 0;
-  border-radius: 50%;
 }
 </style>

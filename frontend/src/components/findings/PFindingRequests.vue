@@ -3,9 +3,9 @@
  * Requests of the history linked to a finding as its evidence: request
  * line (credentials masked), status, the note and who linked it, with
  * the SHA-256 kept at linking and a warning when the stored request no
- * longer matches it. Open
- * one in HTTP history, preview it in place, edit its caption, copy its
- * URL or unlink it (the request stays). Every row has the same actions
+ * longer matches it. A row unfolds to its request and response; the
+ * first one is unfolded. The menu opens it in HTTP history, edits its
+ * caption, copies its URL or unlinks it (the request stays). Every row has the same actions
  * on right click and Shift+F10. **Evidence bundle** downloads the
  * finding with these requests, their captions and attached files as a
  * ZIP, masked under the export policy. Requests are linked from the
@@ -14,6 +14,7 @@
 
 import { computed, ref, watch } from 'vue'
 import { API_BASE } from '@/api/http'
+import PIcon from '@/components/atoms/PIcon.vue'
 import PFindingRequestPreview from './PFindingRequestPreview.vue'
 import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
@@ -74,6 +75,10 @@ watch(() => [props.finding.id, props.finding.updated_at?.getTime()], async () =>
   emit('count', rows.value.length)
 }, { immediate: true })
 
+watch(() => rows.value[0]?.flow_id, (first) => {
+  previewing.value = new Set(first === undefined ? [] : [first])
+}, { immediate: true })
+
 async function run(action: LinkedRequestAction, row: FindingRequestItem): Promise<void> {
   if (action === 'open') {
     openObject('flow', row.flow_id)
@@ -111,7 +116,8 @@ async function run(action: LinkedRequestAction, row: FindingRequestItem): Promis
       <li v-for="row in rows" :key="row.flow_id">
         <ContextMenu :modal="false">
           <ContextMenuTrigger as-child>
-            <button type="button" class="p-finding-requests__row" @click="run('open', row)" @keydown="onMenuKey">
+            <button type="button" :aria-expanded="previewing.has(row.flow_id)" class="p-finding-requests__row" @click="run('preview', row)" @keydown="onMenuKey">
+              <PIcon name="chevron-right" :size="12" class="p-finding-requests__fold" />
               <span class="p-finding-requests__method">{{ row.method }}</span>
               <span class="p-finding-requests__main">
                 <span class="p-finding-requests__url">{{ maskUrl(row.url) }}</span>
@@ -224,6 +230,16 @@ async function run(action: LinkedRequestAction, row: FindingRequestItem): Promis
 .p-finding-requests__row:focus-visible,
 .p-finding-requests__row[data-state='open'] {
   background: var(--hover);
+}
+
+.p-finding-requests__fold {
+  margin-top: 3px;
+  color: var(--fg-faint);
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+[aria-expanded='true'] > .p-finding-requests__fold {
+  transform: rotate(90deg);
 }
 
 .p-finding-requests__method {

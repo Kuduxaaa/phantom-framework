@@ -1,15 +1,13 @@
 <script setup lang="ts">
 /**
  * Top of a scan: the target and how it stands, with pause or
- * resume, cancel, run again with the same settings, compare with the previous
- * scan, diagnostics download, delete (confirmed in place, findings are
+ * resume, cancel, run again with the same settings, repeat, diagnostics download, delete (confirmed in place, findings are
  * kept) and a link to the findings.
  */
 
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { API_BASE } from '@/api/http'
-import PScanCompare from './PScanCompare.vue'
 import { useVaultsStore } from '@/stores/vaults'
 import { useUiStore } from '@/stores/ui'
 import { scansApi } from '@/api/resources'
@@ -30,7 +28,6 @@ const props = defineProps<Props>()
 const router = useRouter()
 const vaults = useVaultsStore()
 const ui = useUiStore()
-const comparing = ref<boolean>(false)
 
 const timing = computed<string>(() => (props.state.isLive.value && props.scan.started_at ? `Running, ${props.state.timing.value}` : props.state.timing.value))
 
@@ -91,7 +88,6 @@ function diagnosticsUrl(scanId: number): string {
         <PMoreMenu>
           <DropdownMenuItem @select="router.push('/findings')">Open findings</DropdownMenuItem>
           <template v-if="state.isFinished.value">
-            <DropdownMenuItem @select="comparing = true">Compare with another scan…</DropdownMenuItem>
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>Repeat every</DropdownMenuSubTrigger>
               <DropdownMenuSubContent>
@@ -109,8 +105,6 @@ function diagnosticsUrl(scanId: number): string {
         </PButton>
       </div>
     </Transition>
-
-    <PScanCompare v-if="vaults.activeId !== null" v-model:open="comparing" :vault-id="vaults.activeId" :scan-id="scan.id" />
   </header>
 </template>
 

@@ -88,7 +88,7 @@ requests:
 | `classification` | A free-form mapping, stored with the metadata. |
 | `remediation` | Copied to each finding as its remediation. |
 | `confidence` | `tentative`, `firm` or `certain`: the confidence of each finding it produces (other values are ignored, leaving `firm`). |
-| `limitations` | What the check cannot tell, in words; kept in each finding's evidence and shown in its Evidence tab. |
+| `limitations` | What the check cannot tell, in words; kept in each finding's evidence and shown under **Where it was found**. |
 
 Any other key under `info` (for example `owasp`) is kept as custom
 metadata. `cve_id`, `cwe_id` and `cvss_score` are also accepted at the top

@@ -45,7 +45,7 @@ async function choose(value: string): Promise<void> {
         {{ days === 'forever' ? 'Old scans are kept' : `Old scans go after ${days} days` }}
       </button>
     </DropdownMenuTrigger>
-    <DropdownMenuContent align="start" class="w-56">
+    <DropdownMenuContent align="end" class="w-56">
       <DropdownMenuLabel>Keep finished scans</DropdownMenuLabel>
       <DropdownMenuRadioGroup :model-value="days" @update:model-value="(value) => choose(String(value))">
         <DropdownMenuRadioItem v-for="[value, label] in CHOICES" :key="value" :value="value">{{ label }}</DropdownMenuRadioItem>

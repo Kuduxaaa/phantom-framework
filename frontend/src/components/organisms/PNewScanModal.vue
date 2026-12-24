@@ -2,8 +2,8 @@
 /**
  * "New scan" panel — queues a scan of a target through the scans store.
  *
- * Picks the engines, narrows the signatures by severity and tag, and tunes
- * crawl depth and HTTP behaviour under More options. Backend refusals (an out-of-scope start
+ * A profile (Full, Quick, Crawl only) sets how thorough it is; More
+ * options has the engines, signatures, crawl limits and HTTP behaviour. Backend refusals (an out-of-scope start
  * URL, for instance) are shown inline. Two-way bound via `v-model:open`.
  */
 import PComposer from './PComposer.vue'
@@ -17,6 +17,7 @@ import PIcon from '../atoms/PIcon.vue'
 import PButton from '../atoms/PButton.vue'
 import { useNewScanForm } from '@/composables/useNewScanForm'
 import { toggle } from '@/utils/scanForm'
+import { SCAN_PROFILES } from '@/utils/scanProfiles'
 
 interface Props {
   open: boolean
@@ -44,6 +45,9 @@ const {
   concurrency,
   followRedirects,
   recordHistory,
+  access,
+  profile,
+  useProfile,
   headers,
   environment,
   environmentOptions,
@@ -64,7 +68,7 @@ const {
   <PComposer
     :open="open"
     title="New scan"
-    description="Crawl a target and run signatures against what it finds. Requests stay inside your scope."
+    description="Scan only what you own or may test. Requests stay inside your scope."
     @update:open="(v: boolean) => emit('update:open', v)"
   >
     <PFormField
@@ -91,26 +95,41 @@ const {
       <PSelect v-model="account" :options="accountOptions" :disabled="Boolean(environment)" />
     </PFormField>
 
-    <PFormField label="Engines" required>
-      <div class="p-new-scan__chips">
-        <PFilterChip
-          v-for="engine in available"
-          :key="engine.name"
-          :active="selectedEngines.includes(engine.name)"
-          :title="engine.description"
-          @click="selectedEngines = toggle(selectedEngines, engine.name)"
-        >{{ engine.title }}</PFilterChip>
-
-        <span v-if="!available.length" class="p-new-scan__muted">
-          No engines reported by the backend.
-        </span>
-      </div>
-    </PFormField>
+    <div class="p-new-scan__profiles" role="radiogroup" aria-label="Profile">
+      <button
+        v-for="item in SCAN_PROFILES"
+        :key="item.id"
+        type="button"
+        role="radio"
+        :aria-checked="profile === item.id"
+        @click="useProfile(item.id)"
+      >
+        <strong>{{ item.title }}</strong>
+        <span>{{ item.text }}</span>
+      </button>
+      <p v-if="!profile">Your own settings, under More options.</p>
+    </div>
 
     <details class="p-new-scan__more">
       <summary><PIcon name="chevron-right" :size="13" />More options</summary>
 
       <div>
+        <PFormField label="Engines" required>
+          <div class="p-new-scan__chips">
+            <PFilterChip
+              v-for="engine in available"
+              :key="engine.name"
+              :active="selectedEngines.includes(engine.name)"
+              :title="engine.description"
+              @click="selectedEngines = toggle(selectedEngines, engine.name)"
+            >{{ engine.title }}</PFilterChip>
+
+            <span v-if="!available.length" class="p-new-scan__muted">
+              No engines reported by the backend.
+            </span>
+          </div>
+        </PFormField>
+
         <PFormField label="Severities" hint="Run only signatures of these severities. None selected runs all of them.">
           <div class="p-new-scan__chips">
             <PFilterChip
@@ -141,6 +160,11 @@ const {
         </div>
 
         <div class="p-new-scan__toggle-row">
+          <PToggle v-model="access" aria-label="Check access control" />
+          <span>Check access control across the saved accounts</span>
+        </div>
+
+        <div class="p-new-scan__toggle-row">
           <PToggle v-model="followRedirects" aria-label="Follow redirects" />
           <span>Follow redirects</span>
         </div>
@@ -168,6 +192,57 @@ const {
 </template>
 
 <style scoped>
+.p-new-scan__profiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.p-new-scan__profiles button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border-radius: var(--r-3);
+  box-shadow: inset 0 0 0 1px var(--line);
+  text-align: left;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+
+.p-new-scan__profiles button:hover {
+  background: var(--hover);
+}
+
+.p-new-scan__profiles button[aria-checked='true'] {
+  background: var(--selected);
+  box-shadow: inset 0 0 0 1px var(--fg);
+}
+
+.p-new-scan__profiles strong {
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.p-new-scan__profiles span,
+.p-new-scan__profiles p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--fg-subtle);
+}
+
+.p-new-scan__profiles p {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 639.98px) {
+  .p-new-scan__profiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .p-new-scan__chips {
   display: flex;
   flex-wrap: wrap;

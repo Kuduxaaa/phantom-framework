@@ -250,7 +250,7 @@ export const scansApi = {
   resume: (vaultId: number, id: number) => http.post<Scan>(`/vaults/${vaultId}/scans/${id}/resume`),
   cancel: (vaultId: number, id: number) => http.post<Scan>(`/vaults/${vaultId}/scans/${id}/cancel`),
   remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/scans/${id}`),
-  compare: (vaultId: number, id: number) => http.get<ScanComparison>(`/vaults/${vaultId}/scans/${id}/compare`),
+  compare: (vaultId: number, id: number, otherId?: number) => http.get<ScanComparison>(`/vaults/${vaultId}/scans/${id}/compare${otherId === undefined ? '' : `?other_id=${otherId}`}`),
   rerun: (vaultId: number, id: number) => http.post<Scan>(`/vaults/${vaultId}/scans/${id}/rerun`),
   schedules: (vaultId: number) => http.get<ScanSchedule[]>(`/vaults/${vaultId}/scan-schedules`),
   createSchedule: (vaultId: number, input: { target_id: number; url?: string | null; config: unknown; every_hours: number; name?: string }) =>

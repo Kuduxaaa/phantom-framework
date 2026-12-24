@@ -93,7 +93,7 @@ const filtered = computed(() => {
           </PEmptyTorii>
 
           <div v-else class="p-targets__table">
-            <div class="p-targets__cols" aria-hidden="true"><span>Target</span><span>Open findings</span><span class="is-scans">Scans</span><span class="is-last">Last scanned</span></div>
+            <div class="p-targets__cols" aria-hidden="true"><span>Target</span><span class="is-risk">Risk</span><span>Open findings</span><span class="is-scans">Scans</span><span class="is-last">Last scanned</span></div>
             <PTargetRow v-for="t in filtered" :key="t.id" :target="t" @open="open" />
             <p v-if="!filtered.length" class="p-block__empty">No target matches.</p>
           </div>
@@ -135,7 +135,7 @@ const filtered = computed(() => {
 .p-targets__cols,
 .p-targets__table :deep(.p-trow) {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 160px 70px 120px;
+  grid-template-columns: minmax(0, 1fr) 130px 160px 70px 120px;
   align-items: center;
   gap: 16px;
   padding: 0 12px;
@@ -156,7 +156,7 @@ const filtered = computed(() => {
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .p-targets__table :deep(:is(.is-scans, .is-last)) {
+  .p-targets__table :deep(:is(.is-risk, .is-scans, .is-last)) {
     display: none;
   }
 }

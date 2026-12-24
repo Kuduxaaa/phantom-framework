@@ -1,26 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { ScanRecord } from '@/types'
-import { findingCounts, formatDuration, scanFacts, scanSetup, stagePercent } from '../scanView'
+import { formatDuration, scanFacts, scanSetup, stagePercent } from '../scanView'
 
 describe('formatDuration', () => {
   it('scales units', () => {
     expect(formatDuration(4.24)).toBe('4.2s')
     expect(formatDuration(185)).toBe('3m 5s')
     expect(formatDuration(4320)).toBe('1h 12m')
-  })
-})
-
-describe('findingCounts', () => {
-  it('counts finding lines by their severity prefix only', () => {
-    const counts = findingCounts([
-      { ts: 1, level: 'finding', text: '[high] SQL injection' },
-      { ts: 2, level: 'finding', text: '[HIGH] Reflected XSS' },
-      { ts: 3, level: 'finding', text: '[low] Header missing' },
-      { ts: 4, level: 'info', text: '[critical] not a finding line' },
-      { ts: 5, level: 'finding', text: 'no prefix' },
-    ] as never)
-
-    expect(counts).toEqual({ critical: 0, high: 2, medium: 0, low: 1 })
   })
 })
 
@@ -44,7 +30,6 @@ const SCAN = {
 describe('scanFacts', () => {
   it('says what the scan covered and what could not run', () => {
     expect(scanFacts(SCAN)).toEqual([
-      { label: 'Findings', value: '2' },
       { label: 'Pages crawled', value: '3', hint: '7 endpoints, 1 form' },
       { label: 'Signatures run', value: '26', hint: '1 could not run', warn: true },
       { label: 'Took', value: '1m 5s' },
@@ -52,7 +37,7 @@ describe('scanFacts', () => {
   })
 
   it('leaves out an engine that did not run', () => {
-    expect(scanFacts({ ...SCAN, summary: {}, duration_seconds: null }).map((fact) => fact.label)).toEqual(['Findings'])
+    expect(scanFacts({ ...SCAN, summary: {}, duration_seconds: null }).map((fact) => fact.label)).toEqual([])
   })
 })
 

@@ -9,6 +9,7 @@
 
 import PTableStatus from '@/components/table/PTableStatus.vue'
 import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
@@ -50,6 +51,16 @@ const vaults = useVaultsStore()
 const ui = useUiStore()
 
 const agentPanel = useAgentPanel()
+const route = useRoute()
+
+/**
+ * A notification links to one finding (`/findings?finding=12`).
+ */
+watch(() => [Number(route.query.finding), findings.items.length] as const, ([id], before) => {
+  if (id && id !== findings.inspectedId && (before === undefined || before[0] !== id || !before[1]) && findings.items.some((item) => item.id === id)) {
+    findings.inspect(id)
+  }
+}, { immediate: true })
 
 /**
  * No room for the list, the finding and the agent side by side: the

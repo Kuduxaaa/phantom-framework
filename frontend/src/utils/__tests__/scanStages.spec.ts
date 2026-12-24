@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest'
+import { scanStages } from '../scanStages'
+
+const scan = (status: string, summary = {}, config = {}) => ({ status, engines: ['crawler', 'signature'], config, summary }) as never
+const states = (list: { state: string }[]) => list.map((stage) => stage.state)
+
+describe('scanStages', () => {
+  it('waits while queued and crawls first', () => {
+    expect(states(scanStages(scan('QUEUED'), {}))).toEqual(['waiting', 'waiting', 'waiting'])
+    expect(states(scanStages(scan('RUNNING'), {}))).toEqual(['running', 'waiting', 'waiting'])
+  })
+
+  it('moves on as later stages report', () => {
+    const stages = scanStages(scan('RUNNING'), { crawler: { done: 11, total: 11 }, signature: { done: 5, total: 20 } })
+
+    expect(states(stages)).toEqual(['done', 'running', 'waiting'])
+    expect(stages[1]).toMatchObject({ text: '5 of 20 checks', share: 0.25 })
+  })
+
+  it('reads a finished scan from its summary and says why access was left out', () => {
+    expect(states(scanStages(scan('COMPLETED', { crawler: {}, signature: {}, access: {} }), {}))).toEqual(['done', 'done', 'done'])
+
+    const stages = scanStages(scan('COMPLETED', { crawler: {}, signature: {} }), {})
+
+    expect(stages[2]).toMatchObject({ state: 'skipped', text: 'Needs saved accounts and captured requests' })
+  })
+
+  it('marks where a scan stopped', () => {
+    expect(states(scanStages(scan('FAILED', { crawler: {} }), {}))).toEqual(['done', 'stopped', 'skipped'])
+  })
+
+  it('leaves out what was not asked for', () => {
+    expect(scanStages(scan('COMPLETED', {}, { access: { enabled: false } }), {}).map((stage) => stage.name)).toEqual(['crawler', 'signature'])
+  })
+})

@@ -56,8 +56,8 @@ host and URL when it syncs.
 
 ## Severity scoring
 
-A finding can carry a CVSS base vector. Its **CVSS** row in the
-Overview tab shows the score, the vector, its version and where the
+A finding can carry a CVSS base vector. Its **CVSS** row under **Details**
+shows the score, the vector, its version and where the
 score came from:
 
 - **v3.1**: pick the eight base metrics and the score is computed from
@@ -114,7 +114,7 @@ date** from its severity, unless it already has one:
 | low | 180 days |
 | info | no date |
 
-Change the date in the finding's **Fix** tab, or with `remediation_due`
+Change the date under the finding's **Details**, or with `remediation_due`
 on `PATCH /vaults/{id}/findings/{finding_id}`. An open finding past its
 date is **overdue**: it is marked in its panel, and
 `GET /vaults/{id}/findings?overdue=true` lists them.
@@ -149,15 +149,15 @@ Findings without a CWE, or with one outside the lists, show none.
 
 Every change of a finding's status, severity, CVSS or severity rationale
 is kept with the values before and after and who made it (user or agent;
-bulk triage too), in the Timeline tab with the recorded, reported and
+bulk triage too), under **History** with the recorded, reported and
 last-updated times, newest first (`GET /findings/{id}/history`, MCP
 `finding_history`). A change to the same value adds nothing; the
-history is deleted with the finding. The rationale is written in the
-Overview tab under **Why this severity**.
+history is deleted with the finding. The rationale is written under
+**Details › Why this severity**.
 
 Retesting a finding starts a new scan of its target from the row menu or
 the inspector (**Re-test**); if the issue is back after it was resolved,
-set it to `reopened`. Remediation steps are kept in the Fix tab.
+set it to `reopened`. Remediation steps are kept under **How to fix it**.
 
 ## Import and export
 
@@ -259,7 +259,7 @@ REST: `GET /findings/duplicates`, `POST /findings/{id}/merge`
 
 ## Assignment
 
-A finding can be assigned to a name: in the Overview tab, for the
+A finding can be assigned to a name: under its **Details**, for the
 selected findings in the bulk bar (**Unassign** clears them), or by an
 agent (`finding_update`, `finding_batch_update` with `assignee`; an
 empty name unassigns). Names in use are offered as suggestions. The
@@ -283,10 +283,12 @@ case, `-` the unassigned ones. Every change is in the history.
 | `false_positive` | Not a real issue |
 | `wont_fix` | Real, but will not be fixed |
 
-The finding inspector on the Findings page has four tabs: **Overview**
-(triage actions, tags and notes, description, origin), **Evidence**,
-**Fix** (remediation) and **Timeline** (when the finding was created,
-updated and reported). At its foot are the next step and what else you
+A finding reads as one column, the same on the Findings page, a target
+and a scan: status, severity and confidence, **What it means**, **How to
+fix it**, **Where it was found** with the payload, the proof and the
+requests, then references, notes and tags. Two folds hold the rest:
+**Details** (assignee, origin, why this severity, CVSS, deadline, tickets,
+platform report) and **History**. At its foot are the next step and what else you
 can do: **Mark as validated** while the finding is open, then **Write
 report**, which starts a [report](./reports.md) with the finding already
 chosen. ⋯ holds **Re-test…**, **Write report…** before validation, **Mark
@@ -331,17 +333,18 @@ for every other export (`GET /findings/{id}/bundle?reveal=`).
 Engine-produced findings carry the signature's matches: up to 20, each
 with the URL, method, status code, the payload or payloads used and the
 values the signature extracted, plus the total number of matches and the
-signature id. The Evidence tab shows them.
+signature id. **Where it was found** shows them, and
+**Copy as cURL** copies the request of a match.
 
 For findings you confirm by hand, the evidence is the traffic itself.
 In HTTP history, right click a request (or a selection) and choose
 **Link to finding…**: search the vault's findings, add a note on what
-the request shows, and pick one. The Evidence tab lists the linked
-requests with their request line, status, caption and who linked
-them. From the row menu, open one in HTTP history, **Preview here** to
-see the request and response under the row (credentials masked until
-revealed), **Edit caption**, copy the URL, or unlink it (the request
-stays in the history). A request is linked once per finding (again updates the note),
+the request shows, and pick one. **Linked requests**
+lists them with their request line, status, caption and who linked them.
+Click a row to unfold it: switch between the request and the response
+(credentials masked until revealed), **Copy as cURL** or **Open in
+Proxy**. From the row menu, open it in HTTP history, **Edit caption**,
+copy the URL, or unlink it (the request stays in the history). A request is linked once per finding (again updates the note),
 at most 50 per finding; links go with the finding or the request. Agents
 link requests with `finding_request_link`. REST: `GET|POST
 /findings/{id}/requests` `{flow_id, note?}`, `DELETE
@@ -370,7 +373,7 @@ it references them (`[[flow:812]]`). In [Report Studio](./reports.md) a
 finding section takes linked requests first, then referenced ones, and
 cites them by reference, so the report always shows the stored request
 and response, redacted under the export policy. Files (screenshots,
-logs, response dumps) are attached in the Evidence tab with their
+logs, response dumps) are attached under **Evidence files** with their
 revision pinned ([Files](../files/index.md)), and notes attach through
 the finding's annotation and `[[finding:id]]` references.
 

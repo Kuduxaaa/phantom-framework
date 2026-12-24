@@ -38,12 +38,25 @@ under the same policy as the proxy.
 | `crawl.max_pages` | `100` (1 to 5000) | Pages the crawler visits at most |
 | `crawl.api_metadata` | `true` | Also ask for an API description at the usual locations (three GET requests) |
 | `signatures.ids`, `tags`, `severities` | all active | Which signatures run; empty lists mean every active signature |
+| `access.enabled` | `true` | After the signatures, repeat the vault's captured requests as your other accounts and signed out ([Access check](access-check.md)) |
 | `http.concurrency` | `10` (1 to 200) | Parallel requests |
 | `http.timeout` | `15` s (1 to 300) | Per request |
 | `http.follow_redirects` | `false` | Follow redirects |
 | `http.record_history` | `false` | Keep the requests the scan sends in the HTTP history, see below |
 | `http.headers` | none | Extra headers on every request, for example an authorization header. A scan given a session this way (`Authorization` or `Cookie`) stops with the reason after 25 answers in a row of 401, 407, 419 or 440, instead of going on with a session that is no longer accepted |
 | `http.session_profile_id` | none | Sign in as one of the vault's [session accounts](session-profiles.md): every request carries the account's headers and the cookies of its jar that match the request, like a Repeater send; `http.headers` are added on top. If the site keeps refusing it (as above) the scan stops and the account is marked expired. **Sign in as** in the new-scan form. Not available for scans on an execution environment |
+
+### Profiles
+
+The new-scan form offers three starting points. A profile only fills in
+the settings, which stay open for change under **More options**; the API
+takes the settings themselves.
+
+| Profile | What it does |
+|---|---|
+| **Full** | Crawl (depth 3, 100 pages), every active signature, then access control |
+| **Quick** | Crawl (depth 2, 25 pages) and critical and high signatures only |
+| **Crawl only** | Maps pages, forms and parameters; sends no test payloads |
 
 ### Defaults
 
@@ -72,10 +85,16 @@ scan can send many requests.
 
 ## Run history
 
-The Scans page lists every run: how it ended or how far it is, where it
-started, what ran, what it found by severity, how long it took and when.
-A run opens its own page (`/scans/{id}`) with its progress and live log,
-and once it is over its findings by weakness.
+The Scans page opens with the scan that is running, or else the latest
+one: its stages, what it found by severity and the risk. The earlier runs
+are below: where each started, what ran, what it found (the bar is
+measured against the run that found most), when, and how long it took.
+A run opens its own page (`/scans/{id}`). At the top are its stages, the
+one running with its progress, what was found by severity and the risk.
+Below are four tabs: **Findings** (the list beside the finding you are
+reading), **Changes** (against an earlier scan), **Activity** (the live
+log) and **Setup** (the settings it ran with). A scan keeps listing what
+it found after a later scan finds the same again.
 
 ## Compare, re-run and diagnostics
 
@@ -83,8 +102,8 @@ A scan keeps every issue its engines report, whether it is new or
 already known (`result_summary.observed`, at most 2,000). When it has
 finished:
 
-- **Compare with another scan…** (⋯) sets it against the previous
-  finished scan of the same target. It lists the issues new in this scan, those still present, and
+- The **Changes** tab sets it against the previous finished scan of the
+  same target, or another one you choose. It lists the issues new in this scan, those still present, and
   those no longer observed (fixed, or out of the scan's reach this time;
   retest before closing a finding). Each opens its finding when there is
   one. Scans from before this was kept compare by the findings they

@@ -11,6 +11,7 @@
 
 import { computed, ref } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import PSeverityMark from '@/components/atoms/PSeverityMark.vue'
 import PStatusPill from '@/components/atoms/PStatusPill.vue'
 import PFindingRowMenu from './PFindingRowMenu.vue'
 import type { Finding } from '@/types'
@@ -66,7 +67,7 @@ function fold(key: string): void {
   <div class="p-findings-table">
     <section v-for="group in groups" :key="group.key" class="p-fgroup" :aria-label="group.name">
       <button type="button" class="p-fgroup__head" :aria-expanded="!folded.has(group.key)" @click="fold(group.key)">
-        <i :style="{ background: `var(--sev-${group.severity.toLowerCase()})` }" aria-hidden="true" />
+        <PSeverityMark :level="group.severity" />
         <h2>{{ group.name }}</h2>
         <span>{{ [group.severity.charAt(0) + group.severity.slice(1).toLowerCase(), group.cwe].filter(Boolean).join(' · ') }}</span>
         <span class="p-fgroup__count">{{ group.findings.length }} {{ group.findings.length === 1 ? 'place' : 'places' }}</span>
@@ -127,13 +128,6 @@ function fold(key: string): void {
   background: var(--hover);
 }
 
-.p-fgroup__head i {
-  width: 8px;
-  height: 8px;
-  flex-shrink: 0;
-  border-radius: 50%;
-}
-
 .p-fgroup__head h2 {
   min-width: 0;
   margin: 0;
@@ -154,12 +148,12 @@ function fold(key: string): void {
   font-variant-numeric: tabular-nums;
 }
 
-.p-fgroup__head svg {
+.p-fgroup__head svg:last-child {
   flex-shrink: 0;
   transition: transform var(--dur-fast) var(--ease);
 }
 
-.p-fgroup__head[aria-expanded='true'] svg {
+.p-fgroup__head[aria-expanded='true'] svg:last-child {
   transform: rotate(90deg);
 }
 

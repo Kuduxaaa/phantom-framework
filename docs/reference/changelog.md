@@ -9,6 +9,15 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **A scan reads as a result.** Its page shows the stages, severity and
+  risk, the findings beside the one you are reading, and what changed since
+  an earlier scan. A new scan starts from Full, Quick or Crawl only
+  ([Scans](../guides/scans.md)).
+- **A finding reads as one column**: what it means, how to fix it, where it
+  was found with the requests, and Copy as cURL
+  ([Findings](../guides/findings.md)).
+- An earlier scan keeps its findings when a later scan finds them again,
+  and access control findings come with a fix.
 - **Findings, Scans and Targets each have their own page design.** Findings
   are grouped by weakness, Scans is a run history, and a target shows its
   attack surface: every known endpoint by origin. Their second sidebar is

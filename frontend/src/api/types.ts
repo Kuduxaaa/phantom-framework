@@ -206,6 +206,7 @@ export interface ScanConfig {
   crawl: { depth: number; max_pages: number }
   signatures: { ids: string[]; tags: string[]; severities: Severity[] }
   http: { concurrency: number; timeout: number; follow_redirects: boolean; record_history?: boolean; headers: Record<string, string>; session_profile_id?: number | null }
+  access?: { enabled: boolean }
 }
 
 export interface Scan {

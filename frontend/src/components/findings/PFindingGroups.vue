@@ -7,6 +7,7 @@
 
 import { computed, ref } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import PSeverityMark from '@/components/atoms/PSeverityMark.vue'
 import type { Finding } from '@/types'
 import { findingDetail, findingPlace, groupFindings, type FindingGroup } from '@/utils/findingGroups'
 
@@ -42,7 +43,7 @@ function click(group: FindingGroup): void {
   <ol class="p-lines">
     <li v-for="group in groups" :key="group.key">
       <button type="button" class="p-line" :aria-expanded="group.findings.length > 1 ? unfolded.has(group.key) : undefined" @click="click(group)">
-        <span class="p-line__dot" :style="{ background: `var(--sev-${group.severity.toLowerCase()})` }" />
+        <PSeverityMark :level="group.severity" />
         <span class="sr-only">{{ group.severity.toLowerCase() }}: </span>
         <span class="p-line__text">{{ group.name }}</span>
         <span v-if="group.cwe" class="p-line__meta is-extra">{{ group.cwe }}</span>

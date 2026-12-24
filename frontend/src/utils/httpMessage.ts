@@ -53,7 +53,7 @@ export function responseHead(flow: FlowDetail): string {
   return headers ? `${line}\n${headers}` : line
 }
 
-function shellQuote(value: string): string {
+export function shellQuote(value: string): string {
   return `'${value.replace(/'/g, `'\\''`)}'`
 }
 

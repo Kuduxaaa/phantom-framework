@@ -1,12 +1,13 @@
 <script setup lang="ts">
 /**
- * One target in the table of targets: type, identifier, open findings by
+ * One target in the table of targets: type, identifier, risk, open findings by
  * severity, scans, and when it was last scanned. Click opens it; right click (or
  * Shift+F10) opens its menu (`utils/menus/target.ts`); Delete asks to
  * delete it in the row.
  */
 
 import { computed, nextTick, ref } from 'vue'
+import PRiskMeter from '@/components/atoms/PRiskMeter.vue'
 import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
 import PRowConfirm from '@/components/molecules/PRowConfirm.vue'
 import PSeverityMix from '@/components/molecules/PSeverityMix.vue'
@@ -117,6 +118,7 @@ function keep(): void {
               <small v-if="target.description || target.status === 'ARCHIVED'">{{ target.status === 'ARCHIVED' ? 'Archived' : target.description }}</small>
             </span>
           </span>
+          <span class="is-risk"><PRiskMeter v-if="detail.targetScans.value.length || open.length" :findings="open" /><template v-else>Not tested</template></span>
           <span><PSeverityMix v-if="open.length" :findings="open" /><template v-else>None open</template></span>
           <span class="is-scans">{{ detail.targetScans.value.length }}</span>
           <span class="is-last">{{ target.last_scanned_at ? fmtRel(target.last_scanned_at) : 'Never' }}</span>

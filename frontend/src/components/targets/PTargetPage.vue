@@ -13,6 +13,7 @@ import PObjectAnnotations from '@/components/annotations/PObjectAnnotations.vue'
 import PFindingGroups from '@/components/findings/PFindingGroups.vue'
 import PBackLink from '@/components/atoms/PBackLink.vue'
 import PButton from '@/components/atoms/PButton.vue'
+import PSeverityBar from '@/components/molecules/PSeverityBar.vue'
 import PFactStrip, { type Fact } from '@/components/molecules/PFactStrip.vue'
 import PObjectNotes from '@/components/notes/PObjectNotes.vue'
 import PScanLines from '@/components/scans/PScanLines.vue'
@@ -39,16 +40,15 @@ const { origins, total, state, cut, load } = useTargetSurface(toRef(props, 'targ
 
 const router = useRouter()
 
-const open = computed(() => detail.targetFindings.value.filter(isOpenFinding).length)
+const open = computed(() => detail.targetFindings.value.filter(isOpenFinding))
 
 const worst = computed<string>(() => detail.mix.value.slice(0, 2).map((part) => `${part.count} ${part.sev}`).join(', '))
 
 const facts = computed<Fact[]>(() => [
   { label: 'Endpoints',     value: state.value === 'ready' ? `${total.value}${cut.value ? '+' : ''}` : '—', hint: origins.value.length > 1 ? `on ${origins.value.length} origins` : undefined },
-  { label: 'Open findings', value: String(open.value), hint: worst.value || undefined },
+  { label: 'Open findings', value: String(open.value.length), hint: worst.value || undefined },
   { label: 'Scans',         value: String(detail.targetScans.value.length) },
   { label: 'Last scanned',  value: props.target.last_scanned_at ? fmtRel(props.target.last_scanned_at) : 'Never' },
-  ...(props.target.risk_score ? [{ label: 'Risk', value: String(props.target.risk_score), hint: 'of 100' }] : []),
 ])
 
 const all = ref<boolean>(false)
@@ -95,7 +95,8 @@ const scans = computed(() => (all.value ? detail.targetScans.value : detail.targ
           <section class="p-block">
             <header class="p-block__head"><h2>Findings <span v-if="detail.targetFindings.value.length">{{ detail.targetFindings.value.length }}</span></h2></header>
             <p v-if="!detail.targetFindings.value.length" class="p-block__empty">Nothing found here yet.</p>
-            <PFindingGroups v-else :findings="detail.targetFindings.value" @open="detail.inspectFinding" />
+            <PSeverityBar v-if="open.length" class="p-target__mix" :findings="open" />
+            <PFindingGroups v-if="detail.targetFindings.value.length" :findings="detail.targetFindings.value" @open="detail.inspectFinding" />
           </section>
 
           <section class="p-block">
@@ -120,6 +121,10 @@ const scans = computed(() => (all.value ? detail.targetScans.value : detail.targ
 </template>
 
 <style scoped>
+.p-target__mix {
+  margin: 8px 0 14px;
+}
+
 .p-target {
   flex: 1;
   min-height: 0;
