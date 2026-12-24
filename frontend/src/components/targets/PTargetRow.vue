@@ -1,15 +1,15 @@
 <script setup lang="ts">
 /**
- * One target in the Targets sidebar: type glyph, identifier, when it was
- * last scanned and its finding count. Click opens it; right click (or
+ * One target in the table of targets: type, identifier, open findings by
+ * severity, scans, and when it was last scanned. Click opens it; right click (or
  * Shift+F10) opens its menu (`utils/menus/target.ts`); Delete asks to
  * delete it in the row.
  */
 
 import { computed, nextTick, ref } from 'vue'
-import PNavRow from '@/components/molecules/PNavRow.vue'
 import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
 import PRowConfirm from '@/components/molecules/PRowConfirm.vue'
+import PSeverityMix from '@/components/molecules/PSeverityMix.vue'
 import PTargetTypeGlyph from '@/components/molecules/PTargetTypeGlyph.vue'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { targetUrl, useTargetDetail } from '@/composables/useTargetDetail'
@@ -17,18 +17,22 @@ import { useObjectMenu } from '@/composables/useObjectMenu'
 import { useTargetsStore } from '@/stores/targets'
 import type { Target } from '@/types'
 import { targetMenu, type TargetAction } from '@/utils/menus/target'
+import { isOpenFinding } from '@/utils/findingView'
 import { fmtRel } from '@/utils/time'
 
 interface Props {
   target: Target
-  active: boolean
 }
 
 const props = defineProps<Props>()
 
+const emit = defineEmits<{ open: [id: number] }>()
+
 const targets = useTargetsStore()
 const menu = useObjectMenu()
 const detail = useTargetDetail(computed(() => props.target))
+
+const open = computed(() => detail.targetFindings.value.filter(isOpenFinding))
 
 const confirming = ref<boolean>(false)
 const busy = ref<boolean>(false)
@@ -40,7 +44,7 @@ const items = computed(() => targetMenu(props.target, {
 }))
 
 function refocus(): void {
-  void nextTick(() => root.value?.querySelector<HTMLElement>('.p-nav-row')?.focus())
+  void nextTick(() => root.value?.querySelector<HTMLElement>('.p-trow')?.focus())
 }
 
 async function setStatus(status: 'ACTIVE' | 'ARCHIVED'): Promise<void> {
@@ -73,7 +77,7 @@ function run(action: TargetAction): void {
   const target = props.target
 
   switch (action) {
-    case 'open':    targets.setActive(target.id); break
+    case 'open':    emit('open', target.id); break
     case 'scan':    detail.runScan(); break
     case 'rescan':  detail.rescan(); break
     case 'browse':  detail.openInBrowser(); break
@@ -105,21 +109,18 @@ function keep(): void {
 
     <ContextMenu v-else :modal="false">
       <ContextMenuTrigger as-child>
-        <PNavRow
-          :active="active"
-          :label="target.identifier"
-          :sub="target.last_scanned_at ? `scanned ${fmtRel(target.last_scanned_at)}` : 'never scanned'"
-          :class="{ 'is-archived': target.status === 'ARCHIVED' }"
-          @click="targets.setActive(target.id)"
-          @keydown="onKey"
-        >
-          <template #leading>
+        <button type="button" class="p-trow" :class="{ 'is-archived': target.status === 'ARCHIVED' }" @click="emit('open', target.id)" @keydown="onKey">
+          <span class="p-trow__name">
             <PTargetTypeGlyph :type="target.target_type" />
-          </template>
-          <template v-if="target.findings_count > 0" #trailing>
-            <span class="tabular">{{ target.findings_count }}</span>
-          </template>
-        </PNavRow>
+            <span>
+              <strong>{{ target.identifier }}</strong>
+              <small v-if="target.description || target.status === 'ARCHIVED'">{{ target.status === 'ARCHIVED' ? 'Archived' : target.description }}</small>
+            </span>
+          </span>
+          <span><PSeverityMix v-if="open.length" :findings="open" /><template v-else>None open</template></span>
+          <span class="is-scans">{{ detail.targetScans.value.length }}</span>
+          <span class="is-last">{{ target.last_scanned_at ? fmtRel(target.last_scanned_at) : 'Never' }}</span>
+        </button>
       </ContextMenuTrigger>
 
       <PObjectMenu :items="items" :label="target.identifier" mono @pick="run" />
@@ -128,6 +129,48 @@ function keep(): void {
 </template>
 
 <style scoped>
+.p-trow {
+  width: 100%;
+  min-height: 58px;
+  border-top: 1px solid var(--line-soft);
+  text-align: left;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.p-trow:hover {
+  background: var(--hover);
+}
+
+.p-trow__name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.p-trow__name > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.p-trow__name :is(strong, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.p-trow__name strong {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.p-trow__name small {
+  font-size: 12px;
+  color: var(--fg-faint);
+}
+
 .is-archived {
   opacity: 0.6;
 }

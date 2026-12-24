@@ -9,6 +9,14 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **Findings, Scans and Targets each have their own page design.** Findings
+  are grouped by weakness, Scans is a run history, and a target shows its
+  attack surface: every known endpoint by origin. Their second sidebar is
+  gone, and a scan or target has its own address.
+- Write to the agent while it works: it reads your message at its next step
+  ([Model providers](../agents/model-providers.md)).
+- Requests linked to a finding stay when history is deleted
+  ([History](../guides/proxy/history.md)).
 - **Access check** finds broken access control: send chosen requests as
   every account you keep and signed out, and see a matrix of who got the
   owner's data, the rows that matter first. A cell opens both answers in the

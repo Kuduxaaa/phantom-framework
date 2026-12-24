@@ -74,8 +74,7 @@ async function remove(): Promise<void> {
 }
 
 function showTarget(): void {
-  targets.setActive(props.scan.target_id)
-  void router.push('/targets')
+  void router.push(`/targets/${props.scan.target_id}`)
 }
 
 function run(action: ScanAction): void {
@@ -86,7 +85,7 @@ function run(action: ScanAction): void {
     case 'pause':  void act(() => scans.setPaused(scan.id, true), 'Scan paused'); break
     case 'resume': void act(() => scans.setPaused(scan.id, false), 'Scan resumed'); break
     case 'cancel': void act(() => scans.cancel(scan.id), 'Cancelling scan'); break
-    case 'rerun':  void act(async () => { await scans.rerun(scan.id) }, 'Scan queued again with the same settings'); break
+    case 'rerun':  void act(async () => { await router.push(`/scans/${(await scans.rerun(scan.id)).id}`) }, 'Scan queued again with the same settings'); break
     case 'again':  menu.ui.open('scan', { targetId: scan.target_id, engines: [...scan.engines] }); break
     case 'target': showTarget(); break
     case 'link':   void menu.copyLink('scan', scan.id); break

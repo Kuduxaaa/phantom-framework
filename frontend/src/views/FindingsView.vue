@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * Findings: severity and status filters in the sidebar, the vault's
- * findings (most severe first) with search, and the inspector docked on
- * the right; below `wide` an open finding takes the room of the filters.
+ * Findings, to triage: the vault's findings grouped by weakness, most
+ * severe first, with search and filters over them, and the inspector
+ * docked on the right.
  * Ctrl/Shift+click selects findings for bulk status or
  * severity changes. Export downloads the findings currently shown as JSON.
  */
@@ -12,7 +12,6 @@ import { computed, ref, watch } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
-import PSeverityBadge from '@/components/atoms/PSeverityBadge.vue'
 import PFindingInspector from '@/components/findings/PFindingInspector.vue'
 import PFindingsBulkBar from '@/components/findings/PFindingsBulkBar.vue'
 import PFindingDuplicates from '@/components/findings/PFindingDuplicates.vue'
@@ -22,11 +21,10 @@ import { exportQuery } from '@/utils/findingExport'
 import { useFindingTransfer } from '@/composables/useFindingTransfer'
 import { findingsApi } from '@/api/resources'
 import type { DuplicateGroup } from '@/api/types'
+import PFindingsFilters, { type FilterOption } from '@/components/findings/PFindingsFilters.vue'
 import PFindingsHeader from '@/components/findings/PFindingsHeader.vue'
 import PFindingsTable from '@/components/findings/PFindingsTable.vue'
-import PFilterGroup from '@/components/molecules/PFilterGroup.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
-import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import { useAgentPanel } from '@/composables/usePanels'
 import { useViewport } from '@/composables/useViewport'
 import { useContextPart } from '@/composables/useWorkspaceContext'
@@ -130,7 +128,20 @@ function countBy(field: 'severity' | 'status', keys: readonly string[]): Record<
   return counts
 }
 
-const sevCounts = computed(() => countBy('severity', SEV_OPTIONS))
+/**
+ * The options that would show something, `all` first where it is asked for.
+ */
+function options(keys: readonly string[], counts: Record<string, number>, all?: string): FilterOption[] {
+  return keys
+    .filter((key) => (key === 'all' ? all !== undefined : counts[key]))
+    .map((key) => ({ value: key, label: key === 'all' ? all! : (key.charAt(0).toUpperCase() + key.slice(1)).replace(/_/g, ' '), count: counts[key] ?? 0 }))
+}
+
+const severityOptions = computed(() => options(SEV_OPTIONS, countBy('severity', SEV_OPTIONS)))
+const statusOptions = computed(() => options(STATUS_OPTIONS, countBy('status', STATUS_OPTIONS), 'Any status'))
+const assigneeChoices = computed<FilterOption[]>(() => (names.value.length
+  ? assigneeKeys.value.map((key) => ({ value: key, label: key === 'all' ? 'Anyone' : key === 'unassigned' ? 'Unassigned' : key, count: assigneeTally.value[key] ?? 0 }))
+  : []))
 
 useContextPart('findings', () => {
   const inspected = findings.inspected
@@ -142,7 +153,6 @@ useContextPart('findings', () => {
     state:   inspected ? { severity: inspected.severity, status: inspected.status } : {},
   }
 })
-const statusCounts = computed(() => countBy('status', STATUS_OPTIONS))
 
 function record(): void {
   ui.open(targets.items.length ? 'finding' : 'target')
@@ -150,28 +160,10 @@ function record(): void {
 </script>
 
 <template>
-  <PSecondaryNav v-if="wide || narrow || !findings.inspectedId" title="Filters" :footer="`${filtered.length} of ${findings.items.length} findings`">
-    <PFilterGroup v-model="sev" label="Severity" :options="SEV_OPTIONS" :counts="sevCounts">
-      <template #option="{ value }">
-        <span v-if="value === 'all'">All</span>
-        <PSeverityBadge v-else :level="value as Lowercase<Severity>" variant="dot" />
-      </template>
-    </PFilterGroup>
-
-    <PFilterGroup v-model="status" label="Status" :options="STATUS_OPTIONS" :counts="statusCounts" />
-
-    <PFilterGroup v-if="names.length" v-model="assignee" label="Assignee" :options="assigneeKeys" :counts="assigneeTally">
-      <template #option="{ value }">
-        <span>{{ value === 'all' ? 'All' : value === 'unassigned' ? 'Unassigned' : value }}</span>
-      </template>
-    </PFilterGroup>
-  </PSecondaryNav>
-
   <PMainPanel v-show="!crowded">
     <div class="p-findings p-page">
       <div class="p-page__head">
         <PFindingsHeader
-          v-model:query="query"
           :vault-name="vaults.active?.name ?? 'No workspace'"
           :all="findings.items"
           :shown="filtered.length"
@@ -190,7 +182,18 @@ function record(): void {
           })"
           @import="importOpen = true"
           @record="record"
-        />
+        >
+          <PFindingsFilters
+            v-if="findings.items.length"
+            v-model:query="query"
+            v-model:severity="sev"
+            v-model:status="status"
+            v-model:assignee="assignee"
+            :severities="severityOptions"
+            :statuses="statusOptions"
+            :assignees="assigneeChoices"
+          />
+        </PFindingsHeader>
       </div>
 
       <div class="p-page__body">
@@ -247,10 +250,6 @@ function record(): void {
 .p-findings {
   --page-width: 1240px;
   min-width: 0;
-}
-
-.p-findings__card {
-  margin: 0 -10px;
 }
 
 </style>

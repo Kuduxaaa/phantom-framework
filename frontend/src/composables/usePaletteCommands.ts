@@ -163,8 +163,7 @@ export function usePaletteCommands(query: Ref<string>) {
           sub: t('palette.jump.target', { count: target.findings_count }),
           icon: 'target',
           run: () => {
-            targets.setActive(target.id)
-            void router.push('/targets')
+            void router.push(`/targets/${target.id}`)
           },
         })
       }

@@ -263,7 +263,7 @@ A finding can be assigned to a name: in the Overview tab, for the
 selected findings in the bulk bar (**Unassign** clears them), or by an
 agent (`finding_update`, `finding_batch_update` with `assignee`; an
 empty name unassigns). Names in use are offered as suggestions. The
-Findings sidebar filters by assignee once any finding is assigned, and
+Findings page filters by assignee once any finding is assigned, and
 `GET /findings?assignee=` (or `finding_list`) lists one name without
 case, `-` the unassigned ones. Every change is in the history.
 
@@ -294,8 +294,10 @@ reported** and **Delete finding…**, and **Ask agent** puts a ready task
 into the conversation. Every change is saved on the backend and reaches
 other windows as an event.
 
-The findings list is ordered most severe first, and can be filtered by
-severity, status and assignee and searched by title and affected URL.
+The findings list is grouped by weakness, most severe first: one heading
+per weakness and CWE, which folds, and a row for each place it was found.
+The row above it searches by title and affected URL and filters by
+severity, status and assignee; a filter with nothing to choose is hidden.
 Right click a finding row (Findings page or a target's findings, or
 Shift+F10 on it) to open it, set its status or severity, re-test it with a
 new scan, copy its link (`[[finding:id]]`) or URL, attach it to the agent

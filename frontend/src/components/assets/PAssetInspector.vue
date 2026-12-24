@@ -78,14 +78,12 @@ function openSource(item: AssetObservation): void {
   if (item.source_kind === 'proxy_flow') {
     void router.push({ path: '/proxy', query: { tool: 'history', flow: String(id) } })
   } else if (item.source_kind === 'scan') {
-    scans.open(id).catch(ui.fail)
-    void router.push('/scans')
+    void router.push(`/scans/${id}`)
   } else if (item.source_kind === 'finding') {
     findings.inspect(id)
     void router.push('/findings')
   } else {
-    targets.setActive(id)
-    void router.push('/targets')
+    void router.push(`/targets/${id}`)
   }
 }
 

@@ -251,7 +251,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
 
       ui.notify(`Scan #${scan.id} queued for ${target.value.identifier}`)
       close()
-      await router.push('/scans')
+      await router.push(`/scans/${scan.id}`)
     } catch (failure) {
       error.value = failure instanceof Error ? failure.message : 'Could not start the scan'
     } finally {

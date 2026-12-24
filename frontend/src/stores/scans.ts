@@ -23,6 +23,7 @@ export const useScansStore = defineStore('scans', () => {
   const engines = ref<EngineInfo[]>([])
   const activeId = ref<number | null>(null)
   const loading = ref(false)
+  const ready = ref(false)
   const logs = ref<Record<number, ScanLogLine[]>>({})
   const progress = ref<Record<number, Record<string, ScanProgress>>>({})
 
@@ -40,6 +41,7 @@ export const useScansStore = defineStore('scans', () => {
     const vaultId = vaults.activeId
 
     if (vaultId !== loadedVault) {
+      ready.value = false
       items.value = []
       activeId.value = null
       logs.value = {}
@@ -65,6 +67,7 @@ export const useScansStore = defineStore('scans', () => {
       }
     } finally {
       loading.value = false
+      ready.value = vaultId === loadedVault
     }
   }
 
@@ -228,5 +231,5 @@ export const useScansStore = defineStore('scans', () => {
 
   watch(() => vaults.activeId, load, { immediate: true })
 
-  return { items, engines, activeId, active, running, loading, logs, progress, load, open, create, rerun, cancel, setPaused, remove }
+  return { items, engines, activeId, active, running, loading, ready, logs, progress, load, open, create, rerun, cancel, setPaused, remove }
 })

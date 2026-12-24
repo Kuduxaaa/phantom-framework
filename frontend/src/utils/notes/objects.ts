@@ -20,7 +20,7 @@ export interface ObjectRoute {
 
 /**
  * The page that shows a referenced object. Stores that need to select the
- * object (targets, findings, scans, payloads, attacks, Repeater tabs,
+ * object (findings, payloads, attacks, Repeater tabs,
  * comparisons) are
  * told by the caller; this only answers where to go.
  */
@@ -30,9 +30,9 @@ export function objectRoute(kind: NoteLinkKind, id: number): ObjectRoute {
     case 'attack':   return { path: '/proxy', query: { tool: 'intruder' } }
     case 'repeater': return { path: '/proxy', query: { tool: 'repeater' } }
     case 'comparison': return { path: '/proxy', query: { tool: 'comparer' } }
-    case 'target':   return { path: '/targets', query: {} }
+    case 'target':   return { path: `/targets/${id}`, query: {} }
     case 'finding':  return { path: '/findings', query: {} }
-    case 'scan':     return { path: '/scans', query: {} }
+    case 'scan':     return { path: `/scans/${id}`, query: {} }
     case 'payloads': return { path: '/payloads', query: {} }
     case 'note':     return { path: '/notes', query: { note: String(id) } }
     case 'asset':    return { path: '/assets', query: {} }

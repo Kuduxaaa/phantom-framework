@@ -1,14 +1,14 @@
 <script setup lang="ts">
 /**
- * What a finished scan came to: the findings it recorded, most severe
- * first, or what an empty result does and does not mean, with a way on.
+ * What a finished scan came to: the findings it recorded, by
+ * weakness, or what an empty result does and does not mean, with a way on.
  */
 
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import PFindingLines from '@/components/findings/PFindingLines.vue'
+import PFindingGroups from '@/components/findings/PFindingGroups.vue'
 import { useFindingsStore } from '@/stores/findings'
-import type { ScanRecord, Severity } from '@/types'
+import type { ScanRecord } from '@/types'
 
 interface Props {
   scan: ScanRecord
@@ -16,14 +16,10 @@ interface Props {
 
 const props = defineProps<Props>()
 
-const ORDER: Severity[] = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO']
-
 const router = useRouter()
 const findings = useFindingsStore()
 
-const found = computed(() => findings.items
-  .filter((item) => item.scan_id === props.scan.id)
-  .sort((a, b) => ORDER.indexOf(a.severity) - ORDER.indexOf(b.severity)))
+const found = computed(() => findings.items.filter((item) => item.scan_id === props.scan.id))
 
 const nothing = computed<string>(() => {
   if (props.scan.status !== 'COMPLETED') {
@@ -50,7 +46,7 @@ function open(id: number): void {
     <header class="p-block__head">
       <h2>Findings <span v-if="found.length">{{ found.length }}</span></h2>
     </header>
-    <PFindingLines v-if="found.length" :findings="found" @open="open" />
+    <PFindingGroups v-if="found.length" :findings="found" @open="open" />
     <p v-else class="p-block__empty">{{ nothing }}</p>
   </section>
 </template>

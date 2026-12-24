@@ -14,18 +14,14 @@ import { useNotesStore } from '@/stores/notes'
 import { usePayloadsStore } from '@/stores/payloads'
 import { useComparerStore } from '@/stores/comparer'
 import { useRepeaterStore } from '@/stores/repeater'
-import { useScansStore } from '@/stores/scans'
-import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 import { objectRoute } from '@/utils/notes/objects'
 
 export function useOpenObject() {
   const router = useRouter()
-  const targets = useTargetsStore()
   const assets = useAssetsStore()
   const findings = useFindingsStore()
-  const scans = useScansStore()
   const payloads = usePayloadsStore()
   const intruder = useIntruderStore()
   const repeater = useRepeaterStore()
@@ -56,10 +52,8 @@ export function useOpenObject() {
     }
 
     const select: Partial<Record<NoteLinkKind, () => unknown>> = {
-      target:   () => targets.setActive(id),
       asset:    () => assets.open(id),
       finding:  () => findings.inspect(id),
-      scan:     () => scans.open(id),
       payloads: () => payloads.open(id),
       attack:   () => intruder.open(id),
       repeater: () => repeater.select(id),

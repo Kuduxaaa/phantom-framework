@@ -40,8 +40,7 @@ function openFinding(id: number): void {
 }
 
 function openScan(id: number): void {
-  scans.open(id).catch(ui.fail)
-  void router.push('/scans')
+  void router.push(`/scans/${id}`)
 }
 </script>
 

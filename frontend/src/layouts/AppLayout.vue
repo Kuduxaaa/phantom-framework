@@ -72,7 +72,7 @@ watch(() => route.fullPath, () => {
   listOpen.value = false
 })
 watch(() => route.path, (to, from) => {
-  if (['/findings', '/targets'].includes(from) && to !== '/findings') {
+  if (/^\/(findings|targets)/.test(from) && to !== '/findings') {
     findings.inspect(null)
   }
 })

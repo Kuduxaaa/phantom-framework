@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest'
+import type { Finding } from '@/types'
+import { findingDetail, findingPlace, groupFindings, severityMix } from '../findingGroups'
+
+function finding(id: number, title: string, extra: Partial<Finding> = {}): Finding {
+  return { id, title, severity: 'HIGH', cwe_id: 'CWE-639', affected_url: 'https://shop.test:8444/api/orders/1?v=1', ...extra } as Finding
+}
+
+const ana = 'Broken access control: the account "Ana" (customer) can read GET /api/orders/1'
+const bob = 'Broken access control: the account "Bob" (customer) can read GET /api/orders/2'
+
+describe('groupFindings', () => {
+  it('puts one weakness in many places under one name', () => {
+    const groups = groupFindings([finding(1, ana), finding(2, 'Reflected XSS', { cwe_id: 'CWE-79' }), finding(3, bob)])
+
+    expect(groups.map((group) => [group.name, group.findings.map((item) => item.id)])).toEqual([['Broken access control', [3, 1]], ['Reflected XSS', [2]]])
+  })
+
+  it('orders groups by their worst finding and keeps different CWEs apart', () => {
+    const groups = groupFindings([finding(1, ana), finding(2, bob, { cwe_id: 'CWE-862', severity: 'CRITICAL' })])
+
+    expect(groups.map((group) => group.cwe)).toEqual(['CWE-862', 'CWE-639'])
+  })
+})
+
+describe('what a row says', () => {
+  it('splits the place from the detail', () => {
+    expect(findingPlace(finding(1, ana))).toEqual({ path: '/api/orders/1?v=1', origin: 'https://shop.test:8444' })
+    expect(findingPlace({ affected_url: '', target_identifier: 'shop.test' })).toEqual({ path: 'shop.test', origin: '' })
+    expect(findingDetail(finding(1, ana))).toBe('"Ana" (customer) can read')
+    expect(findingDetail(finding(1, 'Reflected XSS'))).toBe('')
+  })
+
+  it('counts severities worst first', () => {
+    expect(severityMix([finding(1, ana), finding(2, bob, { severity: 'LOW' }), finding(3, ana)])).toEqual([{ severity: 'HIGH', count: 2 }, { severity: 'LOW', count: 1 }])
+  })
+})

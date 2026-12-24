@@ -55,10 +55,6 @@ export const useTargetsStore = defineStore('targets', () => {
 
       if (vaultId === vaults.activeId) {
         items.value = list
-
-        if (!list.some((target) => target.id === activeId.value)) {
-          activeId.value = list[0]?.id ?? null
-        }
       }
     } finally {
       loading.value = false
@@ -66,7 +62,7 @@ export const useTargetsStore = defineStore('targets', () => {
     }
   }
 
-  function setActive(id: number): void {
+  function setActive(id: number | null): void {
     activeId.value = id
   }
 
@@ -94,7 +90,6 @@ export const useTargetsStore = defineStore('targets', () => {
 
     if (vaultId === vaults.activeId) {
       upsert(target)
-      activeId.value = target.id
     }
 
     return target
@@ -151,7 +146,7 @@ export const useTargetsStore = defineStore('targets', () => {
     items.value = items.value.filter((target) => target.id !== id)
 
     if (activeId.value === id) {
-      activeId.value = items.value[0]?.id ?? null
+      activeId.value = null
     }
   }
 

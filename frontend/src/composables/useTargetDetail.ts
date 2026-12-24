@@ -86,8 +86,7 @@ export function useTargetDetail(target: Ref<Target>) {
   }
 
   function openScan(id: number): void {
-    scans.open(id).catch(ui.fail)
-    void router.push('/scans')
+    void router.push(`/scans/${id}`)
   }
 
   function inspectFinding(id: number): void {

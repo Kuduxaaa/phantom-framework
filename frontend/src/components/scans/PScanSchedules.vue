@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Scheduled scans of the vault, under the scan history: each with its
+ * Scheduled scans of the vault, over the run history: each with its
  * interval, when it runs next, and how the last run went (started, or
  * refused with the reason, or skipped while the previous scan ran). Each
  * run is checked like a new scan when it is due. Right click (or
@@ -21,8 +21,6 @@ import { scheduleMenu, type ScheduleAction } from '@/utils/menus/scan'
 import { onMenuKey } from '@/utils/menuKey'
 import { fmtRel } from '@/utils/time'
 
-const props = defineProps<{ version: number }>()
-
 const scans = useScansStore()
 const ui = useUiStore()
 const vaults = useVaultsStore()
@@ -34,7 +32,7 @@ async function load(): Promise<void> {
 }
 
 onMounted(load)
-watch(() => [vaults.activeId, props.version, scans.items.length], () => void load())
+watch(() => [vaults.activeId, scans.items.length], () => void load())
 
 function line(row: ScanSchedule): string {
   const next = row.enabled ? (row.next_run_at ? `next ${fmtRel(new Date(row.next_run_at))}` : '') : 'paused'
@@ -91,22 +89,17 @@ async function run(action: ScheduleAction, row: ScanSchedule): Promise<void> {
 </template>
 
 <style scoped>
-.p-schedules {
-  margin-top: 14px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-}
-
 .p-schedules h3 {
-  margin: 0 0 6px;
-  padding: 0 8px;
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--fg-faint);
 }
 
 .p-schedules ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -115,15 +108,18 @@ async function run(action: ScheduleAction, row: ScanSchedule): Promise<void> {
 .p-schedules__row {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  padding: 6px 8px;
-  border-radius: var(--r-2);
-  outline: none;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-3);
   color: var(--fg-muted);
 }
 
+.p-schedules__row svg {
+  margin-top: 3px;
+}
+
 .p-schedules__row:hover,
-.p-schedules__row:focus-visible,
 .p-schedules__row[data-state='open'] {
   background: var(--hover);
 }
@@ -133,23 +129,22 @@ async function run(action: ScheduleAction, row: ScanSchedule): Promise<void> {
 }
 
 .p-schedules__row span {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
+  display: grid;
+  gap: 2px;
   min-width: 0;
 }
 
 .p-schedules__row strong {
-  font-size: 12.5px;
+  overflow: hidden;
+  font-size: 13.5px;
   font-weight: 500;
   color: var(--fg);
-  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .p-schedules__row small {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .p-schedules__row small.is-refused {

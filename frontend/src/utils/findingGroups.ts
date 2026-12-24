@@ -1,0 +1,84 @@
+/**
+ * Findings of the same weakness as one entry: "Broken access control" in
+ * eight places is one problem to look at, not eight rows that read the
+ * same. A title of the form "Weakness: what happened" gives the group its
+ * name and each place its own detail; other titles group only when equal.
+ */
+
+import type { Finding, Severity } from '@/types'
+import { SEVERITY_ORDER, sortFindings } from './findingView'
+import { maskUrl } from './secrets'
+
+export interface FindingGroup {
+  key:      string
+  name:     string
+  cwe:      string | null
+  severity: Severity
+  findings: Finding[]
+}
+
+export interface FindingPlace {
+  path:   string
+  origin: string
+}
+
+const TITLE = /^([^:]{3,60}): (.+)$/
+
+function weakness(finding: Pick<Finding, 'title'>): string {
+  return TITLE.exec(finding.title)?.[1] ?? finding.title
+}
+
+/**
+ * Groups in the order of their worst finding; findings keep the order of
+ * the findings page inside them.
+ */
+export function groupFindings(findings: Finding[]): FindingGroup[] {
+  const groups = new Map<string, FindingGroup>()
+
+  for (const finding of sortFindings(findings)) {
+    const name = weakness(finding)
+    const key = `${finding.cwe_id ?? ''}|${name.toLowerCase()}`
+    const group = groups.get(key)
+
+    if (group) {
+      group.findings.push(finding)
+    } else {
+      groups.set(key, { key, name, cwe: finding.cwe_id ?? null, severity: finding.severity, findings: [finding] })
+    }
+  }
+
+  return [...groups.values()].sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || b.findings.length - a.findings.length)
+}
+
+/**
+ * Where a finding is: the path, and the origin that serves it.
+ */
+export function findingPlace(finding: Pick<Finding, 'affected_url' | 'target_identifier'>): FindingPlace {
+  try {
+    const url = new URL(maskUrl(finding.affected_url))
+
+    return { path: `${url.pathname}${url.search}`, origin: url.origin }
+  } catch {
+    return { path: finding.affected_url ? maskUrl(finding.affected_url) : finding.target_identifier ?? '', origin: '' }
+  }
+}
+
+/**
+ * What the title says beyond the weakness, without the request it ends
+ * with (the place says that).
+ */
+export function findingDetail(finding: Pick<Finding, 'title'>): string {
+  const detail = TITLE.exec(finding.title)?.[2] ?? ''
+
+  return detail.replace(/ [A-Z]{3,7} \S+$/, '').replace(/^the account /, '')
+}
+
+/**
+ * How many findings there are of each severity, worst first, without the
+ * empty ones.
+ */
+export function severityMix(findings: Pick<Finding, 'severity'>[]): { severity: Severity; count: number }[] {
+  return (Object.keys(SEVERITY_ORDER) as Severity[])
+    .map((severity) => ({ severity, count: findings.filter((finding) => finding.severity === severity).length }))
+    .filter((part) => part.count > 0)
+}

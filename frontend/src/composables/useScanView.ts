@@ -5,6 +5,7 @@
  */
 
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import type { ScanLogLine } from '@/api/types'
 import { useScansStore } from '@/stores/scans'
 import { useTargetsStore } from '@/stores/targets'
@@ -23,6 +24,7 @@ export function useScanView() {
   const scans = useScansStore()
   const targets = useTargetsStore()
   const ui = useUiStore()
+  const router = useRouter()
 
   const busy = ref<boolean>(false)
   const confirmingDelete = ref<boolean>(false)
@@ -111,7 +113,7 @@ export function useScanView() {
 
   function rerun(): void {
     if (scan.value) {
-      void run(() => scans.rerun(scan.value!.id), 'Scan queued again with the same settings')
+      void run(async () => router.push(`/scans/${(await scans.rerun(scan.value!.id)).id}`), 'Scan queued again with the same settings')
     }
   }
 

@@ -1,21 +1,22 @@
 <script setup lang="ts">
 /**
- * Targets view: secondary nav with search and, once targets differ in
- * status, a filter by it; the active target's page, and the finding
- * inspector. Each target row has a
- * right-click menu (`PTargetNavRow`).
+ * Targets: a table of what is tested, with search and, once targets
+ * differ in status, a filter by it; at `/targets/:id` one target
+ * (`PTargetPage`) with the finding inspector.
  */
-import { computed, ref } from 'vue'
-import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
+import { computed, ref, watch } from 'vue'
+import PGroupTabs from '@/components/shell/PGroupTabs.vue'
+import PPageHead from '@/components/molecules/PPageHead.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
 import PTargetPage from '@/components/targets/PTargetPage.vue'
 import PFindingInspector from '@/components/findings/PFindingInspector.vue'
-import PTargetNavRow from '@/components/targets/PTargetNavRow.vue'
+import PTargetRow from '@/components/targets/PTargetRow.vue'
 import PListFilter from '@/components/molecules/PListFilter.vue'
-import PIconButton from '@/components/atoms/PIconButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
+import { useRouteObject } from '@/composables/useRouteObject'
+import { useShellPlace } from '@/composables/useShellPlace'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
@@ -25,6 +26,17 @@ type FilterKey = 'all' | 'active' | 'vulnerable' | 'archived'
 const targets = useTargetsStore()
 const vaults = useVaultsStore()
 const ui = useUiStore()
+
+const { view, group } = useShellPlace()
+
+const { id, open } = useRouteObject('/targets', {
+  exists: (targetId) => targets.byId(targetId) !== undefined,
+  ready:  () => targets.ready,
+})
+
+watch(id, (next) => targets.setActive(next), { immediate: true })
+
+const shown = computed(() => (id.value === null ? undefined : targets.byId(id.value)))
 
 const search = ref<string>('')
 const filter = ref<FilterKey>('all')
@@ -55,47 +67,44 @@ const filtered = computed(() => {
 </script>
 
 <template>
-  <PSecondaryNav
-    title="Targets"
-    :footer="filtered.length < targets.items.length ? `${filtered.length} of ${targets.items.length} targets` : undefined"
-  >
-    <template #action>
-      <PIconButton tooltip="Add target" shortcut="N" @click="ui.open('target')">
-        <PIcon name="plus" :size="14" />
-      </PIconButton>
-    </template>
-
-    <PListFilter v-model:query="search" v-model:filter="filter" :choices="choices" placeholder="Filter targets…" />
-
-    <PTargetNavRow v-for="t in filtered" :key="t.id" :target="t" :active="t.id === targets.activeId" />
-  </PSecondaryNav>
-
   <PMainPanel>
     <Transition name="p-targets-swap" mode="out-in">
-      <PTargetPage v-if="targets.active" :key="targets.active.id" :target="targets.active" />
+      <PTargetPage v-if="shown" :key="shown.id" :target="shown" />
+
+      <div v-else-if="vaults.active && targets.ready && id === null" key="list" class="p-page">
+        <div class="p-page__body">
+          <PPageHead title="Targets" :hint="!targets.items.length ? undefined : filtered.length < targets.items.length ? `${filtered.length} of ${targets.items.length}` : `${targets.items.length} in ${vaults.active?.name ?? 'this vault'}`">
+            <template #tabs><PGroupTabs v-if="group" class="p-targets__tabs" :group="group" :view="view" /></template>
+            <PButton v-if="targets.items.length" variant="primary" @click="ui.open('target')">
+              <template #icon><PIcon name="plus" :size="12" /></template>
+              Add target
+            </PButton>
+          </PPageHead>
+
+          <PListFilter v-if="targets.items.length > 5 || choices.length" v-model:query="search" v-model:filter="filter" class="p-targets__filter" :choices="choices" placeholder="Filter targets…" />
+
+          <PEmptyTorii v-if="!targets.items.length" as="h2" title="No targets yet" :hint="`Add a host, URL, or wildcard inside the scope of ${vaults.active.name}.`">
+            <template #action>
+              <PButton variant="accent" @click="ui.open('target')">
+                <template #icon><PIcon name="plus" :size="12" /></template>
+                Add target
+              </PButton>
+            </template>
+          </PEmptyTorii>
+
+          <div v-else class="p-targets__table">
+            <div class="p-targets__cols" aria-hidden="true"><span>Target</span><span>Open findings</span><span class="is-scans">Scans</span><span class="is-last">Last scanned</span></div>
+            <PTargetRow v-for="t in filtered" :key="t.id" :target="t" @open="open" />
+            <p v-if="!filtered.length" class="p-block__empty">No target matches.</p>
+          </div>
+        </div>
+      </div>
+
       <PEmptyTorii as="h1"
         v-else-if="!vaults.active"
         title="Nothing here yet"
         hint="Set up a target in Overview first."
       />
-      <PEmptyTorii as="h1"
-        v-else-if="targets.ready && !targets.items.length"
-        title="No targets yet"
-        :hint="`Add a host, URL, or wildcard inside the scope of ${vaults.active.name}.`"
-      >
-        <template #action>
-          <PButton variant="accent" @click="ui.open('target')">
-            <template #icon><PIcon name="plus" :size="12" /></template>
-            Add target
-          </PButton>
-        </template>
-      </PEmptyTorii>
-      <PEmptyTorii as="h1"
-        v-else-if="targets.ready"
-        title="Select a target"
-        hint="Pick one from the list to see its scans and findings."
-      />
-
       <div v-else class="p-targets__loading" role="status" aria-busy="true" aria-label="Loading">
         <span class="phantom-skeleton is-title" aria-hidden="true" />
         <span class="phantom-skeleton is-row" aria-hidden="true" />
@@ -108,6 +117,50 @@ const filtered = computed(() => {
 </template>
 
 <style scoped>
+.p-targets__tabs {
+  width: 220px;
+  margin: 0;
+}
+
+.p-targets__filter {
+  max-width: 320px;
+  margin-inline: 0;
+  padding: 0;
+}
+
+.p-targets__table {
+  container-type: inline-size;
+}
+
+.p-targets__cols,
+.p-targets__table :deep(.p-trow) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px 70px 120px;
+  align-items: center;
+  gap: 16px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-subtle);
+}
+
+.p-targets__cols {
+  height: 32px;
+  font-size: 12px;
+  color: var(--fg-faint);
+}
+
+@container (max-width: 640px) {
+  .p-targets__cols,
+  .p-targets__table :deep(.p-trow) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .p-targets__table :deep(:is(.is-scans, .is-last)) {
+    display: none;
+  }
+}
+
 .p-targets__loading {
   display: grid;
   gap: 18px;

@@ -209,8 +209,7 @@ function asTarget(asset: AssetSummary): void {
   const target = targets.named(asset.value)
 
   if (target) {
-    targets.setActive(target.id)
-    void router.push('/targets')
+    void router.push(`/targets/${target.id}`)
   } else {
     ui.open('target', { identifier: asset.value, type: asset.type === 'ip' ? 'NETWORK' : 'WEB' })
   }

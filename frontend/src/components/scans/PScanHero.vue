@@ -27,8 +27,6 @@ interface Props {
 
 const props = defineProps<Props>()
 
-const emit = defineEmits<{ scheduled: [] }>()
-
 const router = useRouter()
 const vaults = useVaultsStore()
 const ui = useUiStore()
@@ -51,7 +49,6 @@ async function repeat(hours: number): Promise<void> {
 
     await scansApi.createSchedule(vaultId, { target_id: props.scan.target_id, url: props.scan.url, config, every_hours: hours })
     ui.notify(`Repeating every ${hours} h; each run is checked like a new scan`)
-    emit('scheduled')
   } catch (failure) {
     ui.fail(failure)
   }

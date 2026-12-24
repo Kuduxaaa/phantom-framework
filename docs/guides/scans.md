@@ -70,6 +70,13 @@ history, `source:scan` shows them apart from browser traffic
 attack results (`source:intruder`) and imports. Off by default, since a
 scan can send many requests.
 
+## Run history
+
+The Scans page lists every run: how it ended or how far it is, where it
+started, what ran, what it found by severity, how long it took and when.
+A run opens its own page (`/scans/{id}`) with its progress and live log,
+and once it is over its findings by weakness.
+
 ## Compare, re-run and diagnostics
 
 A scan keeps every issue its engines report, whether it is new or
@@ -97,7 +104,7 @@ finished:
 
 **Repeat every** in the ⋯ menu of a finished scan schedules the same
 target, start URL and settings every 6, 12 or 24 hours, every 3 days or every week. Schedules
-are listed under the scan history. Every minute, Phantom starts the ones
+are listed above the run history. Every minute, Phantom starts the ones
 that are due. Each run is created exactly like a new scan, so scope, the
 engagement rules and the emergency stop are checked when the run starts.
 A run is never authorised just because the schedule was.

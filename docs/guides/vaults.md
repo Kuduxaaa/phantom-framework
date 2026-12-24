@@ -171,6 +171,12 @@ scope. The same host cannot be added twice to one vault.
 | `status` | `active` (default), `archived`, `blacklisted` or `vulnerable` |
 | `description` | Free text |
 
+The Targets page lists them with their open findings, scans and last scan.
+A target opens its own page (`/targets/{id}`): its attack surface (every
+endpoint known from the proxy and scans, by origin, with parameters and
+findings; one opens its requests in the proxy history), its findings by
+weakness and its latest scans.
+
 Targets are what [scans](./scans.md) run against and what
 [findings](./findings.md) are recorded on. They can carry tags, a
 bookmark and a note like any other research object

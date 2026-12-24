@@ -58,13 +58,16 @@ async function choose(value: string): Promise<void> {
 .p-retention {
   display: inline-flex;
   align-items: center;
+  align-self: flex-start;
   gap: 6px;
-  padding: 3px 6px;
+  width: auto;
+  margin-inline: 0;
+  padding: 4px 6px;
   border: 0;
   border-radius: var(--r-1);
   background: none;
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--fg-faint);
   cursor: pointer;
 }

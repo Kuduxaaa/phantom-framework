@@ -50,9 +50,8 @@ async function go(item: AppNotification): Promise<void> {
   const scan = Number(url.searchParams.get('scan'))
 
   if (finding) findings.inspect(finding)
-  if (scan) scans.open(scan).catch(ui.fail)
 
-  await router.push(url.pathname)
+  await router.push(scan ? `/scans/${scan}` : url.pathname)
   await store.markRead([item.id]).catch(ui.fail)
 }
 </script>

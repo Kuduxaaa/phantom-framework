@@ -101,8 +101,7 @@ export function useFindingInspector() {
     }
 
     try {
-      await router.push('/scans')
-      await scans.open(scanId)
+      await router.push(`/scans/${scanId}`)
     } catch (error) {
       ui.fail(error)
     }

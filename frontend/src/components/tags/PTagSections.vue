@@ -33,8 +33,7 @@ function openFlow(id: number): void {
 }
 
 function openTarget(id: number): void {
-  targets.setActive(id)
-  void router.push('/targets')
+  void router.push(`/targets/${id}`)
 }
 
 function openFinding(id: number): void {
