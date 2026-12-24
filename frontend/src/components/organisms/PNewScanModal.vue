@@ -1,11 +1,15 @@
 <script setup lang="ts">
 /**
- * "New scan" panel — queues a scan of a target through the scans store.
+ * "New scan" panel: the address, how deep to go, and start.
  *
- * A profile (Full, Quick, Crawl only) sets how thorough it is; More
- * options has the engines, signatures, crawl limits and HTTP behaviour. Backend refusals (an out-of-scope start
- * URL, for instance) are shown inline. Two-way bound via `v-model:open`.
+ * A profile (Full, Standard, Quick) sets how thorough it is. More options
+ * has the stages, the signatures, the limits and the model that
+ * researches; Extra headers stand on their own. The first scan with a
+ * model says what its provider will see, and starting is the agreement.
+ * Backend refusals (an out-of-scope start URL, for instance) are shown
+ * inline. Two-way bound via `v-model:open`.
  */
+import { RouterLink } from 'vue-router'
 import PComposer from './PComposer.vue'
 import PFormField from '../atoms/PFormField.vue'
 import PInput from '../atoms/PInput.vue'
@@ -16,6 +20,7 @@ import PFilterChip from '../atoms/PFilterChip.vue'
 import PIcon from '../atoms/PIcon.vue'
 import PButton from '../atoms/PButton.vue'
 import { useNewScanForm } from '@/composables/useNewScanForm'
+import { t, tn } from '@/i18n'
 import { toggle } from '@/utils/scanForm'
 import { SCAN_PROFILES } from '@/utils/scanProfiles'
 
@@ -45,6 +50,14 @@ const {
   followRedirects,
   recordHistory,
   access,
+  requests,
+  minutes,
+  tokens,
+  unattended,
+  research,
+  researches,
+  asksToShare,
+  headerCount,
   runScripts,
   profile,
   useProfile,
@@ -61,278 +74,144 @@ const {
   canSubmit,
   submit,
 } = useNewScanForm(props, close)
+
+const { choice, options, models, provider } = research
+
+const STEPS = { full: 3, standard: 2, quick: 1 } as const
+
+function opened(event: Event): void {
+  if ((event.target as HTMLDetailsElement).open) {
+    research.discover()
+  }
+}
 </script>
 
 <template>
   <PComposer
     :open="open"
-    title="New scan"
-    description="Paste an address and go. Scan only what you own or are allowed to test."
+    size="wide"
+    :title="t('scans.create.title')"
+    :description="t('scans.create.description')"
     @update:open="(v: boolean) => emit('update:open', v)"
   >
-    <PFormField label="Address" required hint="The scan stays on this site. A new host is added to Targets by itself.">
-      <PInput v-model="url" placeholder="https://example.com" mono inputmode="url" autofocus @keydown.enter.prevent="submit" />
+    <PFormField :label="t('scans.create.address')" :hint="t('scans.create.addressHint')">
+      <label class="p-new-scan__address">
+        <PIcon name="globe" :size="17" />
+        <input v-model="url" type="url" inputmode="url" spellcheck="false" autocomplete="off" autofocus :aria-label="t('scans.create.address')" placeholder="https://example.com" @keydown.enter.prevent="submit">
+      </label>
     </PFormField>
 
-    <PFormField v-if="environmentOptions.length > 1" label="Where to run" hint="An execution environment runs the scan in its own network, within the networks it is approved for.">
-      <PSelect v-model="environment" :options="environmentOptions" />
-    </PFormField>
-
-    <PFormField
-      v-if="accountOptions.length > 1"
-      label="Sign in as"
-      :hint="environment ? 'A scan on an execution environment cannot use a session account.' : 'Every request carries the headers and cookies of the account. A scan the site keeps refusing stops and marks the account expired.'"
-    >
-      <PSelect v-model="account" :options="accountOptions" :disabled="Boolean(environment)" />
-    </PFormField>
-
-    <div class="p-new-scan__profiles" role="radiogroup" aria-label="Profile">
-      <button
-        v-for="item in SCAN_PROFILES"
-        :key="item.id"
-        type="button"
-        role="radio"
-        :aria-checked="profile === item.id"
-        @click="useProfile(item.id)"
-      >
-        <strong>{{ item.title }}</strong>
-        <span>{{ item.text }}</span>
-      </button>
-      <p v-if="!profile">Your own settings, under More options.</p>
+    <div class="p-new-scan__depth">
+      <h3 id="p-new-scan-depth">{{ t('scans.create.depth') }}</h3>
+      <div class="p-new-scan__profiles" role="radiogroup" aria-labelledby="p-new-scan-depth">
+        <button v-for="item in SCAN_PROFILES" :key="item.id" type="button" role="radio" :aria-checked="profile === item.id" @click="useProfile(item.id)">
+          <span class="p-new-scan__name">
+            <strong>{{ t(`scans.profile.${item.id}`) }}</strong>
+            <span class="p-new-scan__bars" aria-hidden="true"><i v-for="step in 3" :key="step" :class="{ 'is-on': step <= STEPS[item.id] }" /></span>
+          </span>
+          <span class="p-new-scan__text">{{ t(`scans.profile.${item.id}Text`) }}</span>
+          <small>{{ tn('scans.create.pages', Number(item.maxPages)) }}</small>
+        </button>
+      </div>
+      <p v-if="!profile">{{ t('scans.create.own') }}</p>
     </div>
 
-    <details class="p-new-scan__more">
-      <summary><PIcon name="chevron-right" :size="13" />More options</summary>
+    <div v-if="accountOptions.length > 1 || environmentOptions.length > 1" class="p-composer-row">
+      <PFormField v-if="accountOptions.length > 1" :label="t('scans.create.signIn')" :hint="environment ? t('scans.create.signInRemote') : t('scans.create.signInHint')">
+        <PSelect v-model="account" :options="accountOptions" :disabled="Boolean(environment)" />
+      </PFormField>
 
-      <div>
-        <PFormField label="Engines" required>
-          <div class="p-new-scan__chips">
-            <PFilterChip
-              v-for="engine in available"
-              :key="engine.name"
-              :active="selectedEngines.includes(engine.name)"
-              :title="engine.description"
-              @click="selectedEngines = toggle(selectedEngines, engine.name)"
-            >{{ engine.title }}</PFilterChip>
+      <PFormField v-if="environmentOptions.length > 1" :label="t('scans.create.where')" :hint="t('scans.create.whereHint')">
+        <PSelect v-model="environment" :options="environmentOptions" />
+      </PFormField>
+    </div>
 
-            <span v-if="!available.length" class="p-new-scan__muted">
-              No engines reported by the backend.
-            </span>
+    <div class="p-new-scan__folds">
+      <details @toggle="opened">
+        <summary><PIcon name="chevron-right" :size="14" />{{ t('scans.more.title') }}</summary>
+
+        <div>
+          <PFormField v-if="researches" :label="t('scans.more.model')" :hint="t('scans.more.modelHint')">
+            <PSelect v-if="models.length" v-model="choice" :options="options" />
+            <RouterLink v-else class="p-new-scan__link" :to="{ path: '/settings', query: { section: 'ai', new: 'standard' } }" @click="close">{{ t('scans.more.connect') }}</RouterLink>
+          </PFormField>
+
+          <div v-if="researches && choice" class="p-new-scan__grid">
+            <PFormField :label="t('scans.more.requests')"><PInput v-model="requests" type="number" mono /></PFormField>
+            <PFormField :label="t('scans.more.minutes')"><PInput v-model="minutes" type="number" mono /></PFormField>
+            <PFormField :label="t('scans.more.tokens')"><PInput v-model="tokens" type="number" mono /></PFormField>
           </div>
-        </PFormField>
 
-        <PFormField label="Severities" hint="Run only signatures of these severities. None selected runs all of them.">
-          <div class="p-new-scan__chips">
-            <PFilterChip
-              v-for="sev in SEVERITIES"
-              :key="sev"
-              :active="severities.includes(sev)"
-              @click="severities = toggle(severities, sev)"
-            >{{ sev }}</PFilterChip>
+          <label v-if="researches && choice" class="p-new-scan__unattended">
+            <PToggle v-model="unattended" :aria-label="t('scans.more.unattended')" />
+            <span>{{ t('scans.more.unattended') }}<small>{{ t('scans.more.unattendedHint') }}</small></span>
+          </label>
+
+          <PFormField :label="t('scans.more.engines')">
+            <div class="p-new-scan__chips">
+              <PFilterChip
+                v-for="engine in available"
+                :key="engine.name"
+                :active="selectedEngines.includes(engine.name)"
+                :title="engine.description"
+                @click="selectedEngines = toggle(selectedEngines, engine.name)"
+              >{{ engine.title }}</PFilterChip>
+              <span v-if="!available.length" class="p-new-scan__muted">{{ t('scans.more.noEngines') }}</span>
+            </div>
+          </PFormField>
+
+          <PFormField :label="t('scans.more.severities')" :hint="t('scans.more.severitiesHint')">
+            <div class="p-new-scan__chips">
+              <PFilterChip v-for="sev in SEVERITIES" :key="sev" :active="severities.includes(sev)" @click="severities = toggle(severities, sev)">{{ sev }}</PFilterChip>
+            </div>
+          </PFormField>
+
+          <PFormField :label="t('scans.more.tags')" :hint="t('scans.more.tagsHint')">
+            <PInput v-model="tags" placeholder="sqli, xss" mono />
+          </PFormField>
+
+          <div class="p-new-scan__grid">
+            <PFormField :label="t('scans.more.crawlDepth')"><PInput v-model="depth" type="number" mono /></PFormField>
+            <PFormField :label="t('scans.more.maxPages')"><PInput v-model="maxPages" type="number" mono /></PFormField>
+            <PFormField :label="t('scans.more.concurrency')"><PInput v-model="concurrency" type="number" mono /></PFormField>
           </div>
-        </PFormField>
 
-        <PFormField label="Tags" hint="Optional, comma separated. e.g., sqli, xss">
-          <PInput v-model="tags" placeholder="sqli, xss" mono />
-        </PFormField>
-
-        <div class="p-new-scan__grid">
-          <PFormField label="Crawl depth">
-            <PInput v-model="depth" type="number" mono />
-          </PFormField>
-
-          <PFormField label="Max pages">
-            <PInput v-model="maxPages" type="number" mono />
-          </PFormField>
-
-          <PFormField label="Concurrency">
-            <PInput v-model="concurrency" type="number" mono />
-          </PFormField>
+          <div class="p-new-scan__toggles">
+            <label><PToggle v-model="runScripts" :aria-label="t('scans.more.scripts')" /><span>{{ t('scans.more.scripts') }}</span></label>
+            <label><PToggle v-model="access" :aria-label="t('scans.more.access')" /><span>{{ t('scans.more.access') }}</span></label>
+            <p v-if="noAccounts">{{ t('scans.more.noAccounts') }} <button type="button" class="p-new-scan__link" @click="goAddAccounts">{{ t('scans.more.addAccount') }}</button></p>
+            <label><PToggle v-model="followRedirects" :aria-label="t('scans.more.redirects')" /><span>{{ t('scans.more.redirects') }}</span></label>
+            <label><PToggle v-model="recordHistory" :aria-label="t('scans.more.history')" /><span>{{ t('scans.more.history') }}</span></label>
+          </div>
         </div>
+      </details>
 
-        <div class="p-new-scan__toggle-row">
-          <PToggle v-model="runScripts" aria-label="Run JavaScript" />
-          <span>Open pages in a browser, for apps built with JavaScript</span>
+      <details>
+        <summary>
+          <PIcon name="chevron-right" :size="14" />{{ t('scans.headers.title') }}
+          <small>{{ headerCount ? tn('scans.headers.count', headerCount) : t('scans.headers.optional') }}</small>
+        </summary>
+
+        <div>
+          <PTextarea v-model="headers" :rows="3" mono placeholder="Authorization: Bearer …" :aria-label="t('scans.headers.title')" />
+          <p class="p-new-scan__note">{{ t('scans.headers.hint') }}</p>
         </div>
+      </details>
+    </div>
 
-        <div class="p-new-scan__toggle-row">
-          <PToggle v-model="access" aria-label="Check access control" />
-          <span>Check access control across the saved accounts</span>
-        </div>
-
-        <p v-if="noAccounts" class="p-new-scan__warn">
-          No accounts saved yet, so this stage will not run. Phantom replays your captured requests as each account to find authorization holes.
-          <button type="button" @click="goAddAccounts">Add an account</button>
-        </p>
-
-        <div class="p-new-scan__toggle-row">
-          <PToggle v-model="followRedirects" aria-label="Follow redirects" />
-          <span>Follow redirects</span>
-        </div>
-
-        <div class="p-new-scan__toggle-row">
-          <PToggle v-model="recordHistory" aria-label="Record requests in history" />
-          <span>Record requests in the proxy history</span>
-        </div>
-
-        <PFormField label="Extra headers" hint="Optional. One per line as Name: value. Sent with every request.">
-          <PTextarea v-model="headers" :rows="3" mono placeholder="Authorization: Bearer …" />
-        </PFormField>
-      </div>
-    </details>
-
-    <p v-if="error" class="p-new-scan__error">{{ error }}</p>
+    <p v-if="error" class="p-new-scan__error" role="alert">{{ error }}</p>
 
     <template #footer>
-      <PButton variant="ghost" @click="close">Cancel</PButton>
-      <PButton variant="accent" :disabled="!canSubmit" @click="submit">
-        {{ submitting ? 'Starting…' : 'Start scan' }}
+      <p v-if="asksToShare && provider" class="p-new-scan__share">
+        {{ t('scans.share.text', { provider: provider.display_name }) }}
+        <button type="button" class="p-new-scan__link" @click="choice = ''">{{ t('scans.share.without') }}</button>
+      </p>
+      <PButton variant="ghost" size="md" @click="close">{{ t('scans.create.cancel') }}</PButton>
+      <PButton variant="accent" size="md" :disabled="!canSubmit" @click="submit">
+        {{ submitting ? t('scans.create.starting') : asksToShare ? t('scans.create.agree') : t('scans.create.start') }}
       </PButton>
     </template>
   </PComposer>
 </template>
 
-<style scoped>
-.p-new-scan__profiles {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.p-new-scan__profiles button {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px;
-  border-radius: var(--r-3);
-  box-shadow: inset 0 0 0 1px var(--line);
-  text-align: left;
-  transition:
-    background-color var(--dur-fast) var(--ease),
-    box-shadow var(--dur-fast) var(--ease);
-}
-
-.p-new-scan__profiles button:hover {
-  background: var(--hover);
-}
-
-.p-new-scan__profiles button[aria-checked='true'] {
-  background: var(--selected);
-  box-shadow: inset 0 0 0 1px var(--fg);
-}
-
-.p-new-scan__profiles strong {
-  font-size: 13.5px;
-  font-weight: 500;
-}
-
-.p-new-scan__profiles span,
-.p-new-scan__profiles p {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--fg-subtle);
-}
-
-.p-new-scan__profiles p {
-  grid-column: 1 / -1;
-}
-
-@media (max-width: 639.98px) {
-  .p-new-scan__profiles {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.p-new-scan__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  align-items: center;
-}
-
-.p-new-scan__muted {
-  font-size: var(--t-sm);
-  color: var(--fg-subtle);
-}
-
-.p-new-scan__grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-
-.p-new-scan__more summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--fg-subtle);
-  cursor: pointer;
-  list-style: none;
-}
-
-.p-new-scan__more summary::-webkit-details-marker {
-  display: none;
-}
-
-.p-new-scan__more summary:hover {
-  color: var(--fg);
-}
-
-.p-new-scan__more summary :deep(svg) {
-  transition: transform var(--dur-fast) var(--ease);
-}
-
-.p-new-scan__more[open] summary :deep(svg) {
-  transform: rotate(90deg);
-}
-
-.p-new-scan__more > div {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding-top: 18px;
-}
-
-.p-new-scan__toggle-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: var(--t-sm);
-  color: var(--fg);
-}
-
-.p-new-scan__warn {
-  margin: -2px 0 0;
-  font-size: 12.5px;
-  line-height: 1.5;
-  color: var(--fg-subtle);
-}
-
-.p-new-scan__warn button {
-  color: var(--accent);
-  cursor: pointer;
-}
-
-.p-new-scan__warn button:hover {
-  text-decoration: underline;
-}
-
-.p-new-scan__error {
-  margin: 0;
-  padding: 8px 10px;
-  font-size: var(--t-sm);
-  line-height: 1.5;
-  color: var(--err);
-  background: var(--sev-critical-bg);
-  border-radius: var(--r-2);
-}
-
-@media (max-width: 639.98px) {
-  .p-new-scan__grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-</style>
+<style scoped src="./new-scan.css"></style>

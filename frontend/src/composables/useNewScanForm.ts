@@ -1,7 +1,8 @@
 /**
  * State and submission of the new-scan form: the address to scan, whose
  * host is the target (a new one is added by itself),
- * a ready-made profile (`utils/scanProfiles.ts`) or engines, signature severities and tags, crawl and HTTP settings, and
+ * a ready-made profile (`utils/scanProfiles.ts`) or engines, signature severities and tags, crawl and HTTP settings,
+ * the model that researches and how far it may go (`useResearchModel.ts`), and
  * which session account it signs in as (none by default), and where it
  * runs (this workstation or an approved execution environment; a scan on
  * an environment cannot use an account).
@@ -23,7 +24,9 @@ import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
 import type { Target } from '@/types'
 import { defaultUrl, hostOfUrl, parseHeaders, scopedPort, startUrl, toInt } from '@/utils/scanForm'
-import { SCAN_PROFILES, profileOf, type ScanProfileId } from '@/utils/scanProfiles'
+import { DEFAULT_PROFILE, SCAN_PROFILES, profileOf, type ScanProfileId } from '@/utils/scanProfiles'
+import { t } from '@/i18n'
+import { useResearchModel } from './useResearchModel'
 
 interface NewScanProps {
   open:      boolean
@@ -38,7 +41,8 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
   const vaults = useVaultsStore()
   const router = useRouter()
 
-  const DEFAULT_ENGINES = ['crawler', 'signature']
+  const research = useResearchModel()
+
   const SEVERITIES: Severity[] = ['critical', 'high', 'medium', 'low', 'info']
 
   const url = ref<string>('')
@@ -49,9 +53,13 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
   const maxPages = ref<string>('100')
   const concurrency = ref<string>('10')
   const timeout = ref<number>(15)
-  const followRedirects = ref<boolean>(false)
-  const recordHistory = ref<boolean>(false)
+  const followRedirects = ref<boolean>(true)
+  const recordHistory = ref<boolean>(true)
   const access = ref<boolean>(true)
+  const requests = ref<string>(DEFAULT_PROFILE.requests)
+  const minutes = ref<string>(DEFAULT_PROFILE.minutes)
+  const tokens = ref<string>(DEFAULT_PROFILE.tokens)
+  const unattended = ref<boolean>(false)
   const headers = ref<string>('')
   const error = ref<string>('')
   const submitting = ref<boolean>(false)
@@ -65,7 +73,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
    * The vault's session accounts a scan can sign in as.
    */
   const accountOptions = computed(() => [
-    { value: '', label: 'No account' },
+    { value: '', label: t('scans.create.nobody') },
     ...accounts.value.map((item) => ({ value: String(item.id), label: item.role ? `${item.name} · ${item.role}` : item.name })),
   ])
 
@@ -92,6 +100,13 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
       followRedirects.value = config.http.follow_redirects
       recordHistory.value = Boolean(config.http.record_history)
       access.value = config.access?.enabled ?? true
+
+      if (config.research) {
+        requests.value = String(config.research.max_requests)
+        minutes.value = String(config.research.max_minutes)
+        tokens.value = String(config.research.max_tokens)
+        unattended.value = Boolean(config.research.unattended)
+      }
     } catch {
       return
     }
@@ -102,17 +117,22 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
    */
   const profile = computed<ScanProfileId | null>(() => profileOf({
     engines: selectedEngines.value, severities: severities.value, tags: tags.value, depth: depth.value, maxPages: maxPages.value, access: access.value,
+    requests: requests.value, minutes: minutes.value, tokens: tokens.value,
   }))
 
   function useProfile(id: ScanProfileId): void {
     const chosen = SCAN_PROFILES.find((item) => item.id === id)!
+    const names = available.value.map((engine) => engine.name)
 
-    selectedEngines.value = [...chosen.engines]
+    selectedEngines.value = names.length ? chosen.engines.filter((name) => names.includes(name)) : [...chosen.engines]
     severities.value = [...chosen.severities]
     tags.value = chosen.tags
     depth.value = chosen.depth
     maxPages.value = chosen.maxPages
     access.value = chosen.access
+    requests.value = chosen.requests
+    minutes.value = chosen.minutes
+    tokens.value = chosen.tokens
   }
 
   async function loadAccounts(): Promise<void> {
@@ -156,7 +176,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
    * environment approved for the active vault.
    */
   const environmentOptions = computed(() => [
-    { value: '', label: 'This workstation' },
+    { value: '', label: t('scans.create.here') },
     ...environments.value
       .filter((item) => item.enabled && vaults.activeId !== null && item.vault_ids.includes(vaults.activeId))
       .map((item) => ({ value: String(item.id), label: item.name })),
@@ -175,6 +195,16 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
   const host = computed<string>(() => hostOfUrl(url.value))
 
   const canSubmit = computed<boolean>(() => host.value !== '' && selectedEngines.value.length > 0 && !submitting.value)
+
+  const researches = computed<boolean>(() => selectedEngines.value.includes('research') && !environment.value)
+
+  /**
+   * The user has yet to agree that the chosen provider sees what the scan
+   * reads.
+   */
+  const asksToShare = computed<boolean>(() => researches.value && research.asks.value)
+
+  const headerCount = computed<number>(() => Object.keys(parseHeaders(headers.value)).length)
 
   /**
    * Access control is on but no account is saved to replay requests as, so
@@ -212,20 +242,14 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
   function reset(): void {
     const preferred = props.targetId === undefined ? undefined : targets.byId(props.targetId)
 
-    const names = available.value.map((e) => e.name)
-
     url.value = ''
     void suggestUrl(preferred && !preferred.is_wildcard ? preferred : undefined)
-    selectedEngines.value = names.length ? DEFAULT_ENGINES.filter((name) => names.includes(name)) : [...DEFAULT_ENGINES]
-    severities.value = []
-    tags.value = ''
-    depth.value = '3'
-    maxPages.value = '100'
+    useProfile(DEFAULT_PROFILE.id)
     concurrency.value = '10'
     timeout.value = 15
-    followRedirects.value = false
-    recordHistory.value = false
-    access.value = true
+    followRedirects.value = true
+    recordHistory.value = true
+    unattended.value = false
     headers.value = ''
     error.value = ''
     environment.value = ''
@@ -233,6 +257,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     void loadEnvironments()
     void loadAccounts()
     void loadDefaults()
+    void research.load()
   }
 
   watch(
@@ -258,6 +283,10 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     error.value = ''
 
     try {
+      if (researches.value) {
+        await research.save()
+      }
+
       const target = await resolveTarget()
 
       const scan = await scans.create({
@@ -281,14 +310,20 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
             session_profile_id: account.value ? Number(account.value) : null,
           },
           access: { enabled: access.value },
+          research: {
+            max_requests: toInt(requests.value, 200),
+            max_minutes:  toInt(minutes.value, 45),
+            max_tokens:   toInt(tokens.value, 1_000_000),
+            unattended:   unattended.value,
+          },
         },
       })
 
-      ui.notify(`Scan #${scan.id} queued for ${target.identifier}`)
+      ui.notify(t('scans.create.queued', { id: scan.id, target: target.identifier }))
       close()
       await router.push(`/scans/${scan.id}`)
     } catch (failure) {
-      error.value = failure instanceof Error ? failure.message : 'Could not start the scan'
+      error.value = failure instanceof Error ? failure.message : t('scans.create.failed')
     } finally {
       submitting.value = false
     }
@@ -306,6 +341,14 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     followRedirects,
     recordHistory,
     access,
+    requests,
+    minutes,
+    tokens,
+    unattended,
+    research,
+    researches,
+    asksToShare,
+    headerCount,
     runScripts,
     profile,
     useProfile,

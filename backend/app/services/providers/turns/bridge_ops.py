@@ -236,19 +236,21 @@ class TurnBridge:
         async with self.services() as bridge:
             return (await bridge.streams.post_provider(conversation_id, type, content, task_id, refs)).id
 
-    async def ask(self, principal: Principal, task_id: int, lease_id: str, operation: str, grant: str, reason: str, refs: List[dict]) -> int:
+    async def ask(self, principal: Principal, task_id: int, lease_id: str, operation: str, grant: str, reason: str, refs: List[dict], expires_in: Optional[int] = None) -> int:
         """
-        Ask the user to approve a call; the task waits.
+        Ask the user to approve a call; the task waits, `expires_in`
+        seconds when that is set.
         """
 
         async with self.services() as bridge:
             approval = await bridge.approvals.request(principal, ApprovalCreate(
-                task_id   = task_id,
-                lease_id  = lease_id,
-                operation = operation,
-                grant     = grant,
-                reason    = reason,
-                resources = [Ref(**ref) for ref in refs][:20],
+                task_id    = task_id,
+                lease_id   = lease_id,
+                operation  = operation,
+                grant      = grant,
+                reason     = reason,
+                resources  = [Ref(**ref) for ref in refs][:20],
+                expires_in = expires_in,
             ))
 
         return approval.id

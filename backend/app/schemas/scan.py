@@ -62,15 +62,31 @@ class HttpOptions(Schema):
 
     concurrency:      int = Field(default=10, ge=1, le=200)
     timeout:          int = Field(default=15, ge=1, le=300)
-    follow_redirects: bool = False
-    record_history:   bool = False
+    follow_redirects: bool = True
+    record_history:   bool = True
     headers:          Dict[HeaderName, HeaderValue] = Field(default_factory=dict, max_length=50)
     session_profile_id: Optional[int] = Field(default=None, ge=1)
 
 
+class ResearchOptions(Schema):
+    """
+    How far the research stage may go: requests to the target, minutes of
+    work (waiting for the user does not count) and model tokens.
+    `unattended` approves the research's own data-changing test requests
+    without asking, so a scan can run while nobody is watching; scope, the
+    engagement rules and the emergency stop still apply to every one.
+    """
+
+    max_requests: int = Field(default=200, ge=20, le=5000)
+    max_minutes:  int = Field(default=45, ge=1, le=1440)
+    max_tokens:   int = Field(default=1_000_000, ge=10_000, le=50_000_000)
+    unattended:   bool = False
+
+
 class ScanConfig(Schema):
     """
-    Full configuration of a scan pipeline.
+    Full configuration of a scan pipeline. `research` is a stage to ask
+    for, since it spends model tokens.
     """
 
     engines:    List[EngineName] = Field(default_factory=lambda: ['crawler', 'signature'], min_length=1, max_length=20)
@@ -78,6 +94,7 @@ class ScanConfig(Schema):
     signatures: SignatureOptions = Field(default_factory=SignatureOptions)
     http:       HttpOptions = Field(default_factory=HttpOptions)
     access:     AccessOptions = Field(default_factory=AccessOptions)
+    research:   ResearchOptions = Field(default_factory=ResearchOptions)
 
 
 class ScanCreate(Schema):
@@ -117,8 +134,8 @@ class ScanRead(ReadSchema):
         """
         Build the representation of a scan whose target is loaded.
 
-        The stored log is omitted from `result_summary`; it is served by the
-        scan detail endpoint instead.
+        The stored log and traffic are omitted from `result_summary`; they
+        have endpoints of their own.
 
         Args:
             scan: Scan entity.
@@ -127,7 +144,7 @@ class ScanRead(ReadSchema):
             API representation.
         """
 
-        summary = {key: value for key, value in (scan.result_summary or {}).items() if key != 'log'}
+        summary = {key: value for key, value in (scan.result_summary or {}).items() if key not in ('log', 'traffic')}
         identifier = scan.target.identifier if scan.target is not None else None
 
         return cls.model_validate(scan).model_copy(update={
@@ -153,6 +170,48 @@ class ScanDetail(ScanRead):
 
     log:      List[ScanLogLine] = Field(default_factory=list)
     progress: Dict[str, Any] = Field(default_factory=dict)
+
+
+class SentRequest(ReadSchema):
+    """
+    A request a scan sent. `flow_id` is its place in the history, when it
+    was recorded there.
+    """
+
+    n:           int
+    ts:          float
+    stage:       str
+    method:      str
+    url:         str
+    status:      Optional[int] = None
+    duration_ms: int = 0
+    size:        int = 0
+    flow_id:     Optional[int] = None
+
+
+class SitePage(ReadSchema):
+    """
+    An address of the site that answered, with the parameters it was seen
+    with and the stage that found it.
+    """
+
+    url:    str
+    status: Optional[int] = None
+    mime:   str = ''
+    hits:   int = 0
+    params: List[str] = Field(default_factory=list)
+    stage:  str = ''
+
+
+class ScanTrafficRead(ReadSchema):
+    """
+    What a scan sent: how many requests, the last of them, and the site as
+    it was found.
+    """
+
+    sent:     int = 0
+    requests: List[SentRequest] = Field(default_factory=list)
+    pages:    List[SitePage] = Field(default_factory=list)
 
 
 class EngineInfo(ReadSchema):

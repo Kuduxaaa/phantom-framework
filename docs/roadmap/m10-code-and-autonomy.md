@@ -60,6 +60,12 @@ actions in Assets › Discover stay for work across the whole inventory.
 
 ### AUTOPILOT — Autonomous pentest [P2]
 
+The first part is built: the research stage of a scan
+([Scan research](../guides/scan-research.md)) forms hypotheses, tests them
+inside the engagement gate, verifies each result apart from the model's own
+claim and lists what was not tested. A whole assessment from a goal, with
+code context, is still to come.
+
 - [ ] Run a whole assessment from a goal and a scope: map, plan, test, verify and report, using the code context when there is one.
 - [ ] Keep every action inside the engagement gate: scope, test windows, request budget and emergency stop. The run cannot widen its own scope or permissions.
 - [ ] Let the user set before the run which actions go ahead on their own and which wait for approval; destructive actions always wait.

@@ -21,7 +21,7 @@ LogSink = Callable[[str, str], Awaitable[None]]
 
 ProgressSink = Callable[[str, int, int], Awaitable[None]]
 
-FindingSink = Callable[['FindingReport'], Awaitable[None]]
+FindingSink = Callable[['FindingReport'], Awaitable[Optional[int]]]
 
 
 @dataclass(frozen=True)
@@ -105,16 +105,19 @@ class ScanContext:
         if self.on_progress is not None:
             await self.on_progress(stage, done, total)
 
-    async def report(self, finding: FindingReport) -> None:
+    async def report(self, finding: FindingReport) -> Optional[int]:
         """
         Report a finding.
 
         Args:
             finding: Finding produced by an engine.
+
+        Returns:
+            The id it is recorded under, or None when it is not (the user
+            dismissed it before).
         """
 
-        if self.on_finding is not None:
-            await self.on_finding(finding)
+        return await self.on_finding(finding) if self.on_finding is not None else None
 
     def publish(self, kind: str, items: List[Any]) -> None:
         """

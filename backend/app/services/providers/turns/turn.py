@@ -329,6 +329,9 @@ class Turn:
             role         = role,
         )
 
+        if role is not None:
+            role.turn = calls
+
         base = len(shaped.messages)
 
         if role is None and self.deps.launch is not None and adapter.capabilities.function_calling:

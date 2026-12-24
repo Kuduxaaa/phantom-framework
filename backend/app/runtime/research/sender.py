@@ -1,0 +1,256 @@
+"""
+The one way a scan's research reaches its target.
+
+Every request passes the same checks in the same order, whatever the
+model says: the scan's bounds, never the workstation itself, the scan's
+own limits, and the user's yes for a method that changes data. Then it
+goes out as a replay, so the emergency stop, the engagement rules and the
+request history hold as for any other. Redirects are not followed.
+"""
+
+from dataclasses import dataclass, field
+from typing import Any, Awaitable, Callable, Dict, List, Optional, Set, Tuple
+from urllib.parse import urlsplit
+
+from app.core.exceptions import PhantomError
+from app.core.intruder.request import host_of
+from app.core.redaction import redact_flow, redact_text
+from app.core.redaction.patterns import is_sensitive_header
+from app.core.research.functions import SAFE_METHODS, Request
+from app.core.research.proof import Expect, passes
+from app.core.scope import ScopePolicy, extract_host
+from app.core.scope_resolve import resolved_refusal
+from app.core.sessions.profile import ProfileValues, apply_profile
+from app.mcp.guards import refuse_workstation_control
+from app.mcp.restore import refuse_placeholders
+from app.schemas.proxy import FlowDetail, ReplayRequest
+from app.services.proxy_service import ProxyService
+from app.services.session_profile_service import SessionProfileService
+
+
+BODY_SHOWN = 6_000
+
+REPEATS = 2
+
+RESERVED = REPEATS + 1
+"""
+Requests kept back so that a proof can still be repeated at the end.
+"""
+
+FRAMING_HEADERS = frozenset({'content-length', 'transfer-encoding', 'connection'})
+
+class Refused(ValueError):
+    """
+    A request that was not sent, in words for the model.
+    """
+
+
+@dataclass
+class Site:
+    """
+    What a scan's research works on, set by the runner.
+
+    Attributes:
+        bounds: Hosts the scan may reach.
+        gate: Waits while the scan is paused.
+        profile_id: The account the scan signs in with.
+        headers: The user's extra headers.
+        agent: An agent started the scan, not the user.
+    """
+
+    scan_id:    int
+    vault_id:   int
+    target_id:  int
+    url:        str
+    bounds:     ScopePolicy
+    gate:       Callable[[], Awaitable[Any]]
+    profile_id: Optional[int] = None
+    headers:    Dict[str, str] = field(default_factory=dict)
+    timeout:    int = 15
+    agent:      bool = False
+    unattended: bool = False
+    seen:       Optional[Callable[[FlowDetail], Awaitable[None]]] = None
+
+
+def shown(flow: FlowDetail) -> Dict[str, Any]:
+    """
+    An answer as the model reads it: masked and cut.
+    """
+
+    record = redact_flow(flow)
+    body = record.get('response_body') or {}
+    text = body.get('content') or '' if body.get('encoding') == 'utf-8' else f'[{body.get("size", 0)} bytes that are not text]' if body else ''
+
+    return {
+        'flow_id':     flow.id,
+        'status':      flow.status_code,
+        'headers':     record.get('response_headers') or [],
+        'body':        text[:BODY_SHOWN],
+        'body_cut':    len(text) > BODY_SHOWN,
+        'size':        body.get('size', 0),
+        'duration_ms': flow.duration_ms,
+        'error':       record.get('error'),
+    }
+
+
+class Sender:
+    """
+    Sends for one scan, and counts.
+
+    Attributes:
+        sent: Requests that went out.
+        flows: Their ids in the history.
+    """
+
+    def __init__(self, runtime: Any, site: Site, limit: int):
+        self.runtime = runtime
+        self.site = site
+        self.limit = limit
+        self.sent = 0
+        self.flows: Set[int] = set()
+
+    @property
+    def left(self) -> int:
+        """
+        Requests left for tests.
+        """
+
+        return max(0, self.limit - RESERVED - self.sent)
+
+    async def check(self, request: Request) -> str:
+        """
+        The address to send to.
+
+        Raises:
+            Refused: The request may not go out.
+        """
+
+        url = request.url
+        parts = urlsplit(url)
+
+        if parts.scheme not in ('http', 'https') or not extract_host(url):
+            raise Refused('Give an absolute http or https URL')
+
+        if not self.site.bounds.allows(url):
+            raise Refused(f'{extract_host(url)} is outside this scan. Only {extract_host(self.site.url)} and hosts in its bounds can be tested.')
+
+        named = next((value for name, value in request.headers.items() if name.lower() == 'host'), None)
+
+        if named is not None and not self.site.bounds.covers_host(host_of(named) or named):
+            raise Refused(f'The Host header names {named}, which is outside this scan')
+
+        try:
+            refuse_workstation_control(url, self.runtime.settings.API_V1_PREFIX)
+
+            if await resolved_refusal(self.site.bounds, extract_host(url)):
+                raise Refused(f'{extract_host(url)} resolves to an excluded network')
+
+            refuse_placeholders([('url', url), *request.headers.items()], request.body)
+
+        except PhantomError as error:
+            raise Refused(f'{error.message}. Masked values are never sent; choose an account instead.' if 'masked' in error.message else error.message) from error
+
+        return url
+
+    async def signed(self, request: Request, url: str) -> List[Tuple[str, str]]:
+        """
+        The headers as they go out: the user's extra ones and the chosen
+        account's. A credential among the extra headers belongs to the
+        scan's own identity, so nobody else sends it.
+        """
+
+        own = request.account == 'scan'
+        extra = {name: value for name, value in self.site.headers.items() if own or not is_sensitive_header(name)}
+        taken = {name.lower() for name in extra}
+        headers = [(name, value) for name, value in request.headers.items() if name.lower() not in taken and name.lower() not in FRAMING_HEADERS] + list(extra.items())
+        profile_id = self.site.profile_id if own else None if request.account == 'none' else int(request.account)
+
+        if profile_id is None:
+            return headers
+
+        parts = urlsplit(url)
+
+        return apply_profile(headers, parts.hostname or '', parts.path or '/', await self.account(profile_id))
+
+    async def account(self, profile_id: int) -> ProfileValues:
+        async with self.runtime.sessions() as session:
+            try:
+                return await SessionProfileService(session, self.runtime.bus, self.runtime.settings).values(self.site.vault_id, profile_id)
+
+            except PhantomError as error:
+                raise Refused(f'Account {profile_id}: {error.message}') from error
+
+    async def send(self, request: Request, reserve: bool = False) -> FlowDetail:
+        """
+        Send a checked request and record it.
+
+        Raises:
+            Refused: It may not go out.
+        """
+
+        url = await self.check(request)
+        await self.site.gate()
+
+        if self.sent >= self.limit or (not reserve and not self.left):
+            raise Refused(f'The scan used its {self.limit} research requests. Decide with what you have.')
+
+        headers = await self.signed(request, url)
+        self.sent += 1
+
+        try:
+            payload = ReplayRequest(method=request.method, url=url, headers=headers, body=request.body, timeout=self.site.timeout)
+
+            async with self.runtime.sessions() as session:
+                flow = await ProxyService(session, self.runtime.bus, self.runtime.safety, self.runtime.engagement).replay(self.site.vault_id, payload)
+
+        except PhantomError as error:
+            self.sent -= 1
+
+            raise Refused(error.message) from error
+
+        self.flows.add(flow.id)
+
+        if self.site.seen is not None:
+            await self.site.seen(flow)
+
+        return flow
+
+    async def prove(self, request: Request, control: Request, expect: List[Expect]) -> Tuple[List[FlowDetail], FlowDetail, Optional[str]]:
+        """
+        Repeat a proof, then its control.
+
+        Returns:
+            (the repeats, the control, what did not hold or None).
+
+        Raises:
+            Refused: One of them may not go out.
+        """
+
+        repeats = [await self.send(request, reserve=True) for _ in range(REPEATS)]
+        other = await self.send(control, reserve=True)
+        held = [passes(expect, flow) for flow in repeats]
+
+        if not all(held):
+            return repeats, other, f'The request passed its checks {sum(held)} of {REPEATS} times'
+
+        if other.error or not other.status_code:
+            return repeats, other, 'The control got no answer, so it shows nothing'
+
+        if passes(expect, other):
+            return repeats, other, 'The control passed the same checks, so they do not tell the two apart'
+
+        return repeats, other, None
+
+
+def changes_data(*requests: Request) -> bool:
+    return any(request.method not in SAFE_METHODS for request in requests)
+
+
+def described(request: Request) -> str:
+    """
+    A request in a line, for the user and the log.
+    """
+
+    who = '' if request.account == 'scan' else ' as nobody' if request.account == 'none' else f' as account {request.account}'
+
+    return redact_text(f'{request.method} {request.url}{who}')

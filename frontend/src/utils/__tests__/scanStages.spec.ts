@@ -37,6 +37,15 @@ describe('scanStages', () => {
     expect(states(scanStages(scan('FAILED', { crawler: {} }), {}))).toEqual(['done', 'stopped', 'skipped'])
   })
 
+  it('shows the research, and why a scan went without it', () => {
+    const with_ = (status: string, research?: object) => ({ status, engines: ['crawler', 'research'], config: { access: { enabled: false } }, summary: research ? { crawler: {}, research } : {} }) as never
+
+    expect(scanStages(with_('RUNNING'), { crawler: { done: 1, total: 1 }, research: { done: 2, total: 5 } })[1]).toMatchObject({ state: 'running', text: '2 of 5 ideas settled' })
+    expect(scanStages(with_('COMPLETED', { status: 'done' }), {})[1]).toMatchObject({ state: 'done' })
+    expect(scanStages(with_('COMPLETED', { status: 'skipped', reason: 'no_model' }), {})[1]).toMatchObject({ state: 'skipped', text: 'No model connected' })
+    expect(scanStages(with_('COMPLETED', { status: 'failed', error: 'x' }), {})[1]!.text).toContain('Stopped early')
+  })
+
   it('leaves out what was not asked for', () => {
     expect(scanStages(scan('COMPLETED', {}, { access: { enabled: false } }), {}).map((stage) => stage.name)).toEqual(['crawler', 'signature'])
   })

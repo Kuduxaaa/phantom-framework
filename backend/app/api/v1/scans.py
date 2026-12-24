@@ -11,7 +11,7 @@ from fastapi import APIRouter, Query, Response, status
 from app.api.deps import Scans
 from app.api.v1.connections.guard import UserOnly
 from app.models import ScanStatus
-from app.schemas.scan import EngineInfo, ScanComparison, ScanConfig, ScanCreate, ScanDetail, ScanRead, ScanRetention, ScheduleCreate, ScheduleRead, ScheduleUpdate
+from app.schemas.scan import EngineInfo, ScanComparison, ScanConfig, ScanCreate, ScanDetail, ScanRead, ScanRetention, ScanTrafficRead, ScheduleCreate, ScheduleRead, ScheduleUpdate
 from app.services.scan_compare import ScanCompareService
 from app.services.scan_schedules import ScanScheduleService
 from app.services.scan_defaults import defaults as scan_defaults, set_defaults as set_scan_defaults
@@ -146,6 +146,16 @@ async def get_scan(vault_id: int, scan_id: int, scans: Scans) -> ScanDetail:
     """
 
     return await scans.detail(vault_id, scan_id)
+
+
+@router.get('/vaults/{vault_id}/scans/{scan_id}/traffic', response_model=ScanTrafficRead, dependencies=UserOnly)
+async def scan_traffic(vault_id: int, scan_id: int, scans: Scans) -> ScanTrafficRead:
+    """
+    The last requests a scan sent and the pages it found; what follows
+    arrives as `scan.traffic` events.
+    """
+
+    return await scans.traffic(vault_id, scan_id)
 
 
 @router.get('/vaults/{vault_id}/scans/{scan_id}/compare', response_model=ScanComparison)

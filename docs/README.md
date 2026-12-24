@@ -44,6 +44,7 @@ published site is at <https://kuduxaaa.github.io/phantom-framework/>.
 | [Sequencer](guides/sequencer.md) | How random a site's tokens are |
 | [Out-of-band callbacks](guides/oob.md) | Callback URLs that catch blind issues |
 | [Scans](guides/scans.md) | The crawler and signature engines, scan options, lifecycle, the signature library |
+| [Scan research](guides/scan-research.md) | How a scan forms hypotheses, tests and proves them, its limits and your say in it |
 | [Workflows](guides/workflows.md) | Steps that run by themselves when something happens |
 | [Bug bounty programs](guides/programs.md) | Reading a platform's programs through the API |
 | [Pipelines (CI/CD)](guides/ci.md) | Sending a pipeline's results to Phantom and asking whether a build may ship |

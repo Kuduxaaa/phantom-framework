@@ -20,6 +20,8 @@ import type { HarImportOptions, HarImportResult } from './harTypes'
 import type { LoginRead, LoginRunRead, LoginUpdate, SessionProfile, SessionProfileInput } from './sessionProfileTypes'
 import type { BrowserCapture, BrowserCaptureRead, BrowserPage, BrowserSession, BrowserStatus } from './browserTypes'
 import type { BrowserAction, BrowserDrive, BrowserEvidence, BrowserInputEvent, BrowserProof, BrowserResult, BrowserSeat, BrowserStep } from './driveTypes'
+import type { ResearchModel, ResearchModelInput, ScanResearch } from './researchTypes'
+import type { ScanTraffic } from './trafficTypes'
 import type { TeamAgent, TeamAgentInput, TeamRun, TeamRunInput, TeamRunSummary } from './teamTypes'
 import type { Observations, TokenChecks } from './observationTypes'
 import type { AssetCounts, AssetDetail, AssetGraph, AssetGraphQuery, AssetImportInput, AssetImportResult, AssetPage, AssetQuery, AssetReview, GraphView, GraphViewState, AssetProvider, ProviderLookupResult, RecheckPlan, RecheckRead } from './assetTypes'
@@ -250,6 +252,18 @@ export const teamApi = {
 }
 
 /**
+ * What a scan's research thought and did, and the user's say in it.
+ */
+export const researchApi = {
+  model: () => http.get<ResearchModel>('/scan-research-model'),
+  setModel: (input: ResearchModelInput) => http.put<ResearchModel>('/scan-research-model', input),
+  get: (vaultId: number, scanId: number) => http.get<ScanResearch>(`/vaults/${vaultId}/scans/${scanId}/research`),
+  say: (vaultId: number, scanId: number, text: string) => http.post<ScanResearch>(`/vaults/${vaultId}/scans/${scanId}/research/messages`, { text }),
+  change: (vaultId: number, scanId: number, id: number, action: 'next' | 'drop') => http.patch<ScanResearch>(`/vaults/${vaultId}/scans/${scanId}/research/hypotheses/${id}`, { action }),
+  answer: (vaultId: number, scanId: number, id: number, text: string) => http.post<ScanResearch>(`/vaults/${vaultId}/scans/${scanId}/research/hypotheses/${id}/answer`, { text }),
+}
+
+/**
  * What recorded traffic shows; nothing is sent.
  */
 export const observationsApi = {
@@ -317,6 +331,7 @@ export const scansApi = {
   resume: (vaultId: number, id: number) => http.post<Scan>(`/vaults/${vaultId}/scans/${id}/resume`),
   cancel: (vaultId: number, id: number) => http.post<Scan>(`/vaults/${vaultId}/scans/${id}/cancel`),
   remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/scans/${id}`),
+  traffic: (vaultId: number, id: number) => http.get<ScanTraffic>(`/vaults/${vaultId}/scans/${id}/traffic`),
   compare: (vaultId: number, id: number, otherId?: number) => http.get<ScanComparison>(`/vaults/${vaultId}/scans/${id}/compare`, { other_id: otherId }),
   rerun: (vaultId: number, id: number) => http.post<Scan>(`/vaults/${vaultId}/scans/${id}/rerun`),
   schedules: (vaultId: number) => http.get<ScanSchedule[]>(`/vaults/${vaultId}/scan-schedules`),

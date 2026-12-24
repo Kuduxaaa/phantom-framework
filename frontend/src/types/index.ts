@@ -172,6 +172,7 @@ export interface ScanRecord {
   summary: Record<string, any>
   error_message: string | null
   findings_count: number
+  environment_id: number | null
   started_at: Date | null
   completed_at: Date | null
   duration_seconds: number | null

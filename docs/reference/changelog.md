@@ -9,6 +9,21 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **A Full scan tests ideas of its own.** After the signatures, it writes down
+  what could be wrong with this application and why, tests it, and records
+  only what it can repeat. The Research tab shows the reasoning and takes
+  your word on what comes next. It needs a connected model
+  ([Scan research](../guides/scan-research.md)).
+- **Watch a scan work.** A live view shows what it is doing and why, the
+  site as a growing tree and map, and every request as it goes out
+  ([Scans](../guides/scans.md#watch-it-work)).
+- **Run a scan unattended.** Turn it on and the research approves its own
+  data-changing test requests, so a scan finishes while you are away; scope
+  and the engagement rules still apply ([Research](../guides/scan-research.md#your-say-in-it)).
+- **New scan has Full, Standard and Quick**, more room, and a field of its
+  own for extra headers. Only Full uses a model ([Scans](../guides/scans.md)).
+- **Scans follow redirects and record their requests in history** unless you
+  turn it off ([Scans](../guides/scans.md)).
 - **A scan tells you when access control cannot run.** New scan warns if no
   account is saved, with a link to add one, and a finished scan names why
   the stage was left out ([Scans](../guides/scans.md)).
@@ -46,7 +61,7 @@ migrations by itself; see the [release process](./releases.md).
   only, and a scan is one click away ([Recon](../guides/recon.md)).
 - **A scan reads as a result.** Its page shows the stages, severity and
   risk, the findings beside the one you are reading, and what changed since
-  an earlier scan. A new scan starts from Full, Quick or Crawl only
+  an earlier scan
   ([Scans](../guides/scans.md)).
 - **A finding reads as one column**: what it means, how to fix it, where it
   was found with the requests, and Copy as cURL
@@ -66,8 +81,8 @@ migrations by itself; see the [release process](./releases.md).
   owner's data, the rows that matter first. A cell opens both answers in the
   Comparer; one action records a finding with the evidence
   ([Access check](../guides/access-check.md)).
-- One workspace: there is no vault to choose or create any more. The API
-  still knows them
+- One workspace: there is no vault to choose or create any more, and no
+  menu to switch in the sidebar. The API still knows them
   ([Workspace](../guides/vaults.md)).
 - One sidebar for everything: New conversation, Proxy and Findings, the
   other pages behind More, and your conversations on every page.

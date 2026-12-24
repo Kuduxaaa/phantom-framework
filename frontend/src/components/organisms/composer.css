@@ -29,6 +29,10 @@
   width: min(820px, calc(100vw - 48px));
 }
 
+.p-dialog.is-wide {
+  width: min(720px, calc(100vw - 48px));
+}
+
 .p-dialog[data-state='open'] {
   animation: p-dialog-in 180ms var(--ease-out);
 }
@@ -181,6 +185,7 @@
   }
 
   .p-dialog__footer {
+    flex-wrap: wrap;
     padding: 0 18px calc(18px + env(safe-area-inset-bottom));
   }
 }

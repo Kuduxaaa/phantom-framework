@@ -1,0 +1,131 @@
+"""
+The functions a scan's research works with, and the checks on what a model
+puts into them. `test_send` is the only one that reaches a target.
+"""
+
+from typing import Annotated, Any, Dict, List, Literal, Optional, Tuple
+
+from pydantic import BaseModel, Field, StringConstraints, ValidationError, model_validator
+
+from app.agents.providers.types import ToolSpec
+from app.core.research.proof import Expect
+from app.core.team.functions import flattened
+
+
+LOOK = 'look'
+
+TEST = 'test'
+
+CHECK = 'check'
+
+SAFE_METHODS = frozenset({'GET', 'HEAD', 'OPTIONS'})
+
+MAX_ADDED = 8
+
+Line = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=300)]
+
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=2000)]
+
+HeaderName = Annotated[str, StringConstraints(min_length=1, max_length=256, pattern=r'^[A-Za-z0-9!#$%&\'*+.^_`|~-]+$')]
+
+HeaderValue = Annotated[str, StringConstraints(max_length=8192, pattern=r'^[^\r\n]*$')]
+
+
+class Basis(BaseModel):
+    kind: Literal['flow', 'finding', 'asset'] = Field(description='What it is: flow is a recorded request.')
+    id:   int = Field(ge=1)
+
+
+class Cause(BaseModel):
+    hypothesis_id: int = Field(ge=1)
+    relation:      Literal['follows', 'narrows', 'alternative'] = Field(description='follows: its result led here. narrows: a more exact version. alternative: another explanation of the same thing.')
+
+
+class HypothesisIn(BaseModel):
+    statement:  Line = Field(description='One thing that may be wrong, e.g. "The invoice id is not checked against the signed-in user".')
+    because:    Text = Field(description='What you saw that makes it likely, in one or two sentences.')
+    confirm_if: Text = Field(description='The answer that would prove it.')
+    refute_if:  Text = Field(description='The answer that would disprove it.')
+    severity:   Literal['critical', 'high', 'medium', 'low', 'info'] = Field(description='How bad it would be if true.')
+    priority:   int = Field(ge=1, le=5, description='1 is tested first: likely, serious and cheap to test.')
+    url:        Optional[str] = Field(default=None, max_length=2000, description='Address it is about.')
+    basis:      List[Basis] = Field(default_factory=list, max_length=10, description='Ids of what you read that it rests on.')
+    causes:     List[Cause] = Field(default_factory=list, max_length=5, description='Earlier hypotheses it came from.')
+
+
+class Request(BaseModel):
+    method:  Literal['GET', 'HEAD', 'OPTIONS', 'POST', 'PUT', 'PATCH', 'DELETE']
+    url:     str = Field(min_length=1, max_length=8000, description='Absolute URL on the scanned host.')
+    headers: Dict[HeaderName, HeaderValue] = Field(default_factory=dict, max_length=40, description='Without credentials: the account adds them.')
+    body:    Optional[str] = Field(default=None, max_length=200_000)
+    account: str = Field(default='scan', pattern=r'^(scan|none|[1-9][0-9]{0,8})$', description='Who sends it: "scan" for the account the scan signs in with, "none" for nobody, or the id of a session account.')
+
+
+class SendIn(Request):
+    why: Line = Field(description='What the answer will tell you, in one sentence. The user reads this.')
+
+
+class AskIn(BaseModel):
+    question: Line = Field(description='What only the user can know or provide, e.g. a second account.')
+
+
+class Proof(BaseModel):
+    request: Request = Field(description='The request that shows the problem.')
+    expect:  List[Expect] = Field(min_length=1, max_length=6, description='Checks on its answer. All must hold.')
+    control: Request = Field(description='A request that differs only in what the hypothesis is about, and must not pass the same checks.')
+
+
+class VerdictIn(BaseModel):
+    verdict:     Literal['confirmed', 'refuted', 'inconclusive']
+    reason:      Text = Field(description='What you did, what came back, and why that settles it.')
+    evidence:    List[int] = Field(default_factory=list, max_length=20, description='flow_id of the answers it rests on.')
+    proof:       Optional[Proof] = Field(default=None, description='Needed for confirmed. Phantom repeats it itself.')
+    impact:      Optional[Text] = Field(default=None, description='For confirmed: what an attacker can do with it.')
+    remediation: Optional[Text] = Field(default=None, description='For confirmed: how to fix it.')
+
+    @model_validator(mode='after')
+    def proven(self) -> 'VerdictIn':
+        if self.verdict == 'confirmed' and (self.proof is None or self.impact is None):
+            raise ValueError('confirmed needs a proof and its impact')
+
+        if self.verdict == 'refuted' and not self.evidence:
+            raise ValueError('refuted needs the flow_id of what disproved it; without one it is inconclusive')
+
+        return self
+
+
+class CheckIn(BaseModel):
+    verdict: Literal['confirmed', 'refuted', 'inconclusive']
+    reason:  Text = Field(description='What you checked and why that settles it.')
+
+
+FUNCTIONS: Dict[str, Tuple[type, str, Tuple[str, ...]]] = {
+    'hypothesis_add':     (HypothesisIn, 'Write down one hypothesis worth testing. One call per hypothesis.', (LOOK, TEST)),
+    'test_send':          (SendIn, 'Send one request to the scanned host and read the answer. Redirects are not followed. A method that changes data waits for the user.', (LOOK, TEST, CHECK)),
+    'input_request':      (AskIn, 'Ask the user for something the test cannot go on without. The hypothesis waits; others go on.', (TEST,)),
+    'hypothesis_verdict': (VerdictIn, 'Your decision on the hypothesis you were given. Call it once, when your tests have settled it or cannot.', (TEST,)),
+    'check_verdict':      (CheckIn, 'Your decision on the claim you were given. Call it once.', (CHECK,)),
+}
+
+
+def specs(kind: str) -> Tuple[ToolSpec, ...]:
+    """
+    The functions of one kind of turn.
+    """
+
+    return tuple(ToolSpec(name, text, flattened(model)) for name, (model, text, kinds) in FUNCTIONS.items() if kind in kinds)
+
+
+def parsed(name: str, arguments: Optional[Dict[str, Any]]) -> Any:
+    """
+    Raises:
+        ValueError: The arguments do not fit, in words for the model.
+    """
+
+    try:
+        return FUNCTIONS[name][0].model_validate(arguments or {})
+
+    except ValidationError as error:
+        first = error.errors()[0]
+
+        raise ValueError(f'{".".join(str(part) for part in first["loc"]) or name}: {first["msg"]}') from error

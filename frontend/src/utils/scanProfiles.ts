@@ -1,12 +1,13 @@
 /**
- * The ready-made ways to scan. A profile only fills in the settings of the
+ * The three ways to scan. Only Full researches, so only Full needs a
+ * model. A profile only fills in the settings of the
  * form, which can still be changed; settings that fit no profile are the
  * user's own.
  */
 
 import type { Severity } from '@/api/types'
 
-export type ScanProfileId = 'full' | 'quick' | 'crawl'
+export type ScanProfileId = 'full' | 'standard' | 'quick'
 
 export interface ScanSettings {
   engines:    string[]
@@ -15,28 +16,24 @@ export interface ScanSettings {
   depth:      string
   maxPages:   string
   access:     boolean
+  requests:   string
+  minutes:    string
+  tokens:     string
 }
 
 export interface ScanProfile extends ScanSettings {
-  id:    ScanProfileId
-  title: string
-  text:  string
+  id: ScanProfileId
 }
 
+const ENGINES = ['crawler', 'signature']
+
 export const SCAN_PROFILES: ScanProfile[] = [
-  {
-    id: 'full', title: 'Full', text: 'Every signature on every input, then access control across your accounts.',
-    engines: ['crawler', 'signature'], severities: [], tags: '', depth: '3', maxPages: '100', access: true,
-  },
-  {
-    id: 'quick', title: 'Quick', text: 'Fewer pages and only critical and high signatures. Good for a first look.',
-    engines: ['crawler', 'signature'], severities: ['critical', 'high'], tags: '', depth: '2', maxPages: '25', access: false,
-  },
-  {
-    id: 'crawl', title: 'Crawl only', text: 'Maps pages, forms and parameters. Sends no test payloads.',
-    engines: ['crawler'], severities: [], tags: '', depth: '3', maxPages: '100', access: false,
-  },
+  { id: 'full',     engines: [...ENGINES, 'research'], severities: [], tags: '', depth: '5', maxPages: '500', access: true, requests: '600', minutes: '120', tokens: '3000000' },
+  { id: 'standard', engines: ENGINES, severities: [], tags: '', depth: '3', maxPages: '100', access: true, requests: '200', minutes: '45', tokens: '1000000' },
+  { id: 'quick',    engines: ENGINES, severities: ['critical', 'high'], tags: '', depth: '2', maxPages: '25', access: false, requests: '60', minutes: '15', tokens: '300000' },
 ]
+
+export const DEFAULT_PROFILE: ScanProfile = SCAN_PROFILES[1]!
 
 const same = (left: string[], right: string[]): boolean => left.length === right.length && left.every((item) => right.includes(item))
 
@@ -46,8 +43,12 @@ const same = (left: string[], right: string[]): boolean => left.length === right
 export function profileOf(settings: ScanSettings): ScanProfileId | null {
   return SCAN_PROFILES.find((profile) =>
     same(profile.engines, settings.engines)
-    && (!settings.engines.includes('signature') || (same(profile.severities, settings.severities) && profile.tags === settings.tags.trim()))
+    && same(profile.severities, settings.severities)
+    && profile.tags === settings.tags.trim()
     && profile.depth === settings.depth
     && profile.maxPages === settings.maxPages
-    && profile.access === settings.access)?.id ?? null
+    && profile.access === settings.access
+    && profile.requests === settings.requests
+    && profile.minutes === settings.minutes
+    && profile.tokens === settings.tokens)?.id ?? null
 }

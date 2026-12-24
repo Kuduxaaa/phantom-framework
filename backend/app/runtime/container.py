@@ -25,6 +25,7 @@ from app.runtime.browser_drive import BrowserDriveRuntime
 from app.runtime.page_crawl import PageCrawlRuntime
 from app.runtime.files import FilesRuntime
 from app.runtime.access import AccessRuntime
+from app.runtime.research import ResearchRuntime
 from app.runtime.recon import ReconRuntime
 from app.runtime.team import TeamRuntime
 from app.runtime.intruder import IntruderRuntime
@@ -168,6 +169,7 @@ class Container:
 
         runner.pages = PageCrawlRuntime(settings.BROWSER_EXECUTABLE, proxy, safety)
         providers = ProviderRuntime(session_factory, bus, agents, bridge, settings)
+        runner.research = ResearchRuntime(session_factory, bus, settings, providers, agents, safety, engagement)
         browser = BrowserRuntime(settings.BROWSER_DIR, settings.BROWSER_EXECUTABLE, settings.BROWSER_HEADLESS, proxy)
 
         return cls(

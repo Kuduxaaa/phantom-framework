@@ -11,6 +11,7 @@ def test_defaults_apply_only_when_no_config_is_sent(client: TestClient, vault: d
     built_in = client.get('/api/v1/scan-defaults').json()
 
     assert built_in['engines'] == ['crawler', 'signature']
+    assert built_in['http']['follow_redirects'] is True and built_in['http']['record_history'] is True
 
     saved = client.put('/api/v1/scan-defaults', json={
         'engines':    ['crawler'],

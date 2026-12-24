@@ -129,10 +129,6 @@ const shell: ShellMessages = {
     resize:     'Изменить ширину боковой панели',
   },
 
-  vaults: {
-    title:  'Сменить пространство',
-  },
-
   offline: {
     title: 'Phantom не может связаться с бэкендом',
     hint:  '{error}. Запустите его командой phantom или python run.py из копии репозитория.',

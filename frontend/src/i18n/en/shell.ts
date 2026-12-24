@@ -130,10 +130,6 @@ const shell = {
     resize:     'Resize the sidebar',
   },
 
-  vaults: {
-    title:  'Switch workspace',
-  },
-
   offline: {
     title: "Phantom can't reach its backend",
     hint:  '{error}. Start it with phantom, or with python run.py from a copy of the repository.',

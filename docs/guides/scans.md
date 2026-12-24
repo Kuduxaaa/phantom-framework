@@ -2,7 +2,8 @@
 
 A scan runs a pipeline of engines against one target: the crawler maps
 the application, then the signature engine sends the checks described by
-signatures and records a finding for every match. Scans run inside the
+signatures and records a finding for every match, and
+[research](./scan-research.md) tests what looks promising beyond them. Scans run inside the
 backend, stay inside the vault's scope and report their progress live.
 This guide covers starting a scan, its options and lifecycle, and the
 signature library it draws from.
@@ -20,7 +21,7 @@ page; the API is
   "target_id": 4,
   "url": "https://app.example.com/",
   "config": {
-    "engines": ["crawler", "signature"],
+    "engines": ["crawler", "signature", "research"],
     "crawl": { "depth": 3, "max_pages": 100 },
     "signatures": { "tags": ["sqli"], "severities": ["high", "critical"] },
     "http": { "concurrency": 10, "timeout": 15, "follow_redirects": false }
@@ -36,17 +37,19 @@ under the same policy as the proxy.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `engines` | `crawler`, `signature` | The pipeline, in order (`GET /api/v1/engines` lists what is installed) |
+| `engines` | `crawler`, `signature` | The pipeline, in order (`GET /api/v1/engines` lists what is installed). Add `research` for [research with a model](./scan-research.md) |
 | `crawl.depth` | `3` (0 to 10) | Link depth from the start URL |
 | `crawl.max_pages` | `100` (1 to 5000) | Pages the crawler visits at most |
 | `crawl.browser` | `false` | Also open up to `crawl.browser_pages` pages (15) in a headless browser, for addresses that exist only once JavaScript has run. The pages may read, never change data. On in the new-scan form |
 | `crawl.api_metadata` | `true` | Also ask for an API description at the usual locations (three GET requests) |
 | `signatures.ids`, `tags`, `severities` | all active | Which signatures run; empty lists mean every active signature |
+| `research.max_requests`, `max_minutes`, `max_tokens` | `200`, `45`, `1000000` | How far [research](./scan-research.md#limits) may go |
+| `research.unattended` | `false` | Approve the research's data-changing test requests automatically, so a scan finishes with nobody watching ([Research](./scan-research.md#your-say-in-it)) |
 | `access.enabled` | `true` | After the signatures, repeat the vault's captured requests as your other accounts and signed out ([Access check](access-check.md)) |
 | `http.concurrency` | `10` (1 to 200) | Parallel requests |
 | `http.timeout` | `15` s (1 to 300) | Per request |
-| `http.follow_redirects` | `false` | Follow redirects |
-| `http.record_history` | `false` | Keep the requests the scan sends in the HTTP history, see below |
+| `http.follow_redirects` | `true` | Follow redirects |
+| `http.record_history` | `true` | Keep the requests the scan sends in the HTTP history, see below |
 | `http.headers` | none | Extra headers on every request, for example an authorization header. A scan given a session this way (`Authorization` or `Cookie`) stops with the reason after 25 answers in a row of 401, 407, 419 or 440, instead of going on with a session that is no longer accepted |
 | `http.session_profile_id` | none | Sign in as one of the vault's [session accounts](session-profiles.md): every request carries the account's headers and the cookies of its jar that match the request, like a Repeater send; `http.headers` are added on top. If the site keeps refusing it (as above) the scan stops and the account is marked expired. **Sign in as** in the new-scan form. Not available for scans on an execution environment |
 
@@ -58,9 +61,13 @@ takes the settings themselves.
 
 | Profile | What it does |
 |---|---|
-| **Full** | Crawl (depth 3, 100 pages), every active signature, then access control |
-| **Quick** | Crawl (depth 2, 25 pages) and critical and high signatures only |
-| **Crawl only** | Maps pages, forms and parameters; sends no test payloads |
+| **Full** | Crawl (depth 5, 500 pages), every active signature, research (up to 600 requests), access control |
+| **Standard** | Crawl (depth 3, 100 pages), every active signature, access control |
+| **Quick** | Crawl (depth 2, 25 pages), critical and high signatures |
+
+Only Full uses a [model](./scan-research.md); the other two never ask for
+one. To only map a site, turn the other stages off under **More options**.
+Headers for every request have their own field, **Extra headers**.
 
 ### Defaults
 
@@ -84,8 +91,29 @@ says how many (`recorded_requests`) and the log warns when the limit cut
 the rest. Blocked and refused requests stay in the scan log only. In
 history, `source:scan` shows them apart from browser traffic
 (`source:browser`), workstation requests (`source:repeater`), saved
-attack results (`source:intruder`) and imports. Off by default, since a
-scan can send many requests.
+attack results (`source:intruder`) and imports. On by default; turn it off
+under **More options** to keep a large scan out of your history.
+
+## Watch it work
+
+A scan that runs on this workstation has a **Live** tab (**Site** once it
+has finished) that shows it at work:
+
+- **What it is doing now** and why. During research this is the hypothesis
+  being tested and the last step taken.
+- **The site as it is found**, as a tree of folders and pages beside a map
+  that grows. A page shows the parameters it takes and an answer that was
+  not a plain success; the research's ideas hang on the map from the page
+  they are about. Choosing a page narrows the request list to it.
+- **The requests** as they go out, newest first: the stage, the method and
+  path, the answer, its size and how long it took, and for the research why
+  it was sent. A recorded request opens in the history. The list holds
+  still while you read it.
+
+A scan keeps its site and its last requests after it finishes; one run on an
+execution environment has no live view. This is served by
+`GET /api/v1/vaults/{vault_id}/scans/{scan_id}/traffic` and streamed as
+`scan.traffic`.
 
 ## Run history
 
@@ -95,8 +123,9 @@ are below: where each started, what ran, what it found (the bar is
 measured against the run that found most), when, and how long it took.
 A run opens its own page (`/scans/{id}`). At the top are its stages, the
 one running with its progress, what was found by severity and the risk.
-Below are four tabs: **Findings** (the list beside the finding you are
-reading), **Changes** (against an earlier scan), **Activity** (the live
+Below are its tabs: **Findings** (the list beside the finding you are
+reading), **Research** (what it suspected, tested and
+[why](./scan-research.md)), **Changes** (against an earlier scan), **Activity** (the live
 log) and **Setup** (the settings it ran with). A scan keeps listing what
 it found after a later scan finds the same again.
 
@@ -172,6 +201,9 @@ is for you only (`GET|PUT /scan-retention`).
   extractors, multi-step chains and payload attacks. Each match becomes a
   [finding](./findings.md) with its evidence. Writing signatures is
   covered in [Signature authoring](../reference/signatures/index.md).
+- **Adaptive research.** A model forms hypotheses about this application
+  and tests them; only what Phantom can repeat becomes a finding
+  ([Scan research](./scan-research.md)).
 
 New engines plug into a registry and declare what they consume and
 produce.

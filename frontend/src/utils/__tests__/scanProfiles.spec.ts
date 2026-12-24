@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { SCAN_PROFILES, profileOf } from '../scanProfiles'
+import { DEFAULT_PROFILE, SCAN_PROFILES, profileOf } from '../scanProfiles'
 
 describe('profileOf', () => {
+  it('offers Full, Standard and Quick, and starts from Standard', () => {
+    expect(SCAN_PROFILES.map((profile) => profile.id)).toEqual(['full', 'standard', 'quick'])
+    expect(DEFAULT_PROFILE.id).toBe('standard')
+  })
+
   it('recognises each profile whatever the order of its lists', () => {
     for (const profile of SCAN_PROFILES) {
       expect(profileOf({ ...profile, engines: [...profile.engines].reverse() })).toBe(profile.id)
@@ -9,14 +14,12 @@ describe('profileOf', () => {
   })
 
   it('is nobody once a setting is changed', () => {
-    expect(profileOf({ ...SCAN_PROFILES[0]!, tags: 'xss' })).toBeNull()
-    expect(profileOf({ ...SCAN_PROFILES[0]!, depth: '5' })).toBeNull()
+    for (const change of [{ tags: 'xss' }, { depth: '4' }, { requests: '999' }, { engines: ['crawler'] }]) {
+      expect(profileOf({ ...DEFAULT_PROFILE, ...change })).toBeNull()
+    }
   })
 
-  it('never sends payloads when it only crawls', () => {
-    const crawl = SCAN_PROFILES.find((profile) => profile.id === 'crawl')!
-
-    expect(crawl.engines).toEqual(['crawler'])
-    expect(crawl.access).toBe(false)
+  it('researches with a model only in Full', () => {
+    expect(SCAN_PROFILES.filter((profile) => profile.engines.includes('research')).map((profile) => profile.id)).toEqual(['full'])
   })
 })

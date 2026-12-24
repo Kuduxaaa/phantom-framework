@@ -1,0 +1,203 @@
+"""
+What a running scan is sending (`docs/guides/scans.md`, "Watch it work"):
+the last requests with their answers, and the pages of the site as they
+turn up. Kept in memory while the scan runs, announced in batches as
+`scan.traffic`, and saved with the scan's summary when it ends.
+
+Addresses pass the credential redactor before they are kept. Headers and
+bodies are never part of it; they are in the history, which a request
+points to once it is written there.
+"""
+
+import asyncio
+import time
+
+from collections import deque
+from typing import Any, Deque, Dict, Iterable, List, Optional, Tuple
+from urllib.parse import parse_qsl, urlsplit
+
+from app.core.events import EventBus
+from app.core.redaction.text import redact_text
+
+
+KEPT_REQUESTS = 300
+
+STORED_REQUESTS = 200
+
+MAX_PAGES = 1_000
+
+MAX_PARAMS = 12
+
+URL_SHOWN = 400
+
+INTERVAL = 0.3
+
+PROBED = frozenset({200, 401, 403})
+"""
+Answers that make an address a signature guessed a page of the site.
+"""
+
+
+def is_page(status: Optional[int], stage: str) -> bool:
+    if not status:
+        return False
+
+    return status in PROBED if stage == 'signature' else status < 400 or status in (401, 403, 405)
+
+
+class ScanTraffic:
+    """
+    The traffic of one scan.
+
+    Attributes:
+        stage: The engine at work, set by the runner.
+        sent: Requests so far.
+    """
+
+    def __init__(self, bus: EventBus, vault_id: int, scan_id: int):
+        self._bus = bus
+        self._vault_id = vault_id
+        self._scan_id = scan_id
+        self._requests: Deque[Dict[str, Any]] = deque(maxlen=KEPT_REQUESTS)
+        self._pages: Dict[str, Dict[str, Any]] = {}
+        self._fresh: Deque[Dict[str, Any]] = deque(maxlen=KEPT_REQUESTS)
+        self._changed: Dict[str, Dict[str, Any]] = {}
+        self._links: List[Tuple[int, int]] = []
+        self._timer: Optional[asyncio.Task] = None
+        self.stage = ''
+        self.sent = 0
+
+    def exchange(self, exchange: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Take in an exchange of the scan's HTTP client.
+
+        Returns:
+            Its row, which the history links to a flow later.
+        """
+
+        response = exchange.get('response') or {}
+        headers = response.get('headers') or {}
+        mime = next((str(value) for name, value in headers.items() if name.lower() == 'content-type'), '')
+
+        return self.add(
+            method   = exchange.get('method') or 'GET',
+            url      = exchange['url'],
+            status   = response.get('status_code') or None,
+            duration = int(float(response.get('elapsed') or 0) * 1000),
+            size     = len(response.get('raw') or ''),
+            mime     = mime,
+        )
+
+    async def flow(self, flow: Any) -> None:
+        """
+        Take in a request the research sent, already in the history.
+        """
+
+        self.add(method=flow.method, url=flow.url, status=flow.status_code, duration=flow.duration_ms or 0, size=flow.response_size, mime=flow.mime_type or '', flow_id=flow.id)
+
+    def add(self, method: str, url: str, status: Optional[int], duration: int, size: int, mime: str, flow_id: Optional[int] = None) -> Dict[str, Any]:
+        self.sent += 1
+
+        row = {
+            'n':           self.sent,
+            'ts':          time.time(),
+            'stage':       self.stage,
+            'method':      method.upper()[:16],
+            'url':         redact_text(url)[:URL_SHOWN],
+            'status':      status,
+            'duration_ms': duration,
+            'size':        size,
+            'flow_id':     flow_id,
+        }
+
+        self._requests.append(row)
+        self._fresh.append(row)
+
+        if is_page(status, self.stage):
+            self._page(url, status, mime)
+
+        self._soon()
+
+        return row
+
+    def linked(self, pairs: Iterable[Tuple[Dict[str, Any], int]]) -> None:
+        """
+        The history wrote these rows; remember under which flow.
+        """
+
+        for row, flow_id in pairs:
+            row['flow_id'] = flow_id
+            self._links.append((row['n'], flow_id))
+
+        self._soon()
+
+    def _page(self, url: str, status: Optional[int], mime: str) -> None:
+        parts = urlsplit(url)
+        address = redact_text(f'{parts.scheme}://{parts.netloc.rpartition("@")[2]}{parts.path or "/"}')[:URL_SHOWN]
+        page = self._pages.get(address)
+
+        if page is None:
+            if len(self._pages) >= MAX_PAGES:
+                return
+
+            page = {'url': address, 'status': status, 'mime': '', 'hits': 0, 'params': [], 'stage': self.stage}
+            self._pages[address] = page
+
+        page['hits'] += 1
+
+        if self.stage != 'signature' or page['stage'] == 'signature':
+            page['status'] = status
+            page['mime'] = mime.split(';')[0].strip()[:80] or page['mime']
+
+        if self.stage != 'signature':
+            names = (name[:60] for name, _value in parse_qsl(parts.query, keep_blank_values=True))
+            page['params'] = list(dict.fromkeys([*page['params'], *names]))[:MAX_PARAMS]
+
+        self._changed[address] = page
+
+    def _soon(self) -> None:
+        """
+        Announce what is new shortly, with whatever follows it.
+        """
+
+        if self._timer is None or self._timer.done():
+            self._timer = asyncio.create_task(self._later())
+
+    async def _later(self) -> None:
+        await asyncio.sleep(INTERVAL)
+        await self.announce()
+
+    async def announce(self) -> None:
+        if not (self._fresh or self._changed or self._links):
+            return
+
+        data = {
+            'scan_id':  self._scan_id,
+            'sent':     self.sent,
+            'requests': [dict(row) for row in self._fresh],
+            'pages':    [{**page, 'params': list(page['params'])} for page in self._changed.values()],
+            'links':    [list(link) for link in self._links],
+        }
+
+        self._fresh.clear()
+        self._changed.clear()
+        self._links.clear()
+
+        await self._bus.emit('scan.traffic', data, vault_id=self._vault_id)
+
+    async def close(self) -> None:
+        """
+        Announce the rest; nothing follows.
+        """
+
+        if self._timer is not None:
+            self._timer.cancel()
+
+        await self.announce()
+
+    def snapshot(self, requests: int = KEPT_REQUESTS) -> Dict[str, Any]:
+        return {
+            'sent':     self.sent,
+            'requests': [dict(row) for row in list(self._requests)[-requests:]],
+            'pages':    [{**page, 'params': list(page['params'])} for page in self._pages.values()],
+        }

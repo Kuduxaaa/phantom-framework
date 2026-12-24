@@ -1,0 +1,149 @@
+.p-live {
+  display: grid;
+  gap: 16px;
+}
+
+.p-live > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+}
+
+.p-live__now {
+  display: flex;
+  flex: 1 1 380px;
+  gap: 12px;
+  min-width: 0;
+}
+
+.p-live__now > :first-child {
+  flex-shrink: 0;
+  margin-top: 7px;
+}
+
+.p-live__now p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.p-live__now strong {
+  display: block;
+  font-weight: 500;
+}
+
+.p-live__now span {
+  color: var(--fg-subtle);
+}
+
+.p-live dl {
+  display: flex;
+  gap: 28px;
+  margin: 0;
+}
+
+.p-live dt {
+  font-size: 12.5px;
+  color: var(--fg-faint);
+}
+
+.p-live dd {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.p-live__pace dd {
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  width: 159px;
+  height: 25px;
+}
+
+.p-live__pace i {
+  width: 3px;
+  border-radius: 1px;
+  background: var(--line-strong);
+}
+
+.p-live__pace i.is-on {
+  background: var(--accent);
+}
+
+.p-live__site {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) minmax(0, 2fr);
+  height: 400px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-4);
+  overflow: hidden;
+}
+
+.p-live__site > section,
+.p-live__sent {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+.p-live__site > section + section {
+  border-left: 1px solid var(--line);
+}
+
+.p-live h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg-muted);
+}
+
+.p-live h3 button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 60%;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--r-2);
+  background: var(--active);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--fg);
+}
+
+.p-live__sent {
+  height: 380px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-4);
+  overflow: hidden;
+}
+
+@container (max-width: 820px) {
+  .p-live__site {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 300px 320px;
+    height: auto;
+  }
+
+  .p-live__site > section + section {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .p-live dl {
+    flex-wrap: wrap;
+    gap: 14px 24px;
+  }
+}

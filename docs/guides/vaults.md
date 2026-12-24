@@ -14,9 +14,9 @@ accounts and the data policy) and **Summary** (the
 [executive summary](./executive-summary.md)).
 
 The API and the database call a workspace a **vault** and can hold more
-than one, for a script or an agent that needs a separate one. When there
-is more than one, the name at the top of the sidebar becomes a menu to
-switch between them. A vault is created with `POST /api/v1/vaults`.
+than one, for a script or an agent that needs a separate one. The
+interface stays in the one you used last and shows no menu to switch; to
+open another, right-click it in the **Usage** table in Settings. A vault is created with `POST /api/v1/vaults`.
 
 | Field | Notes |
 |---|---|

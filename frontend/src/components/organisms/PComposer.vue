@@ -9,7 +9,7 @@
  * press that starts on the backdrop, so a drag that ends there does not
  * count).
  *
- * Sizes: `md` for forms, `lg` for pickers and documents.
+ * Sizes: `md` for forms, `wide` for forms with choices side by side, `lg` for pickers and documents.
  *
  * The body may use `.p-composer-section` (a titled group) and
  * `.p-composer-row` (fields side by side, stacked when the dialog is
@@ -31,7 +31,7 @@ interface Props {
   open:         boolean
   title:        string
   description?: string
-  size?:        'md' | 'lg'
+  size?:        'md' | 'wide' | 'lg'
 }
 
 const props = withDefaults(defineProps<Props>(), { description: undefined, size: 'md' })

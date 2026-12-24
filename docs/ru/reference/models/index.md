@@ -17,6 +17,7 @@
 | [Vault](workspace.md#vault) | `vaults` | API: `/vaults` |
 | [Target](workspace.md#target) | `targets` | API: `/vaults/{id}/targets` |
 | [Scan](workspace.md#scan) | `scans` | API: `/vaults/{id}/scans`, `/engines` |
+| ScanHypothesis, ScanResearchStep | `scan_hypotheses`, `scan_research_steps` | API: `/vaults/{id}/scans/{scan_id}/research` ([Исследование при сканировании](../../guides/scan-research.md)) |
 | [Finding](workspace.md#finding) | `findings` | API: `/findings` |
 | [Signature](workspace.md#signature) | `signatures` | API: `/signatures` |
 | [ProxyFlow](traffic.md#proxyflow) | `proxy_flows` | API: `/vaults/{id}/flows`, `/vaults/{id}/replay` |

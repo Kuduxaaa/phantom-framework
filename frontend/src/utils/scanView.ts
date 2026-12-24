@@ -46,6 +46,7 @@ export const SCAN_ICON: Partial<Record<ScanStatus, IconName>> = {
 const ENGINES: Record<string, string> = {
   crawler:   'crawl',
   signature: 'signatures',
+  research:  'research',
 }
 
 /**
@@ -59,7 +60,7 @@ export function counted(value: number, one: string, many = `${one}s`): string {
  * What a scan runs, in words: "Crawl and signatures".
  */
 export function enginesText(engines: string[]): string {
-  const said = engines.map((name) => ENGINES[name] ?? name).join(' and ') || 'scan'
+  const said = new Intl.ListFormat('en', { type: 'conjunction' }).format(engines.map((name) => ENGINES[name] ?? name)) || 'scan'
 
   return said.charAt(0).toUpperCase() + said.slice(1)
 }

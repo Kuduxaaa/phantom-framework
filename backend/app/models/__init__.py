@@ -38,6 +38,7 @@ from app.models.session_profile import SessionProfile
 from app.models.access_check import AccessCheck, AccessExpectation, AccessRow, AccessStatus
 from app.models.browser_step import BrowserStep
 from app.models.team import TeamAgent, TeamClaim, TeamMessage, TeamRun, TeamStatus, TeamStep
+from app.models.scan_research import ScanHypothesis, ScanResearchStep
 from app.models.recon_run import ReconRun, ReconStatus
 from app.models.finding_event import FindingEvent
 from app.models.report_revision import ReportSectionRevision
@@ -181,6 +182,8 @@ __all__ = [
     'ReportDraft',
     'ExternalReport',
     'SignatureRevision',
+    'ScanHypothesis',
+    'ScanResearchStep',
     'ScanSchedule',
     'Notification',
     'AssetGraphView',

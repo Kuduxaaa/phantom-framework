@@ -21,7 +21,7 @@ from app.models.session_profile import SessionProfile
 from app.services.scan_defaults import defaults as scan_defaults
 from app.repositories import ScanRepository
 from app.runtime.safety import refuse_if_halted
-from app.schemas.scan import EngineInfo, ScanCreate, ScanDetail, ScanLogLine, ScanRead
+from app.schemas.scan import EngineInfo, ScanCreate, ScanDetail, ScanLogLine, ScanRead, ScanTrafficRead
 from app.services.base import BaseService
 from app.services.target_service import TargetService
 from app.services.vault_service import VaultService
@@ -141,6 +141,18 @@ class ScanService(BaseService):
             log      = [ScanLogLine(**line) for line in log],
             progress = progress,
         )
+
+    async def traffic(self, vault_id: int, scan_id: int) -> ScanTrafficRead:
+        """
+        What a scan sent and found: live while it runs, stored after. Empty
+        for a scan from before this was kept, and for one that ran on an
+        execution environment.
+        """
+
+        scan = await self.get(vault_id, scan_id)
+        live = self.runner.snapshot(scan_id)
+
+        return ScanTrafficRead.model_validate((live or {}).get('traffic') or (scan.result_summary or {}).get('traffic') or {})
 
     async def create(self, vault_id: int, payload: ScanCreate) -> ScanRead:
         """

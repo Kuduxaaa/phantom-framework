@@ -209,6 +209,7 @@ export interface ScanConfig {
   signatures: { ids: string[]; tags: string[]; severities: Severity[] }
   http: { concurrency: number; timeout: number; follow_redirects: boolean; record_history?: boolean; headers: Record<string, string>; session_profile_id?: number | null }
   access?: { enabled: boolean }
+  research?: { max_requests: number; max_minutes: number; max_tokens: number; unattended?: boolean }
 }
 
 export interface Scan {
@@ -221,6 +222,7 @@ export interface Scan {
   result_summary: Record<string, Record<string, unknown> | string[]>
   error_message: string | null
   findings_count: number
+  environment_id: number | null
   started_at: string | null
   completed_at: string | null
   duration_seconds: number | null

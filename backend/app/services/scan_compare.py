@@ -163,7 +163,7 @@ class ScanCompareService(ScanService):
                 'findings_count':   scan.findings_count,
             },
             'config':          scan.config or {},
-            'summary':         {key: value for key, value in summary.items() if key not in ('log', 'observed')},
+            'summary':         {key: value for key, value in summary.items() if key not in ('log', 'observed', 'traffic')},
             'observed':        summary.get('observed', []),
             'log':             summary.get('log', []),
         }

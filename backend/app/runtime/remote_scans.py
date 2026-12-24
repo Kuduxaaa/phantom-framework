@@ -130,6 +130,7 @@ class RemoteScans:
                 await engagement.prime(vault.id, run.rules)
 
             config = dict(scan.config or {})
+            config['engines'] = [name for name in config.get('engines', []) if name != 'research'] or ['crawler']
             signatures = await self._runner._prepare_signatures(session, config, state) if 'signature' in config.get('engines', []) else []
 
             await self._runner._announce_scan(scan)

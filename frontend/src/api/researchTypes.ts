@@ -1,0 +1,70 @@
+/**
+ * The research stage of a scan (`docs/guides/scan-research.md`).
+ */
+
+import type { Approval, BridgeRefKind } from './bridgeTypes'
+import type { Severity } from './types'
+
+export type HypothesisState = 'open' | 'testing' | 'needs_input' | 'checking' | 'confirmed' | 'refuted' | 'inconclusive' | 'dropped'
+
+export interface ResearchModel {
+  provider_id:   number | null
+  provider_name: string | null
+  model:         string | null
+  decided:       boolean
+  ready:         boolean
+  missing:       'no_model' | 'model_off' | null
+}
+
+export interface ResearchModelInput {
+  provider_id:      number | null
+  model?:           string | null
+  confirm_sharing?: boolean
+}
+
+export interface ResearchRef {
+  kind: BridgeRefKind
+  id:   number
+}
+
+export interface Hypothesis {
+  id:         number
+  statement:  string
+  because:    string
+  confirm_if: string
+  refute_if:  string
+  severity:   Severity
+  priority:   number
+  url:        string | null
+  causes:     { hypothesis_id: number; relation: 'follows' | 'narrows' | 'alternative' }[]
+  basis:      ResearchRef[]
+  evidence:   ResearchRef[]
+  state:      HypothesisState
+  reason:     string | null
+  question:   string | null
+  answer:     string | null
+  finding_id: number | null
+  created_at: string | null
+}
+
+export interface ResearchStep {
+  id:            number
+  hypothesis_id: number | null
+  kind:          'look' | 'send' | 'refused' | 'verdict' | 'repeat' | 'control' | 'check' | 'question' | 'answer' | 'note' | 'pick'
+  why:           string
+  outcome:       string | null
+  flow_id:       number | null
+  created_at:    string | null
+}
+
+export interface ScanResearch {
+  scan_id:      number
+  live:         boolean
+  requests:     number
+  max_requests: number
+  tokens:       number
+  max_tokens:   number
+  hypotheses:   Hypothesis[]
+  steps:        ResearchStep[]
+  approvals:    Approval[]
+}

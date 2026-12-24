@@ -18,7 +18,7 @@ interface Props {
   tabs: TargetTab<T>[]
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 
 const active = defineModel<T>({ required: true })
 
@@ -36,7 +36,7 @@ function place(): void {
   }
 }
 
-watch(active, () => void nextTick(place))
+watch([active, () => props.tabs.map((tab) => `${tab.label} ${tab.count ?? ''}`).join('|')], () => void nextTick(place))
 onMounted(place)
 </script>
 

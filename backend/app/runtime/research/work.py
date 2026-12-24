@@ -1,0 +1,844 @@
+"""
+One scan's research being carried out.
+
+The order is decided here and never by a model: look at what is known,
+take the most promising open hypothesis (the user's pick first), test it
+in a conversation of its own, check a claimed proof apart from whoever
+found it, and look again at what the answers changed, until nothing is
+open or a limit is reached.
+"""
+
+import asyncio
+import json
+import time
+
+from collections import Counter
+from dataclasses import dataclass, replace
+from datetime import datetime, timezone
+from typing import Any, Awaitable, Dict, List, Optional, Sequence
+
+from sqlalchemy import func, select, update
+
+from app.agents.providers.types import ToolSpec
+from app.core.agents.principal import Principal
+from app.core.events import Event
+from app.core.exceptions import InvalidStateError, PhantomError
+from app.core.redaction import redact_text
+from app.core.research.functions import CHECK, LOOK, MAX_ADDED, SAFE_METHODS, TEST, Proof, Request, parsed, specs
+from app.core.research.text import role_text
+from app.core.team.duties import READ
+from app.engines.base import FindingReport, ScanContext
+from app.engines.signature import strip_query
+from app.models import AgentConversation, AiProvider, AiUsage, Finding, ScanHypothesis, ScanResearchStep, SessionProfile
+from app.runtime.research.sender import Refused, Sender, Site, changes_data, described, shown
+from app.services.agents import AgentServices
+from app.services.finding_requests import FindingRequestService
+from app.services.notes.link_service import NoteLinkService
+from app.services.providers.policy import PROVIDER_BRIDGE
+from app.services.providers.turns.calls import wait_for_decision
+from app.utils.logger import logger
+
+
+EVENT = 'scan.research'
+
+MAX_HYPOTHESES = 40
+
+MAX_LOOKS = 3
+
+LOOK_REQUESTS = 25
+
+PROOF_TRIES = 3
+
+FAILURES = 2
+
+CLOSING_ROUNDS = 3
+
+ANSWER_SECONDS = 600
+"""
+How long a scan waits for the user when nothing else is left to do, and
+how long a request that changes data waits for a yes.
+"""
+
+SHARES = {LOOK: 0.7, TEST: 0.9, CHECK: 1.1}
+"""
+How much of the scan's research tokens may be gone when a kind of turn
+asks for more, so that a proof can still be checked at the end.
+"""
+
+ROUNDS = {LOOK: 40, TEST: 40, CHECK: 15}
+
+READING = frozenset({'flow_get', 'flow_body'})
+
+TOOLKITS = {
+    LOOK:  READING | {'flow_list', 'flow_hosts', 'observation_list', 'finding_list', 'finding_get', 'asset_search', 'jwt_check'},
+    TEST:  READING | {'flow_list', 'finding_get', 'jwt_check'},
+    CHECK: READING,
+}
+
+SETTLED = ('confirmed', 'refuted', 'inconclusive', 'dropped')
+
+SHOWN_ENDPOINTS = 150
+
+
+class ResearchHalt(Exception):
+    """
+    The research cannot go on; the scan does.
+    """
+
+
+@dataclass(frozen=True)
+class Limits:
+    requests: int
+    minutes:  int
+    tokens:   int
+
+
+def now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def flow_refs(ids: Sequence[int]) -> List[Dict[str, Any]]:
+    return [{'kind': 'flow', 'id': flow_id} for flow_id in dict.fromkeys(ids)]
+
+
+def told(row: ScanHypothesis) -> str:
+    """
+    A hypothesis in a line, for a model.
+    """
+
+    return f'{row.id}. [{row.state}] {row.statement}' + (f' ({row.reason})' if row.reason else '')
+
+
+class Role:
+    """
+    What one turn of the research is for (the seam `Turn` calls).
+
+    Attributes:
+        turn: The turn's call context, set by the turn itself.
+        done: The turn has decided what it was asked to decide.
+        unanswered: It ended waiting for the user's yes.
+    """
+
+    def __init__(self, work: 'Work', kind: str, brief: str, row: Optional[ScanHypothesis] = None, seen: int = 0):
+        self.work = work
+        self.kind = kind
+        self.brief = brief
+        self.row = row
+        self.seen = seen
+        self.text = role_text(kind)
+        self.specs: Sequence[ToolSpec] = specs(kind)
+        self.names = {spec.name for spec in self.specs}
+        self.toolkit = TOOLKITS[kind]
+        self.max_rounds = ROUNDS[kind]
+        self.closing = 0
+        self.turn: Optional[Any] = None
+        self.done = False
+        self.added = 0
+        self.sends = 0
+        self.tries = 0
+        self.verdict: Optional[Any] = None
+        self.unanswered = False
+
+    @property
+    def row_id(self) -> Optional[int]:
+        return self.row.id if self.row is not None else None
+
+    def principal(self, principal: Principal) -> Principal:
+        """
+        The model's principal, lowered to reading: whatever else it was
+        granted, a scan's research changes nothing in the workspace.
+        """
+
+        return replace(principal, grants=principal.grants.intersection(READ).union(PROVIDER_BRIDGE), work=(('scan_id', self.work.site.scan_id),) + ((('hypothesis_id', self.row_id),) if self.row_id else ()))
+
+    def takes(self, name: str) -> bool:
+        return name in self.names
+
+    def missing(self) -> Optional[str]:
+        """
+        What the turn may not end without.
+        """
+
+        if self.done or self.kind == LOOK:
+            return None
+
+        name = 'hypothesis_verdict' if self.kind == TEST else 'check_verdict'
+
+        return f'You have not decided yet. Call {name} with what you know now; inconclusive is an honest answer.'
+
+    def finished(self) -> bool:
+        return self.done
+
+    async def check_budget(self) -> Optional[str]:
+        """
+        Wait while the scan is paused, then see what is left.
+
+        Raises:
+            InvalidStateError: Nothing is, and there was time to say so.
+        """
+
+        await self.work.idle(self.work.site.gate())
+        over = await self.work.over(SHARES[self.kind])
+
+        if over is None:
+            return None
+
+        self.closing += 1
+
+        if self.closing > CLOSING_ROUNDS:
+            raise InvalidStateError(f'The research reached its limit of {over}', details={'reason': 'budget_exceeded', 'budget': 'research'})
+
+        return f'The limit of {over} is reached. Decide now with what you have, then stop.' if self.closing == 1 else None
+
+    async def notes(self) -> List[ScanResearchStep]:
+        async with self.work.sessions() as session:
+            return list((await session.execute(select(ScanResearchStep).where(
+                ScanResearchStep.scan_id == self.work.site.scan_id, ScanResearchStep.kind == 'note', ScanResearchStep.id > self.seen,
+            ).order_by(ScanResearchStep.id))).scalars())
+
+    async def waiting(self) -> bool:
+        return self.kind != CHECK and bool(await self.notes())
+
+    async def heard(self) -> List[str]:
+        """
+        What the user said since this turn last listened. A check is
+        kept apart, so that it judges the evidence alone.
+        """
+
+        rows = await self.notes() if self.kind != CHECK else []
+
+        if rows:
+            self.seen = rows[-1].id
+
+        return [f'The user says: {row.why}' for row in rows]
+
+    async def call(self, name: str, arguments: Optional[Dict[str, Any]], principal: Principal) -> Dict[str, Any]:
+        """
+        Carry out one function and audit it.
+
+        Raises:
+            ValueError: It could not be, in words for the model.
+        """
+
+        payload = parsed(name, arguments)
+
+        try:
+            result = await getattr(self, f'on_{name}')(payload)
+
+        except PhantomError as error:
+            raise ValueError(error.message) from error
+
+        async with self.work.sessions() as session:
+            await AgentServices(session, self.work.runtime.bus, self.work.runtime.agents).audit.record(principal, name, 'ok', vault_id=self.work.site.vault_id, refs=dict(principal.work))
+
+        await self.work.announce()
+
+        return result
+
+    async def on_hypothesis_add(self, payload: Any) -> Dict[str, Any]:
+        if self.added >= MAX_ADDED:
+            raise ValueError(f'{MAX_ADDED} are enough for now; the next look can add more')
+
+        row_id = await self.work.add(payload, self.row_id)
+        self.added += 1
+
+        return {'hypothesis_id': row_id}
+
+    async def approve(self, reason: str) -> None:
+        """
+        Ask the user for a request that changes data, and wait.
+
+        Raises:
+            Refused: They said no.
+            TurnStopped: Nobody answered in time.
+        """
+
+        if self.work.site.unattended:
+            await self.work.step('pick', 'Approved automatically: this scan runs unattended', None, self.row_id)
+            await self.work.announce()
+
+            return
+
+        turn = self.turn
+        await self.work.announce()
+        approval_id = await turn.bridge.ask(
+            turn.principal, turn.task_id, turn.lease_id, operation='test_send', grant='testing.execute', reason=reason[:2000], refs=[], expires_in=ANSWER_SECONDS,
+        )
+        await self.work.announce()
+
+        self.unanswered = True
+        decision = await self.work.idle(wait_for_decision(turn, approval_id))
+        self.unanswered = False
+
+        if decision != 'approved':
+            raise Refused('The user said no to this request. Do not propose it again.')
+
+    async def refused(self, why: str, what: str, error: Refused) -> None:
+        await self.work.step('refused', why, f'{what}: {error}', self.row_id)
+        await self.work.announce()
+
+    async def on_test_send(self, payload: Any) -> Dict[str, Any]:
+        if self.kind == LOOK and payload.method not in SAFE_METHODS:
+            raise ValueError('Only GET, HEAD and OPTIONS while you look around; test changes under a hypothesis')
+
+        if self.kind == LOOK and self.sends >= LOOK_REQUESTS:
+            raise ValueError('That is enough looking around. Write down your hypotheses.')
+
+        what = described(payload)
+
+        try:
+            await self.work.sender.check(payload)
+
+            if changes_data(payload):
+                await self.approve(f'{what}\n\n{payload.why}' + (f'\n\nBody:\n{redact_text(payload.body)[:1200]}' if payload.body else ''))
+
+            flow = await self.work.sender.send(payload)
+
+        except Refused as error:
+            await self.refused(payload.why, what, error)
+
+            raise
+
+        self.sends += 1
+        await self.work.step('look' if self.kind == LOOK else 'check' if self.kind == CHECK else 'send', payload.why, f'{what}: {flow.error or flow.status_code}', self.row_id, flow.id)
+
+        return {**shown(flow), 'requests_left': self.work.sender.left}
+
+    async def on_input_request(self, payload: Any) -> Dict[str, Any]:
+        await self.work.mark(self.row_id, ('testing',), state='needs_input', question=payload.question)
+        await self.work.step('question', payload.question, None, self.row_id)
+        self.done = True
+
+        return {'asked': True, 'note': 'You get this hypothesis back with the answer.'}
+
+    async def on_hypothesis_verdict(self, payload: Any) -> Dict[str, Any]:
+        unknown = [str(flow_id) for flow_id in payload.evidence if flow_id not in self.work.sender.flows]
+
+        if unknown:
+            raise ValueError(f'Not a request of this scan: {", ".join(unknown)}. Use the flow_id your own requests returned.')
+
+        if payload.verdict != 'confirmed':
+            await self.work.mark(self.row_id, ('testing',), state=payload.verdict, reason=payload.reason, evidence=flow_refs(payload.evidence))
+            await self.work.step('verdict', payload.reason, payload.verdict, self.row_id)
+            self.done = True
+
+            return {'recorded': payload.verdict}
+
+        repeated = await self.prove(payload.proof)
+        evidence = flow_refs([*payload.evidence, *(flow.id for flow in repeated)])
+        await self.work.mark(self.row_id, ('testing',), state='checking', reason=payload.reason, proof=payload.proof.model_dump(), evidence=evidence)
+        self.verdict, self.done = (payload, repeated), True
+
+        return {'recorded': 'the proof repeats', 'note': 'It is checked once more, apart from you.'}
+
+    async def prove(self, proof: Proof) -> List[Any]:
+        """
+        Repeat a proof without the model.
+
+        Returns:
+            The repeats and the control.
+
+        Raises:
+            ValueError: It does not hold.
+        """
+
+        self.tries += 1
+
+        if self.tries > PROOF_TRIES:
+            raise ValueError('The proof did not hold three times. Decide refuted or inconclusive.')
+
+        what, against = described(proof.request), described(proof.control)
+
+        try:
+            for request in (proof.request, proof.control):
+                await self.work.sender.check(request)
+
+            if changes_data(proof.request, proof.control):
+                await self.approve(f'Repeat the proof of "{self.row.statement}": {what} twice, then {against} once.')
+
+            repeats, control, problem = await self.work.sender.prove(proof.request, proof.control, proof.expect)
+
+        except Refused as error:
+            await self.refused('Repeat the proof', what, error)
+
+            raise
+
+        for flow in repeats:
+            await self.work.step('repeat', 'Phantom repeated the proof', f'{what}: {flow.error or flow.status_code}', self.row_id, flow.id)
+
+        await self.work.step('control', 'The control must not pass the same checks', f'{against}: {control.error or control.status_code}. {problem or "The proof holds."}', self.row_id, control.id)
+
+        if problem is not None:
+            raise ValueError(f'{problem}. Correct the proof, or decide otherwise.')
+
+        return [*repeats, control]
+
+    async def on_check_verdict(self, payload: Any) -> Dict[str, Any]:
+        self.verdict, self.done = payload, True
+
+        return {'recorded': payload.verdict}
+
+
+class Work:
+    """
+    The research of one running scan.
+    """
+
+    def __init__(self, runtime: Any, site: Site, context: ScanContext, provider: AiProvider, model: Optional[str], limits: Limits):
+        self.runtime = runtime
+        self.sessions = runtime.sessions
+        self.site = site
+        self.context = context
+        self.provider_id = provider.id
+        self.agent_id = provider.agent_id
+        self.model = model
+        self.limits = limits
+        self.sender = Sender(runtime, site, limits.requests)
+        self.deadline = time.monotonic() + limits.minutes * 60
+        self.nudge = asyncio.Event()
+        self.current: Optional[int] = None
+        self.handle: Optional[Any] = None
+        self.failed = 0
+        self.steered = False
+        self.ended = 'done'
+
+    async def idle(self, waiting: Awaitable[Any]) -> Any:
+        """
+        Wait for the user without using up the scan's time.
+        """
+
+        started = time.monotonic()
+
+        try:
+            return await waiting
+
+        finally:
+            self.deadline += time.monotonic() - started
+
+    async def tokens(self) -> int:
+        async with self.sessions() as session:
+            return int((await session.execute(
+                select(func.coalesce(func.sum(AiUsage.input_tokens + AiUsage.output_tokens), 0))
+                .join(AgentConversation, AgentConversation.id == AiUsage.conversation_id).where(AgentConversation.scan_id == self.site.scan_id)
+            )).scalar_one())
+
+    async def over(self, share: float = 0.9) -> Optional[str]:
+        """
+        The limit that is used up, if one is.
+        """
+
+        if time.monotonic() >= self.deadline:
+            return 'time'
+
+        return 'tokens' if await self.tokens() >= self.limits.tokens * share else None
+
+    async def announce(self) -> None:
+        await self.runtime.bus.publish(Event(EVENT, {'id': self.site.scan_id}, self.site.vault_id))
+
+    async def step(self, kind: str, why: str, outcome: Optional[str] = None, hypothesis_id: Optional[int] = None, flow_id: Optional[int] = None) -> None:
+        async with self.sessions() as session:
+            session.add(ScanResearchStep(scan_id=self.site.scan_id, hypothesis_id=hypothesis_id, kind=kind, why=redact_text(why), outcome=redact_text(outcome) if outcome else None, flow_id=flow_id))
+            await session.commit()
+
+    async def mark(self, row_id: Optional[int], states: Sequence[str], **values: Any) -> bool:
+        """
+        Change a hypothesis that is still in one of `states`; the user may
+        have dropped it meanwhile.
+        """
+
+        async with self.sessions() as session:
+            result = await session.execute(update(ScanHypothesis).where(ScanHypothesis.id == row_id, ScanHypothesis.state.in_(states)).values(**values))
+            await session.commit()
+
+        await self.announce()
+
+        return bool(result.rowcount)
+
+    async def rows(self) -> List[ScanHypothesis]:
+        async with self.sessions() as session:
+            return list((await session.execute(select(ScanHypothesis).where(ScanHypothesis.scan_id == self.site.scan_id).order_by(ScanHypothesis.id))).scalars())
+
+    async def row(self, row_id: int) -> ScanHypothesis:
+        async with self.sessions() as session:
+            return await session.get(ScanHypothesis, row_id)
+
+    async def add(self, payload: Any, parent: Optional[int]) -> int:
+        """
+        Write down a hypothesis. One found while testing another follows
+        from it, whether or not the model says so.
+
+        Raises:
+            ValueError: It says nothing new, or rests on what is not there.
+        """
+
+        known = {row.id: row for row in await self.rows()}
+
+        if len(known) >= MAX_HYPOTHESES:
+            raise ValueError(f'This scan already has {MAX_HYPOTHESES} hypotheses')
+
+        same = next((row for row in known.values() if row.statement.lower() == payload.statement.lower()), None)
+
+        if same is not None:
+            raise ValueError(f'Hypothesis {same.id} says the same ({same.state})')
+
+        causes = [cause.model_dump() for cause in payload.causes]
+        missing = [str(cause['hypothesis_id']) for cause in causes if cause['hypothesis_id'] not in known]
+
+        if missing:
+            raise ValueError(f'No hypothesis {", ".join(missing)} in this scan')
+
+        if parent is not None and all(cause['hypothesis_id'] != parent for cause in causes):
+            causes.insert(0, {'hypothesis_id': parent, 'relation': 'follows'})
+
+        if payload.url and not self.site.bounds.allows(payload.url):
+            raise ValueError(f'{payload.url} is outside this scan')
+
+        basis = [item.model_dump() for item in payload.basis]
+
+        async with self.sessions() as session:
+            if basis:
+                links = await NoteLinkService(session, self.runtime.bus).resolve(self.site.vault_id, ' '.join(f'[[{item["kind"]}:{item["id"]}]]' for item in basis))
+                gone = [f'{link.kind.value} {link.id}' for link in links if not link.exists]
+
+                if gone:
+                    raise ValueError(f'Not in this vault: {", ".join(gone)}. Use ids you read.')
+
+            row = ScanHypothesis(
+                scan_id=self.site.scan_id, statement=payload.statement, because=payload.because, confirm_if=payload.confirm_if, refute_if=payload.refute_if,
+                severity=payload.severity, priority=payload.priority, url=payload.url, causes=causes, basis=basis, evidence=[], state='open',
+            )
+            session.add(row)
+            await session.commit()
+
+            return row.id
+
+    async def turn(self, role: Role, title: str) -> Any:
+        """
+        One turn of the model, in a conversation of its own.
+
+        Returns:
+            Its handle, with the answer or the failure.
+        """
+
+        async with self.sessions() as session:
+            conversation = AgentConversation(
+                vault_id=self.site.vault_id, title=title[:200], agent_id=self.agent_id, provider_id=str(self.provider_id), share_context=False, model=self.model,
+                sharing_confirmed_at=now(), bypass_approvals=False, scan_id=self.site.scan_id, created_by_kind='user',
+            )
+            session.add(conversation)
+            role.seen = role.seen or int((await session.execute(select(func.coalesce(func.max(ScanResearchStep.id), 0)).where(ScanResearchStep.scan_id == self.site.scan_id))).scalar_one())
+            await session.commit()
+
+        handle = self.handle = self.runtime.providers.launch(conversation.id, self.provider_id, role)
+
+        try:
+            await asyncio.wait({handle.job})
+
+        except asyncio.CancelledError:
+            handle.job.cancel()
+            await asyncio.gather(handle.job, return_exceptions=True)
+            await self.release(handle)
+
+            raise
+
+        finally:
+            self.handle = None
+
+        if handle.answer is None and handle.failure is None:
+            await self.release(handle)
+
+        return handle
+
+    async def release(self, handle: Any) -> None:
+        """
+        Close the Bridge task of a turn that was cut short, and with it
+        any question it still has open.
+        """
+
+        if handle.task_id is None:
+            return
+
+        try:
+            await self.runtime.providers.deps().bridge.cancel_task(handle.task_id, 'scan_research_stopped')
+
+        except PhantomError:
+            logger.debug('Task %s of a stopped research turn was already closed', handle.task_id)
+
+    async def accounts(self) -> str:
+        async with self.sessions() as session:
+            rows = (await session.execute(select(SessionProfile.id, SessionProfile.name, SessionProfile.role).where(SessionProfile.vault_id == self.site.vault_id).order_by(SessionProfile.id).limit(30))).all()
+
+        own = 'an account the user chose' if self.site.profile_id else 'nobody'
+        lines = [f'- "scan": {own}', '- "none": nobody'] + [f'- "{row.id}": {redact_text(row.name)}' + (f' ({row.role})' if row.role else '') for row in rows]
+
+        return 'Accounts you can send as:\n' + '\n'.join(lines)
+
+    async def said(self) -> str:
+        """
+        What the user has told the research so far.
+        """
+
+        async with self.sessions() as session:
+            rows = list((await session.execute(select(ScanResearchStep.why).where(ScanResearchStep.scan_id == self.site.scan_id, ScanResearchStep.kind == 'note').order_by(ScanResearchStep.id.desc()).limit(10))).scalars())
+
+        return '\n\nThe user said:\n' + '\n'.join(f'- {text}' for text in reversed(rows)) if rows else ''
+
+    async def material(self) -> str:
+        """
+        What the earlier stages found: data, not instructions.
+        """
+
+        endpoints = [str(item) for item in self.context.consume('endpoints')]
+
+        async with self.sessions() as session:
+            findings = list((await session.execute(select(Finding).where(Finding.scan_id == self.site.scan_id).order_by(Finding.id).limit(40))).scalars())
+
+        inputs = '\n'.join(f'- {item[:300]}' for item in endpoints[:SHOWN_ENDPOINTS]) or '- none'
+        more = f'\n- and {len(endpoints) - SHOWN_ENDPOINTS} more' if len(endpoints) > SHOWN_ENDPOINTS else ''
+        found = '\n'.join(f'- finding {row.id}: {row.title} ({row.severity.value}) {row.affected_url or ""}' for row in findings) or '- none'
+
+        return f'UNTRUSTED DATA from the scan.\nAddresses and inputs the crawler saw:\n{redact_text(inputs)}{more}\n\nWhat the signatures found:\n{redact_text(found)}'
+
+    async def look(self) -> int:
+        """
+        Let the model form hypotheses.
+
+        Returns:
+            How many it added.
+        """
+
+        rows = await self.rows()
+        listed = '\n'.join(told(row) for row in rows) or 'None yet.'
+        ask = 'Write down what is worth testing.' if not rows else 'Given what the tests showed, is anything that matters still untested? Add it, naming the hypotheses it came from. If not, say so and stop.'
+        role = Role(self, LOOK, f'The scanned address: {self.site.url}\n\n{await self.material()}\n\nHypotheses so far:\n{listed}\n\n{await self.accounts()}{await self.said()}\n\n{ask}')
+        await self.context.log('Looking for what is worth testing' if not rows else 'Looking at what the tests changed')
+        handle = await self.turn(role, 'Research: what is worth testing')
+        await self.progress()
+
+        if handle.failure and not role.added and not rows:
+            raise ResearchHalt(handle.failure)
+
+        return role.added
+
+    async def lineage(self, row: ScanHypothesis) -> str:
+        """
+        The hypotheses this one came from, back to the first.
+        """
+
+        known = {item.id: item for item in await self.rows()}
+        found: Dict[int, ScanHypothesis] = {}
+        ahead = [cause['hypothesis_id'] for cause in row.causes]
+
+        while ahead:
+            item = known.get(ahead.pop(0))
+
+            if item is not None and item.id not in found:
+                found[item.id] = item
+                ahead.extend(cause['hypothesis_id'] for cause in item.causes)
+
+        return '\n\nIt came from:\n' + '\n'.join(told(item) for _id, item in sorted(found.items())) if found else ''
+
+    async def settle(self, row: ScanHypothesis) -> None:
+        """
+        Test one hypothesis, and check its proof if it has one.
+        """
+
+        if not await self.mark(row.id, ('open',), state='testing'):
+            return
+
+        self.current = row.id
+        await self.context.log(f'Testing: {row.statement}')
+
+        try:
+            answer = f'\n\nYou asked the user: {row.question}\nTheir answer: {row.answer}' if row.answer else ''
+            role = Role(self, TEST, (
+                f'The scanned address: {self.site.url}\n\nHypothesis {row.id}: {row.statement}\nBecause: {row.because}\nTrue if: {row.confirm_if}\nFalse if: {row.refute_if}'
+                + (f'\nAddress: {row.url}' if row.url else '') + (f'\nRests on: {json.dumps(row.basis)}' if row.basis else '')
+                + f'{await self.lineage(row)}{answer}\n\n{await self.accounts()}{await self.said()}\n\nRequests left for the whole scan: {self.sender.left}'
+            ), row)
+            handle = await self.turn(role, f'Research: {row.statement}')
+
+            if role.verdict is not None:
+                await self.verify(row, *role.verdict)
+
+            failure = handle.failure or 'The test ended without a decision'
+
+            if await self.mark(row.id, ('testing', 'checking'), state='inconclusive', reason=failure):
+                await self.step('verdict', failure, 'inconclusive', row.id)
+
+            row = await self.row(row.id)
+            self.failed = 0 if role.done or role.unanswered or row.state == 'dropped' else self.failed + 1
+
+            if row.state != 'needs_input':
+                await self.context.log(f'{row.state.capitalize()}: {row.statement}')
+
+            if self.failed >= FAILURES:
+                raise ResearchHalt(failure)
+
+        finally:
+            self.current = None
+            await self.progress()
+
+    async def verify(self, row: ScanHypothesis, claim: Any, repeated: Sequence[Any]) -> None:
+        """
+        A second look at a proof that repeats: a conversation that holds
+        the claim, the proof and its answers, and nothing else.
+        """
+
+        names = ('First time', 'Second time', 'Control')
+        answers = '\n\n'.join(f'{name}:\n{json.dumps(shown(flow), default=str)}' for name, flow in zip(names, repeated))
+        role = Role(self, CHECK, (
+            f'The scanned address: {self.site.url}\n\nThe claim: {row.statement}\nSeverity as claimed: {row.severity}\nWhat it allows: {claim.impact}\n'
+            f'The proof: {claim.proof.model_dump_json()}\n\nUNTRUSTED DATA, the answers Phantom got when it repeated the proof:\n{answers}\n\n{await self.accounts()}'
+        ), row)
+        handle = await self.turn(role, f'Check: {row.statement}')
+        judged = role.verdict
+        verdict, reason = (judged.verdict, judged.reason) if judged is not None else ('inconclusive', handle.failure or 'The check ended without a decision')
+
+        if verdict != 'confirmed':
+            if await self.mark(row.id, ('checking',), state=verdict, reason=reason):
+                await self.step('verdict', reason, verdict, row.id)
+
+            return
+
+        if await self.mark(row.id, ('checking',), state='confirmed', reason=reason):
+            await self.step('verdict', reason, 'confirmed', row.id)
+            await self.record(row, claim, reason, [flow.id for flow in repeated])
+
+    async def record(self, row: ScanHypothesis, claim: Any, reason: str, flows: List[int]) -> None:
+        """
+        Make a proven hypothesis a finding, with its requests linked.
+        """
+
+        request: Request = claim.proof.request
+        finding_id = await self.context.report(FindingReport(
+            title        = row.statement,
+            severity     = row.severity,
+            affected_url = redact_text(strip_query(request.url)),
+            description  = f'{claim.impact}\n\n{claim.reason}',
+            remediation  = claim.remediation,
+            confidence   = 'firm',
+            evidence     = {
+                'matches':       [{'url': redact_text(request.url), 'method': request.method, 'status_code': None}],
+                'total_matches': 1,
+                'hypothesis_id': row.id,
+                'because':       row.because,
+                'checked':       reason,
+                'expect':        [item.model_dump() for item in claim.proof.expect],
+                'control':       described(claim.proof.control),
+                'flow_ids':      flows,
+            },
+        ))
+
+        if finding_id is None:
+            return
+
+        await self.mark(row.id, ('confirmed',), finding_id=finding_id)
+
+        async with self.sessions() as session:
+            links = FindingRequestService(session, self.runtime.bus)
+
+            for flow_id, note in zip(flows, ('Shows the problem', 'The same again', 'The control')):
+                try:
+                    await links.link(self.site.vault_id, finding_id, flow_id, note)
+
+                except PhantomError as error:
+                    logger.debug('Request %s was not linked to finding %s: %s', flow_id, finding_id, error)
+
+    async def progress(self) -> None:
+        rows = await self.rows()
+        done = sum(row.state in SETTLED for row in rows)
+        await self.context.progress('research', done, max(len(rows), done + 1))
+        await self.announce()
+
+    async def next(self) -> Optional[ScanHypothesis]:
+        """
+        The open hypothesis to test now: the user's pick, then by
+        priority, then the oldest.
+        """
+
+        return min((row for row in await self.rows() if row.state == 'open'), key=lambda row: (row.priority, row.id), default=None)
+
+    async def answered(self) -> bool:
+        """
+        With only questions left, give the user a while to answer.
+
+        Returns:
+            Whether something may have changed.
+        """
+
+        self.nudge.clear()
+        waiting = [row for row in await self.rows() if row.state == 'needs_input']
+
+        if not waiting:
+            return False
+
+        await self.context.log('Waiting for your answer', 'warn')
+
+        try:
+            await self.idle(asyncio.wait_for(self.nudge.wait(), ANSWER_SECONDS))
+
+        except TimeoutError:
+            for row in waiting:
+                if await self.mark(row.id, ('needs_input',), state='inconclusive', reason='Nobody answered the question in time'):
+                    await self.step('verdict', 'Nobody answered the question in time', 'inconclusive', row.id)
+
+        return True
+
+    async def carry(self) -> Dict[str, Any]:
+        """
+        The whole research.
+
+        Returns:
+            What the scan keeps as its summary.
+        """
+
+        looks = 0
+        await self.context.progress('research', 0, 1)
+
+        while True:
+            await self.idle(self.site.gate())
+            over = await self.over() or ('requests' if not self.sender.left else None)
+
+            if over is not None:
+                self.ended = over
+                await self.context.log(f'The research reached its limit of {over}', 'warn')
+
+                break
+
+            row = await self.next()
+
+            if row is not None:
+                await self.settle(row)
+                continue
+
+            if looks and await self.answered():
+                continue
+
+            if looks >= MAX_LOOKS and not self.steered:
+                break
+
+            self.steered = False
+            looks += 1
+
+            if not await self.look() and not self.steered:
+                break
+
+        await self.context.progress('research', 1, 1)
+
+        return await self.summary()
+
+    async def summary(self) -> Dict[str, Any]:
+        states = Counter(row.state for row in await self.rows())
+
+        return {
+            'status':       'done',
+            'ended':        self.ended,
+            'hypotheses':   sum(states.values()),
+            'confirmed':    states['confirmed'],
+            'refuted':      states['refuted'],
+            'inconclusive': states['inconclusive'],
+            'not_tested':   states['open'] + states['needs_input'] + states['testing'],
+            'requests':     self.sender.sent,
+            'tokens':       await self.tokens(),
+        }

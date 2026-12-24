@@ -17,7 +17,8 @@ provider; a message's `share_sensitive` records that the user approved
 sending its sensitive references. `team_run_id` marks the conversation of
 one agent of a team (`docs/agents/team.md`); it is listed with its run.
 `parent_id` marks the work of an agent called from another conversation,
-which shows it.
+which shows it. `scan_id` marks a turn of a scan's research
+(`docs/guides/scan-research.md`); it is listed with its scan.
 """
 
 from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Index, Integer, JSON, String, Text, UniqueConstraint, false, true
@@ -47,6 +48,7 @@ class AgentConversation(BaseModel):
     bypass_approvals = Column(Boolean, nullable=False, default=False, server_default=false())
 
     team_run_id = Column(Integer, nullable=True)
+    scan_id = Column(Integer, nullable=True)
     parent_id = Column(Integer, ForeignKey('agent_conversations.id', ondelete='CASCADE'), nullable=True)
 
     created_by_kind = Column(String(8), nullable=False, default='user', server_default='user')

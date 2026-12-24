@@ -4,13 +4,12 @@ history"): when a scan's `http.record_history` is on, every request the
 scan engines send (in scope, admitted, actually sent) is written to the
 vault's history as a flow with source `scan`, in batches, up to
 `MAX_RECORDED` per scan. Blocked and refused requests are not written;
-they stay in the scan log. Off by default, since a scan sends many
-requests.
+they stay in the scan log. On by default.
 """
 
 import logging
 
-from typing import Any, Dict, List
+from typing import Any, Callable, Dict, List, Optional, Tuple
 from urllib.parse import urlsplit
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -39,6 +38,7 @@ class ScanHistoryRecorder:
         recorded: Requests written so far.
         dropped: Requests past the limit, not written.
         lost: Requests the database refused twice, not written.
+        written: Called with each batch: (exchange, flow id) pairs.
     """
 
     def __init__(self, session_factory: async_sessionmaker[AsyncSession], bus: EventBus, vault_id: int, scope: ScopePolicy, limit: int = MAX_RECORDED):
@@ -51,6 +51,7 @@ class ScanHistoryRecorder:
         self.recorded = 0
         self.dropped = 0
         self.lost = 0
+        self.written: Optional[Callable[[List[Tuple[Dict[str, Any], int]]], None]] = None
 
     async def record(self, exchange: Dict[str, Any]) -> None:
         """
@@ -128,6 +129,9 @@ class ScanHistoryRecorder:
             return
 
         self.recorded += len(batch)
+
+        if self.written is not None:
+            self.written([(exchange, flow.id) for exchange, flow in zip(queued, batch)])
 
         for flow in batch:
             await self._bus.emit('proxy.flow', summary(flow).model_dump(mode='json'), vault_id=self._vault_id)

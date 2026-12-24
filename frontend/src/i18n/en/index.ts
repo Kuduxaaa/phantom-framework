@@ -13,6 +13,7 @@ import common from './common'
 import connections from './connections'
 import menus from './menus'
 import palette from './palette'
+import scans from './scans'
 import settings from './settings'
 import shell from './shell'
 import skills from './skills'
@@ -29,6 +30,7 @@ const en = {
   connections,
   menus,
   palette,
+  scans,
   settings,
   shell,
   skills,

@@ -181,7 +181,7 @@ class ProviderRuntime:
             select(AgentConversation.id, AiProvider.id)
             .join(AgentMessage, AgentMessage.conversation_id == AgentConversation.id)
             .join(AiProvider, AiProvider.agent_id == AgentConversation.agent_id)
-            .where(AgentMessage.sender_kind == 'user', AgentMessage.delivery == Delivery.QUEUED.value, AgentMessage.type.in_(TURN_TYPES), AgentConversation.team_run_id.is_(None), AgentConversation.parent_id.is_(None))
+            .where(AgentMessage.sender_kind == 'user', AgentMessage.delivery == Delivery.QUEUED.value, AgentMessage.type.in_(TURN_TYPES), AgentConversation.team_run_id.is_(None), AgentConversation.scan_id.is_(None), AgentConversation.parent_id.is_(None))
             .distinct()
         )
 

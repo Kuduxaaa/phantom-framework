@@ -12,6 +12,7 @@ event bus as it happens:
 - `scan.updated`  full scan representation after every status change
 - `scan.log`      one activity log line
 - `scan.progress` stage progress (throttled)
+- `scan.traffic`  requests sent and pages found (batched, `scan_traffic.py`)
 
 The runner sits behind a small interface (submit / cancel / pause / resume /
 snapshot) so a
@@ -24,6 +25,7 @@ import time
 from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from functools import partial
 from typing import Any, Callable, Deque, Dict, List, Optional, Set, Tuple
 
 from sqlalchemy import select, update
@@ -32,7 +34,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.runtime.fair_queue import FairQueue
 from app.services.scan_notices import notice_scan
+from app.runtime.research import Site
 from app.runtime.scan_history import ScanHistoryRecorder
+from app.runtime.scan_traffic import STORED_REQUESTS, ScanTraffic
 from app.core.engagement import rules_from
 from app.core.events import EventBus
 from app.core.signatures.compiler import compile_signature
@@ -83,6 +87,7 @@ class RunState:
             with the id it is recorded under, for listing and comparing.
         scan: The scan row the worker holds, once it runs.
         go: Set while the scan may send requests; cleared while paused.
+        traffic: What it sends, once it runs.
     """
 
     scan_id:            int
@@ -99,6 +104,7 @@ class RunState:
     observed:           List[Dict[str, Any]] = field(default_factory=list)
     scan:               Optional[Scan] = None
     go:                 asyncio.Event = field(default_factory=lambda: _open_event())
+    traffic:            Optional[ScanTraffic] = None
 
     @property
     def paused(self) -> bool:
@@ -147,6 +153,7 @@ class ScanRunner:
         self.settings: Optional[Any] = None
         self.oob: Optional[Any] = None
         self.pages: Optional[Any] = None
+        self.research: Optional[Any] = None
 
     async def start(self) -> None:
         """
@@ -343,7 +350,8 @@ class ScanRunner:
             scan_id: Scan primary key.
 
         Returns:
-            Dictionary with `log` and `progress`, or None if not executing.
+            Dictionary with `log`, `progress` and `traffic`, or None if not
+            executing.
         """
 
         state = self._states.get(scan_id)
@@ -351,7 +359,7 @@ class ScanRunner:
         if state is None:
             return None
 
-        return {'log': list(state.log), 'progress': dict(state.progress)}
+        return {'log': list(state.log), 'progress': dict(state.progress), 'traffic': state.traffic.snapshot() if state.traffic is not None else None}
 
     async def _recover(self) -> None:
         """
@@ -488,10 +496,21 @@ class ScanRunner:
 
         bounds = scan_policy(vault.scope, extract_host(config['url']))
 
+        traffic = state.traffic = ScanTraffic(self._bus, vault.id, scan.id)
+
+        async def sent(exchange: Dict[str, Any]) -> None:
+            exchange['row'] = traffic.exchange(exchange)
+
+            if history is not None:
+                await history.record(exchange)
+
+        if history is not None:
+            history.written = lambda pairs: traffic.linked((exchange['row'], flow_id) for exchange, flow_id in pairs)
+
         http = ScopedHTTPClient(
             bounds,
             admission        = admission,
-            recorder         = history.record if history is not None else None,
+            recorder         = sent,
             gate             = state.go.wait,
             profile          = profile,
             timeout          = int(http_options.get('timeout', 15)),
@@ -526,13 +545,30 @@ class ScanRunner:
                     vault.id, start, bounds, limit, record=history is not None, headers=dict(http_options.get('headers', {})), profile=profile, admission=admission, gate=state.go.wait,
                 )
 
-            engines = self._registry.pipeline(list(config.get('engines', [])))
+            engines = self._registry.pipeline(sorted(config.get('engines', []), key=lambda name: name == 'research'))
+
+            if self.research is not None:
+                context.inputs['research'] = partial(self.research.run, Site(
+                    scan_id    = scan.id,
+                    vault_id   = vault.id,
+                    target_id  = target.id,
+                    url        = config['url'],
+                    bounds     = bounds,
+                    gate       = state.go.wait,
+                    profile_id = int(profile_id) if profile_id else None,
+                    headers    = dict(http_options.get('headers', {})),
+                    timeout    = int(http_options.get('timeout', 15)),
+                    agent      = scan.agent_id is not None or scan.triggered_by == 'agent',
+                    unattended = bool(config.get('research', {}).get('unattended')),
+                    seen       = traffic.flow,
+                ))
 
             if 'signature' in config.get('engines', []):
                 context.inputs['signatures'] = await self._prepare_signatures(session, config, state)
                 context.inputs['oob'] = self.oob
 
             for engine in engines:
+                traffic.stage = engine.name
                 await self._log(state, 'info', f'Stage: {engine.title}')
                 summary[engine.name] = await engine.run(context)
 
@@ -546,7 +582,7 @@ class ScanRunner:
                 await self._log(state, 'warn', f'Refused {len(http.blocked_hosts)} host(s) outside this scan')
 
             completed = True
-            await self._log(state, 'info', f'Signatures done: {len(state.confirmed_ids)} finding(s) so far')
+            await self._log(state, 'info', f'Testing done: {len(state.confirmed_ids)} finding(s) so far')
 
         except asyncio.CancelledError:
             interrupted = True
@@ -579,6 +615,9 @@ class ScanRunner:
 
                 if history.dropped:
                     await self._log(state, 'warn', f'History holds the first {history.recorded} requests; {history.dropped} more were not recorded')
+
+            await traffic.close()
+            summary['traffic'] = traffic.snapshot(STORED_REQUESTS)
 
             if http.tls_failures:
                 summary['tls_failures'] = dict(sorted(http.tls_failures.items()))
@@ -909,7 +948,7 @@ class ScanRunner:
         for row in rows[:max(0, MAX_OBSERVED - len(state.observed))]:
             state.observed.append({'signature_pk': None, 'title': row.title, 'severity': row.severity.value, 'url': row.affected_url, 'finding_id': row.id})
 
-    async def _record_finding(self, state: RunState, target_id: int, report: FindingReport) -> None:
+    async def _record_finding(self, state: RunState, target_id: int, report: FindingReport) -> Optional[int]:
         """
         Persist a finding reported by an engine in its own session.
 
@@ -917,6 +956,9 @@ class ScanRunner:
             state: Run state of the scan.
             target_id: Scanned target.
             report: Finding produced by the engine.
+
+        Returns:
+            Its id, or None when the user dismissed it before.
         """
 
         values = {
@@ -957,6 +999,8 @@ class ScanRunner:
         if record.created:
             state.findings += 1
             await self._log(state, 'finding', f'[{report.severity}] {report.title} at {report.affected_url or "-"}')
+
+        return record.finding.id if record.finding is not None else None
 
     async def _log(self, state: RunState, level: str, text: str) -> None:
         """

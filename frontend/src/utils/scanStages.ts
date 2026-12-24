@@ -5,6 +5,7 @@
  */
 
 import type { ScanRecord } from '@/types'
+import { t, type MessageKey } from '@/i18n'
 import { counted } from './scanView'
 
 export interface ScanStage {
@@ -20,12 +21,26 @@ type Progress = Record<string, { done: number; total: number }>
 const STAGES = [
   { name: 'crawler',       kept: 'crawler',   title: 'Crawling',       text: 'Maps pages, forms and parameters' },
   { name: 'signature',     kept: 'signature', title: 'Signatures',     text: 'Sends test requests to every input' },
+  { name: 'research',      kept: 'research',  get title() { return t('scans.stage.title') }, get text() { return t('scans.stage.text') } },
   { name: 'authorization', kept: 'access',    title: 'Access control', text: 'Repeats requests as your other accounts' },
 ]
 
 const SKIP_REASON: Record<string, string> = {
   no_accounts: 'No saved accounts yet — add accounts to test authorization across users',
   no_requests: 'No captured requests for this target to replay',
+}
+
+/**
+ * Why a scan has no research, or half of it, in words; null when it is whole.
+ */
+export function researchNote(summary: Pick<ScanRecord, 'summary'>['summary']): string | null {
+  const kept = summary?.research as { status?: string; reason?: string } | undefined
+
+  if (!kept || kept.status === 'done') {
+    return null
+  }
+
+  return t((kept.status === 'failed' ? 'scans.stage.failed' : `scans.stage.${kept.reason === 'agent' || kept.reason === 'model_off' ? kept.reason : 'no_model'}`) as MessageKey)
 }
 
 const NEEDS_SETUP = 'Needs saved accounts and captured requests'
@@ -46,6 +61,12 @@ export function scanStages(scan: Pick<ScanRecord, 'status' | 'engines' | 'config
 
     const later = planned.slice(planned.findIndex((item) => item.name === name) + 1).some((item) => progress[item.name])
 
+    const note = name === 'research' ? researchNote(scan.summary) : null
+
+    if (note !== null) {
+      return stage('skipped', note)
+    }
+
     if (scan.summary?.[kept] || (live && (later || share === 1))) {
       return stage('done')
     }
@@ -62,6 +83,10 @@ export function scanStages(scan: Pick<ScanRecord, 'status' | 'engines' | 'config
       return stage('waiting')
     }
 
-    return live ? stage('running', seen?.total && name === 'signature' ? `${seen.done} of ${counted(seen.total, 'check')}` : text) : stage('stopped')
+    const said = !seen?.total ? text
+      : name === 'signature' ? `${seen.done} of ${counted(seen.total, 'check')}`
+      : name === 'research' && seen.done ? t('scans.stage.progress', { done: seen.done, total: seen.total }) : text
+
+    return live ? stage('running', said) : stage('stopped')
   })
 }

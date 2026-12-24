@@ -162,6 +162,7 @@ export function toScan(dto: ApiScan): ScanRecord {
     summary:           dto.result_summary,
     error_message:     dto.error_message,
     findings_count:    dto.findings_count,
+    environment_id:    dto.environment_id ?? null,
     started_at:        toDate(dto.started_at),
     completed_at:      toDate(dto.completed_at),
     duration_seconds:  dto.duration_seconds,
