@@ -86,7 +86,7 @@ function act(action: 'start' | 'pause' | 'resume' | 'cancel'): void {
     </div>
 
     <div v-if="attack.status !== 'draft'" class="p-attack-head__pulse">
-      <span><b>{{ attack.sent.toLocaleString() }}</b> of {{ attack.total.toLocaleString() }} sent</span>
+      <span><b>{{ attack.sent.toLocaleString() }}</b> of {{ attack.total.toLocaleString() }} done</span>
       <span v-if="attack.rate"><b>{{ attack.rate.toFixed(1) }}</b>/s</span>
       <span :class="{ 'is-err': attack.errors }"><b>{{ attack.errors.toLocaleString() }}</b> errors</span>
       <span :class="{ 'is-hit': attack.matched }"><b>{{ attack.matched.toLocaleString() }}</b> matched</span>

@@ -48,6 +48,7 @@ class Target(BaseModel):
     """
 
     __tablename__ = 'targets'
+    __table_args__ = {'sqlite_autoincrement': True}
 
     identifier = Column(String(512), nullable=False, index=True)
     target_type = Column(SaEnum(TargetType), default=TargetType.WEB, nullable=False)

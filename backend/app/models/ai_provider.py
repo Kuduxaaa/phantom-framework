@@ -39,7 +39,7 @@ class AiProvider(BaseModel):
 
     model = Column(String(128), nullable=True)
     context_limit = Column(Integer, nullable=True)
-    max_output_tokens = Column(Integer, nullable=False, default=2048, server_default='2048')
+    max_output_tokens = Column(Integer, nullable=False, default=4096, server_default='2048')
     timeout_seconds = Column(Integer, nullable=False, default=60, server_default='60')
 
     price_input_per_mtok = Column(Float, nullable=True)

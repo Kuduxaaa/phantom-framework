@@ -125,6 +125,7 @@ class Scan(BaseModel):
     __table_args__ = (
         Index('ix_scan_target_status', 'target_id', 'status'),
         Index('ix_scan_module_type', 'module_id', 'scan_type'),
+        {'sqlite_autoincrement': True},
     )
 
     def __repr__(self) -> str:

@@ -5,7 +5,7 @@ report section can never silently show another finding.
 
 from fastapi.testclient import TestClient
 
-from app.models import ProxyFlow
+from app.models import ProxyFlow, Scan, Target
 from app.models.finding import Finding
 from app.models.notes import Note
 from tests.annotations_support import target
@@ -37,8 +37,9 @@ def test_a_deleted_finding_keeps_its_id(client: TestClient, workspace: dict) -> 
 
 def test_everything_a_report_cites_counts_its_ids() -> None:
     """
-    Findings, notes and history requests.
+    Findings, notes and history requests, and the targets and scans they
+    came from.
     """
 
-    for model in (Finding, Note, ProxyFlow):
+    for model in (Finding, Note, ProxyFlow, Target, Scan):
         assert model.__table__.dialect_options['sqlite']['autoincrement'] is True

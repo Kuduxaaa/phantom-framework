@@ -92,7 +92,7 @@ export function useProviderForm() {
       local_confirmed:            value.mode === 'local' && (confirmed.value || !needsConfirm.value),
       model:                      value.model.trim() || null,
       context_limit:              numberOrNull(value.contextLimit),
-      max_output_tokens:          numberOrNull(value.maxOutput) ?? 2048,
+      max_output_tokens:          numberOrNull(value.maxOutput) ?? 4096,
       timeout_seconds:            numberOrNull(value.timeout) ?? 60,
       price_input_per_mtok:       numberOrNull(value.priceIn),
       price_output_per_mtok:      numberOrNull(value.priceOut),
