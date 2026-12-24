@@ -33,6 +33,7 @@ export function useScanView() {
 
   const scan = computed<ScanRecord | undefined>(() => scans.active)
   const isLive = computed<boolean>(() => Boolean(scan.value && LIVE.includes(scan.value.status)))
+  const isStopping = computed<boolean>(() => Boolean(scan.value && isLive.value && scans.cancelling.includes(scan.value.id)))
   const isPaused = computed<boolean>(() => scan.value?.status === 'PAUSED')
   const isFinished = computed<boolean>(() => Boolean(scan.value && !isLive.value && !isPaused.value))
   const lines = computed<ScanLogLine[]>(() => (scan.value ? (scans.logs[scan.value.id] ?? []) : []))
@@ -52,6 +53,10 @@ export function useScanView() {
 
     if (!current.started_at) {
       return `Queued ${fmtRel(current.created_at)}`
+    }
+
+    if (isStopping.value) {
+      return 'Stopping…'
     }
 
     if (isLive.value) {
@@ -128,7 +133,7 @@ export function useScanView() {
   onBeforeUnmount(() => window.clearInterval(ticker))
 
   return {
-    scan, isLive, isPaused, isFinished, lines, blockedHosts, timing,
+    scan, isLive, isStopping, isPaused, isFinished, lines, blockedHosts, timing,
     busy, confirmingDelete, cancel, pause, resume, remove, rerun, newScan,
   }
 }

@@ -45,6 +45,13 @@ migrations by itself; see the [release process](./releases.md).
   new-target box and a note explains that a target covers the whole host, so
   the port is dropped there and ports are restricted under Scope instead — no
   more wondering where the port you typed went.
+- **Intruder and Access check tell the truth about scope.** When scope is
+  off, their opening note says plainly that requests can reach any host and
+  points you to Scope, instead of promising that every request stays in
+  scope when nothing is confining it. With scope on, the promise stands.
+- **Cancelling a scan shows the moment you ask.** The scan header switches to
+  "Stopping…" and drops its Pause and Cancel buttons as soon as you cancel,
+  rather than showing a live "running" timer until the next page load.
 - **Cross-site scripting is reported where it can run.** Signatures read a
   page the way a browser does, so a payload that comes back encoded, in a
   comment or inside a text field is no longer a finding. Signatures can use

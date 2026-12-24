@@ -27,6 +27,8 @@ export const useScansStore = defineStore('scans', () => {
   const logs = ref<Record<number, ScanLogLine[]>>({})
   const progress = ref<Record<number, Record<string, ScanProgress>>>({})
 
+  const cancelling = ref<number[]>([])
+
   const active = computed<ScanRecord | undefined>(() => items.value.find((scan) => scan.id === activeId.value))
   const running = computed(() => items.value.filter((scan) => ['QUEUED', 'RUNNING', 'PAUSED'].includes(scan.status)))
 
@@ -96,9 +98,11 @@ export const useScansStore = defineStore('scans', () => {
   }
 
   async function cancel(id: number): Promise<void> {
-    const scan = toScan(await scansApi.cancel(id))
+    if (!cancelling.value.includes(id)) {
+      cancelling.value = [...cancelling.value, id]
+    }
 
-    upsert(scan)
+    upsert(toScan(await scansApi.cancel(id)))
   }
 
   /**
@@ -135,6 +139,10 @@ export const useScansStore = defineStore('scans', () => {
       items.value.unshift(scan)
     } else {
       items.value[index] = scan
+    }
+
+    if (!['QUEUED', 'RUNNING', 'PAUSED'].includes(scan.status) && cancelling.value.includes(scan.id)) {
+      cancelling.value = cancelling.value.filter((id) => id !== scan.id)
     }
   }
 
@@ -185,5 +193,5 @@ export const useScansStore = defineStore('scans', () => {
 
   watch(() => workspace.ready, load, { immediate: true })
 
-  return { items, engines, activeId, active, running, loading, ready, logs, progress, load, open, create, rerun, cancel, setPaused, remove }
+  return { items, engines, activeId, active, running, cancelling, loading, ready, logs, progress, load, open, create, rerun, cancel, setPaused, remove }
 })

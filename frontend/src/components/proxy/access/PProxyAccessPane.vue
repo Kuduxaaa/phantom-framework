@@ -20,10 +20,18 @@ import PAccessMatrix from './PAccessMatrix.vue'
 import PAccessCellSheet from './PAccessCellSheet.vue'
 import type { AccessAccount, AccessRow } from '@/api/accessTypes'
 import { useAccessStore } from '@/stores/access'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 const emit = defineEmits<{ compared: [] }>()
 
 const access = useAccessStore()
+const workspace = useWorkspaceStore()
+
+const hint = computed(() =>
+  workspace.current?.scope_enabled
+    ? "Pick one request or many in History, then choose Access check. Phantom sends each as every saved account and signed out, and shows who got the owner's data. Every request stays inside your scope and its rate limits."
+    : "Pick one request or many in History, then choose Access check. Phantom sends each as every saved account and signed out, and shows who got the owner's data. Scope is off, so requests can reach any host — turn it on in Overview to confine them. Rate limits still apply.",
+)
 
 const check = computed(() => access.current)
 const openCell = ref<{ row: AccessRow; account: AccessAccount } | null>(null)
@@ -109,7 +117,7 @@ function expected(row: AccessRow, value: boolean): void {
     <PEmptyTorii
       v-else
       title="Access check"
-      hint="Pick one request or many in History, then choose Access check. Phantom sends each as every saved account and signed out, and shows who got the owner's data. Every request stays inside your scope and its rate limits."
+      :hint="hint"
     />
   </div>
 </template>

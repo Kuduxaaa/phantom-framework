@@ -17,6 +17,7 @@ import PAttackSetup from './PAttackSetup.vue'
 import type { FlowDetail } from '@/api/types'
 import { useAttackDraft } from '@/composables/useAttackDraft'
 import { useIntruderStore } from '@/stores/intruder'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { BLANK_TEMPLATE } from '@/utils/intruderSteps'
 
 const emit = defineEmits<{
@@ -25,6 +26,13 @@ const emit = defineEmits<{
 }>()
 
 const intruder = useIntruderStore()
+const workspace = useWorkspaceStore()
+
+const hint = computed(() =>
+  workspace.current?.scope_enabled
+    ? 'Send a request here from History, the request panel or Repeater, mark where payloads go, and compare the responses. Every request stays inside your scope and its rate limits.'
+    : 'Send a request here from History, the request panel or Repeater, mark where payloads go, and compare the responses. Scope is off, so requests can reach any host — turn it on in Overview to confine them. Rate limits still apply.',
+)
 
 const attack = computed(() => intruder.current)
 const draft = useAttackDraft(attack)
@@ -89,7 +97,7 @@ function copy(): void {
     <PEmptyTorii
       v-else
       title="Intruder"
-      hint="Send a request here from History, the request panel or Repeater, mark where payloads go, and compare the responses. Every request stays inside your scope and its rate limits."
+      :hint="hint"
     >
       <template #action>
         <PButton variant="accent" @click="blank"><template #icon><PIcon name="plus" :size="12" /></template>Blank attack</PButton>

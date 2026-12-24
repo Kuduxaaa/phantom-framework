@@ -72,7 +72,7 @@ function diagnosticsUrl(scanId: number): string {
       </div>
 
       <div v-else key="actions" class="p-scan-hero__actions">
-        <PButton v-if="state.scan.value?.status === 'RUNNING'" variant="ghost" :disabled="state.busy.value" @click="state.pause">
+        <PButton v-if="state.scan.value?.status === 'RUNNING' && !state.isStopping.value" variant="ghost" :disabled="state.busy.value" @click="state.pause">
           <template #icon><PIcon name="pause" :size="12" /></template>
           Pause
         </PButton>
@@ -80,7 +80,7 @@ function diagnosticsUrl(scanId: number): string {
           <template #icon><PIcon name="play" :size="12" /></template>
           Resume
         </PButton>
-        <PButton v-if="state.isLive.value || state.isPaused.value" variant="ghost" :disabled="state.busy.value" @click="state.cancel">
+        <PButton v-if="(state.isLive.value || state.isPaused.value) && !state.isStopping.value" variant="ghost" :disabled="state.busy.value" @click="state.cancel">
           <template #icon><PIcon name="stop" :size="12" /></template>
           Cancel
         </PButton>
