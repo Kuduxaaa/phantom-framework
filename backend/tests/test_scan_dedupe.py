@@ -41,8 +41,29 @@ def test_one_weakness_in_one_place_is_one_finding(client: TestClient, vault: dic
     first = record(client, vault['id'], host['id'], 10, 'XSS Polyglot Payload Detection', 'CWE-79', url)
     second = record(client, vault['id'], host['id'], 11, 'Reflected XSS - Tag Injection', 'CWE-79', url)
 
-    assert first is not None
-    assert second is None
+    assert first.created and first.confirmed
+    assert not second.created and second.confirmed
+
+    listed = client.get(f'{vault_url(vault["id"])}/findings').json()
+    xss = [row for row in listed if row.get('cwe_id') == 'CWE-79' and row.get('affected_url') == url]
+
+    assert len(xss) == 1
+
+
+def test_a_re_scan_reports_the_same_weakness_again(client: TestClient, vault: dict) -> None:
+    """
+    Running the same scan a second time must not look like it found nothing:
+    the already-tracked weakness is re-confirmed and counts again, even
+    though no new finding is created.
+    """
+
+    host = target(client, vault['id'], '127.0.0.1')
+    url = 'http://127.0.0.1:8097/search'
+
+    confirmed = [record(client, vault['id'], host['id'], 11, 'Reflected XSS - Tag Injection', 'CWE-79', url).confirmed for _ in range(5)]
+
+    assert confirmed == [True, True, True, True, True]
+    assert [r for r in confirmed].count(True) == 5
 
     listed = client.get(f'{vault_url(vault["id"])}/findings').json()
     xss = [row for row in listed if row.get('cwe_id') == 'CWE-79' and row.get('affected_url') == url]
@@ -57,9 +78,9 @@ def test_a_different_place_or_weakness_is_its_own_finding(client: TestClient, va
     xss_page = record(client, vault['id'], host['id'], 10, 'XSS', 'CWE-79', 'http://127.0.0.1:8097/page')
     sqli_search = record(client, vault['id'], host['id'], 12, 'SQLi', 'CWE-89', 'http://127.0.0.1:8097/search')
 
-    assert xss_search is not None
-    assert xss_page is not None
-    assert sqli_search is not None
+    assert xss_search.created
+    assert xss_page.created
+    assert sqli_search.created
 
 
 def test_the_surviving_finding_keeps_the_highest_severity(client: TestClient, vault: dict) -> None:

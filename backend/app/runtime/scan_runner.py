@@ -88,6 +88,7 @@ class RunState:
     log:                Deque[Dict[str, Any]] = field(default_factory=lambda: deque(maxlen=LOG_LIMIT))
     progress:           Dict[str, Dict[str, int]] = field(default_factory=dict)
     findings:           int = 0
+    confirmed_ids:      Set[int] = field(default_factory=set)
     task:               Optional[asyncio.Task] = None
     cancel_requested:   bool = False
     last_progress_emit: float = 0.0
@@ -533,7 +534,10 @@ class ScanRunner:
                 await self._log(state, 'warn', f'Refused {len(http.blocked_hosts)} out-of-scope host(s)')
 
             scan.complete()
-            await self._log(state, 'info', f'Scan completed with {state.findings} new finding(s)')
+            confirmed = len(state.confirmed_ids)
+            reconfirmed = confirmed - state.findings
+            tail = f' ({reconfirmed} already tracked)' if reconfirmed > 0 else ''
+            await self._log(state, 'info', f'Scan completed: {confirmed} finding(s), {state.findings} new{tail}')
 
         except asyncio.CancelledError:
             interrupted = True
@@ -576,10 +580,10 @@ class ScanRunner:
             summary['log'] = list(state.log)[-STORED_LOG_LIMIT:]
             summary['observed'] = state.observed
             scan.result_summary = summary
-            scan.findings_count = state.findings
+            scan.findings_count = len(state.confirmed_ids)
             target.last_scanned_at = datetime.now(timezone.utc)
 
-            if state.findings and target.status == TargetStatus.ACTIVE:
+            if state.confirmed_ids and target.status == TargetStatus.ACTIVE:
                 target.status = TargetStatus.VULNERABLE
 
             await session.commit()
@@ -816,7 +820,7 @@ class ScanRunner:
         }
 
         async with self._session_factory() as session:
-            created = await FindingService(session, self._bus).record_from_engine(
+            record = await FindingService(session, self._bus).record_from_engine(
                 vault_id     = state.vault_id,
                 target_id    = target_id,
                 scan_id      = state.scan_id,
@@ -830,7 +834,10 @@ class ScanRunner:
         if len(state.observed) < MAX_OBSERVED:
             state.observed.append({'signature_pk': report.signature_pk, 'title': report.title, 'severity': report.severity, 'url': report.affected_url})
 
-        if created is not None:
+        if record.finding is not None:
+            state.confirmed_ids.add(record.finding.id)
+
+        if record.created:
             state.findings += 1
             await self._log(state, 'finding', f'[{report.severity}] {report.title} at {report.affected_url or "-"}')
 

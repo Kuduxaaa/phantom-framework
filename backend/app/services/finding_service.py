@@ -2,12 +2,13 @@
 Finding use cases: manual recording, triage and engine-produced findings.
 """
 
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy import select
 
-from app.core.findings.remediation import MAX_ACCEPTANCE_DAYS, STARTS_CLOCK, due_for
+from app.core.findings.remediation import CLOSED, MAX_ACCEPTANCE_DAYS, STARTS_CLOCK, due_for
 from app.config import settings
 from app.core.agents.context import in_agent_call
 from app.core.exceptions import InvalidValueError, NotFoundError, PermissionDeniedError
@@ -20,6 +21,25 @@ from app.schemas.finding import FindingBatch, FindingCreate, FindingEventRead, F
 from app.services.base import BaseService
 from app.services.target_service import TargetService
 
+
+
+@dataclass(frozen=True)
+class EngineRecord:
+    """
+    Outcome of recording an engine finding.
+
+    Attributes:
+        finding: The new or re-confirmed finding, or None when a match was
+            seen but should not count (already dismissed as resolved,
+            a duplicate, a false positive or won't-fix).
+        created: True only when a brand-new finding was persisted.
+        confirmed: True when the scan observed a live weakness this run,
+            whether it was created now or already tracked and still open.
+    """
+
+    finding:   Optional[FindingRead]
+    created:   bool
+    confirmed: bool
 
 
 def cvss_columns(vector: Optional[str], score: Optional[str]) -> Dict[str, Any]:
@@ -425,9 +445,14 @@ class FindingService(BaseService):
         scan_id:      int,
         signature_id: Optional[int],
         values:       Dict[str, Any],
-    ) -> Optional[FindingRead]:
+    ) -> EngineRecord:
         """
-        Persist a finding produced by a scan engine, skipping duplicates.
+        Persist a finding produced by a scan engine, de-duplicating.
+
+        A weakness the scan already tracks is not recorded twice; instead
+        the existing finding is re-confirmed and re-linked to this scan, so
+        every run of the same scan reports the same confirmed findings
+        rather than appearing to find nothing on the second run.
 
         Args:
             vault_id: Owning vault.
@@ -437,7 +462,8 @@ class FindingService(BaseService):
             values: Finding fields (title, severity, affected_url, evidence...).
 
         Returns:
-            The new finding, or None if an equivalent one already exists.
+            An EngineRecord saying whether a finding was created, merely
+            re-confirmed, or seen but already dismissed.
         """
 
         duplicate = await self.findings.find_duplicate(
@@ -448,7 +474,7 @@ class FindingService(BaseService):
         )
 
         if duplicate is not None:
-            return None
+            return await self._confirm_existing(vault_id, duplicate, scan_id)
 
         try:
             weakness = normal_cwe(values.get('cwe_id'))
@@ -464,10 +490,10 @@ class FindingService(BaseService):
             )
 
             if same_weakness is not None:
-                if same_weakness.status == FindingStatus.NEW:
+                if same_weakness.status not in CLOSED:
                     await self._merge_weakness(same_weakness, values)
 
-                return None
+                return await self._confirm_existing(vault_id, same_weakness, scan_id)
 
         finding = await self.findings.create({
             **values,
@@ -486,7 +512,37 @@ class FindingService(BaseService):
 
         await self.commit()
 
-        return await self._announce_created(vault_id, finding.id)
+        created = await self._announce_created(vault_id, finding.id)
+
+        return EngineRecord(finding=created, created=True, confirmed=True)
+
+    async def _confirm_existing(self, vault_id: int, existing: Finding, scan_id: int) -> EngineRecord:
+        """
+        Re-confirm a weakness the scan already tracks: re-link it to this
+        scan so the run reports it again, and count it unless it has been
+        dismissed (resolved, duplicate, false positive or won't-fix).
+
+        Args:
+            vault_id: Owning vault.
+            existing: The finding this match duplicates.
+            scan_id: The scan observing it now.
+
+        Returns:
+            An EngineRecord for a re-confirmed (not newly created) finding.
+        """
+
+        finding_id = existing.id
+
+        if existing.scan_id != scan_id:
+            existing.scan_id = scan_id
+            await self.commit()
+
+        fresh = await self.get(vault_id, finding_id)
+
+        if fresh.status in CLOSED:
+            return EngineRecord(finding=None, created=False, confirmed=False)
+
+        return EngineRecord(finding=self.serialize(fresh), created=False, confirmed=True)
 
     async def _announce_created(self, vault_id: int, finding_id: int) -> FindingRead:
         """
