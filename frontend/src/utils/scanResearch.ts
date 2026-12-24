@@ -40,6 +40,11 @@ export function shownState(item: Hypothesis, live: boolean): HypothesisState | '
   return !live && (item.state === 'open' || item.state === 'needs_input') ? 'untested' : item.state
 }
 
+/**
+ * What the user has told the research, oldest first.
+ */
+export const saidByUser = (research: ScanResearch): ResearchStep[] => research.steps.filter((step) => step.kind === 'note' && step.hypothesis_id === null)
+
 export const stepsOf = (research: ScanResearch, id: number): ResearchStep[] => research.steps.filter((step) => step.hypothesis_id === id)
 
 /**

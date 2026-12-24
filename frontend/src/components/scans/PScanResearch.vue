@@ -18,7 +18,7 @@ import PRunningPulse from '@/components/atoms/PRunningPulse.vue'
 import PSeverityMark from '@/components/atoms/PSeverityMark.vue'
 import type { ScanResearchState } from '@/composables/useScanResearch'
 import { t } from '@/i18n'
-import { doingNow, hypothesisRows, shownState, stepsOf, plainRefs } from '@/utils/scanResearch'
+import { doingNow, hypothesisRows, saidByUser, shownState, stepsOf, plainRefs } from '@/utils/scanResearch'
 
 interface Props {
   research: ScanResearchState
@@ -33,6 +33,7 @@ const data = computed(() => props.research.data.value!)
 const live = computed<boolean>(() => data.value.live)
 const rows = computed(() => hypothesisRows(data.value.hypotheses))
 const now = computed(() => doingNow(data.value))
+const said = computed(() => saidByUser(data.value))
 const usage = computed<string>(() => t('scans.research.usage', { requests: data.value.requests.toLocaleString(), limit: data.value.max_requests.toLocaleString(), tokens: data.value.tokens.toLocaleString() }))
 
 const named = (id: number): string => data.value.hypotheses.find((item) => item.id === id)?.statement ?? `#${id}`
@@ -109,10 +110,14 @@ async function say(): Promise<void> {
     </ol>
     <p v-else class="p-block__empty">{{ t(live ? 'scans.research.soon' : 'scans.research.none') }}</p>
 
-    <form v-if="live" @submit.prevent="say">
-      <input v-model="text" :aria-label="t('scans.research.say')" :placeholder="t('scans.research.sayHint')" maxlength="3000">
-      <PButton variant="primary" size="md" type="submit" :disabled="research.busy.value || !text.trim()">{{ t('scans.research.send') }}</PButton>
-    </form>
+    <div v-if="said.length || live" class="p-research__talk">
+      <p v-for="(message, index) in said" :key="index" class="p-research__said">{{ message.why }}</p>
+
+      <form v-if="live" @submit.prevent="say">
+        <input v-model="text" :aria-label="t('scans.research.say')" :placeholder="t('scans.research.sayHint')" maxlength="3000">
+        <PButton variant="primary" size="md" type="submit" :disabled="research.busy.value || !text.trim()">{{ t('scans.research.send') }}</PButton>
+      </form>
+    </div>
   </section>
 </template>
 
@@ -321,12 +326,31 @@ async function say(): Promise<void> {
   color: var(--accent);
 }
 
-.p-research > form {
+.p-research__talk {
+  display: grid;
+  gap: 8px;
+}
+
+.p-research__said {
+  justify-self: end;
+  max-width: 85%;
+  margin: 0;
+  padding: 8px 13px;
+  border-radius: var(--r-3) var(--r-3) var(--r-1) var(--r-3);
+  background: var(--accent-soft);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.p-research__talk form {
   display: flex;
   gap: 8px;
 }
 
-.p-research > form input {
+.p-research__talk input {
   flex: 1;
   min-width: 0;
   height: 40px;
@@ -339,7 +363,7 @@ async function say(): Promise<void> {
   outline: none;
 }
 
-.p-research > form input:focus {
+.p-research__talk input:focus {
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Hypothesis, ScanResearch } from '@/api/researchTypes'
-import { doingNow, hypothesisRows, shownState } from '../scanResearch'
+import { doingNow, hypothesisRows, saidByUser, shownState } from '../scanResearch'
 
 const idea = (id: number, state = 'open', from: number[] = []) => ({ id, state, causes: from.map((cause) => ({ hypothesis_id: cause, relation: 'follows' })) }) as unknown as Hypothesis
 
@@ -32,4 +32,10 @@ describe('the state of the research', () => {
     expect(doingNow(research([], steps))).toMatchObject({ item: null, step: { why: 'Read the shop' } })
     expect(doingNow(research([idea(2, 'testing')], steps, false))).toBeNull()
   })
+})
+
+it('gathers the messages the user sent', () => {
+  const steps = [{ hypothesis_id: null, kind: 'look', why: 'Read' }, { hypothesis_id: null, kind: 'note', why: 'Focus on auth' }, { hypothesis_id: 3, kind: 'note', why: 'nope' }]
+
+  expect(saidByUser(research([], steps)).map((step) => step.why)).toEqual(['Focus on auth'])
 })
