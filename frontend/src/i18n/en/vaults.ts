@@ -21,6 +21,7 @@ const vaults = {
     details:      'Add with details…',
     hideDetails:  'Hide details',
     notInEffect:  'not in effect today',
+    source:       'from {name}',
     byAgent:      'added by an agent',
     removeAsk:    'Remove this entry?',
     keep:         'Keep',

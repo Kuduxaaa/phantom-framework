@@ -296,7 +296,7 @@ def test_proxy_vault_hosts_clear_ca_and_history_filters(
 
     assert replayed['request_body']['content'] == '  spaced body\n'
 
-    assert client.delete(base).json() == {'deleted': 3}
+    assert client.delete(base).json() == {'deleted': 3, 'kept': 0}
     assert client.get(base).json() == []
     assert client.get(f'{base}/hosts').json() == []
     assert client.post('/api/v1/proxy/stop').json()['running'] is False

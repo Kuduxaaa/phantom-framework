@@ -161,6 +161,16 @@ class VaultFromProgram(Schema):
     name:    Optional[Annotated[str, StringConstraints(min_length=1, max_length=200, strip_whitespace=True)]] = None
 
 
+class ProgramWorkspace(Schema):
+    """
+    Test within a program's latest scope in an existing vault. `confirm`
+    must be true, as when creating a vault from the program.
+    """
+
+    vault_id: int
+    confirm:  bool = False
+
+
 class InboxItem(BaseModel):
     """
     A scope change not marked seen: the program, the snapshot with its

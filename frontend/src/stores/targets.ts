@@ -27,6 +27,11 @@ export const useTargetsStore = defineStore('targets', () => {
 
   const active = computed<Target | undefined>(() => items.value.find((target) => target.id === activeId.value))
 
+  /**
+   * The target added last, the one work is most likely about.
+   */
+  const newest = computed<Target | undefined>(() => items.value.filter((target) => !target.is_wildcard).reduce<Target | undefined>((best, target) => (best && best.id > target.id ? best : target), undefined))
+
   let loadedVault: number | null = null
 
   /**
@@ -161,5 +166,5 @@ export const useTargetsStore = defineStore('targets', () => {
 
   watch(() => vaults.activeId, load, { immediate: true })
 
-  return { items, activeId, active, loading, ready, load, setActive, byId, named, create, update, remove }
+  return { items, activeId, active, newest, loading, ready, load, setActive, byId, named, create, update, remove }
 })

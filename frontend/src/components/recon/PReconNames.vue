@@ -107,7 +107,7 @@ async function scan(): Promise<void> {
       </thead>
       <tbody>
         <tr v-for="item in rows" :key="item.name" :class="{ 'is-dead': !live(item) }">
-          <td><input v-model="chosen" type="checkbox" :value="item.name" :disabled="!item.in_scope" :aria-label="`Choose ${item.name}`" :title="item.in_scope ? undefined : 'Not in the scope of this vault'" /></td>
+          <td><input v-model="chosen" type="checkbox" :value="item.name" :disabled="!item.in_scope" :aria-label="`Choose ${item.name}`" :title="item.in_scope ? undefined : 'Out of scope'" /></td>
           <td><strong>{{ item.name }}</strong><small v-if="item.title">{{ item.title }}</small></td>
           <td class="is-address">{{ item.addresses[0] ?? 'Does not resolve' }}<small v-if="item.cname">{{ item.cname }}</small></td>
           <td class="is-answer">{{ item.status ?? '' }}</td>

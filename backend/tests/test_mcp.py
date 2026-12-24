@@ -30,6 +30,10 @@ HEADERS = {
 
 EXPECTED_TOOLS = {
     'system_info',
+    'browser_act', 'browser_evidence', 'browser_open', 'browser_prove', 'browser_read', 'browser_sessions', 'browser_steps',
+    'jwt_check',
+    'observation_list', 'observation_record',
+    'recon_cancel', 'recon_finding', 'recon_get', 'recon_list', 'recon_start',
     'access_check_preview', 'access_check_run', 'access_check_list', 'access_check_get', 'access_check_cancel', 'access_check_finding',
     'engagement_get', 'engagement_decisions', 'scope_entries', 'scope_exclude', 'scope_entry_remove', 'sequencer_analyze', 'collection_list', 'collection_get', 'collection_create', 'collection_add', 'session_profile_list', 'session_profile_check',
     'vault_list', 'vault_get', 'vault_create', 'vault_update', 'vault_delete',
@@ -294,7 +298,7 @@ def test_scope_violations_are_clear_tool_errors(client: TestClient, vault: dict)
     error = tool_error(client, 'target_create', vault_id=vault['id'], identifier='evil.example')
 
     assert error['code'] == 'out_of_scope'
-    assert error['message'] == 'evil.example is outside the scope of vault "Lab"'
+    assert error['message'] .startswith('evil.example is outside the scope.')
 
     target = tool(client, 'target_create', vault_id=vault['id'], identifier='127.0.0.1')
 

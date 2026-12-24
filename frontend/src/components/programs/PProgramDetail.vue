@@ -90,7 +90,7 @@ const use = (): Promise<void> => act('use', async () => {
 const leave = (): Promise<void> => act('leave', async () => {
   await bountyApi.leaveProgram(props.programId!)
   await Promise.all([vaults.load(), bounty.search()])
-}, 'The program\'s scope is gone from here')
+}, 'Its rules are gone. Scope is still on.')
 
 const adopt = (): Promise<void> => act('adopt', async () => {
   await bountyApi.adopt(props.programId!, latest.value!.id)
@@ -252,6 +252,18 @@ watch(() => props.programId, async (id) => {
   font-size: 13.5px;
   line-height: 1.6;
   color: var(--fg-muted);
+}
+
+.p-program__policy :deep(.p-md__heading) {
+  margin: 14px 0 4px;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--fg);
+}
+
+.p-program__policy :deep(> :first-child) {
+  margin-top: 0;
 }
 
 .p-program__none,

@@ -37,7 +37,7 @@ def test_extraction_keeps_endpoints_and_drops_noise() -> None:
 
 
 def test_analysis_adds_endpoints_from_history(client: TestClient) -> None:
-    vault = client.post('/api/v1/vaults', json={'name': 'Scripts', 'target_domain': 'app.test'}).json()
+    vault = client.post('/api/v1/vaults', json={'name': 'Scripts', 'target_domain': 'app.test', 'scope_enabled': True}).json()
     seed_flows(client, vault['id'], [
         {'path': '/static/main.js', 'mime_type': 'application/javascript', 'response_headers': [['Content-Encoding', 'gzip']], 'response_body': gzip.compress(SCRIPT.encode())},
         {'path': '/index.html', 'mime_type': 'text/html', 'response_body': b'<script>fetch("/api/hidden")</script>'},

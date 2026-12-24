@@ -23,6 +23,7 @@ const vaults: VaultsMessages = {
     details:      'Добавить с деталями…',
     hideDetails:  'Скрыть детали',
     notInEffect:  'сегодня не действует',
+    source:       'из {name}',
     byAgent:      'добавлено агентом',
     removeAsk:    'Удалить запись?',
     keep:         'Оставить',

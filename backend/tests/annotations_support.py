@@ -26,8 +26,8 @@ def two_vaults(client: TestClient) -> Tuple[int, int]:
     Two independent vaults, scoped to a.test and b.test.
     """
 
-    first = client.post(f'{API}/vaults', json={'name': 'A', 'target_domain': 'a.test'}).json()
-    second = client.post(f'{API}/vaults', json={'name': 'B', 'target_domain': 'b.test'}).json()
+    first = client.post(f'{API}/vaults', json={'name': 'A', 'target_domain': 'a.test', 'scope_enabled': True}).json()
+    second = client.post(f'{API}/vaults', json={'name': 'B', 'target_domain': 'b.test', 'scope_enabled': True}).json()
 
     return first['id'], second['id']
 

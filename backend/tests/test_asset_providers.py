@@ -43,7 +43,7 @@ def test_names_are_cleaned_and_bounded() -> None:
 
 
 def test_lookups_are_scoped_quoted_and_attributed(client: TestClient) -> None:
-    vault = client.post('/api/v1/vaults', json={'name': 'Lab', 'target_domain': 'lab.test'}).json()
+    vault = client.post('/api/v1/vaults', json={'name': 'Lab', 'target_domain': 'lab.test', 'scope_enabled': True}).json()
     seen: list = []
     client.app.state.container.provider_transport = transport(seen)
     base = f'{vault_url(vault["id"])}/assets/providers/lookup'

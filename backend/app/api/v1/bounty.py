@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Query, Response, status as http
 
 from app.api.deps import ContainerDep, SessionDep
 from app.api.v1.connections.guard import UserOnly
-from app.schemas.bounty import AccountCreate, AccountRead, AccountUpdate, ExternalReportRead, FindingReportLink, InboxItem, InboxSeen, ProgramDetail, ProgramPage, ReportSyncResult, ProgramRead, ProgramUpdate, SnapshotRead, SyncResult, VaultFromProgram
+from app.schemas.bounty import AccountCreate, AccountRead, AccountUpdate, ExternalReportRead, FindingReportLink, InboxItem, InboxSeen, ProgramDetail, ProgramPage, ReportSyncResult, ProgramRead, ProgramUpdate, ProgramWorkspace, SnapshotRead, SyncResult, VaultFromProgram
 from app.schemas.bounty_research import PolicyVersion, ProgramViewCreate, ProgramViewRead, ProgramViewUpdate, SyncRunRead
 from app.services.bounty_runs import BountyRunService
 from app.schemas.bounty_manual import ManualEngagement, ManualEngagementUpdate
@@ -257,6 +257,25 @@ async def vault_from_program(program_id: int, payload: VaultFromProgram, session
             logger.info('No picture for vault %d: %s', created.vault_id, error)
 
     return created
+
+
+@router.put('/programs/{program_id}/workspace', response_model=ProgramRead)
+async def use_program(program_id: int, payload: ProgramWorkspace, bounty: BountyReportService = Bounty) -> ProgramRead:
+    """
+    Test within the program's latest scope in an existing vault, with
+    confirmation; the vault's scope is turned on.
+    """
+
+    return await bounty.use(program_id, payload)
+
+
+@router.delete('/programs/{program_id}/workspace', response_model=ProgramRead)
+async def leave_program(program_id: int, bounty: BountyReportService = Bounty) -> ProgramRead:
+    """
+    Take the program's scope out of the vault that follows it.
+    """
+
+    return await bounty.leave(program_id)
 
 
 @router.post('/accounts/{account_id}/reports/sync', response_model=ReportSyncResult)

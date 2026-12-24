@@ -301,7 +301,7 @@ def test_session_cleared_while_open_stops_recording(client: TestClient, vault: d
                 await ws.receive()
 
                 wait_until(lambda: count_frames(client) == 2)
-                assert client.delete(f'{API}/vaults/{vault["id"]}/flows').json() == {'deleted': 1}
+                assert client.delete(f'{API}/vaults/{vault["id"]}/flows').json() == {'deleted': 1, 'kept': 0}
 
                 await ws.send_str('after')
 

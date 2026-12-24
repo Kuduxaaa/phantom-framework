@@ -12,6 +12,7 @@ import PButton from '@/components/atoms/PButton.vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
 import { assetProvidersApi } from '@/api/resources'
 import type { AssetProvider } from '@/api/assetTypes'
+import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 
@@ -19,10 +20,11 @@ const emit = defineEmits<{ done: [created: number]; cancel: [] }>()
 
 const ui = useUiStore()
 const vaults = useVaultsStore()
+const targets = useTargetsStore()
 
 const providers = ref<AssetProvider[]>([])
 const chosen = ref<string>('crtsh')
-const domain = ref<string>(vaults.active?.target_domain ?? '')
+const domain = ref<string>(targets.newest?.identifier ?? '')
 const key = ref<string>('')
 const working = ref<boolean>(false)
 

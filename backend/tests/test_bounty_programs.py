@@ -124,3 +124,48 @@ def test_agents_are_refused(client: TestClient) -> None:
     response = client.get(f'{BASE}/accounts', headers={'Authorization': f'Bearer {token}'})
 
     assert response.status_code in (401, 403)
+
+
+def test_a_vault_follows_a_programs_scope(client: TestClient) -> None:
+    server = setup(client)
+    server.scopes['quiet'] = [scope('20', 'URL', 'quiet.test')]
+    account = connect(client)
+    client.post(f'{BASE}/accounts/{account["id"]}/sync')
+    programs = {row['handle']: row['id'] for row in client.get(f'{BASE}/programs').json()}
+    vault = client.post('/api/v1/vaults', json={'name': 'Research', 'target_domain': 'mine.test'}).json()
+    path = f'{BASE}/programs/{programs["acme"]}/workspace'
+    ours = {'vault_id': vault['id'], 'confirm': True}
+
+    def values() -> set:
+        return {row['value'] for row in client.get(f'/api/v1/vaults/{vault["id"]}/scope/entries').json()}
+
+    before = values()
+
+    assert vault['scope_enabled'] is False
+    assert client.put(path, json=ours).status_code == 409
+
+    for program_id in programs.values():
+        client.post(f'{BASE}/programs/{program_id}/refresh')
+
+    assert client.put(path, json={'vault_id': vault['id']}).status_code == 409
+    assert client.put(path, json={'vault_id': 9999, 'confirm': True}).status_code == 404
+
+    used = client.put(path, json=ours)
+
+    assert used.status_code == 200 and used.json()['vault_id'] == vault['id']
+    assert client.get(f'/api/v1/vaults/{vault["id"]}').json()['scope_enabled'] is True
+    assert {'api.acme.test', '*.acme.test'} <= values() and before <= values()
+
+    client.put(f'{BASE}/programs/{programs["quiet"]}/workspace', json=ours)
+
+    assert values() == before | {'quiet.test'}
+    assert client.get(f'{BASE}/programs/{programs["acme"]}').json()['vault_id'] is None
+
+    left = client.delete(f'{BASE}/programs/{programs["quiet"]}/workspace').json()
+
+    assert left['vault_id'] is None and values() == before
+    assert client.get(f'/api/v1/vaults/{vault["id"]}').json()['scope_enabled'] is True
+
+    token, _row = issue_token(client)
+
+    assert client.put(path, json=ours, headers={'Authorization': f'Bearer {token}'}).status_code in (401, 403)

@@ -58,7 +58,7 @@ class ScopeViolationError(PhantomError):
     code = 'out_of_scope'
 
     def __init__(self, host: str, vault_name: str):
-        super().__init__(f'{host} is outside the scope of vault "{vault_name}"')
+        super().__init__(f'{host} is outside the scope. The user can add it, or turn the scope off, in Overview under Scope')
 
         self.host = host
         self.vault_name = vault_name

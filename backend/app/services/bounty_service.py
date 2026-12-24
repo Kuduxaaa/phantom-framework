@@ -13,8 +13,9 @@ configuration key and never returned.
   with the difference from the one before. A vault linked to the program
   takes a narrowing change at once (removed items, items no longer
   accepted); a widening one waits until the user adopts it.
-- A vault is created from a program only with an explicit confirmation,
-  from its latest snapshot.
+- A vault is created from a program, or an existing one takes the
+  program's scope, only with an explicit confirmation and from its
+  latest snapshot. A vault follows one program at a time.
 """
 
 import hashlib
@@ -43,8 +44,8 @@ from app.core.exceptions import ConflictError, InvalidValueError, NotFoundError
 from app.core.scope_entries import NETWORK_KINDS, entry_from, parse_url
 from app.models import BountyAccount, BountyProgram, BountyScopeSnapshot, PlatformType, ScopeEntryRecord, Vault
 from app.repositories.scope_entry import values_of
-from app.schemas.bounty import AccountCreate, AccountRead, AccountUpdate, InboxItem, ProgramDetail, ProgramPage, ProgramRead, ProgramUpdate, SnapshotRead, SyncResult, VaultFromProgram
-from app.schemas.vault import VaultCreate
+from app.schemas.bounty import AccountCreate, AccountRead, AccountUpdate, InboxItem, ProgramDetail, ProgramPage, ProgramRead, ProgramUpdate, ProgramWorkspace, SnapshotRead, SyncResult, VaultFromProgram
+from app.schemas.vault import VaultCreate, VaultUpdate
 from app.services.notifications import notify
 from app.services.pictures import has_picture_column, program_picture
 from app.services.base import BaseService
@@ -696,7 +697,7 @@ class BountyService(BaseService):
         if snapshot.widened:
             await notify(self.session, self.bus, program.vault_id, 'scope_widened', f'{program.name}: scope widened', f'{counts}. Review and adopt it before testing the new assets.', f'/programs?program={program.id}', f'scope:{program.id}')
         else:
-            await notify(self.session, self.bus, program.vault_id, 'scope_narrowed', f'{program.name}: scope changed', f'{counts}.' + (' Applied to the vault.' if program.vault_id is not None else ''), f'/programs?program={program.id}', f'scope:{program.id}')
+            await notify(self.session, self.bus, program.vault_id, 'scope_narrowed', f'{program.name}: scope changed', f'{counts}.' + (' Applied to your scope.' if program.vault_id is not None else ''), f'/programs?program={program.id}', f'scope:{program.id}')
 
     async def apply_to_vault(self, program: BountyProgram, snapshot: BountyScopeSnapshot) -> None:
         """
@@ -860,6 +861,89 @@ class BountyService(BaseService):
         await self.announce(EVENT, {'action': 'vault_created', 'program_id': program.id, 'vault_id': vault.id})
 
         return await self.program_read(program)
+
+    async def use(self, program_id: int, payload: ProgramWorkspace) -> ProgramRead:
+        """
+        Put the program's latest scope to work in an existing vault and
+        turn the vault's scope on. Entries the user added stay; those of
+        the program the vault followed before are taken out, and a vault
+        this program was used in before is left.
+
+        Raises:
+            ConflictError: Not confirmed, or no snapshot.
+            InvalidValueError: Nothing in the scope can be tested over
+                the network, so turning it on would refuse everything.
+        """
+
+        user_only('Using the scope of a program')
+
+        program = await self.program(program_id)
+        vault = await VaultService(self.session, self.bus).get(payload.vault_id)
+        snapshot = await self.latest(program.id)
+
+        if not payload.confirm:
+            raise ConflictError('Confirm that you have read the program rules and may test its scope', details={'confirm': True})
+
+        if snapshot is None:
+            raise ConflictError('Refresh the program scope first', details={'program_id': program.id})
+
+        items = [ProviderScope(**{key: value for key, value in item.items() if key in ProviderScope.__dataclass_fields__}) for item in snapshot.items]
+        entries = [entry_from(values) for values in entries_of(items, program.provider)]
+
+        if not any(entry.effect == 'include' and entry.kind in (*NETWORK_KINDS, 'url') for entry in entries):
+            raise InvalidValueError('The scope lists nothing that can be tested over the network', details={'program_id': program.id})
+
+        followed = (await self.session.execute(select(BountyProgram).where(BountyProgram.vault_id == vault.id, BountyProgram.id != program.id))).scalars().all()
+
+        for other in followed:
+            await self.detach(other)
+
+        if program.vault_id is not None and program.vault_id != vault.id:
+            await self.detach(program)
+
+        program.vault_id = vault.id
+        await self.session.flush()
+        await self.apply_to_vault(program, snapshot)
+        self.authorize_window(program, vault)
+        await VaultService(self.session, self.bus).update(vault.id, VaultUpdate(scope_enabled=True))
+        await self.commit()
+        await self.announce(EVENT, {'action': 'scope_used', 'program_id': program.id, 'vault_id': vault.id})
+
+        return await self.program_read(program)
+
+    async def leave(self, program_id: int) -> ProgramRead:
+        """
+        Stop following the program: the entries it brought leave the
+        vault. The scope stays on, so nothing opens up by itself.
+        """
+
+        user_only('Leaving the scope of a program')
+
+        program = await self.program(program_id)
+
+        if program.vault_id is not None:
+            await self.detach(program)
+            await self.commit()
+            await self.announce(EVENT, {'action': 'scope_left', 'program_id': program.id})
+
+        return await self.program_read(program)
+
+    async def detach(self, program: BountyProgram) -> None:
+        """
+        Unlink a program from its vault and take its entries out.
+        """
+
+        vault = await self.session.get(Vault, program.vault_id)
+        program.vault_id = None
+
+        if vault is None:
+            return
+
+        source = f'import:{program.provider}'
+
+        await self.session.execute(delete(ScopeEntryRecord).where(ScopeEntryRecord.vault_id == vault.id, ScopeEntryRecord.source == source))
+        kept = (await self.session.execute(select(ScopeEntryRecord).where(ScopeEntryRecord.vault_id == vault.id))).scalars().all()
+        await ScopeService(self.session, self.bus).apply(vault, list(kept))
 
 
 def primary_domain(entries: List[Any]) -> Optional[str]:

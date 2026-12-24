@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * A goal for the team: what to look into, who takes part, the model they
- * share and whether they ask before calls that send something. The first
+ * share, whether they ask before calls that send something and, if the
+ * user wants one, a token limit. The first
  * goal with a provider needs the user's word that what the agents read
  * goes there.
  */
@@ -15,19 +16,29 @@ import PSelect from '@/components/atoms/PSelect.vue'
 import { useProvidersStore } from '@/stores/providers'
 import { useTeamStore } from '@/stores/team'
 import { useUiStore } from '@/stores/ui'
+import { useVaultsStore } from '@/stores/vaults'
 import { modelName } from '@/utils/agent/models'
 import PTeamFace from './PTeamFace.vue'
+
+const LIMITS = [
+  { value: '0', label: 'No token limit' },
+  { value: '200000', label: 'Up to 200k tokens' },
+  { value: '1000000', label: 'Up to 1M tokens' },
+  { value: '5000000', label: 'Up to 5M tokens' },
+]
 
 const emit = defineEmits<{ started: [id: number] }>()
 
 const team = useTeamStore()
 const providers = useProvidersStore()
 const ui = useUiStore()
+const vaults = useVaultsStore()
 
 const goal = ref<string>('')
 const left = ref<Set<number>>(new Set())
 const choice = ref<string>('')
 const pace = ref<string>('ask')
+const limit = ref<string>('0')
 const busy = ref<boolean>(false)
 const agreed = useLocalStorage<number[]>('phantom.team.sharing', [])
 
@@ -74,7 +85,7 @@ async function start(): Promise<void> {
   try {
     const run = await team.start({
       goal: goal.value.trim(), provider_id: provider.value.id, model: choice.value.slice(choice.value.indexOf('|') + 1), agents: going.value.map((agent) => agent.id),
-      unattended: pace.value === 'go', confirm_sharing: true,
+      unattended: pace.value === 'go', token_limit: Number(limit.value) || null, confirm_sharing: true,
     })
 
     agreed.value = [...new Set([...agreed.value, provider.value.id])]
@@ -102,11 +113,12 @@ async function start(): Promise<void> {
         <PSelect v-if="options.length" v-model="choice" :options="options" label="Model" />
         <RouterLink v-else class="p-goal__connect" :to="{ path: '/settings', query: { section: 'ai', new: 'standard' } }">Connect a model first</RouterLink>
         <PSelect v-model="pace" :options="[{ value: 'ask', label: 'Ask me before sending' }, { value: 'go', label: 'Just get on with it' }]" label="Approvals" />
+        <PSelect v-model="limit" :options="LIMITS" label="Token limit" />
         <PButton variant="primary" type="submit" :disabled="!able">{{ trusted || !provider ? 'Send them in' : 'Agree and send them in' }}</PButton>
       </footer>
     </div>
     <p v-if="provider && !trusted">What they read, requests included, goes to {{ provider.display_name }}. Credentials stay masked unless you allowed them.</p>
-    <p v-else-if="pace === 'go'">They stay in scope either way. They just stop asking nicely.</p>
+    <p v-else-if="pace === 'go'">{{ vaults.active?.scope_enabled ? 'They stay in scope either way. They just stop asking nicely.' : 'Scope is off, so name the site in your goal. Nobody will stop to ask.' }}</p>
   </form>
 </template>
 

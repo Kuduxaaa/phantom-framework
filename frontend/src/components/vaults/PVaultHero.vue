@@ -5,12 +5,13 @@
  * place; an empty workspace takes its place.
  */
 
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PMoreMenu from '@/components/molecules/PMoreMenu.vue'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import type { Vault } from '@/types'
+import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 
@@ -22,6 +23,13 @@ const props = defineProps<Props>()
 
 const ui = useUiStore()
 const vaults = useVaultsStore()
+const targets = useTargetsStore()
+
+const subject = computed<string>(() => {
+  const name = targets.newest?.identifier
+
+  return !name ? '' : targets.items.length > 1 ? `${name} and ${targets.items.length - 1} more` : name
+})
 
 const confirming = ref<boolean>(false)
 const deleting = ref<boolean>(false)
@@ -50,8 +58,8 @@ async function remove(): Promise<void> {
     <div class="p-vault-hero__identity">
       <div class="p-vault-hero__text">
         <h1>Overview</h1>
-        <p>
-          <span class="p-vault-hero__domain">{{ vault.target_domain }}</span>
+        <p v-if="subject">
+          <span class="p-vault-hero__domain">{{ subject }}</span>
         </p>
       </div>
     </div>
@@ -68,13 +76,13 @@ async function remove(): Promise<void> {
           <PMoreMenu>
             <DropdownMenuItem @select="confirming = true">Delete all research…</DropdownMenuItem>
           </PMoreMenu>
-          <PButton variant="secondary" @click="ui.open('scan')">
-            <template #icon><PIcon name="scan" :size="12" /></template>
-            Run scan
-          </PButton>
-          <PButton variant="primary" @click="ui.open('target')">
+          <PButton variant="secondary" @click="ui.open('target')">
             <template #icon><PIcon name="plus" :size="12" /></template>
             Add target
+          </PButton>
+          <PButton variant="primary" @click="ui.open('scan')">
+            <template #icon><PIcon name="scan" :size="12" /></template>
+            New scan
           </PButton>
         </div>
       </Transition>

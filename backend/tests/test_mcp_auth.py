@@ -173,7 +173,7 @@ def test_client_claims_never_change_the_actor(client: TestClient, vault: dict) -
     note = call(client, plaintext, 'note_create', vault_id=vault['id'], title='From agent', actor='user')
 
     assert note.get('actor', note.get('note', {}).get('actor')) == 'agent'
-    assert call(client, plaintext, 'flow_clear', vault_id=vault['id']) == {'deleted': 0}
+    assert call(client, plaintext, 'flow_clear', vault_id=vault['id']) == {'deleted': 0, 'kept': 0}
     assert client.post('/api/v1/connections/tokens', json={'name': 'Self'}, headers={'Authorization': f'Bearer {plaintext}'}).status_code == 403
 
     rows = client.get('/api/v1/connections/activity').json()['items']
@@ -213,7 +213,7 @@ def test_dev_mode_needs_no_token_but_keeps_hard_rules(dev_client: TestClient) ->
     vault = tool(dev_client, 'vault_create', name='Dev', target_domain='dev.test')
 
     assert rpc(dev_client, 'tools/list', token=None).status_code == 200
-    assert tool(dev_client, 'flow_clear', vault_id=vault['id']) == {'deleted': 0}
+    assert tool(dev_client, 'flow_clear', vault_id=vault['id']) == {'deleted': 0, 'kept': 0}
     assert tool(dev_client, 'vault_update', vault_id=vault['id'], scope_in=['*.dev.test'])['scope_rules']['in'] == ['*.dev.test']
 
     status = dev_client.get('/api/v1/connections/status').json()

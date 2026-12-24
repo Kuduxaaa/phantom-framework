@@ -145,19 +145,18 @@ class BrowserDriveService(BaseService):
 
         vault = await self.vault(vault_id)
         policy = vault.scope
-        trusted = await own_policy(self.session, vault)
 
         if name == MAIN:
             await self.drive.room(vault_id, launch=True)
             seat = await self.drive.seat(vault_id, MAIN)
-            seat.policy, seat.trusted = policy, trusted
+            seat.policy, seat.trusted = policy, await own_policy(self.session, vault, seat.visited)
 
             return seat
 
         known = next((seat for seat in self.drive.seats(vault_id) if seat.name == name), None) if profile_id is None else None
 
         if known is not None:
-            known.policy, known.trusted = policy, trusted
+            known.policy, known.trusted = policy, await own_policy(self.session, vault, known.visited)
 
             return known
 
@@ -174,7 +173,7 @@ class BrowserDriveService(BaseService):
         await self.session.commit()
 
         seat = await self.drive.open_seat(vault_id, wanted, policy, profile_key, values)
-        seat.trusted = trusted
+        seat.trusted = await own_policy(self.session, vault)
 
         return seat
 
@@ -406,6 +405,10 @@ class BrowserDriveService(BaseService):
 
         seat = await self._seat(vault_id, name, create=True)
 
+        if not in_agent_call():
+            seat.visited.add(extract_host(url))
+            seat.trusted = await own_policy(self.session, vault, seat.visited)
+
         async def risk(_tab: Tab) -> Tuple[str, str]:
             return url, risk_of({'name': '', 'href': url}) or ''
 
@@ -554,7 +557,7 @@ class BrowserDriveService(BaseService):
         page = seat.tab.page.url if seat.live else ''
         here = extract_host(page) if page and vault.scope.allows(page) else ''
 
-        own = await own_policy(self.session, vault)
+        own = await own_policy(self.session, vault, seat.visited)
 
         def covers(domain: str) -> bool:
             return own.allows(domain) or here == domain or here.endswith(f'.{domain}')

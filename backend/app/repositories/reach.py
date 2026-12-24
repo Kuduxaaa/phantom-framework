@@ -56,15 +56,16 @@ def scan_policy(scope: ScopePolicy, host: str) -> ScopePolicy:
     return around([name, name.removeprefix('www.')] if name.startswith('www.') else [name])
 
 
-async def own_policy(session: AsyncSession, vault: Vault) -> ScopePolicy:
+async def own_policy(session: AsyncSession, vault: Vault, named: Iterable[str] = ()) -> ScopePolicy:
     """
-    The scope while it is on, else the vault's targets.
+    The scope while it is on, else the vault's targets and the hosts the
+    user `named` themselves.
     """
 
     if vault.scope_enabled:
         return vault.scope
 
-    return around((await session.execute(select(Target.identifier).where(Target.vault_id == vault.id))).scalars().all())
+    return around((await session.execute(select(Target.identifier).where(Target.vault_id == vault.id))).scalars().all() + sorted(named))
 
 
 async def reachable(session: AsyncSession, vault_id: int, types: Iterable[str], wanted: Optional[List[str]]) -> List[str]:

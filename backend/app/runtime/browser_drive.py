@@ -15,7 +15,7 @@ import re
 import time
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 import aiohttp
 
@@ -56,7 +56,8 @@ class Seat:
         values: That account's headers and cookies.
         policy: The vault's scope, renewed at each step.
         trusted: Where the account's headers may go: the scope, or the
-            vault's targets while it is off.
+            vault's targets and `visited` while it is off.
+        visited: Hosts the user opened here themselves.
         tab: The page under control.
         holder: `agent`, `user` or None.
         by: The agent holding it, in words.
@@ -70,6 +71,7 @@ class Seat:
     values:     Optional[ProfileValues] = None
     policy:     Optional[ScopePolicy] = None
     trusted:    Optional[ScopePolicy] = None
+    visited:    Set[str] = field(default_factory=set)
     tab:        Optional[Tab] = None
     holder:     Optional[str] = None
     by:         Optional[str] = None

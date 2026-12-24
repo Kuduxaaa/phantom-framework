@@ -36,7 +36,7 @@ def test_target_scope_is_enforced(client: TestClient) -> None:
     Targets outside the vault scope are rejected by the backend.
     """
 
-    vault = client.post('/api/v1/vaults', json={'name': 'Program', 'target_domain': 'example.com'}).json()
+    vault = client.post('/api/v1/vaults', json={'name': 'Program', 'target_domain': 'example.com', 'scope_enabled': True}).json()
     url = f'/api/v1/vaults/{vault["id"]}/targets'
 
     created = client.post(url, json={'identifier': 'https://API.example.com/login'})

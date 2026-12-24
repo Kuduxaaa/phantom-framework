@@ -219,7 +219,7 @@ class VaultService(BaseService):
 
         if payload.scope_enabled is not None and payload.scope_enabled != vault.scope_enabled:
             if in_agent_call() and not payload.scope_enabled:
-                raise PermissionDeniedError('Only the user can turn a vault scope off')
+                raise PermissionDeniedError('Only the user can turn the scope off')
 
             changes['scope_enabled'] = payload.scope_enabled
 

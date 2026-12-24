@@ -116,7 +116,7 @@ def test_a_local_host_is_looked_at_and_never_named_outside(client: TestClient, l
 
 
 def test_scope_emergency_stop_and_grants(client: TestClient) -> None:
-    vault = client.post('/api/v1/vaults', json={'name': 'Lab', 'target_domain': 'lab.com'}).json()
+    vault = client.post('/api/v1/vaults', json={'name': 'Lab', 'target_domain': 'lab.com', 'scope_enabled': True}).json()
     base = f'{vault_url(vault["id"])}/recon'
     quiet(client)
 

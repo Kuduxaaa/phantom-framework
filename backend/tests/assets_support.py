@@ -25,7 +25,7 @@ def scoped_vault(client: TestClient, name: str = 'Shop', domain: str = 'shop.tes
     A vault scoped to a domain and its subdomains.
     """
 
-    return call(client, 'POST', '/api/v1/vaults', 201, name=name, target_domain=domain)['id']
+    return call(client, 'POST', '/api/v1/vaults', 201, name=name, target_domain=domain, scope_enabled=True)['id']
 
 
 def shop_flows(client: TestClient, vault_id: int, host: str = 'api.shop.test') -> List[int]:

@@ -32,6 +32,7 @@ export interface TeamRunInput {
   model:           string | null
   agents:          number[]
   unattended:      boolean
+  token_limit:     number | null
   confirm_sharing: boolean
 }
 
@@ -98,7 +99,7 @@ export interface TeamRunSummary {
 export interface TeamRun extends TeamRunSummary {
   agents:      number[]
   unattended:  boolean
-  token_limit: number
+  token_limit: number | null
   tokens:      number
   report:      string | null
   steps:       TeamStep[]

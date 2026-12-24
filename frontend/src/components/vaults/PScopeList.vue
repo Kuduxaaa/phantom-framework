@@ -15,6 +15,7 @@ import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import type { ScopeEligibility, ScopeEntry, ScopeEntryInput } from '@/api/types'
 import { t } from '@/i18n'
+import { PLATFORMS } from '@/utils/bounty'
 import { scopeEntryMenu, type ScopeEntryAction } from '@/utils/menus/scopeEntry'
 import { blankDetails, datesText, detailsOf, entryInput, type EntryDetails } from '@/utils/scopeEntries'
 import { checkScopePattern, describePattern } from '@/utils/scopePatterns'
@@ -64,6 +65,15 @@ const hint = computed<string>(() => {
 
   return check.value && 'error' in check.value ? check.value.error : check.value ? describePattern(check.value.pattern) : ''
 })
+
+/**
+ * Where an entry came from: the platform it was imported from by name.
+ */
+function sourceText(source: string): string {
+  const platform = PLATFORMS.find((item) => source === `import:${item.value}`)
+
+  return platform ? t('vaults.scope.source', { name: platform.label }) : source
+}
 
 function add(): void {
   if (!draft.value.trim() || invalid.value) {
@@ -135,7 +145,7 @@ function onKey(event: KeyboardEvent, entry: ScopeEntry): void {
               <div v-if="datesText(entry) || !entry.in_effect || entry.source !== 'manual' || entry.actor === 'agent'" class="p-scope-row__meta">
                 <span v-if="!entry.in_effect">{{ t('vaults.scope.notInEffect') }}</span>
                 <span v-if="datesText(entry)">{{ datesText(entry) }}</span>
-                <span v-if="entry.source !== 'manual'">{{ entry.source }}</span>
+                <span v-if="entry.source !== 'manual'">{{ sourceText(entry.source) }}</span>
                 <span v-if="entry.actor === 'agent'">{{ t('vaults.scope.byAgent') }}</span>
               </div>
 

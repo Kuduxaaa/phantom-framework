@@ -83,7 +83,7 @@ def test_clearing_history_and_deleting_the_vault_remove_frames(client: TestClien
     seed_session(client, vault['id'], messages(10))
     kept = seed_session(client, other['id'], messages(10))
 
-    assert client.delete(f'{API}/vaults/{vault["id"]}/flows').json() == {'deleted': 1}
+    assert client.delete(f'{API}/vaults/{vault["id"]}/flows').json() == {'deleted': 1, 'kept': 0}
     assert count_frames(client) == 3 and count_frames(client, kept) == 3
 
     assert client.delete(f'{API}/vaults/{other["id"]}').status_code in (200, 204)

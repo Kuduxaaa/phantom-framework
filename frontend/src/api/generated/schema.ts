@@ -3088,6 +3088,11 @@ export interface ProgramViewUpdate {
   pinned?: boolean | null
 }
 
+export interface ProgramWorkspace {
+  vault_id: number
+  confirm?: boolean
+}
+
 export interface ProviderBrief {
   id: number
   kind: string
@@ -4958,6 +4963,7 @@ export interface VaultCreate {
   target_domain: string
   program_url?: string | null
   scope_rules?: ScopeRules | null
+  scope_enabled?: boolean | null
   avatar_color?: string | null
 }
 
@@ -4978,6 +4984,7 @@ export interface VaultRead {
   target_domain: string
   program_url?: string | null
   scope_rules: Record<string, string[]>
+  scope_enabled?: boolean
   avatar_color?: string | null
   avatar_version?: number | null
   created_at?: string | null
@@ -4999,6 +5006,7 @@ export interface VaultUpdate {
   target_domain?: string | null
   program_url?: string | null
   scope_rules?: ScopeRules | null
+  scope_enabled?: boolean | null
   avatar_color?: string | null
 }
 

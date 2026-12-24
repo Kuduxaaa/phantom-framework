@@ -103,6 +103,10 @@ async function submit(): Promise<void> {
   color: var(--fg);
 }
 
+.p-connect > .p-button {
+  justify-content: center;
+}
+
 .p-connect__problem,
 .p-connect__note {
   margin: 0;

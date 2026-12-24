@@ -80,7 +80,7 @@ def ref(page: dict, name: str) -> str:
 
 def test_an_agent_drives_the_browser(headless) -> None:  # noqa: F811
     client, _settings = headless
-    vault = client.post(f'{API}/vaults', json={'name': 'Lab', 'target_domain': '127.0.0.1'}).json()['id']
+    vault = client.post(f'{API}/vaults', json={'name': 'Lab', 'target_domain': '127.0.0.1', 'scope_enabled': True}).json()['id']
     token, _issued = issue_token(client, 'Driver', grants=FULL_ACCESS.to_json())
     client.put(f'{API}/agent-approvals/mode', json={'mode': 'ask'})
     base_url = f'{API}/vaults/{vault}/browser'

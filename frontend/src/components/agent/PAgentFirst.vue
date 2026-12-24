@@ -8,12 +8,12 @@
 import { computed } from 'vue'
 import { t } from '@/i18n'
 import { useAgentComposerStore } from '@/stores/agentComposer'
-import { useVaultsStore } from '@/stores/vaults'
+import { useTargetsStore } from '@/stores/targets'
 
 const composer = useAgentComposerStore()
-const vaults = useVaultsStore()
+const targets = useTargetsStore()
 
-const domain = computed<string>(() => vaults.active?.target_domain ?? '')
+const domain = computed<string>(() => targets.newest?.identifier ?? '')
 
 const ideas = computed<string[]>(() => [
   domain.value ? t('agent.first.plan', { domain: domain.value }) : t('agent.first.target'),

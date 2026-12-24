@@ -154,7 +154,7 @@ onMounted(() => attempt(bounty.load))
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 20px 0 0;
+  margin-block: 20px 0;
   padding: 0;
   list-style: none;
 }
@@ -188,13 +188,16 @@ onMounted(() => attempt(bounty.load))
 }
 
 .p-programs__filter {
-  max-width: 320px;
-  margin: 20px 0 8px;
+  margin-block: 20px 8px;
   padding: 0;
 }
 
+.p-programs__filter :deep(.p-list-filter__field) {
+  max-width: 320px;
+}
+
 .p-programs__list {
-  margin: 0;
+  margin-block: 0;
   padding: 0;
   list-style: none;
 }
@@ -251,7 +254,7 @@ onMounted(() => attempt(bounty.load))
 }
 
 .p-programs__none {
-  margin: 28px 0;
+  margin-block: 28px;
   font-size: 13.5px;
   color: var(--fg-subtle);
 }

@@ -56,7 +56,7 @@ def test_records_from_answers() -> None:
 
 
 def test_resolving_a_vault_imports_addresses(client: TestClient, fake_resolver: List[str]) -> None:
-    vault = client.post('/api/v1/vaults', json={'name': 'Resolve', 'target_domain': 'example.com'}).json()
+    vault = client.post('/api/v1/vaults', json={'name': 'Resolve', 'target_domain': 'example.com', 'scope_enabled': True}).json()
     imported = client.post(f'/api/v1/vaults/{vault["id"]}/assets/import', json={
         'format':  'csv',
         'content': 'type,value\nsubdomain,api.example.com\nsubdomain,gone.example.com\ndomain,other.org\n',
@@ -101,7 +101,7 @@ def test_find_subdomains_skips_wildcards_and_imports_hits(client: TestClient, mo
 
     monkeypatch.setattr(resolver, 'lookup', lookup)
 
-    vault = client.post('/api/v1/vaults', json={'name': 'Subs', 'target_domain': 'example.com'}).json()
+    vault = client.post('/api/v1/vaults', json={'name': 'Subs', 'target_domain': 'example.com', 'scope_enabled': True}).json()
     client.put(f'/api/v1/vaults/{vault["id"]}/scope', json={'in_scope': ['example.com', '*.example.com', 'wild.example.com']})
     client.post(f'/api/v1/vaults/{vault["id"]}/assets/import', json={'format': 'csv', 'content': 'type,value\ndomain,example.com\ndomain,other.org\n', 'dry_run': False})
 
@@ -132,7 +132,7 @@ def test_domain_records_join_the_inventory(client: TestClient) -> None:
     kept on the domain.
     """
 
-    vault = client.post('/api/v1/vaults', json={'name': 'Records', 'target_domain': 'example.com'}).json()
+    vault = client.post('/api/v1/vaults', json={'name': 'Records', 'target_domain': 'example.com', 'scope_enabled': True}).json()
     client.post(f'/api/v1/vaults/{vault["id"]}/assets/import', json={'format': 'csv', 'content': 'type,value' + chr(10) + 'domain,example.com' + chr(10), 'dry_run': False})
 
     result = client.post(f'/api/v1/vaults/{vault["id"]}/assets/resolve', json={}).json()
