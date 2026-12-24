@@ -167,10 +167,6 @@ onMounted(async () => {
   void safety.load()
   await vaults.load()
 
-  if (!vaults.error && !vaults.items.length) {
-    await vaults.createEmpty().catch(ui.fail)
-  }
-
   await proxy.loadStatus().catch(() => undefined)
 })
 

@@ -33,10 +33,21 @@ export const useVaultsStore = defineStore('vaults', () => {
 
   const active = computed<Vault | undefined>(() => items.value.find((vault) => vault.id === activeId.value))
 
+  let loading: Promise<void> | null = null
+
   /**
-   * Load vaults and restore the last active one.
+   * Load the workspace and restore the last active one, making one when
+   * there is none: also when the backend only answers after a reconnect.
    */
-  async function load(): Promise<void> {
+  function load(): Promise<void> {
+    loading ??= fetchAll().finally(() => {
+      loading = null
+    })
+
+    return loading
+  }
+
+  async function fetchAll(): Promise<void> {
     try {
       const [list, info] = await Promise.all([vaultsApi.list(), systemApi.info()])
 
@@ -46,6 +57,10 @@ export const useVaultsStore = defineStore('vaults', () => {
 
       const remembered = items.value.find((vault) => vault.id === rememberedVault())
       setActive(remembered?.id ?? items.value[0]?.id ?? null)
+
+      if (!items.value.length) {
+        await createEmpty()
+      }
     } catch (failure) {
       error.value = failure instanceof Error ? failure.message : 'Cannot load your research'
     } finally {
