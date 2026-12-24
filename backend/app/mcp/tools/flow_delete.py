@@ -34,10 +34,10 @@ def register(toolkit: Toolkit) -> None:
         """
         Delete chosen flows of a vault with their annotations and WebSocket frames.
 
-        Needs the http_evidence delete grant; this cannot be undone.
+        Needs the http_evidence delete grant; this cannot be undone. Flows linked to a finding are kept.
 
         Returns:
-            {deleted, ids}.
+            {deleted, ids, kept}.
         """
 
         async with toolkit.services() as services:

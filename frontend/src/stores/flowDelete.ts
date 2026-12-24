@@ -19,7 +19,7 @@ import { useHistoryStore } from './history'
 import { useProxyStore } from './proxy'
 import { useUiStore } from './ui'
 import { useVaultsStore } from './vaults'
-import { nextAfterDelete, requestCount, withoutIds } from '@/utils/flowDelete'
+import { nextAfterDelete, requestCount, withKept, withoutIds } from '@/utils/flowDelete'
 
 export const useFlowDeleteStore = defineStore('flowDelete', () => {
   const proxy = useProxyStore()
@@ -65,7 +65,7 @@ export const useFlowDeleteStore = defineStore('flowDelete', () => {
       const result = ids.length === 1 ? await proxyApi.deleteFlow(vaultId, ids[0]!) : await proxyApi.deleteFlows(vaultId, ids)
 
       forget(result.ids)
-      ui.notify(`Deleted ${requestCount(result.deleted)}`)
+      ui.notify(withKept(`Deleted ${requestCount(result.deleted)}`, result.kept.length))
       pending.value = null
     } catch (error) {
       ui.fail(error)

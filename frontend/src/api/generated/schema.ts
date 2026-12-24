@@ -1675,6 +1675,11 @@ export interface FlagRead {
   excerpt: string
 }
 
+export interface FlowClearResult {
+  deleted: number
+  kept?: number
+}
+
 export interface FlowDeleteRequest {
   ids: number[]
 }
@@ -1682,6 +1687,7 @@ export interface FlowDeleteRequest {
 export interface FlowDeleteResult {
   deleted: number
   ids: number[]
+  kept?: number[]
 }
 
 export interface FlowDetail {

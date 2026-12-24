@@ -53,3 +53,11 @@ export function withoutIds<T extends { id: number }>(list: T[], removed: Readonl
 export function requestCount(count: number): string {
   return `${count.toLocaleString()} ${count === 1 ? 'request' : 'requests'}`
 }
+
+/**
+ * The outcome of a delete, saying how many requests stayed because they
+ * are evidence of a finding.
+ */
+export function withKept(outcome: string, kept: number): string {
+  return kept ? `${outcome}. Kept ${requestCount(kept)} linked to findings` : outcome
+}

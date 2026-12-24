@@ -7,8 +7,10 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from sqlalchemy import ColumnElement, and_, delete, func, insert, or_, select, update
 
-from app.models import ProxyFlow
+from app.models import AnnotationKind, ProxyFlow
+from app.repositories.annotation import AnnotationRepository
 from app.repositories.flow_blobs import prune_orphans, stage_bodies
+from app.repositories.flow_retention import evidence_flow
 from app.repositories.base import BaseRepository
 from app.repositories.flow_match import FlowMatch, match_conditions
 
@@ -273,21 +275,28 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
 
         return changed
 
-    async def clear_vault(self, vault_id: int) -> int:
+    async def clear_vault(self, vault_id: int) -> Tuple[int, int]:
         """
-        Delete a vault's entire HTTP history.
+        Delete a vault's HTTP history and its annotations, except the
+        flows linked to a finding as evidence.
 
         Args:
             vault_id: Owning vault.
 
         Returns:
-            Number of deleted flows.
+            Number of deleted flows and number of flows kept as evidence.
         """
 
+        doomed = [ProxyFlow.vault_id == vault_id, ~evidence_flow()]
+
+        await AnnotationRepository(self.session).forget(AnnotationKind.FLOW, select(ProxyFlow.id).where(*doomed))
+
         result = await self.session.execute(
-            delete(ProxyFlow).where(ProxyFlow.vault_id == vault_id)
+            delete(ProxyFlow).where(*doomed).execution_options(synchronize_session=False)
         )
 
         await prune_orphans(self.session)
 
-        return int(result.rowcount or 0)
+        kept = (await self.session.execute(select(func.count()).select_from(ProxyFlow).where(ProxyFlow.vault_id == vault_id))).scalar_one()
+
+        return int(result.rowcount or 0), int(kept)

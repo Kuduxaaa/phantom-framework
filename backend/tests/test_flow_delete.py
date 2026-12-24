@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 from app.core.exceptions import PermissionDeniedError
 from app.mcp.guards import refuse_workstation_control
 from tests.agent_support import issue_token
-from tests.annotations_support import annotate, seed_flows, tag, two_vaults, vault_url
+from tests.annotations_support import annotate, seed_flows, tag, target, two_vaults, vault_url
 from tests.capture_support import stored_flows
 from tests.intruder_support import create
 from tests.payloads_support import events
@@ -46,7 +46,7 @@ def test_delete_one_flow(client: TestClient) -> None:
 
     response = client.delete(f'{vault_url(vault_id)}/flows/{ids[1]}')
 
-    assert response.status_code == 200 and response.json() == {'deleted': 1, 'ids': [ids[1]]}
+    assert response.status_code == 200 and response.json() == {'deleted': 1, 'ids': [ids[1]], 'kept': []}
     assert [flow.id for flow in stored_flows(client, vault_id)] == [ids[0], ids[2]]
     assert client.get(f'{vault_url(vault_id)}/flows/{ids[1]}').status_code == 404
     assert client.delete(f'{vault_url(vault_id)}/flows/{ids[1]}').status_code == 404
@@ -63,7 +63,7 @@ def test_delete_batch_ignores_unknown_and_repeated_ids(client: TestClient) -> No
 
     result = delete_batch(client, vault_id, [ids[3], ids[0], ids[3], 999_999])
 
-    assert result == {'deleted': 2, 'ids': [ids[0], ids[3]]}
+    assert result == {'deleted': 2, 'ids': [ids[0], ids[3]], 'kept': []}
     assert [flow.id for flow in stored_flows(client, vault_id)] == [ids[1], ids[2], ids[4]]
 
 
@@ -79,7 +79,7 @@ def test_delete_batch_bounds(client: TestClient) -> None:
     delete_batch(client, vault_id, [0], status=422)
     delete_batch(client, 999_999, [1], status=404)
 
-    assert delete_batch(client, vault_id, list(range(1, 1001))) == {'deleted': 0, 'ids': []}
+    assert delete_batch(client, vault_id, list(range(1, 1001))) == {'deleted': 0, 'ids': [], 'kept': []}
 
 
 def test_vaults_are_isolated(client: TestClient) -> None:
@@ -93,7 +93,7 @@ def test_vaults_are_isolated(client: TestClient) -> None:
     theirs = seed_flows(client, second, [{}, {}])
 
     assert client.delete(f'{vault_url(first)}/flows/{theirs[0]}').status_code == 404
-    assert delete_batch(client, first, [*theirs, *mine]) == {'deleted': 1, 'ids': mine}
+    assert delete_batch(client, first, [*theirs, *mine]) == {'deleted': 1, 'ids': mine, 'kept': []}
     assert [flow.id for flow in stored_flows(client, second)] == theirs
 
 
@@ -200,3 +200,35 @@ def test_agent_requests_cannot_reach_the_batch_delete() -> None:
             refuse_workstation_control(url, '/api/v1')
 
     refuse_workstation_control('https://target.test/api/v1/vaults/1/flows/delete', '/api/v1')
+
+
+def test_evidence_of_a_finding_outlives_every_delete(client: TestClient, vault: dict) -> None:
+    """
+    A request linked to a finding, and its annotation, survive a single
+    delete, a batch and clearing the history; unlinked, it can go.
+    """
+
+    vault_id = vault['id']
+    base = vault_url(vault_id)
+    host = target(client, vault_id, '127.0.0.1')
+    finding = client.post(f'{base}/findings', json={'target_id': host['id'], 'title': 'IDOR', 'severity': 'high'}).json()
+    proof, other, third = seed_flows(client, vault_id, [{'path': '/orders/1'}, {}, {}])
+    links = f'{base}/findings/{finding["id"]}/requests'
+
+    for flow_id in (proof, third):
+        annotate(client, vault_id, 'flow', flow_id, bookmarked=True)
+
+    assert client.post(links, json={'flow_id': proof}).status_code in (200, 201)
+
+    refused = client.delete(f'{base}/flows/{proof}')
+
+    assert refused.status_code == 409 and 'evidence of a finding' in refused.text
+    assert delete_batch(client, vault_id, [proof, other]) == {'deleted': 1, 'ids': [other], 'kept': [proof]}
+    assert client.delete(f'{base}/flows').json() == {'deleted': 1, 'kept': 1}
+
+    assert [flow.id for flow in stored_flows(client, vault_id)] == [proof]
+    assert [item['object_id'] for item in client.get(f'{base}/annotations').json()] == [proof]
+    assert [(row['flow_id'], row['intact']) for row in client.get(links).json()] == [(proof, True)]
+
+    assert client.delete(f'{links}/{proof}').status_code in (200, 204)
+    assert client.delete(f'{base}/flows').json() == {'deleted': 1, 'kept': 0}

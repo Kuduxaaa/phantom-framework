@@ -123,6 +123,13 @@ export interface ProxySettingsInput {
 export interface FlowDeleteResult {
   deleted: number
   ids:     number[]
+  /** Requests that are evidence of a finding, not deleted. */
+  kept:    number[]
+}
+
+export interface FlowClearResult {
+  deleted: number
+  kept:    number
 }
 
 /**

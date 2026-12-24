@@ -252,10 +252,25 @@ class FlowDeleteResult(ReadSchema):
         deleted: Number of deleted flows.
         ids: Their ids, ascending; ids of other vaults or unknown ids are
             not listed.
+        kept: Requested ids that are evidence of a finding, not deleted.
     """
 
     deleted: int
     ids:     List[int]
+    kept:    List[int] = []
+
+
+class FlowClearResult(ReadSchema):
+    """
+    What clearing the history removed.
+
+    Attributes:
+        deleted: Number of deleted flows.
+        kept: Number of flows kept because they are evidence of a finding.
+    """
+
+    deleted: int
+    kept:    int = 0
 
 
 class ProxyCaInfo(ReadSchema):

@@ -20,7 +20,7 @@ import type { LoginRead, LoginRunRead, LoginUpdate, SessionProfile, SessionProfi
 import type { BrowserCapture, BrowserCaptureRead, BrowserPage, BrowserSession, BrowserStatus } from './browserTypes'
 import type { AssetCounts, AssetDetail, AssetGraph, AssetGraphQuery, AssetImportInput, AssetImportResult, AssetPage, AssetQuery, AssetReview, GraphView, GraphViewState, AssetProvider, ProviderLookupResult, RecheckPlan, RecheckRead } from './assetTypes'
 import type { CollectionDetail, CollectionExport, CollectionItem, CollectionItemInput, RequestCollection } from './collectionTypes'
-import type { FlowDeleteResult, ProxyCaInfo, UpstreamProxyInput, UpstreamProxySettings, UpstreamProxyTest } from './proxyTypes'
+import type { FlowClearResult, FlowDeleteResult, ProxyCaInfo, UpstreamProxyInput, UpstreamProxySettings, UpstreamProxyTest } from './proxyTypes'
 import type { ReplaceRule, ReplaceRulesState, ReplaceSample, ReplaceTestResult } from './rewriteTypes'
 import type { OobStatus, OobToken, OobTokenDetail } from './oobTypes'
 import type { Note, NoteBacklinks, NoteFolder, NoteFolderInput, NoteGraph, NoteInput, NoteLink, NoteListQuery, NotePage, NoteRevision, NoteRevisionSummary, NoteTemplate } from './notesTypes'
@@ -307,7 +307,7 @@ export const proxyApi = {
   hosts: (vaultId: number) => http.get<HostSummary[]>(`/vaults/${vaultId}/flows/hosts`),
   importHar: (vaultId: number, file: File, options: HarImportOptions) =>
     http.post<HarImportResult>(`/vaults/${vaultId}/flows/import`, fileForm(file), { ...options }),
-  clear: (vaultId: number) => http.delete<{ deleted: number }>(`/vaults/${vaultId}/flows`),
+  clear: (vaultId: number) => http.delete<FlowClearResult>(`/vaults/${vaultId}/flows`),
   deleteFlow: (vaultId: number, id: number) => http.delete<FlowDeleteResult>(`/vaults/${vaultId}/flows/${id}`),
   deleteFlows: (vaultId: number, ids: number[]) => http.post<FlowDeleteResult>(`/vaults/${vaultId}/flows/delete`, { ids }),
   replay: (vaultId: number, input: ReplayInput) => http.post<FlowDetail>(`/vaults/${vaultId}/replay`, input),

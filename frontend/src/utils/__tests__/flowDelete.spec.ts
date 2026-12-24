@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { nextAfterDelete, requestCount, withoutIds } from '../flowDelete'
+import { nextAfterDelete, requestCount, withKept, withoutIds } from '../flowDelete'
+
+describe('withKept', () => {
+  it('says how many requests stayed as evidence, and nothing when none did', () => {
+    expect(withKept('Cleared 3 requests', 0)).toBe('Cleared 3 requests')
+    expect(withKept('Cleared 3 requests', 1)).toBe('Cleared 3 requests. Kept 1 request linked to findings')
+  })
+})
 
 describe('nextAfterDelete', () => {
   const ordered = [50, 40, 30, 20, 10]

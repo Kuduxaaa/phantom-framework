@@ -263,13 +263,13 @@ def register(toolkit: Toolkit) -> None:
     @toolkit.tool('flow_clear', requires=(Resource.HTTP_EVIDENCE, Action.DELETE), destructive=True)
     async def flow_clear(vault_id: VaultId) -> Dict[str, Any]:
         """
-        Delete the whole HTTP history of a vault.
+        Delete the HTTP history of a vault; requests linked to a finding are kept.
 
         Needs the http_evidence delete grant; this cannot be undone.
 
         Returns:
-            {deleted: number of flows}.
+            {deleted, kept}: numbers of flows.
         """
 
         async with toolkit.services() as services:
-            return {'deleted': await services.proxy.clear(vault_id)}
+            return (await services.proxy.clear(vault_id)).model_dump()

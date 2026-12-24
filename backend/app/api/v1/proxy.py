@@ -28,6 +28,7 @@ from app.schemas.intercept import (
 from app.schemas.proxy_protocols import ProxyProtocols
 from app.schemas.proxy import (
     BodyPart,
+    FlowClearResult,
     FlowDetail,
     FlowSummary,
     HostSummary,
@@ -371,13 +372,13 @@ async def download_body(
     )
 
 
-@router.delete('/vaults/{vault_id}/flows')
-async def clear_flows(vault_id: int, proxy: Proxy) -> dict:
+@router.delete('/vaults/{vault_id}/flows', response_model=FlowClearResult)
+async def clear_flows(vault_id: int, proxy: Proxy) -> FlowClearResult:
     """
-    Delete the vault's HTTP history.
+    Delete the vault's HTTP history, except evidence of findings.
     """
 
-    return {'deleted': await proxy.clear(vault_id)}
+    return await proxy.clear(vault_id)
 
 
 @router.post('/vaults/{vault_id}/replay', response_model=FlowDetail)

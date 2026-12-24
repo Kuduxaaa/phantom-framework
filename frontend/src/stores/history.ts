@@ -176,6 +176,10 @@ export const useHistoryStore = defineStore('history', () => {
 
     if (message.vault_id === vaults.activeId) {
       own.value = []
+
+      if (filtered.value && (message.data as { kept?: number }).kept) {
+        void loadFirst()
+      }
     }
   })
 

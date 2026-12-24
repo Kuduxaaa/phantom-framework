@@ -15,6 +15,7 @@ import { toProxyEntry } from '@/api/adapters'
 import { realtime } from '@/api/realtime'
 import { onBatched } from '@/api/realtimeBatch'
 import { proxyApi } from '@/api/resources'
+import type { FlowClearResult } from '@/api/proxyTypes'
 import type { FlowDetail, FlowSummary, HostSummary, ProxyStatus, ReplayInput } from '@/api/types'
 import type { ProxyEntry } from '@/types'
 import { countHosts, prependFlows } from '@/utils/flowMerge'
@@ -159,17 +160,21 @@ export const useProxyStore = defineStore('proxy', () => {
     }
   }
 
-  async function clear(): Promise<number> {
+  async function clear(): Promise<FlowClearResult> {
     const vaultId = requireVault()
-    const { deleted } = await proxyApi.clear(vaultId)
+    const result = await proxyApi.clear(vaultId)
 
     if (vaultId === vaults.activeId) {
       items.value = []
       hosts.value = []
       clearSelection()
+
+      if (result.kept) {
+        await load()
+      }
     }
 
-    return deleted
+    return result
   }
 
   function replay(input: ReplayInput): Promise<FlowDetail> {
@@ -213,6 +218,10 @@ export const useProxyStore = defineStore('proxy', () => {
     if (m.vault_id === vaults.activeId) {
       items.value = []
       hosts.value = []
+
+      if ((m.data as { kept?: number }).kept) {
+        void load()
+      }
     }
   })
 

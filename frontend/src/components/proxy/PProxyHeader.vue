@@ -23,6 +23,7 @@ import { useInterceptStore } from '@/stores/intercept'
 import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
+import { requestCount, withKept } from '@/utils/flowDelete'
 
 interface Props {
   title: string
@@ -110,10 +111,10 @@ async function clearHistory(): Promise<void> {
   clearing.value = true
 
   try {
-    const deleted = await proxy.clear()
+    const { deleted, kept } = await proxy.clear()
 
     emit('cleared')
-    ui.notify(`Cleared ${deleted} ${deleted === 1 ? 'request' : 'requests'}`)
+    ui.notify(withKept(`Cleared ${requestCount(deleted)}`, kept))
   } catch (error) {
     ui.fail(error)
   } finally {

@@ -25,7 +25,7 @@ def test_clearing_history_deletes_flow_annotations_only(client: TestClient, vaul
 
     annotate(client, vault['id'], 'target', host['id'], tag_ids=[auth['id']])
 
-    assert client.delete(f'{base}/flows').json() == {'deleted': 2}
+    assert client.delete(f'{base}/flows').json() == {'deleted': 2, 'kept': 0}
 
     remaining = client.get(f'{base}/annotations').json()
 

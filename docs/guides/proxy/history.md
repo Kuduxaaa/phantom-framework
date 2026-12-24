@@ -218,9 +218,14 @@ HAR files can be imported as flows with `source = import`. See
 when it is not in that vault). `POST /api/v1/vaults/{vault_id}/flows/delete`
 with `{"ids": [...]}` (1 to 1000 ids, repeats dropped) deletes the vault's
 flows among them; ids of other vaults and unknown ids are ignored. Both
-answer `{deleted, ids}` with the ids actually deleted, ascending.
+answer `{deleted, ids, kept}` with the ids actually deleted, ascending.
 `DELETE /api/v1/vaults/{vault_id}/flows` clears the whole history
-(`proxy.cleared`).
+(`proxy.cleared`) and answers `{deleted, kept}`.
+
+Requests linked to a finding are its evidence and stay: a batch lists them
+in `kept`, clearing the history counts them, and deleting a single one
+fails with 409 `invalid_state`. Unlink the request from the finding to
+delete it.
 
 One transaction removes the flows, their annotations (notes, bookmarks,
 tag links), their WebSocket summaries and frames, and clears
@@ -238,7 +243,8 @@ reach `/flows/delete` or any other path of the workstation's own API.
 In the interface, History deletes from the row menu ("Delete", or "Delete
 N selected" on a multi-selection), the bulk bar, the Delete or Backspace
 key on the selection, and **Delete…** in the **⋯** menu of the request.
-**Clear history…** in the Proxy header's **⋯** menu deletes all of it. Every
+**Clear history…** in the Proxy header's **⋯** menu deletes all of it
+except evidence of findings. Every
 path asks first ("Delete 2 requests? Their tags, notes and WebSocket
 messages go with them."): Enter deletes, Esc keeps them. There is no undo.
 The `proxy.flows.deleted` event, from this window or another, removes the

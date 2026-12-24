@@ -20,7 +20,7 @@ from app.repositories import AnnotationMarkRepository, AnnotationRepository, Flo
 from app.runtime.flows import BodyContent, body_content, detail, flow_values, summary
 from app.runtime.replay import ReplayCall, perform, start_exchange
 from app.runtime.safety import SafetyRuntime, refuse_if_halted
-from app.schemas.proxy import BodyPart, FlowDetail, FlowSummary, HostSummary, ReplayRequest
+from app.schemas.proxy import BodyPart, FlowClearResult, FlowDetail, FlowSummary, HostSummary, ReplayRequest
 from app.services.annotations import SavedViewService
 from app.services.base import BaseService
 from app.services.capture import CaptureService
@@ -202,16 +202,17 @@ class ProxyService(BaseService):
             for host, in_scope, count in await self.flows.hosts_for_vault(vault_id)
         ]
 
-    async def clear(self, vault_id: int) -> int:
+    async def clear(self, vault_id: int) -> FlowClearResult:
         """
         Delete the vault's HTTP history and the annotations of its flows,
-        in one transaction.
+        in one transaction. Flows linked to a finding are its evidence
+        and are kept.
 
         Args:
             vault_id: Owning vault.
 
         Returns:
-            Number of deleted flows.
+            Number of deleted flows and of flows kept as evidence.
 
         Raises:
             PermissionDeniedError: An agent without `http_evidence.delete`
@@ -222,13 +223,12 @@ class ProxyService(BaseService):
 
         await self.vaults.get(vault_id)
 
-        await self.annotations.forget_kind(vault_id, AnnotationKind.FLOW)
-        deleted = await self.flows.clear_vault(vault_id)
+        deleted, kept = await self.flows.clear_vault(vault_id)
         await self.commit()
 
-        await self.announce('proxy.cleared', {'deleted': deleted}, vault_id=vault_id)
+        await self.announce('proxy.cleared', {'deleted': deleted, 'kept': kept}, vault_id=vault_id)
 
-        return deleted
+        return FlowClearResult(deleted=deleted, kept=kept)
 
     async def replay(self, vault_id: int, payload: ReplayRequest, scrub: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None) -> FlowDetail:
         """

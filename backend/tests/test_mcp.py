@@ -405,8 +405,8 @@ def test_recorded_flow_list_detail_body_and_clear(
     assert echo.received[-1]['body'] == '\n body \n'
 
     assert len(client.get(f'/api/v1/vaults/{vault["id"]}/flows').json()) == 2
-    assert tool(client, 'flow_clear', vault_id=vault['id']) == {'deleted': 2}
-    assert client.delete(f'/api/v1/vaults/{vault["id"]}/flows').json() == {'deleted': 0}
+    assert tool(client, 'flow_clear', vault_id=vault['id']) == {'deleted': 2, 'kept': 0}
+    assert client.delete(f'/api/v1/vaults/{vault["id"]}/flows').json() == {'deleted': 0, 'kept': 0}
 
     tool(client, 'proxy_stop')
 
