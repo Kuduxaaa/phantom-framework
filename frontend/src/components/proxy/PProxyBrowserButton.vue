@@ -6,8 +6,7 @@
  * close it; the menu also deletes the profile (cookies, history, cache)
  * once the browser is closed. While it is open the menu lists its tabs
  * (`PProxyBrowserTabs`) to open their captured request or keep a
- * screenshot as evidence. Opening needs the proxy to be capturing
- * into this workspace, and the button says so instead of failing.
+ * screenshot as evidence. Opening it starts capturing when that is off.
  */
 
 import { computed, onMounted, ref } from 'vue'
@@ -23,11 +22,9 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { browserApi } from '@/api/resources'
 import type { BrowserStatus } from '@/api/browserTypes'
-import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
 import { useWorkspaceStore } from '@/stores/workspace'
 
-const proxy = useProxyStore()
 const workspace = useWorkspaceStore()
 const ui = useUiStore()
 
@@ -38,7 +35,6 @@ const open = computed<boolean>(() => Boolean(status.value?.sessions.length))
 const hasProfile = computed<boolean>(() => Boolean(status.value?.profile))
 const hint = computed<string>(() => {
   if (!status.value?.executable) return 'No Chrome, Edge, Brave or Vivaldi found; set PHANTOM_BROWSER'
-  if (!proxy.capturingHere) return 'Start capturing first to open the browser'
 
   return open.value ? 'The research browser is open' : 'Open a separate browser that goes through the proxy'
 })
@@ -80,7 +76,7 @@ onMounted(refresh)
         <PProxyBrowserTabs />
         <DropdownMenuSeparator class="bg-hair" />
       </template>
-      <DropdownMenuItem v-if="!open" :disabled="busy || !proxy.capturingHere || !status?.executable" @select="act(() => browserApi.launch(), 'Research browser opened')">
+      <DropdownMenuItem v-if="!open" :disabled="busy || !status?.executable" @select="act(() => browserApi.launch(), 'Research browser opened')">
         Open research browser
       </DropdownMenuItem>
       <DropdownMenuItem v-else :disabled="busy" @select="act(() => browserApi.stop(), 'Research browser closed')">

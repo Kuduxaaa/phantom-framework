@@ -28,7 +28,7 @@ from app.core.proxy.h2.endpoint import H2Endpoint, RawHeaders, Stream
 from app.core.proxy.h2.headers import outgoing, request_head, split, status_head
 from app.core.proxy.handler.base import SCOPE_REFUSAL, logger
 from app.core.proxy.handler.capture_hooks import CaptureMixin
-from app.core.proxy.intercept import DROPPED, Action, InterceptPlan, RequestMessage, ResponseMessage
+from app.core.proxy.intercept import BLOCKED, DROPPED, Action, InterceptPlan, ReleaseReason, RequestMessage, ResponseMessage
 from app.core.proxy.upstream import UpstreamConnection
 from app.core.scope_patterns import netloc
 
@@ -247,6 +247,14 @@ class H2TunnelMixin(CaptureMixin):
 
         if decision.action is Action.DROP:
             exchange.request.feed(body)
+
+            if decision.reason is ReleaseReason.SCOPE:
+                blocked = exchange.url.partition('?')[0]
+                self._emit(exchange, BLOCKED)
+                await self._h2_answer(client, stream.id, SCOPE_REFUSAL.format(what=blocked), status=403)
+
+                return None
+
             self._emit(exchange, DROPPED)
             await self._h2_answer(client, stream.id, 'Request dropped in intercept')
 

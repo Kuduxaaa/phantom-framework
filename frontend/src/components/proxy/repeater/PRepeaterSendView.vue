@@ -43,10 +43,10 @@ const emit = defineEmits<{
       </button>
     </header>
 
-    <PRequestFailure v-if="open.flow?.error" :error="open.flow.error" :host="open.flow.host" />
+    <PRequestFailure v-if="open.flow?.error" :error="open.flow.error" :host="open.flow.host" :answered="Boolean(open.flow.status_code)" />
 
     <PMessageView
-      v-else-if="open.flow"
+      v-if="open.flow && (!open.flow.error || open.flow.status_code)"
       :flow-id="open.flow.id"
       part="response"
       label="Response"
@@ -55,7 +55,7 @@ const emit = defineEmits<{
       :mime="open.flow.mime_type"
     />
 
-    <div v-else class="p-sendview__gone">
+    <div v-else-if="!open.flow" class="p-sendview__gone">
       {{ open.send.status === 'cancelled' ? 'This send was cancelled; nothing came back.' : 'The response is no longer in history (deleted or pruned). The request sent is kept.' }}
     </div>
   </div>

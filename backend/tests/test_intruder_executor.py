@@ -179,7 +179,7 @@ def test_payloads_that_leave_the_scope_are_refused(client: TestClient, workspace
 def test_redirects_are_followed_only_within_scope(client: TestClient, workspace: dict) -> None:
     """
     With follow_redirects, each hop is checked: an in-scope redirect
-    lands, an out-of-scope one is refused after the first hop was sent.
+    lands, an out-of-scope one is not, and the redirect itself is the answer.
     """
 
     with target_server() as target:
@@ -193,7 +193,7 @@ def test_redirects_are_followed_only_within_scope(client: TestClient, workspace:
         paths = target.paths()
 
     assert rows[0]['status_code'] == 200 and rows[0]['error'] is None
-    assert rows[1]['status_code'] is None and rows[1]['sent'] and rows[1]['error'].startswith('Out of scope: evil.example')
+    assert rows[1]['status_code'] == 302 and rows[1]['sent'] and rows[1]['error'].startswith('Redirect not followed: http://evil.example/. Out of scope: evil.example')
     assert paths.count('/landed') == 1
 
 

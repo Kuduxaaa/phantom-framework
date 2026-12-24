@@ -22,6 +22,7 @@ from sqlalchemy import select
 
 from app.config import settings
 from app.core.exceptions import NotFoundError
+from app.core.findings.dedupe import duplicate_key
 from app.models import Finding, Scan, ScanStatus
 from app.schemas.scan import ScanComparison, ScanConfig, ScanCreate, ScanRead
 from app.services.scan_service import ScanService
@@ -91,8 +92,9 @@ class ScanCompareService(ScanService):
         def issues(observed: List[Dict[str, Any]]) -> Dict[Key, Dict[str, Any]]:
             """
             Observations by the finding they are recorded under, so several
-            signatures that matched one weakness count once; those without a
-            finding stay on their own.
+            signatures that matched one weakness count once, and so does one
+            recorded again after it was resolved; those without a finding
+            stay on their own.
             """
 
             found: Dict[Key, Dict[str, Any]] = {}
@@ -104,7 +106,7 @@ class ScanCompareService(ScanService):
                 if row is None:
                     found[key_of(item)] = {**item, 'finding_id': None}
                 else:
-                    found[('finding', str(row.id))] = {'title': row.title, 'severity': row.severity.value, 'url': row.affected_url, 'finding_id': row.id}
+                    found[('finding', duplicate_key(row.target_id, None, row.title, row.affected_url, row.affected_parameter).digest)] = {'title': row.title, 'severity': row.severity.value, 'url': row.affected_url, 'finding_id': row.id}
 
             return found
 

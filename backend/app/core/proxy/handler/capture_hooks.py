@@ -24,6 +24,7 @@ from app.core.proxy.intercept import (
     ResponseMessage,
 )
 
+from app.core.scope_patterns import netloc
 
 
 CLIENT_WATCH_SECONDS = 0.5
@@ -139,7 +140,50 @@ class CaptureMixin(HandlerBase):
         gone:      Optional[Callable[[], bool]] = None,
     ) -> Decision:
         """
-        Hold a message and wait for its decision.
+        Hold a message and wait for its decision. A request that was
+        changed on the way, by a rule or by hand, is judged by strict scope
+        again on the address it now names, and dropped when that is out.
+
+        Args as `_decide`.
+        """
+
+        decision = await self._decide(direction, plan, exchange, request, response, gone)
+        message = decision.message
+
+        if direction != 'request' or decision.action is not Action.FORWARD or not isinstance(message, RequestMessage) or message.url == exchange.url:
+            return decision
+
+        if not await self._leaves_scope(exchange, message.url):
+            return decision
+
+        self._apply_request(exchange, message, message.headers)
+
+        return Decision(Action.DROP, ReleaseReason.SCOPE, message)
+
+    async def _leaves_scope(self, exchange: CapturedExchange, url: str) -> bool:
+        """
+        Whether strict scope refuses a changed address, on the host it
+        names or on the one the connection already goes to.
+        """
+
+        parts = urlsplit(url)
+        port = parts.port or (443 if parts.scheme == 'https' else 80)
+        target = (parts.path or '/') + (f'?{parts.query}' if parts.query else '')
+        connected = f'{exchange.scheme}://{netloc(exchange.scheme, exchange.host, exchange.port)}{target}'
+
+        return await self._refused_by_scope(parts.hostname or exchange.host, port, url) or await self._refused_by_scope(exchange.host, exchange.port, connected)
+
+    async def _decide(
+        self,
+        direction: Direction,
+        plan:      InterceptPlan,
+        exchange:  CapturedExchange,
+        request:   RequestMessage,
+        response:  Optional[ResponseMessage] = None,
+        gone:      Optional[Callable[[], bool]] = None,
+    ) -> Decision:
+        """
+        Rewrite and hold a message.
 
         Match and replace rules run first: a rewritten message is what the
         intercept shows and what is sent unless the user edits it again.

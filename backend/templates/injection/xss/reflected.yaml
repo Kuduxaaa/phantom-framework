@@ -1,6 +1,6 @@
 id: xss-reflected
 name: Reflected XSS - Tag Injection Detection
-version: 1.0
+version: 2.0
 author: Phantom Team
 severity: medium
 info:
@@ -38,13 +38,7 @@ requests:
       payload:
         - "abc<xsshere>abc"
 
-    matchers-condition: and
     matchers:
-      - type: status
-        status:
-          - 200
-
-      - type: word
-        part: body
-        words:
-          - "<xsshere>"
+      - type: markup
+        tags:
+          - "xsshere"

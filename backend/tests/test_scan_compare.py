@@ -74,3 +74,17 @@ def test_compare_counts_a_weakness_once_and_survives_a_deleted_finding(client: T
     assert [(item['title'], item['finding_id']) for item in compared['new']] == [('Reflected XSS', finding['id'])]
     assert [(item['title'], item['finding_id']) for item in compared['persisting']] == [('Leak', None)]
     assert compared['gone'] == []
+
+
+def test_an_issue_recorded_again_is_still_present_not_new(client: TestClient, workspace: dict) -> None:
+    host = target(client, '127.0.0.1')
+    url = 'http://127.0.0.1/search'
+    old, again = (client.post(f'{workspace_url()}/findings', json={'target_id': host['id'], 'title': 'Reflected XSS', 'affected_url': url}).json()['id'] for _ in range(2))
+    seen = {'signature_pk': None, 'title': 'Reflected XSS', 'severity': 'high', 'url': url}
+
+    stored_scan(client, host['id'], [{**seen, 'finding_id': old}])
+    second = stored_scan(client, host['id'], [{**seen, 'finding_id': old}, {**seen, 'finding_id': again}])
+
+    compared = client.get(f'{workspace_url()}/scans/{second}/compare').json()
+
+    assert compared['new'] == [] and [item['title'] for item in compared['persisting']] == ['Reflected XSS'] and compared['gone'] == []

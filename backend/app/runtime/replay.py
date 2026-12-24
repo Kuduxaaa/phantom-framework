@@ -17,7 +17,8 @@ The path and query leave as they are written, dot segments included
 (`app/core/wire_url.py`).
 
 With `follow_redirects`, every hop goes through `check` before it is
-sent; a refused hop ends the exchange with the reason as its error. With
+sent; a refused hop is not followed: the redirect that asked for it is
+kept as the answer, with the reason as its error. With
 `exact`, the request is written as it is (`app/core/exact_http.py`):
 method, target, version, header order and framing, right or wrong. Only a
 missing Host is added, and not to an HTTP/1.0 request.
@@ -32,6 +33,7 @@ import httpx
 from app.core.exact_http import Exchanger, ExactError, ExactRequest, Refused
 from app.core.network_errors import network_failure
 from app.core.proxy.capture import BodyBuffer, CapturedExchange
+from app.core.redirects import not_followed, send_following
 from app.core.repeater.limits import MAX_REDIRECTS
 from app.core.tls import UpstreamTLSPolicy, tls_failure_message
 from app.core.upstream_proxy import current_upstream
@@ -134,7 +136,11 @@ async def perform_exact(call: ReplayCall, exchange: CapturedExchange, policy: Up
         exchange.status_code = status
         exchange.response_headers = headers
 
-    exchanger = Exchanger(policy.context, call.timeout, head, exchange.response.feed, check, MAX_REDIRECTS if call.follow_redirects else 0)
+    refused: List[str] = []
+    exchanger = Exchanger(
+        policy.context, call.timeout, head, exchange.response.feed, check, MAX_REDIRECTS if call.follow_redirects else 0,
+        lambda url, reason: refused.append(not_followed(url, reason)),
+    )
 
     request = ExactRequest(
         method  = call.method,
@@ -148,7 +154,7 @@ async def perform_exact(call: ReplayCall, exchange: CapturedExchange, policy: Up
     try:
         await exchanger.send(request)
 
-        return exchange.finish()
+        return exchange.finish(refused[0] if refused else None)
 
     except Refused as error:
         return exchange.finish(str(error))
@@ -174,42 +180,36 @@ async def perform(call: ReplayCall, exchange: CapturedExchange, policy: Upstream
     if call.exact:
         return await perform_exact(call, exchange, policy)
 
-    async def hook(request: httpx.Request) -> None:
-        """
-        Check a hop before it is sent.
-
-        Raises:
-            Refused: The destination is not allowed.
-        """
-
-        reason = call.check(request.url.host, str(request.url)) if call.check else None
-
-        if reason is not None:
-            raise Refused(reason)
+    async def admit(host: str, url: str) -> Optional[str]:
+        return call.check(host, url) if call.check else None
 
     verify = policy.context(exchange.host)
     transport = upstream_transport(current_upstream(), verify)
 
     client_options = {
-        'verify':           verify,
+        'verify':      verify,
         **({'transport': transport} if transport is not None else {}),
-        'follow_redirects': call.follow_redirects,
-        'max_redirects':    MAX_REDIRECTS,
-        'timeout':          call.timeout,
-        'trust_env':        False,
-        'event_hooks':      {'request': [*([hook] if call.check else []), send_as_typed]},
+        'timeout':     call.timeout,
+        'trust_env':   False,
+        'event_hooks': {'request': [send_as_typed]},
     }
 
     try:
         async with httpx.AsyncClient(**client_options) as client:
-            async with client.stream(call.method, call.url, headers=call.wire, content=call.body or None, extensions=as_typed(call.url)) as response:
+            request = client.build_request(call.method, call.url, headers=call.wire, content=call.body or None, extensions=as_typed(call.url))
+            response, refused = await send_following(client, request, MAX_REDIRECTS if call.follow_redirects else 0, admit)
+
+            try:
                 exchange.status_code = response.status_code
                 exchange.response_headers = raw_pairs(response.headers)
 
                 async for chunk in response.aiter_raw():
                     exchange.response.feed(chunk)
 
-        exchange.finish()
+            finally:
+                await response.aclose()
+
+        exchange.finish(refused)
 
     except Refused as error:
         exchange.finish(str(error))

@@ -16,6 +16,8 @@ from pathlib import Path
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 from urllib.parse import urldefrag, urlsplit
 
+import httpx
+
 from sqlalchemy import func, select
 
 from app.core.agents.context import current_principal, in_agent_call, require
@@ -26,7 +28,7 @@ from app.core.browser.tab import Activity, Tab
 from app.core.exceptions import ApprovalRequiredError, InvalidStateError, InvalidValueError, NotFoundError, PermissionDeniedError, PhantomError, ScopeViolationError
 from app.core.scope import extract_host
 from app.core.scope_resolve import resolved_refusal
-from app.models import BrowserStep, ProxyFlow, SessionProfile, Workspace, current_workspace
+from app.models import BrowserStep, Finding, ProxyFlow, SessionProfile, Workspace, current_workspace
 from app.runtime.browser_drive import MAIN, BrowserDriveRuntime, Seat
 from app.runtime.safety import refuse_if_halted
 from app.repositories.reach import own_policy
@@ -80,6 +82,42 @@ def own_url(value: str) -> str:
         raise InvalidValueError('Only http and https addresses are opened', details={'field': 'url'})
 
     return url
+
+
+MAX_NOTE = 200
+
+PROOF_PAYLOADS = ('\'"></title></textarea></script><img src=x onerror=alert(48213)>', "'-alert(48213)-'")
+"""
+Payloads that open a dialog: one that leaves text, an attribute or a
+script, and one that stays inside a script's string.
+"""
+
+
+def clipped(text: str, limit: int) -> str:
+    """
+    A text cut to a length, marked where it was cut.
+    """
+
+    return text if len(text) <= limit else f'{text[:limit - 1]}…'
+
+
+def proof_addresses(finding: Finding) -> List[str]:
+    """
+    The addresses to try for a cross-site scripting finding: those that
+    matched with a payload that opens a dialog, then its parameter with
+    payloads that do. Without a parameter, the address as it is.
+    """
+
+    url = finding.affected_url
+    matches = (finding.evidence or {}).get('matches') if isinstance(finding.evidence, dict) else None
+    matched = [str(httpx.URL(item['url'])) for item in matches or [] if item.get('method', 'GET') == 'GET' and 'alert' in str(item.get('payload') or '') and str(item.get('url', '')).startswith(('http://', 'https://'))]
+    crafted = []
+
+    if finding.affected_parameter and (finding.cwe_id in (None, 'CWE-79')):
+        base = httpx.URL(matched[0] if matched else url)
+        crafted = [str(base.copy_set_param(finding.affected_parameter, payload)) for payload in PROOF_PAYLOADS]
+
+    return [*matched[:1], *crafted] or [url]
 
 
 def user_only() -> None:
@@ -626,8 +664,8 @@ class BrowserDriveService(BaseService):
         await links.get(payload.finding_id)
 
         did = f'{step.action} {step.target or ""}'.strip()
-        said = f'Browser ({step.session}): {did}' + (f'. Code from the address ran and opened a dialog: "{step.proof}"' if step.proof else '')
-        note = payload.note or said
+        said = (f'Code from the address ran and opened a dialog: "{step.proof}". ' if step.proof else '') + f'Browser ({step.session}): {did}'
+        note = clipped(payload.note or said, MAX_NOTE)
         flows = [item['flow_id'] for item in step.requests if item.get('flow_id') and item['kind'] in LINKED_KINDS][:MAX_LINKED]
         file, picture, url, proof = None, step.picture, step.url, step.proof
 
@@ -635,21 +673,22 @@ class BrowserDriveService(BaseService):
             image = await self.step_picture(step_id)
             host = extract_host(url or '') or 'page'
             file = await self.files.files.upload(f'browser-{"proof" if proof else "step"}-{host.replace(":", "-")}-{step_id}.jpg', None, single(image), declared=len(image))
-            await self.files.attachments.attach(AttachmentCreate(file_id=file.id, kind='finding', object_id=payload.finding_id, note=note[:2000]))
+            await self.files.attachments.attach(AttachmentCreate(file_id=file.id, kind='finding', object_id=payload.finding_id, note=note))
 
         linked = []
 
         for flow_id in dict.fromkeys(flows):
             if await self.session.get(ProxyFlow, flow_id) is not None:
-                await links.link(payload.finding_id, flow_id, note[:200])
+                await links.link(payload.finding_id, flow_id, note)
                 linked.append(flow_id)
 
         return BrowserEvidenceRead(finding_id=payload.finding_id, file=file, linked_flow_ids=linked)
 
     async def prove(self, finding_id: int) -> BrowserProof:
         """
-        Open a finding's address in a clean session and see whether code
-        from it runs. A proof is attached to the finding.
+        Open a finding's address in a clean session, with the payload that
+        found it or one that opens a dialog, and see whether code from it
+        runs. A proof is attached to the finding.
         """
 
         require(Resource.TESTING, Action.EXECUTE)
@@ -667,7 +706,11 @@ class BrowserDriveService(BaseService):
         name = f'{PROOF_SESSION} {finding_id}'
 
         try:
-            result = await self.open(name, BrowserOpen(url=url))
+            for address in proof_addresses(finding):
+                result = await self.open(name, BrowserOpen(url=address))
+
+                if result.step.proof:
+                    break
 
         finally:
             await self._quiet(self.drive.close_seat(name))

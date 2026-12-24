@@ -49,17 +49,20 @@ const emit = defineEmits<{
 
     <div v-else-if="result?.send?.status === 'cancelled'" class="p-repeater__state">Cancelled. Nothing was recorded.</div>
 
-    <PRequestFailure v-else-if="result?.flow?.error" :error="result.flow.error" :host="result.flow.host" />
+    <PRequestFailure v-else-if="result?.flow?.error && !result.flow.status_code" :error="result.flow.error" :host="result.flow.host" />
 
-    <PMessageView
-      v-else-if="result?.flow"
-      :flow-id="result.flow.id"
-      part="response"
-      :label="`${result.flow.duration_ms ?? 0} ms · ${formatBytes(result.flow.response_size)}`"
-      :head="responseHead(result.flow)"
-      :body="result.flow.response_body"
-      :mime="result.flow.mime_type"
-    />
+    <template v-else-if="result?.flow">
+      <PRequestFailure v-if="result.flow.error" :error="result.flow.error" :host="result.flow.host" answered />
+
+      <PMessageView
+        :flow-id="result.flow.id"
+        part="response"
+        :label="`${result.flow.duration_ms ?? 0} ms · ${formatBytes(result.flow.response_size)}`"
+        :head="responseHead(result.flow)"
+        :body="result.flow.response_body"
+        :mime="result.flow.mime_type"
+      />
+    </template>
 
     <div v-else-if="result?.send" class="p-repeater__state">The response of the last send is no longer in history.</div>
 

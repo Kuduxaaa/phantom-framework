@@ -24,6 +24,7 @@ from app.models.scan_schedule import ScanSchedule
 from app.schemas.scan import ScanConfig, ScanCreate, ScheduleCreate, ScheduleRead, ScheduleUpdate
 from app.services.scan_service import ScanService
 from app.services.target_service import TargetService
+from app.services.workspace_service import WorkspaceService
 from app.utils.logger import logger
 
 
@@ -70,12 +71,16 @@ class ScanScheduleService(ScanService):
         """
         Add a schedule; its first run is due after `first_in_minutes`
         (default: one interval from now).
+
+        Raises:
+            ScopeViolationError: The address is out of scope now.
         """
 
         user_only('Scheduling scans')
 
         target = await TargetService(self.session, self.bus).get(payload.target_id)
         self.registry.validate(payload.config.engines)
+        self.admit(payload.url or f'https://{target.identifier}', await WorkspaceService(self.session, self.bus).get())
 
         first = now() + (timedelta(minutes=payload.first_in_minutes) if payload.first_in_minutes is not None else timedelta(hours=payload.every_hours))
         row = ScanSchedule(

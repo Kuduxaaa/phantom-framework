@@ -122,6 +122,9 @@ class Exchanger:
         feed: Receives the final response body.
         check: Why a destination (host, url) is refused, or None.
         max_redirects: Redirects to follow; 0 follows none.
+        refused: Receives the address and reason of a redirect that is not
+            followed because its destination is not allowed; the answer
+            that asked for it is then the final one.
     """
 
     context:       Callable[[str], ssl.SSLContext]
@@ -130,6 +133,7 @@ class Exchanger:
     feed:          Callable[[bytes], None]
     check:         Optional[Callable[[str, str], Awaitable[Optional[str]]]] = None
     max_redirects: int = 0
+    refused:       Optional[Callable[[str, str], None]] = None
 
     async def send(self, request: ExactRequest) -> None:
         """
@@ -141,6 +145,11 @@ class Exchanger:
             ssl.SSLError: The TLS handshake failed.
         """
 
+        reason = await self._reason(request)
+
+        if reason is not None:
+            raise Refused(reason)
+
         for _ in range(self.max_redirects + 1):
             following = await self._once(request, self.max_redirects > 0)
 
@@ -150,6 +159,13 @@ class Exchanger:
             request = following
 
         raise TooManyRedirects(f'more than {self.max_redirects} redirects')
+
+    async def _reason(self, request: ExactRequest) -> Optional[str]:
+        """
+        Why a request may not be sent, or None.
+        """
+
+        return await self.check(urlsplit(request.url).hostname or '', request.url) if self.check is not None else None
 
     async def _once(self, request: ExactRequest, follow: bool) -> Optional[ExactRequest]:
         """
@@ -161,11 +177,6 @@ class Exchanger:
         host = parts.hostname or ''
         port = parts.port or DEFAULT_PORTS[parts.scheme.lower()]
 
-        reason = await self.check(host, request.url) if self.check is not None else None
-
-        if reason is not None:
-            raise Refused(reason)
-
         reader, writer = await self._connect(parts.scheme.lower(), host, port)
 
         try:
@@ -175,7 +186,13 @@ class Exchanger:
             following = redirected(request, status, headers) if follow else None
 
             if following is not None:
-                return following
+                reason = await self._reason(following)
+
+                if reason is None:
+                    return following
+
+                if self.refused is not None:
+                    self.refused(following.url, reason)
 
             self.head(status, headers)
             await self._body(reader, request.method, status, headers)

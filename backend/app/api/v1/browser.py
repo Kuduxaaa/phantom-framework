@@ -47,12 +47,12 @@ async def browser_status(container: ContainerDep) -> BrowserStatus:
 @router.post('/browser', response_model=BrowserSessionRead)
 async def launch_browser(container: ContainerDep) -> BrowserSessionRead:
     """
-    Open the workspace's research browser (or return the running one). The
-    proxy must be capturing into this workspace.
+    Open the workspace's research browser (or return the running one),
+    capturing its traffic.
     """
 
     refuse_agents()
-    session = read(container.browser.launch())
+    session = read(await container.browser.open())
     await container.drive.announce()
 
     return session

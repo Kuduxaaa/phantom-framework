@@ -184,15 +184,19 @@ class ProxyService(BaseService):
         Hosts seen in the workspace's history.
 
         Returns:
-            Hosts with request counts.
+            Hosts with request counts, most requested first. A host counts
+            as in scope when any of its requests does.
         """
 
         await self.workspace.get()
 
-        return [
-            HostSummary(host=host, in_scope=in_scope, count=count)
-            for host, in_scope, count in await self.flows.all_hosts()
-        ]
+        found: Dict[str, HostSummary] = {}
+
+        for host, in_scope, count in await self.flows.all_hosts():
+            known = found.get(host)
+            found[host] = HostSummary(host=host, in_scope=in_scope or (known is not None and known.in_scope), count=count + (known.count if known is not None else 0))
+
+        return sorted(found.values(), key=lambda item: -item.count)
 
     async def clear(self) -> FlowClearResult:
         """

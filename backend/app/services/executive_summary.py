@@ -12,7 +12,7 @@ is a short document for a status update.
 import statistics
 
 from datetime import date, datetime, timedelta, timezone
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel
 from sqlalchemy import func, select
@@ -89,6 +89,17 @@ class ExecutiveSummary(BaseModel):
     scope:        ScopeRead
 
 
+def scope_counts(rules: Dict[str, Any]) -> ScopeRead:
+    """
+    How many rules let addresses in and keep them out, hosts and URLs.
+    """
+
+    def count(*names: str) -> int:
+        return sum(len(rules.get(name) or []) for name in names)
+
+    return ScopeRead(included=count('in', 'in_urls'), excluded=count('out', 'out_urls'))
+
+
 def week_of(day: date) -> date:
     """
     The Monday of a day's week.
@@ -158,7 +169,7 @@ class ExecutiveSummaryService:
             trend        = trend,
             remediation  = remediation,
             coverage     = await self.coverage(today),
-            scope        = ScopeRead(included=len((workspace.scope_rules or {}).get('in') or []), excluded=len((workspace.scope_rules or {}).get('out') or [])),
+            scope        = scope_counts(workspace.scope_rules or {}),
         )
 
     async def resolutions(self, finding_ids: List[int]) -> Dict[int, date]:

@@ -1,10 +1,12 @@
 id: xss-via-header
 name: XSS via HTTP Request Headers
-version: 1.0
+version: 2.0
 author: Phantom Team
 severity: medium
 info:
   cwe-id: CWE-79
+  limitations: >
+    An attacker cannot set these headers in someone else's browser; it matters where the answer is cached or the value is stored.
 description: >
   Detects cross-site scripting via HTTP request headers. Some applications
   reflect header values (e.g., custom headers, User-Agent) in their HTML
@@ -29,26 +31,7 @@ requests:
       X-Custom-Test: "<xssHere>"
       Referer: "<xssHere>"
 
-    matchers-condition: and
     matchers:
-      - type: status
-        status:
-          - 200
-
-      - type: word
-        part: body
-        words:
-          - "<xssHere>"
-
-  - method: GET
-    path:
-      - "/"
-
-    headers:
-      X-Custom-Test: "<xssHere>"
-
-    matchers:
-      - type: word
-        part: header
-        words:
-          - "<xssHere>"
+      - type: markup
+        tags:
+          - "xsshere"

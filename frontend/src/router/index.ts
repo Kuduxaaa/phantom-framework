@@ -167,7 +167,9 @@ const routes: RouteRecordRaw[] = [
   },
   {
     path: '/:pathMatch(.*)*',
-    redirect: '/',
+    name: 'missing',
+    meta: { title: 'Page not found' },
+    component: () => import('@/views/MissingView.vue'),
   },
 ]
 

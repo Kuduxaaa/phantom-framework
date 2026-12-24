@@ -23,7 +23,7 @@ from sqlalchemy import select
 from app.core.agents.context import current_principal, in_agent_call, require
 from app.core.agents.permissions import Action, Resource
 from app.core.engagement import rules_from
-from app.core.exceptions import InvalidValueError, NotFoundError, PermissionDeniedError
+from app.core.exceptions import ConflictError, InvalidValueError, NotFoundError, PermissionDeniedError
 from app.core.scope_entries import effective_rules, entry_from, same_rules
 from app.models import ScopeEntryRecord, Workspace, current_workspace
 from app.repositories import ScopeEntryRepository, rescope_assets
@@ -93,6 +93,7 @@ class ScopeService(BaseService):
         Raises:
             PermissionDeniedError: An agent adding an inclusion.
             InvalidValueError: A malformed entry, or too many.
+            ConflictError: The same entry is already there.
         """
 
         require(Resource.ENGAGEMENT, Action.UPDATE)
@@ -107,6 +108,9 @@ class ScopeService(BaseService):
 
         if len(rows) >= MAX_ENTRIES:
             raise InvalidValueError(f'A workspace holds at most {MAX_ENTRIES} scope entries', details={'limit': MAX_ENTRIES})
+
+        if any(entry_of(row) == entry for row in rows):
+            raise ConflictError(f'{entry.value} is already in the scope rules', details={'value': entry.value})
 
         principal = current_principal()
         row = ScopeEntryRecord(actor='agent' if principal is not None and principal.is_agent else 'user', **values_of(entry))

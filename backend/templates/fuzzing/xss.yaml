@@ -1,14 +1,14 @@
 id: fuzz-param-xss
 name: XSS - Parameter Fuzzing
-version: 1.0
+version: 2.0
 author: Phantom Team
 severity: medium
 info:
   cwe-id: CWE-79
 description: >
-  Fuzzes common parameter names with XSS probe markers and checks if they
-  are reflected unencoded in HTML responses. Tests single quotes, double
-  quotes, backticks, and HTML tag markers across typical input parameters.
+  Fuzzes common parameter names with a marker tag, alone and after a quote
+  that closes an attribute, and checks that it becomes an element of the
+  page.
 
 tags:
   - xss
@@ -39,25 +39,13 @@ requests:
     attack: batteringram
     payloads:
       payload:
-        - "'xsshere"
         - "<xsshere>"
-        - '"xsshere'
-        - "`xsshere"
+        - '"><xsshere>'
+        - "'><xsshere>"
 
-    matchers-condition: and
     matchers:
-      - type: status
-        status:
-          - 200
-
-      - type: regex
-        regex:
-          - "(?i)(''|\"\"|``)xsshere|<xsshere>"
-        condition: or
-
-      - type: word
-        part: header
-        words:
-          - "text/html"
+      - type: markup
+        tags:
+          - "xsshere"
 
 stop-at-first-match: true

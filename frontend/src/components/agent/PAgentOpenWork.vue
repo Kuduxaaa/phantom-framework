@@ -3,6 +3,7 @@
  * The open conversation's open work as a small header indicator: shown
  * only while tasks run or approvals wait ("2 open" with a small pulse),
  * opening a popover that lists them.
+ * A task stopped at an approval counts once, as the approval.
  * The tasks and approval cards themselves stay inline in the thread.
  */
 
@@ -18,8 +19,8 @@ import { maskText } from '@/utils/secrets'
 const conversations = useAgentConversationsStore()
 const work = useAgentWorkStore()
 
-const open = computed(() => work.openTasksOf(conversations.activeId))
 const waiting = computed(() => work.approvals.filter((item) => item.state === 'pending' && item.conversation_id === conversations.activeId))
+const open = computed(() => work.openTasksOf(conversations.activeId).filter((task) => !waiting.value.length || task.state !== 'awaiting_approval'))
 const count = computed<number>(() => open.value.length + waiting.value.length)
 </script>
 

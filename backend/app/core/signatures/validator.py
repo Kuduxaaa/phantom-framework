@@ -8,7 +8,7 @@ class SignatureValidator:
     
     REQUIRED_FIELDS = ['id', 'name']
     VALID_SEVERITIES = ['info', 'low', 'medium', 'high', 'critical']
-    VALID_MATCHER_TYPES = ['word', 'regex', 'status', 'size', 'binary', 'dsl']
+    VALID_MATCHER_TYPES = ['word', 'regex', 'status', 'size', 'binary', 'dsl', 'markup']
     VALID_EXTRACTOR_TYPES = ['regex', 'kval', 'json', 'xpath', 'dsl']
     VALID_PARTS = ['body', 'header', 'all', 'raw', 'request', 'response', 'interactsh_protocol', 'interactsh_request']
     VALID_CONDITIONS = ['and', 'or']
@@ -151,6 +151,9 @@ class SignatureValidator:
             if matcher_type == 'dsl' and not matcher.get('dsl'):
                 errors.append(f'{prefix} Matcher {idx}: DSL matcher requires "dsl" field'.strip())
             
+            if matcher_type == 'markup' and not (matcher.get('script') or matcher.get('tags')):
+                errors.append(f'{prefix} Matcher {idx}: Markup matcher requires "script" or "tags"'.strip())
+
             part = matcher.get('part', 'body')
             if part not in SignatureValidator.VALID_PARTS:
                 errors.append(f'{prefix} Matcher {idx}: Invalid part "{part}"'.strip())

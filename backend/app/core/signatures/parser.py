@@ -235,6 +235,11 @@ class SignatureParser:
                 
             elif matcher_type == 'dsl':
                 normalized_matcher['dsl'] = matcher.get('dsl', [])
+
+            elif matcher_type == 'markup':
+                for key in ('script', 'tags'):
+                    values = matcher.get(key, [])
+                    normalized_matcher[key] = [values] if isinstance(values, str) else values
             
             if isinstance(normalized_matcher.get('words'), str):
                 normalized_matcher['words'] = [normalized_matcher['words']]

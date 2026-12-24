@@ -2,6 +2,8 @@ import re
 
 from typing import Dict, Any, List, Optional
 
+from app.core.signatures.markup import match_markup
+
 
 class MatcherEngine:
     """
@@ -69,6 +71,15 @@ class MatcherEngine:
             
         elif matcher_type == 'dsl':
             result = MatcherEngine._match_dsl(matcher, response, dsl_engine)
+
+        elif matcher_type == 'markup':
+            result = match_markup(
+                response.get('headers', {}),
+                response.get('body', '') or '',
+                [str(text) for text in matcher.get('script', [])],
+                [str(name) for name in matcher.get('tags', [])],
+                matcher.get('condition', 'or') == 'and',
+            )
         
         return not result if negative else result
     

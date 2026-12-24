@@ -22,12 +22,12 @@ from app.core.proxy.capture import CapturedExchange, header_pairs
 from app.core.proxy.errors import bad_gateway, gateway_timeout
 from app.core.proxy.framing import reframe_headers
 from app.core.upstream_proxy import UpstreamProxyError
-from app.core.proxy.handler.base import logger
+from app.core.proxy.handler.base import logger, scope_refusal
 from app.core.proxy.handler.plain_hold import PlainHoldMixin
 from app.core.proxy.handler.relayed import FILLED_IN, RelayedResponse, every_value, written_url
 from app.core.proxy.handler.wire import log_headers
 from app.core.proxy.headers import strip_hop_by_hop
-from app.core.proxy.intercept import DROPPED, Action, RequestMessage
+from app.core.proxy.intercept import BLOCKED, DROPPED, Action, ReleaseReason, RequestMessage
 from app.core.proxy.transport import stream_body
 from app.core.tls import tls_failure_message
 from app.core.wire_url import wire_target
@@ -111,6 +111,13 @@ class PlainHTTPMixin(PlainHoldMixin):
 
             if decision.action is Action.DROP:
                 exchange.request.feed(body)
+
+                if decision.reason is ReleaseReason.SCOPE:
+                    blocked = exchange.url.partition('?')[0]
+                    self._emit(exchange, BLOCKED)
+
+                    return scope_refusal(blocked)
+
                 self._emit(exchange, DROPPED)
 
                 return bad_gateway('Request dropped in intercept')

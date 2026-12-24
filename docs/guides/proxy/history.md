@@ -156,14 +156,14 @@ The search field (and `search` on the route, saved views and the
 | `status:404`, `status:4xx` | A response status, or a family |
 | `method:post`, `host:api`, `path:/orders`, `port:8443` | That part of the request |
 | `type:json` | Response content type containing `json` |
-| `body:token` or `body:"session expired"` | Request or response body containing the text |
+| `body:token` or `body:"session expired"` | Request or response body containing the text, in either case |
 | `since:2026-11-30`, `until:2026-11-30T18:00` | Captured on or after, or before; a date covers the whole day (UTC) |
 | `source:browser`, `source:repeater`, `source:intruder`, `source:import`, `source:scan` | Traffic of one origin: captured by the proxy, sent from the workstation (Repeater, replay), saved attack results, imported HAR, or requests a scan sent with Record requests in history on |
 | `label:admin`, `label:none` | Traffic captured under a session label (case-insensitive), or without one |
 
 Operators combine with each other and with words. Quotes keep spaces in
-a value; an operator Phantom does not know stays a word. `body:` looks
-at stored bytes as captured, so a compressed response body is only found
+a value; an operator Phantom does not know stays a word. Letter case
+never matters. `body:` looks at stored bytes as captured, so a compressed response body is only found
 by what it contains compressed; new requests matching a `body:` search
 appear when the list reloads.
 

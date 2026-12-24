@@ -1,6 +1,6 @@
 id: xss-polyglot
 name: XSS Polyglot Payload Detection
-version: 1.0
+version: 2.0
 author: GochaOqradze, BRuteLogic, RodoAssis
 severity: medium
 info:
@@ -31,13 +31,9 @@ requests:
       payload:
         - "JavaScript://%250Aalert?.(1)//'/*\\'/*\\/*\"/*\\\"/*`/*\\`/*%26apos;)/*<!--></Title/</Style/</Script/</textArea/</iFrame/</noScript>\\74k<K/contentEditable/autoFocus/OnFocus=/*${/*/;{/**/(alert)(1)}//><Base/Href=//X55.is\\76-->"
 
-    matchers-condition: or
     matchers:
-      # Only an unescaped tag the polyglot injected counts: the payload
-      # reflected as text (escaped < and >) is not executable.
-      - type: regex
-        part: body
-        regex:
-          - "<K/contentEditable/autoFocus/OnFocus="
-          - "<Base/Href=//X55\\.is"
-        condition: or
+      # Only a payload the browser would run counts: reflected as text, in a
+      # quoted attribute or in a plain text answer it does nothing.
+      - type: markup
+        script:
+          - "(alert)(1)"

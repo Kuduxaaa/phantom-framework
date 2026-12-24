@@ -11,7 +11,7 @@ WebSocket session is read frame by frame from a copy (`ws_capture`).
 import asyncio
 
 from app.core.proxy.framing import allows_body, header_has
-from app.core.proxy.handler.base import SCOPE_REFUSAL, logger
+from app.core.proxy.handler.base import logger
 from app.core.proxy.handler.bodies import relay_body, relay_request_body
 from app.core.proxy.handler.connect import TUNNEL_ERRORS
 from app.core.proxy.handler.tunnel_hold import TunnelHoldMixin
@@ -59,19 +59,6 @@ class TunnelMixin(TunnelHoldMixin, WsCaptureMixin):
 
             except Exception:
                 pass
-
-    @staticmethod
-    async def _refuse_by_scope(client_writer: asyncio.StreamWriter, url: str) -> None:
-        """
-        Answer a request strict scope refuses inside a tunnel; nothing is
-        sent upstream or recorded, and the connection ends.
-        """
-
-        body = SCOPE_REFUSAL.format(what=url.partition('?')[0]).encode('utf-8')
-        head = f'HTTP/1.1 403 Forbidden\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {len(body)}\r\nX-Phantom-Blocked: scope\r\nConnection: close\r\n\r\n'
-
-        client_writer.write(head.encode('ascii') + body)
-        await client_writer.drain()
 
     async def _relay_one(
         self,

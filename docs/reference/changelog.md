@@ -9,6 +9,31 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **Cross-site scripting is reported where it can run.** Signatures read a
+  page the way a browser does, so a payload that comes back encoded, in a
+  comment or inside a text field is no longer a finding. Signatures can use
+  the same check, the `markup` matcher
+  ([Matchers](./signatures/matchers.md)).
+- **Browser proof tries the finding's payload.** It opens the address with a
+  payload that shows a dialog, instead of the bare address, and attaches the
+  picture when code ran.
+- **Strict scope holds after an edit.** A request changed in intercept, or by
+  a match and replace rule, is checked again on its new address and is not
+  sent when that is out of scope.
+- **A redirect out of scope keeps its answer.** Repeater and Intruder show
+  the response that asked for the redirect and say why it was not followed.
+- **The research browser starts capturing by itself** when capturing is off.
+- **The assistant is told how input came back.** Results of its requests say
+  whether a value ran, was encoded or only shown, and a browser step says
+  whether code ran.
+- **Counts that agree.** Importing your own export does not repeat scanner
+  findings, a comparison lists an issue once, the summary counts URL rules,
+  a host appears once in Overview, and the Timeline says how many requests
+  it covers and loads older ones.
+- **`body:` searches ignore letter case.**
+- **The report check flags a severity that contradicts the CVSS score.**
+- **An address that does not exist says so** instead of opening the agent,
+  and a schedule for an address out of scope is refused when it is made.
 - **Scans report what they did not test.** A scan that runs out of its
   request budget, or is stopped because testing was turned off, says so
   instead of reading as complete, and a comparison with such a scan does not

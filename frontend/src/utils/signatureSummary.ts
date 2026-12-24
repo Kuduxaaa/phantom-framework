@@ -52,7 +52,7 @@ export interface SignatureSummary {
 
 type Map = { [key: string]: YamlValue }
 
-const VALUE_KEYS = ['words', 'regex', 'status', 'dsl', 'size', 'binary', 'kval', 'json', 'xpath'] as const
+const VALUE_KEYS = ['words', 'regex', 'status', 'dsl', 'size', 'binary', 'kval', 'json', 'xpath', 'script', 'tags'] as const
 
 const PART_LESS = new Set(['dsl', 'status', 'size'])
 

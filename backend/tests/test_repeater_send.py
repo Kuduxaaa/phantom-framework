@@ -128,7 +128,7 @@ def test_target_from_host_header_and_draft_changes_on_send(client: TestClient, w
 def test_redirects_and_content_length_settings(client: TestClient, workspace: dict) -> None:
     """
     Redirects are followed only when asked, every hop scope-checked; a
-    refused hop fails the send. Content-Length is recomputed unless the
+    refused hop is not followed and its redirect is kept as the answer. Content-Length is recomputed unless the
     tab keeps it as written.
     """
 
@@ -151,7 +151,8 @@ def test_redirects_and_content_length_settings(client: TestClient, workspace: di
         lengths = [dict(item['headers']).get('Content-Length') for item in target.received if item['path'] == '/len']
 
     assert stay['status_code'] == 302 and landed['status_code'] == 200
-    assert refused['status'] == 'failed' and 'evil.test' in refused['error'] and 'not in the workspace scope' in refused['error']
+    assert refused['status'] == 'completed' and refused['status_code'] == 302
+    assert refused['error'].startswith('Redirect not followed: http://evil.test/') and 'not sent' not in refused['error']
     assert lengths == ['4', '4']
 
 

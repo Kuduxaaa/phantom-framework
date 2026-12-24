@@ -27,7 +27,7 @@ REQUEST: FrozenSet[str] = frozenset({
 
 MATCHER: FrozenSet[str] = frozenset({
     'type', 'condition', 'part', 'negative', 'name', 'internal', 'words', 'case-insensitive', 'regex', 'status',
-    'size', 'binary', 'dsl',
+    'size', 'binary', 'dsl', 'script', 'tags',
 })
 
 EXTRACTOR: FrozenSet[str] = frozenset({

@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from app.core.findings.formats import from_csv, normal_cwe
 from tests.annotations_support import target, workspace_url
+from tests.notes_support import run_sql
 
 
 SECRET = 'Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJlc2lnbmF0dXJl'
@@ -56,6 +57,18 @@ def test_exports_map_fields_and_mask_secrets(client: TestClient, workspace: dict
     again = client.post(f'{base}/import', json={'format': 'csv', 'content': exported.text, 'dry_run': False}).json()
 
     assert (again['valid'], again['existing'], again['created']) == (1, 1, 0)
+
+
+def test_a_scanner_finding_is_recognised_in_its_own_export(client: TestClient, workspace: dict) -> None:
+    host = target(client, '127.0.0.1')
+    base = f'{workspace_url()}/findings'
+    signature = run_sql(client, 'SELECT id FROM signatures LIMIT 1')[0][0]
+    made = client.post(base, json={'target_id': host['id'], 'title': 'Reflected XSS', 'affected_url': 'http://127.0.0.1/q'}).json()
+    run_sql(client, 'UPDATE findings SET signature_id = :signature WHERE id = :id', signature=signature, id=made['id'])
+
+    again = client.post(f'{base}/import', json={'format': 'json', 'content': client.get(f'{base}/export', params={'format': 'json'}).text, 'dry_run': False}).json()
+
+    assert (again['existing'], again['created']) == (1, 0)
 
 
 def test_sarif_import_previews_then_creates(client: TestClient, workspace: dict) -> None:

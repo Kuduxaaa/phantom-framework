@@ -7,8 +7,8 @@ configure in the browser and no CA to install in the system.
 
 ## Opening it
 
-1. On the Proxy page, start capturing into the workspace.
-2. **Browser** in the Proxy header → **Open research browser**.
+**Browser** in the Proxy header → **Open research browser**. Capturing
+starts with it when it is off.
 
 The browser opens on `http://phantom/`, where the CA check shows that it
 accepts Phantom's certificates. Everything it loads goes through the

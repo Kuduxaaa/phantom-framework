@@ -5,7 +5,7 @@
  * When the upstream certificate could not be verified, it offers to skip
  * verification for that host in one click (saved in Upstream TLS
  * settings) and says to resend; the request itself is never retried
- * silently.
+ * silently. With `answered` an answer did arrive and is shown below it.
  */
 
 import { computed } from 'vue'
@@ -16,10 +16,12 @@ import { coveredBy, isTlsFailure } from '@/utils/upstreamTls'
 interface Props {
   error: string
   host?: string | null
+  answered?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  host: null,
+  host:     null,
+  answered: false,
 })
 
 const tls = useUpstreamTlsStore()
@@ -30,10 +32,10 @@ const covered = computed<string | null>(() => (props.host && tls.settings ? cove
 </script>
 
 <template>
-  <div class="p-failure" :class="{ 'is-tls': tlsFailure }">
+  <div class="p-failure" :class="{ 'is-tls': tlsFailure, 'is-note': answered }">
     <div class="p-failure__line">
       <PIcon :name="tlsFailure ? 'lock' : 'close'" :size="13" />
-      <span>Request failed: {{ reason }}</span>
+      <span><template v-if="!answered">Request failed: </template>{{ reason }}</span>
     </div>
 
     <div v-if="tlsFailure && host" class="p-failure__tls">
@@ -54,6 +56,12 @@ const covered = computed<string | null>(() => (props.host && tls.settings ? cove
   gap: 12px;
   padding: 16px;
   font-size: 12.5px;
+}
+
+.p-failure.is-note {
+  flex: none;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--hair);
 }
 
 .p-failure__line {

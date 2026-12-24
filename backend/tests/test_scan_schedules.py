@@ -53,6 +53,7 @@ def test_schedules_run_through_the_normal_checks(client: TestClient, workspace: 
     created = client.post(base, json={'target_id': host['id'], 'url': 'http://127.0.0.1:9/', 'config': {'engines': ['crawler'], 'crawl': {'depth': 0, 'max_pages': 1}, 'http': {'timeout': 1}}, 'every_hours': 6, 'first_in_minutes': 0})
 
     assert created.status_code == 201, created.text
+    assert client.post(base, json={'target_id': host['id'], 'url': 'http://elsewhere.test/', 'every_hours': 6}).status_code == 422
 
     schedule = created.json()
 

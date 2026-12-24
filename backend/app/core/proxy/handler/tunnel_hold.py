@@ -25,7 +25,8 @@ from app.core.proxy.framing import (
 )
 from app.core.proxy.handler.bodies import buffer_body, send_body
 from app.core.proxy.handler.capture_hooks import CaptureMixin
-from app.core.proxy.intercept import DROPPED, Action, InterceptPlan, RequestMessage, ResponseMessage
+from app.core.proxy.handler.base import SCOPE_REFUSAL
+from app.core.proxy.intercept import BLOCKED, DROPPED, Action, InterceptPlan, ReleaseReason, RequestMessage, ResponseMessage
 from app.core.proxy.upstream import UpstreamConnection
 
 
@@ -33,6 +34,19 @@ class TunnelHoldMixin(CaptureMixin):
     """
     Holding tunnelled requests and responses.
     """
+
+    @staticmethod
+    async def _refuse_by_scope(client_writer: asyncio.StreamWriter, url: str) -> None:
+        """
+        Answer a request strict scope refuses inside a tunnel; nothing is
+        sent upstream or recorded, and the connection ends.
+        """
+
+        body = SCOPE_REFUSAL.format(what=url.partition('?')[0]).encode('utf-8')
+        head = f'HTTP/1.1 403 Forbidden\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {len(body)}\r\nX-Phantom-Blocked: scope\r\nConnection: close\r\n\r\n'
+
+        client_writer.write(head.encode('ascii') + body)
+        await client_writer.drain()
 
     async def _forward_held_request(
         self,
@@ -92,6 +106,14 @@ class TunnelHoldMixin(CaptureMixin):
 
         if decision.action is Action.DROP:
             exchange.request.feed(buffered.data)
+
+            if decision.reason is ReleaseReason.SCOPE:
+                blocked = exchange.url
+                self._emit(exchange, BLOCKED)
+                await self._refuse_by_scope(client_writer, blocked)
+
+                return None
+
             self._emit(exchange, DROPPED)
 
             client_writer.write(error_response('Request dropped in intercept'))

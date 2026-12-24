@@ -45,22 +45,8 @@ from app.core.proxy.handler.own_tls import OwnTLSMixin
 from app.core.proxy.handler.tunnel import TunnelMixin
 from app.core.proxy.handler.websocket import WebSocketMixin
 from app.core.proxy.transport import is_websocket_upgrade
-from app.core.proxy.handler.base import SCOPE_REFUSAL
+from app.core.proxy.handler.base import scope_refusal
 from app.core.scope import extract_port
-
-
-def scope_refusal(what: str) -> web.Response:
-    """
-    The answer to a request strict scope refuses; nothing is sent upstream
-    or recorded.
-    """
-
-    return web.Response(
-        status       = 403,
-        content_type = 'text/plain',
-        text         = SCOPE_REFUSAL.format(what=what),
-        headers      = {'X-Phantom-Blocked': 'scope'},
-    )
 
 
 class ProxyHandler(PlainHTTPMixin, ConnectMixin, TunnelMixin, H2TunnelMixin, WebSocketMixin, OwnTLSMixin):

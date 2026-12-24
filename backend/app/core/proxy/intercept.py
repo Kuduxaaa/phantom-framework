@@ -33,6 +33,8 @@ logger = logging.getLogger('ph-proxy.intercept')
 
 Direction = Literal['request', 'response']
 
+BLOCKED = 'Blocked by strict scope after the request was changed'
+
 DROPPED = 'Dropped in intercept'
 
 
@@ -50,7 +52,8 @@ class ReleaseReason(str, Enum):
     Why a held message was released.
 
     FILTERED is never announced: it marks a message the filter rules did
-    not select, which was forwarded without being held.
+    not select, which was forwarded without being held. SCOPE is not either:
+    strict scope refuses what the message was changed into.
     """
 
     USER      = 'user'
@@ -60,6 +63,7 @@ class ReleaseReason(str, Enum):
     STOPPED   = 'stopped'
     CANCELLED = 'cancelled'
     FILTERED  = 'filtered'
+    SCOPE     = 'scope'
 
 
 @dataclass

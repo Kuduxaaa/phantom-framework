@@ -38,6 +38,7 @@ from app.core.intruder.limits import MAX_REDIRECTS
 from app.core.network_errors import network_failure
 from app.core.proxy.capture import BodyBuffer
 from app.core.proxy.capture_budget import MemoryBudget
+from app.core.redirects import not_followed, send_following
 from app.core.tls import UpstreamTLSPolicy, tls_failure_message
 from app.core.upstream_proxy import current_upstream
 from app.core.upstream_transport import upstream_transport
@@ -142,13 +143,11 @@ class Sender:
 
             client = httpx.AsyncClient(
                 **({'transport': transport} if transport is not None else {}),
-                verify           = verify,
-                follow_redirects = self._options.follow_redirects,
-                max_redirects    = MAX_REDIRECTS,
-                timeout          = self._options.timeout,
-                trust_env        = False,
-                limits           = limits,
-                event_hooks      = {'request': [self._hook, send_as_typed]},
+                verify      = verify,
+                timeout     = self._options.timeout,
+                trust_env   = False,
+                limits      = limits,
+                event_hooks = {'request': [send_as_typed]},
             )
 
             client.headers.clear()
@@ -156,44 +155,35 @@ class Sender:
 
         return self._clients[verified]
 
-    async def _hook(self, request: httpx.Request) -> None:
+    async def _admit(self, host: str, url: str) -> Optional[str]:
         """
-        Check every request the client is about to send, redirects included.
-
-        Raises:
-            Refused: The destination is not allowed.
+        Why a request about to be sent, redirects included, is refused.
         """
 
-        reason = self._check(request.url.host, str(request.url))
+        reason = self._check(host, url)
 
-        if reason is None and self._resolved is not None:
-            reason = await self._resolved(request.url.host)
+        return await self._resolved(host) if reason is None and self._resolved is not None else reason
 
-        if reason is not None:
-            raise Refused(reason)
-
-    async def _exact(self, request: OutgoingRequest, headers: List[Tuple[bytes, bytes]], buffer: BodyBuffer) -> Tuple[int, List[Tuple[str, str]]]:
+    async def _exact(self, request: OutgoingRequest, headers: List[Tuple[bytes, bytes]], buffer: BodyBuffer) -> Tuple[int, List[Tuple[str, str]], Optional[str]]:
         """
         Write a request as rendered, over a connection of its own.
 
         Returns:
-            Status and headers of the response; its body is in `buffer`.
+            Status and headers of the response, and why its redirect was
+            not followed; its body is in `buffer`.
         """
 
         answer: List[Tuple[int, List[Tuple[str, str]]]] = []
-
-        async def check(host: str, url: str) -> Optional[str]:
-            reason = self._check(host, url)
-
-            return await self._resolved(host) if reason is None and self._resolved is not None else reason
+        refused: List[str] = []
 
         exchanger = Exchanger(
             context       = self._tls.context,
             timeout       = self._options.timeout,
             head          = lambda status, received: answer.append((status, received)),
             feed          = buffer.feed,
-            check         = check,
+            check         = self._admit,
             max_redirects = MAX_REDIRECTS if self._options.follow_redirects else 0,
+            refused       = lambda url, reason: refused.append(not_followed(url, reason)),
         )
 
         if request.host_header is None and request.version != 'HTTP/1.0':
@@ -208,7 +198,7 @@ class Sender:
             body    = request.body,
         ))
 
-        return answer[-1]
+        return (*answer[-1], refused[0] if refused else None)
 
     async def close(self) -> None:
         """
@@ -246,18 +236,25 @@ class Sender:
 
             try:
                 if needs_exact(request):
-                    status, received = await self._exact(request, headers, buffer)
+                    status, received, refused = await self._exact(request, headers, buffer)
 
-                    return Exchange(status, received, buffer, elapsed(started), None, attempts)
+                    return Exchange(status, received, buffer, elapsed(started), refused, attempts)
 
-                async with self.client(request.host).stream(request.method, request.url, headers=headers, content=request.body or None, extensions=as_typed(request.url)) as response:
+                client = self.client(request.host)
+                first = client.build_request(request.method, request.url, headers=headers, content=request.body or None, extensions=as_typed(request.url))
+                response, refused = await send_following(client, first, MAX_REDIRECTS if self._options.follow_redirects else 0, self._admit)
+
+                try:
                     status = response.status_code
                     received = raw_pairs(response.headers)
 
                     async for chunk in response.aiter_raw():
                         buffer.feed(chunk)
 
-                return Exchange(status, received, buffer, elapsed(started), None, attempts)
+                finally:
+                    await response.aclose()
+
+                return Exchange(status, received, buffer, elapsed(started), refused, attempts)
 
             except Refused as error:
                 buffer.release()

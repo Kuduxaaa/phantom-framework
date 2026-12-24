@@ -223,7 +223,9 @@ def register(toolkit: Toolkit) -> None:
         settings or MCP endpoints.
 
         Returns:
-            The recorded flow, like flow_get (source "replay").
+            The recorded flow, like flow_get (source "replay"). For values with quotes or tags,
+            `reflected` says what became of each in the answer ("encoded", "runs", ...): rely on it
+            rather than on reading the encoding yourself.
         """
 
         disclosure = await toolkit.disclosure(reveal_secrets)

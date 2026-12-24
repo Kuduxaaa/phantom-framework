@@ -15,7 +15,7 @@ from app.core.agents.context import current_principal
 from app.core.events import EventBus
 from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundError, ScopeViolationError
 from app.engines.registry import EngineRegistry
-from app.models import ExecutionEnvironment, Scan, ScanStatus, ScanType
+from app.models import ExecutionEnvironment, Scan, ScanStatus, ScanType, Workspace
 from app.models.session_profile import SessionProfile
 from app.services.scan_research_model import ensure_model
 from app.services.scan_defaults import defaults as scan_defaults
@@ -150,6 +150,23 @@ class ScanService(BaseService):
 
         return ScanTrafficRead.model_validate((live or {}).get('traffic') or (scan.result_summary or {}).get('traffic') or {})
 
+    @staticmethod
+    def admit(url: str, workspace: Workspace) -> str:
+        """
+        A start address with its scheme, once the scope lets it through.
+
+        Raises:
+            ScopeViolationError: It is out of scope.
+        """
+
+        if '://' not in url:
+            url = f'https://{url}'
+
+        if not workspace.scope.allows(url):
+            raise ScopeViolationError(workspace.scope.refused_name(url), workspace.name)
+
+        return url
+
     async def create(self, payload: ScanCreate) -> ScanRead:
         """
         Validate and queue a scan; without a `config` it uses the saved
@@ -184,13 +201,7 @@ class ScanService(BaseService):
                 f'{target.identifier} is a wildcard; add a concrete host as a target to scan it'
             )
 
-        url = payload.url or f'https://{target.identifier}'
-
-        if '://' not in url:
-            url = f'https://{url}'
-
-        if not workspace.scope.allows(url):
-            raise ScopeViolationError(workspace.scope.refused_name(url), workspace.name)
+        url = self.admit(payload.url or f'https://{target.identifier}', workspace)
 
         self.registry.validate(payload.config.engines)
 

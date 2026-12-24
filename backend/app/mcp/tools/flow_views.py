@@ -2,8 +2,9 @@
 How flows are shaped for agents: disclosed by policy, bodies clipped.
 """
 
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
+from app.core.signatures.markup import reflections
 from app.mcp.disclosure import Disclosure
 from app.schemas.proxy import FlowDetail, MessageBody
 
@@ -45,6 +46,23 @@ def clipped_body(body: Optional[Dict[str, Any]], limit: int) -> Optional[Dict[st
     return body
 
 
+def _reflected(flow: FlowDetail) -> List[Dict[str, str]]:
+    """
+    How values with quotes or tags came back, worked out by reading the
+    page as a browser does, so an agent need not judge the encoding.
+    """
+
+    answer = flow.response_body
+
+    if answer is None or answer.encoding != 'utf-8':
+        return []
+
+    sent = flow.request_body
+    form = sent.content if sent is not None and sent.encoding == 'utf-8' and any(name.lower() == 'content-type' and 'x-www-form-urlencoded' in value.lower() for name, value in flow.request_headers) else None
+
+    return reflections(flow.url, form, dict(flow.response_headers), answer.content)
+
+
 def flow_result(flow: FlowDetail, disclosure: Disclosure, limit: int) -> Dict[str, Any]:
     """
     Serialise a flow for an agent: disclosed by policy, bodies clipped.
@@ -62,6 +80,10 @@ def flow_result(flow: FlowDetail, disclosure: Disclosure, limit: int) -> Dict[st
     """
 
     data = disclosure.flow(flow)
+    reflected = _reflected(flow)
+
+    if reflected:
+        data['reflected'] = reflected
 
     data['request_body'] = clipped_body(data.get('request_body'), limit)
     data['response_body'] = clipped_body(data.get('response_body'), limit)

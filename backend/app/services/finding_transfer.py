@@ -311,7 +311,7 @@ class FindingTransferService(FindingService):
 
         workspace = await current_workspace(self.session)
         known = {
-            duplicate_key(item.target_id, item.signature_id, item.title, item.affected_url, item.affected_parameter)
+            duplicate_key(item.target_id, None, item.title, item.affected_url, item.affected_parameter)
             for item in await self.findings.list_all(FindingFilter())
         }
         errors: List[ImportRowError] = []

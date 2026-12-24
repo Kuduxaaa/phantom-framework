@@ -29,7 +29,7 @@ const composer = {
     aria:       'Approvals: {mode}',
     ask:        'Ask first',
     askHint:    'Anything beyond reading waits for your approval.',
-    bypass:     'Bypass',
+    bypass:     'Runs without asking',
     bypassHint: 'Runs everything the agent is granted without asking, scans and attacks too. Scope and limits still apply.',
   },
 

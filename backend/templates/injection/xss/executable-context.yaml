@@ -1,15 +1,14 @@
 id: xss-reflected-executable
 name: Reflected XSS - Executable Context
-version: 2.1
+version: 3.0
 author: GochaOqradze
 severity: medium
 description: >
   Detects reflected cross-site scripting by injecting context-aware
-  payloads through URL parameters and confirming they are reflected in an
-  executable context: HTML tag injection, attribute breakout, JavaScript
-  context escape, and event handler abuse. Matching validates the
-  reflection is unescaped while suppressing database error and WAF false
-  positives. This checks the server's response only; it does not prove a
+  payloads through URL parameters and parsing the answer as a browser
+  does: only a payload that ends up as running code counts, through tag
+  injection, attribute breakout, JavaScript context escape or a
+  javascript: address. This checks the server's response only; it does not prove a
   purely client-side (DOM) sink.
 
 tags:
@@ -64,51 +63,13 @@ requests:
 
     stop-at-first-match: true
 
-    matchers-condition: and
     matchers:
-      # Response must be HTTP 200
-      - type: status
-        status:
-          - 200
-
-      # Response must be HTML
-      - type: word
-        part: header
-        words:
-          - "text/html"
-
-      # Payload reflected in executable context: an unescaped tag or
-      # attribute carrying the handler, or the payload inside a script.
-      # Escaped reflections (&lt;svg ...) are not executable and do not
-      # match.
-      - type: regex
-        part: body
-        regex:
-          - "<svg/onload=alert\\(1\\)>"
-          - "<img src=x onerror=alert\\(1\\)>"
-          - "<details/open/ontoggle=alert\\(1\\)>"
-          - "<[a-z]+[^>]*\\sautofocus onfocus=alert\\(1\\)"
-          - "<script[^>]*>[^<]*(-alert\\(1\\)-|;alert\\(1\\)//|\\*/alert\\(1\\);/\\*)"
-          - "(href|src|action)=[\"']?javascript:alert\\(1\\)"
-        condition: or
-
-      # Suppress database / application error false positives
-      - type: word
-        part: body
-        negative: true
-        words:
-          - "SQL syntax"
-          - "You have an error in your SQL"
-          - "mysql_"
-          - "MySQLSyntaxErrorException"
-          - "ORA-"
-          - "PG::SyntaxError"
-          - "Unclosed quotation mark"
-          - "sqlite3.OperationalError"
-          - "SQLSTATE["
-          - "Microsoft OLE DB"
-          - "JDBC Exception"
-        condition: or
+      # The page is parsed as a browser does: the injected call counts only
+      # in an event handler, in a script's code or in a javascript: address.
+      # In a quoted attribute, a string or a comment it does nothing.
+      - type: markup
+        script:
+          - "alert(1)"
 
     extractors:
       - type: regex

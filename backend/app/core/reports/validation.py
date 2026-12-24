@@ -25,6 +25,7 @@ are shown but never block. Each issue names the section it concerns.
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
+from app.core.findings.cvss import severity_of
 from app.core.redaction.spans import find_secrets
 from app.core.reports.document import DocSection, ReportDocument
 from app.core.reports.kinds import SectionKind
@@ -111,6 +112,18 @@ def section_checks(document: ReportDocument, spec: TemplateSpec, issues: List[Is
             issues.append(Issue('warning', 'starter_text', f'"{section.title}" still holds the template text', section.id))
 
 
+def rating(score: Optional[str]) -> Optional[str]:
+    """
+    The severity a CVSS score stands for, None without a readable score.
+    """
+
+    try:
+        return severity_of(float(score)).lower() if score else None
+
+    except ValueError:
+        return None
+
+
 def finding_checks(document: ReportDocument, spec: TemplateSpec, issues: List[Issue]) -> None:
     """
     Findings present, existing, validated, unique and evidenced.
@@ -141,6 +154,11 @@ def finding_checks(document: ReportDocument, spec: TemplateSpec, issues: List[Is
 
         elif finding.status in UNVALIDATED:
             issues.append(Issue('warning', 'unvalidated_finding', f'"{finding.title}" is not validated yet ({finding.status})', section.id, {'status': finding.status}))
+
+        rated = rating(finding.cvss_score)
+
+        if rated is not None and rated != finding.severity.lower():
+            issues.append(Issue('warning', 'severity_mismatch', f'"{finding.title}" is rated {finding.severity.lower()}, but its CVSS score {finding.cvss_score} is {rated}', section.id, {'severity': finding.severity, 'cvss_score': finding.cvss_score}))
 
         if not section.evidence and not section.files and not (finding.poc or '').strip() and not finding.matches:
             issues.append(Issue('warning', 'no_evidence', f'"{finding.title}" has no evidence requests, files or steps to reproduce', section.id))

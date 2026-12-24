@@ -78,7 +78,7 @@ class Destinations:
         """
 
         if not self.scope.allows(url):
-            return f'Out of scope: {host} is not in the workspace scope; the request was not sent'
+            return f'Out of scope: {self.scope.refused_name(url)} is not in the workspace scope; the request was not sent'
 
         if self._agent:
             try:

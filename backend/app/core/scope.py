@@ -28,7 +28,7 @@ from typing import Any, FrozenSet, Iterable, List, Mapping, Optional, Tuple
 from urllib.parse import urlsplit
 
 from app.core.scope_entries import UrlPrefix, parse_url
-from app.core.scope_patterns import is_valid_scope_pattern, normalize_host, normalize_scope_pattern, pattern_matches, split_port
+from app.core.scope_patterns import is_valid_scope_pattern, join_port, normalize_host, normalize_scope_pattern, pattern_matches, split_port
 
 
 DEFAULT_PORTS = {'http': 80, 'ws': 80, 'https': 443, 'wss': 443}
@@ -286,10 +286,17 @@ class ScopePolicy:
     def refused_name(self, url: str) -> str:
         """
         What to call an address the scope refuses: the address itself when
-        only its path is out, else its host.
+        only its path is out, the host with its port when another port of
+        it is in, else the host.
         """
 
-        return url.partition('?')[0] if self.covers_host(url) else (extract_host(url) or url)
+        if self.covers_host(url):
+            return url.partition('?')[0]
+
+        host = extract_host(url)
+        port = extract_port(url)
+
+        return join_port(host, port) if host and port is not None and self.covers_host(host) else (host or url)
 
     @property
     def url_hosts(self) -> FrozenSet[str]:

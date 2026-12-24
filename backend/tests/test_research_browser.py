@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import Settings
 from app.core.browser.launch import VENDOR_HOSTS, arguments, find_executable
+from app.core.exceptions import InvalidStateError
 from app.database import build_engine
 from app.main import create_app
 from tests.capture_support import sized_server, start_proxy, stored_flows
@@ -42,9 +43,8 @@ def test_the_command_line_isolates_and_routes_the_browser(tmp_path: Path) -> Non
 
 
 def test_launch_needs_capture_into_the_workspace_and_the_user(client: TestClient, workspace: dict) -> None:
-    refused = client.post(f'{API}/browser')
-
-    assert refused.status_code == 409 and 'capturing' in refused.json()['error']['message']
+    with pytest.raises(InvalidStateError, match='capturing'):
+        client.app.state.container.browser.launch()
 
     status = client.get(f'{API}/browser').json()
 

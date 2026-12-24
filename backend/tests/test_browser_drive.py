@@ -13,6 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 from app.core.agents.presets import FULL_ACCESS
+from app.services.browser_drive import clipped
 from tests.agent_support import issue_token
 from tests.annotations_support import target
 from tests.capture_support import start_proxy, stored_flows
@@ -78,6 +79,11 @@ def ref(page: dict, name: str) -> str:
     return next(item['ref'] for item in page['elements'] if name in item['name'])
 
 
+def test_a_long_note_is_cut_and_marked() -> None:
+    assert clipped('short', 200) == 'short'
+    assert len(clipped('x' * 900, 200)) == 200 and clipped('x' * 900, 200).endswith('…')
+
+
 def test_an_agent_drives_the_browser(headless) -> None:  # noqa: F811
     client, _settings = headless
     client.patch(f'{API}/workspace', json={'name': 'Lab', 'target_domain': '127.0.0.1', 'scope_enabled': True, 'scope_rules': {'in': ['127.0.0.1'], 'out': []}})
@@ -89,9 +95,7 @@ def test_an_agent_drives_the_browser(headless) -> None:  # noqa: F811
         return call(client, token, name, **values)
 
     with shop() as base:
-        assert 'capturing' in tool('browser_open', url=base)['error']['message']
-
-        start_proxy(client)
+        assert client.get(f'{API}/proxy/status').json()['running'] is False
 
         try:
             opened = tool('browser_open', url=base)

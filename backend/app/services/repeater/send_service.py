@@ -27,6 +27,7 @@ import httpx
 from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundError, ScopeViolationError
 from app.core.intruder import OutgoingRequest, RequestError
 from app.core.redaction import in_agent_call
+from app.core.redirects import answered
 from app.core.repeater import outgoing
 from app.core.repeater.limits import MAX_SENDS_PER_TAB
 from app.core.scope_resolve import resolved_refusal
@@ -237,7 +238,7 @@ class RepeaterSendService(RepeaterAccess):
             status, error, duration = SendStatus.CANCELLED, CANCELLED, int((time.monotonic() - started) * 1000)
 
         else:
-            status = SendStatus.FAILED if exchange.error else SendStatus.COMPLETED
+            status = SendStatus.FAILED if exchange.error and not answered(exchange.error) else SendStatus.COMPLETED
             error, duration = exchange.error, int(exchange.duration_ms or 0)
 
             if profile is not None and exchange.status_code in EXPIRED_STATUSES:

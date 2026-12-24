@@ -79,6 +79,22 @@ class BrowserRuntime:
     def sessions(self) -> List[BrowserSession]:
         return [session] if (session := self.session()) is not None else []
 
+    async def open(self) -> BrowserSession:
+        """
+        Start the workspace's browser, or return the one already running.
+        Its traffic goes through the proxy, so capturing starts first when
+        it is off.
+
+        Raises:
+            ServiceUnavailableError: The proxy cannot listen, or no browser
+                found, or no display.
+        """
+
+        if self.session() is None and not self.proxy.status().running:
+            await self.proxy.start()
+
+        return self.launch()
+
     def launch(self, start_url: str = START_URL) -> BrowserSession:
         """
         Start the workspace's browser, or return the one already running.

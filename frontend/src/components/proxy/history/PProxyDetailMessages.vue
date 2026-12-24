@@ -79,10 +79,10 @@ function bodyUrl(part: 'request' | 'response'): string | null {
     />
 
     <section v-if="showResponse" class="p-detail__card">
-      <PRequestFailure v-if="flow.error" :error="flow.error" :host="flow.host" />
+      <PRequestFailure v-if="flow.error" :error="flow.error" :host="flow.host" :answered="Boolean(flow.status_code)" />
 
       <PMessageView
-        v-else
+        v-if="!flow.error || flow.status_code"
         label="Response"
         :flow-id="flow.id"
         part="response"

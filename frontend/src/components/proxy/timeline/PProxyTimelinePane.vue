@@ -6,9 +6,11 @@
  * bars (successful, errors) with the average latency as a line. The wheel
  * zooms around the pointer, dragging selects a time range, and hovering a
  * bucket shows its numbers. Summary figures and the host table follow the
- * selected range, or the visible window when nothing is selected.
+ * selected range, or the visible window when nothing is selected. While
+ * older requests are not loaded it says how many it covers.
  */
 
+import { computed } from 'vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PTimelineChart from './PTimelineChart.vue'
 import PTimelineHead from './PTimelineHead.vue'
@@ -18,6 +20,8 @@ import { useTimeline } from '@/composables/useTimeline'
 import { useProxyStore } from '@/stores/proxy'
 
 const proxy = useProxyStore()
+
+const total = computed<number>(() => proxy.hosts.reduce((sum, host) => sum + host.count, 0))
 
 const { view, selection, extent, windowRange, focus, buckets, stats, hosts, zoomToSelection, resetView } = useTimeline(() => proxy.items)
 </script>
@@ -33,7 +37,13 @@ const { view, selection, extent, windowRange, focus, buckets, stats, hosts, zoom
 
       <PTimelineChart v-model:view="view" v-model:selection="selection" :buckets="buckets" :window-range="windowRange" :extent="extent" />
 
-      <p class="p-timeline__hint">Scroll to zoom · drag to select a range</p>
+      <p class="p-timeline__hint">
+        Scroll to zoom · drag to select a range
+        <template v-if="!proxy.exhausted">
+          · latest {{ proxy.items.length.toLocaleString() }}<template v-if="total > proxy.items.length"> of {{ total.toLocaleString() }}</template> requests
+          <button type="button" :disabled="proxy.loading" @click="proxy.loadOlder()">Load older</button>
+        </template>
+      </p>
     </section>
 
     <PTimelineStats :stats="stats" />
@@ -73,5 +83,15 @@ const { view, selection, extent, windowRange, focus, buckets, stats, hosts, zoom
   margin: 6px 0 0;
   font-size: 11.5px;
   color: var(--fg-faint);
+}
+
+.p-timeline__hint button {
+  color: var(--fg-muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.p-timeline__hint button:hover {
+  color: var(--fg);
 }
 </style>

@@ -171,7 +171,7 @@ class BrowserDriveRuntime:
             session = self.browser.session()
 
             if session is None and launch:
-                session = self.browser.launch()
+                session = await self.browser.open()
 
             known = self._room
 

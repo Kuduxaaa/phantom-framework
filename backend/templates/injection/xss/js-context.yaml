@@ -1,6 +1,6 @@
 id: xss-js-context
 name: Reflected XSS in JavaScript Context
-version: 1.0
+version: 2.0
 author: Phantom Team
 severity: medium
 info:
@@ -30,15 +30,8 @@ requests:
         - 'aaa"xssHere'
         - "aaa'xssHere"
 
-    matchers-condition: and
     matchers:
-      - type: status
-        status:
-          - 200
-
-      - type: word
-        part: body
-        words:
-          - '"aaa"xssHere'
-          - "'aaa'xssHere"
-        condition: or
+      # The marker has to be outside every string literal of a script.
+      - type: markup
+        script:
+          - "xssHere"

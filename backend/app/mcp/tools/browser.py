@@ -19,6 +19,21 @@ Session = Annotated[str, Field(min_length=1, max_length=64, description='"main" 
 SHOWN_REQUESTS = 25
 
 
+def ran(step: Dict[str, Any]) -> str:
+    """
+    Whether opening the address showed that code in it runs, in words, so
+    silence is not taken for proof.
+    """
+
+    if step.get('proof'):
+        return f'Yes: code from the address opened a dialog saying "{step["proof"]}".'
+
+    if step.get('dialogs'):
+        return 'Not shown: a dialog opened, but its text is not from the address.'
+
+    return 'Not shown: no dialog opened. This is no confirmation that code from the address runs.'
+
+
 def shown(record: Dict[str, Any], disclosure: Disclosure) -> Dict[str, Any]:
     """
     A step for an agent: the requests that matter first, few of the rest.
@@ -30,7 +45,12 @@ def shown(record: Dict[str, Any], disclosure: Disclosure) -> Dict[str, Any]:
         requests = step['requests']
         first = [item for item in requests if item.get('blocked') or item['kind'] in ('Document', 'XHR', 'Fetch')]
         kept = first[:SHOWN_REQUESTS]
-        record = {**record, 'step': {**{name: value for name, value in step.items() if value not in (None, [], '')}, 'requests': kept, 'other_requests': len(requests) - len(kept)}}
+        record = {**record, 'step': {
+            **{name: value for name, value in step.items() if value not in (None, [], '')},
+            'requests':       kept,
+            'other_requests': len(requests) - len(kept),
+            **({'code_ran': ran(step)} if step['action'] == 'open' else {}),
+        }}
 
     return {**(record if disclosure.reveal else redact_data(record)), **disclosure.marker}
 
@@ -55,8 +75,8 @@ def register(toolkit: Toolkit) -> None:
 
         Returns:
             {step: {id, url, requests, console, dialogs, proof, ...}, page: {text, elements
-            [{ref, role, name, ...}], forms}}. proof is set when a dialog with text from the
-            address opened: code in it ran.
+            [{ref, role, name, ...}], forms}}. step.code_ran says whether code from the address
+            opened a dialog; without that, do not call an injection confirmed in a browser.
         """
 
         disclosure = await toolkit.disclosure()
@@ -163,7 +183,8 @@ def register(toolkit: Toolkit) -> None:
     @toolkit.tool('browser_prove', requires=(Resource.TESTING, Action.EXECUTE), open_world=True)
     async def browser_prove(finding_id: Annotated[int, Field(ge=1, description='A cross-site scripting finding with an affected URL.')]) -> Dict[str, Any]:
         """
-        Open a finding's address in a clean browser session and see whether code from it runs.
+        Open a cross-site scripting finding's address with a payload that opens a dialog, in a
+        clean browser session, and see whether it runs. The way to confirm or refute one.
         When it does, the picture and requests are attached to the finding.
 
         Returns:

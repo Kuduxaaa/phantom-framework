@@ -20,7 +20,7 @@ matchers:
 
 | Field | Default | Meaning |
 |---|---|---|
-| `type` | `word` | `word`, `regex`, `status`, `size`, `binary` or `dsl` |
+| `type` | `word` | `word`, `regex`, `status`, `size`, `binary`, `dsl` or `markup` |
 | `part` | `body` | The part of the response to test, see below |
 | `condition` | `or` | For several values in one matcher: `or` passes when any matches, `and` when all do |
 | `negative` | `false` | Invert the result |
@@ -135,6 +135,26 @@ contain.
 ```
 
 An expression that cannot be evaluated counts as false.
+
+## Markup
+
+Reads an HTML, XHTML or SVG answer the way a browser does. `script` passes
+when the text ends up in code that runs: an event handler, a script outside
+its strings and comments, or a `javascript:` address. `tags` passes when
+the page has an element of that name. The same text in a quoted attribute,
+in a string, in a `<textarea>`, encoded, or in an answer of another type
+does not count, so this is the matcher for cross-site scripting. Text is
+case-sensitive in `script` and not in `tags`; `part` does not apply.
+
+```yaml
+- type: markup
+  script:
+    - "alert(1)"
+
+- type: markup
+  tags:
+    - "xsshere"
+```
 
 ## Combining matchers
 

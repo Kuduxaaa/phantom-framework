@@ -12,7 +12,7 @@ import ssl
 
 from typing import Any, Callable, Dict, Optional
 
-from aiohttp import BasicAuth, ClientSession
+from aiohttp import BasicAuth, ClientSession, web
 
 from app.core.proxy.capture import FlowSink
 from app.core.proxy.certs import CertManager
@@ -29,6 +29,20 @@ TLSPolicySource = Callable[[], UpstreamTLSPolicy]
 SCOPE_REFUSAL = 'Blocked by Phantom: {what} is outside the scope (strict scope is on). Add it to the scope or turn strict scope off.\n'
 
 UpstreamSource = Callable[[], Optional[UpstreamProxy]]
+
+
+def scope_refusal(what: str) -> web.Response:
+    """
+    The answer to a request strict scope refuses; nothing is sent upstream
+    or recorded.
+    """
+
+    return web.Response(
+        status       = 403,
+        content_type = 'text/plain',
+        text         = SCOPE_REFUSAL.format(what=what),
+        headers      = {'X-Phantom-Blocked': 'scope'},
+    )
 
 
 class HandlerBase:

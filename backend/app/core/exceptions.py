@@ -58,10 +58,7 @@ class ScopeViolationError(PhantomError):
     code = 'out_of_scope'
 
     def __init__(self, host: str, workspace_name: str):
-        excluded = '://' in host
-        advice   = 'The user can change its rules' if excluded else 'The user can add it'
-
-        super().__init__(f'{host} is outside the scope. {advice}, or turn the scope off, in Overview under Scope')
+        super().__init__(f'{host} is outside the scope. Scope rules are set in Overview, under Scope')
 
         self.host = host
         self.workspace_name = workspace_name
