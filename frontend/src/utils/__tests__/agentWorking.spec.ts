@@ -53,6 +53,15 @@ describe('agent working state', () => {
     expect(workingState([...asked, task('running')], true)).not.toBeNull()
   })
 
+  it('stops when the turn was stopped between two steps', () => {
+    const task = (state: string) => ({ kind: 'task', key: 'task-7', task: { id: 7, state, completed_at: state === 'cancelled' ? '2026-11-28T10:05:00Z' : null } }) as unknown as TimelineRow
+    const [asked, step, steer] = rows(message(1, 'user', 'text'), message(2, 'provider', 'tool_result', { task_id: 7 }), message(3, 'user', 'text'))
+
+    expect(workingState([asked!, task('cancelled'), step!], true)).toBeNull()
+    expect(workingState([asked!, task('cancelled'), step!, steer!], true)).toBeNull()
+    expect(workingState([asked!, task('running'), step!, steer!], true)).not.toBeNull()
+  })
+
   it('leaves out the task of a plain reply unless it needs attention', () => {
     const task = (state: string, extra = {}) => ({ kind: 'task', key: 'task-1', task: { id: 1, action: 'reply', state, progress: null, result_text: null, result_refs: [], ...extra } }) as unknown as TimelineRow
     const shown = (row: TimelineRow) => visibleRows([row]).length === 1

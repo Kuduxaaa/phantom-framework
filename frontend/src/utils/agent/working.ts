@@ -5,9 +5,10 @@
  * on the way to an answer (a tool call or result, progress, finished
  * reasoning) rather than the answer. A reply that is streaming shows
  * itself, an approval waits on the user and a queued message has its own
- * note (one sent while the agent works leaves it working), so none of those counts as working. Neither does a turn whose
- * task already ended after the newest message (cancelled, failed or
- * done without a reply): nothing is coming.
+ * note (one sent while the agent works leaves it working), so none of
+ * those counts as working. Neither does a turn whose task has ended
+ * (stopped between two steps, failed or done without a reply): nothing is
+ * coming.
  */
 
 import type { Message, Task } from '@/api/bridgeTypes'
@@ -49,13 +50,13 @@ export function workingState(rows: TimelineRow[], online: boolean): Working | nu
     return null
   }
 
-  const after = rows.slice(index + 1).flatMap((row) => (row.kind === 'task' ? [row.task] : []))
+  const message = last.message
+  const tasks = rows.flatMap((row, at) => (row.kind === 'task' ? [{ task: row.task, after: at > index }] : []))
+  const ended = tasks.some(({ task, after }) => after || task.id === message.task_id || Date.parse(task.completed_at ?? '') >= Date.parse(message.created_at ?? ''))
 
-  if (after.length && !after.some(isOpenTask)) {
+  if (ended && !tasks.some(({ task }) => isOpenTask(task))) {
     return null
   }
-
-  const message = last.message
 
   if (message.sender.kind === 'user') {
     return message.delivery === 'delivered' ? { since: message.delivered_at ?? message.created_at } : null
