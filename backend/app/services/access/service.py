@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.access.content import Answer, read_content
 from app.core.access.credentials import carries_credentials, credentials_of, matching_owner
 from app.core.access.judge import ALARMING, row_change, row_facts, row_score, row_state, state_counts
+from app.core.findings.remediation import CLOSED
 from app.core.access.limits import MAX_ACCOUNTS, MAX_FLOWS, MAX_ROWS, MAX_RUNNING, MAX_RUNS
 from app.core.access.selection import request_key, skip_reason
 from app.core.agents.context import require
@@ -223,6 +224,79 @@ class AccessService(BaseService):
         await self._announce('started', check)
 
         return await self.get(vault_id, check.id)
+
+    async def sweep(self, vault_id: int, hosts: Optional[set] = None, agent: bool = False) -> Optional[Dict[str, Any]]:
+        """
+        Run an authorization sweep as part of a scan: replay the vault's
+        in-scope captured requests across every saved account and record a
+        finding for each request another account could read or that was
+        served signed out. Uses the same engine and judge as the Access
+        check tool, so the findings and their zero false-positive bar are
+        identical; findings de-duplicate, so repeated scans do not pile up.
+
+        Args:
+            vault_id: Owning vault.
+            hosts: Restrict to captured requests of these hosts (the scanned
+                target); None checks every in-scope host.
+            agent: Whether an agent drives the scan.
+
+        Returns:
+            {'check_id', 'finding_ids'} for a sweep that ran, or None when
+            there are no saved accounts or no checkable requests.
+        """
+
+        require(Resource.TESTING, Action.EXECUTE, vault_id)
+
+        accounts, values = await accounts_and_values(self.profiles, vault_id, None, [])
+
+        if not any(account['key'] != SIGNED_OUT for account in accounts):
+            return None
+
+        vault = await self.vaults.get(vault_id)
+        rows = await self.flows.list(ProxyFlow.vault_id == vault_id, order_by=[ProxyFlow.id])
+        flow_ids = [flow.id for flow in rows if hosts is None or flow.host in hosts]
+
+        if not flow_ids:
+            return None
+
+        payload = AccessCheckCreate(flow_ids=flow_ids[:MAX_FLOWS], unsafe=False, name='Scan authorization sweep')
+        planned = await self._planned(vault_id, vault, payload)
+
+        if not planned:
+            return None
+
+        check = await self._store_check(vault_id, payload, accounts)
+        previous = await self._previous_rows(vault_id, check.id)
+        await self._store_rows(vault_id, check, planned, values, payload, previous)
+        await self.commit()
+        await self.session.refresh(check)
+
+        await self.runtime.run_blocking(check.id, agent)
+        finding_ids = await self._record_alarming(vault_id, check.id)
+
+        return {'check_id': check.id, 'finding_ids': finding_ids}
+
+    async def _record_alarming(self, vault_id: int, check_id: int) -> List[int]:
+        """
+        Record a finding for every alarming row of a finished check. Safe to
+        repeat: a weakness already recorded is re-linked, not duplicated.
+        """
+
+        recorded: List[int] = []
+
+        for row in await self.rows.of(check_id):
+            if row.state not in ALARMING or row.finding_id is not None:
+                continue
+
+            try:
+                result = await self.record_finding(vault_id, check_id, row.id, AccessFindingCreate())
+
+            except (InvalidValueError, InvalidStateError, NotFoundError, PermissionDeniedError):
+                continue
+
+            recorded.append(result.finding_id)
+
+        return recorded
 
     async def _planned(self, vault_id: int, vault, payload: AccessSelection) -> List[ProxyFlow]:
         """
@@ -580,16 +654,28 @@ class AccessService(BaseService):
         default_port = 443 if row.scheme == 'https' else 80
         netloc = row.host if row.port == default_port else f'{row.host}:{row.port}'
         signed_out = account_key == SIGNED_OUT
+        affected_url = f'{row.scheme}://{netloc}{row.path}'
+        cwe = 'CWE-306' if signed_out else 'CWE-639'
 
-        finding = await FindingService(self.session, self.bus).create(vault_id, FindingCreate(
+        findings = FindingService(self.session, self.bus)
+        existing = await findings.findings.find_weakness_duplicate(target_id, cwe, affected_url, None)
+
+        if existing is not None and existing.status not in CLOSED:
+            row.finding_id = existing.id
+            await self.commit()
+            await self.session.refresh(row)
+
+            return AccessFindingRead(finding_id=existing.id, title=existing.title, row=row_read(row))
+
+        finding = await findings.create(vault_id, FindingCreate(
             target_id    = target_id,
             title        = title,
             severity     = 'high',
-            affected_url = f'{row.scheme}://{netloc}{row.path}',
+            affected_url = affected_url,
             affected_parameter = None,
             description  = impact,
             confidence   = 'firm',
-            cwe_id       = 'CWE-306' if signed_out else 'CWE-639',
+            cwe_id       = cwe,
         ))
 
         links = FindingRequestService(self.session, self.bus)

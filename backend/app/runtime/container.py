@@ -153,6 +153,7 @@ class Container:
         intruder.settings = settings
         access.engagement = engagement
         access.settings = settings
+        runner.access = access
         repeater.engagement = engagement
 
         return cls(

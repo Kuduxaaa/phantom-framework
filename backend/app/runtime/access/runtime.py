@@ -76,6 +76,22 @@ class AccessRuntime:
         run.start()
         run.task.add_done_callback(lambda _task: self._forget(run))
 
+    async def run_blocking(self, check_id: int, agent: bool) -> None:
+        """
+        Run a check to completion in the caller's task, rather than in a
+        background task. Used when a scan runs an authorization sweep and
+        needs its rows judged before it reports.
+        """
+
+        run = AccessRun(self._session_factory, self._bus, self.settings, self.safety, self.engagement, self._api_prefix, check_id, agent)
+        self._runs[check_id] = run
+
+        try:
+            await run._main()
+
+        finally:
+            self._forget(run)
+
     def cancel(self, check_id: int) -> bool:
         """
         Cancel a running check.

@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Callable, Deque, Dict, List, Optional, Set, Tuple
 
-from sqlalchemy import update
+from sqlalchemy import select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -42,7 +42,7 @@ from app.core.exceptions import NotFoundError
 from app.core.sessions.profile import ProfileValues
 from app.engines.http import ScopedHTTPClient, SessionRejected
 from app.engines.registry import EngineRegistry
-from app.models import Scan, ScanStatus, Signature, Target, TargetStatus
+from app.models import Finding, Scan, ScanStatus, Signature, Target, TargetStatus
 from app.models.scan import ACTIVE_STATUSES
 from app.repositories import PayloadCollectionRepository, PayloadItemRepository, ScanRepository, SignatureRepository
 from app.schemas.scan import ScanRead
@@ -89,6 +89,7 @@ class RunState:
     progress:           Dict[str, Dict[str, int]] = field(default_factory=dict)
     findings:           int = 0
     confirmed_ids:      Set[int] = field(default_factory=set)
+    record_lock:        asyncio.Lock = field(default_factory=asyncio.Lock)
     task:               Optional[asyncio.Task] = None
     cancel_requested:   bool = False
     last_progress_emit: float = 0.0
@@ -506,6 +507,7 @@ class ScanRunner:
 
         summary: Dict[str, Any] = {}
         interrupted = False
+        completed = False
 
         try:
             if missing:
@@ -533,11 +535,8 @@ class ScanRunner:
                 summary['blocked_hosts'] = sorted(http.blocked_hosts)
                 await self._log(state, 'warn', f'Refused {len(http.blocked_hosts)} out-of-scope host(s)')
 
-            scan.complete()
-            confirmed = len(state.confirmed_ids)
-            reconfirmed = confirmed - state.findings
-            tail = f' ({reconfirmed} already tracked)' if reconfirmed > 0 else ''
-            await self._log(state, 'info', f'Scan completed: {confirmed} finding(s), {state.findings} new{tail}')
+            completed = True
+            await self._log(state, 'info', f'Signatures done: {len(state.confirmed_ids)} finding(s) so far')
 
         except asyncio.CancelledError:
             interrupted = True
@@ -579,14 +578,39 @@ class ScanRunner:
 
             summary['log'] = list(state.log)[-STORED_LOG_LIMIT:]
             summary['observed'] = state.observed
-            scan.result_summary = summary
+            scan.result_summary = dict(summary)
             scan.findings_count = len(state.confirmed_ids)
             target.last_scanned_at = datetime.now(timezone.utc)
 
             if state.confirmed_ids and target.status == TargetStatus.ACTIVE:
                 target.status = TargetStatus.VULNERABLE
 
+            # Commit the signature results first: this releases the SQLite
+            # write lock the authorization sweep needs, and leaves the scan
+            # running so it does not look finished before the sweep is.
             await session.commit()
+
+            if completed:
+                access = await self._run_access_sweep(state, config, target)
+
+                if access is not None:
+                    summary['access'] = access
+
+                scan.complete()
+                confirmed = len(state.confirmed_ids)
+                reconfirmed = confirmed - state.findings
+                tail = f' ({reconfirmed} already tracked)' if reconfirmed > 0 else ''
+                await self._log(state, 'info', f'Scan completed: {confirmed} finding(s), {state.findings} new{tail}')
+
+                summary['log'] = list(state.log)[-STORED_LOG_LIMIT:]
+                scan.result_summary = dict(summary)
+                scan.findings_count = confirmed
+
+                if state.confirmed_ids and target.status == TargetStatus.ACTIVE:
+                    target.status = TargetStatus.VULNERABLE
+
+                await session.commit()
+
             await self._announce_scan(scan)
             await self._announce_target(session, target)
             await notice_scan(session, self._bus, state.vault_id, scan, target.identifier, state.observed, state.findings)
@@ -797,6 +821,52 @@ class ScanRunner:
                 .values(success_count=Signature.success_count + 1)
             )
 
+    async def _run_access_sweep(self, state: RunState, config: Dict[str, Any], target: Target) -> Optional[Dict[str, Any]]:
+        """
+        Replay the target's captured requests across the vault's saved
+        accounts and record authorization leaks, using the same engine as
+        the Access check tool. Skipped when no accounts are set up or the
+        scan turns it off. A sweep that fails never fails the scan.
+
+        Args:
+            state: Run state of the scan.
+            config: Scan configuration.
+            target: Scanned target.
+
+        Returns:
+            {'check_id', 'findings', 'new'} when a sweep ran, else None.
+        """
+
+        runtime = getattr(self, 'access', None)
+
+        if runtime is None or not config.get('access', {}).get('enabled', True):
+            return None
+
+        from app.services.access.service import AccessService
+
+        try:
+            async with self._session_factory() as session:
+                prior = {row for (row,) in (await session.execute(select(Finding.id).where(Finding.target_id == target.id))).all()}
+                result = await AccessService(session, self._bus, runtime).sweep(state.vault_id, hosts={target.identifier})
+
+        except Exception as error:
+            logger.exception('Authorization sweep failed for scan %s', state.scan_id)
+            await self._log(state, 'warn', f'Authorization sweep could not run: {error.__class__.__name__}: {error}')
+
+            return None
+
+        if not result:
+            return None
+
+        ids = set(result['finding_ids'])
+        new = len(ids - prior)
+        state.confirmed_ids |= ids
+        state.findings += new
+
+        await self._log(state, 'finding', f'Authorization sweep recorded {len(ids)} finding(s), {new} new (access check #{result["check_id"]})')
+
+        return {'check_id': result['check_id'], 'findings': len(ids), 'new': new}
+
     async def _record_finding(self, state: RunState, target_id: int, report: FindingReport) -> None:
         """
         Persist a finding reported by an engine in its own session.
@@ -819,14 +889,19 @@ class ScanRunner:
             'confidence':         report.confidence,
         }
 
-        async with self._session_factory() as session:
-            record = await FindingService(session, self._bus).record_from_engine(
-                vault_id     = state.vault_id,
-                target_id    = target_id,
-                scan_id      = state.scan_id,
-                signature_id = report.signature_pk,
-                values       = values,
-            )
+        # Serialise recording so that two signatures matching the same
+        # weakness at the same place in parallel cannot both pass the
+        # duplicate check and each create a finding: the count a scan
+        # reports must not depend on how its requests race.
+        async with state.record_lock:
+            async with self._session_factory() as session:
+                record = await FindingService(session, self._bus).record_from_engine(
+                    vault_id     = state.vault_id,
+                    target_id    = target_id,
+                    scan_id      = state.scan_id,
+                    signature_id = report.signature_pk,
+                    values       = values,
+                )
 
         if report.signature_pk is not None:
             state.matched_signatures.add(report.signature_pk)
