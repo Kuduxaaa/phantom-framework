@@ -3,9 +3,12 @@ Database engine and session management.
 
 Exposes a single async engine, a session factory, and the declarative `Base`
 that every model inherits from. SQLite connections get foreign keys enabled so
-cascade rules behave the same as on PostgreSQL.
+cascade rules behave the same as on PostgreSQL, and a write-ahead log so
+reading never blocks a write: scans, the proxy and agents write while the
+interface reads.
 """
 
+from sqlite3 import DatabaseError
 from typing import AsyncIterator
 
 from sqlalchemy import event
@@ -14,6 +17,8 @@ from sqlalchemy.orm import declarative_base
 
 from app.config import settings
 
+
+BUSY_SECONDS = 30
 
 Base = declarative_base()
 
@@ -30,17 +35,21 @@ def build_engine(url: str, echo: bool = False) -> AsyncEngine:
         Configured AsyncEngine.
     """
 
-    engine = create_async_engine(url, echo=echo, future=True)
+    sqlite  = url.startswith('sqlite')
+    options = {'connect_args': {'timeout': BUSY_SECONDS}} if sqlite else {}
+    engine  = create_async_engine(url, echo=echo, future=True, **options)
 
-    if engine.dialect.name == 'sqlite':
-        event.listen(engine.sync_engine, 'connect', _enable_sqlite_foreign_keys)
+    if sqlite:
+        event.listen(engine.sync_engine, 'connect', _prepare_sqlite)
 
     return engine
 
 
-def _enable_sqlite_foreign_keys(dbapi_connection, _record) -> None:
+def _prepare_sqlite(dbapi_connection, _record) -> None:
     """
-    Turn on foreign key enforcement for a new SQLite connection.
+    Turn on foreign keys and the write-ahead log for a new SQLite
+    connection. A file system that cannot hold the log keeps SQLite's own
+    journal.
 
     Args:
         dbapi_connection: Raw DB-API connection.
@@ -49,6 +58,17 @@ def _enable_sqlite_foreign_keys(dbapi_connection, _record) -> None:
 
     cursor = dbapi_connection.cursor()
     cursor.execute('PRAGMA foreign_keys=ON')
+
+    try:
+        cursor.execute('PRAGMA journal_mode=WAL')
+        journal = cursor.fetchone()
+
+        if journal and journal[0] == 'wal':
+            cursor.execute('PRAGMA synchronous=NORMAL')
+
+    except DatabaseError:
+        pass
+
     cursor.close()
 
 

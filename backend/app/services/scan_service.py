@@ -14,7 +14,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.agents.context import current_principal
 from app.core.events import EventBus
 from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundError, ScopeViolationError
-from app.core.scope import extract_host
 from app.engines.registry import EngineRegistry
 from app.models import ExecutionEnvironment, Scan, ScanStatus, ScanType
 from app.models.session_profile import SessionProfile
@@ -191,7 +190,7 @@ class ScanService(BaseService):
             url = f'https://{url}'
 
         if not workspace.scope.allows(url):
-            raise ScopeViolationError(extract_host(url) or url, workspace.name)
+            raise ScopeViolationError(workspace.scope.refused_name(url), workspace.name)
 
         self.registry.validate(payload.config.engines)
 

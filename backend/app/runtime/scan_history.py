@@ -7,6 +7,7 @@ workspace's history as a flow with source `scan`, in batches, up to
 they stay in the scan log. On by default.
 """
 
+import asyncio
 import logging
 
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -27,7 +28,9 @@ MAX_RECORDED = 5_000
 
 BATCH = 50
 
-ATTEMPTS = 2
+ATTEMPTS = 5
+
+RETRY_SECONDS = 1.0
 
 
 class ScanHistoryRecorder:
@@ -37,7 +40,7 @@ class ScanHistoryRecorder:
     Attributes:
         recorded: Requests written so far.
         dropped: Requests past the limit, not written.
-        lost: Requests the database refused twice, not written.
+        lost: Requests the database refused to the end, not written.
         written: Called with each batch: (exchange, flow id) pairs.
     """
 
@@ -50,6 +53,7 @@ class ScanHistoryRecorder:
         self.recorded = 0
         self.dropped = 0
         self.lost = 0
+        self._flush_at = BATCH
         self.written: Optional[Callable[[List[Tuple[Dict[str, Any], int]]], None]] = None
 
     async def record(self, exchange: Dict[str, Any]) -> None:
@@ -64,7 +68,7 @@ class ScanHistoryRecorder:
 
         self._pending.append(exchange)
 
-        if len(self._pending) >= BATCH:
+        if len(self._pending) >= self._flush_at:
             await self.flush()
 
     def flow(self, exchange: Dict[str, Any]) -> ProxyFlow:
@@ -93,15 +97,15 @@ class ScanHistoryRecorder:
             response_truncated = bool(response.get('truncated')),
             mime_type          = next((str(value).split(';')[0] for name, value in (response.get('headers') or {}).items() if name.lower() == 'content-type'), None),
             duration_ms        = int(float(response.get('elapsed') or 0) * 1000),
-            in_scope           = self._scope.covers_host(exchange['url']),
+            in_scope           = self._scope.allows(exchange['url']),
             error              = response.get('error'),
         )
 
     async def flush(self) -> None:
         """
         Write the queued requests in one transaction and announce that
-        the history changed. A refused write is tried once more, then
-        counted as lost, so the scan can say so.
+        the history changed. Refused requests stay queued and go out with
+        the next batch.
         """
 
         if not self._pending:
@@ -109,23 +113,22 @@ class ScanHistoryRecorder:
 
         queued, self._pending = self._pending, []
 
-        for attempt in range(ATTEMPTS):
-            batch = [self.flow(exchange) for exchange in queued]
+        batch = [self.flow(exchange) for exchange in queued]
 
-            try:
-                async with self._session_factory() as session:
-                    session.add_all(batch)
-                    await session.commit()
+        try:
+            async with self._session_factory() as session:
+                session.add_all(batch)
+                await session.commit()
 
-                break
+        except Exception:
+            logger.warning('Could not write %s scan requests to history yet', len(batch), exc_info=True)
 
-            except Exception:
-                logger.exception('Could not write %s scan requests to history (attempt %s)', len(batch), attempt + 1)
+            self._pending  = queued + self._pending
+            self._flush_at = len(self._pending) + BATCH
 
-        else:
-            self.lost += len(queued)
             return
 
+        self._flush_at = BATCH
         self.recorded += len(batch)
 
         if self.written is not None:
@@ -133,3 +136,20 @@ class ScanHistoryRecorder:
 
         for flow in batch:
             await self._bus.emit('proxy.flow', summary(flow).model_dump(mode='json'))
+
+    async def close(self) -> None:
+        """
+        Write what is still queued, patiently. What the database refuses
+        to the end is counted as lost, so the scan can say so.
+        """
+
+        for attempt in range(ATTEMPTS):
+            await self.flush()
+
+            if not self._pending:
+                return
+
+            await asyncio.sleep(RETRY_SECONDS * (attempt + 1))
+
+        self.lost += len(self._pending)
+        self._pending = []

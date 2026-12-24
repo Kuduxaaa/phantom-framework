@@ -93,6 +93,16 @@ class CaptureMixin(HandlerBase):
             response         = BodyBuffer(self._settings.body_limit, self._settings.budget),
         )
 
+    async def _refused_by_scope(self, host: str, port: int, url: Optional[str] = None) -> bool:
+        """
+        Whether strict scope refuses this host and port, or this address
+        when it is known.
+        """
+
+        refuses = getattr(self._interceptor, 'refuses', None)
+
+        return bool(refuses is not None and await refuses(host.strip('[]'), port, url))
+
     async def _plan(self, exchange: CapturedExchange, tunnel: bool) -> Optional[InterceptPlan]:
         """
         Ask the interceptor which sides of an exchange are held.
@@ -109,7 +119,7 @@ class CaptureMixin(HandlerBase):
             return None
 
         try:
-            return await self._interceptor.plan(exchange.scheme, exchange.host, exchange.port, tunnel)
+            return await self._interceptor.plan(exchange.scheme, exchange.host, exchange.port, tunnel, exchange.url)
 
         except asyncio.CancelledError:
             raise

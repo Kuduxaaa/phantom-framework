@@ -15,7 +15,6 @@ from typing import Any, Dict, List, Optional, Tuple
 from app.core.proxy.capture import CapturedExchange
 from app.core.proxy.content import content_codings, decode_content, is_textual, media_type, sniff_mime
 from app.core.scope import ScopePolicy
-from app.core.scope_patterns import join_port
 from app.core.wire_text import storable, storable_pairs
 from app.models import FlowSource, ProxyFlow, WsSession
 from app.repositories.annotation_mark import AnnotationMark
@@ -62,7 +61,7 @@ def flow_values(
         'response_truncated': exchange.response.truncated,
         'mime_type':          storable(exchange.mime_type),
         'duration_ms':        exchange.duration_ms,
-        'in_scope':           policy.covers_host(join_port(exchange.host, exchange.port)),
+        'in_scope':           policy.covers_exchange(exchange.method, exchange.url),
         'error':              exchange.error,
         'intercepted':        exchange.intercepted,
         'edited':             exchange.edited,

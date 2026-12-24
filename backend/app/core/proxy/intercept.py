@@ -252,12 +252,13 @@ class Interceptor(Protocol):
     What the proxy handler asks before relaying a message.
     """
 
-    async def refuses(self, host: str, port: int) -> bool:
+    async def refuses(self, host: str, port: int, url: Optional[str] = None) -> bool:
         """
-        Whether strict scope refuses a request to the host on the port.
+        Whether strict scope refuses a request to the host on the port,
+        judged by its whole address when `url` is known.
         """
 
-    async def plan(self, scheme: str, host: str, port: int, tunnel: bool) -> Optional[InterceptPlan]:
+    async def plan(self, scheme: str, host: str, port: int, tunnel: bool, url: Optional[str] = None) -> Optional[InterceptPlan]:
         """
         Decide which sides of a new exchange are held.
 
@@ -266,6 +267,7 @@ class Interceptor(Protocol):
             host: Upstream host.
             port: Upstream port.
             tunnel: Whether the exchange runs inside a CONNECT tunnel.
+            url: Its whole address.
 
         Returns:
             A plan, or None when nothing is held.

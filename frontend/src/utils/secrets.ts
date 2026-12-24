@@ -38,7 +38,7 @@ const FORMATS: { kind: string; pattern: RegExp }[] = [
 
 const QUERY_PARAM = /([?&;])([^=&#\s]+)=([^&#\s]*)/g
 const JSON_FIELD = /"([^"\\]{1,64})"(\s*:\s*)"((?:\\.|[^"\\])*)"/g
-const FORM_FIELD = /(^|[&\s])([A-Za-z0-9_.\-[\]]{1,64})=([^&\s]*)/g
+const FORM_FIELD = /(^|[&\s])([A-Za-z0-9_.\-[\]]{1,64})=((?:[^&\s]*[^&;\s])?)/g
 
 /**
  * Whether a header name carries credentials.

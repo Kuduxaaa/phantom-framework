@@ -1,7 +1,7 @@
 /**
  * The history search language, mirrored from the backend
  * (`app/core/proxy/search_terms.py`) so a live row can be tested against
- * a filtered list: words in the host or path, `type:` (content type),
+ * a filtered list: words in the host, path or query, `type:` (content type),
  * `status:` (`404` or `4xx`), `method:`, `host:`, `path:`, `port:`,
  * `body:` (stored body bytes, which only the backend can test),
  * `since:` and `until:` (a date covers the whole day, UTC), `source:`

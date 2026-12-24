@@ -54,10 +54,29 @@ blindly.
 """
 
 
-class SessionRejected(Exception):
+class ScanStopped(Exception):
+    """
+    The scan cannot go on: what is left of it would not be sent.
+    """
+
+
+class SessionRejected(ScanStopped):
     """
     The session the scan was given is no longer accepted.
     """
+
+
+class TestingRefused(ScanStopped):
+    """
+    The engagement rules refuse the scan's requests from here on: the
+    daily budget is spent, active testing was turned off or its hours are
+    over.
+    """
+
+    __test__ = False
+
+    def __init__(self, reason: str):
+        super().__init__(f'Stopped early: {reason}. What was found until then is kept, but the scan did not cover everything.')
 
 
 class ScopedHTTPClient(HTTPClient):
@@ -71,7 +90,8 @@ class ScopedHTTPClient(HTTPClient):
         follow: Whether redirects should be followed (scope-checked).
         admission: Engagement gate asked before every request and
             redirect hop; returns why it is refused, or None.
-        refused: Requests the engagement gate refused.
+        refusal: Why the engagement gate refused a request; the first
+            refusal stops the scan (`TestingRefused`).
         recorder: Called with every exchange actually sent (each
             redirect hop too), to keep it in the history.
         auth_streak: Answers in a row refusing the scan's session;
@@ -102,19 +122,10 @@ class ScopedHTTPClient(HTTPClient):
         self.admission = admission
         self.gate = gate
         self.profile = profile
-        self.refused = 0
+        self.refusal: Optional[str] = None
         self.blocked_hosts: Set[str] = set()
         self.with_session = profile is not None or any(name.lower() in ('authorization', 'cookie') for name in self.default_headers)
         self.auth_streak = 0
-
-    def _refused(self, url: str, reason: str) -> Dict[str, Any]:
-        """
-        The empty response of a request the engagement gate refused.
-        """
-
-        self.refused += 1
-
-        return {'url': url, 'status_code': 0, 'headers': {}, 'body': '', 'raw': '', 'error': f'blocked: {reason}', 'blocked': True}
 
     async def _sent(self, method: str, url: str, headers: Optional[Dict[str, str]], body: Optional[str]) -> Dict[str, Any]:
         """
@@ -166,8 +177,20 @@ class ScopedHTTPClient(HTTPClient):
         if self.auth_streak >= SESSION_LIMIT:
             raise SessionRejected(f'Stopped after {self.auth_streak} answers in a row of {status}: the session in the scan\'s headers is not accepted. Renew it, then re-run the scan.')
 
-    def _admit(self) -> Optional[str]:
-        return self.admission() if self.admission is not None else None
+    def _admit(self) -> None:
+        """
+        Ask the engagement gate before a request.
+
+        Raises:
+            TestingRefused: The rules refuse it, or refused an earlier one:
+                a scan that goes on without its requests would look clean.
+        """
+
+        if self.refusal is None and self.admission is not None:
+            self.refusal = self.admission()
+
+        if self.refusal is not None:
+            raise TestingRefused(self.refusal)
 
     def _blocked(self, url: str) -> Dict[str, Any]:
         """
@@ -218,6 +241,9 @@ class ScopedHTTPClient(HTTPClient):
             Response dictionary. Refused hosts produce an empty response with
             `error` set; a redirect to an out-of-scope host returns the
             redirect response itself without following it.
+
+        Raises:
+            TestingRefused: The engagement rules refuse the request.
         """
 
         if self.gate is not None:
@@ -229,10 +255,7 @@ class ScopedHTTPClient(HTTPClient):
         if await resolved_refusal(self.policy, extract_host(url)):
             return self._blocked(url)
 
-        reason = self._admit()
-
-        if reason is not None:
-            return self._refused(url, reason)
+        self._admit()
 
         response = await self._sent(method, url, headers, body)
 
@@ -258,8 +281,7 @@ class ScopedHTTPClient(HTTPClient):
             if response['status_code'] == 303 or (response['status_code'] in (301, 302) and method.upper() == 'POST'):
                 method, body = 'GET', None
 
-            if self._admit() is not None:
-                return response
+            self._admit()
 
             response = await self._sent(method, target, headers=headers, body=body)
 

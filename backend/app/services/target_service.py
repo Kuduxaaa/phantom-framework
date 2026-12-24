@@ -150,7 +150,7 @@ class TargetService(BaseService):
         host = self.ensure_in_scope(workspace, payload.identifier)
 
         if await self.targets.find_by_identifier(host) is not None:
-            raise ConflictError(f'{host} is already a target in this workspace')
+            raise ConflictError(f'{host} is already a target; one target covers every port of its host')
 
         target = await self.targets.create({
             'identifier':  host,

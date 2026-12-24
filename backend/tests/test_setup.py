@@ -55,7 +55,8 @@ def test_agents_cannot_complete_setup(client: TestClient) -> None:
     with_mcp = client.post(COMPLETE, headers={'Mcp-Session-Id': 'x'})
 
     assert with_token.status_code == 403 and with_mcp.status_code == 403
-    assert with_token.json()['error']['details'] == {'setting': SETUP_SETTING}
+    assert with_token.json()['error']['code'] == 'agent_token'
+    assert with_mcp.json()['error']['details'] == {'setting': SETUP_SETTING}
 
     async def as_agent() -> list:
         """

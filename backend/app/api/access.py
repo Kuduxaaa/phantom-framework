@@ -7,7 +7,7 @@ cookie the sign-in route sets (HttpOnly, SameSite=Strict), or by
 `Authorization: Bearer <token>` from scripts. The cookie holds an HMAC of
 the token, never the token itself. Sign-in, its status and the health
 check stay open; `/mcp` keeps its own agent-token authentication. With no
-token configured nothing changes: the workstation is meant for loopback,
+token configured no sign-in is asked: the workstation is meant for loopback,
 and the launcher refuses a non-loopback address without a token.
 """
 
@@ -22,6 +22,7 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.api.errors import error_body
+from app.core.agents.tokens import PREFIX
 
 
 COOKIE = 'phantom_access'
@@ -83,15 +84,18 @@ class AccessGuard:
     ASGI middleware requiring the access token on the API when one is
     configured. `open_prefixes` are routes that check their own
     credential instead (the worker protocol checks its environment token).
+    An agent token is refused everywhere but on `agent_paths`: exact, or all
+    below one that ends with a slash.
     """
 
-    def __init__(self, app: ASGIApp, token: Optional[str], prefix: str, open_paths: Iterable[str], open_prefixes: Iterable[str] = ()):
+    def __init__(self, app: ASGIApp, token: Optional[str], prefix: str, open_paths: Iterable[str], open_prefixes: Iterable[str] = (), agent_paths: Iterable[str] = ()):
         self.app = app
         self.token = token
         self.prefix = prefix
         self.open_paths = frozenset(open_paths)
         self.open_prefixes = tuple(open_prefixes)
         self.expected = session_value(token) if token else None
+        self.agent_paths = tuple(agent_paths)
 
     def allows(self, scope: Scope) -> bool:
         path = scope.get('path', '')
@@ -109,7 +113,29 @@ class AccessGuard:
 
         return cookie is not None and self.expected is not None and hmac.compare_digest(cookie.encode(), self.expected.encode())
 
+    def names_agent(self, scope: Scope) -> bool:
+        """
+        Whether a REST request carries an agent token. Those routes act
+        for the user, so taking it would give the agent everything and
+        record what it does as the user's.
+        """
+
+        path = scope.get('path', '')
+
+        if not path.startswith(self.prefix) or path.startswith(self.open_prefixes):
+            return False
+
+        if any(path.rstrip('/') == allowed.rstrip('/') or (allowed.endswith('/') and path.startswith(allowed)) for allowed in self.agent_paths):
+            return False
+
+        return any(key.lower() == b'authorization' and value.strip().lower().startswith(b'bearer ' + PREFIX.encode()) for key, value in scope.get('headers', []))
+
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope['type'] == 'http' and self.names_agent(scope):
+            response = JSONResponse(status_code=403, content=error_body('agent_token', 'Agent tokens work on /mcp and the Bridge, not on the REST API, which acts for the user.'))
+            await response(scope, receive, send)
+            return
+
         if scope['type'] not in ('http', 'websocket') or self.allows(scope):
             await self.app(scope, receive, send)
             return

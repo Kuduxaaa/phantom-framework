@@ -17,6 +17,7 @@ import PProxyViewList from './PProxyViewList.vue'
 import PIntruderList from './intruder/PIntruderList.vue'
 import PAccessList from './access/PAccessList.vue'
 import PComparisonList from './comparer/PComparisonList.vue'
+import type { HostSummary } from '@/api/types'
 import type { ProxyScope, ProxyTool, ToolItem } from '@/composables/useProxyTools'
 import { useAnnotationsStore } from '@/stores/annotations'
 import { useComparisonsStore } from '@/stores/comparisons'
@@ -43,7 +44,20 @@ const comparisons = useComparisonsStore()
 
 const activeView = computed<number | null>(() => viewIdOf(scope.value))
 
-const sortedHosts = computed(() => [...proxy.hosts].sort((a, b) => b.count - a.count))
+/**
+ * One row per host, also when only some of its paths are in scope.
+ */
+const sortedHosts = computed<HostSummary[]>(() => {
+  const merged = new Map<string, HostSummary>()
+
+  for (const item of proxy.hosts) {
+    const seen = merged.get(item.host)
+
+    merged.set(item.host, seen ? { ...seen, count: seen.count + item.count, in_scope: seen.in_scope || item.in_scope } : item)
+  }
+
+  return [...merged.values()].sort((a, b) => b.count - a.count)
+})
 
 const totalCount = computed<number>(() => proxy.hosts.reduce((sum, item) => sum + item.count, 0))
 

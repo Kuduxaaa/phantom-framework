@@ -51,18 +51,18 @@
     {
       "name": "cookie values masked names kept",
       "input": "Cookie: sid=s3cr3t; theme=dark",
-      "output": "Cookie: sid=•••••••• (parameter, 7 chars) theme=•••••••• (cookie, 4 chars)",
+      "output": "Cookie: sid=•••••••• (cookie, 6 chars); theme=•••••••• (cookie, 4 chars)",
       "kinds": [
-        "parameter",
+        "cookie",
         "cookie"
       ]
     },
     {
       "name": "set-cookie keeps attributes",
       "input": "Set-Cookie: session=abcdef123456; Path=/; HttpOnly",
-      "output": "Set-Cookie: session=•••••••• (parameter, 13 chars) Path=/; HttpOnly",
+      "output": "Set-Cookie: session=•••••••• (cookie, 12 chars); Path=/; HttpOnly",
       "kinds": [
-        "parameter"
+        "cookie"
       ]
     },
     {

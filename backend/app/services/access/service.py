@@ -198,7 +198,7 @@ class AccessService(BaseService):
 
             seen.add(key)
 
-            if not workspace.scope.covers_host(flow.host):
+            if not workspace.scope.allows(flow.url):
                 out.add(flow.host)
                 skipped['out_of_scope'] = skipped.get('out_of_scope', 0) + 1
 
@@ -316,7 +316,8 @@ class AccessService(BaseService):
                 among that scan's findings.
 
         Returns:
-            {'check_id', 'finding_ids'} for a sweep that ran, or
+            {'check_id', 'finding_ids', 'error'} for a sweep that ran
+            (`error` says why it stopped before the end), or
             {'skipped': reason} when it could not: 'no_accounts' when no
             account is saved to replay requests as, 'no_requests' when the
             target has no captured request to replay.
@@ -354,9 +355,10 @@ class AccessService(BaseService):
         await self.session.refresh(check)
 
         await self.runtime.run_blocking(check.id, agent)
+        await self.session.refresh(check)
         finding_ids = await self._record_alarming(check.id, scan_id)
 
-        return {'check_id': check.id, 'finding_ids': finding_ids}
+        return {'check_id': check.id, 'finding_ids': finding_ids, 'error': check.error}
 
     async def _record_alarming(self, check_id: int, scan_id: Optional[int] = None) -> List[int]:
         """
@@ -404,7 +406,7 @@ class AccessService(BaseService):
         seen: set = set()
 
         for flow in flows:
-            if skip_reason(flow, payload.unsafe) is not None or not workspace.scope.covers_host(flow.host):
+            if skip_reason(flow, payload.unsafe) is not None or not workspace.scope.allows(flow.url):
                 continue
 
             key = request_key(flow)

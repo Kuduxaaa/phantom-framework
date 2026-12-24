@@ -38,6 +38,12 @@ SELF_GATED = frozenset({'browser_open', 'browser_act', 'browser_prove'})
 Tools that ask the user themselves, for the one step that needs it.
 """
 
+DRAFTS = frozenset({'repeater_tab_create', 'repeater_tab_update', 'attack_create'})
+"""
+Tools that only prepare work the user can see and undo. Nothing is sent
+until a send or start, which asks.
+"""
+
 BINARY_KEYS = ('body_base64', 'content_base64', 'raw_base64')
 
 
@@ -75,7 +81,7 @@ class Capability:
         Whether a call waits for the user's approval.
         """
 
-        if self.name in SELF_GATED:
+        if self.name in SELF_GATED or self.name in DRAFTS:
             return False
 
         return needs_approval(self.need, self.destructive, self.open_world, auto_approve)

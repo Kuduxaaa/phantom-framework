@@ -21,7 +21,7 @@ references:
   - https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html
 
 variables:
-  evil: "evil.com"
+  evil: "phantom-redirect.example"
 
 requests:
   - method: GET

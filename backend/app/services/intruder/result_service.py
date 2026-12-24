@@ -163,7 +163,7 @@ class AttackResultService(AttackService):
             response_truncated = result.response_truncated,
             mime_type          = result.mime_type,
             duration_ms        = result.duration_ms,
-            in_scope           = workspace.scope.covers_host(result.url),
+            in_scope           = workspace.scope.allows(result.url),
             error              = result.error,
         ))
 

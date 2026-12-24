@@ -7,6 +7,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from sqlalchemy import ColumnElement, and_, delete, func, insert, or_, select, update
 
+from app.core.scope import ScopePolicy
+from app.core.scope_patterns import netloc
 from app.models import AnnotationKind, ProxyFlow
 from app.repositories.annotation import AnnotationRepository
 from app.repositories.flow_blobs import prune_orphans, stage_bodies
@@ -262,6 +264,37 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
             changed += int(result.rowcount or 0)
 
         return changed
+
+    async def rescope_paths(self, hosts: List[str], scope: ScopePolicy) -> int:
+        """
+        Re-flag the flows to some hosts by their whole address.
+
+        Args:
+            hosts: Hosts a URL rule names.
+            scope: The scope to judge them by.
+
+        Returns:
+            Number of flows changed.
+        """
+
+        rows = await self.session.execute(
+            select(ProxyFlow.id, ProxyFlow.method, ProxyFlow.scheme, ProxyFlow.host, ProxyFlow.port, ProxyFlow.path, ProxyFlow.in_scope).where(ProxyFlow.host.in_(hosts))
+        )
+        moved: Dict[bool, List[int]] = {True: [], False: []}
+
+        for flow_id, method, scheme, host, port, path, before in rows.all():
+            covered = scope.covers_exchange(method, f'{scheme}://{netloc(scheme, host, port)}{path or "/"}')
+
+            if covered != before:
+                moved[covered].append(flow_id)
+
+        for covered, ids in moved.items():
+            for start in range(0, len(ids), 500):
+                await self.session.execute(
+                    update(ProxyFlow).where(ProxyFlow.id.in_(ids[start:start + 500])).values(in_scope=covered).execution_options(synchronize_session=False)
+                )
+
+        return len(moved[True]) + len(moved[False])
 
     async def clear_workspace(self) -> Tuple[int, int]:
         """

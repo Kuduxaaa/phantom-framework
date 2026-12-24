@@ -77,7 +77,7 @@ export const useAgentConversationsStore = defineStore('agentConversations', () =
   const pinned = computed<Conversation[]>(() => items.value.filter((item) => item.pinned))
   const recent = computed<Conversation[]>(() => items.value.filter((item) => !item.pinned))
 
-  const agentId = computed<string | null>(() => active.value?.agent_id ?? draftAgentId.value ?? roster.forWorkspace[0]?.id ?? null)
+  const agentId = computed<string | null>(() => active.value?.agent_id ?? draftAgentId.value ?? roster.preferred?.id ?? null)
 
   /**
    * Whether a new conversation runs without asking: the user's choice for

@@ -26,7 +26,7 @@ from h2.exceptions import ProtocolError, StreamClosedError
 from app.core.proxy.capture import CapturedExchange, Headers
 from app.core.proxy.h2.endpoint import H2Endpoint, RawHeaders, Stream
 from app.core.proxy.h2.headers import outgoing, request_head, split, status_head
-from app.core.proxy.handler.base import logger
+from app.core.proxy.handler.base import SCOPE_REFUSAL, logger
 from app.core.proxy.handler.capture_hooks import CaptureMixin
 from app.core.proxy.intercept import DROPPED, Action, InterceptPlan, RequestMessage, ResponseMessage
 from app.core.proxy.upstream import UpstreamConnection
@@ -133,6 +133,12 @@ class H2TunnelMixin(CaptureMixin):
 
         exchange = self._new_exchange(method, f'https://{place}{path}', headers, 'HTTP/2')
         upstream_stream: Optional[Stream] = None
+
+        if await self._refused_by_scope(upstream.host, upstream.port, exchange.url):
+            exchange.release()
+            await self._h2_answer(client, stream.id, SCOPE_REFUSAL.format(what=exchange.url.partition('?')[0]), status=403)
+
+            return
 
         try:
             body, trailers = await self._h2_read(client, stream, MAX_BODY)
@@ -369,13 +375,13 @@ class H2TunnelMixin(CaptureMixin):
         client.streams.pop(stream.id, None)
         self._emit(exchange)
 
-    async def _h2_answer(self, client: H2Endpoint, stream_id: int, text: str) -> None:
+    async def _h2_answer(self, client: H2Endpoint, stream_id: int, text: str, status: int = 502) -> None:
         """
-        Answer a stream with a short 502 from the proxy itself.
+        Answer a stream shortly from the proxy itself.
         """
 
         body = text.encode('utf-8')
-        head: RawHeaders = status_head(502) + [(b'content-type', b'text/plain; charset=utf-8'), (b'content-length', str(len(body)).encode('ascii'))]
+        head: RawHeaders = status_head(status) + [(b'content-type', b'text/plain; charset=utf-8'), (b'content-length', str(len(body)).encode('ascii'))]
 
         try:
             await client.send_headers(stream_id, head)

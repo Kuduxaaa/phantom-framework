@@ -44,7 +44,7 @@ from app.engines import FindingReport, ScanContext
 from app.core.exceptions import NotFoundError
 from app.core.scope import extract_host
 from app.core.sessions.profile import ProfileValues
-from app.engines.http import ScopedHTTPClient, SessionRejected
+from app.engines.http import ScanStopped, ScopedHTTPClient, SessionRejected, TestingRefused
 from app.engines.registry import EngineRegistry
 from app.models import Finding, Scan, ScanStatus, Signature, SignatureSource, Target, TargetStatus, current_workspace
 from app.models.scan import ACTIVE_STATUSES
@@ -566,7 +566,11 @@ class ScanRunner:
             if history is not None:
                 await history.flush()
 
+            if http.refusal is not None:
+                raise TestingRefused(http.refusal)
+
             await self._count_signature_runs(session, context.inputs.get('signatures', []), state)
+            await session.commit()
 
             if http.blocked_hosts:
                 summary['blocked_hosts'] = sorted(http.blocked_hosts)
@@ -586,7 +590,9 @@ class ScanRunner:
                 scan.fail('Interrupted: Phantom stopped while the scan was running')
 
         except Exception as error:
-            logger.exception('Scan %s failed', scan.id)
+            if not isinstance(error, ScanStopped):
+                logger.exception('Scan %s failed', scan.id)
+
             scan.fail(str(error) or error.__class__.__name__)
             await self._log(state, 'error', f'Scan failed: {error}')
 
@@ -597,7 +603,7 @@ class ScanRunner:
             await http.close()
 
             if history is not None:
-                await history.flush()
+                await history.close()
                 summary['recorded_requests'] = history.recorded
 
                 if history.lost:
@@ -625,9 +631,8 @@ class ScanRunner:
             if state.confirmed_ids and target.status == TargetStatus.ACTIVE:
                 target.status = TargetStatus.VULNERABLE
 
-            # Commit the signature results first: this releases the SQLite
-            # write lock the authorization sweep needs, and leaves the scan
-            # running so it does not look finished before the sweep is.
+            # Commit before the authorization sweep: it needs the SQLite write
+            # lock, and the scan must not look finished before the sweep is.
             await session.commit()
 
             if completed:
@@ -913,6 +918,9 @@ class ScanRunner:
 
             return {'status': 'skipped', 'reason': result['skipped']}
 
+        if result.get('error'):
+            await self._log(state, 'warn', f'Access control stopped early: {result["error"]}')
+
         ids = set(result['finding_ids'])
         new = len(ids - prior)
         state.confirmed_ids |= ids
@@ -921,7 +929,7 @@ class ScanRunner:
 
         await self._log(state, 'finding', f'Authorization sweep recorded {len(ids)} finding(s), {new} new (access check #{result["check_id"]})')
 
-        return {'status': 'ran', 'check_id': result['check_id'], 'findings': len(ids), 'new': new}
+        return {'status': 'stopped' if result.get('error') else 'ran', 'reason': result.get('error'), 'check_id': result['check_id'], 'findings': len(ids), 'new': new}
 
     async def _observe_findings(self, state: RunState, ids: Set[int]) -> None:
         """

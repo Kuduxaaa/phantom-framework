@@ -47,14 +47,16 @@ export function prependFlows<T extends Row>(current: T[], incoming: T[], max: nu
 }
 
 /**
- * Count new captures into the host list: bump known hosts, append new
+ * Count new captures into the host list, apart for traffic in and out
+ * of scope as the backend counts it: bump known hosts, append new
  * ones in order of first appearance. Mutates and returns `hosts`.
  */
 export function countHosts(hosts: HostSummary[], added: Array<{ host: string; in_scope: boolean }>): HostSummary[] {
-  const byHost = new Map(hosts.map((item) => [item.host, item]))
+  const key = (item: { host: string; in_scope: boolean }): string => `${item.host}|${item.in_scope}`
+  const byHost = new Map(hosts.map((item) => [key(item), item]))
 
   for (const entry of added) {
-    const known = byHost.get(entry.host)
+    const known = byHost.get(key(entry))
 
     if (known) {
       known.count += 1
@@ -62,7 +64,7 @@ export function countHosts(hosts: HostSummary[], added: Array<{ host: string; in
       const item = { host: entry.host, in_scope: entry.in_scope, count: 1 }
 
       hosts.push(item)
-      byHost.set(entry.host, item)
+      byHost.set(key(item), item)
     }
   }
 

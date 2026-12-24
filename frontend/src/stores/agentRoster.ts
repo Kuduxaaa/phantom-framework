@@ -65,6 +65,12 @@ export const useAgentRosterStore = defineStore('agentRoster', () => {
 
   const forWorkspace = computed<AgentRead[]>(() => agents.value.filter((agent) => agent.status !== 'revoked'))
 
+  /**
+   * Who a new conversation starts with: a connected model, which always
+   * answers, else an agent that is here now, else the first one.
+   */
+  const preferred = computed<AgentRead | undefined>(() => forWorkspace.value.find((agent) => agent.connection_type === 'provider') ?? forWorkspace.value.find(isOnline) ?? forWorkspace.value[0])
+
   const anyOnline = computed<boolean>(() => forWorkspace.value.some(isOnline))
 
   /**
@@ -109,5 +115,5 @@ export const useAgentRosterStore = defineStore('agentRoster', () => {
     realtime.on(event, () => loaded.value && void load())
   }
 
-  return { agents, loaded, error, forWorkspace, anyOnline, load, byId }
+  return { agents, loaded, error, forWorkspace, preferred, anyOnline, load, byId }
 })

@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.agents.context import current_principal
 from app.core.engagement import EngagementRules, Refusal, rules_from
-from app.core.exceptions import EngagementRefusedError
+from app.core.exceptions import ApprovalRequiredError, EngagementRefusedError
 from app.core.scope import extract_host
 from app.models import AuthorizationDecision, EngagementUsage, Workspace
 from app.runtime.safety import EngagementHaltedError, SafetyRuntime
@@ -48,6 +48,7 @@ class EngagementRuntime:
         self._dirty: Set[date] = set()
         self._task: Optional[asyncio.Task] = None
         self._recorded = 0
+        self._rules: Optional[EngagementRules] = None
         self._bus = bus
         self._approvals = approvals
 
@@ -56,8 +57,12 @@ class EngagementRuntime:
 
     async def prime(self, rules: EngagementRules) -> None:
         """
-        Load the workspace's count for today once, before its first request.
+        Take the workspace's rules as the current ones, for the jobs that
+        are already running too, and load today's count once, before its
+        first request.
         """
+
+        self._rules = rules
 
         key = rules.day(self.now())
 
@@ -116,13 +121,15 @@ class EngagementRuntime:
 
     def admitter(self, rules: EngagementRules) -> Callable[[], Optional[str]]:
         """
-        A per-request check for a running job: None to send, or the reason.
+        A per-request check for a running job: None to send, or the
+        reason. It follows the rules as they change, so turning active
+        testing off or lowering the budget reaches work that is under way.
         """
 
         def check() -> Optional[str]:
-            refused = self.admit(rules)
+            refused = self.admit(self._rules or rules)
 
-            return None if refused is None else f'{refused.message}; the request was not sent'
+            return None if refused is None else refused.message
 
         return check
 
@@ -153,12 +160,21 @@ class EngagementRuntime:
 
         refused = self.admit(rules, count) if count else self.refusal(rules)
 
-        await self.record(workspace, operation, host, refused)
-
         if refused is None:
-            await gate(self._session_factory, self._bus, self._approvals, operation, extract_host(host) if host else None)
+            try:
+                await gate(self._session_factory, self._bus, self._approvals, operation, extract_host(host) if host else None)
+
+            except ApprovalRequiredError:
+                self.release(rules, count)
+                await self.record(workspace, operation, host, Refusal('approval_required', 'Waits for the user to approve it'))
+
+                raise
+
+            await self.record(workspace, operation, host, None)
 
             return rules
+
+        await self.record(workspace, operation, host, refused)
 
         details = {'reason': refused.code, 'operation': operation, 'policy_version': workspace.policy_version}
 

@@ -125,7 +125,8 @@ class ScanCompareService(ScanService):
             other_id   = other.id if other is not None else None,
             new        = items(set(mine) - set(theirs)),
             persisting = items(set(mine) & set(theirs)),
-            gone       = items(set(theirs) - set(mine)),
+            gone       = items(set(theirs) - set(mine)) if scan.status == ScanStatus.COMPLETED else [],
+            partial    = scan.status != ScanStatus.COMPLETED,
         )
 
     async def rerun(self, scan_id: int) -> ScanRead:

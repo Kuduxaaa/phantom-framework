@@ -5,6 +5,8 @@ nothing upstream and records nothing; in-scope requests pass; turned off,
 everything passes again.
 """
 
+import time
+
 import httpx
 
 from fastapi.testclient import TestClient
@@ -43,3 +45,34 @@ def test_strict_scope_blocks_out_of_scope_hosts(client: TestClient, workspace: d
         client.put('/api/v1/proxy/intercept', json={'block_out_of_scope': False})
 
         assert browse(settings, base.replace('127.0.0.1', 'localhost') + '/page').status_code == 200
+
+
+def test_an_excluded_path_is_refused_and_flagged(client: TestClient, workspace: dict, settings: Settings) -> None:
+    with stream_server() as base:
+        start_proxy(client)
+
+        added = client.post('/api/v1/scope/entries', json={'value': f'{base}/private', 'effect': 'exclude'})
+        assert added.status_code == 201, added.text
+
+        browse(settings, f'{base}/private/page')
+        browse(settings, f'{base}/page')
+
+        deadline = time.time() + 5
+
+        while len(stored_flows(client)) < 2 and time.time() < deadline:
+            time.sleep(0.05)
+
+        flags = {flow.path: flow.in_scope for flow in stored_flows(client)}
+
+        assert flags == {'/private/page': False, '/page': True}
+
+        client.put('/api/v1/proxy/intercept', json={'block_out_of_scope': True})
+
+        refused = browse(settings, f'{base}/private/page')
+
+        assert refused.status_code == 403 and refused.headers['x-phantom-blocked'] == 'scope'
+        assert browse(settings, f'{base}/page').status_code == 200
+
+        assert client.post('/api/v1/scope/entries', json={'value': f'{base}/page', 'effect': 'exclude'}).status_code == 201
+
+        assert {flow.path: flow.in_scope for flow in stored_flows(client)} == {'/private/page': False, '/page': False}

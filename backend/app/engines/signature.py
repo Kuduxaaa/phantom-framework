@@ -4,25 +4,28 @@ Signature engine.
 Runs YAML detection signatures against the target. Signatures are prepared
 by the runner as `inputs['signatures']` (already filtered and compiled), and
 injection points published by earlier stages are merged into fuzzing
-templates. Every match is reported as one finding per signature.
+templates. A signature reports one finding for every place it matched, each
+with only the matches of that place.
 """
 
 import asyncio
 import copy
 import re
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urlsplit, urlunsplit
 
 from app.core.findings.weakness import weakness_of
 from app.core.scanners.injection import expand_injection_paths
 from app.core.scanners.signature_scanner import SignatureScanner
 from app.engines.base import Engine, FindingReport, ScanContext
-from app.engines.http import SessionRejected
+from app.engines.http import ScanStopped
 from app.engines.registry import engine_registry
 
 
 MAX_EVIDENCE_MATCHES = 20
+
+MAX_PLACES = 25
 
 
 def strip_query(url: str) -> str:
@@ -40,6 +43,21 @@ def strip_query(url: str) -> str:
 
     return urlunsplit((parts.scheme, parts.netloc, parts.path, '', ''))
 
+
+
+def by_place(matches: List[Dict[str, Any]]) -> List[List[Dict[str, Any]]]:
+    """
+    Matches grouped by method and address without the query, in the order
+    the places were first matched.
+    """
+
+    places: Dict[Tuple[str, str], List[Dict[str, Any]]] = {}
+
+    for match in matches:
+        key = (str(match.get('method') or 'GET').upper(), strip_query(str(match.get('url') or '')))
+        places.setdefault(key, []).append(match)
+
+    return list(places.values())
 
 
 def parameter_of(matches: List[Dict[str, Any]]) -> Optional[str]:
@@ -111,7 +129,7 @@ class SignatureEngine(Engine):
                 try:
                     result = await scanner.scan_with_signature(definition, context.base_url)
 
-                except SessionRejected:
+                except ScanStopped:
                     raise
 
                 except Exception as error:
@@ -128,7 +146,13 @@ class SignatureEngine(Engine):
 
                 elif result.get('matched'):
                     state['matched'] += 1
-                    await context.report(self._finding(entry, result))
+                    places = by_place(result.get('results', []))
+
+                    for matches in places[:MAX_PLACES]:
+                        await context.report(self._finding(entry, matches))
+
+                    if len(places) > MAX_PLACES:
+                        await context.log(f'{definition.get("id")}: matched in {len(places)} places; the first {MAX_PLACES} are recorded', 'warn')
 
                 await context.progress(self.name, state['done'], total)
 
@@ -141,13 +165,13 @@ class SignatureEngine(Engine):
         }
 
     @staticmethod
-    def _finding(entry: Dict[str, Any], result: Dict[str, Any]) -> FindingReport:
+    def _finding(entry: Dict[str, Any], matches: List[Dict[str, Any]]) -> FindingReport:
         """
-        Build a finding report from a matched signature result.
+        Build a finding report from a signature's matches in one place.
 
         Args:
             entry: Prepared signature (pk, definition).
-            result: SignatureScanner result with `results` matches.
+            matches: The matches, of one method and address.
 
         Returns:
             Finding report.
@@ -155,7 +179,6 @@ class SignatureEngine(Engine):
 
         definition = entry['definition']
         metadata = definition.get('metadata') or {}
-        matches = result.get('results', [])
         first_url = matches[0].get('url', '') if matches else ''
 
         evidence = {

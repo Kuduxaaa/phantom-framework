@@ -108,6 +108,8 @@ class SignatureScanner:
         for var_name, var_value in self.variables.items():
             self.dsl_engine.set_variable(var_name, var_value)
 
+        signature = self._with_filled_matchers(signature)
+
         token = None
 
         if self._uses_oob(signature):
@@ -354,6 +356,42 @@ class SignatureScanner:
 
         return results
 
+    def _with_variables(self, payload: Any, escape: bool = False) -> str:
+        """
+        A payload with the signature's own variables filled in. Nothing
+        else in it is evaluated: `{{7*7}}` is a payload, not an expression.
+        """
+
+        text = str(payload)
+
+        for name, value in (self.variables or {}).items():
+            text = text.replace(f'{{{{{name}}}}}', re.escape(str(value)) if escape else str(value))
+
+        return text
+
+    def _with_filled_matchers(self, signature: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        The signature with its own variables filled into what its matchers
+        look for, escaped inside regular expressions.
+        """
+
+        if not self.variables:
+            return signature
+
+        def filled(matcher: Dict[str, Any]) -> Dict[str, Any]:
+            changed = dict(matcher)
+
+            for field in ('words', 'regex'):
+                if isinstance(matcher.get(field), list):
+                    changed[field] = [self._with_variables(text, escape=field == 'regex') if isinstance(text, str) else text for text in matcher[field]]
+
+            return changed
+
+        def holder(block: Dict[str, Any]) -> Dict[str, Any]:
+            return {**block, 'matchers': [filled(matcher) for matcher in block['matchers']]} if block.get('matchers') else block
+
+        return {**holder(signature), 'requests': [holder(request) for request in signature.get('requests') or []]}
+
     async def _attack_batteringram(
         self,
         request_config: Dict[str, Any],
@@ -380,6 +418,8 @@ class SignatureScanner:
         payload_list = list(payloads.values())[0] if payloads else []
 
         for payload in payload_list:
+            payload = self._with_variables(payload)
+
             for placeholder in payloads.keys():
                 self.dsl_engine.set_variable(placeholder, payload)
 
@@ -437,7 +477,7 @@ class SignatureScanner:
 
         for i in range(min_length):
             current_payloads = {
-                name: payload_lists[idx][i]
+                name: self._with_variables(payload_lists[idx][i])
                 for idx, name in enumerate(payload_names)
             }
             for name, val in current_payloads.items():
@@ -496,7 +536,7 @@ class SignatureScanner:
 
         for combination in itertools.product(*payload_lists):
             current_payloads = {
-                name: val for name, val in zip(payload_names, combination)
+                name: self._with_variables(val) for name, val in zip(payload_names, combination)
             }
             for name, val in current_payloads.items():
                 self.dsl_engine.set_variable(name, val)

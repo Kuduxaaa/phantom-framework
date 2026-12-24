@@ -26,6 +26,8 @@ logger = logging.getLogger('ph-proxy.handler')
 
 TLSPolicySource = Callable[[], UpstreamTLSPolicy]
 
+SCOPE_REFUSAL = 'Blocked by Phantom: {what} is outside the scope (strict scope is on). Add it to the scope or turn strict scope off.\n'
+
 UpstreamSource = Callable[[], Optional[UpstreamProxy]]
 
 

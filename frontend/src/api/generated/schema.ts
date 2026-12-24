@@ -3729,6 +3729,7 @@ export interface ScanComparison {
   new?: ComparedIssue[]
   persisting?: ComparedIssue[]
   gone?: ComparedIssue[]
+  partial?: boolean
 }
 
 export interface ScanConfig_Input {

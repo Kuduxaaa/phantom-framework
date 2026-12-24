@@ -5,7 +5,9 @@
  *
  * Connects the realtime channel, publishes this window's workspace
  * context, carries out what agents ask this window to show
- * (`useAgentUiActions`) and loads the workspace on start. When the backend cannot be
+ * (`useAgentUiActions`) and loads the workspace on start; a page is shown
+ * once the workspace is there, so what it loads on opening is never
+ * skipped. When the backend cannot be
  * reached it says so instead of showing an empty app. Ctrl/Cmd+K toggles
  * the palette, Ctrl/Cmd+B the sidebar, Ctrl/Cmd+. the agent panel (Ctrl+J would open the browser's downloads) (on
  * every page but the Agent page, which shows the same conversation);
@@ -236,7 +238,8 @@ function skipToContent(): void {
               <div id="p-page-drop" class="p-app__drop" :class="{ 'is-open': listOpen }" :inert="!listOpen" @click="onPagePick" />
             </template>
             <RouterView v-slot="{ Component }">
-              <component :is="Component" />
+              <component :is="Component" v-if="workspace.ready" />
+              <main v-else id="main" class="p-app__wait" aria-busy="true" />
             </RouterView>
             <PAgentPanel v-if="routed && !onAgentPage" />
           </template>
@@ -437,6 +440,11 @@ function skipToContent(): void {
   .p-app__nav.is-drawer.is-open {
     transition: none;
   }
+}
+
+.p-app__wait {
+  flex: 1;
+  min-width: 0;
 }
 
 .p-app__offline {

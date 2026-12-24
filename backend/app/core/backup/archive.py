@@ -324,10 +324,14 @@ def occupied(locations: Locations) -> List[str]:
     return found
 
 
+SQLITE_LOGS = ('-wal', '-shm')
+
+
 def move_aside(path: Path, stamp: str) -> Optional[Path]:
     """
     Rename an existing file or directory out of the way; an empty
-    directory is simply removed.
+    directory is simply removed. A database's write-ahead log goes with
+    it: left behind, it would be read into the restored database.
     """
 
     if not path.exists():
@@ -340,6 +344,12 @@ def move_aside(path: Path, stamp: str) -> Optional[Path]:
 
     target = path.with_name(f'{path.name}.before-restore-{stamp}')
     path.rename(target)
+
+    for suffix in SQLITE_LOGS:
+        log = path.with_name(path.name + suffix)
+
+        if log.is_file():
+            log.rename(target.with_name(target.name + suffix))
 
     return target
 

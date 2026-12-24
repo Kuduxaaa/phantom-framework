@@ -1,6 +1,6 @@
 id: errors-and-vulns
 name: Error Messages and Vulnerability Indicators
-version: 1.1
+version: 1.2
 author: GochaOqradze
 severity: medium
 info:
@@ -48,11 +48,15 @@ requests:
 
     matchers-condition: or
     matchers:
-      # LFI success
-      - type: word
-        words:
-          - "root:x"
-          - "/bin/bash"
+      # Stack traces and exceptions
+      - type: regex
+        regex:
+          - "Traceback \\(most recent call last\\)"
+          - "\\b(?:FileNotFoundError|PermissionError|IsADirectoryError|NotADirectoryError|UnicodeDecodeError): "
+          - "\\b(?:sqlite3|psycopg2?|pymysql|MySQLdb)\\.[A-Za-z.]*Error\\b"
+          - "\\bat [\\w$.]+\\([\\w$]+\\.(?:java|kt|scala):\\d+\\)"
+          - "\\bat .{1,120}\\.(?:js|ts|cs):(?:line )?\\d+"
+          - "\\bon line \\d+"
         condition: or
 
       # SQL Errors
@@ -104,7 +108,6 @@ requests:
           - "Warning: pg_connect"
           - "Warning: Supplied argument is not a valid File-Handle resource in"
           - "ASP.NET is configured to show verbose error messages"
-          - "ASP.NET_SessionId"
           - "Active Server Pages error"
           - "Microsoft VBScript error"
           - "Microsoft VBScript compilation error"
@@ -114,20 +117,12 @@ requests:
           - "server object error"
           - "database error"
           - "include_path"
-          - "on line"
           - "Died at"
           - "Type mismatch"
           - "Invalid Path Character"
           - "data source="
           - "OLE/DB provider returned message"
           - "Error converting data type varchar to numeric"
-        condition: or
-
-      # Directory listing
-      - type: word
-        words:
-          - "Index of"
-          - "Parent Directory"
         condition: or
 
     extractors:

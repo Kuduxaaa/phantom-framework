@@ -99,11 +99,11 @@ class FindingRepository(BaseRepository[Finding]):
             )
 
         if criteria.search:
-            pattern = f'%{criteria.search.lower()}%'
+            text = criteria.search.lower()
 
             query = query.where(or_(
-                func.lower(Finding.title).like(pattern),
-                func.lower(Finding.affected_url).like(pattern),
+                func.lower(Finding.title).contains(text, autoescape=True),
+                func.lower(Finding.affected_url).contains(text, autoescape=True),
             ))
 
         return await self.all(query)

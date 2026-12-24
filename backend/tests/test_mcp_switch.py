@@ -96,7 +96,8 @@ def test_only_the_user_can_switch(client: TestClient) -> None:
     with_mcp = client.put(SWITCH, headers={'Mcp-Session-Id': 'x'}, json={'enabled': False})
 
     assert with_token.status_code == 403 and with_mcp.status_code == 403
-    assert with_token.json()['error']['details'] == {'setting': 'mcp.enabled'}
+    assert with_token.json()['error']['code'] == 'agent_token'
+    assert with_mcp.json()['error']['details'] == {'setting': 'mcp.enabled'}
 
     async def as_agent():
         """

@@ -43,7 +43,7 @@ QUERY_PARAM = re.compile(rf'([?&;])([^=&#{JS_SPACE}]+)=([^&#{JS_SPACE}]*)')
 
 JSON_FIELD = re.compile(rf'"([^"\\]{{1,64}})"([{JS_SPACE}]*:[{JS_SPACE}]*)"((?:\\{JS_DOT}|[^"\\])*)"')
 
-FORM_FIELD = re.compile(rf'(^|[&{JS_SPACE}])([A-Za-z0-9_.\-\[\]]{{1,64}})=([^&{JS_SPACE}]*)')
+FORM_FIELD = re.compile(rf'(^|[&{JS_SPACE}])([A-Za-z0-9_.\-\[\]]{{1,64}})=((?:[^&{JS_SPACE}]*[^&;{JS_SPACE}])?)')
 
 
 @dataclass(frozen=True)

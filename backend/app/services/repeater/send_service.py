@@ -79,7 +79,7 @@ class RepeaterSendService(RepeaterAccess):
         """
 
         if not workspace.scope.allows(request.url):
-            raise ScopeViolationError(request.host, workspace.name)
+            raise ScopeViolationError(workspace.scope.refused_name(request.url), workspace.name)
 
         outside = next((host for host in request.named_hosts if not workspace.scope.covers_host(host)), None)
 

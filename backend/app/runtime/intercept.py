@@ -311,7 +311,7 @@ class InterceptRuntime:
 
         return self.rules.holds(Sample.of(item.direction, item.request, item.response))
 
-    async def plan(self, scheme: str, host: str, port: int, tunnel: bool) -> Optional[InterceptPlan]:
+    async def plan(self, scheme: str, host: str, port: int, tunnel: bool, url: Optional[str] = None) -> Optional[InterceptPlan]:
         """
         Interceptor contract: decide which sides of an exchange are held.
 
@@ -326,6 +326,7 @@ class InterceptRuntime:
             host: Upstream host.
             port: Upstream port.
             tunnel: Whether the exchange runs inside a CONNECT tunnel.
+            url: Its whole address, which decides the scope when known.
 
         Returns:
             A plan, or None when nothing is held or rewritten.
@@ -336,7 +337,8 @@ class InterceptRuntime:
 
         if not holding and not rewrites.rules:
             return None
-        in_scope = await self._in_scope(host, port)
+
+        in_scope = await self._in_scope(host, port, url)
 
         hold_requests = self._wanted('request', in_scope)
         hold_responses = self._wanted('response', in_scope)
@@ -363,25 +365,27 @@ class InterceptRuntime:
             hold_responses = hold_responses,
         )
 
-    async def refuses(self, host: str, port: int) -> bool:
+    async def refuses(self, host: str, port: int, url: Optional[str] = None) -> bool:
         """
         Interceptor contract: whether strict scope refuses a request to
-        `host` on `port` (outside the capture workspace's scope while the option is on).
+        `host` on `port` (outside the capture workspace's scope while the
+        option is on). With `url` the path counts too.
         Without a capture workspace nothing is refused.
         """
 
         if not self.options.block_out_of_scope:
             return False
 
-        return not await self._in_scope(host, port)
+        return not await self._in_scope(host, port, url)
 
-    async def _in_scope(self, host: str, port: int) -> bool:
+    async def _in_scope(self, host: str, port: int, url: Optional[str] = None) -> bool:
         """
-        Check a host against the capture workspace's scope.
+        Check a request against the capture workspace's scope.
 
         Args:
             host: Upstream host.
             port: Upstream port.
+            url: The whole address; None judges the host alone.
 
         Returns:
             True when the workspace exists and its scope covers them.
@@ -390,7 +394,10 @@ class InterceptRuntime:
         async with self._session_factory() as session:
             workspace = await current_workspace(session)
 
-            return workspace is not None and workspace.scope.covers_host(join_port(host, port))
+            if workspace is None:
+                return False
+
+            return workspace.scope.covers_host(join_port(host, port)) if url is None else workspace.scope.allows(url)
 
     def selects(
         self,

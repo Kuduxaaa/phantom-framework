@@ -45,11 +45,11 @@ from app.core.proxy.handler.own_tls import OwnTLSMixin
 from app.core.proxy.handler.tunnel import TunnelMixin
 from app.core.proxy.handler.websocket import WebSocketMixin
 from app.core.proxy.transport import is_websocket_upgrade
+from app.core.proxy.handler.base import SCOPE_REFUSAL
 from app.core.scope import extract_port
 
 
-
-def scope_refusal(host: str) -> web.Response:
+def scope_refusal(what: str) -> web.Response:
     """
     The answer to a request strict scope refuses; nothing is sent upstream
     or recorded.
@@ -58,9 +58,10 @@ def scope_refusal(host: str) -> web.Response:
     return web.Response(
         status       = 403,
         content_type = 'text/plain',
-        text         = f'Blocked by Phantom: {host} is outside the capture workspace\'s scope (strict scope is on). Add it to the scope or turn strict scope off.\n',
+        text         = SCOPE_REFUSAL.format(what=what),
         headers      = {'X-Phantom-Blocked': 'scope'},
     )
+
 
 class ProxyHandler(PlainHTTPMixin, ConnectMixin, TunnelMixin, H2TunnelMixin, WebSocketMixin, OwnTLSMixin):
     """
@@ -149,19 +150,10 @@ class ProxyHandler(PlainHTTPMixin, ConnectMixin, TunnelMixin, H2TunnelMixin, Web
         url = target_url(request) or ''
         target = urlsplit(url).hostname
 
-        if target and await self._refused_by_scope(target, extract_port(url) or 80):
-            return scope_refusal(target)
+        if target and await self._refused_by_scope(target, extract_port(url) or 80, url):
+            return scope_refusal(url.partition('?')[0])
 
         if is_websocket_upgrade(request):
             return await self._handle_websocket(request)
 
         return await self._handle_http(request)
-
-    async def _refused_by_scope(self, host: str, port: int) -> bool:
-        """
-        Whether strict scope refuses this host and port.
-        """
-
-        refuses = getattr(self._interceptor, 'refuses', None)
-
-        return bool(refuses is not None and await refuses(host.strip('[]'), port))

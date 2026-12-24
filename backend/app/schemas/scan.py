@@ -236,7 +236,8 @@ class ComparedIssue(BaseModel):
 class ScanComparison(BaseModel):
     """
     What a scan observed against another scan of the same target: issues
-    new in it, still present, and no longer observed.
+    new in it, still present, and no longer observed. A scan that did not
+    run to its end is `partial`: it cannot tell that anything is gone.
     """
 
     scan_id:    int
@@ -244,6 +245,7 @@ class ScanComparison(BaseModel):
     new:        List[ComparedIssue] = Field(default_factory=list)
     persisting: List[ComparedIssue] = Field(default_factory=list)
     gone:       List[ComparedIssue] = Field(default_factory=list)
+    partial:    bool = False
 
 
 class ScheduleCreate(Schema):

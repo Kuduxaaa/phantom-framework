@@ -91,7 +91,9 @@ class Destinations:
             except ValueError:
                 return 'The URL cannot be checked; the request was not sent'
 
-        return self._admission() if admit and self._admission is not None else None
+        refused = self._admission() if admit and self._admission is not None else None
+
+        return f'{refused}; the request was not sent' if refused else None
 
     async def resolved(self, host: str) -> Optional[str]:
         """

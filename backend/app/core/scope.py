@@ -24,7 +24,7 @@ import fnmatch
 import ipaddress
 
 from dataclasses import dataclass, field
-from typing import Any, Iterable, List, Mapping, Optional, Tuple
+from typing import Any, FrozenSet, Iterable, List, Mapping, Optional, Tuple
 from urllib.parse import urlsplit
 
 from app.core.scope_entries import UrlPrefix, parse_url
@@ -273,6 +273,31 @@ class ScopePolicy:
             return True
 
         return any(item.host == host and port in (None, item.port) for item in self.include_urls)
+
+    def covers_exchange(self, method: str, url: str) -> bool:
+        """
+        Whether a request that was made counts as in scope: judged by its
+        whole address, so an excluded path is out on a host that is in. A
+        `CONNECT` names no path and is judged by its host.
+        """
+
+        return self.covers_host(url) if method.upper() == 'CONNECT' else self.allows(url)
+
+    def refused_name(self, url: str) -> str:
+        """
+        What to call an address the scope refuses: the address itself when
+        only its path is out, else its host.
+        """
+
+        return url.partition('?')[0] if self.covers_host(url) else (extract_host(url) or url)
+
+    @property
+    def url_hosts(self) -> FrozenSet[str]:
+        """
+        Hosts some URL rule names, where the path decides too.
+        """
+
+        return frozenset(item.host for item in (*self.include_urls, *self.exclude_urls))
 
     @property
     def limits_ports(self) -> bool:

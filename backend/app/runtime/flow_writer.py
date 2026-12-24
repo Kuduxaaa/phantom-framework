@@ -3,7 +3,8 @@ Capture pipeline of the embedded proxy.
 
 Captured exchanges are queued without blocking the proxy, written to the
 database in small batches and broadcast as `proxy.flow` events. A full
-queue drops new flows and logs how many were lost.
+queue drops new flows and logs how many were lost. A batch the database
+refuses is tried again before it is given up.
 
 Before an exchange is stored, the capture filter (`app.runtime.capture`)
 decides whether it is recorded; skipped exchanges are only counted. Every
@@ -19,13 +20,14 @@ and no frame of it is recorded.
 
 import asyncio
 
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.events import EventBus
 from app.core.proxy.capture import CapturedExchange
-from app.core.scope_patterns import join_port
+from app.core.scope import ScopePolicy
 from app.models import ProxyFlow, current_workspace
 from app.runtime.capture import CaptureRuntime
 from app.runtime.flows import flow_values, summary
@@ -37,6 +39,8 @@ from app.utils.logger import logger
 QUEUE_LIMIT = 10_000
 BATCH_SIZE = 100
 BATCH_WINDOW = 0.05
+ATTEMPTS = 5
+RETRY_SECONDS = 1.0
 
 
 class FlowWriter:
@@ -143,19 +147,57 @@ class FlowWriter:
             batch: (exchange, session handle) tuples.
         """
 
+        async with self._session_factory() as session:
+            policy = (await current_workspace(session)).scope
+
+        kept: List[tuple] = []
+
+        for exchange, handle in batch:
+            if not self._capture.skips(exchange, policy.covers_exchange(exchange.method, exchange.url)):
+                kept.append((exchange, handle))
+
+            elif handle is not None:
+                handle.discard()
+
+        if not kept:
+            return
+
+        for attempt in range(1, ATTEMPTS + 1):
+            try:
+                flows, sessions = await self._store(kept, policy)
+                break
+
+            except OperationalError:
+                if attempt == ATTEMPTS:
+                    self._capture.dropped += len(kept)
+                    raise
+
+                logger.warning('Captured flows not stored yet; trying again', exc_info=True)
+                await asyncio.sleep(RETRY_SECONDS * attempt)
+
+        for flow, handle in sessions:
+            handle.bind(flow.id)
+
+        for flow in flows:
+            await self._bus.emit('proxy.flow', summary(flow).model_dump(mode='json'))
+
+    async def _store(self, kept: List[tuple], policy: ScopePolicy) -> Tuple[List[ProxyFlow], List[tuple]]:
+        """
+        Write exchanges in one transaction.
+
+        Args:
+            kept: (exchange, session handle) tuples to record.
+            policy: The scope that marks each flow.
+
+        Returns:
+            The stored flows, and (flow, session handle) of the handshakes.
+        """
+
         flows: List[ProxyFlow] = []
         sessions: List[tuple] = []
 
         async with self._session_factory() as session:
-            policy = (await current_workspace(session)).scope
-
-            for exchange, handle in batch:
-                if self._capture.skips(exchange, policy.covers_host(join_port(exchange.host, exchange.port))):
-                    if handle is not None:
-                        handle.discard()
-
-                    continue
-
+            for exchange, handle in kept:
                 flow = ProxyFlow(**flow_values(exchange, policy, label=exchange.label or self._capture.session_label))
                 session.add(flow)
                 flows.append(flow)
@@ -169,8 +211,4 @@ class FlowWriter:
 
             await session.commit()
 
-        for flow, handle in sessions:
-            handle.bind(flow.id)
-
-        for flow in flows:
-            await self._bus.emit('proxy.flow', summary(flow).model_dump(mode='json'))
+        return flows, sessions

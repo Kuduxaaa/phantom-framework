@@ -57,11 +57,11 @@ class SignatureRepository(BaseRepository[Signature]):
         conditions = []
 
         if search:
-            pattern = f'%{search.lower()}%'
+            text = search.lower()
 
             conditions.append(or_(
-                func.lower(Signature.name).like(pattern),
-                func.lower(Signature.signature_id).like(pattern),
+                func.lower(Signature.name).contains(text, autoescape=True),
+                func.lower(Signature.signature_id).contains(text, autoescape=True),
             ))
 
         if category:

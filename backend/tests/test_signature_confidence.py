@@ -33,7 +33,7 @@ def test_confidence_and_limitations_reach_the_finding() -> None:
 
     assert compiled.is_valid, compiled.errors
 
-    report = SignatureEngine._finding({'pk': 3, 'definition': compiled.definition}, {'results': [{'url': 'http://127.0.0.1/?a=1', 'method': 'GET', 'status_code': 200}]})
+    report = SignatureEngine._finding({'pk': 3, 'definition': compiled.definition}, [{'url': 'http://127.0.0.1/?a=1', 'method': 'GET', 'status_code': 200}])
 
     assert report.confidence == 'tentative'
     assert report.evidence['limitations'] == 'Response timing is noisy on shared hosts; confirm by hand.'
@@ -43,8 +43,8 @@ def test_confidence_and_limitations_reach_the_finding() -> None:
 def test_built_in_signatures_describe_the_weakness_not_the_check() -> None:
     compiled = compile_signature(SIGNATURE.replace('confidence: tentative', 'cwe-id: CWE-89'))
     match = {'url': "http://shop.test/api/products?page=2&sort=a'b", 'payload': "a'b", 'method': 'GET', 'status_code': 500}
-    own = SignatureEngine._finding({'pk': 3, 'definition': compiled.definition}, {'results': [match]})
-    builtin = SignatureEngine._finding({'pk': 3, 'builtin': True, 'definition': compiled.definition}, {'results': [match]})
+    own = SignatureEngine._finding({'pk': 3, 'definition': compiled.definition}, [match])
+    builtin = SignatureEngine._finding({'pk': 3, 'builtin': True, 'definition': compiled.definition}, [match])
 
     assert own.title == 'Timing probe' and 'parameterised' in own.remediation
     assert builtin.title == 'SQL injection: GET /api/products' and builtin.affected_parameter == 'sort'

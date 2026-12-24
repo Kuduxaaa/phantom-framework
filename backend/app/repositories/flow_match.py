@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import List, Optional, Sequence
 
-from sqlalchemy import ColumnElement, String, and_, cast, exists, func, or_, select
+from sqlalchemy import ColumnElement, String, and_, case, cast, exists, func, or_, select
 
 from app.core.proxy.search_terms import SearchTerms, parse_search
 from app.repositories.bytes_match import contains_bytes
@@ -98,6 +98,15 @@ def naive_utc(moment: datetime) -> datetime:
     return moment.astimezone(timezone.utc).replace(tzinfo=None)
 
 
+def holds(column: ColumnElement, text: str) -> ColumnElement:
+    """
+    The column contains the lower-case text, whatever its case; `%` and
+    `_` are ordinary characters.
+    """
+
+    return func.lower(column).contains(text, autoescape=True)
+
+
 def search_conditions(terms: SearchTerms) -> List[ColumnElement]:
     """
     Conditions of a parsed history search (`app.core.proxy.search_terms`).
@@ -106,12 +115,12 @@ def search_conditions(terms: SearchTerms) -> List[ColumnElement]:
     conditions: List[ColumnElement] = []
 
     if terms.text:
-        pattern = f'%{terms.text.lower()}%'
+        text = terms.text.lower()
+        target = ProxyFlow.path + case((ProxyFlow.query.is_(None), ''), else_='?' + ProxyFlow.query)
 
         places = [
-            func.lower(ProxyFlow.host).like(pattern),
-            func.lower(ProxyFlow.path).like(pattern),
-            func.lower(ProxyFlow.host + ':' + cast(ProxyFlow.port, String) + ProxyFlow.path).like(pattern),
+            holds(ProxyFlow.host + target, text),
+            holds(ProxyFlow.host + ':' + cast(ProxyFlow.port, String) + target, text),
         ]
 
         if terms.text.isascii() and terms.text.isdigit() and len(terms.text) <= 5:
@@ -132,13 +141,13 @@ def search_conditions(terms: SearchTerms) -> List[ColumnElement]:
         conditions.append(func.upper(ProxyFlow.method) == terms.method)
 
     if terms.host:
-        conditions.append(func.lower(ProxyFlow.host).like(f'%{terms.host}%'))
+        conditions.append(holds(ProxyFlow.host, terms.host))
 
     if terms.path:
-        conditions.append(func.lower(ProxyFlow.path).like(f'%{terms.path}%'))
+        conditions.append(holds(ProxyFlow.path, terms.path))
 
     if terms.mime:
-        conditions.append(func.lower(ProxyFlow.mime_type).like(f'%{terms.mime}%'))
+        conditions.append(holds(ProxyFlow.mime_type, terms.mime))
 
     if terms.body:
         needle = terms.body.encode('utf-8')

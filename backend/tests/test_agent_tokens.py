@@ -107,7 +107,7 @@ def test_connections_api_is_user_only(client: TestClient) -> None:
             response = client.request(method, path, headers=headers, json={'name': 'mine'})
 
             assert response.status_code == 403
-            assert response.json()['error']['details'] == {'setting': 'connections'}
+            assert response.json()['error']['code'] == 'agent_token' or response.json()['error']['details'] == {'setting': 'connections'}
 
     async def as_agent() -> list:
         """

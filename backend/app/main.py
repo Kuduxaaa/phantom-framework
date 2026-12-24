@@ -162,6 +162,7 @@ def create_app(
         prefix     = settings.API_V1_PREFIX,
         open_paths = (f'{settings.API_V1_PREFIX}/access/session', f'{settings.API_V1_PREFIX}/system/health'),
         open_prefixes = (f'{settings.API_V1_PREFIX}/workers/', f'{settings.API_V1_PREFIX}/oob/'),
+        agent_paths   = (f'{settings.API_V1_PREFIX}/mcp', f'{settings.API_V1_PREFIX}/bridge/'),
     )
     app.add_middleware(OriginGuardMiddleware, allowed_origins=settings.CORS_ORIGINS)
     app.add_middleware(TrustedHosts, allowed=settings.ALLOWED_HOSTS)

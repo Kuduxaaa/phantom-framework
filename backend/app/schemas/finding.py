@@ -2,10 +2,12 @@
 Finding schemas.
 """
 
+import re
+
 from datetime import date
 from typing import Annotated, Any, Dict, List, Literal, Optional
 
-from pydantic import BaseModel, Field, StringConstraints, computed_field, field_validator
+from pydantic import BaseModel, BeforeValidator, Field, StringConstraints, computed_field, field_validator
 
 from app.core.findings.remediation import acceptance_active, overdue
 from app.core.findings.normalize import normal_cve, normal_cwe, normal_title
@@ -20,7 +22,25 @@ ShortCode = Annotated[str, StringConstraints(max_length=50)]
 
 CvssVector = Annotated[str, StringConstraints(min_length=1, max_length=200, strip_whitespace=True)]
 
-CvssScore = Annotated[str, StringConstraints(max_length=10)]
+
+def plain_score(value: Any) -> Any:
+    """
+    A CVSS score as written ("9.8"): a number from 0 to 10 with one
+    decimal at most; empty means none.
+    """
+
+    if value is None or value == '':
+        return None
+
+    text = str(value).strip()
+
+    if not re.fullmatch(r'(?:10(?:\.0)?|\d(?:\.\d)?)', text, re.ASCII):
+        raise ValueError('A CVSS score is a number from 0.0 to 10.0')
+
+    return f'{float(text):.1f}'
+
+
+CvssScore = Annotated[Optional[str], BeforeValidator(plain_score)]
 
 Assignee = Annotated[str, StringConstraints(max_length=80, strip_whitespace=True)]
 
@@ -86,6 +106,14 @@ class FindingUpdate(Schema):
     assignee:      Optional[Assignee] = None
     confidence:    Optional[Confidence] = None
     remediation_due: Optional[date] = None
+
+    @field_validator('status', 'severity', 'title', mode='before')
+    @classmethod
+    def never_empty(cls, value: Any) -> Any:
+        if value is None:
+            raise ValueError('A finding always has one; leave it out to keep it')
+
+        return value
 
     @field_validator('title')
     @classmethod

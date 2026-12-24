@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import Settings
-from app.core.browser.launch import arguments, find_executable
+from app.core.browser.launch import VENDOR_HOSTS, arguments, find_executable
 from app.database import build_engine
 from app.main import create_app
 from tests.capture_support import sized_server, start_proxy, stored_flows
@@ -32,7 +32,7 @@ def test_the_command_line_isolates_and_routes_the_browser(tmp_path: Path) -> Non
     args = arguments(tmp_path / 'workspace-3', '127.0.0.1:8080', 9333, 'PIN=', 'http://phantom/')
 
     assert f'--user-data-dir={tmp_path / "workspace-3"}' in args
-    assert '--proxy-server=http://127.0.0.1:8080' in args and '--proxy-bypass-list=<-loopback>' in args
+    assert '--proxy-server=http://127.0.0.1:8080' in args and f'--proxy-bypass-list={";".join(("<-loopback>", *VENDOR_HOSTS))}' in args
     assert '--ignore-certificate-errors-spki-list=PIN=' in args
     assert '--remote-debugging-port=9333' in args and '--remote-debugging-address=127.0.0.1' in args
     assert '--disable-background-networking' in args and '--disable-sync' in args

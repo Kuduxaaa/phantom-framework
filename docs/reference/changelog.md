@@ -9,6 +9,27 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **Scans report what they did not test.** A scan that runs out of its
+  request budget, or is stopped because testing was turned off, says so
+  instead of reading as complete, and a comparison with such a scan does not
+  call missing findings fixed ([Scans](../guides/scans.md)).
+- **One finding, one place.** A signature that matches in several places
+  makes a finding for each, holding only its own evidence, and placeholders
+  in signatures are always filled in.
+- **An excluded path is excluded everywhere.** The proxy with strict scope
+  on, the history, imports and access tests follow path rules, not only host
+  rules ([Scope](../guides/workspace.md)).
+- **Browse while a scan runs.** Heavy scans no longer make the history drop
+  requests or the interface show errors.
+- **The assistant asks less.** Opening or editing a Repeater tab and drafting
+  an attack no longer wait for approval; sending still does. A new chat
+  starts with your connected model, not with the last MCP client.
+- **History search covers the query string**, and `%` and `_` are ordinary
+  characters in searches.
+- **The browser's own background calls stay out of the history.**
+- **Agent tokens are refused on the REST API.** It acts for you, so agents
+  use `/mcp` and the Bridge only.
+- **A CVSS score has to be a number from 0.0 to 10.0.**
 - **Vaults are gone; there is one workspace.** Nothing to create, choose or
   name: everything you capture, find and write lives in the one workspace,
   and its scope starts empty and off. The REST paths lose their

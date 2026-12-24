@@ -89,6 +89,17 @@ def free_port() -> int:
         return probe.getsockname()[1]
 
 
+VENDOR_HOSTS = (
+    'static.ads.brave.com', 'variations.brave.com', 'go-updater.brave.com', 'componentupdater.brave.com', 'safebrowsing.brave.com',
+    'update.googleapis.com', 'clients2.google.com', 'safebrowsing.googleapis.com', 'optimizationguide-pa.googleapis.com',
+    'content-autofill.googleapis.com', 'edge.microsoft.com', 'config.edge.skype.com',
+)
+"""
+Services the browser itself calls in the background. They go around the
+proxy, so the history holds what the pages asked for.
+"""
+
+
 def arguments(profile: Path, proxy: str, debug_port: int, pin: str, start_url: str, headless: bool = False) -> List[str]:
     """
     The command line after the executable.
@@ -105,7 +116,7 @@ def arguments(profile: Path, proxy: str, debug_port: int, pin: str, start_url: s
     args = [
         f'--user-data-dir={profile}',
         f'--proxy-server=http://{proxy}',
-        '--proxy-bypass-list=<-loopback>',
+        f'--proxy-bypass-list={";".join(("<-loopback>", *VENDOR_HOSTS))}',
         f'--ignore-certificate-errors-spki-list={pin}',
         f'--remote-debugging-port={debug_port}',
         '--remote-debugging-address=127.0.0.1',

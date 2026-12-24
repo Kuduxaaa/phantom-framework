@@ -271,7 +271,7 @@ class ProxyService(BaseService):
             raise InvalidValueError('The URL names no valid host', details={'field': 'url'})
 
         if not workspace.scope.allows(url):
-            raise ScopeViolationError(extract_host(url) or url, workspace.name)
+            raise ScopeViolationError(workspace.scope.refused_name(url), workspace.name)
 
         named = next((value for name, value in payload.headers if name.strip().lower() == 'host' and not workspace.scope.covers_host(host_of(value) or value)), None)
 

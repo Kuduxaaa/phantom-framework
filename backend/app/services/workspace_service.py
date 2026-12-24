@@ -147,8 +147,9 @@ class WorkspaceService(BaseService):
         Re-flag stored history against the workspace's current scope, in the
         same transaction as the scope change.
 
-        Scope depends only on the host and port, so each distinct pair is
-        checked once and flows are updated in bulk.
+        Each distinct host and port is checked once and its flows are
+        updated in bulk; on a host a URL rule names the path decides too,
+        so those flows are checked one by one.
 
         Args:
             workspace: Workspace with its new scope rules.
@@ -161,7 +162,12 @@ class WorkspaceService(BaseService):
         scope = workspace.scope
         groups: Dict[Tuple[Optional[int], bool], Set[str]] = {}
 
+        by_path = scope.url_hosts if scope.enabled else frozenset()
+
         for host, port in await flows.distinct_origins():
+            if host in by_path:
+                continue
+
             covered = scope.covers_host(join_port(host, port))
             groups.setdefault((port if scope.limits_ports else None, covered), set()).add(host)
 
@@ -169,5 +175,8 @@ class WorkspaceService(BaseService):
 
         for (port, covered), hosts in groups.items():
             changed += await flows.set_in_scope(sorted(hosts), covered, port)
+
+        if by_path:
+            changed += await flows.rescope_paths(sorted(by_path), scope)
 
         return changed
