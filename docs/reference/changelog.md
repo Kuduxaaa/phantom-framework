@@ -41,6 +41,10 @@ migrations by itself; see the [release process](./releases.md).
 - **The reply-done announcement stays on the conversation you are in.** A
   reply finishing in a background conversation, such as a finding's "ask the
   agent" check, no longer speaks its text over the conversation on screen.
+- **Adding a target says what a port does.** Type a scheme or a port in the
+  new-target box and a note explains that a target covers the whole host, so
+  the port is dropped there and ports are restricted under Scope instead — no
+  more wondering where the port you typed went.
 - **Cross-site scripting is reported where it can run.** Signatures read a
   page the way a browser does, so a payload that comes back encoded, in a
   comment or inside a text field is no longer a finding. Signatures can use

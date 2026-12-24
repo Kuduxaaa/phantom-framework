@@ -46,6 +46,12 @@ const TYPE_OPTIONS = [
 
 const canSubmit = computed<boolean>(() => identifier.value.trim() !== '' && !submitting.value)
 
+const hostLevel = computed<boolean>(() => {
+  const value = identifier.value.trim()
+
+  return value.includes('://') || /:\d+(\/|$)/.test(value)
+})
+
 watch(() => props.open, (open) => {
     if (open) {
       error.value = null
@@ -107,6 +113,10 @@ async function submit(): Promise<void> {
       </PFormField>
     </div>
 
+    <p v-if="hostLevel" class="p-new-target__note">
+      A target covers the whole host, so the scheme and port here are dropped — 127.0.0.1 covers every port of 127.0.0.1. Restrict ports under Scope.
+    </p>
+
     <PFormField label="Description" hint="Optional. Notes about scope or testing constraints.">
       <PInput v-model="description" placeholder="Public REST API used by the mobile app" />
     </PFormField>
@@ -127,5 +137,12 @@ async function submit(): Promise<void> {
   font-size: var(--t-sm);
   color: var(--err);
   line-height: 1.5;
+}
+
+.p-new-target__note {
+  font-size: var(--t-sm);
+  color: var(--fg-subtle);
+  line-height: 1.5;
+  margin: 0;
 }
 </style>
