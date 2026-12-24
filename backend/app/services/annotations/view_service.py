@@ -56,7 +56,7 @@ class SavedViewService(AnnotationAccess):
 
         if await self.views.count_for_module(vault_id, payload.module) >= MAX_VIEWS_PER_MODULE:
             raise InvalidValueError(
-                f'A vault holds at most {MAX_VIEWS_PER_MODULE} saved views per module',
+                f'A workspace holds at most {MAX_VIEWS_PER_MODULE} saved views per module',
                 details = {'limit': MAX_VIEWS_PER_MODULE},
             )
 

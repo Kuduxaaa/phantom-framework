@@ -145,7 +145,7 @@ class BridgeAccess(BridgeRepositories, BaseService):
         """
 
         if await VaultRepository(self.session).get(vault_id) is None:
-            raise NotFoundError('Vault', vault_id)
+            raise NotFoundError('Workspace', vault_id)
 
     async def conversation(self, principal: Optional[Principal], conversation_id: int, action: Action = Action.READ) -> AgentConversation:
         """

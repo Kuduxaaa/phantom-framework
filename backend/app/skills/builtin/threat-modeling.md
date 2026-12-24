@@ -1,7 +1,7 @@
 ---
 id: threat-modeling
 name: Threat modeling
-summary: Build a practical threat model of a web or API target from the vault's traffic and assets, and rank which abuse cases to test first.
+summary: Build a practical threat model of a web or API target from the workspace's traffic and assets, and rank which abuse cases to test first.
 category: threat-modeling
 version: 1.0.0
 applies_to:
@@ -34,7 +34,7 @@ provenance:
   license: MIT
 checklist:
   - id: in-scope
-    check: Is the model limited to assets inside the vault scope, with out-of-scope dependencies marked as such?
+    check: Is the model limited to assets inside the workspace scope, with out-of-scope dependencies marked as such?
   - id: assets
     check: Are the things worth protecting listed (data, functions, money, reputation), each with who should reach it?
   - id: actors
@@ -55,7 +55,7 @@ checklist:
 
 A threat model is a short argument about where a target is most likely
 to fail and what it would cost. For research it has one job: decide what
-to test first. Build it from what the vault actually contains, keep it
+to test first. Build it from what the workspace actually contains, keep it
 small enough to revise, and let the tests correct it.
 
 ## How to build the model
@@ -86,7 +86,7 @@ small enough to revise, and let the tests correct it.
 ## Stop and reconsider when
 
 - an entry point in the model has no traffic behind it;
-- an abuse case depends on an asset outside the vault scope;
+- an abuse case depends on an asset outside the workspace scope;
 - the model has grown past what you can review in a few minutes;
 - tests keep contradicting an assumption the model rests on.
 

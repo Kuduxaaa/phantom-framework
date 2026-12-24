@@ -28,10 +28,14 @@ interface Props {
   kind:      AttachmentKind
   objectId:  number
   editable?: boolean
+
+  /** Show nothing at all while no file is attached. */
+  compact?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   editable: true,
+  compact:  false,
 })
 
 const router = useRouter()
@@ -193,7 +197,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="p-attached" :aria-label="t('files.attached.title')">
+  <section v-if="!compact || items.length" class="p-attached" :aria-label="t('files.attached.title')">
     <header class="p-attached__head">
       <h3>{{ t('files.attached.title') }} <span v-if="items.length">{{ items.length }}</span></h3>
       <button v-if="editable" type="button" class="p-attached__add" :aria-expanded="picking" @click="startPick">

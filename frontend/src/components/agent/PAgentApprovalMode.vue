@@ -5,7 +5,7 @@
  * default asks for each call; Bypass runs what the agent is granted at
  * once, scans and attacks included. Scope, engagement limits and the
  * emergency stop hold either way. It is kept per conversation; a new one
- * starts by asking.
+ * starts by asking, unless the model was given everything.
  */
 
 import { computed } from 'vue'

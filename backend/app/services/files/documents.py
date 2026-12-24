@@ -94,7 +94,7 @@ class NoteDocuments(FilePlacement):
         now = utcnow()
 
         if await content.notes.count_for_vault(vault_id) >= MAX_NOTES_PER_VAULT:
-            raise InvalidValueError(f'A vault may keep at most {MAX_NOTES_PER_VAULT:,} notes', details={'limit': MAX_NOTES_PER_VAULT})
+            raise InvalidValueError(f'A workspace may keep at most {MAX_NOTES_PER_VAULT:,} notes', details={'limit': MAX_NOTES_PER_VAULT})
 
         async with tree_lock(vault_id):
             await self.ensure_free(vault_id, folder_id, name)

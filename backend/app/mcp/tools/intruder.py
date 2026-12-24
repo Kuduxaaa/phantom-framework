@@ -21,7 +21,7 @@ from app.mcp.tools.params import FlowId, TextArgument, VaultId
 from app.schemas.intruder import AttackCreate, MatcherSpec, PayloadSetSpec, RunOptionsSpec
 
 
-AttackId = Annotated[int, Field(description='Attack id within the vault (from attack_create).')]
+AttackId = Annotated[int, Field(description='Attack id within the workspace (from attack_create).')]
 
 
 def inline_values(payload_sets: List[PayloadSetSpec]) -> List[str]:
@@ -57,7 +57,7 @@ def register(toolkit: Toolkit) -> None:
             'insertion point; a literal § is \\§). Required without flow_id.'
         ))] = None,
         scheme:       Annotated[Optional[Literal['http', 'https']], Field(description='Endpoint scheme (default: the flow\'s).')] = None,
-        host:         Annotated[Optional[str], Field(description='Endpoint host; must be in the vault scope to start.', max_length=255)] = None,
+        host:         Annotated[Optional[str], Field(description='Endpoint host; must be in the workspace scope to start.', max_length=255)] = None,
         port:         Annotated[Optional[int], Field(ge=1, le=65535, description='Endpoint port.')] = None,
         auto_mark:    Annotated[bool, Field(description='Mark id-looking path segments and query, form, JSON and cookie values when the template has no positions.')] = False,
         name:         Annotated[Optional[str], Field(description='Attack name (default "METHOD host/path").', max_length=255)] = None,

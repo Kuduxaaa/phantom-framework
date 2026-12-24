@@ -48,7 +48,7 @@ class TaskService(TaskBase):
         conversation = await self.conversation(principal, payload.conversation_id, Action.CREATE) if payload.conversation_id else None
 
         if conversation is not None and conversation.vault_id != payload.vault_id:
-            raise InvalidValueError('The conversation belongs to another vault', details={'field': 'conversation_id'})
+            raise InvalidValueError('The conversation belongs to another workspace', details={'field': 'conversation_id'})
 
         if is_user(principal):
             named = (await self.agent_by_public_id(payload.assigned_agent_id)).id if payload.assigned_agent_id else None

@@ -54,7 +54,7 @@ class TagService(AnnotationAccess):
         await self.vault(vault_id)
 
         if await self.tags.count_for_vault(vault_id) >= MAX_TAGS_PER_VAULT:
-            raise InvalidValueError(f'A vault holds at most {MAX_TAGS_PER_VAULT} tags', details={'limit': MAX_TAGS_PER_VAULT})
+            raise InvalidValueError(f'A workspace holds at most {MAX_TAGS_PER_VAULT} tags', details={'limit': MAX_TAGS_PER_VAULT})
 
         await self._check_name(vault_id, payload.name)
 
@@ -128,7 +128,7 @@ class TagService(AnnotationAccess):
         """
 
         if await self.tags.name_taken(vault_id, name, exclude_id):
-            raise ConflictError(f'A tag named "{name}" already exists in this vault', details={'field': 'name'})
+            raise ConflictError(f'A tag named "{name}" already exists in this workspace', details={'field': 'name'})
 
     async def _changed(self, action: str, tag: TagRead, **extra: int) -> None:
         """

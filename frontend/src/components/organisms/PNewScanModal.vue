@@ -2,13 +2,14 @@
 /**
  * "New scan" panel: the address, how deep to go, and start.
  *
- * A profile (Full, Standard, Quick) sets how thorough it is. More options
- * has the stages, the signatures, the limits and the model that
- * researches; Extra headers stand on their own. The first scan with a
+ * A profile (Full, Standard, Quick) sets how thorough it is. A scan that
+ * researches needs its model, chosen in the open. More options has the
+ * stages, the signatures and the limits; Extra headers stand on their own. The first scan with a
  * model says what its provider will see, and starting is the agreement.
  * Backend refusals (an out-of-scope start URL, for instance) are shown
  * inline. Two-way bound via `v-model:open`.
  */
+import { watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import PComposer from './PComposer.vue'
 import PFormField from '../atoms/PFormField.vue'
@@ -75,15 +76,15 @@ const {
   submit,
 } = useNewScanForm(props, close)
 
-const { choice, options, models, provider } = research
+const { choice, loading, models, provider } = research
 
 const STEPS = { full: 3, standard: 2, quick: 1 } as const
 
-function opened(event: Event): void {
-  if ((event.target as HTMLDetailsElement).open) {
+watch([researches, loading], () => {
+  if (props.open && researches.value && !loading.value) {
     research.discover()
   }
-}
+})
 </script>
 
 <template>
@@ -116,6 +117,11 @@ function opened(event: Event): void {
       <p v-if="!profile">{{ t('scans.create.own') }}</p>
     </div>
 
+    <PFormField v-if="researches && !loading" :label="t('scans.more.model')" :hint="models.length ? t('scans.more.modelHint') : t('scans.more.needsModel')">
+      <PSelect v-if="models.length" v-model="choice" :options="models" />
+      <RouterLink v-else class="p-new-scan__link" :to="{ path: '/settings', query: { section: 'ai', new: 'standard' } }" @click="close">{{ t('scans.more.connect') }}</RouterLink>
+    </PFormField>
+
     <div v-if="accountOptions.length > 1 || environmentOptions.length > 1" class="p-composer-row">
       <PFormField v-if="accountOptions.length > 1" :label="t('scans.create.signIn')" :hint="environment ? t('scans.create.signInRemote') : t('scans.create.signInHint')">
         <PSelect v-model="account" :options="accountOptions" :disabled="Boolean(environment)" />
@@ -127,15 +133,10 @@ function opened(event: Event): void {
     </div>
 
     <div class="p-new-scan__folds">
-      <details @toggle="opened">
+      <details>
         <summary><PIcon name="chevron-right" :size="14" />{{ t('scans.more.title') }}</summary>
 
         <div>
-          <PFormField v-if="researches" :label="t('scans.more.model')" :hint="t('scans.more.modelHint')">
-            <PSelect v-if="models.length" v-model="choice" :options="options" />
-            <RouterLink v-else class="p-new-scan__link" :to="{ path: '/settings', query: { section: 'ai', new: 'standard' } }" @click="close">{{ t('scans.more.connect') }}</RouterLink>
-          </PFormField>
-
           <div v-if="researches && choice" class="p-new-scan__grid">
             <PFormField :label="t('scans.more.requests')"><PInput v-model="requests" type="number" mono /></PFormField>
             <PFormField :label="t('scans.more.minutes')"><PInput v-model="minutes" type="number" mono /></PFormField>
@@ -204,7 +205,6 @@ function opened(event: Event): void {
     <template #footer>
       <p v-if="asksToShare && provider" class="p-new-scan__share">
         {{ t('scans.share.text', { provider: provider.display_name }) }}
-        <button type="button" class="p-new-scan__link" @click="choice = ''">{{ t('scans.share.without') }}</button>
       </p>
       <PButton variant="ghost" size="md" @click="close">{{ t('scans.create.cancel') }}</PButton>
       <PButton variant="accent" size="md" :disabled="!canSubmit" @click="submit">

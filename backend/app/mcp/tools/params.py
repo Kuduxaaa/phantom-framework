@@ -9,21 +9,21 @@ from typing import Annotated
 from pydantic import Field
 
 
-VaultId = Annotated[int, Field(description='Vault id (from vault_list).')]
+VaultId = Annotated[int, Field(description='Workspace id (from vault_list).')]
 
-TargetId = Annotated[int, Field(description='Target id within the vault (from target_list).')]
+TargetId = Annotated[int, Field(description='Target id within the workspace (from target_list).')]
 
-FindingId = Annotated[int, Field(description='Finding id within the vault (from finding_list).')]
+FindingId = Annotated[int, Field(description='Finding id within the workspace (from finding_list).')]
 
-ScanId = Annotated[int, Field(description='Scan id within the vault (from scan_list or scan_start).')]
+ScanId = Annotated[int, Field(description='Scan id within the workspace (from scan_list or scan_start).')]
 
 SignaturePk = Annotated[int, Field(description='Numeric signature primary key `id` (not the template id string).')]
 
-FlowId = Annotated[int, Field(description='Flow id within the vault (from flow_list).')]
+FlowId = Annotated[int, Field(description='Flow id within the workspace (from flow_list).')]
 
 ItemId = Annotated[int, Field(description='Held intercept item id (from intercept_list).')]
 
-TabId = Annotated[int, Field(description='Repeater tab id within the vault (from repeater_tab_list).')]
+TabId = Annotated[int, Field(description='Repeater tab id within the workspace (from repeater_tab_list).')]
 
 BodyChars = Annotated[int, Field(
     ge          = 0,

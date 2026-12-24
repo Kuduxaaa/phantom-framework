@@ -203,7 +203,10 @@ B approval; the task waits in `awaiting_approval` and resumes on the
 decision: approve runs the call, deny answers the model with
 `{"error": {"code": "denied"}}`, expiry ends the turn. "Allowed without
 asking" grants skip the approval; tools annotated destructive always
-ask. Results go back marked `[UNTRUSTED DATA from <tool>…]` and are
+ask. A provider given **Everything** (the `full_access` preset) works on
+its own: its new conversations start with `bypass_approvals` on and ask
+nothing, unless the user switches it off. Scope and engagement rules hold
+either way. Results go back marked `[UNTRUSTED DATA from <tool>…]` and are
 posted (masked, bounded) as tool result messages.
 
 Every model that supports function calling is also offered `show_plan`:

@@ -254,6 +254,7 @@ packages named in `requirements*.txt`. Not installed in that environment:
 | starlette | 1.10.0 | BSD-3-Clause | Tom Christie | https://github.com/Kludex/starlette |
 | truststore | 0.10.5 | MIT | Seth Michael Larson, David Gli | https://github.com/sethmlarson/truststore |
 | typing-inspection | 0.4.5 | MIT | Victorien Plot | https://github.com/pydantic/typing-inspection |
+| tzdata (direct) | 2026.6 | Apache-2.0 | Python Software Foundation | https://github.com/python/tzdata |
 | typing_extensions | 4.16.0 | PSF-2.0 | Guido van Rossum, Jukka Lehtosalo, Łukasz Langa, Michael Lee and others | https://github.com/python/typing_extensions |
 | uvicorn (direct) | 0.54.0 | BSD-3-Clause | Tom Christie | https://uvicorn.dev/ |
 | uvloop | 0.23.0 | MIT OR Apache-2.0 | Yury Selivanov | https://github.com/MagicStack/uvloop |

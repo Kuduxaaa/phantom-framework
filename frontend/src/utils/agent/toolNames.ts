@@ -103,7 +103,7 @@ const NAMED: Record<string, { label: string; icon: IconName }> = {
 }
 
 /**
- * A tool name in words: `vault_get` → "Read vault", `note_list` → "List
+ * A tool name in words: `vault_get` → "Read workspace", `note_list` → "List
  * notes"; an unknown shape is spaced out ("bridge reply").
  */
 export function toolLabel(name: string): string {

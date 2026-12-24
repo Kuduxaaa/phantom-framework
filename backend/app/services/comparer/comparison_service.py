@@ -94,7 +94,7 @@ class ComparerService(ComparerAccess):
 
         if await self.comparisons.count_saved(vault_id) >= MAX_SAVED:
             raise InvalidValueError(
-                f'A vault may keep at most {MAX_SAVED} saved comparisons; delete one first',
+                f'A workspace may keep at most {MAX_SAVED} saved comparisons; delete one first',
                 details = {'limit': MAX_SAVED},
             )
 

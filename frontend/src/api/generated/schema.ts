@@ -1110,7 +1110,7 @@ export interface ConversationCreate {
   share_context?: boolean | null
   model?: string | null
   confirm_sharing?: boolean
-  bypass_approvals?: boolean
+  bypass_approvals?: boolean | null
 }
 
 export interface ConversationPage {
@@ -1132,6 +1132,7 @@ export interface ConversationRead {
   allowed_tools?: string[] | null
   bypass_approvals?: boolean
   team_run_id?: number | null
+  scan_id?: number | null
   parent_id?: number | null
   created_by: Participant
   created_at: string | null
@@ -2057,6 +2058,30 @@ export interface HttpOptions {
   record_history?: boolean
   headers?: Record<string, unknown>
   session_profile_id?: number | null
+}
+
+export interface HypothesisChange {
+  action: 'next' | 'drop'
+}
+
+export interface HypothesisRead {
+  id: number
+  statement: string
+  because: string
+  confirm_if: string
+  refute_if: string
+  severity: string
+  priority: number
+  url?: string | null
+  causes: (Record<string, unknown>)[]
+  basis: (Record<string, unknown>)[]
+  evidence: (Record<string, unknown>)[]
+  state: 'open' | 'testing' | 'needs_input' | 'checking' | 'confirmed' | 'refuted' | 'inconclusive' | 'dropped'
+  reason?: string | null
+  question?: string | null
+  answer?: string | null
+  finding_id?: number | null
+  created_at?: string | null
 }
 
 export interface ImportPreviewRequest {
@@ -3589,6 +3614,42 @@ export interface RequestCollectionRead {
   updated_at?: string | null
 }
 
+export interface ResearchModel {
+  provider_id?: number | null
+  provider_name?: string | null
+  model?: string | null
+  decided?: boolean
+  ready?: boolean
+  missing?: string | null
+}
+
+export interface ResearchModelIn {
+  provider_id?: number | null
+  model?: string | null
+  confirm_sharing?: boolean
+}
+
+export interface ResearchOptions {
+  max_requests?: number
+  max_minutes?: number
+  max_tokens?: number
+  unattended?: boolean
+}
+
+export interface ResearchSay {
+  text: string
+}
+
+export interface ResearchStepRead {
+  id: number
+  hypothesis_id?: number | null
+  kind: string
+  why: string
+  outcome?: string | null
+  flow_id?: number | null
+  created_at?: string | null
+}
+
 export interface ResolveRequest {
   names?: string[] | null
 }
@@ -3733,6 +3794,7 @@ export interface ScanConfig_Input {
   signatures?: SignatureOptions
   http?: HttpOptions
   access?: AccessOptions_Input
+  research?: ResearchOptions
 }
 
 export interface ScanConfig_Output {
@@ -3741,6 +3803,7 @@ export interface ScanConfig_Output {
   signatures?: SignatureOptions
   http?: HttpOptions
   access?: app__schemas__scan__AccessOptions
+  research?: ResearchOptions
 }
 
 export interface ScanCreate {
@@ -3792,12 +3855,30 @@ export interface ScanRead {
   created_at?: string | null
 }
 
+export interface ScanResearch {
+  scan_id: number
+  live: boolean
+  requests: number
+  max_requests: number
+  tokens: number
+  max_tokens: number
+  hypotheses: HypothesisRead[]
+  steps: ResearchStepRead[]
+  approvals: ApprovalRead[]
+}
+
 export interface ScanRetention {
   days?: number | null
   keep_latest?: number
 }
 
 export type ScanStatus = 'queued' | 'running' | 'paused' | 'completed' | 'cancelled' | 'failed'
+
+export interface ScanTrafficRead {
+  sent?: number
+  requests?: SentRequest[]
+  pages?: SitePage[]
+}
 
 export type ScanType = 'subdomain_enumeration' | 'javascript_analysis' | 'service_detection' | 'dns_resolution' | 'port_scan' | 'web_crawl' | 'technology_detection' | 'ssl_analysis' | 'vulnerability_scan' | 'custom_signature' | 'full_recon'
 
@@ -3997,6 +4078,18 @@ export interface SendUpdate {
   note?: string | null
 }
 
+export interface SentRequest {
+  n: number
+  ts: number
+  stage: string
+  method: string
+  url: string
+  status?: number | null
+  duration_ms?: number
+  size?: number
+  flow_id?: number | null
+}
+
 export interface SequencerRead {
   samples: number
   distinct: number
@@ -4163,6 +4256,15 @@ export interface SignatureUpdate {
 
 export interface SignatureValidate {
   template: string
+}
+
+export interface SitePage {
+  url: string
+  status?: number | null
+  mime?: string
+  hits?: number
+  params?: string[]
+  stage?: string
 }
 
 export interface SkillChecks {

@@ -49,7 +49,7 @@ class BaseService:
         """
 
         if await self.session.get(Vault, vault_id) is None:
-            raise NotFoundError('Vault', vault_id)
+            raise NotFoundError('Workspace', vault_id)
 
     async def announce(
         self,

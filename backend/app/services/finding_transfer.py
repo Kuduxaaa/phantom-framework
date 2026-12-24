@@ -241,7 +241,7 @@ class FindingTransferService(FindingService):
             if named in targets:
                 return targets[named]
 
-            raise ValueError(f'No target "{row["target"]}" in this vault')
+            raise ValueError(f'No target "{row["target"]}" in this workspace')
 
         host = (urlsplit(str(row.get('affected_url') or '')).hostname or '').lower()
 
@@ -251,7 +251,7 @@ class FindingTransferService(FindingService):
         if default is not None:
             return default
 
-        raise ValueError('No target: name one in "target", use a URL on a target of this vault, or choose a default target')
+        raise ValueError('No target: name one in "target", use a URL on a target of this workspace, or choose a default target')
 
     def values(self, row: Dict[str, Any], target: Target) -> Dict[str, Any]:
         """
@@ -309,7 +309,7 @@ class FindingTransferService(FindingService):
             default = next((target for target in targets.values() if target.id == payload.target_id), None)
 
             if default is None:
-                raise InvalidValueError('The default target is not in this vault', details={'field': 'target_id'})
+                raise InvalidValueError('The default target is not in this workspace', details={'field': 'target_id'})
 
         vault = await self.session.get(Vault, vault_id)
         known = {
@@ -324,7 +324,7 @@ class FindingTransferService(FindingService):
         for number, row in enumerate(rows, start=1):
             try:
                 if row.get('tool') and row.get('affected_url') and vault is not None and not vault.scope.allows(str(row['affected_url'])):
-                    raise ValueError(f'{row["affected_url"]} is outside this vault\'s scope; results of other scanners are imported only in scope')
+                    raise ValueError(f'{row["affected_url"]} is outside this workspace\'s scope; results of other scanners are imported only in scope')
 
                 target = self.target_of(row, targets, default)
                 values = self.values(row, target)

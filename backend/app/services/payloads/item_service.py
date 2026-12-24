@@ -259,7 +259,7 @@ class PayloadItemService(PayloadAccess):
 
         if scope.vault_id is None:
             raise InvalidValueError(
-                'Adding a selection from a flow needs the vault: use the vault\'s payload routes',
+                'Adding a selection from a flow needs the workspace: use the workspace\'s payload routes',
                 details = {'field': 'source'},
             )
 

@@ -55,7 +55,7 @@ def register(toolkit: Toolkit) -> None:
     runtime = toolkit.container.proxy
 
     @resource(
-        toolkit, VAULTS, 'vaults', 'Every vault the token may use, with scope rules and statistics. Changes when a vault is created, edited or deleted.',
+        toolkit, VAULTS, 'vaults', 'Every workspace the token may use, with scope rules and statistics. Changes when a workspace is created, edited or deleted.',
         requires=(Resource.VAULT_META, Action.READ), vault='none',
     )
     async def vaults() -> List[Any]:
@@ -66,7 +66,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return [vault for vault in await services.vaults.list() if toolkit.permitted(vault.id)]
 
-    @resource(toolkit, VAULT, 'vault', 'One vault with scope rules and live statistics (targets, findings, active scans).', requires=(Resource.VAULT_META, Action.READ))
+    @resource(toolkit, VAULT, 'vault', 'One workspace with scope rules and live statistics (targets, findings, active scans).', requires=(Resource.VAULT_META, Action.READ))
     async def vault(vault_id: str) -> Any:
         """
         Vault detail.
@@ -75,7 +75,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return await services.vaults.read(await services.vaults.get(identifier(vault_id, 'vault_id')))
 
-    @resource(toolkit, VAULT_FLOWS, 'recent flows', f'The {RECENT_FLOWS} newest HTTP history entries of a vault, credentials masked.', requires=(Resource.HTTP_EVIDENCE, Action.READ))
+    @resource(toolkit, VAULT_FLOWS, 'recent flows', f'The {RECENT_FLOWS} newest HTTP history entries of a workspace, credentials masked.', requires=(Resource.HTTP_EVIDENCE, Action.READ))
     async def recent_flows(vault_id: str) -> Dict[str, Any]:
         """
         Newest flow summaries.
@@ -88,7 +88,7 @@ def register(toolkit: Toolkit) -> None:
 
         return {'flows': disclosure.flows(flows), **disclosure.marker}
 
-    @resource(toolkit, VAULT_FINDINGS, 'findings', 'Findings of a vault, most severe first, evidence and PoC masked.', requires=(Resource.FINDINGS, Action.READ))
+    @resource(toolkit, VAULT_FINDINGS, 'findings', 'Findings of a workspace, most severe first, evidence and PoC masked.', requires=(Resource.FINDINGS, Action.READ))
     async def findings(vault_id: str) -> Dict[str, Any]:
         """
         Finding list.
@@ -120,7 +120,7 @@ def register(toolkit: Toolkit) -> None:
         return {**result, **disclosure.marker}
 
     @resource(
-        toolkit, VAULT_SCOPE, 'scope', 'A snapshot of the vault scope: every entry as the program wrote it with whether it applies today, and the engagement rules (active testing, dates, windows, budget, policy version).',
+        toolkit, VAULT_SCOPE, 'scope', 'A snapshot of the workspace scope: every entry as the program wrote it with whether it applies today, and the engagement rules (active testing, dates, windows, budget, policy version).',
         requires=(Resource.VAULT_META, Action.READ),
     )
     async def scope(vault_id: str) -> Dict[str, Any]:
@@ -137,7 +137,7 @@ def register(toolkit: Toolkit) -> None:
         return {'entries': [row.model_dump(mode='json') for row in entries], 'engagement': engagement.model_dump(mode='json')}
 
     @resource(
-        toolkit, VAULT_ASSETS, 'assets', f'The {RECENT_ASSETS} most recently seen assets of the vault (accepted and discovered), values masked; being listed never means permission to test.',
+        toolkit, VAULT_ASSETS, 'assets', f'The {RECENT_ASSETS} most recently seen assets of the workspace (accepted and discovered), values masked; being listed never means permission to test.',
         requires=(Resource.WORKSPACE, Action.READ),
     )
     async def assets(vault_id: str) -> Dict[str, Any]:
@@ -152,7 +152,7 @@ def register(toolkit: Toolkit) -> None:
 
         return {'items': [asset_result(item.model_dump(mode='json'), disclosure) for item in page.items], 'total': page.total, **disclosure.marker}
 
-    @resource(toolkit, VAULT_REPORTS, 'reports', 'The vault reports and drafts without sections: title, status, audience, counts.', requires=(Resource.REPORTS, Action.READ))
+    @resource(toolkit, VAULT_REPORTS, 'reports', 'The workspace reports and drafts without sections: title, status, audience, counts.', requires=(Resource.REPORTS, Action.READ))
     async def reports(vault_id: str) -> Dict[str, Any]:
         """
         Report list.
@@ -165,7 +165,7 @@ def register(toolkit: Toolkit) -> None:
 
         return {'items': disclosure.reports(items), **disclosure.marker}
 
-    @resource(toolkit, PROXY_STATUS, 'proxy status', 'Proxy listener state, capture vault, intercept switch and held count.', requires=(Resource.VAULT_META, Action.READ), vault='none')
+    @resource(toolkit, PROXY_STATUS, 'proxy status', 'Proxy listener state, capture workspace, intercept switch and held count.', requires=(Resource.VAULT_META, Action.READ), vault='none')
     async def proxy_status() -> Any:
         """
         Proxy status.

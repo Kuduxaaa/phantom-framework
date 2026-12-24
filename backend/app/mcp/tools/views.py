@@ -55,7 +55,7 @@ def register(toolkit: Toolkit) -> None:
     @toolkit.tool('view_create', requires=(Resource.WORKSPACE, Action.CREATE))
     async def view_create(
         vault_id: VaultId,
-        name:     Annotated[str, Field(description='Name, up to 64 characters, unique per vault and module.')],
+        name:     Annotated[str, Field(description='Name, up to 64 characters, unique per workspace and module.')],
         query:    Query,
         module:   Module = ViewModule.HISTORY,
         columns:  Columns = None,

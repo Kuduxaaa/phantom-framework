@@ -18,6 +18,9 @@ Open **Programs** under More.
    [scope](./vaults.md#scope-rules) on. Entries you added yourself stay.
    One program is followed at a time.
 
+Accounts are managed in **Settings › Programs**: add another, sync, or
+disconnect.
+
 Later, a narrower scope applies by itself; a wider one waits for **Use
 the new scope**. **Stop using it** takes the program's entries out and
 leaves scope on, so nothing opens up by accident.
@@ -309,9 +312,8 @@ maps it onto finding states. The body of a report is not stored. A
 later sync updates states and says how many changed.
 
 **My reports** on the Programs page lists them with a filter per state
-and how many findings each is linked to. In a finding's Overview,
-**Platform report** links the finding to the report it was submitted
-as, shows the report's state and opens it. Phantom never submits,
+and how many findings each is linked to. A finding can be linked
+to the report it was submitted as through the API. Phantom never submits,
 edits or comments on a report. Submission stays a separate step on the
 platform (`POST /bounty/accounts/{id}/reports/sync`,
 `GET /bounty/reports`,

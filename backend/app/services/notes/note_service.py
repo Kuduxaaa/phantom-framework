@@ -132,7 +132,7 @@ class NoteService(NoteContent):
         await self.vault(vault_id)
 
         if await self.notes.count_for_vault(vault_id) >= MAX_NOTES_PER_VAULT:
-            raise InvalidValueError(f'A vault may keep at most {MAX_NOTES_PER_VAULT:,} notes', details={'limit': MAX_NOTES_PER_VAULT})
+            raise InvalidValueError(f'A workspace may keep at most {MAX_NOTES_PER_VAULT:,} notes', details={'limit': MAX_NOTES_PER_VAULT})
 
         if payload.folder_id is not None:
             await self.folder(vault_id, payload.folder_id)

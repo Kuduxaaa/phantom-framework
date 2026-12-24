@@ -93,7 +93,7 @@ def test_a_goal_goes_through_every_phase(client: TestClient) -> None:
     assert [step['kind'] for step in run['steps']] == ['plan', 'research', 'review', 'verify', 'report']
     assert run['report'] == 'One problem: invoices.' and run['tokens'] == 15 * 7 and run['confirmed'] == 1
     assert [(item['state'], item['reason']) for item in run['claims']] == [('confirmed', 'Saw it')]
-    assert 'Not in this vault: flow 9999' in team.seen['researcher'][1].messages[-1].text
+    assert 'Not in this workspace: flow 9999' in team.seen['researcher'][1].messages[-1].text
 
     checked = '\n'.join(message.text or '' for message in team.seen['verifier'][0].messages)
 

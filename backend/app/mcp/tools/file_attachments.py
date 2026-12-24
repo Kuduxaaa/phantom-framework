@@ -23,7 +23,7 @@ from app.schemas.files import AttachmentCreate
 
 ObjectKind = Annotated[Literal['finding', 'report'], Field(description='What the file is attached to.')]
 
-ObjectId = Annotated[int, Field(ge=1, description='Finding or report id within the vault.')]
+ObjectId = Annotated[int, Field(ge=1, description='Finding or report id within the workspace.')]
 
 AttachmentNote = Annotated[str, Field(max_length=200, description='Short text shown with the attachment, e.g. "response with the session token".')]
 

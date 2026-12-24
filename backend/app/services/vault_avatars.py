@@ -53,7 +53,7 @@ class VaultAvatarService(BaseService):
         vault = await self.session.get(Vault, vault_id)
 
         if vault is None:
-            raise NotFoundError('Vault', vault_id)
+            raise NotFoundError('Workspace', vault_id)
 
         return vault
 
@@ -66,7 +66,7 @@ class VaultAvatarService(BaseService):
         row = await self.session.get(VaultAvatar, vault_id)
 
         if row is None:
-            raise NotFoundError('Vault picture', vault_id)
+            raise NotFoundError('Workspace picture', vault_id)
 
         return row.data, row.mime
 
@@ -98,7 +98,7 @@ class VaultAvatarService(BaseService):
         Set an uploaded picture (user only).
         """
 
-        user_only('Changing a vault picture')
+        user_only('Changing a workspace picture')
 
         return await self.store(vault_id, decode(encoded), 'upload')
 
@@ -110,19 +110,19 @@ class VaultAvatarService(BaseService):
             NotFoundError: No linked program, or it has no picture.
         """
 
-        user_only('Changing a vault picture')
+        user_only('Changing a workspace picture')
         await self.vault(vault_id)
 
         programs = (await self.session.execute(select(BountyProgram).where(BountyProgram.vault_id == vault_id))).scalars()
         url = next((found for found in (program_picture(program) for program in programs) if found), None)
 
         if url is None:
-            raise NotFoundError('Picture of a program linked to this vault', vault_id)
+            raise NotFoundError('Picture of a program linked to this workspace', vault_id)
 
         return await self.store(vault_id, await download(url, transport), 'program')
 
     async def remove(self, vault_id: int) -> VaultRead:
-        user_only('Changing a vault picture')
+        user_only('Changing a workspace picture')
         vault = await self.vault(vault_id)
         row = await self.session.get(VaultAvatar, vault_id)
 

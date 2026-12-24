@@ -8,7 +8,6 @@
 import { computed, ref } from 'vue'
 import type { ResearchModel } from '@/api/researchTypes'
 import { researchApi } from '@/api/resources'
-import { t } from '@/i18n'
 import { useProvidersStore } from '@/stores/providers'
 import { modelName } from '@/utils/agent/models'
 
@@ -17,6 +16,7 @@ export function useResearchModel() {
 
   const saved = ref<ResearchModel | null>(null)
   const choice = ref<string>('')
+  const loading = ref<boolean>(false)
 
   const usable = computed(() => providers.items.filter((item) => item.enabled))
 
@@ -28,8 +28,6 @@ export function useResearchModel() {
     return ids.map((id) => ({ value: `${provider.id}|${id}`, label: modelName(known.find((model) => model.id === id), id) ?? id }))
   }))
 
-  const options = computed(() => [{ value: '', label: t('scans.more.noModel') }, ...models.value])
-
   const provider = computed(() => (choice.value ? providers.byId(Number(choice.value.split('|')[0])) : undefined))
 
   /**
@@ -38,14 +36,18 @@ export function useResearchModel() {
   const asks = computed<boolean>(() => Boolean(provider.value) && saved.value?.provider_id !== provider.value?.id)
 
   async function load(): Promise<void> {
+    loading.value = true
+
     try {
       const [state] = await Promise.all([researchApi.model(), providers.load()])
 
       saved.value = state
-      choice.value = state.ready ? `${state.provider_id}|${state.model}` : state.decided ? '' : models.value[0]?.value ?? ''
+      choice.value = state.ready ? `${state.provider_id}|${state.model}` : models.value[0]?.value ?? ''
     } catch {
       saved.value = null
       choice.value = ''
+    } finally {
+      loading.value = false
     }
   }
 
@@ -57,20 +59,19 @@ export function useResearchModel() {
   }
 
   /**
-   * Keep the choice, when it is a new one. Without a connected model there
-   * is nothing to decide, so the question stays open for later.
+   * Keep the choice, when it is a new one.
    */
   async function save(): Promise<void> {
     const kept = saved.value?.ready ? `${saved.value.provider_id}|${saved.value.model}` : ''
 
-    if (!saved.value || (choice.value === kept && (choice.value || saved.value.decided)) || (!choice.value && !models.value.length)) {
+    if (!saved.value || !provider.value || choice.value === kept) {
       return
     }
 
-    saved.value = await researchApi.setModel(provider.value
-      ? { provider_id: provider.value.id, model: choice.value.slice(choice.value.indexOf('|') + 1), confirm_sharing: true }
-      : { provider_id: null })
+    saved.value = await researchApi.setModel({
+      provider_id: provider.value.id, model: choice.value.slice(choice.value.indexOf('|') + 1), confirm_sharing: true,
+    })
   }
 
-  return { choice, options, models, provider, asks, load, discover, save }
+  return { choice, loading, models, provider, asks, load, discover, save }
 }

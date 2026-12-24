@@ -51,7 +51,7 @@ async def collect(facade: Any, vault: Any, engagement: Optional[Any], wanted: Op
 
     for host, port in targets[:MAX_TARGETS]:
         if not vault.scope.covers_host(join_port(host, port)):
-            skipped.append({'host': host, 'reason': 'outside the vault scope'})
+            skipped.append({'host': host, 'reason': 'outside the workspace scope'})
             continue
 
         address = await address_of(host)

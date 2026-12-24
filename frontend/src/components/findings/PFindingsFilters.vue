@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * One row over the findings: search, the severities there are as toggles
- * with their counts, and status and assignee as menus. Only choices that
+ * with their counts, and status as a menu. Only choices that
  * would show something are offered.
  */
 
@@ -19,7 +19,6 @@ export interface FilterOption {
 interface Props {
   severities: FilterOption[]
   statuses:   FilterOption[]
-  assignees:  FilterOption[]
 }
 
 const props = defineProps<Props>()
@@ -27,11 +26,9 @@ const props = defineProps<Props>()
 const query = defineModel<string>('query', { required: true })
 const severity = defineModel<string>('severity', { required: true })
 const status = defineModel<string>('status', { required: true })
-const assignee = defineModel<string>('assignee', { required: true })
 
 const menus = computed(() => [
   { key: 'status', label: 'Status', model: status, options: props.statuses },
-  { key: 'assignee', label: 'Assignee', model: assignee, options: props.assignees },
 ].filter((menu) => menu.options.length > 2 || menu.model.value !== 'all'))
 </script>
 

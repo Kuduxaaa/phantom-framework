@@ -137,7 +137,7 @@ class NoteFolderService(NoteAccess):
 
             if await self.folders.count_for_vault(vault_id) >= MAX_FOLDERS_PER_VAULT:
                 raise InvalidValueError(
-                    f'A vault may keep at most {MAX_FOLDERS_PER_VAULT} note folders',
+                    f'A workspace may keep at most {MAX_FOLDERS_PER_VAULT} note folders',
                     details = {'limit': MAX_FOLDERS_PER_VAULT},
                 )
 

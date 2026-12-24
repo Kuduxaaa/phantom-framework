@@ -1,28 +1,27 @@
 <script setup lang="ts">
 /**
- * Programs: an optional connection to a bug bounty platform, for its
- * programs, their rules and their scope. Nothing else in Phantom needs
- * it. Without an account the page is the form that connects one.
+ * Programs: the bug bounty programs of the connected platforms as cards,
+ * with their rewards and rules one click away. Optional, nothing else in
+ * Phantom needs it. The accounts are managed in Settings › Programs;
+ * without one, the page is the form that connects the first.
  */
 
 import { watchDebounced } from '@vueuse/core'
 import { computed, onMounted, ref } from 'vue'
-import type { BountyAccount } from '@/api/bountyTypes'
+import { RouterLink, useRouter } from 'vue-router'
+import type { BountyProgram } from '@/api/bountyTypes'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PListFilter from '@/components/molecules/PListFilter.vue'
-import PMoreMenu from '@/components/molecules/PMoreMenu.vue'
 import PPageHead from '@/components/molecules/PPageHead.vue'
-import PComposer from '@/components/organisms/PComposer.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
 import PProgramConnect from '@/components/programs/PProgramConnect.vue'
 import PProgramDetail from '@/components/programs/PProgramDetail.vue'
 import PProgramPicture from '@/components/programs/PProgramPicture.vue'
-import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { useBountyStore } from '@/stores/bounty'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
-import { ACCOUNT_STATUS, platformLabel, programLine } from '@/utils/bounty'
+import { ACCOUNT_STATUS, platformLabel } from '@/utils/bounty'
 
 const FILTERS = [
   { value: 'all', label: 'All programs' },
@@ -30,18 +29,27 @@ const FILTERS = [
   { value: 'open', label: 'Takes reports' },
 ]
 
+const SETTINGS = { path: '/settings', query: { section: 'programs' } }
+
 const bounty = useBountyStore()
 const vaults = useVaultsStore()
 const ui = useUiStore()
+const router = useRouter()
 
 const search = ref<string>('')
 const filter = ref<string>('all')
 const shown = ref<number | null>(null)
-const adding = ref<boolean>(false)
-const leaving = ref<BountyAccount | null>(null)
 const loading = ref<boolean>(false)
 
 const hint = computed<string>(() => (bounty.syncing ? 'Reading your programs…' : `${bounty.total.toLocaleString()} ${bounty.total === 1 ? 'program' : 'programs'}`))
+const broken = computed(() => bounty.accounts.filter((account) => account.status !== 'connected' && account.status !== 'unknown'))
+
+const inUse = (program: BountyProgram): boolean => program.vault_id !== null && program.vault_id === vaults.activeId
+
+/**
+ * The programs with the one in use first.
+ */
+const cards = computed<BountyProgram[]>(() => [...bounty.programs.filter(inUse), ...bounty.programs.filter((program) => !inUse(program))])
 
 async function attempt(work: () => Promise<unknown>): Promise<void> {
   try {
@@ -55,16 +63,6 @@ async function more(): Promise<void> {
   loading.value = true
   await attempt(bounty.more)
   loading.value = false
-}
-
-function disconnect(): void {
-  const account = leaving.value
-
-  leaving.value = null
-
-  if (account) {
-    void attempt(() => bounty.disconnect(account.id))
-  }
 }
 
 watchDebounced([search, filter], () => attempt(() => bounty.search({
@@ -90,31 +88,30 @@ onMounted(() => attempt(bounty.load))
     <div v-else class="p-page">
       <div class="p-page__body p-programs">
         <PPageHead title="Programs" :hint="hint">
-          <PButton variant="secondary" @click="adding = true"><template #icon><PIcon name="plus" :size="12" /></template>Add account</PButton>
+          <PButton variant="secondary" @click="router.push(SETTINGS)">Manage accounts</PButton>
         </PPageHead>
 
-        <ul class="p-programs__accounts">
-          <li v-for="account in bounty.accounts" :key="account.id">
-            <span class="p-programs__dot" :class="{ 'is-bad': account.status !== 'connected' }" />
-            <strong>{{ account.label }}</strong>
-            <span :title="account.status_message ?? undefined">{{ account.status === 'connected' ? account.username : ACCOUNT_STATUS[account.status] }}</span>
-            <PMoreMenu :label="`More for ${account.label}`">
-              <DropdownMenuItem :disabled="bounty.syncing" @select="attempt(() => bounty.sync(account.id))">Read programs again</DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem @select="leaving = account">Disconnect…</DropdownMenuItem>
-            </PMoreMenu>
-          </li>
-        </ul>
+        <p v-for="account in broken" :key="account.id" class="p-programs__broken" role="alert">
+          {{ account.label }}: {{ ACCOUNT_STATUS[account.status] }}. <RouterLink :to="SETTINGS">Fix it in Settings</RouterLink>
+        </p>
 
         <PListFilter v-model:query="search" v-model:filter="filter" class="p-programs__filter" :choices="FILTERS" placeholder="Find a program…" />
 
-        <ul v-if="bounty.programs.length" class="p-programs__list">
-          <li v-for="program in bounty.programs" :key="program.id">
-            <button type="button" @click="shown = program.id">
-              <PProgramPicture :program="program" />
-              <span class="p-programs__name"><strong>{{ program.name }}</strong><small>{{ [platformLabel(program.provider), programLine(program)].filter(Boolean).join(' · ') }}</small></span>
-              <em v-if="program.vault_id !== null && program.vault_id === vaults.activeId">In use</em>
-              <PIcon name="chevron-right" :size="13" />
+        <ul v-if="cards.length" class="p-programs__grid">
+          <li v-for="program in cards" :key="program.id">
+            <button type="button" :class="{ 'is-used': inUse(program) }" @click="shown = program.id">
+              <span class="p-programs__top">
+                <PProgramPicture :program="program" :size="44" />
+                <em v-if="inUse(program)"><PIcon name="check" :size="11" /> In use</em>
+              </span>
+              <strong>{{ program.name }}</strong>
+              <small>{{ platformLabel(program.provider) }}</small>
+              <span class="p-programs__tags">
+                <i v-if="program.offers_bounties" class="is-paid">Pays bounties</i>
+                <i v-else-if="program.offers_bounties === false">No bounty</i>
+                <i v-if="program.visibility === 'private' || program.visibility === 'invited'">Private</i>
+                <i v-if="program.submissions === 'paused' || program.submissions === 'closed'" class="is-shut">{{ program.submissions === 'paused' ? 'Paused' : 'Closed' }}</i>
+              </span>
             </button>
           </li>
         </ul>
@@ -124,22 +121,13 @@ onMounted(() => attempt(bounty.load))
       </div>
     </div>
 
-    <PComposer v-model:open="adding" title="Add account"><PProgramConnect @connected="adding = false" /></PComposer>
-
-    <PComposer :open="leaving !== null" :title="`Disconnect ${leaving?.label ?? ''}?`" description="Its token and programs are removed from this machine. Your scope and findings stay." @update:open="(value) => !value && (leaving = null)">
-      <template #footer>
-        <PButton variant="ghost" size="md" @click="leaving = null">Cancel</PButton>
-        <PButton variant="primary" size="md" @click="disconnect">Disconnect</PButton>
-      </template>
-    </PComposer>
-
     <PProgramDetail :program-id="shown" @close="shown = null" />
   </PMainPanel>
 </template>
 
 <style scoped>
 .p-programs {
-  --page-width: 860px;
+  --page-width: 1080px;
 }
 
 .p-programs.is-connect {
@@ -150,45 +138,18 @@ onMounted(() => attempt(bounty.load))
   margin-top: 28px;
 }
 
-.p-programs__accounts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-block: 20px 0;
-  padding: 0;
-  list-style: none;
-}
-
-.p-programs__accounts li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 38px;
-  padding: 0 4px 0 12px;
-  border-radius: var(--r-3);
-  box-shadow: inset 0 0 0 1px var(--line);
+.p-programs__broken {
+  margin-block: 16px 0;
   font-size: 13px;
-  color: var(--fg-subtle);
+  color: var(--warn);
 }
 
-.p-programs__accounts strong {
-  font-weight: 500;
-  color: var(--fg);
-}
-
-.p-programs__dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--ok);
-}
-
-.p-programs__dot.is-bad {
-  background: var(--warn);
+.p-programs__broken a {
+  text-decoration: underline;
 }
 
 .p-programs__filter {
-  margin-block: 20px 8px;
+  margin-block: 20px 16px;
   padding: 0;
 }
 
@@ -196,61 +157,94 @@ onMounted(() => attempt(bounty.load))
   max-width: 320px;
 }
 
-.p-programs__list {
+.p-programs__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(228px, 1fr));
+  gap: 12px;
   margin-block: 0;
   padding: 0;
   list-style: none;
 }
 
-.p-programs__list button {
+.p-programs__grid button {
   display: flex;
-  align-items: center;
-  gap: 14px;
-  width: calc(100% + 24px);
-  min-height: 60px;
-  margin-inline: -12px;
-  padding: 0 12px;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  height: 100%;
+  padding: 16px;
   border-radius: var(--r-3);
+  box-shadow: inset 0 0 0 1px var(--line);
   text-align: left;
   color: var(--fg-faint);
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
 }
 
-.p-programs__list button:hover {
+.p-programs__grid button:hover {
   background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 
-.p-programs__name {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 1px;
+.p-programs__grid button.is-used {
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
-.p-programs__name strong,
-.p-programs__name small {
+.p-programs__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 14px;
+}
+
+.p-programs__top em {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-style: normal;
+  color: var(--fg);
+}
+
+.p-programs__grid strong {
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.p-programs__name strong {
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 500;
   color: var(--fg);
 }
 
-.p-programs__name small {
+.p-programs__grid small {
+  margin-top: 2px;
   font-size: 12.5px;
 }
 
-.p-programs__list em {
-  flex-shrink: 0;
+.p-programs__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.p-programs__tags i {
   padding: 2px 8px;
   border-radius: 99px;
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-  font-size: 12px;
+  background: var(--hover);
+  font-size: 11.5px;
   font-style: normal;
-  color: var(--fg);
+  color: var(--fg-subtle);
+}
+
+.p-programs__tags .is-paid {
+  color: var(--ok);
+}
+
+.p-programs__tags .is-shut {
+  color: var(--warn);
 }
 
 .p-programs__none {

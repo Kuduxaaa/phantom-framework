@@ -37,7 +37,7 @@ provenance:
   license: MIT
 checklist:
   - id: authorized
-    check: Is the authorization confirmed and the vault scope checked against it before any testing starts?
+    check: Is the authorization confirmed and the workspace scope checked against it before any testing starts?
   - id: goal
     check: Is the goal of the engagement written down in one or two sentences, with its type and end date?
   - id: map
@@ -64,7 +64,7 @@ fit it to the kind of engagement you are running.
 ## How to run an engagement
 
 1. **Confirm authorization.** Before anything else, check the written
-   authorization and the vault scope with
+   authorization and the workspace scope with
    [[skill:authorization-and-scope-validation]]. The loop below only runs
    inside that scope.
 2. **Write the goal.** One or two sentences in a pinned note: the
@@ -117,7 +117,7 @@ the authorization, the goal note and your judgement do.
   [[skill:secure-code-review]] for the reading itself.
 - **Internal review.** A team examining its own systems with an agreed,
   narrow scope. The same loop applies; the authorization is usually an
-  internal sign-off, and it still belongs in the vault.
+  internal sign-off, and it still belongs in the workspace.
 
 ## Section: Time-boxing
 

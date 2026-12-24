@@ -232,7 +232,7 @@ def summary_markdown(summary: ExecutiveSummary) -> str:
     lines = [
         f'# Executive summary: {summary.vault}',
         '',
-        f'Generated {summary.generated_at.strftime("%Y-%m-%d %H:%M UTC")} from the vault\'s records.',
+        f'Generated {summary.generated_at.strftime("%Y-%m-%d %H:%M UTC")} from the workspace\'s records.',
         '',
         '## Risk',
         '',

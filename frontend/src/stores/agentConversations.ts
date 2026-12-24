@@ -15,6 +15,7 @@ import { bridgeApi } from '@/api/resources'
 import { realtime } from '@/api/realtime'
 import type { Conversation, ConversationCreate, ConversationUpdate } from '@/api/bridgeTypes'
 import { useAgentRosterStore } from './agentRoster'
+import { useProvidersStore } from './providers'
 import { useUiStore } from './ui'
 import { useVaultsStore } from './vaults'
 
@@ -64,10 +65,11 @@ export const useAgentConversationsStore = defineStore('agentConversations', () =
   const activeId = ref<number | null>(null)
   const draftAgentId = ref<string | null>(null)
   const draftModel = ref<string | null>(null)
-  const draftBypass = ref<boolean>(false)
+  const draftChoice = ref<boolean | null>(null)
 
   const vaults = useVaultsStore()
   const roster = useAgentRosterStore()
+  const providers = useProvidersStore()
   const ui = useUiStore()
 
   const all = computed<Conversation[]>(() => [...items.value, ...archived.value])
@@ -78,12 +80,34 @@ export const useAgentConversationsStore = defineStore('agentConversations', () =
   const agentId = computed<string | null>(() => active.value?.agent_id ?? draftAgentId.value ?? roster.forVault[0]?.id ?? null)
 
   /**
+   * Whether a new conversation runs without asking: the user's choice for
+   * it, else on for a model that was given everything.
+   */
+  const draftBypass = computed<boolean>({
+    get: () => draftChoice.value ?? providers.items.some((item) => item.agent_id === agentId.value && item.preset === 'full_access'),
+    set: (value) => {
+      draftChoice.value = value
+    },
+  })
+
+  /**
+   * Back to what the model's access says, for the next new conversation.
+   */
+  function resetDraft(): void {
+    draftChoice.value = null
+  }
+
+  /**
    * Read the vault's conversations (matching the search).
    */
   async function load(): Promise<void> {
     const vaultId = vaults.activeId
 
     wanted = true
+
+    if (!providers.loaded) {
+      void providers.load()
+    }
 
     if (vaultId === null) {
       items.value = []
@@ -182,7 +206,7 @@ export const useAgentConversationsStore = defineStore('agentConversations', () =
    */
   function startNew(agent: string | null = null): void {
     activeId.value = null
-    draftBypass.value = false
+    resetDraft()
     draftAgentId.value = agent ?? draftAgentId.value
   }
 
@@ -215,7 +239,7 @@ export const useAgentConversationsStore = defineStore('agentConversations', () =
     items.value = []
     archived.value = []
     activeId.value = null
-    draftBypass.value = false
+    resetDraft()
     loaded.value = false
 
     if (reload) {
@@ -224,7 +248,7 @@ export const useAgentConversationsStore = defineStore('agentConversations', () =
   })
 
   return {
-    items, archived, search, loading, loaded, activeId, draftAgentId, draftModel, draftBypass, active, pinned, recent, agentId,
-    load, loadArchived, create, update, select, startNew, touch, upsert,
+    items, archived, search, loading, loaded, activeId, draftAgentId, draftModel, draftChoice, draftBypass, active, pinned, recent, agentId,
+    load, loadArchived, create, update, select, startNew, resetDraft, touch, upsert,
   }
 })

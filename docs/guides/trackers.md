@@ -27,8 +27,8 @@ tracker on this machine or your network needs your confirmation.
 
 ## From a finding to a ticket
 
-In the finding's **Fix** tab, under **Tickets**, choose a tracker and
-**Create ticket…**. Phantom drafts:
+Tickets are made through the API, from `GET
+/vaults/{id}/findings/{finding_id}/tickets/draft`. Phantom drafts:
 
 - the title, `[SEVERITY] title`;
 - a Markdown body: severity and CVSS, where, the weakness with its OWASP
@@ -36,10 +36,10 @@ In the finding's **Fix** tab, under **Tickets**, choose a tracker and
   the due date;
 - labels: the tracker's own, `security` and `severity:<level>`.
 
-Credentials are masked in the draft. Edit anything, then **Create
-ticket**; the text is masked again as it is sent, so a credential never
-reaches a tracker. The ticket appears under the finding with its key and
-link.
+Credentials are masked in the draft. Edit anything, then post it to
+`…/tickets`; the text is masked again as it is sent, so a credential never
+reaches a tracker. `GET …/tickets` lists a
+finding's tickets with their key and link.
 
 ## Keeping track
 

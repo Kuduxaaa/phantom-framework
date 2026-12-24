@@ -11,7 +11,7 @@ from app.mcp.restore import PLACEHOLDER
 
 
 ScopeVaultId = Annotated[Optional[int], Field(description=(
-    'Vault whose payload library to use: its own collections plus the global ones. Omit (null) for the '
+    'Workspace whose payload library to use: its own collections plus the global ones. Omit (null) for the '
     'global library only.'
 ))]
 

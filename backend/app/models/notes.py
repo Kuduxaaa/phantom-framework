@@ -103,7 +103,7 @@ class Note(BaseModel):
         Text representation of a note.
         """
 
-        return f'<Note {self.id} (vault {self.vault_id})>'
+        return f'<Note {self.id} (workspace {self.vault_id})>'
 
 
 class NoteRevision(Base):

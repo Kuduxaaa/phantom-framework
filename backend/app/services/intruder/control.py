@@ -100,7 +100,7 @@ class AttackControl(AttackService):
 
             if await self.attacks.running_in_vault(vault_id) >= MAX_RUNNING_PER_VAULT:
                 raise InvalidStateError(
-                    f'A vault may run at most {MAX_RUNNING_PER_VAULT} attacks at once; pause or cancel one first',
+                    f'A workspace may run at most {MAX_RUNNING_PER_VAULT} attacks at once; pause or cancel one first',
                     details = {'limit': MAX_RUNNING_PER_VAULT},
                 )
 

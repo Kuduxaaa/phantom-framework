@@ -1,7 +1,7 @@
 ---
 id: research-memory
 name: Research memory
-summary: Keep notes as you work, link them to flows, findings and targets, and leave the vault in a state that you, a colleague or an agent can resume.
+summary: Keep notes as you work, link them to flows, findings and targets, and leave the workspace in a state that you, a colleague or an agent can resume.
 category: research-memory
 version: 1.0.0
 applies_to:
@@ -40,7 +40,7 @@ checklist:
   - id: linked
     check: Are the flows, findings and targets the note talks about linked from it?
   - id: named
-    check: Does the note follow the vault's naming and folder conventions so it can be found later?
+    check: Does the note follow the workspace's naming and folder conventions so it can be found later?
   - id: open-questions
     check: Is there a list of open questions and next steps at the end of the session?
   - id: resumable
@@ -81,7 +81,7 @@ colleague take over, and let an agent help without starting from zero.
 
 - you notice you are repeating a test without checking whether you ran
   it before;
-- a note mentions a request that you cannot find in the vault;
+- a note mentions a request that you cannot find in the workspace;
 - notes for one target are spread across folders with no index;
 - a note contains secrets, tokens or personal data that do not need to
   be there.
@@ -126,6 +126,6 @@ At the end of a session check that:
 - open questions are phrased so someone else can act on them;
 - anything that needs the owner's decision is marked as such.
 
-The same structure helps an agent working in the vault: it reads the
+The same structure helps an agent working in the workspace: it reads the
 summary and the links, and continues from the next steps instead of
 guessing.

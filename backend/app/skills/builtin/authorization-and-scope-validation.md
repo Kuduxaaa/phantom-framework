@@ -1,7 +1,7 @@
 ---
 id: authorization-and-scope-validation
 name: Authorization and scope validation
-summary: Confirm you are allowed to test a host, an account and a technique before you touch it, and keep the proof in the vault.
+summary: Confirm you are allowed to test a host, an account and a technique before you touch it, and keep the proof in the workspace.
 category: authorization-and-scope
 version: 1.0.0
 applies_to:
@@ -27,9 +27,9 @@ checklist:
   - id: written-authorization
     check: Is there a written authorization (program policy, contract or statement of work) that covers this engagement and its dates?
   - id: scope-source
-    check: Do the vault's scope rules match that document, entry by entry, including the exclusions?
+    check: Do the workspace's scope rules match that document, entry by entry, including the exclusions?
   - id: host-in-scope
-    check: Is the exact host, port and path you are about to use inside the vault scope, not only its parent domain?
+    check: Is the exact host, port and path you are about to use inside the workspace scope, not only its parent domain?
   - id: ownership
     check: Is there evidence the asset belongs to the organisation that authorized you, not a look-alike or a former owner?
   - id: third-party
@@ -39,7 +39,7 @@ checklist:
   - id: accounts
     check: Are you using only accounts and data you were given or created for the test?
   - id: recorded
-    check: Is the authorization and every scope decision recorded in a note linked from the vault?
+    check: Is the authorization and every scope decision recorded in a note linked from the workspace?
 ---
 
 # Authorization and scope validation
@@ -56,12 +56,12 @@ first and keep confirming it as the work moves.
    statement of work and note its dates, the named assets, the excluded
    assets, the allowed techniques and any rate or time limits. Store it,
    or a note that summarises it with a reference to where it lives, in the
-   vault.
-2. **Compare it with the vault scope.** Phantom enforces the vault's scope
+   workspace.
+2. **Compare it with the workspace scope.** Phantom enforces the workspace's scope
    rules for every request it sends. Those rules are only as good as their
    source: read them next to the document and make sure each allowed
    entry is in the document and each exclusion in the document is an
-   exclusion in the vault. A wildcard in the vault that the document does
+   exclusion in the workspace. A wildcard in the workspace that the document does
    not grant is a mistake to fix before testing.
 3. **Check the exact target.** Scope is decided per host, and sometimes per
    port or path. A subdomain of an allowed domain is not automatically
@@ -79,9 +79,9 @@ first and keep confirming it as the work moves.
 ## When the answer is not clear
 
 Treat an unclear case as out of scope until it is clarified. Ask the
-program or the client in writing, keep their answer in the vault, and
+program or the client in writing, keep their answer in the workspace, and
 update the scope rules only after you have it. Phantom never changes a
-vault's scope on its own; a person decides, from the written answer.
+workspace's scope on its own; a person decides, from the written answer.
 
 ## What this skill cannot do
 
@@ -114,7 +114,7 @@ confirmed.
 
 ## Section: Rules of engagement
 
-Write down, in the vault, the limits that apply beyond the asset list:
+Write down, in the workspace, the limits that apply beyond the asset list:
 
 - dates and hours testing is allowed;
 - request rates and concurrency limits;
@@ -124,16 +124,16 @@ Write down, in the vault, the limits that apply beyond the asset list:
   needed, report it;
 - who to contact for an incident or a question, and how quickly.
 
-Configure Phantom to respect them where it can: the vault scope, Intruder
+Configure Phantom to respect them where it can: the workspace scope, Intruder
 rates and the proxy's capture settings. Limits Phantom cannot enforce are
 your responsibility; keep them visible in a pinned note.
 
 ## Section: Agents and scope
 
 An agent working with you is bound by the same authorization. Its token's
-grants and the vault scope decide what it can do, and Phantom asks for
+grants and the workspace scope decide what it can do, and Phantom asks for
 your approval where you configured it to. When you hand an agent a task,
-give it the scope as data (the vault and its rules) rather than a
+give it the scope as data (the workspace and its rules) rather than a
 description in prose, and review what it proposes to test against the
 checklist above. A skill can describe the rules; only the backend
 enforces them.

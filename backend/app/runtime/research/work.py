@@ -501,7 +501,7 @@ class Work:
                 gone = [f'{link.kind.value} {link.id}' for link in links if not link.exists]
 
                 if gone:
-                    raise ValueError(f'Not in this vault: {", ".join(gone)}. Use ids you read.')
+                    raise ValueError(f'Not in this workspace: {", ".join(gone)}. Use ids you read.')
 
             row = ScanHypothesis(
                 scan_id=self.site.scan_id, statement=payload.statement, because=payload.because, confirm_if=payload.confirm_if, refute_if=payload.refute_if,

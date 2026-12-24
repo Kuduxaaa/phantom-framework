@@ -9,7 +9,7 @@ from pydantic import Field
 from app.core.reports.kinds import RenderFormat, ReportView
 
 
-ReportId = Annotated[int, Field(description='Report id within the vault (from report_list).')]
+ReportId = Annotated[int, Field(description='Report id within the workspace (from report_list).')]
 
 SectionId = Annotated[int, Field(description='Section id within the report (from report_get).')]
 

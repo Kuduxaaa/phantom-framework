@@ -172,7 +172,7 @@ class NoteAccess(BaseService):
         missing = [tag_id for tag_id in requested if tag_id not in found]
 
         if missing:
-            raise InvalidValueError('Unknown tags for this vault', details={'field': 'tag_ids', 'tag_ids': missing})
+            raise InvalidValueError('Unknown tags for this workspace', details={'field': 'tag_ids', 'tag_ids': missing})
 
         return [found[tag_id] for tag_id in requested]
 

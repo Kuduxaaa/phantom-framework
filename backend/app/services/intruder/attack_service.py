@@ -118,7 +118,7 @@ class AttackService(BaseService):
         await self.vaults.get(vault_id)
 
         if await self.attacks.count(Attack.vault_id == vault_id) >= MAX_ATTACKS_PER_VAULT:
-            raise InvalidValueError(f'A vault may keep at most {MAX_ATTACKS_PER_VAULT} attacks', details={'limit': MAX_ATTACKS_PER_VAULT})
+            raise InvalidValueError(f'A workspace may keep at most {MAX_ATTACKS_PER_VAULT} attacks', details={'limit': MAX_ATTACKS_PER_VAULT})
 
         config = {field: dumped(payload, field) for field in CONFIG_FIELDS}
         name = payload.name

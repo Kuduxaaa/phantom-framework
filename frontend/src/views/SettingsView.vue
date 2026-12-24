@@ -3,7 +3,8 @@
  * Workstation settings that are not tied to one module, chosen with
  * `?section=` in the sidebar, which lists the sections while this page
  * is open (`PSettingsNav`): AI & Agents by default, Privacy (what leaves the screen of captured secrets),
- * Appearance (theme and language, kept on this device), Diagnostics
+ * Appearance (theme and language, kept on this device), Programs (the
+ * bug bounty accounts), Diagnostics
  * (the state of every component of the running workstation), Plugins
  * (install, consent, disable, pin, uninstall), Webhooks (signed event
  * deliveries with their log) and AI & Agents (every model provider and external agent, their access
@@ -23,6 +24,7 @@ import PSettingsDiagnostics from '@/components/settings/PSettingsDiagnostics.vue
 import PSettingsUsage from '@/components/settings/PSettingsUsage.vue'
 import PSettingsEnvironments from '@/components/settings/PSettingsEnvironments.vue'
 import PSettingsScanDefaults from '@/components/settings/PSettingsScanDefaults.vue'
+import PSettingsPrograms from '@/components/settings/PSettingsPrograms.vue'
 import PSettingsPlugins from '@/components/settings/PSettingsPlugins.vue'
 import PPluginPublishers from '@/components/settings/PPluginPublishers.vue'
 import PPluginCatalogs from '@/components/settings/PPluginCatalogs.vue'
@@ -156,6 +158,19 @@ watch(() => route.query, (query) => {
 
       <div class="p-page__body">
         <PSettingsEnvironments />
+      </div>
+    </div>
+
+    <div v-else-if="place.section === 'programs'" class="p-page p-settings-page">
+      <header class="p-page__head">
+        <div class="p-settings-head">
+          <h1>{{ t('settings.programs.title') }}</h1>
+          <p>{{ t('settings.programs.lead') }}</p>
+        </div>
+      </header>
+
+      <div class="p-page__body">
+        <PSettingsPrograms />
       </div>
     </div>
 

@@ -86,7 +86,7 @@ async def find_websockets(facade: Any, vault: Any, engagement: Optional[Any], wa
 
     for host in await in_scope_hosts(facade.session, vault.id, wanted):
         if not vault.scope.covers_host(host):
-            skipped.append({'host': host, 'reason': 'outside the vault scope'})
+            skipped.append({'host': host, 'reason': 'outside the workspace scope'})
             continue
 
         address = await address_of(host)
@@ -103,7 +103,7 @@ async def find_websockets(facade: Any, vault: Any, engagement: Optional[Any], wa
 
         for scheme, port in endpoints(host, services.get(host, [])):
             if not vault.scope.covers_host(join_port(host, port)):
-                skipped.append({'host': f'{host}:{port}', 'reason': 'outside the vault scope'})
+                skipped.append({'host': f'{host}:{port}', 'reason': 'outside the workspace scope'})
                 continue
 
             if engagement is not None:

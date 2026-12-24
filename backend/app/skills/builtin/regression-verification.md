@@ -66,7 +66,7 @@ cause or only the exact request you reported.
 ## How to verify a fix
 
 1. **Confirm you may still test.** Engagements end and scope changes.
-   Check the vault scope and the authorization dates before the first
+   Check the workspace scope and the authorization dates before the first
    request ([[skill:authorization-and-scope-validation]]).
 2. **Gather the original proof.** Open the finding and collect the
    baseline, the proving flows and the comparison that showed the
@@ -76,7 +76,7 @@ cause or only the exact request you reported.
    to it. A retest against an old deployment proves nothing.
 4. **Replay the proof.** Replay the original flows from History or resend
    them from Repeater with fresh sessions and accounts. Keep every new
-   response in the vault.
+   response in the workspace.
 5. **Compare with the original.** Open the old and new responses side by
    side in the Comparer. A changed status code alone is not a fix; look
    at the body and at the server state the issue affected.
@@ -115,7 +115,7 @@ cause. Useful variants stay close to the original:
 - the same input through a second feature that uses the same backend.
 
 Keep the set small and deliberate. Each variant is a request in the
-vault with a short note on why you tried it.
+workspace with a short note on why you tried it.
 
 ## Section: When the issue moved
 

@@ -43,7 +43,8 @@ class ConversationCreate(BridgeBody):
     for those an agent opens. With a provider agent, `model` overrides
     the provider's default and `confirm_sharing` records that the user
     saw and confirmed what will be shared, and `bypass_approvals` (the
-    user's choice only) runs its calls without asking.
+    user's choice only) runs its calls without asking; left out, it is on
+    for a provider with full access.
     """
 
     vault_id:         int = Field(ge=1)
@@ -53,7 +54,7 @@ class ConversationCreate(BridgeBody):
     share_context:    Optional[bool] = None
     model:            Optional[str] = Field(default=None, pattern=MODEL_PATTERN)
     confirm_sharing:  bool = False
-    bypass_approvals: bool = False
+    bypass_approvals: Optional[bool] = None
 
 
 class ConversationUpdate(BridgeBody):

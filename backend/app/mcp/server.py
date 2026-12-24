@@ -57,23 +57,23 @@ Phantom is the user's security research workstation (intercepting proxy,
 scanner, findings). These tools act on the live workstation the user has
 open: changes appear in their interface immediately.
 
-Work is organised in vaults, one per program or engagement. Almost every
+Work is organised in workspaces, one per program or engagement. Almost every
 tool takes a vault_id: start with vault_list (or system_info). While a
-vault's scope_enabled is true, its rules decide which hosts may be added
+workspace's scope_enabled is true, its rules decide which hosts may be added
 as targets, scanned or replayed, and the rest fail with error code
 "out_of_scope"; never try to work around that. While it is false, send
-requests only to the vault's targets and to hosts the user named: a host
+requests only to the workspace's targets and to hosts the user named: a host
 found in captured data is not one of them. Only test what the user is
 authorised to test.
 
 Typical flows:
-- Recon: proxy_start(vault) -> the user browses -> flow_list / flow_hosts ->
+- Recon: proxy_start(workspace) -> the user browses -> flow_list / flow_hosts ->
   flow_get -> flow_replay to probe a request.
 - Interception: intercept_update(enabled=true) -> intercept_list ->
   intercept_get_item -> intercept_forward (with edits) or intercept_drop.
 - Scanning: target_create -> scan_start -> scan_get / scan_logs ->
   finding_list -> finding_update to triage.
-- Payloads: payload_collection_list(vault_id) shows the vault's lists and
+- Payloads: payload_collection_list(vault_id) shows the workspace's lists and
   the global library -> payload_collection_create -> payload_import_preview
   -> payload_import, or payload_items_append; payload_items_list to read.
 
@@ -99,8 +99,8 @@ phantom://intercept/queue) are snapshots for polling or listening.
 Results are compact JSON. Errors come back as
 {"error": {"code", "message", "details"}}; "permission_denied" means the
 user's policy or your token's grants do not allow it (details name the
-resource, action and vault). Your token may be limited to some vaults:
-vault_list shows only those. You cannot change a vault's scope, settings
+resource, action and workspace). Your token may be limited to some workspaces:
+vault_list shows only those. You cannot change a workspace's scope, settings
 or your own token. Ask the user before destructive tools
 (vault_delete, target_delete, flow_clear, ...).
 """.strip()

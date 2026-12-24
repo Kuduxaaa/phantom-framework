@@ -129,7 +129,7 @@ class Principal:
 
         if not self.reaches(vault_id):
             raise PermissionDeniedError(
-                f'This token has no access to vault {vault_id}',
+                f'This token has no access to workspace {vault_id}',
                 details = denial(resource, action, vault_id, 'vault'),
             )
 
@@ -151,7 +151,7 @@ class Principal:
 
         if not self.all_vaults:
             raise PermissionDeniedError(
-                'This change affects every vault; it needs a token permitted on all vaults',
+                'This change affects every workspace; it needs a token permitted on all workspaces',
                 details = denial(resource, action, None, 'all_vaults'),
             )
 

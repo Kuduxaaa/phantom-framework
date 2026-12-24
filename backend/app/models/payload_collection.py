@@ -99,6 +99,6 @@ class PayloadCollection(BaseModel):
         Text representation of a collection.
         """
 
-        owner = 'global' if self.vault_id is None else f'vault {self.vault_id}'
+        owner = 'global' if self.vault_id is None else f'workspace {self.vault_id}'
 
         return f'<PayloadCollection {self.name} ({owner}, {self.item_count} items)>'

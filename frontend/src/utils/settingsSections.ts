@@ -12,7 +12,7 @@
 import type { IconName } from '@/components/icons/icon-paths'
 import { t } from '@/i18n'
 
-export type SettingsSection = 'privacy' | 'appearance' | 'diagnostics' | 'plugins' | 'webhooks' | 'scans' | 'environments' | 'ai'
+export type SettingsSection = 'privacy' | 'appearance' | 'diagnostics' | 'plugins' | 'webhooks' | 'scans' | 'environments' | 'programs' | 'ai'
 
 export type AiTab = 'connections' | 'agents' | 'access' | 'activity'
 
@@ -38,6 +38,7 @@ export const SECTIONS: SectionEntry[] = [
   { key: 'ai',           get label() { return t('settings.sections.ai') }, get sub() { return t('settings.sections.aiSub') }, icon: 'agent', group: 'general' },
   { key: 'privacy',      get label() { return t('settings.sections.privacy') }, get sub() { return t('settings.sections.privacySub') }, icon: 'lock', group: 'general' },
   { key: 'appearance',   get label() { return t('settings.sections.appearance') }, get sub() { return t('settings.sections.appearanceSub') }, icon: 'sun', group: 'general' },
+  { key: 'programs',     get label() { return t('settings.sections.programs') }, get sub() { return t('settings.sections.programsSub') }, icon: 'briefcase', group: 'general' },
   { key: 'scans',        get label() { return t('settings.sections.scans') }, get sub() { return t('settings.sections.scansSub') }, icon: 'scan', group: 'advanced' },
   { key: 'webhooks',     get label() { return t('settings.sections.webhooks') }, get sub() { return t('settings.sections.webhooksSub') }, icon: 'external', group: 'advanced' },
   { key: 'plugins',      get label() { return t('settings.sections.plugins') }, get sub() { return t('settings.sections.pluginsSub') }, icon: 'plug', group: 'advanced' },

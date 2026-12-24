@@ -146,7 +146,7 @@ def split_path(path: str, field: str = 'path') -> List[str]:
         raise refuse('The path is too long', field)
 
     if path.startswith('/') or '\\' in path or DRIVE.match(path):
-        raise refuse('Paths are relative to the vault, use "/" and have no drive letter', field)
+        raise refuse('Paths are relative to the workspace, use "/" and have no drive letter', field)
 
     segments = unicodedata.normalize('NFC', path).split('/')
 

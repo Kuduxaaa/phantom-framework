@@ -18,6 +18,7 @@ from app.core.scope import extract_host
 from app.engines.registry import EngineRegistry
 from app.models import ExecutionEnvironment, Scan, ScanStatus, ScanType
 from app.models.session_profile import SessionProfile
+from app.services.scan_research_model import ensure_model
 from app.services.scan_defaults import defaults as scan_defaults
 from app.repositories import ScanRepository
 from app.runtime.safety import refuse_if_halted
@@ -170,6 +171,8 @@ class ScanService(BaseService):
             InvalidStateError: For wildcard targets.
             ScopeViolationError: If the start URL is out of scope.
             UnknownEngineError: If the pipeline references unknown engines.
+            InvalidStateError: It researches and a model is connected, but
+                none is chosen for it.
             EngagementHaltedError: The emergency stop is on.
             EngagementRefusedError: The vault's engagement rules refuse it.
         """
@@ -197,19 +200,22 @@ class ScanService(BaseService):
 
         self.registry.validate(payload.config.engines)
 
+        principal = current_principal()
+        agent = principal is not None and principal.is_agent
+
+        if 'research' in payload.config.engines and payload.environment_id is None and not agent:
+            await ensure_model(self.session)
+
         engagement = getattr(self.runner, 'engagement', None)
 
         if engagement is not None:
             await engagement.authorize(vault, 'scan', url)
 
-        principal = current_principal()
-        agent = principal is not None and principal.is_agent
-
         if payload.environment_id is not None:
             environment = await self.session.get(ExecutionEnvironment, payload.environment_id)
 
             if environment is None or not environment.enabled or vault_id not in (environment.vault_ids or []):
-                raise InvalidValueError('Choose an enabled execution environment approved for this vault', details={'field': 'environment_id'})
+                raise InvalidValueError('Choose an enabled execution environment approved for this workspace', details={'field': 'environment_id'})
 
         profile_id = payload.config.http.session_profile_id
 
@@ -220,7 +226,7 @@ class ScanService(BaseService):
             profile = await self.session.get(SessionProfile, profile_id)
 
             if profile is None or profile.vault_id != vault_id:
-                raise InvalidValueError('Choose a session account of this vault', details={'field': 'config.http.session_profile_id'})
+                raise InvalidValueError('Choose a session account of this workspace', details={'field': 'config.http.session_profile_id'})
 
         scan = await self.scans.create({
             'target_id':    target.id,

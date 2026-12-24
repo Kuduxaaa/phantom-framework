@@ -43,7 +43,7 @@ class VaultDataPolicyService(BaseService):
         vault = await self.session.get(Vault, vault_id)
 
         if vault is None:
-            raise NotFoundError('Vault', vault_id)
+            raise NotFoundError('Workspace', vault_id)
 
         return vault
 
@@ -57,7 +57,7 @@ class VaultDataPolicyService(BaseService):
         """
 
         if in_agent_call():
-            raise PermissionDeniedError('A vault\'s data policy is a decision for the user', details={'action': 'vault_data_policy'})
+            raise PermissionDeniedError('A workspace\'s data policy is a decision for the user', details={'action': 'vault_data_policy'})
 
         vault = await self.vault(vault_id)
         vault.data_policy = policy.model_dump(mode='json')

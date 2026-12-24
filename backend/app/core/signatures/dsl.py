@@ -3,9 +3,30 @@ import base64
 import hashlib
 import hmac
 import json
+import secrets
 
-from typing import Dict, Any, Optional, List
+from typing import Dict, Any, Optional, List, Set
 from urllib.parse import urlencode, quote, unquote
+
+
+MAX_GENERATED = 10 * 1024 * 1024
+"""
+Most characters one function call may generate.
+"""
+
+
+def generated(length: int) -> int:
+    """
+    A length a function was asked for, refused when it is too large.
+
+    Raises:
+        ValueError: More than `MAX_GENERATED`.
+    """
+
+    if length > MAX_GENERATED:
+        raise ValueError(f'A function may generate at most {MAX_GENERATED} characters')
+
+    return length
 
 
 class DSLEngine:
@@ -20,6 +41,9 @@ class DSLEngine:
     Attributes:
         context (Dict[str, Any]): The execution context containing environment details.
         variables (Dict[str, Any]): User-defined or extracted variables.
+        received (Set[str]): Names of the variables whose value came from a
+            scanned site. They are inserted as plain text: placeholders and
+            function calls inside them are never evaluated.
     """
 		
     
@@ -34,6 +58,8 @@ class DSLEngine:
 		
         self.context = context or {}
         self.variables = {}
+        self.received: Set[str] = set()
+        self._mark = secrets.token_hex(8)
     
     def set_context(self, key: str, value: Any) -> None:
         """
@@ -46,16 +72,24 @@ class DSLEngine:
 		
         self.context[key] = value
     
-    def set_variable(self, name: str, value: Any) -> None:
+    def set_variable(self, name: str, value: Any, received: bool = False) -> None:
         """
 		Sets a user-defined variable.
 
         Args:
             name (str): The variable name.
             value (Any): The variable value.
+            received (bool): The value came from a scanned site, so it is
+                data and never an expression.
         """
 		
         self.variables[name] = value
+
+        if received:
+            self.received.add(name)
+
+        else:
+            self.received.discard(name)
     
     def evaluate(self, expression: str) -> Any:
         """
@@ -76,7 +110,7 @@ class DSLEngine:
         result = self._replace_context(result)
         result = self._evaluate_functions(result)
         
-        return result
+        return self._insert_received(result)
     
     def _replace_variables(self, text: str) -> str:
         """
@@ -90,9 +124,28 @@ class DSLEngine:
         """
 		
         for var_name, var_value in self.variables.items():
-            text = text.replace(f'{{{{{var_name}}}}}', str(var_value))
+            value = self._stand_in(var_name) if var_name in self.received else str(var_value)
+            text = text.replace(f'{{{{{var_name}}}}}', value)
         
         return text
+
+    def _stand_in(self, name: str) -> str:
+        """
+        What stands for a received value while an expression is evaluated.
+        """
+
+        return f'\x00{self._mark}:{name}\x00'
+
+    def _insert_received(self, text: str) -> str:
+        """
+        Put the received values in the place of their stand-ins, in one
+        pass, so nothing inside a value is looked at again.
+        """
+
+        if self._mark not in text:
+            return text
+
+        return re.sub(f'\x00{self._mark}:([^\x00]*)\x00', lambda match: str(self.variables.get(match.group(1), '')), text)
     
     def _replace_context(self, text: str) -> str:
         """
@@ -138,7 +191,7 @@ class DSLEngine:
             func_name = match.group(1)
             args_str = match.group(2)
             
-            args = self._parse_args(args_str)
+            args = [self._insert_received(arg) for arg in self._parse_args(args_str)]
             
             if hasattr(self, f'_func_{func_name}'):
                 func = getattr(self, f'_func_{func_name}')
@@ -286,7 +339,10 @@ class DSLEngine:
         """
 		Repeats text a specified number of times."""
 		
-        return text * int(count)
+        times = int(count)
+        generated(len(text) * times)
+
+        return text * times
     
     def _func_reverse(self, text: str) -> str:
         """
@@ -316,7 +372,7 @@ class DSLEngine:
 		
         import random
         import string
-        return ''.join(random.choices(string.ascii_letters + string.digits, k=int(length)))
+        return ''.join(random.choices(string.ascii_letters + string.digits, k=generated(int(length))))
     
     def _func_rand_text_alpha(self, length: str) -> str:
         """
@@ -324,7 +380,7 @@ class DSLEngine:
 		
         import random
         import string
-        return ''.join(random.choices(string.ascii_letters, k=int(length)))
+        return ''.join(random.choices(string.ascii_letters, k=generated(int(length))))
     
     def _func_rand_text_numeric(self, length: str) -> str:
         """
@@ -332,7 +388,7 @@ class DSLEngine:
 		
         import random
         import string
-        return ''.join(random.choices(string.digits, k=int(length)))
+        return ''.join(random.choices(string.digits, k=generated(int(length))))
     
     def evaluate_condition(self, condition: str, response_data: Dict[str, Any]) -> bool:
         """

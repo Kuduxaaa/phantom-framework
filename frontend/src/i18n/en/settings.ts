@@ -29,10 +29,28 @@ const settings = {
     privacySub:    'Secrets, exports, Intruder',
     appearance:    'Appearance',
     appearanceSub: 'Theme, language',
+    programs:      'Programs',
+    programsSub:   'HackerOne, Bugcrowd',
     ai:            'AI & Agents',
     aiSub:         'Models, bridges, access',
     proxy:         'Proxy & TLS',
     proxySub:      'Listener, CA, upstream · in Proxy',
+  },
+
+  programs: {
+    title: 'Programs',
+    lead:  'Connect HackerOne or Bugcrowd to bring in your programs and their scope. Optional: nothing else needs it.',
+    add: 'Add account',
+    none: 'No account connected yet.',
+    count: '{count} program | {count} programs',
+    sync: 'Sync now',
+    syncing: 'Syncing…',
+    synced: 'Programs are up to date',
+    browse: 'Browse programs',
+    disconnect: 'Disconnect',
+    confirm: 'Disconnect {name}?',
+    confirmText: 'Its token and programs are removed from this machine. Your scope and findings stay.',
+    cancel: 'Cancel',
   },
 
   aiTabs: {

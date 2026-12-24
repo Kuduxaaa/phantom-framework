@@ -23,7 +23,6 @@ import type { AssetDetail } from '@/api/assetTypes'
 import type { Finding } from '@/types'
 import PSequencerReport from '@/components/proxy/sequencer/PSequencerReport.vue'
 import type { SequencerReport } from '@/api/types'
-import PFindingAssignee from '@/components/findings/PFindingAssignee.vue'
 import PFormField from '@/components/atoms/PFormField.vue'
 import PInput from '@/components/atoms/PInput.vue'
 import PSelect from '@/components/atoms/PSelect.vue'
@@ -117,10 +116,6 @@ describe('accessibility (axe)', () => {
     })
 
     expect(await violations(Host)).toEqual([])
-  })
-
-  it('the assignee field is labelled', async () => {
-    expect(await violations(PFindingAssignee, { value: 'Nino', names: ['Nino', 'Giorgi'] })).toEqual([])
   })
 
   it('a form field names the input atoms inside it', async () => {

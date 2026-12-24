@@ -63,9 +63,9 @@ SKILLS = (
         mcp    = ('skill_list', 'phantom://skills', 'phantom://skills/{skill_id}'),
         gui    = gui('list', 'categories', 'get'),
         tests  = ('test_skills_api.py', 'test_mcp_skills.py'),
-        policy = 'Read-only for agents (skills.read); vault skills need the vault; references resolved through the reader\'s grants',
+        policy = 'Read-only for agents (skills.read); workspace skills need the workspace; references resolved through the reader\'s grants',
         notes  = (
-            ('mcp', 'metadata; resources cover built-in and global skills, vault skills through the tools'),
+            ('mcp', 'metadata; resources cover built-in and global skills, workspace skills through the tools'),
             PAGE,
         ),
     ),
@@ -92,7 +92,7 @@ SKILLS = (
         policy = 'User only (agent transports and agent calls refused); built-in skills read-only; every save a new immutable version',
         notes  = (
             ('mcp', 'user actions; no tool'),
-            ('gui', 'New, Customize (copy a built-in skill into the library), Copy to vault, the on switch (per vault in a vault view), delete in the row or head'),
+            ('gui', 'New, Customize (copy a built-in skill into the library), Copy to workspace, the on switch (per workspace in a workspace view), delete in the row or head'),
         ),
     ),
     Capability(

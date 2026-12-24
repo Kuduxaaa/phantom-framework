@@ -38,7 +38,7 @@ const allShown = computed<boolean>(() => props.form.visible.value.length > 0 && 
     <p v-if="findings.loading && !findings.items.length" class="p-finding-pick__empty">Loading findings…</p>
 
     <p v-else-if="!findings.items.length" class="p-finding-pick__empty">
-      This vault has no findings yet. The report starts without finding sections; add them later from the outline.
+      There are no findings yet. The report starts without finding sections; add them later from the outline.
     </p>
 
     <template v-else>

@@ -272,7 +272,7 @@ class AccessService(BaseService):
 
         async with self.runtime.lock:
             if await self.checks.running(vault_id) >= MAX_RUNNING:
-                raise InvalidStateError(f'A vault runs at most {MAX_RUNNING} access checks at once; wait for one to finish', details={'limit': MAX_RUNNING})
+                raise InvalidStateError(f'A workspace runs at most {MAX_RUNNING} access checks at once; wait for one to finish', details={'limit': MAX_RUNNING})
 
             accounts, values = await accounts_and_values(self.profiles, vault_id, payload.profile_ids, payload.trusted)
             flows = await self._planned(vault_id, vault, payload)

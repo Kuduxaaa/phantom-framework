@@ -834,7 +834,7 @@ class ScanRunner:
         missing = sorted(ref for ref in refs if loaded.get(ref) is None)
 
         if missing:
-            await self._log(state, 'warn', f'Skipping signature {name}: payload collection {", ".join(map(str, missing))} is not available in this vault')
+            await self._log(state, 'warn', f'Skipping signature {name}: payload collection {", ".join(map(str, missing))} is not available in this workspace')
 
             return None
 

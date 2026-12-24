@@ -15,7 +15,7 @@ from app.mcp.tools.params import VaultId
 from app.schemas.recon import ReconCreate, ReconFindingCreate
 
 
-RunId = Annotated[int, Field(ge=1, description='Recon run id within the vault (from recon_list).')]
+RunId = Annotated[int, Field(ge=1, description='Recon run id within the workspace (from recon_list).')]
 
 Section = Literal['dns', 'registration', 'subdomains', 'archive', 'ports', 'web', 'tls', 'names']
 

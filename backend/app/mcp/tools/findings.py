@@ -84,7 +84,7 @@ def register(toolkit: Toolkit) -> None:
         vault_id:           VaultId,
         target_id:          TargetId,
         title:              Annotated[str, Field(description='Short title, e.g. "Reflected XSS in q".')],
-        severity:           Annotated[Severity, Field(description='Severity.')] = Severity.INFO,
+        severity:           Annotated[Optional[Severity], Field(description='Severity; left out, it follows the CVSS vector, else info.')] = None,
         description:        Text = None,
         affected_url:       Annotated[Optional[str], Field(description='Affected URL.')] = None,
         affected_parameter: Annotated[Optional[str], Field(description='Affected parameter name.')] = None,
@@ -135,7 +135,7 @@ def register(toolkit: Toolkit) -> None:
         vault_id:      VaultId,
         finding_id:    FindingId,
         status:        Annotated[Optional[FindingStatus], Field(description='New triage state.')] = None,
-        severity:      Annotated[Optional[Severity], Field(description='New severity.')] = None,
+        severity:      Annotated[Optional[Severity], Field(description='New severity; left out with a new cvss_vector, it follows the score.')] = None,
         title:         Annotated[Optional[str], Field(description='New title.')] = None,
         description:   Text = None,
         remediation:   Text = None,
@@ -214,7 +214,7 @@ def register(toolkit: Toolkit) -> None:
     async def finding_request_link(
         vault_id:   VaultId,
         finding_id: FindingId,
-        flow_id:    Annotated[int, Field(description='A request of the vault history (from flow_list) that shows the issue.')],
+        flow_id:    Annotated[int, Field(description='A request of the workspace history (from flow_list) that shows the issue.')],
         note:       Annotated[Optional[str], Field(description='What the request shows, up to 200 characters.', max_length=200)] = None,
     ) -> Dict[str, Any]:
         """
@@ -234,7 +234,7 @@ def register(toolkit: Toolkit) -> None:
     @toolkit.tool('finding_batch_update', requires=(Resource.FINDINGS, Action.UPDATE), idempotent=True)
     async def finding_batch_update(
         vault_id: VaultId,
-        ids:      Annotated[List[int], Field(min_length=1, max_length=500, description='Finding ids of this vault.')],
+        ids:      Annotated[List[int], Field(min_length=1, max_length=500, description='Finding ids of this workspace.')],
         status:   Annotated[Optional[FindingStatus], Field(description='Status for all of them.')] = None,
         severity: Annotated[Optional[Severity], Field(description='Severity for all of them.')] = None,
         assignee: Annotated[Optional[str], Field(description='Assign all of them to this name; an empty string unassigns.', max_length=80)] = None,

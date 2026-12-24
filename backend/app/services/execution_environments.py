@@ -47,7 +47,7 @@ class ExecutionEnvironments:
         found = set((await self.session.execute(select(Vault.id).where(Vault.id.in_(wanted)))).scalars())
 
         if len(found) != len(wanted):
-            raise InvalidValueError('One of the vaults does not exist', details={'field': 'vault_ids'})
+            raise InvalidValueError('One of the workspaces does not exist', details={'field': 'vault_ids'})
 
         return wanted
 

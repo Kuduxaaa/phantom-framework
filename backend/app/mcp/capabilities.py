@@ -1032,7 +1032,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
         gui    = ('researchApi.model', 'researchApi.setModel', 'researchApi.get', 'researchApi.say', 'researchApi.change', 'researchApi.answer'),
         tests  = ('test_scan_research.py', 'scanResearch.spec.ts'),
         policy = 'User only; scope, engagement rules and limits on every request; a method that changes data waits for a yes',
-        notes  = (('gui', 'Research tab of a scan; the model is under More options in New scan'), ('mcp', 'not exposed: the provider that sees a scan and what is tested next are the user\'s decisions')),
+        notes  = (('gui', 'Research tab of a scan; the model is chosen in New scan and required while one is connected'), ('mcp', 'not exposed: the provider that sees a scan and what is tested next are the user\'s decisions')),
     ),
     Capability(
         name   = 'Notifications',
@@ -1085,11 +1085,11 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'trackersApi.list', 'trackersApi.create', 'trackersApi.remove', 'trackersApi.tickets',
             'trackersApi.draft', 'trackersApi.createTicket', 'trackersApi.sync',
         ),
-        tests  = ('test_trackers.py', 'tickets.spec.ts'),
+        tests  = ('test_trackers.py',),
         policy = 'User only; GitHub, GitLab, Jira and Linear; tokens encrypted, never returned; a ticket is drafted masked, created only on confirm and masked again when sent; GitHub and GitLab state synced on request; a tracker never changes the finding',
         notes  = (
             ('mcp', 'not exposed: a ticket leaves the machine, which is the user\'s decision'),
-            ('gui', 'Settings > Integrations > Issue trackers; finding Fix tab > Tickets with draft, create and sync'),
+            ('gui', 'Settings > Integrations > Issue trackers; the tickets of a finding have no page'),
         ),
     ),
     Capability(
@@ -1104,7 +1104,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
         name   = 'Remediation and risk acceptance',
         rest   = ('POST /vaults/{vault_id}/findings/{finding_id}/risk-acceptance', 'DELETE /vaults/{vault_id}/findings/{finding_id}/risk-acceptance'),
         gui    = ('findingsApi.acceptRisk', 'findingsApi.revokeRisk'),
-        tests  = ('test_finding_remediation.py', 'remediation.spec.ts'),
+        tests  = ('test_finding_remediation.py',),
         policy = 'Due dates follow severity when a finding is validated or reported and can be changed; a risk acceptance needs a reason, an approver and an expiry within a year, is user only and is recorded in the history',
         notes  = (('mcp', 'agents read remediation_due, overdue and risk_accepted on findings; accepting or revoking a risk is the user\'s decision'),),
     ),
@@ -1143,7 +1143,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
         gui    = ('findingsApi.list', 'findingsApi.create', 'findingsApi.update', 'findingsApi.remove', 'findingsApi.batch', 'findingsApi.history', 'findingsApi.duplicates', 'findingsApi.merge', 'findingsApi.split', 'findingsApi.importFindings', 'findingsApi.reviewExport', 'findingsApi.requests', 'findingsApi.linkRequest', 'findingsApi.unlinkRequest', 'link:findingExport:/vaults/{}/findings/export', 'link:PFindingRequests:/vaults/{}/findings/{}/bundle'),
         tests  = ('test_api.py', 'test_mcp.py', 'test_mcp_redaction.py', 'test_finding_scoring.py', 'test_cvss.py', 'test_finding_history.py', 'test_finding_assignment.py', 'test_finding_duplicates.py', 'test_finding_transfer.py', 'test_finding_normalization.py', 'test_finding_requests.py', 'test_evidence_provenance.py', 'test_finding_bundle.py'),
-        notes  = (('mcp', 'evidence and PoC redacted; duplicate candidates readable, merge and split are user decisions; import and export are user actions; agents link requests, the interface lists and unlinks them'), ('gui', 'CVSS row with a v3.1 metric picker; Ctrl/Shift selection for bulk status, severity and assignee; duplicates panel with merge and split')),
+        notes  = (('mcp', 'evidence and PoC redacted; duplicate candidates readable, merge and split are user decisions; import and export are user actions; agents link requests, the interface lists and unlinks them'), ('gui', 'CVSS row with a v3.1 metric picker; Ctrl/Shift selection for bulk status and severity; duplicates panel with merge and split')),
     ),
     Capability(
         name     = 'Live updates',

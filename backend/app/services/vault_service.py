@@ -66,7 +66,7 @@ def refuse_agent_widening(before: Dict[str, Any], after: Dict[str, Any]) -> None
 
     if added or lifted:
         raise PermissionDeniedError(
-            'Only the user can widen a vault scope; agents may narrow it',
+            'Only the user can widen a workspace scope; agents may narrow it',
             details = {'added_in': sorted(added), 'removed_out': sorted(lifted)},
         )
 
@@ -117,7 +117,7 @@ class VaultService(BaseService):
         vault = await self.vaults.get(vault_id)
 
         if vault is None:
-            raise NotFoundError('Vault', vault_id)
+            raise NotFoundError('Workspace', vault_id)
 
         return vault
 

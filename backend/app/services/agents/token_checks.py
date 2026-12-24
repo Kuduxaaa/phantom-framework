@@ -66,13 +66,13 @@ class TokenChecks(AgentAccess):
             return set()
 
         if not vault_ids:
-            raise InvalidValueError('Choose at least one vault, or all vaults', details={'field': 'vault_ids'})
+            raise InvalidValueError('Choose at least one workspace, or all workspaces', details={'field': 'vault_ids'})
 
         repository = VaultRepository(self.session)
 
         for vault_id in set(vault_ids):
             if await repository.get(vault_id) is None:
-                raise InvalidValueError(f'Vault {vault_id} does not exist', details={'field': 'vault_ids', 'vault_id': vault_id})
+                raise InvalidValueError(f'Workspace {vault_id} does not exist', details={'field': 'vault_ids', 'vault_id': vault_id})
 
         return set(vault_ids)
 

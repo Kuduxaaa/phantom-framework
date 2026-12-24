@@ -116,7 +116,7 @@ def build(prefix: str, library: Callable[..., Library]) -> APIRouter:
         skills:          Skills,
         lib:             Lib,
         scope:           Layer = None,
-        reader_vault_id: Annotated[Optional[int], Query(ge=1, description='Resolve object references in this vault.')] = None,
+        reader_vault_id: Annotated[Optional[int], Query(ge=1, description='Resolve object references in this workspace.')] = None,
     ) -> SkillRead:
         """
         One skill with content, references, flags and checks.

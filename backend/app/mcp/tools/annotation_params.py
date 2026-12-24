@@ -14,18 +14,18 @@ from app.models import AnnotationKind, TagColor
 
 Kind = Annotated[AnnotationKind, Field(description='Object kind: "flow", "target", "finding" or "asset".')]
 
-TagId = Annotated[int, Field(description='Tag id within the vault (from tag_list).')]
+TagId = Annotated[int, Field(description='Tag id within the workspace (from tag_list).')]
 
-ViewId = Annotated[int, Field(description='Saved view id within the vault (from view_list).')]
+ViewId = Annotated[int, Field(description='Saved view id within the workspace (from view_list).')]
 
 Color = Annotated[TagColor, Field(description=f'Colour from the fixed palette: {", ".join(color.value for color in TagColor)}.')]
 
-TagIdList = Annotated[List[int], Field(max_length=MAX_TAGS_PER_ANNOTATION, description='Tag ids of the vault (from tag_list).')]
+TagIdList = Annotated[List[int], Field(max_length=MAX_TAGS_PER_ANNOTATION, description='Tag ids of the workspace (from tag_list).')]
 
 ObjectIds = Annotated[List[int], Field(
     min_length  = 1,
     max_length  = MAX_BATCH_IDS,
-    description = f'Object ids of the vault, up to {MAX_BATCH_IDS:,}.',
+    description = f'Object ids of the workspace, up to {MAX_BATCH_IDS:,}.',
 )]
 
 NoteText = Annotated[str, Field(description=(

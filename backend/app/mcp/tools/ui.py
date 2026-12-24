@@ -22,9 +22,9 @@ from app.mcp.toolkit import Toolkit
 from app.services.bridge.ui_control import Planned
 
 
-ConversationId = Annotated[Optional[int], Field(ge=1, description='Your conversation; your most recent one sharing context in the vault when omitted.')]
+ConversationId = Annotated[Optional[int], Field(ge=1, description='Your conversation; your most recent one sharing context in the workspace when omitted.')]
 
-VaultId = Annotated[Optional[int], Field(ge=1, description='Vault of the conversation.')]
+VaultId = Annotated[Optional[int], Field(ge=1, description='Workspace of the conversation.')]
 
 Window = Annotated[Optional[str], Field(pattern=r'^[A-Za-z0-9_-]{1,64}$', description='Browser window id (from workspace_context_get); the most recent one when omitted.')]
 

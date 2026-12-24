@@ -11,12 +11,13 @@ allowlist.
 
 from typing import Optional
 
-from app.core.agents.permissions import Action
+from app.core.agents.permissions import Action, GrantSet
+from app.core.agents.presets import matching_preset
 from app.core.agents.principal import Principal
 from app.core.bridge.protocol import MAX_PAGE, EventType
 from app.core.exceptions import InvalidValueError
 from app.models import AgentConversation
-from app.repositories import ConversationFilter
+from app.repositories import AgentTokenRepository, AiProviderRepository, ConversationFilter
 from app.schemas.bridge import ConversationCreate, ConversationPage, ConversationRead, ConversationUpdate
 from app.services.agents.status import utc_now
 from app.services.bridge.access import BridgeAccess, is_user
@@ -84,12 +85,26 @@ class ConversationService(BridgeAccess):
             share_context        = share,
             model                = payload.model if is_user(principal) else None,
             sharing_confirmed_at = utc_now() if is_user(principal) and payload.confirm_sharing else None,
-            bypass_approvals     = is_user(principal) and payload.bypass_approvals,
+            bypass_approvals     = is_user(principal) and await self.asks_nothing(payload, agent_id),
             created_by_kind      = 'user' if is_user(principal) else 'agent',
             created_by_agent_id  = None if is_user(principal) else agent_id,
         ))
 
         return await self.changed(conversation, EventType.CONVERSATION_CREATED, 'created')
+
+    async def asks_nothing(self, payload: ConversationCreate, agent_id: Optional[int]) -> bool:
+        """
+        Whether a new conversation runs its calls without asking: as the
+        user said, else when its model was given everything.
+        """
+
+        if payload.bypass_approvals is not None:
+            return payload.bypass_approvals
+
+        provider = await AiProviderRepository(self.session).of_agent(agent_id) if agent_id is not None else None
+        token = await AgentTokenRepository(self.session).get(provider.token_id) if provider is not None and provider.token_id else None
+
+        return token is not None and matching_preset(GrantSet.parse(token.grants or {})) == 'full_access'
 
     async def changed(self, conversation: AgentConversation, type: EventType, action: str) -> ConversationRead:
         """

@@ -3,7 +3,7 @@
  * A finding as one column to read from top to bottom: what it is and how
  * it is triaged, what it means, how to fix it, where it was found with
  * the requests that show it, references and notes. What is needed less
- * often (assignee, CVSS, deadlines, tickets, the platform report) and
+ * often (where it came from, CVSS, CVE) and
  * its history are closed at the end. The inspector and the scan page
  * both show it; the `close` slot takes a button beside the badges.
  */
@@ -24,7 +24,7 @@ import type { FindingInspectorState } from '@/composables/useFindingInspector'
 import { useFindingsStore } from '@/stores/findings'
 import { useUiStore } from '@/stores/ui'
 import type { Finding } from '@/types'
-import { CONFIDENCE_OPTIONS, SEVERITY_OPTIONS, STATUS_OPTIONS, findingReferences } from '@/utils/findingView'
+import { CONFIDENCE_OPTIONS, STATUS_OPTIONS, findingReferences } from '@/utils/findingView'
 import { fmtRel } from '@/utils/time'
 
 interface Props {
@@ -96,10 +96,6 @@ async function split(): Promise<void> {
           <PSelect :model-value="finding.status" :options="STATUS_OPTIONS" :disabled="state.busy.value" size="sm" @update:model-value="state.setStatus" />
         </label>
         <label>
-          <span>Severity</span>
-          <PSelect :model-value="finding.severity" :options="SEVERITY_OPTIONS" :disabled="state.busy.value" size="sm" @update:model-value="state.setSeverity" />
-        </label>
-        <label>
           <span>Confidence</span>
           <PSelect :model-value="finding.confidence" :options="CONFIDENCE_OPTIONS" :disabled="state.busy.value" size="sm" @update:model-value="(value) => state.patch({ confidence: value as Finding['confidence'] }, `Confidence: ${value}`)" />
         </label>
@@ -141,12 +137,12 @@ async function split(): Promise<void> {
       </section>
 
       <section class="p-fdetail__notes">
-        <PObjectNotes kind="finding" :id="finding.id" :label="finding.title" />
+        <PObjectNotes compact kind="finding" :id="finding.id" :label="finding.title" />
         <div data-region="finding-annotations"><PObjectAnnotations kind="finding" :object-id="finding.id" /></div>
       </section>
 
       <div class="p-fdetail__folds">
-        <PDisclosure v-model:open="more" title="Details" hint="Assignee, CVSS, deadline, tickets, report">
+        <PDisclosure v-model:open="more" title="Details" hint="Source and CVSS">
           <PFindingMore :key="finding.id" :finding="finding" :state="state" />
         </PDisclosure>
         <PDisclosure v-model:open="history" title="History">

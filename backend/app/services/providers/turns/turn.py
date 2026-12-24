@@ -218,7 +218,7 @@ class Turn:
             self.principal = role.principal(self.principal)
 
         if not self.principal.vault_ids:
-            await self.refuse(pending, 'no_vault_access', f'{provider.display_name} may not use this vault.')
+            await self.refuse(pending, 'no_vault_access', f'{provider.display_name} may not use this workspace.')
 
             return
 
@@ -300,7 +300,7 @@ class Turn:
             context, notice = await self.bridge.context(self.principal, conversation.id)
 
         role = self.handle.role
-        shaped = framed(rows if role is None else [], self.principal, context, notice)
+        shaped = framed(rows if role is None else [], self.principal, context, notice, bool(conversation.bypass_approvals))
 
         if role is not None:
             shaped = Framed(f'{shaped.system}\n\n{role.text}', (ChatMessage('user', role.brief),))

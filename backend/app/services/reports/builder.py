@@ -71,7 +71,7 @@ class ReportBuilder(ReportResolver):
         missing = [finding_id for finding_id in ids if finding_id not in found]
 
         if missing:
-            raise InvalidValueError('Unknown findings for this vault', details={'field': 'finding_ids', 'finding_ids': missing})
+            raise InvalidValueError('Unknown findings for this workspace', details={'field': 'finding_ids', 'finding_ids': missing})
 
         return found
 
@@ -94,7 +94,7 @@ class ReportBuilder(ReportResolver):
         missing = [flow_id for flow_id in wanted if flow_id not in found]
 
         if missing:
-            raise InvalidValueError('Unknown requests for this vault', details={'field': 'evidence_flow_ids', 'flow_ids': missing})
+            raise InvalidValueError('Unknown requests for this workspace', details={'field': 'evidence_flow_ids', 'flow_ids': missing})
 
     async def check_notes(self, vault_id: int, ids: Iterable[int]) -> Dict[int, str]:
         """
@@ -115,7 +115,7 @@ class ReportBuilder(ReportResolver):
         missing = [note_id for note_id in wanted if note_id not in found]
 
         if missing:
-            raise InvalidValueError('Unknown notes for this vault', details={'field': 'note_ids', 'note_ids': missing})
+            raise InvalidValueError('Unknown notes for this workspace', details={'field': 'note_ids', 'note_ids': missing})
 
         return {note_id: title for note_id, (title, _) in found.items()}
 

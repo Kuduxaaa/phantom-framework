@@ -37,7 +37,7 @@ host and URL when it syncs.
 |---|---|
 | `target_id` | The target the finding is about; deleting the target deletes its findings |
 | `title`, `description` | What the issue is, where, and what an attacker can do with it |
-| `severity` | `info`, `low`, `medium`, `high` or `critical` |
+| `severity` | `info`, `low`, `medium`, `high` or `critical`; left out with a CVSS vector, it follows the score |
 | `status` | Triage state, see below |
 | `affected_url`, `affected_parameter` | Where it is |
 | `poc` | Proof of concept: the steps or request that reproduce it |
@@ -74,9 +74,9 @@ score came from:
   in the vector and never change the score. A score sent with a v4.0
   vector must match the computed one.
 
-When the score's rating (low below 4, medium below 7, high below 9,
-critical from 9) differs from the finding's severity, **Set severity**
-applies it in one click; severity is never changed on its own. Through
+The finding's severity follows the score by itself (low below 4, medium
+below 7, high below 9, critical from 9), unless a severity is sent with
+the vector. Through
 REST, send `cvss_vector` in a create or
 `PATCH`; `cvss_vector: null` removes the vector and score. A
 `cvss_score` without a vector is still accepted as a plain note, with no
@@ -152,8 +152,7 @@ is kept with the values before and after and who made it (user or agent;
 bulk triage too), under **History** with the recorded, reported and
 last-updated times, newest first (`GET /findings/{id}/history`, MCP
 `finding_history`). A change to the same value adds nothing; the
-history is deleted with the finding. The rationale is written under
-**Details › Why this severity**.
+history is deleted with the finding.
 
 Retesting a finding starts a new scan of its target from the row menu or
 the inspector (**Re-test**); if the issue is back after it was resolved,
@@ -259,12 +258,10 @@ REST: `GET /findings/duplicates`, `POST /findings/{id}/merge`
 
 ## Assignment
 
-A finding can be assigned to a name: under its **Details**, for the
-selected findings in the bulk bar (**Unassign** clears them), or by an
-agent (`finding_update`, `finding_batch_update` with `assignee`; an
-empty name unassigns). Names in use are offered as suggestions. The
-Findings page filters by assignee once any finding is assigned, and
-`GET /findings?assignee=` (or `finding_list`) lists one name without
+For scripts and shared exports, a finding can carry the name of who works
+on it (`assignee`, set through the API, `finding_update` or
+`finding_batch_update`; an empty name unassigns). The interface does not
+show it. `GET /findings?assignee=` (or `finding_list`) lists one name without
 case, `-` the unassigned ones. Every change is in the history.
 
 ## Triage
@@ -284,11 +281,10 @@ case, `-` the unassigned ones. Every change is in the history.
 | `wont_fix` | Real, but will not be fixed |
 
 A finding reads as one column, the same on the Findings page, a target
-and a scan: status, severity and confidence, **What it means**, **How to
+and a scan: its severity, status and confidence, **What it means**, **How to
 fix it**, **Where it was found** with the payload, the proof and the
 requests, then references, notes and tags. Two folds hold the rest:
-**Details** (assignee, origin, why this severity, CVSS, deadline, tickets,
-platform report) and **History**. At its foot are the next step and what else you
+**Details** (origin and CVSS) and **History**. At its foot are the next step and what else you
 can do: **Mark as validated** while the finding is open, then **Write
 report**, which starts a [report](./reports.md) with the finding already
 chosen. ⋯ holds **Re-test…**, **Write report…** before validation, **Mark
@@ -299,7 +295,7 @@ other windows as an event.
 The findings list is grouped by weakness, most severe first: one heading
 per weakness and CWE, which folds, and a row for each place it was found.
 The row above it searches by title and affected URL and filters by
-severity, status and assignee; a filter with nothing to choose is hidden.
+severity and status; a filter with nothing to choose is hidden.
 Right click a finding row (Findings page or a target's findings, or
 Shift+F10 on it) to open it, set its status or severity, re-test it with a
 new scan, copy its link (`[[finding:id]]`) or URL, attach it to the agent

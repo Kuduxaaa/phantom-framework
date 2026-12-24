@@ -65,7 +65,7 @@ traffic as a record: add to it, never rewrite it.
    one sentence. The evidence is the smallest set of requests, responses
    and comparisons that supports it: usually a baseline, the proving
    request and the difference between them.
-2. **Keep it in the vault.** Send proving requests from Repeater and keep
+2. **Keep it in the workspace.** Send proving requests from Repeater and keep
    relevant flows in History, so each one has an id, a time and the
    session it came from. Screenshots and exported files go into Files,
    next to the requests they illustrate.
@@ -77,7 +77,7 @@ traffic as a record: add to it, never rewrite it.
    annotation or a note. Do not edit captured bytes, trim headers or
    rewrite bodies in the stored record. A modified copy for a report is
    fine, as long as it says it is modified and the original stays.
-5. **Redact for sharing.** Before evidence leaves the vault, replace
+5. **Redact for sharing.** Before evidence leaves the workspace, replace
    secrets, session tokens and personal data with a visible marker such
    as `[redacted: session token]`. Redact in the copy, not in the stored
    original.
@@ -127,7 +127,7 @@ Redact what would harm someone if the report leaked:
 Keep enough to show the point: the first characters of a token, the
 domain of an email address, the field name with its value removed. Mark
 each redaction so a reader knows something was there. Redaction changes
-a copy; the stored evidence keeps its original form under the vault's
+a copy; the stored evidence keeps its original form under the workspace's
 own protection.
 
 ## Section: Data you should not have

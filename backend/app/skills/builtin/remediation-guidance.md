@@ -70,7 +70,7 @@ advice that lists every security practice gets ignored.
 2. **Describe the change.** Say what should happen instead, in terms of
    the observed stack: "the download handler should load the invoice
    through the current customer's account", not "validate input". Name
-   the location if you know it, from traffic or from files in the vault.
+   the location if you know it, from traffic or from files in the workspace.
 3. **Fix the class, not the payload.** Prefer changes that remove the
    whole class of input problem (parameterised queries, output encoding
    by context, server-side ownership checks) over filters for particular

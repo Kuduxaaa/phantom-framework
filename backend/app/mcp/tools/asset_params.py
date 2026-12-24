@@ -17,7 +17,7 @@ from app.mcp.disclosure import Disclosure
 from app.repositories import AssetFilter
 
 
-AssetId = Annotated[int, Field(description='Asset id within the vault (from asset_list or asset_search).')]
+AssetId = Annotated[int, Field(description='Asset id within the workspace (from asset_list or asset_search).')]
 
 TypeName = Literal['domain', 'subdomain', 'ip', 'service', 'endpoint', 'parameter', 'api', 'technology', 'certificate', 'websocket', 'email', 'repository', 'cloud_resource']
 
@@ -25,7 +25,7 @@ Types = Annotated[Optional[List[TypeName]], Field(description='Only these asset 
 
 Reviews = Annotated[Optional[List[Literal['discovered', 'accepted', 'ignored']]], Field(description='Only these review states.', max_length=3)]
 
-Scopes = Annotated[Optional[List[Literal['in', 'out', 'unknown']]], Field(description='Only these scope states (computed from the vault scope).', max_length=3)]
+Scopes = Annotated[Optional[List[Literal['in', 'out', 'unknown']]], Field(description='Only these scope states (computed from the workspace scope).', max_length=3)]
 
 Search = Annotated[Optional[str], Field(description='Case-insensitive text in the value or key.', max_length=MAX_SEARCH_CHARS)]
 

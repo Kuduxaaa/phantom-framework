@@ -58,7 +58,7 @@ checklist:
 Source code shows how an application decides things, which traffic alone
 can only hint at. A review is useful when it is systematic: know where
 input enters, know where it can do harm, and follow the path between
-them. Everything you suspect along the way goes into the vault as a note
+them. Everything you suspect along the way goes into the workspace as a note
 on the file, so the review can be resumed, checked and turned into
 findings.
 

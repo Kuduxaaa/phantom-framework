@@ -151,7 +151,7 @@ def test_redirects_and_content_length_settings(client: TestClient, vault: dict) 
         lengths = [dict(item['headers']).get('Content-Length') for item in target.received if item['path'] == '/len']
 
     assert stay['status_code'] == 302 and landed['status_code'] == 200
-    assert refused['status'] == 'failed' and 'evil.test' in refused['error'] and 'not in the vault scope' in refused['error']
+    assert refused['status'] == 'failed' and 'evil.test' in refused['error'] and 'not in the workspace scope' in refused['error']
     assert lengths == ['4', '4']
 
 

@@ -72,12 +72,12 @@ def account(client: TestClient, vault_id: int) -> dict:
     return created.json()
 
 
-def run(client: TestClient, vault: dict, server: ThreadingHTTPServer, profile_id: int, engines: tuple = ('crawler',)) -> dict:
+def run(client: TestClient, vault: dict, server: ThreadingHTTPServer, profile_id: int, engines: tuple = ('crawler',), access: bool = True) -> dict:
     target = client.post(f'/api/v1/vaults/{vault["id"]}/targets', json={'identifier': '127.0.0.1'}).json()
     created = client.post(f'/api/v1/vaults/{vault["id"]}/scans', json={
         'target_id': target['id'],
         'url':       f'http://127.0.0.1:{server.server_address[1]}/',
-        'config':    {'engines': list(engines), 'signatures': {'tags': ['xss']}, 'http': {'session_profile_id': profile_id}},
+        'config':    {'engines': list(engines), 'signatures': {'tags': ['xss']}, 'http': {'session_profile_id': profile_id}, 'access': {'enabled': access}},
     })
 
     assert created.status_code == 202, created.text
@@ -97,8 +97,12 @@ def run(client: TestClient, vault: dict, server: ThreadingHTTPServer, profile_id
 
 
 def test_every_request_signs_in_as_the_account(client: TestClient, vault: dict, site: ThreadingHTTPServer) -> None:
+    """
+    The authorization sweep is off: it repeats requests signed out on purpose.
+    """
+
     profile = account(client, vault['id'])
-    scan = run(client, vault, site, profile['id'])
+    scan = run(client, vault, site, profile['id'], access=False)
 
     assert scan['status'] == 'completed', scan.get('error_message')
     assert site.seen

@@ -85,7 +85,7 @@ FULL_ACCESS = GrantSet.everything()
 ALIASES: Dict[str, str] = {'full_research': 'full_access'}
 
 PRESETS: Tuple[Preset, ...] = (
-    Preset('read_only', 'Read only', 'Reads research data in every vault; changes nothing.', READ_ONLY),
+    Preset('read_only', 'Read only', 'Reads research data in every workspace; changes nothing.', READ_ONLY),
     Preset(
         'research_assistant',
         'Research assistant',
@@ -107,7 +107,7 @@ PRESETS: Tuple[Preset, ...] = (
     Preset(
         'full_access',
         'Full access',
-        'Everything: active testing, unmasked secrets, vault and scope changes, deleting history, finalising and exporting reports.',
+        'Everything: active testing, unmasked secrets, workspace and scope changes, deleting history, finalising and exporting reports.',
         FULL_ACCESS,
     ),
 )

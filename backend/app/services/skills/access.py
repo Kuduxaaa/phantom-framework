@@ -211,7 +211,7 @@ class SkillAccess(BaseService):
         """
 
         if scope == SkillScope.VAULT.value and library.vault_id is None:
-            raise InvalidValueError('Vault skills are read through their vault', details={'field': 'scope'})
+            raise InvalidValueError('Workspace skills are read through their workspace', details={'field': 'scope'})
 
         for item in await self.entries(library, every_layer=scope is not None):
             if item.skill.slug == slug and (scope is None or item.skill.scope == scope):

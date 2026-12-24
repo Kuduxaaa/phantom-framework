@@ -74,7 +74,7 @@ def register(toolkit: Toolkit) -> None:
         return runtime.status()
 
     @toolkit.tool('proxy_start', requires=(Resource.TESTING, Action.EXECUTE), idempotent=True)
-    async def proxy_start(vault_id: Annotated[int, Field(description='Vault that receives captured traffic.')]) -> ProxyStatus:
+    async def proxy_start(vault_id: Annotated[int, Field(description='Workspace that receives captured traffic.')]) -> ProxyStatus:
         """
         Start the proxy listener capturing into a vault (or switch the vault if it already runs).
 
@@ -99,7 +99,7 @@ def register(toolkit: Toolkit) -> None:
         return await runtime.stop()
 
     @toolkit.tool('proxy_set_vault', requires=(Resource.TESTING, Action.EXECUTE), idempotent=True)
-    async def proxy_set_vault(vault_id: Annotated[int, Field(description='Vault that receives future captured traffic.')]) -> ProxyStatus:
+    async def proxy_set_vault(vault_id: Annotated[int, Field(description='Workspace that receives future captured traffic.')]) -> ProxyStatus:
         """
         Route future captured traffic to another vault (the active capture vault).
 

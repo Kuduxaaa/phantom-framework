@@ -148,7 +148,7 @@ class WorkflowService(BaseService):
         count = (await self.session.execute(select(func.count()).select_from(ResearchWorkflow).where(ResearchWorkflow.vault_id == vault_id))).scalar_one()
 
         if count >= MAX_PER_VAULT:
-            raise InvalidValueError(f'A vault holds at most {MAX_PER_VAULT} workflows')
+            raise InvalidValueError(f'A workspace holds at most {MAX_PER_VAULT} workflows')
 
         moment = now()
         row = ResearchWorkflow(

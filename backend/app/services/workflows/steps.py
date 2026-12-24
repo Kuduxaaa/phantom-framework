@@ -108,7 +108,7 @@ async def execute(kind: str, context: StepContext, params: Dict[str, Any], input
             program = (await session.execute(select(BountyProgram).where(BountyProgram.vault_id == context.vault_id).limit(1))).scalar_one_or_none()
 
             if program is None:
-                raise NotFoundError('Program linked to this vault', context.vault_id)
+                raise NotFoundError('Program linked to this workspace', context.vault_id)
 
             service = BountyService(session, bus, container.settings, transport=getattr(container, 'bounty_transport', None))
             snapshot = await service.refresh_scope(program.id)

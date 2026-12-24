@@ -93,7 +93,7 @@ class RepeaterTabService(RepeaterAccess):
 
         if await self.tabs.count_open(vault_id) >= MAX_OPEN_TABS:
             raise InvalidValueError(
-                f'A vault may keep at most {MAX_OPEN_TABS} open Repeater tabs; close or delete one first',
+                f'A workspace may keep at most {MAX_OPEN_TABS} open Repeater tabs; close or delete one first',
                 details = {'limit': MAX_OPEN_TABS},
             )
 

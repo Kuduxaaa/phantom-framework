@@ -55,7 +55,7 @@ class SkillContentService(SkillAccess):
             raise NotFoundError('Conversation', conversation_id)
 
         if library.vault_id is not None and found.vault_id != library.vault_id:
-            raise InvalidValueError('The conversation belongs to another vault', details={'field': 'conversation_id'})
+            raise InvalidValueError('The conversation belongs to another workspace', details={'field': 'conversation_id'})
 
         require(Resource.BRIDGE, Action.READ, found.vault_id)
 

@@ -41,4 +41,4 @@ class SavedView(BaseModel):
         Text representation of a saved view.
         """
 
-        return f'<SavedView {self.module} "{self.name}" (vault {self.vault_id})>'
+        return f'<SavedView {self.module} "{self.name}" (workspace {self.vault_id})>'

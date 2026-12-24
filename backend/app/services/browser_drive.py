@@ -107,7 +107,7 @@ class BrowserDriveService(BaseService):
         vault = await self.session.get(Vault, vault_id)
 
         if vault is None:
-            raise NotFoundError('Vault', vault_id)
+            raise NotFoundError('Workspace', vault_id)
 
         return vault
 

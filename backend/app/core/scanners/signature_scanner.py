@@ -636,7 +636,7 @@ class SignatureScanner:
                     name = extractor['name']
                     values = self.executor.extract(extractor, response)
                     if values:
-                        self.dsl_engine.set_variable(name, values[0])
+                        self.dsl_engine.set_variable(name, values[0], received=True)
         else:
             signature_extractors = signature.get('extractors', [])
             extracted = self.executor.extract_all(signature_extractors, response)

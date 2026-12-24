@@ -60,7 +60,7 @@ A suspicion becomes a finding when someone else could follow your
 evidence and reach the same conclusion. Validation is the work between
 the two: reproduce the behaviour, compare it with a baseline, rule out
 the ordinary explanations, and keep everything that proves it in the
-vault.
+workspace.
 
 ## How to validate
 
@@ -81,7 +81,7 @@ vault.
    body: which component produced this response?
 5. **Reproduce from scratch.** Repeat from a clean session with a fresh
    account or token, at least twice. Send the requests from Repeater so
-   they are recorded in the vault.
+   they are recorded in the workspace.
 6. **Name the outcome.** Write what you observed, in one sentence, and
    what you did not observe. "The response contains another user's email
    address" is an outcome; "this could expose data" is not.

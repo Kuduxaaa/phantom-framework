@@ -97,7 +97,7 @@ class BrowserRuntime:
         status = self.proxy.status()
 
         if not status.running or status.vault_id != vault_id:
-            raise InvalidStateError('Start capturing into this vault first: the research browser sends its traffic through the proxy', details={'vault_id': vault_id})
+            raise InvalidStateError('Start capturing into this workspace first: the research browser sends its traffic through the proxy', details={'vault_id': vault_id})
 
         executable = self.executable()
 

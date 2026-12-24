@@ -56,7 +56,7 @@ class Report(BaseModel):
         Text representation of a report.
         """
 
-        return f'<Report {self.id} (vault {self.vault_id}, {self.status})>'
+        return f'<Report {self.id} (workspace {self.vault_id}, {self.status})>'
 
 
 class ReportSection(BaseModel):

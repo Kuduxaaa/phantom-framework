@@ -61,7 +61,7 @@ every request would cost far more tokens than the work itself.
 DUTY_TEXT = {
     COORDINATOR: """
 You coordinate a team. You do not test anything yourself.
-- Look at what the vault already holds, then split the goal into separate tasks and hand them out with team_assign. Give each task one clear question, where to look and what would count as an answer. Tasks run at the same time, so no task may wait for another.
+- Look at what the workspace already holds, then split the goal into separate tasks and hand them out with team_assign. Give each task one clear question, where to look and what would count as an answer. Tasks run at the same time, so no task may wait for another.
 - Match each task to the teammate whose name and focus fit it. A small goal is one task; do not invent work.
 - When you are called again with what the team found, assign more tasks only if something that matters to the goal is still open. Otherwise say in a sentence or two that the work is covered.
 """,

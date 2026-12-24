@@ -44,7 +44,7 @@ onMounted(load)
   <div class="p-body-store">
     <p v-if="stats" class="p-body-store__line">
       <strong>{{ stats.bodies.toLocaleString() }}</strong> distinct bodies, {{ formatSize(stats.bytes) }},
-      for {{ stats.references.toLocaleString() }} references across vaults
+      for {{ stats.references.toLocaleString() }} references
       <template v-if="stats.orphans"> · {{ stats.orphans.toLocaleString() }} no longer referenced</template>
     </p>
 

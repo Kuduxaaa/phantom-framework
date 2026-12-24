@@ -188,10 +188,10 @@ class SessionProfileService(BaseService):
         count = (await self.session.execute(select(func.count()).select_from(SessionProfile).where(SessionProfile.vault_id == vault_id))).scalar_one()
 
         if count >= MAX_PROFILES:
-            raise InvalidValueError(f'A vault holds at most {MAX_PROFILES} session profiles', details={'limit': MAX_PROFILES})
+            raise InvalidValueError(f'A workspace holds at most {MAX_PROFILES} session profiles', details={'limit': MAX_PROFILES})
 
         if await self.name_taken(vault_id, payload.name):
-            raise ConflictError(f'A session profile named {payload.name} already exists in this vault', details={'field': 'name'})
+            raise ConflictError(f'A session profile named {payload.name} already exists in this workspace', details={'field': 'name'})
 
         secrets = {'headers': self.merge_headers(payload.headers, []), 'cookies': self.merge_cookies(payload.cookies, [])}
         row = SessionProfile(
@@ -219,7 +219,7 @@ class SessionProfileService(BaseService):
 
         if 'name' in fields and payload.name:
             if await self.name_taken(vault_id, payload.name, exclude=row.id):
-                raise ConflictError(f'A session profile named {payload.name} already exists in this vault', details={'field': 'name'})
+                raise ConflictError(f'A session profile named {payload.name} already exists in this workspace', details={'field': 'name'})
 
             row.name = payload.name
 

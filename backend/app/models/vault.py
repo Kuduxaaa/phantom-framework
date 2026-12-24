@@ -60,14 +60,14 @@ class Vault(BaseModel):
         Return developer-friendly representation.
         """
 
-        return f'<Vault {self.name} ({self.platform})>'
+        return f'<Workspace {self.name} ({self.platform})>'
 
     def __str__(self) -> str:
         """
         Return user-friendly representation.
         """
 
-        return f'<Vault "{self.name}" on {self.platform}>'
+        return f'<Workspace "{self.name}" on {self.platform}>'
 
     @property
     def scope(self) -> ScopePolicy:

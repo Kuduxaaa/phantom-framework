@@ -356,27 +356,32 @@ def test_limits_hold(client: TestClient, lab: Lab) -> None:
     assert site.ended(tokens)['status'] == 'completed'
 
 
-def test_a_scan_goes_on_without_a_model(client: TestClient, lab: Lab) -> None:
+def test_research_needs_its_model_while_one_is_connected(client: TestClient, lab: Lab) -> None:
     site = Bench(client, lab, {}, agree=False)
+    body = {'target_id': site.target, 'url': site.url('/'), 'config': {'engines': ['research', 'crawler'], 'crawl': {'depth': 1, 'max_pages': 5}, 'access': {'enabled': False}}}
+    link = f'/api/v1/connections/providers/{site.provider["id"]}'
 
-    def skipped() -> str:
-        scan = site.ended(site.start())
+    def refused() -> bool:
+        answer = client.post(site.scans, json=body)
 
-        assert scan['status'] == 'completed' and scan['result_summary']['crawler']
-
-        return scan['result_summary']['research']['reason']
+        return answer.status_code == 409 and answer.json()['error']['details']['reason'] == 'research_model_required'
 
     assert client.get(MODEL).json() == {'provider_id': None, 'provider_name': None, 'model': None, 'decided': False, 'ready': False, 'missing': 'no_model'}
     assert client.put(MODEL, json={'provider_id': site.provider['id']}).status_code == 409
-    assert skipped() == 'no_model' and not site.mind.seen
-    assert client.put(MODEL, json={'provider_id': None}).json()['decided'] is True
+    assert refused()
 
     client.put(MODEL, json={'provider_id': site.provider['id'], 'confirm_sharing': True})
-    moved = client.patch(f'/api/v1/connections/providers/{site.provider["id"]}', json={'base_url': 'http://127.0.0.1:11999/v1', 'local_confirmed': True})
+    moved = client.patch(link, json={'base_url': 'http://127.0.0.1:11999/v1', 'local_confirmed': True})
 
     assert moved.status_code == 200, moved.text
-    assert skipped() == 'model_off' and not site.mind.seen
-    assert client.get(MODEL).json()['decided'] is False
+    assert refused() and not site.mind.seen
+
+    assert client.patch(link, json={'enabled': False}).status_code == 200
+
+    scan = site.ended(site.start())
+
+    assert scan['status'] == 'completed' and scan['result_summary']['crawler']
+    assert scan['result_summary']['research']['reason'] == 'model_off' and not site.mind.seen
 
 
 def test_a_failing_model_does_not_fail_the_scan(client: TestClient, lab: Lab) -> None:

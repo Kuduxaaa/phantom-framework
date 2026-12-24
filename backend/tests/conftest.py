@@ -30,6 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.config import Settings
 from app.database import Base, build_engine
 from app.main import create_app
+from tests import speedups
 
 import app.models  # noqa: F401
 
@@ -53,10 +54,19 @@ def free_port() -> int:
 
 async def _create_schema(url: str) -> None:
     """
-    Create all tables in a fresh database.
+    Create all tables in a fresh database; a SQLite one starts as a copy
+    of a template built once per run.
 
     Args:
         url: Database URL.
+    """
+
+    await speedups.fresh_schema(url, _build_schema)
+
+
+async def _build_schema(url: str) -> None:
+    """
+    Create all tables, one statement at a time.
     """
 
     engine = build_engine(url)
@@ -181,11 +191,13 @@ def vault(client: TestClient) -> dict:
 
 def pytest_configure(config) -> None:
     """
-    Start the hang watchdog (`tests/watchdog.py`).
+    Start the hang watchdog (`tests/watchdog.py`) and reuse what every
+    application start repeats (`tests/speedups.py`).
     """
 
     from tests import watchdog
 
+    speedups.install()
     watchdog.start()
 
 

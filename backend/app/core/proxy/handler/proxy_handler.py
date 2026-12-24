@@ -58,7 +58,7 @@ def scope_refusal(host: str) -> web.Response:
     return web.Response(
         status       = 403,
         content_type = 'text/plain',
-        text         = f'Blocked by Phantom: {host} is outside the capture vault\'s scope (strict scope is on). Add it to the scope or turn strict scope off.\n',
+        text         = f'Blocked by Phantom: {host} is outside the capture workspace\'s scope (strict scope is on). Add it to the scope or turn strict scope off.\n',
         headers      = {'X-Phantom-Blocked': 'scope'},
     )
 

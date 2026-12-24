@@ -4,16 +4,14 @@
  * was computed or provided. Editing picks v3.1 or v4.0 base metrics with
  * the score computed as you choose (`utils/cvss`, `utils/cvss4`); for
  * v4.0, threat and environmental metrics can be added after the base
- * ones (`E:P/CR:H`) and take part in the score. When the score's rating
- * differs from the
- * finding's severity, one click applies it; severity is never changed
- * on its own.
+ * ones (`E:P/CR:H`) and take part in the score. The finding's severity
+ * follows the score by itself.
  */
 
 import { computed, ref } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
-import type { Finding, Severity } from '@/types'
+import type { Finding } from '@/types'
 import { baseScore31, parseVector, severityOf, V31_METRICS, V40_METRICS, vectorOf, type CvssVersion } from '@/utils/cvss'
 import { score40 } from '@/utils/cvss4'
 
@@ -25,8 +23,7 @@ interface Props {
 const props = defineProps<Props>()
 
 const emit = defineEmits<{
-  save:     [change: { cvss_vector: string | null; cvss_score: string | null }]
-  severity: [value: Severity]
+  save: [change: { cvss_vector: string | null; cvss_score: string | null }]
 }>()
 
 const LABELS: Record<string, string> = {
@@ -58,17 +55,6 @@ const draftScore = computed<number | null>(() => {
   if (!parsed.value.value) return null
 
   return parsed.value.value.version === '3.1' ? baseScore31(parsed.value.value.metrics) : score40(parsed.value.value.metrics)
-})
-
-const suggested = computed<Severity | null>(() => {
-  const score = Number(props.finding.cvss_score)
-
-  if (!props.finding.cvss_vector || Number.isNaN(score)) return null
-
-  const rating = severityOf(score)
-  const severity = (rating === 'none' ? 'INFO' : rating.toUpperCase()) as Severity
-
-  return severity !== props.finding.severity ? severity : null
 })
 
 function start(): void {
@@ -107,7 +93,6 @@ function clear(): void {
       </template>
       <span v-else class="p-cvss__none">{{ finding.cvss_score ? `${finding.cvss_score} (no vector)` : 'No vector' }}</span>
       <PButton variant="ghost" size="sm" :disabled="busy" @click="start">{{ finding.cvss_vector ? 'Edit' : 'Score' }}</PButton>
-      <PButton v-if="suggested" variant="ghost" size="sm" :disabled="busy" @click="emit('severity', suggested)">Set severity to {{ suggested.toLowerCase() }}</PButton>
     </div>
 
     <form v-else class="p-cvss__editor" @submit.prevent="save" @keydown.esc.stop="editing = false">

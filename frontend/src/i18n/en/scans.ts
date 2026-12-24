@@ -27,7 +27,7 @@ const scans = {
   },
   profile: {
     full:         'Full',
-    fullText:     'Every check on all it can reach, then your AI model tests ideas of its own. Leave it running.',
+    fullText:     'Every check on all it can reach, then your AI model researches it like a pentester. Leave it running.',
     standard:     'Standard',
     standardText: 'Every check on the pages that matter. Right for most scans.',
     quick:        'Quick',
@@ -45,8 +45,8 @@ const scans = {
     maxPages:       'Max pages',
     concurrency:    'At a time',
     model:          'Model for research',
-    modelHint:      'It reads what the scan finds and tests what looks promising.',
-    noModel:        'None, leave research out',
+    modelHint:      'Your digital pentester: it watches the scan, decides what to try next and chains what it finds.',
+    needsModel:     'No model is connected yet, so this scan runs its checks only. Connect one and it also researches like a pentester.',
     connect:        'Connect a model',
     requests:       'Research requests',
     minutes:        'Research minutes',
@@ -68,7 +68,6 @@ const scans = {
   },
   share: {
     text:    'To dig deeper, the scan shows {provider} what it reads, requests included. Credentials stay masked unless you allowed them.',
-    without: 'Scan without it',
   },
   stage: {
     title:     'Research',

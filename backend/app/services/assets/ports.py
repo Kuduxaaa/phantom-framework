@@ -87,7 +87,7 @@ async def scan_vault(facade: Any, vault: Any, engagement: Optional[Any], wanted:
         ports = [port for port in PORTS if vault.scope.covers_host(join_port(name, port))]
 
         if not ports:
-            result.skipped.append((name, 'none of the ports checked is in the vault scope' if vault.scope.covers_host(name) else 'outside the vault scope'))
+            result.skipped.append((name, 'none of the ports checked is in the workspace scope' if vault.scope.covers_host(name) else 'outside the workspace scope'))
             continue
 
         address = await address_of(name)

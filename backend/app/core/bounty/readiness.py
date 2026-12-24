@@ -66,7 +66,7 @@ def scope_checks(asset: str, program: Optional[Dict[str, Any]], items: List[Dict
     """
 
     if program is None:
-        return [Check('program', False, False, 'No bug bounty program is linked to this vault, so the scope cannot be checked')]
+        return [Check('program', False, False, 'No bug bounty program is linked to this workspace, so the scope cannot be checked')]
 
     checks = [Check('program', True, False, f"{program['name']} on {program['provider']}")]
     submissions = program.get('submissions')

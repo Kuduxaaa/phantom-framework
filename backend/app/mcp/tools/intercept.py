@@ -73,7 +73,7 @@ def register(toolkit: Toolkit) -> None:
         enabled:       Annotated[Optional[bool], Field(description='Hold matching traffic. Turning it off forwards everything held, unchanged.')] = None,
         requests:      Annotated[Optional[bool], Field(description='Hold requests before they go upstream.')] = None,
         responses:     Annotated[Optional[bool], Field(description='Hold responses before they reach the client.')] = None,
-        in_scope_only: Annotated[Optional[bool], Field(description='Hold only traffic to hosts in the capture vault scope.')] = None,
+        in_scope_only: Annotated[Optional[bool], Field(description='Hold only traffic to hosts in the capture workspace scope.')] = None,
     ) -> Dict[str, Any]:
         """
         Turn interception on or off and change its options; omitted arguments keep their value.

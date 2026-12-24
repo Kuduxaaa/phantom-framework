@@ -36,7 +36,7 @@ def register(toolkit: Toolkit) -> None:
     @toolkit.tool('payload_collection_list', requires=(Resource.PAYLOADS, Action.READ), read_only=True)
     async def payload_collection_list(
         vault_id:   ScopeVaultId = None,
-        visibility: Annotated[Literal['all', 'vault', 'global'], Field(description='In a vault: all, only its own, or only global.')] = 'all',
+        visibility: Annotated[Literal['all', 'vault', 'global'], Field(description='In a workspace: all, only its own, or only global.')] = 'all',
         search:     Annotated[Optional[str], Field(description='Name or description substring.', max_length=255)] = None,
         category:   Annotated[Optional[str], Field(description='Exact category.', max_length=MAX_CATEGORY_LENGTH)] = None,
         tag:        Annotated[Optional[str], Field(description='Only collections with this tag.', max_length=MAX_TAG_LENGTH)] = None,
@@ -139,7 +139,7 @@ def register(toolkit: Toolkit) -> None:
         vault_id:      ScopeVaultId = None,
         name:          Annotated[Optional[str], Field(description='Name of the copy; default "<name> (copy)".')] = None,
         target:        Annotated[Literal['same', 'vault', 'global'], Field(description=(
-            'Owner of the copy: as the original, the vault of vault_id, or the global library.'
+            'Owner of the copy: as the original, the workspace of vault_id, or the global library.'
         ))] = 'same',
     ) -> Dict[str, Any]:
         """

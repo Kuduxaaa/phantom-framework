@@ -21,7 +21,7 @@ from app.mcp.tools.params import FlowId, VaultId
 from app.schemas.comparison import ComparisonCreate, ComparisonOptions, ComparisonRead
 
 
-ComparisonId = Annotated[int, Field(description='Comparison id within the vault (from comparison_list).')]
+ComparisonId = Annotated[int, Field(description='Comparison id within the workspace (from comparison_list).')]
 
 
 def comparison_result(comparison: ComparisonRead, disclosure: Disclosure) -> Dict[str, Any]:

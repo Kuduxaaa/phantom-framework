@@ -49,4 +49,4 @@ class Tag(BaseModel):
         Text representation of a tag.
         """
 
-        return f'<Tag {self.name} (vault {self.vault_id})>'
+        return f'<Tag {self.name} (workspace {self.vault_id})>'

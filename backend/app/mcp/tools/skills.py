@@ -27,7 +27,7 @@ from app.services.skills import Library
 SkillId = Annotated[str, Field(pattern=SLUG, description='Skill id, e.g. finding-validation (from skill_list or skill_suggest).')]
 
 OptionalVault = Annotated[Optional[int], Field(description=(
-    "Vault id: the vault's own skills join the library and its on/off switches apply. Omit for built-in and global skills only."
+    "Workspace id: the workspace's own skills join the library and its on/off switches apply. Omit for built-in and global skills only."
 ))]
 
 Part = Annotated[str, Field(max_length=96, pattern=r'^(metadata|core|section:.+)$', description=(
@@ -68,7 +68,7 @@ def register(toolkit: Toolkit) -> None:
         vault_id:     OptionalVault = None,
         module:       Annotated[Optional[str], Field(max_length=40, pattern=r'^[a-z_-]+$', description='Open module, e.g. findings, proxy, reports.')] = None,
         objects:      Annotated[Optional[List[ContextObject]], Field(max_length=MAX_CONTEXT_OBJECTS, description=(
-            'Open or selected objects as {kind, id?, status?}; with a vault, the status of a finding or report named by id is looked up.'
+            'Open or selected objects as {kind, id?, status?}; with a workspace, the status of a finding or report named by id is looked up.'
         ))] = None,
         technologies: Annotated[Optional[List[str]], Field(max_length=MAX_LIST_ITEMS, description='Asset technologies in play.')] = None,
         topic:        Annotated[Optional[str], Field(max_length=MAX_TOPIC_CHARS, description='What the conversation is about; only breaks ties.')] = None,

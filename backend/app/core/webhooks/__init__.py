@@ -21,9 +21,9 @@ EVENTS: Dict[str, str] = {
     'finding.deleted':         'A finding was deleted',
     'scan.completed':          'A scan finished',
     'report.updated':          'A report changed (status, sections, approval)',
-    'vault.scope_change':      'A vault\'s scope changed',
-    'vault.testing_suspended': 'Active testing was suspended in a vault',
-    'engagement.updated':      'A vault\'s engagement rules changed',
+    'vault.scope_change':      'A workspace\'s scope changed',
+    'vault.testing_suspended': 'Active testing was suspended in a workspace',
+    'engagement.updated':      'A workspace\'s engagement rules changed',
     'bounty.updated':          'A bounty program was refreshed',
 }
 """
@@ -117,7 +117,7 @@ def headline(body: Dict[str, Any]) -> str:
     data = body.get('data') or {}
     subject = next((str(data[key]) for key in ('title', 'name', 'host', 'target') if data.get(key)), '')
     details = ', '.join(f'{key} {data[key]}' for key in ('severity', 'status', 'state') if data.get(key) not in (None, ''))
-    where = f' in vault {body["vault_id"]}' if body.get('vault_id') is not None else ''
+    where = f' in workspace {body["vault_id"]}' if body.get('vault_id') is not None else ''
     text = f'Phantom · {body.get("type")}{where}'
 
     if subject:

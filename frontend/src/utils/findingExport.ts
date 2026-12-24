@@ -11,7 +11,6 @@ export type FindingExportFormat = 'json' | 'csv' | 'sarif'
 export interface FindingExportFilters {
   severity: string
   status:   string
-  assignee: string
   search:   string
 }
 
@@ -23,7 +22,6 @@ export function exportQuery(filters: FindingExportFilters): Record<string, strin
 
   if (filters.severity !== 'all') query.severity = filters.severity
   if (filters.status !== 'all') query.status = filters.status
-  if (filters.assignee !== 'all') query.assignee = filters.assignee === 'unassigned' ? '-' : filters.assignee
   if (filters.search.trim()) query.search = filters.search.trim()
 
   return query

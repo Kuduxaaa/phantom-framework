@@ -49,8 +49,8 @@ BOUNTY = (
         tests  = ('test_bounty_programs.py', 'test_bounty_hackerone.py', 'test_bounty_schedule.py', 'test_bounty_reports.py', 'test_bounty_directory.py', 'test_bounty_research.py', 'test_bounty_runs.py', 'test_bounty_authorization.py', 'test_bounty_bugcrowd.py', 'test_bounty_manual.py', 'test_bounty_insights.py', 'test_bounty_weaknesses.py', 'test_bounty_activity.py', 'test_bounty_smoke.py'),
         policy = 'User only; refused for agents and MCP; read-only provider calls; tokens encrypted and never returned',
         notes  = (
-            ('mcp', 'deliberately absent: account credentials, scope adoption and vault creation are decisions for the user'),
-            ('gui', 'Programs: connect an account, search its programs, read one with its scope and rules, use its scope; the rest of the routes have no page'),
+            ('mcp', 'deliberately absent: account credentials, scope adoption and workspace creation are decisions for the user'),
+            ('gui', 'Settings > Programs: accounts; Programs: connect the first account, search its programs, read one with its scope and rules, use its scope; the rest of the routes have no page'),
         ),
     ),
     Capability(
@@ -76,7 +76,7 @@ BOUNTY = (
         policy = 'Never sent: Phantom has no submission path; drafts need the finding grants, marking one handed off is the userâ€™s and records only that they said so',
         notes  = (
             ('mcp', 'not exposed: drafts are prepared in the interface and handed off by the user'),
-            ('gui', 'Finding inspector: Platform report, Prepare reportâ€¦ with readiness checks, Markdown preview, copy, submission page and I submitted it'),
+            ('gui', 'no page: drafts are read and prepared through the API'),
         ),
     ),
 )

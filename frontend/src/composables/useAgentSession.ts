@@ -136,11 +136,11 @@ export function useAgentSession() {
       }
 
       try {
-        const extra = isProviderAgent(agent.value) ? { confirm_sharing: true, model: conversations.draftModel, bypass_approvals: conversations.draftBypass } : {}
+        const extra = isProviderAgent(agent.value) ? { confirm_sharing: true, model: conversations.draftModel, bypass_approvals: conversations.draftChoice ?? undefined } : {}
         const created = await conversations.create(conversations.agentId, titleFrom(text), extra)
 
         conversations.draftModel = null
-        conversations.draftBypass = false
+        conversations.resetDraft()
 
         composer.adopt(created.id)
         messages.byConversation[created.id] = []

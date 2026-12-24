@@ -120,7 +120,7 @@ class RemoteScans:
             self._runs[scan.id] = run
 
             if vault.id not in (environment.vault_ids or []):
-                await self.finish(run, WorkerComplete(status='failed', error=f'{environment.name} is no longer approved for this vault'))
+                await self.finish(run, WorkerComplete(status='failed', error=f'{environment.name} is no longer approved for this workspace'))
 
                 return None
 

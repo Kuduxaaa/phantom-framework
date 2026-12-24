@@ -10,8 +10,6 @@ a valid signature is.
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
-import yaml
-
 from app.core.signatures.fields import unsupported_fields
 from app.core.signatures.parser import SignatureParser
 from app.core.signatures.validator import SignatureValidator
@@ -54,7 +52,8 @@ def compile_signature(template: str) -> CompiledSignature:
     """
 
     try:
-        definition = SignatureParser.parse_yaml(template)
+        written = SignatureParser.load(template)
+        definition = SignatureParser.normalize(written)
 
     except ValueError as error:
         return CompiledSignature(definition=None, errors=[str(error)])
@@ -63,7 +62,7 @@ def compile_signature(template: str) -> CompiledSignature:
         return CompiledSignature(definition=None, errors=[f'Malformed template structure: {error}'])
 
     is_valid, errors = SignatureValidator.validate(definition)
-    unsupported = unsupported_fields(yaml.safe_load(template))
+    unsupported = unsupported_fields(written)
 
     if is_valid and not unsupported:
         return CompiledSignature(definition=definition)

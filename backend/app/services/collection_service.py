@@ -132,7 +132,7 @@ class CollectionService(BaseService):
         count = (await self.session.execute(select(func.count()).select_from(RequestCollection).where(RequestCollection.vault_id == vault_id))).scalar_one()
 
         if count >= MAX_COLLECTIONS:
-            raise InvalidValueError(f'A vault holds at most {MAX_COLLECTIONS} collections', details={'limit': MAX_COLLECTIONS})
+            raise InvalidValueError(f'A workspace holds at most {MAX_COLLECTIONS} collections', details={'limit': MAX_COLLECTIONS})
 
         row = RequestCollection(vault_id=vault_id, name=payload.name, description=payload.description)
         self.session.add(row)

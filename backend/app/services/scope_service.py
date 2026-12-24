@@ -100,13 +100,13 @@ class ScopeService(BaseService):
         entry = entry_from(payload.model_dump(mode='json'))
 
         if in_agent_call() and entry.effect == 'include':
-            raise PermissionDeniedError('Only the user can widen a vault scope; agents may add exclusions', details={'value': entry.value})
+            raise PermissionDeniedError('Only the user can widen a workspace scope; agents may add exclusions', details={'value': entry.value})
 
         vault = await self.vaults.get(vault_id)
         rows = await self.rows(vault_id)
 
         if len(rows) >= MAX_ENTRIES:
-            raise InvalidValueError(f'A vault holds at most {MAX_ENTRIES} scope entries', details={'limit': MAX_ENTRIES})
+            raise InvalidValueError(f'A workspace holds at most {MAX_ENTRIES} scope entries', details={'limit': MAX_ENTRIES})
 
         principal = current_principal()
         row = ScopeEntryRecord(vault_id=vault_id, actor='agent' if principal is not None and principal.is_agent else 'user', **values_of(entry))
@@ -151,7 +151,7 @@ class ScopeService(BaseService):
         row = await self.owned(vault_id, entry_id)
 
         if in_agent_call() and row.effect == 'exclude':
-            raise PermissionDeniedError('Only the user can widen a vault scope; agents may not remove exclusions', details={'entry_id': entry_id})
+            raise PermissionDeniedError('Only the user can widen a workspace scope; agents may not remove exclusions', details={'entry_id': entry_id})
 
         await self.session.delete(row)
         await self.session.flush()

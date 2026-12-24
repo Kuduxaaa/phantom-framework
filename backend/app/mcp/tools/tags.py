@@ -18,7 +18,7 @@ from app.models import TagColor
 from app.schemas.annotations import TagCreate, TagUpdate
 
 
-TagName = Annotated[str, Field(description='Name, up to 48 characters, unique per vault (case-insensitive); no commas.')]
+TagName = Annotated[str, Field(description='Name, up to 48 characters, unique per workspace (case-insensitive); no commas.')]
 
 
 def register(toolkit: Toolkit) -> None:

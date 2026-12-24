@@ -13,8 +13,10 @@ scan does everything else and says that this stage was left out.
 
 Start a Full scan. The first time, one line under the form says which
 provider will see what the scan reads, and **Agree and start** is your
-agreement. After that nothing is asked. To use another model, or none,
-open **More options**.
+agreement. After that nothing is asked. While a model is connected, a scan
+that researches needs one: it is chosen right in the form, and research is
+never skipped quietly. The API answers `409` with
+`research_model_required` when none is chosen.
 
 The scan's page has a **Research** tab:
 

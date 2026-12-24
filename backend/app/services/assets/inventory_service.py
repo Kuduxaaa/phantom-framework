@@ -152,7 +152,7 @@ class AssetInventoryService(AssetDetailReader):
         asset = writer.resolved.get(draft.identity)
 
         if asset is None:
-            raise InvalidValueError('The vault holds the most assets it may keep', details={'skipped': stats.skipped_limit})
+            raise InvalidValueError('The workspace holds the most assets it may keep', details={'skipped': stats.skipped_limit})
 
         if payload.custom_fields and actor == Actor.USER:
             asset.custom_fields = dict(payload.custom_fields)

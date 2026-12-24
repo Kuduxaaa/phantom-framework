@@ -29,10 +29,28 @@ const settings: SettingsMessages = {
     privacySub:    'Секреты, экспорт, Intruder',
     appearance:    'Оформление и язык',
     appearanceSub: 'Тема, язык',
+    programs:      'Программы',
+    programsSub:   'HackerOne, Bugcrowd',
     ai:            'ИИ и агенты',
     aiSub:         'Модели, бриджи, доступ',
     proxy:         'Прокси и TLS',
     proxySub:      'Листенер, CA, upstream · в разделе «Прокси»',
+  },
+
+  programs: {
+    title: 'Программы',
+    lead:  'Подключите HackerOne или Bugcrowd, чтобы получить свои программы и их скоуп. Необязательно: остальное работает и без этого.',
+    add: 'Добавить аккаунт',
+    none: 'Аккаунты ещё не подключены.',
+    count: '{count} программа | {count} программы | {count} программ',
+    sync: 'Синхронизировать',
+    syncing: 'Синхронизация…',
+    synced: 'Программы обновлены',
+    browse: 'Открыть программы',
+    disconnect: 'Отключить',
+    confirm: 'Отключить {name}?',
+    confirmText: 'Токен и программы удалятся с этого компьютера. Скоуп и находки останутся.',
+    cancel: 'Отмена',
   },
 
   aiTabs: {

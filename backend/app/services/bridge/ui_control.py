@@ -178,7 +178,7 @@ class UiControlService(BridgeAccess):
             found = await self.conversation(principal, conversation_id, Action.EXECUTE)
 
             if vault_id is not None and found.vault_id != vault_id:
-                raise InvalidValueError('The conversation is in another vault', details={'field': 'conversation_id'})
+                raise InvalidValueError('The conversation is in another workspace', details={'field': 'conversation_id'})
 
             return found
 

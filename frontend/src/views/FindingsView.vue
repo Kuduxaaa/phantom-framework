@@ -37,7 +37,6 @@ import { useVaultsStore } from '@/stores/vaults'
 import type { Finding, FindingStatus, Severity } from '@/types'
 import { clicked, emptySelection, visibleOnly, type SelectionState } from '@/utils/findingSelection'
 import { searchFindings } from '@/utils/findingView'
-import { ALL, assigneeCounts, assigneeNames, assigneeOptions, matchesAssignee } from '@/utils/findingAssignees'
 import { titledItem } from '@/utils/agent/contextParts'
 
 const { narrow, wide } = useViewport()
@@ -74,7 +73,7 @@ const duplicateGroups = ref<DuplicateGroup[]>([])
 const duplicatesOpen = ref<boolean>(false)
 const importOpen = ref<boolean>(false)
 const reviews = useExportReviewStore()
-const transfer = useFindingTransfer(() => ({ severity: sev.value, status: status.value, assignee: assignee.value, search: query.value }))
+const transfer = useFindingTransfer(() => ({ severity: sev.value, status: status.value, search: query.value }))
 
 /**
  * Duplicate candidates of the vault, refreshed whenever the findings
@@ -90,10 +89,10 @@ watch(() => findings.items.map((item) => `${item.id}:${item.updated_at?.getTime(
 const bulkBusy = ref<boolean>(false)
 
 /**
- * Apply one status, severity or assignee to every selected finding that is still
+ * Apply one status or severity to every selected finding that is still
  * shown, in one request.
  */
-async function bulk(change: { status?: FindingStatus; severity?: Severity; assignee?: string | null }): Promise<void> {
+async function bulk(change: { status?: FindingStatus; severity?: Severity }): Promise<void> {
   const ids = [...visibleOnly(picked.value, filtered.value.map((item) => item.id)).ids]
 
   if (!ids.length) {
@@ -117,17 +116,11 @@ async function bulk(change: { status?: FindingStatus; severity?: Severity; assig
 const sev = ref<string>('all')
 const status = ref<string>('all')
 const query = ref<string>('')
-const assignee = ref<string>(ALL)
-
-const names = computed<string[]>(() => assigneeNames(findings.items))
-const assigneeKeys = computed<string[]>(() => assigneeOptions(findings.items))
-const assigneeTally = computed(() => assigneeCounts(findings.items, assigneeKeys.value))
 
 const filtered = computed<Finding[]>(() =>
   searchFindings(findings.items, query.value).filter((finding) =>
     (sev.value === 'all' || finding.severity.toLowerCase() === sev.value)
-    && (status.value === 'all' || finding.status.toLowerCase() === status.value)
-    && matchesAssignee(finding, assignee.value)),
+    && (status.value === 'all' || finding.status.toLowerCase() === status.value)),
 )
 
 function countBy(field: 'severity' | 'status', keys: readonly string[]): Record<string, number> {
@@ -151,9 +144,6 @@ function options(keys: readonly string[], counts: Record<string, number>, all?: 
 
 const severityOptions = computed(() => options(SEV_OPTIONS, countBy('severity', SEV_OPTIONS)))
 const statusOptions = computed(() => options(STATUS_OPTIONS, countBy('status', STATUS_OPTIONS), 'Any status'))
-const assigneeChoices = computed<FilterOption[]>(() => (names.value.length
-  ? assigneeKeys.value.map((key) => ({ value: key, label: key === 'all' ? 'Anyone' : key === 'unassigned' ? 'Unassigned' : key, count: assigneeTally.value[key] ?? 0 }))
-  : []))
 
 useContextPart('findings', () => {
   const inspected = findings.inspected
@@ -161,7 +151,7 @@ useContextPart('findings', () => {
   return {
     open:    inspected ? [{ kind: 'finding', id: inspected.id }] : [],
     visible: { items: filtered.value.slice(0, 50).map((item) => titledItem('finding', item.id, item.title, { severity: item.severity, status: item.status })), total: filtered.value.length },
-    filters: { severity: sev.value === 'all' ? null : sev.value, status: status.value === 'all' ? null : status.value, search: query.value.trim() || null, assignee: assignee.value === ALL ? null : assignee.value },
+    filters: { severity: sev.value === 'all' ? null : sev.value, status: status.value === 'all' ? null : status.value, search: query.value.trim() || null },
     state:   inspected ? { severity: inspected.severity, status: inspected.status } : {},
   }
 })
@@ -189,7 +179,7 @@ function record(): void {
             description: `${format.toUpperCase()} of the findings shown, ${reveal ? 'as recorded' : 'with credentials masked'}`,
             reveal,
             noun: ['finding', 'findings'],
-            load: () => findingsApi.reviewExport(vaults.activeId ?? 0, exportQuery({ severity: sev, status, assignee, search: query })),
+            load: () => findingsApi.reviewExport(vaults.activeId ?? 0, exportQuery({ severity: sev, status, search: query })),
             confirm: () => void transfer.exportAs(format, reveal),
           })"
           @import="importOpen = true"
@@ -200,10 +190,8 @@ function record(): void {
             v-model:query="query"
             v-model:severity="sev"
             v-model:status="status"
-            v-model:assignee="assignee"
             :severities="severityOptions"
             :statuses="statusOptions"
-            :assignees="assigneeChoices"
           />
         </PFindingsHeader>
       </div>
@@ -235,11 +223,11 @@ function record(): void {
           <PEmptyTorii
             v-if="!filtered.length"
             title="Nothing matches"
-            hint="Clear the search or widen the severity, status and assignee filters."
+            hint="Clear the search or widen the severity and status filters."
           />
 
           <div v-else class="p-findings__card">
-            <PFindingsBulkBar v-if="picked.ids.size" :count="picked.ids.size" :busy="bulkBusy" :names="names" @assign="(name) => bulk({ assignee: name })" @status="(value) => bulk({ status: value })" @severity="(value) => bulk({ severity: value })" @clear="picked = emptySelection()" />
+            <PFindingsBulkBar v-if="picked.ids.size" :count="picked.ids.size" :busy="bulkBusy" @status="(value) => bulk({ status: value })" @severity="(value) => bulk({ severity: value })" @clear="picked = emptySelection()" />
             <PFindingsTable
               :findings="filtered"
               :active-id="findings.inspectedId"

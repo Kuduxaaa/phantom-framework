@@ -92,7 +92,7 @@ class BrowserEvidenceService:
         session = self.browser.session(vault_id)
 
         if session is None:
-            raise InvalidStateError('Open the research browser of this vault first', details={'vault_id': vault_id})
+            raise InvalidStateError('Open the research browser of this workspace first', details={'vault_id': vault_id})
 
         return DevTools(session.debug_port)
 

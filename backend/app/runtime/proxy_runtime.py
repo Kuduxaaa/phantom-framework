@@ -412,7 +412,7 @@ class ProxyRuntime(ListenerMixin):
 
         async with self._session_factory() as session:
             if await session.get(Vault, vault_id) is None:
-                raise NotFoundError('Vault', vault_id)
+                raise NotFoundError('Workspace', vault_id)
 
     async def _announce(self) -> None:
         """

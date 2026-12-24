@@ -1,7 +1,7 @@
 ---
 id: duplicate-review
 name: Duplicate review
-summary: Before reporting, check whether a finding repeats one already in the vault, decide whether it shares a root cause, and merge or link it.
+summary: Before reporting, check whether a finding repeats one already in the workspace, decide whether it shares a root cause, and merge or link it.
 category: duplicate-review
 version: 1.0.0
 applies_to:
@@ -32,7 +32,7 @@ provenance:
   license: MIT
 checklist:
   - id: searched
-    check: Did you search the vault's findings by endpoint, parameter, component and issue type, not only by title?
+    check: Did you search the workspace's findings by endpoint, parameter, component and issue type, not only by title?
   - id: closed-too
     check: Did the search include findings already reported, resolved, or marked duplicate or false positive?
   - id: root-cause
@@ -51,7 +51,7 @@ checklist:
 
 # Duplicate review
 
-A vault collects findings from several people, sessions and tools, and
+A workspace collects findings from several people, sessions and tools, and
 the same flaw tends to show up more than once under different names.
 Reporting it twice wastes the reader's time and splits the evidence.
 Reporting two separate flaws as one hides work that needs doing. A
@@ -63,7 +63,7 @@ on.
 1. **State the root cause.** In one sentence, say why the issue exists,
    not what it looks like: "the export handler does not check the
    tenant of the requested report", not "IDOR on /export".
-2. **Search the vault.** In Findings, search by host, endpoint, parameter,
+2. **Search the workspace.** In Findings, search by host, endpoint, parameter,
    component and issue type. Include every status, also reported,
    resolved, duplicate and false positive; an earlier closed finding may
    already explain this one.
@@ -94,7 +94,7 @@ on.
 
 ## What this skill cannot do
 
-It can only compare against what is in the vault. A program may already
+It can only compare against what is in the workspace. A program may already
 know about the issue from someone else; that decision is theirs. Record
 what you checked so your own decision can be reviewed.
 

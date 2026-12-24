@@ -179,7 +179,7 @@ class BrowserDriveRuntime:
                 if known is not None:
                     await self._forget(vault_id)
 
-                raise InvalidStateError('Open the research browser of this vault first', details={'vault_id': vault_id})
+                raise InvalidStateError('Open the research browser of this workspace first', details={'vault_id': vault_id})
 
             if known is not None and known.browser is session and not known.connection.closed.is_set():
                 return known

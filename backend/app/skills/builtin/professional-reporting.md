@@ -46,7 +46,7 @@ checklist:
   - id: steps
     check: Can the steps to reproduce be followed by someone who has never seen the target, without guessing?
   - id: evidence
-    check: Is each claim backed by linked evidence from the vault, with requests and responses trimmed to what matters?
+    check: Is each claim backed by linked evidence from the workspace, with requests and responses trimmed to what matters?
   - id: severity
     check: Does the severity match the finding's rationale, and is the rationale included?
   - id: remediation
@@ -140,4 +140,4 @@ Check every section and attachment, not only the body text:
 - identifiers of other customers or tenants.
 
 Replace each with a clear placeholder so the steps still read correctly,
-and keep the unredacted evidence in the vault, linked from the finding.
+and keep the unredacted evidence in the workspace, linked from the finding.

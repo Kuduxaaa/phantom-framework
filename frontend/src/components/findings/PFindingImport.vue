@@ -114,7 +114,7 @@ async function check(dryRun: boolean): Promise<void> {
 
       <div v-if="preview" class="p-finding-import__preview" role="status">
         <strong>{{ fresh }} new {{ fresh === 1 ? 'finding' : 'findings' }}</strong>
-        from {{ preview.rows }} rows · {{ preview.existing }} already in this vault
+        from {{ preview.rows }} rows · {{ preview.existing }} already here
         <span v-if="preview.error_count"> · {{ preview.error_count }} skipped</span>
 
         <ul v-if="preview.errors.length" class="p-finding-import__errors">

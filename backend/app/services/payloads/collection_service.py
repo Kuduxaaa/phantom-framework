@@ -248,7 +248,7 @@ class PayloadCollectionService(PayloadAccess):
 
         if target == 'vault':
             if scope.vault_id is None:
-                raise InvalidValueError('Duplicating into a vault needs a vault route', details={'field': 'target'})
+                raise InvalidValueError('Duplicating into a workspace needs a workspace route', details={'field': 'target'})
 
             return scope.vault_id
 

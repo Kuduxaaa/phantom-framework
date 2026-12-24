@@ -105,13 +105,13 @@ def decide(policy: ScopePolicy, method: str, url: str, kind: str, body: Optional
     inside = policy.allows(url)
 
     if kind == 'Document' and main_frame and not inside:
-        return Verdict(False, 'the address is outside the vault\'s scope')
+        return Verdict(False, 'the address is outside the workspace\'s scope')
 
     if method.upper() in READS:
         return PASS
 
     if not inside:
-        return Verdict(False, 'sends data to a host outside the vault\'s scope')
+        return Verdict(False, 'sends data to a host outside the workspace\'s scope')
 
     if changes or (method.upper() == 'POST' and graphql_read(body)):
         return PASS

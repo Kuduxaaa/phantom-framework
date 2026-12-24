@@ -101,7 +101,7 @@ class VaultFile(BaseModel):
         Text representation of a file.
         """
 
-        return f'<VaultFile {self.id} (vault {self.vault_id})>'
+        return f'<VaultFile {self.id} (workspace {self.vault_id})>'
 
 
 class FileRevision(Base):

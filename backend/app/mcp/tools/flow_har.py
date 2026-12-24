@@ -39,7 +39,7 @@ def register(toolkit: Toolkit) -> None:
     @toolkit.tool('flow_export_har', requires=(Resource.HTTP_EVIDENCE, Action.EXPORT), read_only=True)
     async def flow_export_har(
         vault_id:       VaultId,
-        ids:            Annotated[Optional[List[int]], Field(description='Export these flows (ids of other vaults are ignored).', max_length=MAX_MCP_EXPORT_ENTRIES)] = None,
+        ids:            Annotated[Optional[List[int]], Field(description='Export these flows (ids of other workspaces are ignored).', max_length=MAX_MCP_EXPORT_ENTRIES)] = None,
         in_scope:       Annotated[Optional[bool], Field(description='Only in-scope (true) or out-of-scope (false) flows.')] = None,
         hosts:          Annotated[Optional[List[Host]], Field(description='Any of these exact hosts.', max_length=MAX_QUERY_HOSTS)] = None,
         methods:        Annotated[Optional[List[Method]], Field(description='Any of these methods.', max_length=MAX_QUERY_METHODS)] = None,
@@ -93,7 +93,7 @@ def register(toolkit: Toolkit) -> None:
         vault_id:      VaultId,
         content:       HarText,
         dry_run:       Annotated[bool, Field(description='Check and count only; store nothing.')] = False,
-        in_scope_only: Annotated[bool, Field(description='Import only entries in the vault scope.')] = False,
+        in_scope_only: Annotated[bool, Field(description='Import only entries in the workspace scope.')] = False,
         preview:       Annotated[int, Field(ge=0, le=MAX_TOOL_PREVIEW, description='Entry summaries to return.')] = 10,
     ) -> Dict[str, Any]:
         """

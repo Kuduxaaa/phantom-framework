@@ -67,7 +67,7 @@ async def exposition(session: AsyncSession, container: Any) -> str:
     lines += family('phantom_uptime_seconds', 'Seconds since the process started.', [({}, round(time.time() - STARTED, 1))])
     lines += family('phantom_scan_workers', 'Scan workers configured and alive.', [({'state': 'configured'}, workers.get('workers', 0)), ({'state': 'alive'}, workers.get('alive', 0))])
     lines += family('phantom_scan_queue', 'Scans queued and running in the runner.', [({'state': 'queued'}, workers.get('queued', 0)), ({'state': 'running'}, workers.get('running', 0))])
-    lines += family('phantom_scan_waiting', 'Scans waiting per vault; vaults take turns for the workers.', [({'vault_id': key}, count) for key, count in sorted((workers.get('waiting') or {}).items())])
+    lines += family('phantom_scan_waiting', 'Scans waiting per workspace; workspaces take turns for the workers.', [({'vault_id': key}, count) for key, count in sorted((workers.get('waiting') or {}).items())])
     lines += family('phantom_scans', 'Stored scans by status.', [({'status': getattr(status, 'value', str(status))}, count) for status, count in sorted(scans.items(), key=lambda item: str(item[0]))])
     lines += family('phantom_proxy_running', 'Whether the intercepting proxy listens.', [({}, 1 if proxy is not None and getattr(proxy, 'running', False) else 0)])
     lines += family('phantom_findings_open', 'Open findings by severity.', [({'severity': severity.value}, open_findings.get(severity, 0)) for severity in Severity])

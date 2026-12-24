@@ -108,7 +108,7 @@ def file_line(item: FileEvidenceData) -> str:
     """
 
     revision = f'revision {item.revision}, ' if item.revision is not None else ''
-    gone = ', deleted from the vault' if not item.exists else ''
+    gone = ', deleted from the workspace' if not item.exists else ''
     note = f' — {cell(item.note)}' if item.note else ''
 
     return f'- {code(item.name)} ({revision}{size_text(item.size)}{gone}), SHA-256 {code(item.sha256)}{note}'

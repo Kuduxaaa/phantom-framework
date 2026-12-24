@@ -19,6 +19,32 @@ class SignatureParser:
     """
     
     @staticmethod
+    def load(yaml_content: str) -> Dict[str, Any]:
+        """
+        The template's own mapping, before it is normalized.
+
+        Args:
+            yaml_content: YAML template string
+
+        Returns:
+            The mapping as written
+
+        Raises:
+            ValueError: If YAML is invalid
+        """
+
+        try:
+            data = yaml.safe_load(yaml_content)
+
+        except yaml.YAMLError as e:
+            raise ValueError(f'Invalid YAML: {str(e)}')
+
+        if not isinstance(data, dict):
+            raise ValueError('YAML must be a dictionary')
+
+        return data
+
+    @staticmethod
     def parse_yaml(yaml_content: str) -> Dict[str, Any]:
         """
         Parse YAML signature template into JSON.
@@ -32,19 +58,10 @@ class SignatureParser:
         Raises:
             ValueError: If YAML is invalid
         """
-        try:
-            data = yaml.safe_load(yaml_content)
-            
-            if not isinstance(data, dict):
-                raise ValueError('YAML must be a dictionary')
-            
-            return SignatureParser._normalize(data)
-            
-        except yaml.YAMLError as e:
-            raise ValueError(f'Invalid YAML: {str(e)}')
+        return SignatureParser.normalize(SignatureParser.load(yaml_content))
     
     @staticmethod
-    def _normalize(data: Dict[str, Any]) -> Dict[str, Any]:
+    def normalize(data: Dict[str, Any]) -> Dict[str, Any]:
         """
         Normalize parsed YAML into standard JSON structure.
         

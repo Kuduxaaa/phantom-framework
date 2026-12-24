@@ -107,7 +107,7 @@ class ReportService(ReportBuilder):
         vault = await VaultService(self.session, self.bus).get(vault_id)
 
         if await self.reports.count_in(vault_id) >= MAX_REPORTS_PER_VAULT:
-            raise InvalidValueError(f'A vault holds at most {MAX_REPORTS_PER_VAULT} reports', details={'limit': MAX_REPORTS_PER_VAULT})
+            raise InvalidValueError(f'A workspace holds at most {MAX_REPORTS_PER_VAULT} reports', details={'limit': MAX_REPORTS_PER_VAULT})
 
         spec = TEMPLATES[payload.template]
         now = utcnow()

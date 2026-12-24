@@ -154,7 +154,7 @@ class TargetService(BaseService):
         host = self.ensure_in_scope(vault, payload.identifier)
 
         if await self.targets.find_by_identifier(vault_id, host) is not None:
-            raise ConflictError(f'{host} is already a target in this vault')
+            raise ConflictError(f'{host} is already a target in this workspace')
 
         target = await self.targets.create({
             'vault_id':    vault_id,

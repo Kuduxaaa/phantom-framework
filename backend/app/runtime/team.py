@@ -347,7 +347,7 @@ class Role:
         missing = [f'{link.kind.value} {link.id}' for link in links if not link.exists]
 
         if missing:
-            raise ValueError(f'Not in this vault: {", ".join(missing)}. Use ids you read.')
+            raise ValueError(f'Not in this workspace: {", ".join(missing)}. Use ids you read.')
 
 
 class Work:

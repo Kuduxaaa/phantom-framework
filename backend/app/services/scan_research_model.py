@@ -13,7 +13,7 @@ from typing import Any, Dict, Optional
 
 from app.core.exceptions import InvalidStateError, InvalidValueError
 from app.models import AiProvider
-from app.repositories import AppSettingRepository
+from app.repositories import AiProviderRepository, AppSettingRepository
 from app.schemas.scan_research import ResearchModel, ResearchModelIn
 from app.services.agents.access import refuse_agents
 from app.services.setting_service import SettingService
@@ -64,6 +64,22 @@ async def chosen(session: Any) -> Choice:
         return Choice(missing='model_off')
 
     return Choice(decided=True, provider=provider, model=model)
+
+
+async def ensure_model(session: Any) -> None:
+    """
+    Research is the point of a scan that has it, so it is never skipped
+    quietly while a model is there to do it.
+
+    Raises:
+        InvalidStateError: A model is connected but none is chosen.
+    """
+
+    if (await chosen(session)).provider is not None:
+        return
+
+    if any(provider.enabled and provider.model for provider in await AiProviderRepository(session).ordered()):
+        raise InvalidStateError('Choose the model this scan researches with', details={'reason': 'research_model_required'})
 
 
 async def read(session: Any) -> ResearchModel:

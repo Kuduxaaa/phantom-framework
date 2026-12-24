@@ -88,7 +88,6 @@ const levels = computed<Choice<ModelAccess>[]>(() => [
       <div>
         <h3>{{ t('agent.connect.access.title') }}</h3>
         <PChoiceList v-model="connect.access.value" :choices="levels" :label="t('agent.connect.access.title')" />
-        <p class="p-model-form__note">{{ t('agent.connect.access.note') }}</p>
       </div>
     </template>
 

@@ -118,10 +118,9 @@ const page = {
       read:     'Only look',
       readText: 'Reads your research and answers. Changes nothing.',
       help:     'Help with the work',
-      helpText: 'Also writes notes, findings and reports, and tests in scope: Repeater, Intruder, scans. Asks before each one; never deletes.',
+      helpText: 'Also writes notes, findings and reports, and tests in scope: Repeater, Intruder, scans. Asks you before each one; never deletes.',
       full:     'Everything',
-      fullText: 'Also sees secrets, changes scope and deletes.',
-      note:     'Before it changes or tests anything, it asks you.',
+      fullText: 'Works on its own and never asks. Also sees secrets, changes scope and deletes.',
     },
   },
 

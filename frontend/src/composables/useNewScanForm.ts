@@ -59,8 +59,20 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
   const requests = ref<string>(DEFAULT_PROFILE.requests)
   const minutes = ref<string>(DEFAULT_PROFILE.minutes)
   const tokens = ref<string>(DEFAULT_PROFILE.tokens)
-  const unattended = ref<boolean>(false)
+  const unattendedChoice = ref<boolean | null>(null)
   const headers = ref<string>('')
+
+  /**
+   * Whether research sends data-changing tests without asking: as the user
+   * said, else on for a model that was given everything.
+   */
+  const unattended = computed<boolean>({
+    get: () => unattendedChoice.value ?? research.provider.value?.preset === 'full_access',
+    set: (value) => {
+      unattendedChoice.value = value
+    },
+  })
+
   const error = ref<string>('')
   const submitting = ref<boolean>(false)
   const environment = ref<string>('')
@@ -105,7 +117,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
         requests.value = String(config.research.max_requests)
         minutes.value = String(config.research.max_minutes)
         tokens.value = String(config.research.max_tokens)
-        unattended.value = Boolean(config.research.unattended)
+        unattendedChoice.value = config.research.unattended || null
       }
     } catch {
       return
@@ -194,9 +206,14 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
 
   const host = computed<string>(() => hostOfUrl(url.value))
 
-  const canSubmit = computed<boolean>(() => host.value !== '' && selectedEngines.value.length > 0 && !submitting.value)
-
   const researches = computed<boolean>(() => selectedEngines.value.includes('research') && !environment.value)
+
+  /**
+   * Research is part of the scan and there are models, but none is chosen.
+   */
+  const needsModel = computed<boolean>(() => researches.value && (research.loading.value || (research.models.value.length > 0 && !research.choice.value)))
+
+  const canSubmit = computed<boolean>(() => host.value !== '' && selectedEngines.value.length > 0 && !needsModel.value && !submitting.value)
 
   /**
    * The user has yet to agree that the chosen provider sees what the scan
@@ -249,7 +266,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     timeout.value = 15
     followRedirects.value = true
     recordHistory.value = true
-    unattended.value = false
+    unattendedChoice.value = null
     headers.value = ''
     error.value = ''
     environment.value = ''

@@ -44,8 +44,8 @@ class SkillCapability:
 
 
 CATALOG: Tuple[SkillCapability, ...] = (
-    SkillCapability('vault.scope', 'Read the vault and its scope rules', (Resource.VAULT_META, Action.READ), ('vault_get',)),
-    SkillCapability('vault.scope_change', 'Change the vault scope', (Resource.VAULT_META, Action.UPDATE), ('vault_update',)),
+    SkillCapability('vault.scope', 'Read the workspace and its scope rules', (Resource.VAULT_META, Action.READ), ('vault_get',)),
+    SkillCapability('vault.scope_change', 'Change the workspace scope', (Resource.VAULT_META, Action.UPDATE), ('vault_update',)),
     SkillCapability('targets.read', 'Read targets', (Resource.VAULT_META, Action.READ), ('target_list', 'target_get')),
     SkillCapability('history.read', 'Search and read HTTP history', (Resource.HTTP_EVIDENCE, Action.READ), ('flow_list', 'flow_get', 'flow_body')),
     SkillCapability('history.export', 'Export HTTP history as HAR', (Resource.HTTP_EVIDENCE, Action.EXPORT), ('flow_export_har',)),
@@ -64,7 +64,7 @@ CATALOG: Tuple[SkillCapability, ...] = (
     SkillCapability('findings.create', 'Record a finding', (Resource.FINDINGS, Action.CREATE), ('finding_create',)),
     SkillCapability('notes.read', 'Read research notes', (Resource.NOTES, Action.READ), ('note_list', 'note_get')),
     SkillCapability('notes.write', 'Write research notes', (Resource.NOTES, Action.CREATE), ('note_create', 'note_update')),
-    SkillCapability('files.read', 'Read vault files', (Resource.FILES, Action.READ), ('file_list', 'file_read')),
+    SkillCapability('files.read', 'Read workspace files', (Resource.FILES, Action.READ), ('file_list', 'file_read')),
     SkillCapability('assets.read', 'Read the asset inventory and graph', (Resource.WORKSPACE, Action.READ), ('asset_list', 'asset_get', 'asset_graph')),
     SkillCapability('annotations.set', 'Tag, highlight and annotate objects', (Resource.WORKSPACE, Action.UPDATE), ('annotation_set',)),
     SkillCapability('workflows.draft', 'Draft a workflow, turned off', (Resource.WORKSPACE, Action.CREATE), ('workflow_options', 'workflow_create', 'workflow_update')),

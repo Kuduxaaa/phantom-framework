@@ -78,7 +78,7 @@ class Destinations:
         """
 
         if not self.scope.allows(url):
-            return f'Out of scope: {host} is not in the vault scope; the request was not sent'
+            return f'Out of scope: {host} is not in the workspace scope; the request was not sent'
 
         if self._agent:
             try:
@@ -113,7 +113,7 @@ class Destinations:
         outside = next((host for host in request.named_hosts if not self.scope.covers_host(host)), None)
 
         if reason is None and outside is not None:
-            return f'Out of scope: the Host header names {outside}, which is not in the vault scope; the request was not sent'
+            return f'Out of scope: the Host header names {outside}, which is not in the workspace scope; the request was not sent'
 
         return reason
 

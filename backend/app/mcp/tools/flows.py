@@ -203,7 +203,7 @@ def register(toolkit: Toolkit) -> None:
     async def flow_replay(
         vault_id:       VaultId,
         method:         Annotated[str, Field(description='HTTP method, e.g. "GET".')],
-        url:            Annotated[str, Field(description='Absolute URL; the host must be in the vault scope.')],
+        url:            Annotated[str, Field(description='Absolute URL; the host must be in the workspace scope.')],
         headers:        Annotated[Optional[List[Tuple[str, str]]], Field(description='Ordered [[name, value]] pairs; Content-Length is recomputed.')] = None,
         body:           Annotated[TextArgument, Field(description='Request body as UTF-8 text.')] = None,
         timeout:        Annotated[int, Field(ge=1, le=300, description='Seconds to wait for the response.')] = 30,

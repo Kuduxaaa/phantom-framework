@@ -45,7 +45,7 @@ class RepeaterTabLayout(RepeaterTabService):
 
         if len(given) != len(set(given)) or set(given) != current:
             raise InvalidValueError(
-                'Give every open tab id of the vault exactly once',
+                'Give every open tab id of the workspace exactly once',
                 details = {'missing': sorted(current - set(given)), 'unknown': sorted(set(given) - current)},
             )
 

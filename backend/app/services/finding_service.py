@@ -12,7 +12,7 @@ from app.core.findings.remediation import CLOSED, MAX_ACCEPTANCE_DAYS, STARTS_CL
 from app.config import settings
 from app.core.agents.context import in_agent_call
 from app.core.exceptions import InvalidValueError, NotFoundError, PermissionDeniedError
-from app.core.findings.cvss import VectorError, score_vector
+from app.core.findings.cvss import VectorError, score_vector, severity_of
 from app.core.findings.normalize import CONFIDENCE, normal_cwe, normal_title
 from app.core.reports.severity import rank
 from app.models import AnnotationKind, Finding, FindingEvent, FindingStatus, Severity, Vault
@@ -40,6 +40,15 @@ class EngineRecord:
     finding:   Optional[FindingRead]
     created:   bool
     confirmed: bool
+
+
+def rated(score: Optional[str], otherwise: Severity) -> Severity:
+    """
+    The severity a CVSS score stands for, so nobody has to set it by hand;
+    without a score, the one it had.
+    """
+
+    return Severity(severity_of(float(score))) if score not in (None, '') else otherwise
 
 
 def cvss_columns(vector: Optional[str], score: Optional[str]) -> Dict[str, Any]:
@@ -216,6 +225,9 @@ class FindingService(BaseService):
         if payload.cvss_vector is not None:
             values.update(cvss_columns(payload.cvss_vector, payload.cvss_score))
 
+            if 'severity' not in payload.model_fields_set:
+                values['severity'] = rated(values['cvss_score'], payload.severity)
+
         finding = await self.findings.create(values)
         await self.commit()
 
@@ -239,6 +251,9 @@ class FindingService(BaseService):
 
         if 'cvss_vector' in payload.model_fields_set:
             changes.update(cvss_columns(payload.cvss_vector, payload.cvss_score))
+
+            if 'severity' not in payload.model_fields_set:
+                changes['severity'] = rated(changes['cvss_score'], finding.severity)
 
         elif 'cvss_score' in payload.model_fields_set:
             changes.update({'cvss_score': payload.cvss_score, 'cvss_vector': None, 'cvss_version': None, 'cvss_source': None})

@@ -120,7 +120,7 @@ class AttackCompiler(BaseService):
             profile = await self.session.get(SessionProfile, profile_id)
 
             if profile is None or profile.vault_id != vault_id:
-                raise InvalidValueError('Choose a session account of this vault', details={'field': 'options.session_profile_id'})
+                raise InvalidValueError('Choose a session account of this workspace', details={'field': 'options.session_profile_id'})
 
         return Compiled(plan, plan.counts(sizes), names)
 

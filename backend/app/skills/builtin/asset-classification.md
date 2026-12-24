@@ -41,7 +41,7 @@ checklist:
   - id: sensitivity
     check: Is the sensitivity noted, such as personal data, payments or administrative functions?
   - id: scope-match
-    check: Does the classification agree with the vault scope, and is any disagreement raised rather than resolved on your own?
+    check: Does the classification agree with the workspace scope, and is any disagreement raised rather than resolved on your own?
   - id: recorded
     check: Is the classification recorded on the asset, with the date and the flows or notes that support it?
 ---
@@ -55,7 +55,7 @@ act on, and records why you believed each entry.
 
 ## How to classify an asset
 
-1. **Gather what the vault already knows.** Open the asset, its flows in
+1. **Gather what the workspace already knows.** Open the asset, its flows in
    History and any notes. Look at the response headers, certificates,
    redirects and content you have already captured.
 2. **Judge ownership.** Decide whether the organisation that authorized
@@ -73,7 +73,7 @@ act on, and records why you believed each entry.
 6. **Record the result.** Write the classification, the confidence level,
    the evidence and the date on the asset, and link the flows that
    support it.
-7. **Check against scope.** If the classification and the vault scope
+7. **Check against scope.** If the classification and the workspace scope
    disagree, or ownership is anything less than confirmed, stop and apply
    [[skill:authorization-and-scope-validation]] before testing.
 

@@ -28,7 +28,7 @@ def register(toolkit: Toolkit) -> None:
     async def note_backlinks(
         vault_id:  VaultId,
         kind:      Kind,
-        object_id: Annotated[int, Field(ge=0, description='Id of the object within the vault.')],
+        object_id: Annotated[int, Field(ge=0, description='Id of the object within the workspace.')],
     ) -> Dict[str, Any]:
         """
         The notes that reference one object with [[kind:id]], most recently changed first; works for objects that are gone too.

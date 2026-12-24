@@ -72,4 +72,4 @@ class FilePlacement(FileAccess):
         """
 
         if await self.files.count_for_vault(vault_id) >= MAX_FILES_PER_VAULT:
-            raise InvalidValueError(f'A vault may keep at most {MAX_FILES_PER_VAULT:,} files', details={'limit': MAX_FILES_PER_VAULT})
+            raise InvalidValueError(f'A workspace may keep at most {MAX_FILES_PER_VAULT:,} files', details={'limit': MAX_FILES_PER_VAULT})

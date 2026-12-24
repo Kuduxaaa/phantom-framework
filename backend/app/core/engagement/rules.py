@@ -119,7 +119,7 @@ class EngagementRules:
         if not self.active_testing:
             reason = f': {self.paused_reason}' if self.paused_reason else ''
 
-            return Refusal('active_testing_off', f'Active testing is turned off for this vault{reason}')
+            return Refusal('active_testing_off', f'Active testing is turned off for this workspace{reason}')
 
         local = self.local(moment)
 

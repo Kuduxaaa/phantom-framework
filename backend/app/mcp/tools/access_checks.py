@@ -21,7 +21,7 @@ from app.mcp.tools.params import FlowId, VaultId
 from app.schemas.access_checks import AccessCheckCreate, AccessFindingCreate, AccessSelection
 
 
-CheckId = Annotated[int, Field(description='Access-check id within the vault (from access_check_list).')]
+CheckId = Annotated[int, Field(description='Access-check id within the workspace (from access_check_list).')]
 
 
 def row_result(row: Dict[str, Any], disclosure) -> Dict[str, Any]:

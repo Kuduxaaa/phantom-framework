@@ -132,7 +132,7 @@ class AnnotationAccess(BaseService):
 
         if missing:
             raise InvalidValueError(
-                f'{len(missing)} of the {kind.value} ids do not exist in this vault',
+                f'{len(missing)} of the {kind.value} ids do not exist in this workspace',
                 details = {'field': 'ids', 'missing': missing[:20]},
             )
 
@@ -157,7 +157,7 @@ class AnnotationAccess(BaseService):
         missing = [tag_id for tag_id in requested if tag_id not in found]
 
         if missing:
-            raise InvalidValueError('Unknown tags for this vault', details={'field': field, 'tag_ids': missing})
+            raise InvalidValueError('Unknown tags for this workspace', details={'field': field, 'tag_ids': missing})
 
         return [found[tag_id] for tag_id in requested]
 

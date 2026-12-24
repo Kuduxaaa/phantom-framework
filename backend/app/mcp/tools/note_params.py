@@ -11,11 +11,11 @@ from app.core.notes.limits import MAX_TAGS_PER_NOTE
 from app.mcp.restore import PLACEHOLDER
 
 
-NoteId = Annotated[int, Field(description='Note id within the vault (from note_list).')]
+NoteId = Annotated[int, Field(description='Note id within the workspace (from note_list).')]
 
-FolderId = Annotated[int, Field(description='Note folder id within the vault (from note_folder_list).')]
+FolderId = Annotated[int, Field(description='Note folder id within the workspace (from note_folder_list).')]
 
-NoteTagIds = Annotated[List[int], Field(max_length=MAX_TAGS_PER_NOTE, description='Tag ids of the vault (from tag_list).')]
+NoteTagIds = Annotated[List[int], Field(max_length=MAX_TAGS_PER_NOTE, description='Tag ids of the workspace (from tag_list).')]
 
 MarkdownText = Annotated[str, Field(description=(
     'Markdown, kept exactly as given, up to 1 MiB. Reference research objects with [[kind:id]] or '

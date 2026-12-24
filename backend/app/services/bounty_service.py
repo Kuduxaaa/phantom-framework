@@ -716,7 +716,7 @@ class BountyService(BaseService):
         kept = (await self.session.execute(select(ScopeEntryRecord).where(ScopeEntryRecord.vault_id == vault.id, ScopeEntryRecord.source != source))).scalars().all()
 
         if len(kept) + len(entries) > MAX_ENTRIES:
-            raise InvalidValueError(f'A vault holds at most {MAX_ENTRIES} scope entries', details={'limit': MAX_ENTRIES})
+            raise InvalidValueError(f'A workspace holds at most {MAX_ENTRIES} scope entries', details={'limit': MAX_ENTRIES})
 
         await self.session.execute(delete(ScopeEntryRecord).where(ScopeEntryRecord.vault_id == vault.id, ScopeEntryRecord.source == source))
         fresh = [ScopeEntryRecord(vault_id=vault.id, actor='user', **values_of(entry)) for entry in entries]
@@ -788,7 +788,7 @@ class BountyService(BaseService):
         snapshot = await self.latest(program.id)
 
         if program.vault_id is None:
-            raise ConflictError('This program has no vault; create one from it first', details={'program_id': program.id})
+            raise ConflictError('This program has no workspace; create one from it first', details={'program_id': program.id})
 
         if snapshot is None or snapshot.id != snapshot_id:
             raise ConflictError('Only the latest snapshot can be adopted; refresh and review it', details={'latest': snapshot.id if snapshot else None})
@@ -825,7 +825,7 @@ class BountyService(BaseService):
                 the vault's primary domain.
         """
 
-        user_only('Creating a vault from a program')
+        user_only('Creating a workspace from a program')
 
         program = await self.program(program_id)
         snapshot = await self.latest(program.id)
@@ -837,14 +837,14 @@ class BountyService(BaseService):
             raise ConflictError('Refresh the program scope first', details={'program_id': program.id})
 
         if program.vault_id is not None:
-            raise ConflictError('This program already has a vault', details={'vault_id': program.vault_id})
+            raise ConflictError('This program already has a workspace', details={'vault_id': program.vault_id})
 
         items = [ProviderScope(**{key: value for key, value in item.items() if key in ProviderScope.__dataclass_fields__}) for item in snapshot.items]
         entries = [entry_from(values) for values in entries_of(items, program.provider)]
         domain = primary_domain(entries)
 
         if domain is None:
-            raise InvalidValueError('The scope lists no web destination; create the vault by hand', details={'program_id': program.id})
+            raise InvalidValueError('The scope lists no web destination; create the workspace by hand', details={'program_id': program.id})
 
         vault = await VaultService(self.session, self.bus).create(VaultCreate(
             name          = payload.name or program.name[:200],

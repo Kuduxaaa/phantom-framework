@@ -50,7 +50,7 @@ class FileIngest(NoteDocuments):
         """
 
         if reason == 'quota':
-            message = f'The vault has {limit:,} bytes of file storage left'
+            message = f'The workspace has {limit:,} bytes of file storage left'
 
         else:
             message = f'A file may hold at most {limit:,} bytes'

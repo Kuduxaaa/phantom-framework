@@ -229,7 +229,7 @@ def test_a_chat_webhook_posts_one_masked_line(client: TestClient, receiver: Rece
     wait_for(lambda: receiver.received, timeout=15)
     body = json.loads(receiver.received[0]['body'])
 
-    assert list(body) == ['text'] and body['text'].startswith(f'Phantom · finding.created in vault {vault_id}: Token ')
+    assert list(body) == ['text'] and body['text'].startswith(f'Phantom · finding.created in workspace {vault_id}: Token ')
     assert '(severity high' in body['text'] and JWT not in body['text']
     assert body_for('discord', {'type': 'ping', 'vault_id': None, 'data': {}}) == {'content': 'Phantom · ping'}
     assert client.get(API).json()[0]['format'] == 'slack'
@@ -263,7 +263,7 @@ def test_an_email_webhook_sends_one_masked_message(client: TestClient) -> None:
 
         parsed = message_from_string(mail['data'], policy=default)
 
-        assert mail['to'] == ['sec@acme.test'] and parsed['Subject'].startswith(f'Phantom · finding.created in vault {vault_id}: Token')
+        assert mail['to'] == ['sec@acme.test'] and parsed['Subject'].startswith(f'Phantom · finding.created in workspace {vault_id}: Token')
         assert parsed['X-Phantom-Event'] == 'finding.created'
         assert JWT not in parsed.get_content() and '"type": "finding.created"' in parsed.get_content()
 

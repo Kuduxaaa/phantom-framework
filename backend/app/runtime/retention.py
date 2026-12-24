@@ -133,7 +133,7 @@ class RetentionRuntime:
 
             except SQLAlchemyError as failure:
                 logger.exception('Retention failed for vault %d', vault_id)
-                error = f'vault {vault_id}: {failure.__class__.__name__}'
+                error = f'workspace {vault_id}: {failure.__class__.__name__}'
 
                 continue
 

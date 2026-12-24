@@ -133,7 +133,7 @@ class ProviderService(AssetAccess):
         domain = payload.domain.strip().lower().lstrip('*.').rstrip('.')
 
         if not vault.scope.allows(domain):
-            raise InvalidValueError(f'{domain} is not in this vault\'s scope; providers are asked only about in-scope names', details={'domain': domain})
+            raise InvalidValueError(f'{domain} is not in this workspace\'s scope; providers are asked only about in-scope names', details={'domain': domain})
 
         state = await self.state()
         entry = dict(state.get(provider.name) or {})

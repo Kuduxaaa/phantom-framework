@@ -86,7 +86,7 @@ class GraphViewService(BaseService):
         count = (await self.session.execute(select(func.count()).select_from(AssetGraphView).where(AssetGraphView.vault_id == vault_id))).scalar_one()
 
         if count >= MAX_VIEWS:
-            raise ConflictError(f'A vault keeps at most {MAX_VIEWS} graph views', details={'limit': MAX_VIEWS})
+            raise ConflictError(f'A workspace keeps at most {MAX_VIEWS} graph views', details={'limit': MAX_VIEWS})
 
         row = AssetGraphView(vault_id=vault_id, name=payload.name, state=payload.state.model_dump(mode='json', exclude_none=True))
         self.session.add(row)

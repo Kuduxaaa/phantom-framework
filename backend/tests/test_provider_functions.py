@@ -374,6 +374,19 @@ def test_a_bypassed_conversation_runs_without_asking(client):
     assert notes_of(client, vault_id) == ['Bypassed']
 
 
+def test_a_model_given_everything_works_on_its_own(client):
+    vault_id = vault_of(client)
+    provider = create_provider(client)
+    asking = conversation(client, vault_id, provider)
+
+    set_grants(client, provider['id'], preset='full_access')
+
+    own = conversation(client, vault_id, provider)
+    told = conversation(client, vault_id, provider, bypass_approvals=False)
+
+    assert (asking['bypass_approvals'], own['bypass_approvals'], told['bypass_approvals']) == (False, True, False)
+
+
 def test_bypass_does_not_widen_the_grants(client):
     adapter = install(client, [call('note_create', title='Nope'), final()])
     vault_id = vault_of(client)
