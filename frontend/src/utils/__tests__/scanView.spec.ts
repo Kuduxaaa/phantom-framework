@@ -31,9 +31,15 @@ describe('scanFacts', () => {
   it('says what the scan covered and what could not run', () => {
     expect(scanFacts(SCAN)).toEqual([
       { label: 'Pages crawled', value: '3', hint: '7 endpoints, 1 form' },
-      { label: 'Signatures run', value: '26', hint: '1 could not run', warn: true },
+      { label: 'Signatures run', value: '25', hint: '1 failed', warn: true },
       { label: 'Took', value: '1m 5s' },
     ])
+  })
+
+  it('does not count a skipped signature as run, nor warn about it', () => {
+    const facts = scanFacts({ ...SCAN, summary: { signature: { signatures: 27, errors: 0, skipped: 1 } } } as unknown as ScanRecord)
+
+    expect(facts[0]).toEqual({ label: 'Signatures run', value: '26', hint: '1 skipped', warn: false })
   })
 
   it('leaves out an engine that did not run', () => {

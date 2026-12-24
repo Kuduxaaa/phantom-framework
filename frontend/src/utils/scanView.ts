@@ -113,11 +113,15 @@ export function scanFacts(scan: ScanRecord): Fact[] {
   }
 
   if (signature) {
+    const failed = signature.errors ?? 0
+    const skipped = signature.skipped ?? 0
+    const missing = [failed ? `${failed} failed` : '', skipped ? `${skipped} skipped` : ''].filter(Boolean)
+
     facts.push({
       label: 'Signatures run',
-      value: (signature.signatures ?? 0).toLocaleString(),
-      hint:  signature.errors ? `${signature.errors} could not run` : undefined,
-      warn:  Boolean(signature.errors),
+      value: Math.max((signature.signatures ?? 0) - failed - skipped, 0).toLocaleString(),
+      hint:  missing.join(', ') || undefined,
+      warn:  failed > 0,
     })
   }
 

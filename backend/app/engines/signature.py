@@ -108,7 +108,7 @@ class SignatureEngine(Engine):
         concurrency = int(context.config.get('http', {}).get('concurrency', 10))
 
         total = len(signatures)
-        state = {'done': 0, 'matched': 0, 'errors': 0}
+        state = {'done': 0, 'matched': 0, 'errors': 0, 'skipped': 0}
         semaphore = asyncio.Semaphore(max(1, concurrency // 2))
 
         await context.log(f'Running {total} signatures against {context.base_url}')
@@ -140,7 +140,11 @@ class SignatureEngine(Engine):
 
                 state['done'] += 1
 
-                if result.get('success') is False:
+                if result.get('skipped'):
+                    state['skipped'] += 1
+                    await context.log(f'{definition.get("id")}: {result.get("error")}', 'warn')
+
+                elif result.get('success') is False:
                     state['errors'] += 1
                     await context.log(f'{definition.get("id")}: {result.get("error")}', 'error')
 
@@ -162,6 +166,7 @@ class SignatureEngine(Engine):
             'signatures': total,
             'matched':    state['matched'],
             'errors':     state['errors'],
+            'skipped':    state['skipped'],
         }
 
     @staticmethod
