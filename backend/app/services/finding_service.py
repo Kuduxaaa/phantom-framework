@@ -545,6 +545,10 @@ class FindingService(BaseService):
             if previous_scan_id is not None:
                 await self._recount_scan(previous_scan_id)
 
+            # Tell live views it changed scan, or a re-scan's result list
+            # stays empty while the finding still shows under the old scan.
+            await self.announce_updated(vault_id, finding_id)
+
         fresh = await self.get(vault_id, finding_id)
 
         if fresh.status in CLOSED:
@@ -582,3 +586,13 @@ class FindingService(BaseService):
         await self.announce('finding.created', result.model_dump(mode='json'), vault_id=vault_id)
 
         return result
+
+    async def announce_updated(self, vault_id: int, finding_id: int) -> None:
+        """
+        Publish that a finding changed, so live views pick up the new state
+        — above all a re-linked scan id, or a client still shows it under
+        the scan that first found it.
+        """
+
+        result = self.serialize(await self.get(vault_id, finding_id))
+        await self.announce('finding.updated', result.model_dump(mode='json'), vault_id=vault_id)

@@ -352,6 +352,15 @@ class AccessService(BaseService):
 
             await self.commit()
 
+            # The findings now belong to this scan: tell live views, or the
+            # scan's own result list shows only the signature findings while
+            # these sit in the global view with the scan id they were born
+            # without.
+            findings = FindingService(self.session, self.bus)
+
+            for finding_id in recorded:
+                await findings.announce_updated(vault_id, finding_id)
+
         return recorded
 
     async def _planned(self, vault_id: int, vault, payload: AccessSelection) -> List[ProxyFlow]:
