@@ -113,6 +113,8 @@ const page = {
     looking:   'Looking for models…',
     model:     'Model',
     modelName: 'Name of the model',
+    residencyLocal:  'On your machine or network. Your traffic, findings and anything you ask about go only to {target} and never leave it.',
+    residencyRemote: 'Remote service. Your traffic, findings and anything you ask about are sent to {target} over the internet.',
     access: {
       title:    'What may it do?',
       read:     'Only look',

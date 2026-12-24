@@ -28,6 +28,10 @@ migrations by itself; see the [release process](./releases.md).
   run of function calls it is told, more firmly as the rounds climb, not to
   open new work and to write its answer from what it has, so a finished task
   does not keep running.
+- **Connecting a model says where your data goes.** The connect step states
+  plainly that a model on your machine or network keeps your traffic,
+  findings and questions on it, and that a remote one receives them over the
+  internet, so you can tell at a glance whether anything leaves.
 - **Cross-site scripting is reported where it can run.** Signatures read a
   page the way a browser does, so a payload that comes back encoded, in a
   comment or inside a text field is no longer a finding. Signatures can use

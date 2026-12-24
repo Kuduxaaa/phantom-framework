@@ -80,6 +80,10 @@ const levels = computed<Choice<ModelAccess>[]>(() => [
     </p>
 
     <template v-if="found || typed">
+      <p class="p-model-form__residency" :class="{ 'p-model-form__residency--remote': !local }" role="note">
+        {{ local ? t('agent.connect.residencyLocal', { target }) : t('agent.connect.residencyRemote', { target }) }}
+      </p>
+
       <PFormField :label="t('agent.connect.model')">
         <PSelect v-if="found" v-model="draft.model" :options="options" />
         <PInput v-else v-model="draft.model" mono :placeholder="t('agent.connect.modelName')" />
@@ -127,6 +131,21 @@ const levels = computed<Choice<ModelAccess>[]>(() => [
 
 .p-model-form div > .p-model-form__note {
   margin-top: 10px;
+}
+
+.p-model-form__residency {
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--fg-subtle);
+  background: var(--bg-sunken);
+  border-left: 2px solid var(--ok);
+  border-radius: 6px;
+}
+
+.p-model-form__residency--remote {
+  border-left-color: var(--warn);
 }
 
 .p-model-form__error {
