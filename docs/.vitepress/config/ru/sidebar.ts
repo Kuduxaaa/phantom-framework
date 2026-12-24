@@ -47,6 +47,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
     text      : 'Исследование',
     collapsed : false,
     items     : [
+      { text: 'Разведка',                    link: '/ru/guides/recon' },
       { text: 'Repeater',                    link: '/ru/guides/repeater' },
       { text: 'Intruder',                    link: '/ru/guides/intruder' },
       { text: 'Проверка доступа',            link: '/ru/guides/access-check' },

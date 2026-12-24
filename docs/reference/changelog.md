@@ -9,6 +9,10 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **Recon** gathers what is known about a host on one page: DNS and mail
+  protection, registration, subdomains, archived addresses, ports,
+  technologies, TLS and names open to takeover. It can ask public records
+  only, and a scan is one click away ([Recon](../guides/recon.md)).
 - **A scan reads as a result.** Its page shows the stages, severity and
   risk, the findings beside the one you are reading, and what changed since
   an earlier scan. A new scan starts from Full, Quick or Crawl only

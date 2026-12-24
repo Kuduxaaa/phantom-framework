@@ -4,12 +4,12 @@ Version 1 of the REST API.
 
 from fastapi import APIRouter
 
-from app.api.v1 import access, access_checks, agent_approvals, oob, upstream_proxy, annotations, assets, bounty, bridge, browser, capture, collections, comparisons, connections, engagement, environments, files, findings, flow_delete, har, intruder, match_replace, notes, notifications, plugins, references, trackers, webhooks, template_repositories, payloads, proxy, realtime, repeater, reports, scans, scope, sequencer, session_profiles, settings, signatures, skills, system, vaults, websocket, workflows
+from app.api.v1 import access, access_checks, agent_approvals, oob, upstream_proxy, annotations, assets, bounty, bridge, browser, capture, collections, comparisons, connections, engagement, environments, files, findings, flow_delete, har, intruder, match_replace, notes, notifications, plugins, references, trackers, webhooks, template_repositories, payloads, proxy, realtime, recon, repeater, reports, scans, scope, sequencer, session_profiles, settings, signatures, skills, system, vaults, websocket, workflows
 
 
 api_router = APIRouter()
 
-for module in (access, agent_approvals, bounty, browser, system, vaults, engagement, environments, scope, sequencer, collections, session_profiles, findings, scans, signatures, har, capture, flow_delete, websocket, proxy, match_replace, upstream_proxy, oob, comparisons, settings, realtime, notifications, template_repositories, workflows, plugins, references, trackers, webhooks):
+for module in (access, agent_approvals, bounty, browser, system, vaults, engagement, environments, scope, sequencer, collections, session_profiles, findings, scans, recon, signatures, har, capture, flow_delete, websocket, proxy, match_replace, upstream_proxy, oob, comparisons, settings, realtime, notifications, template_repositories, workflows, plugins, references, trackers, webhooks):
     api_router.include_router(module.router)
 
 for router in payloads.routers:

@@ -37,6 +37,7 @@ export const sidebar: DefaultTheme.Sidebar = [
     text      : 'Investigate',
     collapsed : false,
     items     : [
+      { text: 'Recon',               link: '/en/guides/recon' },
       { text: 'Repeater',            link: '/en/guides/repeater' },
       { text: 'Intruder',            link: '/en/guides/intruder' },
       { text: 'Access check',        link: '/en/guides/access-check' },

@@ -37,6 +37,7 @@ const PAGE_NAMES: Record<string, string> = {
   'reports':            'Reports',
   'targets':            'Targets',
   'assets':             'Assets',
+  'recon':              'Recon',
   'scans':              'Scans',
   'payloads':           'Payloads',
   'agent':              'the Agent page',

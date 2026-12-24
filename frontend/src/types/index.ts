@@ -225,6 +225,7 @@ export type ViewKey =
   | 'targets'
   | 'findings'
   | 'assets'
+  | 'recon'
   | 'scans'
   | 'signatures'
   | 'skills'

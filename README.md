@@ -66,6 +66,8 @@ tests; what is partial or planned is marked, and the full list is on the
   images, PDF, hex), with revisions, trash, quarantine of active content
   and checksums. Every note is a Markdown file, and files attach to
   findings and reports as evidence with the revision pinned.
+- Recon: what is known about a host on one page, from DNS, certificates and
+  public archives to its ports, technologies and TLS.
 - Asset Intelligence: an inventory of typed assets with provenance and
   relations, built from what you capture, scan and import.
 

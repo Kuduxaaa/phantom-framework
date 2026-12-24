@@ -122,18 +122,11 @@ class ProviderService(AssetAccess):
 
         return response.text
 
-    async def lookup(self, vault_id: int, payload: ProviderLookup) -> Dict[str, Any]:
+    async def names(self, vault_id: int, payload: ProviderLookup) -> List[str]:
         """
-        Ask one provider about an in-scope domain and record what it
-        names.
-
-        Raises:
-            InvalidValueError: Domain outside the scope, no key, or a bad
-                answer.
-            ConflictError: The daily quota is spent.
+        The names a provider knows at or below an in-scope domain; counts
+        against its daily quota.
         """
-
-        user_only('Looking up a passive provider')
 
         provider = self.provider(payload.provider)
         vault = await self.vault(vault_id)
@@ -162,9 +155,28 @@ class ProviderService(AssetAccess):
         await self.save(state)
 
         try:
-            names = provider.names(domain, await self.fetch(provider, domain, key))
+            return provider.names(domain, await self.fetch(provider, domain, key))
         except ValueError as error:
             raise InvalidValueError(f'{provider.title}: {error}', details={'provider': provider.name}) from error
+
+    async def lookup(self, vault_id: int, payload: ProviderLookup) -> Dict[str, Any]:
+        """
+        Ask one provider about an in-scope domain and record what it
+        names.
+
+        Raises:
+            InvalidValueError: Domain outside the scope, no key, or a bad
+                answer.
+            ConflictError: The daily quota is spent.
+        """
+
+        user_only('Looking up a passive provider')
+
+        provider = self.provider(payload.provider)
+        vault = await self.vault(vault_id)
+        domain = payload.domain.strip().lower().lstrip('*.').rstrip('.')
+        names = await self.names(vault_id, payload)
+        used = self.used_today(dict((await self.state()).get(provider.name) or {}))
 
         now = datetime.now(timezone.utc)
         source = Source(SourceKind.PROVIDER, f'{provider.name}:{domain}:{now.date().isoformat()}', None, now)
@@ -182,4 +194,4 @@ class ProviderService(AssetAccess):
         if stats is not None:
             await self.changed(vault_id, 'imported', sorted(stats.created_ids))
 
-        return {'provider': provider.name, 'domain': domain, 'names': len(names), 'created': len(stats.created_ids) if stats else 0, 'used_today': used + 1, 'daily_limit': provider.daily_limit}
+        return {'provider': provider.name, 'domain': domain, 'names': len(names), 'created': len(stats.created_ids) if stats else 0, 'used_today': used, 'daily_limit': provider.daily_limit}

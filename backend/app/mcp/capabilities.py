@@ -830,6 +830,28 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        name   = 'Recon (what is known about a host)',
+        rest   = (
+            'GET /vaults/{vault_id}/recon',
+            'POST /vaults/{vault_id}/recon',
+            'GET /vaults/{vault_id}/recon/{run_id}',
+            'POST /vaults/{vault_id}/recon/{run_id}/cancel',
+            'DELETE /vaults/{vault_id}/recon/{run_id}',
+            'POST /vaults/{vault_id}/recon/{run_id}/findings',
+        ),
+        mcp    = ('recon_start', 'recon_list', 'recon_get', 'recon_cancel', 'recon_finding'),
+        gui    = ('reconApi.list', 'reconApi.start', 'reconApi.get', 'reconApi.cancel', 'reconApi.remove', 'reconApi.recordFinding'),
+        tests  = ('test_recon.py', 'test_recon_readers.py', 'recon.spec.ts'),
+        policy = (
+            'Only hosts in scope; public records first, then steps that send traffic, each admitted by scope, excluded networks, engagement rules and the emergency stop; '
+            'an agent needs testing.execute and the user\'s approval like a scan; names found are proposals, not permission'
+        ),
+        notes  = (
+            ('mcp', 'results redacted by policy, long lists cut to a limit; deleting a run is a user action'),
+            ('gui', 'Recon page: one field, the steps while they run, then one page about the host; subdomains can be scanned together'),
+        ),
+    ),
+    Capability(
         name   = 'Access check (broken access control)',
         rest   = (
             'POST /vaults/{vault_id}/access-checks/preview',

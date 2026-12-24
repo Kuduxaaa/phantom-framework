@@ -23,6 +23,7 @@ const palette = {
     vaults:     'Go to Overview',
     targets:    'Go to Targets',
     findings:   'Go to Findings',
+    recon:      'Go to Recon',
     scans:      'Go to Scans',
     signatures: 'Go to Signatures',
     skills:     'Go to Skills',

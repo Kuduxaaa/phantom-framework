@@ -1,0 +1,49 @@
+"""
+Data access for recon runs.
+"""
+
+from sqlalchemy import delete, func, select, update
+
+from app.models import ReconRun, ReconStatus
+from app.repositories.base import BaseRepository
+
+
+class ReconRunRepository(BaseRepository[ReconRun]):
+    """
+    Queries on `recon_runs`.
+    """
+
+    model = ReconRun
+
+    async def running(self, vault_id: int) -> int:
+        """
+        How many runs of a vault are going.
+        """
+
+        return await self.count(ReconRun.vault_id == vault_id, ReconRun.status == ReconStatus.RUNNING.value)
+
+    async def stop_running(self, reason: str) -> int:
+        """
+        End runs a previous process left going.
+        """
+
+        result = await self.session.execute(
+            update(ReconRun)
+            .where(ReconRun.status == ReconStatus.RUNNING.value)
+            .values(status=ReconStatus.STOPPED.value, error=reason, finished_at=func.now())
+            .execution_options(synchronize_session=False)
+        )
+
+        return int(result.rowcount or 0)
+
+    async def prune(self, vault_id: int, keep: int) -> None:
+        """
+        Drop the oldest finished runs of a vault past `keep`.
+        """
+
+        old = (await self.session.execute(
+            select(ReconRun.id).where(ReconRun.vault_id == vault_id, ReconRun.status != ReconStatus.RUNNING.value).order_by(ReconRun.id.desc()).offset(keep)
+        )).scalars().all()
+
+        if old:
+            await self.session.execute(delete(ReconRun).where(ReconRun.id.in_(old)))

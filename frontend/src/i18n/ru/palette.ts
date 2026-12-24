@@ -24,6 +24,7 @@ const palette: PaletteMessages = {
     vaults:     'Открыть обзор',
     targets:    'Открыть цели',
     findings:   'Открыть находки',
+    recon:      'Открыть разведку',
     scans:      'Открыть сканирования',
     signatures: 'Открыть сигнатуры',
     skills:     'Открыть навыки',

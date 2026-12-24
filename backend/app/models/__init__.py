@@ -36,6 +36,7 @@ from app.models.scope_entry import ScopeEntryRecord
 from app.models.request_collection import RequestCollection, RequestCollectionItem
 from app.models.session_profile import SessionProfile
 from app.models.access_check import AccessCheck, AccessExpectation, AccessRow, AccessStatus
+from app.models.recon_run import ReconRun, ReconStatus
 from app.models.finding_event import FindingEvent
 from app.models.report_revision import ReportSectionRevision
 from app.models.finding_request import FindingRequest

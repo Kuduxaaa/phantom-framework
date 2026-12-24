@@ -23,6 +23,7 @@ from app.runtime.bridge import BridgeRuntime
 from app.runtime.browser import BrowserRuntime
 from app.runtime.files import FilesRuntime
 from app.runtime.access import AccessRuntime
+from app.runtime.recon import ReconRuntime
 from app.runtime.intruder import IntruderRuntime
 from app.runtime.providers import ProviderRuntime
 from app.runtime.proxy_runtime import ProxyRuntime
@@ -59,6 +60,7 @@ class Container:
         safety: The emergency stop of all active work.
         engagement: Engagement rules, daily request counts and decisions.
         browser: The research browsers, one per vault.
+        recon: The recon runs being carried out.
         oob: Out-of-band callback tokens and the interactions they got.
     """
 
@@ -70,6 +72,7 @@ class Container:
     proxy:           ProxyRuntime
     intruder:        IntruderRuntime
     access:          AccessRuntime
+    recon:           ReconRuntime
     repeater:        RepeaterRuntime
     agents:          AgentRuntime
     bridge:          BridgeRuntime
@@ -165,6 +168,7 @@ class Container:
             proxy           = proxy,
             intruder        = intruder,
             access          = access,
+            recon           = ReconRuntime(session_factory, bus, settings, safety, engagement),
             repeater        = repeater,
             agents          = agents,
             bridge          = bridge,
@@ -198,6 +202,7 @@ class Container:
         await self.proxy.open()
         await self.intruder.recover()
         await self.access.recover()
+        await self.recon.recover()
         await self.bridge.start()
         await self.providers.start()
 
@@ -210,6 +215,7 @@ class Container:
         await self.providers.stop()
         await self.bridge.stop()
         await self.repeater.close()
+        await self.recon.close()
         await self.access.close()
         await self.intruder.close()
         await self.proxy.close()

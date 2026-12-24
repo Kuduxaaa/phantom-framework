@@ -10,6 +10,7 @@ from app.repositories.annotation import AnnotationFilter, AnnotationRepository
 from app.repositories.annotation_mark import AnnotationMark, AnnotationMarkRepository
 from app.repositories.annotation_object import AnnotationObjectRepository, findings_of_target
 from app.repositories.app_setting import AppSettingRepository
+from app.repositories.recon_run import ReconRunRepository
 from app.repositories.access_check import AccessCheckRepository, AccessExpectationRepository, AccessRowRepository
 from app.repositories.asset import AssetRepository
 from app.repositories.asset_event import AssetEventRepository
@@ -61,6 +62,7 @@ from app.repositories.ws_session import WsSessionRepository
 
 __all__ = [
     'AccessCheckRepository',
+    'ReconRunRepository',
     'AccessExpectationRepository',
     'AccessRowRepository',
     'AgentAuditRepository',

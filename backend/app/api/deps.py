@@ -23,6 +23,7 @@ from app.services.annotations import AnnotationServices
 from app.services.assets import AssetServices
 from app.services.capture import RetentionService
 from app.services.access import AccessService
+from app.services.recon_service import ReconService
 from app.services.comparer import ComparerService
 from app.services.flow_delete_service import FlowDeleteService
 from app.services.files import FileServices
@@ -283,6 +284,14 @@ def access_service(session: SessionDep, container: ContainerDep) -> AccessServic
     return AccessService(session, container.bus, container.access)
 
 
+def recon_service(session: SessionDep, container: ContainerDep) -> ReconService:
+    """
+    Provide the recon service bound to its executor.
+    """
+
+    return ReconService(session, container.bus, container.recon)
+
+
 def comparer_service(session: SessionDep, container: ContainerDep) -> ComparerService:
     """
     Provide the comparison service.
@@ -395,6 +404,7 @@ Reports = Annotated[ReportServices, Depends(report_services)]
 Skills = Annotated[SkillServices, Depends(skill_services)]
 Comparisons = Annotated[ComparerService, Depends(comparer_service)]
 Access = Annotated[AccessService, Depends(access_service)]
+Recon = Annotated[ReconService, Depends(recon_service)]
 Assets = Annotated[AssetServices, Depends(asset_services)]
 Connections = Annotated[AgentServices, Depends(agent_services)]
 Providers = Annotated[ProviderServices, Depends(provider_services)]

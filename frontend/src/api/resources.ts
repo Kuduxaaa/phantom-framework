@@ -30,6 +30,7 @@ import type {
 } from './reportTypes'
 import type { Comparison, ComparisonCreate, ComparisonUpdate, WorkingUpdate } from './comparerTypes'
 import type { AccessCheck, AccessCheckCreate, AccessCheckSummary, AccessCheckUpdate, AccessExpectation, AccessFinding, AccessPreview, AccessRow, AccessSelection } from './accessTypes'
+import type { ReconFinding, ReconRun, ReconSummary } from './reconTypes'
 import type {
   AgentRead, AuditPage, AuditQuery, ConnectionsStatus, PermissionModel, TokenCreate, TokenIssued, TokenRead, TokenUpdate, AuditIntegrity,
 } from './connectionsTypes'
@@ -250,7 +251,7 @@ export const scansApi = {
   resume: (vaultId: number, id: number) => http.post<Scan>(`/vaults/${vaultId}/scans/${id}/resume`),
   cancel: (vaultId: number, id: number) => http.post<Scan>(`/vaults/${vaultId}/scans/${id}/cancel`),
   remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/scans/${id}`),
-  compare: (vaultId: number, id: number, otherId?: number) => http.get<ScanComparison>(`/vaults/${vaultId}/scans/${id}/compare${otherId === undefined ? '' : `?other_id=${otherId}`}`),
+  compare: (vaultId: number, id: number, otherId?: number) => http.get<ScanComparison>(`/vaults/${vaultId}/scans/${id}/compare`, { other_id: otherId }),
   rerun: (vaultId: number, id: number) => http.post<Scan>(`/vaults/${vaultId}/scans/${id}/rerun`),
   schedules: (vaultId: number) => http.get<ScanSchedule[]>(`/vaults/${vaultId}/scan-schedules`),
   createSchedule: (vaultId: number, input: { target_id: number; url?: string | null; config: unknown; every_hours: number; name?: string }) =>
@@ -473,6 +474,15 @@ export const comparerApi = {
   get: (vaultId: number, id: number) => http.get<Comparison>(`/vaults/${vaultId}/comparisons/${id}`),
   update: (vaultId: number, id: number, input: ComparisonUpdate) => http.patch<Comparison>(`/vaults/${vaultId}/comparisons/${id}`, input),
   remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/comparisons/${id}`),
+}
+
+export const reconApi = {
+  list: (vaultId: number) => http.get<ReconSummary[]>(`/vaults/${vaultId}/recon`),
+  start: (vaultId: number, input: { host: string; active: boolean }) => http.post<ReconRun>(`/vaults/${vaultId}/recon`, input),
+  get: (vaultId: number, id: number) => http.get<ReconRun>(`/vaults/${vaultId}/recon/${id}`),
+  cancel: (vaultId: number, id: number) => http.post<ReconRun>(`/vaults/${vaultId}/recon/${id}/cancel`),
+  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/recon/${id}`),
+  recordFinding: (vaultId: number, id: number, check: string) => http.post<ReconFinding>(`/vaults/${vaultId}/recon/${id}/findings`, { check }),
 }
 
 export const accessApi = {

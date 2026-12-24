@@ -37,6 +37,7 @@ export const WORKSPACE: NavItem[] = [
   item('scans',      'scan',      'shell.nav.scans',      '/scans',      'G S'),
   item('findings',   'bug',       'shell.nav.findings',   '/findings',   'G F'),
   item('assets',     'globe',     'shell.nav.assets',     '/assets',     'G D'),
+  item('recon',      'crosshair', 'shell.nav.recon',      '/recon',      'G C'),
   item('notes',      'note',      'shell.nav.notes',      '/notes',      'G N'),
   item('files',      'folder',    'shell.nav.files',      '/files',      'G E'),
   item('reports',    'report',    'shell.nav.reports',    '/reports',    'G R'),
@@ -95,7 +96,7 @@ const TARGETS: NavGroup = {
   id:   'targets',
   icon: 'target',
   get label() { return t('shell.nav.targets') },
-  tabs: [tab('targets', 'shell.group.added'), tab('assets', 'shell.group.discovered')],
+  tabs: [tab('targets', 'shell.group.added'), tab('assets', 'shell.group.discovered'), tab('recon', 'shell.group.recon')],
 }
 
 const SHELF: NavGroup = {

@@ -7,20 +7,21 @@ built yet.
 
 ### RECON — Reconnaissance module [P1]
 
-The parts that exist today (subdomains, name resolution, common ports,
-certificates, web services) are separate actions in Assets › Discover. This
-section makes recon a place of its own and adds what is missing.
+Recon is a page of its own ([Recon](../guides/recon.md)); the separate
+actions in Assets › Discover stay for work across the whole inventory.
 
-- [ ] A Recon page: enter one host, get one readable page about it, with each step's progress shown while it runs and a scan of the host one click away.
-- [ ] Technologies of a host with versions, matched to known vulnerabilities through INTEL once it exists.
-- [ ] TLS: certificate chain, name match, expiry and key, accepted protocol versions and forward secrecy.
-- [ ] DNS and email security: all record types in one view, with checks of SPF, DKIM, DMARC, CAA and DNSSEC.
-- [ ] Historical URLs from public web archives, which can seed the crawler.
-- [ ] Subdomain takeover: names that point to a service nobody claims, reported as suspected until proven.
-- [ ] Domain registration (RDAP): registrar, dates and name servers.
-- [ ] A Subdomains page: which names are live, their address, status and title, whether they were scanned, and a bulk scan of the chosen ones that are in scope.
-- [ ] Keep passive lookups apart from steps that send requests to the target; the latter go through scope, engagement rules and the emergency stop.
-- [ ] Results join Assets, issues become findings, and the agent can read them.
+- [x] A Recon page: enter one host, get one readable page about it, with each step's progress shown while it runs and a scan of the host one click away.
+- [x] Technologies of a host, with the versions it shows.
+- [ ] Match those versions to known vulnerabilities through INTEL once it exists.
+- [x] TLS: certificate trust, name match, expiry and key, accepted protocol versions and forward secrecy.
+- [x] DNS and email security: all record types in one view, with checks of SPF, DKIM, DMARC, CAA and DNSSEC.
+- [x] Historical URLs from public web archives, which join Assets.
+- [ ] Seed the crawler with the historical URLs.
+- [x] Subdomain takeover: names that point to a service nobody claims, reported as suspected until proven.
+- [x] Domain registration (RDAP): registrar, dates and name servers.
+- [x] A Subdomains list: which names are live, their address, status and title, whether they were scanned, and a bulk scan of the chosen ones that are in scope.
+- [x] Keep passive lookups apart from steps that send requests to the target; the latter go through scope, engagement rules and the emergency stop.
+- [x] Results join Assets, issues become findings, and the agent can read them.
 
 ### CODE — AI source code review [P1]
 

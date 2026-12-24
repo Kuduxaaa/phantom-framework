@@ -61,6 +61,7 @@ class SafetyService(BaseService):
             'attacks':  await self.pause_attacks(),
             'repeater': self.container.repeater.cancel_all(),
             'access':   self.container.access.cancel_all(),
+            'recon':    await self.container.recon.cancel_all(),
         }
 
         return await self.container.safety.halt(reason, stopped)

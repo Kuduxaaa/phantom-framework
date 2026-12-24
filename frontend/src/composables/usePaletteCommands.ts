@@ -106,6 +106,7 @@ export function usePaletteCommands(query: Ref<string>) {
       { id: 'go-vaults', group: 'Navigate', label: t('palette.go.vaults'), kbd: 'G V', icon: 'grid', run: nav('/overview') },
       { id: 'go-targets', group: 'Navigate', label: t('palette.go.targets'), kbd: 'G T', icon: 'target', run: nav('/targets') },
       { id: 'go-findings', group: 'Navigate', label: t('palette.go.findings'), kbd: 'G F', icon: 'bug', run: nav('/findings') },
+      { id: 'go-recon', group: 'Navigate', label: t('palette.go.recon'), kbd: 'G C', icon: 'crosshair', run: nav('/recon') },
       { id: 'go-scans', group: 'Navigate', label: t('palette.go.scans'), kbd: 'G S', icon: 'scan', run: nav('/scans') },
       { id: 'go-sigs', group: 'Navigate', label: t('palette.go.signatures'), kbd: 'G I', icon: 'signature', run: nav('/signatures') },
       { id: 'go-skills', group: 'Navigate', label: t('palette.go.skills'), kbd: 'G K', icon: 'skill', run: nav('/skills') },

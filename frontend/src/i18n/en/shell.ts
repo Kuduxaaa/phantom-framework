@@ -17,6 +17,7 @@ const shell = {
     scans:      'Scans',
     findings:   'Findings',
     assets:     'Assets',
+    recon:      'Recon',
     signatures: 'Signatures',
     skills:     'Skills',
     files:      'Files',
@@ -32,6 +33,7 @@ const shell = {
   group: {
     added:      'Added',
     discovered: 'Discovered',
+    recon:      'Recon',
     library:    'Library',
     signatures: 'Signatures',
     skills:     'Skills',
@@ -45,7 +47,7 @@ const shell = {
     resume:   'Resume active work',
     resumed:  'Active work allowed again; paused attacks stay paused',
     stop:     'Stop all active work',
-    stopSub:  'Cancel scans, pause attacks, cancel sends',
+    stopSub:  'Cancel scans and recon, pause attacks, cancel sends',
     stopped:  'Everything active was stopped',
   },
 
