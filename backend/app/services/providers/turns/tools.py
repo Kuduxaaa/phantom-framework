@@ -34,6 +34,11 @@ SET_BY_PHANTOM = ('vault_id', 'conversation_id')
 
 RESULT_LIMIT = 24_000
 
+SELF_GATED = frozenset({'browser_open', 'browser_act', 'browser_prove'})
+"""
+Tools that ask the user themselves, for the one step that needs it.
+"""
+
 BINARY_KEYS = ('body_base64', 'content_base64', 'raw_base64')
 
 
@@ -72,6 +77,9 @@ class Capability:
         """
         Whether a call waits for the user's approval.
         """
+
+        if self.name in SELF_GATED:
+            return False
 
         return needs_approval(self.need, self.destructive, self.open_world, auto_approve)
 

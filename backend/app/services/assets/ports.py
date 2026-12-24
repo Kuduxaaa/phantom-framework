@@ -18,14 +18,13 @@ import ipaddress
 from dataclasses import dataclass, field
 from typing import Any, List, Optional, Tuple
 
-from sqlalchemy import select
 
 from app.core.assets.ports import PORTS, HostPorts, nmap_xml, scan
 from app.core.assets.types import AssetType
 from app.core.exceptions import PhantomError
 from app.core.scope_patterns import join_port
 from app.core.scope_resolve import resolved_refusal
-from app.models.research_asset import ResearchAsset
+from app.repositories.reach import reachable
 from app.schemas.assets import ImportRequest, ImportResult
 from app.services.assets.resolve import lookup
 
@@ -56,19 +55,7 @@ async def in_scope_hosts(session: Any, vault_id: int, wanted: Optional[List[str]
     The vault's in-scope hosts to scan, those asked for or all.
     """
 
-    rows = await session.execute(
-        select(ResearchAsset.value)
-        .where(ResearchAsset.vault_id == vault_id)
-        .where(ResearchAsset.asset_type.in_([AssetType.DOMAIN.value, AssetType.SUBDOMAIN.value, AssetType.IP.value]))
-        .where(ResearchAsset.scope == 'in')
-    )
-    hosts = sorted({str(value).strip('.').lower() for (value,) in rows.all() if value and not str(value).startswith('*')})
-
-    if wanted is not None:
-        allowed = set(hosts)
-        hosts = [name for name in dict.fromkeys(item.strip('.').lower() for item in wanted) if name in allowed]
-
-    return hosts[:MAX_HOSTS]
+    return (await reachable(session, vault_id, (AssetType.DOMAIN.value, AssetType.SUBDOMAIN.value, AssetType.IP.value), wanted))[:MAX_HOSTS]
 
 
 async def address_of(name: str) -> Optional[str]:

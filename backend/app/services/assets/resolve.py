@@ -32,11 +32,10 @@ import dns.resolver
 from dataclasses import dataclass, field
 from typing import Iterable, List, Optional, Tuple
 
-from sqlalchemy import select
 
 from app.core.assets.subdomain_words import WORDS
 from app.core.assets.types import AssetType
-from app.models.research_asset import ResearchAsset
+from app.repositories.reach import reachable
 from app.schemas.assets import ImportRequest, ImportResult
 
 
@@ -165,19 +164,7 @@ async def in_scope_names(session, vault_id: int, wanted: Optional[List[str]]) ->
     asked for, or all of them; at most MAX_NAMES.
     """
 
-    rows = await session.execute(
-        select(ResearchAsset.value)
-        .where(ResearchAsset.vault_id == vault_id)
-        .where(ResearchAsset.asset_type.in_([AssetType.DOMAIN.value, AssetType.SUBDOMAIN.value]))
-        .where(ResearchAsset.scope == 'in')
-    )
-    names = sorted({str(value).strip('.').lower() for (value,) in rows.all() if value and not str(value).startswith('*')})
-
-    if wanted is not None:
-        allowed = set(names)
-        names = [name for name in dict.fromkeys(item.strip('.').lower() for item in wanted) if name in allowed]
-
-    return names[:MAX_NAMES]
+    return (await reachable(session, vault_id, (AssetType.DOMAIN.value, AssetType.SUBDOMAIN.value), wanted))[:MAX_NAMES]
 
 
 async def resolve_vault(facade, vault_id: int, wanted: Optional[List[str]]) -> Tuple[Resolution, Optional[ImportResult]]:
@@ -223,19 +210,7 @@ async def in_scope_domains(session, vault_id: int, wanted: Optional[List[str]]) 
     most MAX_DOMAINS.
     """
 
-    rows = await session.execute(
-        select(ResearchAsset.value)
-        .where(ResearchAsset.vault_id == vault_id)
-        .where(ResearchAsset.asset_type == AssetType.DOMAIN.value)
-        .where(ResearchAsset.scope == 'in')
-    )
-    domains = sorted({str(value).strip('.').lower() for (value,) in rows.all() if value and not str(value).startswith('*')})
-
-    if wanted is not None:
-        allowed = set(domains)
-        domains = [name for name in dict.fromkeys(item.strip('.').lower() for item in wanted) if name in allowed]
-
-    return domains[:MAX_DOMAINS]
+    return (await reachable(session, vault_id, (AssetType.DOMAIN.value,), wanted))[:MAX_DOMAINS]
 
 
 async def discover(domains: Iterable[str], words: Iterable[str] = WORDS) -> Discovery:

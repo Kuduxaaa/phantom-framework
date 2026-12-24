@@ -39,12 +39,14 @@ from app.core.signatures.compiler import compile_signature
 from app.core.signatures.payload_refs import MAX_VALUES as MAX_REF_VALUES, collection_refs, resolve
 from app.engines import FindingReport, ScanContext
 from app.core.exceptions import NotFoundError
+from app.core.scope import extract_host
 from app.core.sessions.profile import ProfileValues
 from app.engines.http import ScopedHTTPClient, SessionRejected
 from app.engines.registry import EngineRegistry
 from app.models import Finding, Scan, ScanStatus, Signature, Target, TargetStatus
 from app.models.scan import ACTIVE_STATUSES
 from app.repositories import PayloadCollectionRepository, PayloadItemRepository, ScanRepository, SignatureRepository
+from app.repositories.reach import scan_policy
 from app.schemas.scan import ScanRead
 from app.services.finding_service import FindingService
 from app.services.session_profile_service import SessionProfileService
@@ -144,6 +146,7 @@ class ScanRunner:
         self.engagement: Optional[Any] = None
         self.settings: Optional[Any] = None
         self.oob: Optional[Any] = None
+        self.pages: Optional[Any] = None
 
     async def start(self) -> None:
         """
@@ -483,8 +486,10 @@ class ScanRunner:
 
         history = ScanHistoryRecorder(self._session_factory, self._bus, vault.id, vault.scope) if http_options.get('record_history') else None
 
+        bounds = scan_policy(vault.scope, extract_host(config['url']))
+
         http = ScopedHTTPClient(
-            vault.scope,
+            bounds,
             admission        = admission,
             recorder         = history.record if history is not None else None,
             gate             = state.go.wait,
@@ -516,6 +521,11 @@ class ScanRunner:
             if profile is not None:
                 await self._log(state, 'info', 'Signing in with the chosen session account')
 
+            if self.pages is not None and await asyncio.to_thread(self.pages.available):
+                context.inputs['browse'] = lambda start, limit: self.pages.crawl(
+                    vault.id, start, bounds, limit, record=history is not None, headers=dict(http_options.get('headers', {})), profile=profile, admission=admission, gate=state.go.wait,
+                )
+
             engines = self._registry.pipeline(list(config.get('engines', [])))
 
             if 'signature' in config.get('engines', []):
@@ -533,7 +543,7 @@ class ScanRunner:
 
             if http.blocked_hosts:
                 summary['blocked_hosts'] = sorted(http.blocked_hosts)
-                await self._log(state, 'warn', f'Refused {len(http.blocked_hosts)} out-of-scope host(s)')
+                await self._log(state, 'warn', f'Refused {len(http.blocked_hosts)} host(s) outside this scan')
 
             completed = True
             await self._log(state, 'info', f'Signatures done: {len(state.confirmed_ids)} finding(s) so far')

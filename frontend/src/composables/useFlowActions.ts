@@ -107,7 +107,7 @@ export function useFlowActions(): FlowActions {
 
     try {
       await vaults.update(vault.id, { scope_rules: change({ in: [...vault.scope_rules.in], out: [...vault.scope_rules.out] }) })
-      ui.notify(message)
+      ui.notify(vault.scope_enabled ? message : `${message} (scope is off)`)
     } catch (error) {
       ui.fail(error)
     }

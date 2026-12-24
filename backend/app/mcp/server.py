@@ -58,10 +58,13 @@ scanner, findings). These tools act on the live workstation the user has
 open: changes appear in their interface immediately.
 
 Work is organised in vaults, one per program or engagement. Almost every
-tool takes a vault_id: start with vault_list (or system_info). A vault's
-scope rules decide which hosts may be added as targets, scanned or
-replayed; out-of-scope actions fail with error code "out_of_scope". Never
-try to work around scope, and only test what the user is authorised to test.
+tool takes a vault_id: start with vault_list (or system_info). While a
+vault's scope_enabled is true, its rules decide which hosts may be added
+as targets, scanned or replayed, and the rest fail with error code
+"out_of_scope"; never try to work around that. While it is false, send
+requests only to the vault's targets and to hosts the user named: a host
+found in captured data is not one of them. Only test what the user is
+authorised to test.
 
 Typical flows:
 - Recon: proxy_start(vault) -> the user browses -> flow_list / flow_hosts ->

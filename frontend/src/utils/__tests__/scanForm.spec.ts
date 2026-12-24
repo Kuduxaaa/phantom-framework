@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultUrl, parseHeaders, scopedPort, toInt, toggle } from '../scanForm'
+import { hostOfUrl, startUrl, defaultUrl, parseHeaders, scopedPort, toInt, toggle } from '../scanForm'
 
 describe('scan form helpers', () => {
   it('builds the default start URL', () => {
@@ -14,6 +14,19 @@ describe('scan form helpers', () => {
 
     expect(defaultUrl(target, { scheme: 'http', host: '127.0.0.1', port: 8098 })).toBe('http://127.0.0.1:8098/')
     expect(defaultUrl(target, { scheme: 'http', host: '127.0.0.1', port: 80 })).toBe('http://127.0.0.1/')
+  })
+
+  it('reads what was typed as an address and its host', () => {
+    expect(startUrl('shop.example.com/a')).toBe('https://shop.example.com/a')
+    expect(startUrl('localhost:3000')).toBe('http://localhost:3000')
+    expect(startUrl('10.0.0.5')).toBe('http://10.0.0.5')
+    expect(startUrl(' http://a.test ')).toBe('http://a.test')
+    expect(hostOfUrl('Shop.Example.com:8443/a')).toBe('shop.example.com')
+    expect(hostOfUrl('http://[::1]:8080/')).toBe('::1')
+
+    for (const text of ['', 'not a host', 'ftp://a.test', '*.example.com', 'javascript:alert(1)']) {
+      expect(hostOfUrl(text)).toBe('')
+    }
   })
 
   it('toggles list membership', () => {

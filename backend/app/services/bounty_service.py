@@ -850,6 +850,7 @@ class BountyService(BaseService):
             platform      = PLATFORMS.get(program.provider, PlatformType.CUSTOM),
             target_domain = domain,
             program_url   = program.url,
+            scope_enabled = True,
         ))
         program.vault_id = vault.id
         await self.session.flush()

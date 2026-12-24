@@ -31,7 +31,9 @@ from app.services.setting_service import SettingService
 
 SETTING = 'agents.approvals'
 
-OPERATIONS = frozenset({'scan', 'attack'})
+OPERATIONS = frozenset({'scan', 'attack', 'browser'})
+
+VERBS = {'scan': 'scan', 'attack': 'run an Intruder attack against', 'browser': 'change something on'}
 
 PENDING_FOR = timedelta(hours=24)
 
@@ -55,11 +57,12 @@ async def stored_mode(session: AsyncSession, default: str) -> str:
     return value if value in ('ask', 'allowed') else 'ask'
 
 
-async def gate(session_factory: async_sessionmaker[AsyncSession], bus: Any, default: str, vault_id: int, operation: str, host: Optional[str]) -> None:
+async def gate(session_factory: async_sessionmaker[AsyncSession], bus: Any, default: str, vault_id: int, operation: str, host: Optional[str], detail: Optional[str] = None) -> None:
     """
     Let an agent's active operation through when it needs no approval or
     holds an unused one (which is spent); otherwise keep a request and
-    refuse.
+    refuse. `detail` says what exactly is asked (a browser step); an
+    approval covers that and nothing else.
 
     Raises:
         ApprovalRequiredError: The user has not approved it yet.
@@ -80,6 +83,10 @@ async def gate(session_factory: async_sessionmaker[AsyncSession], bus: Any, defa
         token = TestingApproval.token_id.is_(None) if principal.token_id is None else TestingApproval.token_id == principal.token_id
         same = (TestingApproval.vault_id == vault_id, TestingApproval.operation == operation, TestingApproval.host == host, token)
 
+        if detail is not None:
+            detail = detail[:300]
+            same = (*same, TestingApproval.detail == detail)
+
         approved = (await session.execute(
             select(TestingApproval).where(*same, TestingApproval.status == 'approved', TestingApproval.decided_at >= moment - USE_WITHIN).order_by(TestingApproval.id).limit(1)
         )).scalar_one_or_none()
@@ -89,6 +96,9 @@ async def gate(session_factory: async_sessionmaker[AsyncSession], bus: Any, defa
             await session.commit()
 
             return
+
+        if principal.prompted:
+            raise ApprovalRequiredError(f'The user has to approve this first: {detail or operation}', details={'operation': operation, 'host': host, 'detail': detail})
 
         pending = (await session.execute(
             select(TestingApproval).where(*same, TestingApproval.status == 'pending', TestingApproval.expires_at > moment).order_by(TestingApproval.id.desc()).limit(1)
@@ -100,6 +110,7 @@ async def gate(session_factory: async_sessionmaker[AsyncSession], bus: Any, defa
                 vault_id    = vault_id,
                 operation   = operation,
                 host        = host,
+                detail      = detail,
                 token_id    = principal.token_id,
                 agent_id    = principal.agent_id,
                 agent_label = label[:120],
@@ -110,15 +121,13 @@ async def gate(session_factory: async_sessionmaker[AsyncSession], bus: Any, defa
             session.add(pending)
             await session.commit()
 
-            verb = 'scan' if operation == 'scan' else 'run an Intruder attack against'
-
-            await notify(session, bus, vault_id, 'agent_approval', f'An agent asks to {verb} {host}', f'{label} is waiting for your approval in Settings > Privacy.', '/settings?section=privacy', f'agent_approval:{pending.id}')
+            await notify(session, bus, vault_id, 'agent_approval', f'An agent asks to {VERBS[operation]} {host}', f'{f"{detail}. " if detail else ""}{label} is waiting for your approval in Settings > Privacy.', '/settings?section=privacy', f'agent_approval:{pending.id}')
 
             if bus is not None:
                 await bus.emit(EVENT, {'id': pending.id, 'status': 'pending'}, vault_id=vault_id)
 
         raise ApprovalRequiredError(
-            f"Starting this {operation} needs the user's approval; the request is waiting in Settings > Privacy. Try again once it is approved.",
+            f"{'This step' if operation == 'browser' else f'Starting this {operation}'} needs the user's approval; the request is waiting in Settings > Privacy. Try again once it is approved.",
             details = {'approval_id': pending.id, 'operation': operation, 'host': host, 'status': 'pending'},
         )
 

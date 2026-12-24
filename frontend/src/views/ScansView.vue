@@ -19,12 +19,10 @@ import PScanTable from '@/components/scans/PScanTable.vue'
 import { useRouteObject } from '@/composables/useRouteObject'
 import { useScanView } from '@/composables/useScanView'
 import { useScansStore } from '@/stores/scans'
-import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
 import { counted } from '@/utils/scanView'
 
 const scans = useScansStore()
-const targets = useTargetsStore()
 const ui = useUiStore()
 
 const { id, open } = useRouteObject('/scans', {
@@ -57,7 +55,7 @@ const earlier = computed(() => scans.items.filter((item) => item.id !== latest.v
       <div v-else-if="id === null && scans.items.length" key="list" class="p-page">
         <div class="p-page__body">
           <PPageHead title="Scans" :hint="hint">
-            <PButton variant="primary" @click="ui.open(targets.items.length ? 'scan' : 'target')">
+            <PButton variant="primary" @click="ui.open('scan')">
               <template #icon><PIcon name="plus" :size="12" /></template>
               New scan
             </PButton>
@@ -81,18 +79,12 @@ const earlier = computed(() => scans.items.filter((item) => item.id !== latest.v
       <PEmptyTorii as="h1"
         v-else
         title="No scans yet"
-        :hint="targets.items.length
-          ? 'Crawl a target and run signatures against what it finds. Output streams here live.'
-          : 'Scans run against targets. Add one here to get started.'"
+        hint="Paste a URL, pick what to run, and go. Output streams here live."
       >
         <template #action>
-          <PButton v-if="targets.items.length" variant="accent" @click="ui.open('scan')">
+          <PButton variant="accent" @click="ui.open('scan')">
             <template #icon><PIcon name="scan" :size="12" /></template>
             Start a scan
-          </PButton>
-          <PButton v-else variant="accent" @click="ui.open('target')">
-            <template #icon><PIcon name="plus" :size="12" /></template>
-            Add a target first
           </PButton>
         </template>
       </PEmptyTorii>

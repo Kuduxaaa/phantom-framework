@@ -20,7 +20,9 @@ from sqlalchemy import select
 
 from app.core.exceptions import PhantomError
 from app.core.assets.types import AssetType
+from app.models import Vault
 from app.models.research_asset import ResearchAsset
+from app.repositories.reach import own_policy
 from app.schemas.assets import SyncResult
 from app.schemas.proxy import ReplayRequest
 from app.services.assets.ports import in_scope_hosts
@@ -50,14 +52,15 @@ WEB = {'http': 'http', 'https': 'https', 'http-proxy': 'http', 'https-alt': 'htt
 
 async def web_services(session: Any, vault_id: int) -> Dict[str, List[str]]:
     """
-    The URLs of the vault's in-scope web services, by host.
+    The URLs of the web services the vault may ask by itself, by host.
     """
+
+    policy = await own_policy(session, await session.get(Vault, vault_id))
 
     rows = await session.execute(
         select(ResearchAsset.attributes)
         .where(ResearchAsset.vault_id == vault_id)
         .where(ResearchAsset.asset_type == AssetType.SERVICE.value)
-        .where(ResearchAsset.scope == 'in')
     )
     found: Dict[str, List[str]] = {}
 
@@ -68,6 +71,10 @@ async def web_services(session: Any, vault_id: int) -> Dict[str, List[str]]:
 
         if scheme and host and attributes.get('port'):
             bracketed = f'[{host}]' if ':' in host else host
+
+            if not policy.covers_host(f'{bracketed}:{int(attributes["port"])}'):
+                continue
+
             found.setdefault(host, []).append(f'{scheme}://{bracketed}:{int(attributes["port"])}/')
 
     return found

@@ -61,6 +61,7 @@ export interface Vault {
   target_domain: string
   program_url: string | null
   scope_rules: ScopeRules
+  scope_enabled: boolean
   avatar_color?: string | null
   avatar_version?: number | null
   created_at: string | null
@@ -74,6 +75,7 @@ export interface VaultInput {
   target_domain: string
   program_url?: string | null
   scope_rules?: ScopeRules
+  scope_enabled?: boolean
   avatar_color?: string
 }
 
@@ -153,7 +155,7 @@ export interface Finding {
   app_version?: string | null
   external_report_id?: number | null
   scope_version?: number | null
-  scope_rules?: { in: string[]; out: string[] } | null
+  scope_rules?: { in: string[]; out: string[]; enabled?: boolean } | null
   scope_in?: boolean | null
   duplicate_of_id?: number | null
   cwe_id: string | null
@@ -203,7 +205,7 @@ export interface FindingPatch {
 
 export interface ScanConfig {
   engines: string[]
-  crawl: { depth: number; max_pages: number }
+  crawl: { depth: number; max_pages: number; browser?: boolean }
   signatures: { ids: string[]; tags: string[]; severities: Severity[] }
   http: { concurrency: number; timeout: number; follow_redirects: boolean; record_history?: boolean; headers: Record<string, string>; session_profile_id?: number | null }
   access?: { enabled: boolean }

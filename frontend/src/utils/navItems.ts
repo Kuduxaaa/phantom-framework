@@ -38,9 +38,12 @@ export const WORKSPACE: NavItem[] = [
   item('findings',   'bug',       'shell.nav.findings',   '/findings',   'G F'),
   item('assets',     'globe',     'shell.nav.assets',     '/assets',     'G D'),
   item('recon',      'crosshair', 'shell.nav.recon',      '/recon',      'G C'),
+  item('browser',    'browser',   'shell.nav.browser',    '/browser',    'G B'),
+  item('team',       'graph',     'shell.nav.team',       '/team',       'G M'),
   item('notes',      'note',      'shell.nav.notes',      '/notes',      'G N'),
   item('files',      'folder',    'shell.nav.files',      '/files',      'G E'),
   item('reports',    'report',    'shell.nav.reports',    '/reports',    'G R'),
+  item('programs',   'briefcase',     'shell.nav.programs',   '/programs',   'G O'),
   item('workflows',  'workflow',  'shell.nav.workflows',  '/workflows',  'G W'),
 ]
 
@@ -60,12 +63,6 @@ export const PRIMARY: NavItem[] = [...WORKSPACE, ...LIBRARY]
 export const SETTINGS: NavItem = item('settings', 'settings', 'shell.nav.settings', '/settings', 'G ,')
 
 const pick = (...ids: ViewKey[]): NavItem[] => ids.map((id) => PRIMARY.find((nav) => nav.id === id) as NavItem)
-
-/**
- * The modules always in the sidebar, beside the agent's conversations:
- * captured traffic with its tools, and findings.
- */
-export const MAIN: NavItem[] = pick('proxy', 'findings')
 
 /**
  * One tab of a group: the module it opens and its name inside the group.
@@ -109,9 +106,15 @@ const SHELF: NavGroup = {
 export const GROUPS: NavGroup[] = [TARGETS, SHELF]
 
 /**
+ * The places always in the sidebar, beside the agent's conversations:
+ * captured traffic with its tools, the targets and the findings.
+ */
+export const MAIN: (NavItem | NavGroup)[] = [...pick('proxy'), TARGETS, ...pick('findings')]
+
+/**
  * What "More" lists, in order.
  */
-export const MORE: (NavItem | NavGroup)[] = [...pick('vaults'), TARGETS, ...pick('scans', 'workflows', 'notes', 'files', 'reports'), SHELF]
+export const MORE: (NavItem | NavGroup)[] = [...pick('vaults', 'scans', 'team', 'browser', 'programs', 'workflows', 'notes', 'files', 'reports'), SHELF]
 
 /**
  * The group a module belongs to, if any.

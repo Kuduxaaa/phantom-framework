@@ -3,10 +3,14 @@
  * The tabs of a group of modules (Targets: added and discovered; Library:
  * signatures, skills and payloads), at the top of the page's list. Each
  * is a link to its module, and the open one is remembered for next time.
+ * Shown only while the sidebar, which lists the same pages, is folded or
+ * behind the menu of a narrow window.
  */
 
-import { watch } from 'vue'
+import { computed, watch } from 'vue'
 import { useGroupTab } from '@/composables/useGroupTab'
+import { useSidebarPanel } from '@/composables/usePanels'
+import { useViewport } from '@/composables/useViewport'
 import type { NavGroup } from '@/utils/navItems'
 
 interface Props {
@@ -17,6 +21,10 @@ interface Props {
 const props = defineProps<Props>()
 
 const { remember } = useGroupTab()
+const { narrow } = useViewport()
+const sidebar = useSidebarPanel()
+
+const needed = computed<boolean>(() => narrow.value || sidebar.collapsed.value)
 
 watch(() => props.view, (view) => {
   if (props.group.tabs.some((tab) => tab.id === view)) {
@@ -26,7 +34,7 @@ watch(() => props.view, (view) => {
 </script>
 
 <template>
-  <nav class="p-group-tabs" :aria-label="group.label">
+  <nav v-show="needed" class="p-group-tabs" :aria-label="group.label">
     <RouterLink v-for="tab in group.tabs" :key="tab.id" :to="tab.path" :class="{ 'is-active': tab.id === view }" :aria-current="tab.id === view ? 'page' : undefined">{{ tab.label }}</RouterLink>
   </nav>
 </template>

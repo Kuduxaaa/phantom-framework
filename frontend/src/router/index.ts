@@ -60,6 +60,30 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/ReconView.vue'),
   },
   {
+    path: '/browser/live/:session?',
+    name: 'browser-live',
+    meta: { title: 'Live view', standalone: true },
+    component: () => import('@/views/BrowserLiveView.vue'),
+  },
+  {
+    path: '/programs',
+    name: 'programs',
+    meta: { title: 'Programs' },
+    component: () => import('@/views/ProgramsView.vue'),
+  },
+  {
+    path: '/team/:id(\\d+)?',
+    name: 'team',
+    meta: { title: 'Team' },
+    component: () => import('@/views/TeamView.vue'),
+  },
+  {
+    path: '/browser',
+    name: 'browser',
+    meta: { title: 'Browser' },
+    component: () => import('@/views/BrowserView.vue'),
+  },
+  {
     path: '/scans/:id(\\d+)?',
     name: 'scans',
     meta: { title: 'Scans' },

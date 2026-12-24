@@ -2,16 +2,20 @@
 /**
  * Footer actions of the finding inspector: ask the agent, and the one
  * next step of the finding: mark it validated, then write its report.
- * Re-test, mark reported and delete, confirmed in place, are in the ⋯ menu.
+ * For script injection, the menu opens the address in the research
+ * browser to see the code run. Re-test, mark reported and delete, confirmed in place, are in the ⋯ menu.
  */
 
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import PButton from '@/components/atoms/PButton.vue'
 import PAskAgent from '@/components/agent/PAskAgent.vue'
 import PMoreMenu from '@/components/molecules/PMoreMenu.vue'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import type { FindingInspectorState } from '@/composables/useFindingInspector'
+import { driveApi } from '@/api/resources'
+import { useUiStore } from '@/stores/ui'
+import { useVaultsStore } from '@/stores/vaults'
 import type { Finding } from '@/types'
 
 interface Props {
@@ -25,6 +29,31 @@ const router = useRouter()
 
 const validated = computed<boolean>(() => props.finding.status === 'VALIDATED')
 const open = computed<boolean>(() => ['SUSPECTED', 'NEW', 'TRIAGING', 'REOPENED'].includes(props.finding.status))
+
+const ui = useUiStore()
+const vaults = useVaultsStore()
+const proving = ref<boolean>(false)
+
+const provable = computed<boolean>(() => props.finding.cwe_id === 'CWE-79' && /^https?:/.test(props.finding.affected_url))
+
+async function prove(): Promise<void> {
+  if (vaults.activeId === null || proving.value) {
+    return
+  }
+
+  proving.value = true
+  ui.notify('Opening it in the browser…')
+
+  try {
+    const proof = await driveApi.prove(vaults.activeId, props.finding.id)
+
+    ui.notify(proof.proven ? `${proof.message}. The picture is with the finding.` : proof.message)
+  } catch (error) {
+    ui.fail(error)
+  } finally {
+    proving.value = false
+  }
+}
 
 function write(): void {
   void router.push({ name: 'reports', query: { finding: String(props.finding.id) } })
@@ -47,6 +76,7 @@ function write(): void {
 
         <PMoreMenu>
           <DropdownMenuItem @select="state.retest">Re-test…</DropdownMenuItem>
+          <DropdownMenuItem v-if="provable" :disabled="proving" @select="prove">Prove it in the browser</DropdownMenuItem>
           <DropdownMenuItem v-if="!validated" @select="write">Write report…</DropdownMenuItem>
           <DropdownMenuItem v-if="finding.status !== 'REPORTED'" @select="state.patch({ status: 'REPORTED' }, 'Finding marked as reported')">Mark reported</DropdownMenuItem>
           <DropdownMenuSeparator />

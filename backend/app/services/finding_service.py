@@ -124,7 +124,7 @@ def scope_values(vault: Optional[Vault], url: Optional[str]) -> Dict[str, Any]:
 
     return {
         'scope_version': vault.policy_version,
-        'scope_rules':   dict(vault.scope_rules or {}),
+        'scope_rules':   vault.effective_scope,
         'scope_in':      vault.scope.allows(url) if url else None,
     }
 

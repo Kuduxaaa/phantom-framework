@@ -77,6 +77,10 @@ async function decide(action: ApprovalAction, item: TestingApproval): Promise<vo
 }
 
 function what(item: TestingApproval): string {
+  if (item.operation === 'browser') {
+    return t('settings.approvals.browser', { host: item.host, detail: item.detail ?? '' })
+  }
+
   return t(item.operation === 'scan' ? 'settings.approvals.scan' : 'settings.approvals.attack', { host: item.host })
 }
 </script>

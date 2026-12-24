@@ -48,12 +48,15 @@ export type IconName =
   | 'arrow-up'
   | 'arrow-down'
   | 'play'
+  | 'power'
+  | 'browser'
   | 'pause'
   | 'stop'
   | 'dot'
   | 'close'
   | 'copy'
   | 'external'
+  | 'briefcase'
   | 'globe'
   | 'lock'
   | 'layers'
@@ -128,10 +131,13 @@ export const ICON_PATHS: Record<IconName, string> = {
   'arrow-down':  '<path d="M12 5v14"/><path d="m5 12 7 7 7-7"/>',
   play: '<path d="M6 4l14 8-14 8z"/>',
   pause: '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>',
+  browser: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9h17"/><path d="M6.5 6.8h.01M9 6.8h.01"/>',
+  power: '<path d="M12 3.5v8"/><path d="M6.8 6.8a7.4 7.4 0 1 0 10.4 0"/>',
   stop: '<rect x="5" y="5" width="14" height="14"/>',
   dot: '<circle cx="12" cy="12" r="3" fill="currentColor"/>',
   close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   copy: '<rect x="9" y="9" width="11" height="11" rx="1.5"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/>',
+  briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M3 12.5h18"/>',
   external: '<path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/>',
   lock: '<rect x="4" y="11" width="16" height="10" rx="1.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',

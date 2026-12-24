@@ -162,7 +162,7 @@ class FlowWriter:
 
                     continue
 
-                flow = ProxyFlow(**flow_values(exchange, vault_id, policy, label=self._capture.session_label))
+                flow = ProxyFlow(**flow_values(exchange, vault_id, policy, label=exchange.label or self._capture.session_label))
                 session.add(flow)
                 flows.append(flow)
 

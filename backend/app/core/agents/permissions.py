@@ -137,6 +137,15 @@ class GrantSet:
 
         return action in self.grants.get(resource, frozenset())
 
+    def intersection(self, other: 'GrantSet') -> 'GrantSet':
+        """
+        What both sets grant.
+        """
+
+        shared = {resource: frozenset(actions & other.grants.get(resource, frozenset())) for resource, actions in self.grants.items()}
+
+        return GrantSet({resource: actions for resource, actions in shared.items() if actions})
+
     def union(self, other: 'GrantSet') -> 'GrantSet':
         """
         Both sets combined.

@@ -69,6 +69,7 @@ class VaultCreate(Schema):
     target_domain: HostPattern
     program_url:   Optional[HttpUrl] = None
     scope_rules:   Optional[ScopeRules] = None
+    scope_enabled: Optional[bool] = Field(default=None, description='Whether the scope rules apply. Left out, they do when rules are given.')
     avatar_color:  Optional[AvatarColor] = None
 
 
@@ -82,6 +83,7 @@ class VaultUpdate(Schema):
     target_domain: Optional[HostPattern] = None
     program_url:   Optional[HttpUrl] = None
     scope_rules:   Optional[ScopeRules] = None
+    scope_enabled: Optional[bool] = Field(default=None, description='Turn the scope on or off; off, every host is allowed and the rules are kept.')
     avatar_color:  Optional[AvatarColor] = None
 
 
@@ -108,6 +110,7 @@ class VaultRead(ReadSchema):
     target_domain: str
     program_url:   Optional[str] = None
     scope_rules:   Dict[str, List[str]]
+    scope_enabled: bool = False
     avatar_color:  Optional[str] = None
     avatar_version: Optional[int] = None
     created_at:    Optional[UTCDateTime] = None

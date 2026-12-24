@@ -14,6 +14,10 @@ accepted, such as `*example.com`. They stay conservative: an invalid
 in-scope pattern matches nothing (scope can only shrink), while an invalid
 out-of-scope pattern keeps its old shell-wildcard match (exclusions are
 never dropped).
+
+Scope is a switch the user turns on. Off, every host is allowed and the
+rules only wait; on, the rules decide alone, so an empty or expired list
+allows nothing instead of everything.
 """
 
 import fnmatch
@@ -166,18 +170,21 @@ class ScopePolicy:
         exclude: Patterns that take a host out of scope (take precedence).
         include_urls: URL prefixes in scope on hosts the patterns leave out.
         exclude_urls: URL prefixes out of scope (take precedence).
+        enabled: Whether the rules apply; off, every host is allowed.
     """
 
     include:      Tuple[str, ...] = field(default_factory=tuple)
     exclude:      Tuple[str, ...] = field(default_factory=tuple)
     include_urls: Tuple[UrlPrefix, ...] = field(default_factory=tuple)
     exclude_urls: Tuple[UrlPrefix, ...] = field(default_factory=tuple)
+    enabled:      bool = True
 
     @classmethod
     def from_rules(cls, rules: Mapping[str, Any] | None) -> 'ScopePolicy':
         """
         Build a policy from the `{"in": [...], "out": [...], "in_urls":
-        [...], "out_urls": [...]}` JSON shape.
+        [...], "out_urls": [...], "enabled": bool}` JSON shape. Rules that do
+        not say are enabled; only an explicit false turns them off.
 
         Args:
             rules: Scope rules as stored on a vault.
@@ -187,6 +194,9 @@ class ScopePolicy:
         """
 
         rules = rules or {}
+
+        if rules.get('enabled') is False:
+            return cls(enabled=False)
 
         return cls(
             include      = tuple(_as_list(rules.get('in'))),
@@ -221,6 +231,9 @@ class ScopePolicy:
         host = self._host(value)
         port = extract_port(value)
 
+        if not self.enabled:
+            return bool(host)
+
         if not host or any(_excludes(pattern, host, port) for pattern in self.exclude):
             return False
 
@@ -244,6 +257,9 @@ class ScopePolicy:
 
         host = self._host(value)
         port = extract_port(value)
+
+        if not self.enabled:
+            return bool(host)
 
         if not host or any(_excludes(pattern, host, port) for pattern in self.exclude):
             return False

@@ -8,15 +8,18 @@
  * sends, Shift+Enter starts a new line, Escape stops running work.
  */
 
-import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { insertNewlineAndIndent } from '@codemirror/commands'
 import { Prec } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 import { useLinkSuggestions, type LinkSuggestion } from '@/composables/useLinkSuggestions'
 import { createNoteEditor, type NoteEditor } from '@/utils/notes/live/editor'
 import { formatRef, linkQueryAt, type LinkQuery } from '@/utils/notes/links'
+import { mentionQueryAt, type MentionQuery } from '@/utils/mentionQuery'
+import { DUTIES } from '@/utils/team'
 import PNoteSuggest from '@/components/notes/PNoteSuggest.vue'
 import { t } from '@/i18n'
+import { useTeamStore } from '@/stores/team'
 
 interface Props {
   placeholder: string
@@ -28,14 +31,35 @@ const text = defineModel<string>({ required: true })
 
 const emit = defineEmits<{ submit: []; escape: [] }>()
 
+const team = useTeamStore()
+
 const host = ref<HTMLElement | null>(null)
 const view = shallowRef<EditorView | null>(null)
 const context = ref<LinkQuery | null>(null)
+const atContext = ref<MentionQuery | null>(null)
 const highlighted = ref<number>(0)
 const dismissed = ref<boolean>(false)
 const caret = ref<{ left: number; bottom: number }>({ left: 0, bottom: 0 })
 
-const { items, loading } = useLinkSuggestions(context, ref(null))
+const { items: refItems, loading: refLoading } = useLinkSuggestions(context, ref(null))
+
+/**
+ * The user's enabled agents as suggestions, filtered by what is typed
+ * after `@`. kind/id are null, so the list shows just the name and duty.
+ */
+const agentItems = computed<LinkSuggestion[]>(() => {
+  const query = (atContext.value?.query ?? '').toLowerCase()
+  const dutyOf = (duty: string): string => DUTIES.find((item) => item.value === duty)?.label ?? duty
+
+  return team.agents
+    .filter((agent) => agent.enabled && agent.name.toLowerCase().includes(query))
+    .slice(0, 8)
+    .map((agent) => ({ key: `agent:${agent.id}`, kind: null, id: null, label: `@${agent.name}`, sub: agent.about || (dutyOf(agent.duty) === agent.name ? '' : dutyOf(agent.duty)) }))
+})
+
+const items = computed<LinkSuggestion[]>(() => (atContext.value ? agentItems.value : refItems.value))
+const loading = computed<boolean>(() => (atContext.value ? false : refLoading.value))
+const suggesting = computed<boolean>(() => Boolean((context.value || (atContext.value && agentItems.value.length)) && !dismissed.value))
 
 let editor: NoteEditor | null = null
 
@@ -53,10 +77,14 @@ const keys = Prec.highest(keymap.of([
 
 function track(target: EditorView): void {
   const main = target.state.selection.main
-  const next = target.hasFocus && main.empty ? linkQueryAt(target.state.doc.toString(), main.head) : null
+  const body = target.state.doc.toString()
+  const live = target.hasFocus && main.empty
+  const next = live ? linkQueryAt(body, main.head) : null
+  const at = live && !next && team.agents.length ? mentionQueryAt(body, main.head) : null
 
-  if (JSON.stringify(next) !== JSON.stringify(context.value)) {
+  if (JSON.stringify(next) !== JSON.stringify(context.value) || JSON.stringify(at) !== JSON.stringify(atContext.value)) {
     context.value = next
+    atContext.value = at
     highlighted.value = 0
     dismissed.value = false
   }
@@ -71,13 +99,30 @@ function track(target: EditorView): void {
 
 function choose(item: LinkSuggestion): void {
   const target = view.value
-  const current = context.value
 
-  if (!target || !current || !item.kind) {
+  if (!target) {
     return
   }
 
   const head = target.state.selection.main.head
+  const mentionAt = atContext.value
+
+  if (mentionAt) {
+    const insert = `${item.label} `
+    const rest = target.state.sliceDoc(head, head + 60).match(/^[^\s@]*/)?.[0].length ?? 0
+
+    target.dispatch({ changes: { from: mentionAt.start, to: head + rest, insert }, selection: { anchor: mentionAt.start + insert.length } })
+    target.focus()
+
+    return
+  }
+
+  const current = context.value
+
+  if (!current || !item.kind) {
+    return
+  }
+
   const insert = item.id === null ? `[[${item.kind}:` : formatRef(item.kind, item.id)
   const rest = target.state.sliceDoc(head, head + 220).match(/^[^\s\]]*\]\]/)?.[0].length ?? 0
 
@@ -89,7 +134,7 @@ function choose(item: LinkSuggestion): void {
  * Suggestion keys, caught before the editor's own Enter and Escape.
  */
 function onKey(event: KeyboardEvent): void {
-  if (!context.value || dismissed.value || !items.value.length || !['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(event.key)) {
+  if (!suggesting.value || !items.value.length || !['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(event.key)) {
     return
   }
 
@@ -125,6 +170,8 @@ function mention(): void {
 }
 
 onMounted(() => {
+  void team.loadAgents().catch(() => undefined)
+
   editor = createNoteEditor(host.value!, {
     doc:         text.value,
     mode:        'source',
@@ -152,7 +199,7 @@ defineExpose({ focus: () => editor?.view.focus(), mention })
     <div ref="host" class="p-cedit__host" />
 
     <PNoteSuggest
-      v-if="context && !dismissed"
+      v-if="suggesting"
       class="p-cedit__suggest"
       :style="{ left: `${caret.left}px`, bottom: `${caret.bottom}px`, top: 'auto' }"
       :items="items"

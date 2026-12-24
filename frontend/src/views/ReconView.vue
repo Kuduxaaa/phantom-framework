@@ -21,10 +21,10 @@ import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 
 const LEARNS: { icon: IconName; title: string; text: string }[] = [
-  { icon: 'globe', title: 'Names', text: 'Subdomains from certificates, where they point, and ones open to takeover.' },
-  { icon: 'cpu', title: 'Software', text: 'Open ports, the front page and the technologies behind it.' },
-  { icon: 'lock', title: 'Protection', text: 'TLS, mail records and security headers, with what to fix.' },
-  { icon: 'clock', title: 'History', text: 'Who registered it, and addresses public archives remember.' },
+  { icon: 'globe', title: 'Names', text: 'The subdomains they forgot about, and the ones anyone could claim.' },
+  { icon: 'cpu', title: 'Software', text: 'What runs behind the front page, and which doors are open.' },
+  { icon: 'lock', title: 'Protection', text: 'How well it is locked, and what to fix where it is not.' },
+  { icon: 'clock', title: 'History', text: 'Who owns it, and the pages it hoped the internet forgot.' },
 ]
 
 const recon = useReconStore()
@@ -53,13 +53,13 @@ watch([id, () => recon.ready], ([next, ready]) => {
 
     <div v-else-if="vaults.active && recon.ready && id === null" class="p-page">
       <div class="p-page__body">
-        <PPageHead title="Recon" hint="Know a host before you test it">
+        <PPageHead title="Recon" hint="Snoop first, test later.">
           <template #tabs><PGroupTabs v-if="group" class="p-recon-tabs" :group="group" :view="view" /></template>
         </PPageHead>
 
         <PReconForm @started="open" />
         <section v-if="recon.items.length" class="p-recon-hosts">
-          <h2>Hosts</h2>
+          <h2>Already met</h2>
           <PReconCards :runs="recon.items" @open="open" />
         </section>
         <ul v-else class="p-recon-learn">
@@ -68,7 +68,7 @@ watch([id, () => recon.ready], ([next, ready]) => {
       </div>
     </div>
 
-    <PEmptyTorii v-else-if="!vaults.active" as="h1" title="Nothing here yet" hint="Set up a target in Overview first." />
+    <PEmptyTorii v-else-if="!vaults.active" as="h1" title="Nothing here yet" hint="Add a target in Overview and we can get nosy." />
     <div v-else class="p-page" role="status" aria-busy="true" aria-label="Loading" />
   </PMainPanel>
 </template>
@@ -81,13 +81,14 @@ watch([id, () => recon.ready], ([next, ready]) => {
 }
 
 .p-recon-hosts {
-  margin-top: 16px;
+  margin-top: 20px;
 }
 
 .p-recon-hosts h2 {
-  margin: 0 0 14px;
-  font-size: 14px;
-  font-weight: 500;
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--fg-subtle);
 }
 
 .p-recon-learn {

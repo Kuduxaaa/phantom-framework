@@ -5,7 +5,14 @@
 const vaults = {
   scope: {
     title:        'Scope',
-    lead:         'Hosts, *.domains, IPs, ranges, URL prefixes and apps. Exclusions win.',
+    switch:       'Scope is on',
+    state: {
+      off:   'Off. Test whatever you point Phantom at. Switch it on when a client or a program gives you limits.',
+      on:    'On. Phantom refuses anything these rules leave out. Exclusions win.',
+      empty: 'On, with nothing in it, so every request is refused. Add what you may test, or switch it off.',
+    },
+    turnedOn:     'Scope is on',
+    turnedOff:    'Scope is off',
     inScope:      'In scope',
     outOfScope:   'Out of scope',
     addTo:        'Add to {side}',

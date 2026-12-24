@@ -115,7 +115,7 @@ async function scan(): Promise<void> {
         </tr>
       </tbody>
     </table>
-    <p v-else class="p-block__empty">{{ found.names.length ? 'No name matches.' : 'No other names were found.' }}</p>
+    <p v-else class="p-block__empty">{{ found.names.length ? 'No name matches.' : 'No siblings. An only child, apparently.' }}</p>
 
     <p v-if="found.total > found.names.length" class="p-rnames__note">{{ found.names.length }} of {{ found.total }} names are shown here; Assets has all of them.</p>
   </div>

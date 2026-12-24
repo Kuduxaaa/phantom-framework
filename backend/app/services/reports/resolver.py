@@ -172,7 +172,7 @@ class ReportResolver(ReportAccess):
             meta         = dict(report.meta or {}),
             sections     = resolved,
             labels       = await self.labels(report.vault_id, texts),
-            scope        = {'target_domain': vault.target_domain, **(vault.scope_rules or {})},
+            scope        = {'target_domain': vault.target_domain, **(vault.scope_rules or {} if vault.scope_enabled else {})},
             generated_at = utcnow().isoformat(timespec='seconds'),
         )
 

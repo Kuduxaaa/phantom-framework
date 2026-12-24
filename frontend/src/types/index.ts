@@ -74,6 +74,7 @@ export interface Vault {
   target_domain: string
   program_url?: string
   scope_rules: ScopeRules
+  scope_enabled: boolean
   avatar_color: string | null
   avatar_version: number | null
   stats: VaultStats
@@ -130,7 +131,7 @@ export interface Finding {
   app_version: string | null
   external_report_id: number | null
   scope_version: number | null
-  scope_rules: { in: string[]; out: string[] } | null
+  scope_rules: { in: string[]; out: string[]; enabled?: boolean } | null
   scope_in: boolean | null
   duplicate_of_id: number | null
   cve_id?: string | null
@@ -226,6 +227,9 @@ export type ViewKey =
   | 'findings'
   | 'assets'
   | 'recon'
+  | 'browser'
+  | 'team'
+  | 'programs'
   | 'scans'
   | 'signatures'
   | 'skills'

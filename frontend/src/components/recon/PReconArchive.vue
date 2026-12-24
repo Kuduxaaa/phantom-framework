@@ -40,7 +40,7 @@ const rows = computed(() => props.found.urls.filter((item) => (shown.value === '
     <ul v-if="rows.length">
       <li v-for="item in rows.slice(0, limit)" :key="item.url"><code>{{ item.url }}</code><span v-if="item.notable">Worth a look</span><time>{{ item.seen }}</time></li>
     </ul>
-    <p v-else class="p-block__empty">{{ found.urls.length ? 'No address matches.' : 'The archive has no addresses of this host.' }}</p>
+    <p v-else class="p-block__empty">{{ found.urls.length ? 'No address matches.' : 'The archive never heard of this one.' }}</p>
 
     <PButton v-if="rows.length > limit" size="sm" @click="limit += PAGE">Show {{ counted(Math.min(PAGE, rows.length - limit), 'more address', 'more addresses') }}</PButton>
   </div>

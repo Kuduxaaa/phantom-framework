@@ -37,7 +37,7 @@ const busy = ref<boolean>(false)
 const open = computed<boolean>(() => Boolean(status.value?.sessions.some((item) => item.vault_id === vaults.activeId)))
 const hasProfile = computed<boolean>(() => Boolean(vaults.activeId !== null && status.value?.profiles.includes(vaults.activeId)))
 const hint = computed<string>(() => {
-  if (!status.value?.executable) return 'No Chrome, Chromium or Edge found; set PHANTOM_BROWSER'
+  if (!status.value?.executable) return 'No Chrome, Edge, Brave or Vivaldi found; set PHANTOM_BROWSER'
   if (!proxy.capturingHere) return 'Start capturing first to open the browser'
 
   return open.value ? 'The research browser is open' : 'Open a separate browser that goes through the proxy'

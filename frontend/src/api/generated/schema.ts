@@ -44,7 +44,7 @@ export interface AccessCheckRead {
   status: 'running' | 'completed' | 'cancelled' | 'stopped' | 'failed'
   actor: 'user' | 'agent'
   accounts: AccessAccount[]
-  options: AccessOptions
+  options: app__schemas__access_checks__AccessOptions
   skipped: Record<string, number>
   counts: Record<string, number>
   total: number
@@ -63,7 +63,7 @@ export interface AccessCheckSummary {
   status: 'running' | 'completed' | 'cancelled' | 'stopped' | 'failed'
   actor: 'user' | 'agent'
   accounts: AccessAccount[]
-  options: AccessOptions
+  options: app__schemas__access_checks__AccessOptions
   skipped: Record<string, number>
   counts: Record<string, number>
   total: number
@@ -97,11 +97,8 @@ export interface AccessFindingRead {
   row: AccessRowRead
 }
 
-export interface AccessOptions {
-  unsafe?: boolean
-  rate?: number
-  owner?: string | null
-  trusted?: string[]
+export interface AccessOptions_Input {
+  enabled?: boolean
 }
 
 export interface AccessPreview {
@@ -186,6 +183,7 @@ export interface AgentApprovalRead {
   vault_id: number
   operation: string
   host: string
+  detail?: string | null
   agent_id?: number | null
   agent_label?: string | null
   status: string
@@ -358,7 +356,7 @@ export interface AssetDetail {
   tag_ids?: number[]
   has_note?: boolean
   note?: string | null
-  observations?: ObservationRead[]
+  observations?: app__schemas__assets__asset__ObservationRead[]
   observations_next?: string | null
   relations?: RelationRead[]
   history?: app__schemas__assets__asset__EventRead[]
@@ -613,6 +611,20 @@ export interface Branding {
   footer?: string | null
 }
 
+export interface BrowserAccountSave {
+  profile_id?: number | null
+  name?: string | null
+}
+
+export interface BrowserAct {
+  action: 'click' | 'fill' | 'select' | 'press' | 'hover' | 'scroll' | 'back' | 'forward' | 'reload' | 'wait'
+  ref?: string | null
+  value?: string | null
+  key?: string | null
+  down?: boolean
+  allow_changes?: boolean
+}
+
 export interface BrowserCapture {
   page_id: string
   finding_id?: number | null
@@ -626,12 +638,68 @@ export interface BrowserCaptureRead {
   linked_flow_id?: number | null
 }
 
+export interface BrowserControl {
+  holder?: 'user' | null
+}
+
+export interface BrowserDriveRead {
+  running: boolean
+  windowed?: boolean
+  sessions: BrowserSeatRead[]
+}
+
+export interface BrowserEvidenceRead {
+  finding_id: number
+  file?: FileRead | null
+  linked_flow_ids: number[]
+}
+
+export interface BrowserInput {
+  kind: 'click' | 'text' | 'key' | 'scroll' | 'back' | 'forward' | 'reload'
+  x?: number | null
+  y?: number | null
+  text?: string | null
+  dy?: number
+}
+
+export interface BrowserOpen {
+  url: string
+  page_id?: string | null
+}
+
 export interface BrowserPage {
   id: string
   url: string
   title: string
   flow_id?: number | null
   host_flows?: number
+}
+
+export interface BrowserProof {
+  proven: boolean
+  message: string
+  step: BrowserStepRead
+}
+
+export interface BrowserResult {
+  step: BrowserStepRead
+  page?: Record<string, unknown> | null
+}
+
+export interface BrowserSeatCreate {
+  name?: string | null
+  profile_id?: number | null
+}
+
+export interface BrowserSeatRead {
+  name: string
+  isolated: boolean
+  profile_id?: number | null
+  holder?: 'agent' | 'user' | null
+  by?: string | null
+  live?: boolean
+  busy?: boolean
+  url?: string | null
 }
 
 export interface BrowserSessionRead {
@@ -647,6 +715,31 @@ export interface BrowserStatus {
   headless?: boolean
   sessions: BrowserSessionRead[]
   profiles: number[]
+}
+
+export interface BrowserStepEvidence {
+  finding_id: number
+  note?: string | null
+}
+
+export interface BrowserStepRead {
+  id: number
+  session: string
+  actor: string
+  agent_label?: string | null
+  action: string
+  target?: string | null
+  url?: string | null
+  title?: string | null
+  status: 'done' | 'held' | 'failed'
+  note?: string | null
+  requests: (Record<string, unknown>)[]
+  console: (Record<string, unknown>)[]
+  dialogs: (Record<string, unknown>)[]
+  proof?: string | null
+  picture: boolean
+  duration_ms: number
+  created_at?: string | null
 }
 
 export interface BulkResult {
@@ -1038,6 +1131,8 @@ export interface ConversationRead {
   sharing_confirmed_at?: string | null
   allowed_tools?: string[] | null
   bypass_approvals?: boolean
+  team_run_id?: number | null
+  parent_id?: number | null
   created_by: Participant
   created_at: string | null
   updated_at: string | null
@@ -1085,6 +1180,8 @@ export interface CrawlOptions {
   depth?: number
   max_pages?: number
   api_metadata?: boolean
+  browser?: boolean
+  browser_pages?: number
 }
 
 export interface DailyWindow {
@@ -2584,20 +2681,31 @@ export interface NumberSourceSpec {
   format?: string
 }
 
+export interface ObservationExample {
+  flow_id: number
+  path: string
+  evidence: string
+}
+
+export interface ObservationFinding {
+  finding_id: number
+  title: string
+}
+
 export interface ObservationPage {
-  items: ObservationRead[]
+  items: app__schemas__assets__asset__ObservationRead[]
   next_cursor?: string | null
 }
 
-export interface ObservationRead {
-  id: number
-  source_kind: string
-  source_ref: string
-  source_id?: number | null
-  observed_at: string
-  confidence: number
-  details?: Record<string, unknown>
-  exists?: boolean | null
+export interface ObservationPick {
+  kind: string
+  host: string
+}
+
+export interface ObservationsRead {
+  read: number
+  items: app__schemas__observation__ObservationRead[]
+  tokens: number[]
 }
 
 export interface OobInteractionRead {
@@ -3163,6 +3271,74 @@ export interface RecheckRun {
   outcomes?: RecheckOutcome[]
 }
 
+export interface ReconCheck {
+  id: string
+  title: string
+  state: 'ok' | 'info' | 'warn' | 'bad' | 'unknown'
+  text?: string
+  severity?: string
+  cwe?: string | null
+  fix?: string | null
+  url?: string | null
+  suspected?: boolean
+  finding_id?: number | null
+}
+
+export interface ReconCreate {
+  host: string
+  active?: boolean
+}
+
+export interface ReconFindingCreate {
+  check: string
+}
+
+export interface ReconFindingRead {
+  finding_id: number
+  title: string
+}
+
+export interface ReconRead {
+  id: number
+  host: string
+  port?: number | null
+  active: boolean
+  status: 'running' | 'completed' | 'cancelled' | 'stopped' | 'failed'
+  actor: string
+  steps: ReconStep[]
+  issues?: number
+  title?: string | null
+  subdomains?: number
+  error?: string | null
+  created_at: string
+  finished_at?: string | null
+  result: Record<string, unknown>
+  checks: ReconCheck[]
+}
+
+export interface ReconStep {
+  name: string
+  active: boolean
+  state: 'waiting' | 'running' | 'done' | 'skipped' | 'failed' | 'stopped'
+  note?: string | null
+}
+
+export interface ReconSummary {
+  id: number
+  host: string
+  port?: number | null
+  active: boolean
+  status: 'running' | 'completed' | 'cancelled' | 'stopped' | 'failed'
+  actor: string
+  steps: ReconStep[]
+  issues?: number
+  title?: string | null
+  subdomains?: number
+  error?: string | null
+  created_at: string
+  finished_at?: string | null
+}
+
 export interface RedactedCopyRead {
   file: FileRead
   original_id: number
@@ -3546,17 +3722,26 @@ export interface ScanComparison {
   gone?: ComparedIssue[]
 }
 
-export interface ScanConfig {
+export interface ScanConfig_Input {
   engines?: string[]
   crawl?: CrawlOptions
   signatures?: SignatureOptions
   http?: HttpOptions
+  access?: AccessOptions_Input
+}
+
+export interface ScanConfig_Output {
+  engines?: string[]
+  crawl?: CrawlOptions
+  signatures?: SignatureOptions
+  http?: HttpOptions
+  access?: app__schemas__scan__AccessOptions
 }
 
 export interface ScanCreate {
   target_id: number
   url?: string | null
-  config?: ScanConfig
+  config?: ScanConfig_Input
   environment_id?: number | null
 }
 
@@ -3615,7 +3800,7 @@ export interface ScheduleCreate {
   target_id: number
   name?: string | null
   url?: string | null
-  config?: ScanConfig
+  config?: ScanConfig_Input
   every_hours: number
   first_in_minutes?: number | null
 }
@@ -4439,6 +4624,141 @@ export interface TaskRead {
 
 export type TaskState = 'queued' | 'delivered' | 'running' | 'awaiting_approval' | 'paused' | 'completed' | 'failed' | 'cancelled' | 'expired'
 
+export interface TeamAgentCreate {
+  name: string
+  duty?: 'coordinator' | 'researcher' | 'verifier' | 'reporter'
+  about?: string
+  prompt?: string
+  icon?: string
+  skills?: string[]
+  access?: 'read' | 'test'
+  provider_id?: number | null
+  model?: string | null
+  enabled?: boolean
+}
+
+export interface TeamAgentRead {
+  id: number
+  key?: string | null
+  name: string
+  duty: 'coordinator' | 'researcher' | 'verifier' | 'reporter'
+  about: string
+  prompt: string
+  icon: string
+  skills: string[]
+  access: 'read' | 'test'
+  provider_id?: number | null
+  model?: string | null
+  enabled: boolean
+}
+
+export interface TeamAgentUpdate {
+  name?: string | null
+  duty?: 'coordinator' | 'researcher' | 'verifier' | 'reporter' | null
+  about?: string | null
+  prompt?: string | null
+  icon?: string | null
+  skills?: string[] | null
+  access?: 'read' | 'test' | null
+  provider_id?: number | null
+  model?: string | null
+  enabled?: boolean | null
+}
+
+export interface TeamClaimRead {
+  id: number
+  step_id: number
+  title: string
+  detail: string
+  severity: string
+  steps: string
+  url?: string | null
+  evidence: (Record<string, unknown>)[]
+  state: 'open' | 'confirmed' | 'refuted' | 'inconclusive'
+  reason?: string | null
+  verdict_evidence: (Record<string, unknown>)[]
+  verified_by?: number | null
+  finding_id?: number | null
+}
+
+export interface TeamFinding {
+  finding_id: number
+}
+
+export interface TeamMessageRead {
+  id: number
+  step_id?: number | null
+  sender: string
+  recipient: string
+  text: string
+  created_at: string
+}
+
+export interface TeamRunCreate {
+  goal: string
+  provider_id: number
+  model?: string | null
+  agents?: number[] | null
+  token_limit?: number | null
+  unattended?: boolean
+  confirm_sharing?: boolean
+}
+
+export interface TeamRunRead {
+  id: number
+  goal: string
+  status: 'waiting' | 'running' | 'completed' | 'stopped' | 'failed'
+  phase: string
+  confirmed?: number
+  error?: string | null
+  created_at: string
+  finished_at?: string | null
+  agents: number[]
+  unattended: boolean
+  token_limit: number | null
+  tokens: number
+  report?: string | null
+  steps: TeamStepRead[]
+  claims: TeamClaimRead[]
+  messages: TeamMessageRead[]
+  approvals: ApprovalRead[]
+}
+
+export interface TeamRunSummary {
+  id: number
+  goal: string
+  status: 'waiting' | 'running' | 'completed' | 'stopped' | 'failed'
+  phase: string
+  confirmed?: number
+  error?: string | null
+  created_at: string
+  finished_at?: string | null
+}
+
+export interface TeamSay {
+  text: string
+  to?: string
+}
+
+export interface TeamStepRead {
+  id: number
+  agent_id?: number | null
+  agent_name: string
+  duty: 'coordinator' | 'researcher' | 'verifier' | 'reporter'
+  icon: string
+  kind: 'plan' | 'research' | 'answer' | 'review' | 'verify' | 'report'
+  title: string
+  status: 'waiting' | 'running' | 'completed' | 'stopped' | 'failed'
+  conversation_id?: number | null
+  result?: string | null
+  error?: string | null
+  tokens?: number
+  calls?: number
+  doing?: string | null
+  started_at?: string | null
+  finished_at?: string | null
+}
+
 export interface TestResult {
   ok: boolean
   code?: string | null
@@ -4484,6 +4804,16 @@ export interface TimeMatcher {
   negate?: boolean
 }
 
+export interface TokenCheck {
+  token?: string | null
+  flow_id?: number | null
+}
+
+export interface TokenChecks {
+  tried: number
+  tokens: app__schemas__observation__TokenRead[]
+}
+
 export interface TokenCreate {
   name: string
   description?: string | null
@@ -4495,28 +4825,8 @@ export interface TokenCreate {
 }
 
 export interface TokenIssued {
-  token: TokenRead
+  token: app__schemas__connections__TokenRead
   plaintext: string
-}
-
-export interface TokenRead {
-  id: number
-  name: string
-  description: string | null
-  prefix: string
-  status: 'active' | 'expired' | 'revoked'
-  grants: Record<string, string[]>
-  preset: string | null
-  all_vaults: boolean
-  vault_ids: number[]
-  created_at: string | null
-  expires_at: string | null
-  last_used_at: string | null
-  last_used_ip: string | null
-  revoked_at: string | null
-  revoked_reason: string | null
-  rotated_from_id: number | null
-  agent_count: number
 }
 
 export interface TokenUpdate {
@@ -5006,6 +5316,13 @@ export interface WsSessionSummary {
   error?: string | null
 }
 
+export interface app__schemas__access_checks__AccessOptions {
+  unsafe?: boolean
+  rate?: number
+  owner?: string | null
+  trusted?: string[]
+}
+
 export interface app__schemas__agent_approval__ApprovalDecision {
   approve: boolean
 }
@@ -5016,6 +5333,17 @@ export interface app__schemas__assets__asset__EventRead {
   actor: string
   details?: Record<string, unknown>
   created_at?: string | null
+}
+
+export interface app__schemas__assets__asset__ObservationRead {
+  id: number
+  source_kind: string
+  source_ref: string
+  source_id?: number | null
+  observed_at: string
+  confidence: number
+  details?: Record<string, unknown>
+  exists?: boolean | null
 }
 
 export interface app__schemas__assets__providers__ProviderRead {
@@ -5149,6 +5477,26 @@ export interface app__schemas__collections__ItemUpdate {
   position?: number | null
 }
 
+export interface app__schemas__connections__TokenRead {
+  id: number
+  name: string
+  description: string | null
+  prefix: string
+  status: 'active' | 'expired' | 'revoked'
+  grants: Record<string, string[]>
+  preset: string | null
+  all_vaults: boolean
+  vault_ids: number[]
+  created_at: string | null
+  expires_at: string | null
+  last_used_at: string | null
+  last_used_ip: string | null
+  revoked_at: string | null
+  revoked_reason: string | null
+  rotated_from_id: number | null
+  agent_count: number
+}
+
 export interface app__schemas__finding_transfer__ImportPreview {
   row: number
   title: string
@@ -5195,6 +5543,27 @@ export interface app__schemas__notes__note__TemplateRead {
   title: string
   description: string
   body: string
+}
+
+export interface app__schemas__observation__ObservationRead {
+  kind: string
+  host: string
+  title: string
+  severity: Severity
+  cwe: string
+  text: string
+  fix: string
+  count: number
+  examples: ObservationExample[]
+  finding_id?: number | null
+}
+
+export interface app__schemas__observation__TokenRead {
+  algorithm: string
+  claims: string[]
+  expires_at?: string | null
+  weak_secret?: string | null
+  problems: string[]
 }
 
 export interface app__schemas__payloads__collection__CollectionCreate {
@@ -5340,6 +5709,10 @@ export interface app__schemas__reports__section__SectionRead {
   open_comments?: number
   created_at?: string | null
   updated_at?: string | null
+}
+
+export interface app__schemas__scan__AccessOptions {
+  enabled?: boolean
 }
 
 export interface app__schemas__sequencer__PositionRead {

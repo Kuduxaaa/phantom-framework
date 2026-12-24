@@ -2,6 +2,7 @@
  * Typed endpoint functions, one group per backend resource.
  */
 
+import type { AccountInput, BountyAccount, BountyProgram, BountyProgramDetail, DirectoryQuery, ProgramPage, ScopeSnapshot, SyncResult } from './bountyTypes'
 import type { ApprovalMode, TestingApproval } from './approvalTypes'
 import type { Plugin, PluginCatalog, PluginContribution, PluginKind, PluginPermissionId, PluginPolicy, PluginPublisher, PluginRender } from './pluginTypes'
 import type { Webhook, WebhookDelivery, WebhookEvent, WebhookInput, WebhookSecret } from './webhookTypes'
@@ -9,7 +10,7 @@ import type { ExecutiveSummary } from './executiveTypes'
 import type { FindingTicket, TicketDraft, Tracker, TrackerInput } from './trackerTypes'
 import type { NodeSpec, Workflow, WorkflowProblem, WorkflowRun, WorkflowTemplate, WorkflowVersion, WorkflowWrite } from './workflowTypes'
 
-import { http } from './http'
+import { API_BASE, fetchBlob, http } from './http'
 import type {
   Attack, AttackCreate, AttackEstimate, AttackSummary, AttackResultDetail, AttackUpdate, IntruderSettings,
   PositionsPreview, ResultPage, ResultQuery,
@@ -18,6 +19,9 @@ import { fileForm, type FindingQuery, type FlowQuery, type PayloadListQuery, typ
 import type { HarImportOptions, HarImportResult } from './harTypes'
 import type { LoginRead, LoginRunRead, LoginUpdate, SessionProfile, SessionProfileInput } from './sessionProfileTypes'
 import type { BrowserCapture, BrowserCaptureRead, BrowserPage, BrowserSession, BrowserStatus } from './browserTypes'
+import type { BrowserAction, BrowserDrive, BrowserEvidence, BrowserInputEvent, BrowserProof, BrowserResult, BrowserSeat, BrowserStep } from './driveTypes'
+import type { TeamAgent, TeamAgentInput, TeamRun, TeamRunInput, TeamRunSummary } from './teamTypes'
+import type { Observations, TokenChecks } from './observationTypes'
 import type { AssetCounts, AssetDetail, AssetGraph, AssetGraphQuery, AssetImportInput, AssetImportResult, AssetPage, AssetQuery, AssetReview, GraphView, GraphViewState, AssetProvider, ProviderLookupResult, RecheckPlan, RecheckRead } from './assetTypes'
 import type { CollectionDetail, CollectionExport, CollectionItem, CollectionItemInput, RequestCollection } from './collectionTypes'
 import type { FlowClearResult, FlowDeleteResult, ProxyCaInfo, UpstreamProxyInput, UpstreamProxySettings, UpstreamProxyTest } from './proxyTypes'
@@ -190,6 +194,68 @@ export const browserApi = {
   deleteProfile: (vaultId: number) => http.delete(`/vaults/${vaultId}/browser/profile`),
   pages: (vaultId: number) => http.get<BrowserPage[]>(`/vaults/${vaultId}/browser/pages`),
   screenshot: (vaultId: number, capture: BrowserCapture) => http.post<BrowserCaptureRead>(`/vaults/${vaultId}/browser/screenshots`, capture),
+}
+
+/**
+ * Sessions of the research browser: who drives them, the live view, and
+ * the steps taken.
+ */
+export const driveApi = {
+  state: (vaultId: number) => http.get<BrowserDrive>(`/vaults/${vaultId}/browser/sessions`),
+  openSession: (vaultId: number, input: { name?: string; profile_id?: number }) => http.post<BrowserSeat>(`/vaults/${vaultId}/browser/sessions`, input),
+  closeSession: (vaultId: number, name: string) => http.delete(`/vaults/${vaultId}/browser/sessions/${encodeURIComponent(name)}`),
+  control: (vaultId: number, name: string, holder: 'user' | null) => http.post<BrowserSeat>(`/vaults/${vaultId}/browser/sessions/${encodeURIComponent(name)}/control`, { holder }),
+  open: (vaultId: number, name: string, url: string) => http.post<BrowserResult>(`/vaults/${vaultId}/browser/sessions/${encodeURIComponent(name)}/open`, { url }),
+  act: (vaultId: number, name: string, action: BrowserAction) => http.post<BrowserResult>(`/vaults/${vaultId}/browser/sessions/${encodeURIComponent(name)}/act`, { action }),
+  screen: async (vaultId: number, name: string, view: { width: number; height: number; scale: number }) =>
+    (await fetchBlob(`${API_BASE}/vaults/${vaultId}/browser/sessions/${encodeURIComponent(name)}/screen` + `?width=${view.width}&height=${view.height}&scale=${view.scale}`)).blob,
+  input: (vaultId: number, name: string, event: BrowserInputEvent) => http.post(`/vaults/${vaultId}/browser/sessions/${encodeURIComponent(name)}/input`, event),
+  saveAccount: (vaultId: number, name: string, input: { name?: string; profile_id?: number }) => http.post<SessionProfile>(`/vaults/${vaultId}/browser/sessions/${encodeURIComponent(name)}/account`, input),
+  steps: (vaultId: number, limit = 60) => http.get<BrowserStep[]>(`/vaults/${vaultId}/browser/steps`, { limit }),
+  picture: async (vaultId: number, stepId: number) => (await fetchBlob(`${API_BASE}/vaults/${vaultId}/browser/steps/${stepId}/picture`)).blob,
+  evidence: (vaultId: number, stepId: number, findingId: number) => http.post<BrowserEvidence>(`/vaults/${vaultId}/browser/steps/${stepId}/evidence`, { finding_id: findingId }),
+  prove: (vaultId: number, findingId: number) => http.post<BrowserProof>(`/vaults/${vaultId}/findings/${findingId}/browser-proof`),
+}
+
+/**
+ * Agents that work together: who they are, and what they work on.
+ */
+export const bountyApi = {
+  accounts: () => http.get<BountyAccount[]>('/bounty/accounts'),
+  connect: (input: AccountInput) => http.post<BountyAccount>('/bounty/accounts', input),
+  sync: (id: number) => http.post<SyncResult>(`/bounty/accounts/${id}/sync`),
+  disconnect: (id: number) => http.delete(`/bounty/accounts/${id}`),
+  directory: (query: DirectoryQuery = {}) => http.get<ProgramPage>('/bounty/directory', { ...query }),
+  program: (id: number) => http.get<BountyProgramDetail>(`/bounty/programs/${id}`),
+  snapshots: (id: number) => http.get<ScopeSnapshot[]>(`/bounty/programs/${id}/snapshots`),
+  refresh: (id: number) => http.post<ScopeSnapshot>(`/bounty/programs/${id}/refresh`),
+  adopt: (id: number, snapshotId: number) => http.post<ScopeSnapshot>(`/bounty/programs/${id}/snapshots/${snapshotId}/adopt`),
+  useProgram: (id: number, vaultId: number) => http.put<BountyProgram>(`/bounty/programs/${id}/workspace`, { vault_id: vaultId, confirm: true }),
+  leaveProgram: (id: number) => http.delete<BountyProgram>(`/bounty/programs/${id}/workspace`),
+}
+
+export const teamApi = {
+  agents: () => http.get<TeamAgent[]>('/team/agents'),
+  addAgent: (input: TeamAgentInput) => http.post<TeamAgent>('/team/agents', input),
+  saveAgent: (id: number, input: Partial<TeamAgentInput>) => http.patch<TeamAgent>(`/team/agents/${id}`, input),
+  removeAgent: (id: number) => http.delete(`/team/agents/${id}`),
+  restore: () => http.post<TeamAgent[]>('/team/agents/restore'),
+  runs: (vaultId: number) => http.get<TeamRunSummary[]>(`/vaults/${vaultId}/team/runs`),
+  start: (vaultId: number, input: TeamRunInput) => http.post<TeamRun>(`/vaults/${vaultId}/team/runs`, input),
+  run: (vaultId: number, id: number) => http.get<TeamRun>(`/vaults/${vaultId}/team/runs/${id}`),
+  stop: (vaultId: number, id: number) => http.post<TeamRun>(`/vaults/${vaultId}/team/runs/${id}/stop`),
+  say: (vaultId: number, id: number, text: string, to: string) => http.post<TeamRun>(`/vaults/${vaultId}/team/runs/${id}/messages`, { text, to }),
+  record: (vaultId: number, id: number, claimId: number) => http.post<{ finding_id: number }>(`/vaults/${vaultId}/team/runs/${id}/claims/${claimId}/finding`),
+  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/team/runs/${id}`),
+}
+
+/**
+ * What recorded traffic shows; nothing is sent.
+ */
+export const observationsApi = {
+  list: (vaultId: number) => http.get<Observations>(`/vaults/${vaultId}/observations`),
+  record: (vaultId: number, kind: string, host: string) => http.post<{ finding_id: number; title: string }>(`/vaults/${vaultId}/observations/finding`, { kind, host }),
+  tokens: (vaultId: number, flowId: number) => http.post<TokenChecks>(`/vaults/${vaultId}/observations/tokens`, { flow_id: flowId }),
 }
 
 export const scopeApi = {

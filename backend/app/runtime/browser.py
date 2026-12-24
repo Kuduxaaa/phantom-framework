@@ -102,7 +102,7 @@ class BrowserRuntime:
         executable = self.executable()
 
         if executable is None:
-            raise ServiceUnavailableError('No Chrome, Chromium or Edge found; install one or set PHANTOM_BROWSER to its path')
+            raise ServiceUnavailableError('No Chrome, Chromium, Edge, Brave or Vivaldi found; install one or set PHANTOM_BROWSER to its path')
 
         if not self.headless and not has_display():
             raise ServiceUnavailableError('No display to show a browser window on (set DISPLAY, or run Phantom on a desktop)')

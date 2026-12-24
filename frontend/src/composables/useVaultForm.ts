@@ -1,9 +1,8 @@
 /**
  * What the first step of the onboarding asks: the domain to test and
  * optional scope rules (one pattern per line). `submit` creates the
- * workspace named after the domain (an address with a port puts only that
- * port in scope); exclusions given without inclusions
- * are added afterwards, so the default scope of the domain is kept.
+ * workspace named after the domain. Scope stays off unless rules are
+ * typed; exclusions alone keep the domain and its subdomains in.
  */
 
 import { computed, ref } from 'vue'
@@ -11,7 +10,7 @@ import type { Vault } from '@/types'
 import { t } from '@/i18n'
 import { useVaultsStore } from '@/stores/vaults'
 import { checkScopePattern } from '@/utils/scopePatterns'
-import { hostOf, portOf } from '@/utils/hostInput'
+import { hostOf } from '@/utils/hostInput'
 
 /**
  * Split a textarea into one pattern per non-empty line.
@@ -26,6 +25,13 @@ function lines(value: string): string[] {
 
       return 'pattern' in check ? check.pattern : line
     })
+}
+
+/**
+ * A domain with its subdomains, or an address by itself.
+ */
+function ownNames(host: string): string[] {
+  return /^[\d.]+$|:/.test(host) ? [host] : [host, `*.${host}`]
 }
 
 export function useVaultForm() {
@@ -66,24 +72,16 @@ export function useVaultForm() {
     error.value = null
 
     const host = hostOf(targetDomain.value)
-    const port = portOf(targetDomain.value)
-    const typed = lines(scopeIn.value)
-    const rulesIn = typed.length || port === null ? typed : [`${host}:${port}`]
+    const rulesIn = lines(scopeIn.value)
     const rulesOut = lines(scopeOut.value)
 
     try {
-      let vault = await vaults.create({
+      return await vaults.create({
         name:          host,
         platform:      'custom',
         target_domain: host,
-        scope_rules:   rulesIn.length ? { in: rulesIn, out: rulesOut } : undefined,
+        scope_rules:   rulesIn.length || rulesOut.length ? { in: rulesIn.length ? rulesIn : ownNames(host), out: rulesOut } : undefined,
       })
-
-      if (!rulesIn.length && rulesOut.length) {
-        vault = await vaults.update(vault.id, { scope_rules: { in: vault.scope_rules.in, out: rulesOut } })
-      }
-
-      return vault
     } catch (failure) {
       error.value = failure instanceof Error ? failure.message : t('shell.newVault.failed')
 

@@ -592,9 +592,6 @@ def frontend_env(args: argparse.Namespace) -> Dict[str, str]:
 
     env = {'PHANTOM_API_URL': f'http://127.0.0.1:{args.backend_port}'}
 
-    if args.no_reload:
-        env['PHANTOM_DEVTOOLS'] = '0'
-
     if on_windows_drive(FRONTEND):
         env['CHOKIDAR_USEPOLLING'] = 'true'
         env['CHOKIDAR_INTERVAL'] = '300'

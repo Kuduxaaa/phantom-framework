@@ -33,7 +33,7 @@ interface Tile {
 function without(name: string): string {
   const step = props.run.steps.find((item) => item.name === name)
 
-  return !step ? 'Not asked' : step.state === 'waiting' || step.state === 'running' ? 'Looking' : step.state === 'skipped' ? 'Does not apply' : 'No answer'
+  return !step ? 'Did not ask' : step.state === 'waiting' || step.state === 'running' ? 'Looking' : step.state === 'skipped' ? 'Not a thing here' : 'Left on read'
 }
 
 const tiles = computed<Tile[]>(() => {
@@ -44,10 +44,10 @@ const tiles = computed<Tile[]>(() => {
   const notable = archive?.urls.filter((item) => item.notable).length ?? 0
 
   return [
-    { tab: 'overview', label: 'Issues', value: issues.length, text: serious ? `${serious} medium or higher` : issues.length ? 'All low' : 'Nothing stood out', warn: serious > 0 },
+    { tab: 'overview', label: 'Issues', value: issues.length, text: serious ? `${serious} medium or higher` : issues.length ? 'Nothing scary' : 'Suspiciously tidy', warn: serious > 0 },
     { tab: 'names', label: 'Subdomains', value: subdomains?.total ?? null, text: subdomains ? `${live} live` : without('subdomains') },
-    { tab: 'overview', label: 'Open ports', value: ports?.open.length ?? null, text: ports ? `${counted(ports.checked, 'port')} checked` : without('ports') },
-    { tab: 'archive', label: 'Archived addresses', value: archive?.total ?? null, text: archive ? `${notable} worth a look` : without('archive') },
+    { tab: 'overview', label: 'Open ports', value: ports?.open.length ?? null, text: ports ? `out of ${ports.checked} we tried` : without('ports') },
+    { tab: 'archive', label: 'Old addresses', value: archive?.total ?? null, text: archive ? `${notable} worth a look` : without('archive') },
   ]
 })
 </script>

@@ -20,12 +20,16 @@ HeaderValue = Annotated[str, StringConstraints(max_length=8192)]
 class CrawlOptions(Schema):
     """
     Options for the crawler engine. `api_metadata` also asks for an API
-    description at the usual locations (three GET requests).
+    description at the usual locations (three GET requests). `browser`
+    also opens up to `browser_pages` pages in a headless browser, for the
+    addresses that exist only once their JavaScript has run.
     """
 
-    depth:        int = Field(default=3, ge=0, le=10)
-    max_pages:    int = Field(default=100, ge=1, le=5000)
-    api_metadata: bool = True
+    depth:         int = Field(default=3, ge=0, le=10)
+    max_pages:     int = Field(default=100, ge=1, le=5000)
+    api_metadata:  bool = True
+    browser:       bool = False
+    browser_pages: int = Field(default=15, ge=1, le=100)
 
 
 class SignatureOptions(Schema):

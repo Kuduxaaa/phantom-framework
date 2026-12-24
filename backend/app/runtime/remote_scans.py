@@ -26,9 +26,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.engagement import EngagementRules, rules_from
 from app.core.events import EventBus
+from app.core.scope import extract_host
 from app.engines import FindingReport
 from app.models import ExecutionEnvironment, Scan, ScanStatus, TargetStatus
 from app.repositories import ScanRepository
+from app.repositories.reach import scan_policy
 from app.runtime.scan_runner import STORED_LOG_LIMIT, RunState, ScanRunner
 from app.schemas.execution_environment import WorkerClaim, WorkerComplete, WorkerFinding, WorkerLeaseRead
 from app.services.scan_notices import notice_scan
@@ -138,7 +140,7 @@ class RemoteScans:
                 vault_id   = vault.id,
                 base_url   = config.get('url', ''),
                 config     = config,
-                scope      = vault.scope_rules or {},
+                scope      = vault.effective_scope if vault.scope_enabled else {'in': list(scan_policy(vault.scope, extract_host(config.get('url', ''))).include), 'out': []},
                 networks   = list(environment.networks or []),
                 signatures = signatures,
             )

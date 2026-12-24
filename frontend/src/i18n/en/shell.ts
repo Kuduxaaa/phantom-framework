@@ -18,6 +18,8 @@ const shell = {
     findings:   'Findings',
     assets:     'Assets',
     recon:      'Recon',
+    team:       'Team',
+    browser:    'Browser',
     signatures: 'Signatures',
     skills:     'Skills',
     files:      'Files',
@@ -26,6 +28,7 @@ const shell = {
     reports:    'Reports',
     agent:      'Agent',
     workflows:  'Workflows',
+    programs:   'Programs',
     settings:   'Settings',
     planned:    '{label} · planned',
   },
@@ -96,15 +99,9 @@ const shell = {
   },
 
   channels: {
-    actionStart: 'click to start capture here',
-    actionStop: 'click to stop capture',
-    actionMove: 'click to capture here instead',
     overview: 'Overview',
     manage: 'Rename or delete in Workspaces',
-    proxyOn: 'Proxy running',
     live: 'live',
-    proxyOffShort: 'Proxy stopped',
-    proxyElsewhere: 'Capturing elsewhere',
   },
 
   list: {
@@ -116,8 +113,10 @@ const shell = {
   sidebar: {
     pin:           'Pin to the sidebar',
     unpin:         'Unpin from the sidebar',
+    pagesOf:       'Pages of {name}',
     unfoldHint:    'Double-click to show the sidebar',
     pageList:      'Show the list',
+    newScan:       'New scan',
     more:          'More',
     conversations: 'Conversations',
     appearance:    'Appearance',
@@ -158,9 +157,9 @@ const shell = {
 
   newVault: {
     domain:      'Domain',
-    domainHint:  'A domain or an IP address. Paste a whole link if that is easier; a port in it limits the scope to that port.',
+    domainHint:  'A domain or an IP address. Paste a whole link if that is easier.',
     scope:       'Scope',
-    scopeHint:   'One host, {pattern}, IP or CIDR range per line; add :port to allow only that port. Exclusions win. Left empty, the target domain and its subdomains are in scope.',
+    scopeHint:   'One host, {pattern}, IP or CIDR range per line; add :port to allow only that port. Exclusions win. Only what you list may be tested.',
     inScope:     'In scope',
     outOfScope:  'Out of scope',
     failed:      'Cannot save the domain',

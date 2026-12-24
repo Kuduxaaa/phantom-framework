@@ -136,6 +136,8 @@ class CapturedExchange:
         kind: 'http', or 'websocket' for a completed WebSocket upgrade.
         started: Monotonic start time.
         duration_ms: Total duration once finished.
+        label: The account of the browser session that sent it, when the
+            listener belongs to one.
     """
 
     method:           str
@@ -156,6 +158,7 @@ class CapturedExchange:
     kind:             str = 'http'
     started:          float = field(default_factory=time.monotonic)
     duration_ms:      Optional[int] = None
+    label:            Optional[str] = None
 
     def finish(self, error: Optional[str] = None) -> 'CapturedExchange':
         """

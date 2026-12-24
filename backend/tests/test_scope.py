@@ -52,3 +52,25 @@ def test_bare_ipv6_addresses_are_hosts() -> None:
     assert extract_host('[::1]') == '::1' and extract_host('http://[::1]:8443/x') == '::1' and extract_port('[::1]:8443') == 8443
     assert policy.allows('2001:db8::5') and policy.allows('http://[::1]:8080/') and policy.covers_host('[::1]:8080')
     assert not policy.allows('2001:db9::5')
+
+
+def test_a_scope_turned_off_allows_every_host() -> None:
+    """
+    Off, the rules wait and nothing is refused, exclusions included.
+    """
+
+    off = ScopePolicy.from_rules({'in': ['only.test'], 'out': ['evil.test', '10.0.0.0/8'], 'enabled': False})
+
+    assert off.allows('http://evil.test/') and off.covers_host('10.9.8.7') and not off.excludes_address('10.9.8.7')
+    assert not off.allows('')
+
+
+@pytest.mark.parametrize('rules', [None, {}, {'in': []}, {'in': [], 'enabled': True}, {'out': ['evil.test']}])
+def test_a_scope_without_inclusions_allows_nothing(rules: dict) -> None:
+    """
+    On, an emptied or expired list closes; it never opens every host.
+    """
+
+    policy = ScopePolicy.from_rules(rules)
+
+    assert not policy.allows('http://good.test/') and not policy.covers_host('good.test')

@@ -56,7 +56,7 @@ async def record_call(
                 action     = action.value,
                 vault_id   = vault_id,
                 error_code = error_code,
-                refs       = object_refs(arguments),
+                refs       = {**object_refs(arguments), **dict(principal.work if principal is not None else ())},
             )
 
     except Exception as error:

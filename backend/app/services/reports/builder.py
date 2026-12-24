@@ -30,8 +30,12 @@ from app.services.reports.resolver import ReportResolver
 def scope_markdown(vault: Vault) -> str:
     """
     The scope of a vault as Markdown: what is in it and what is out,
-    hosts first, then addresses.
+    hosts first, then addresses. A vault without a scope names its
+    targets' domain alone, since its rules bound nothing.
     """
+
+    if not vault.scope_enabled:
+        return f'**In scope**\n\n- `{vault.target_domain}`'
 
     rules = vault.scope_rules or {}
     inside = [*(rules.get('in') or []), *(rules.get('in_urls') or [])] or [vault.target_domain]

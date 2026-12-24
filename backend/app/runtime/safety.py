@@ -85,7 +85,7 @@ class SafetyRuntime:
 
         Args:
             operation: What was asked for (`scan`, `attack`, `repeater`,
-                `replay`), for the error details.
+                `replay`, `browser`), for the error details.
 
         Raises:
             EngagementHaltedError: The emergency stop is on.

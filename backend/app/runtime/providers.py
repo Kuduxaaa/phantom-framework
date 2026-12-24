@@ -75,7 +75,7 @@ class ProviderRuntime:
 
         bridge = TurnBridge(self._session_factory, self._bus, self._agents, self._bridge.state)
 
-        return TurnDeps(self._session_factory, self._bus, self._agents, self.state, bridge)
+        return TurnDeps(self._session_factory, self._bus, self._agents, self.state, bridge, self.launch)
 
     async def start(self) -> None:
         """
@@ -181,7 +181,7 @@ class ProviderRuntime:
             select(AgentConversation.id, AiProvider.id)
             .join(AgentMessage, AgentMessage.conversation_id == AgentConversation.id)
             .join(AiProvider, AiProvider.agent_id == AgentConversation.agent_id)
-            .where(AgentMessage.sender_kind == 'user', AgentMessage.delivery == Delivery.QUEUED.value, AgentMessage.type.in_(TURN_TYPES))
+            .where(AgentMessage.sender_kind == 'user', AgentMessage.delivery == Delivery.QUEUED.value, AgentMessage.type.in_(TURN_TYPES), AgentConversation.team_run_id.is_(None), AgentConversation.parent_id.is_(None))
             .distinct()
         )
 
@@ -202,12 +202,12 @@ class ProviderRuntime:
 
         return {tasks[task_id] for task_id in (await session.execute(query)).scalars().all()}
 
-    def launch(self, conversation_id: int, provider_id: int) -> TurnHandle:
+    def launch(self, conversation_id: int, provider_id: int, role: Optional[Any] = None) -> TurnHandle:
         """
-        Run one turn in the background.
+        Run one turn in the background, as one step of a team with `role`.
         """
 
-        handle = TurnHandle(conversation_id=conversation_id, provider_id=provider_id)
+        handle = TurnHandle(conversation_id=conversation_id, provider_id=provider_id, role=role)
         self.state.turns[conversation_id] = handle
         handle.job = asyncio.get_running_loop().create_task(self._run(Turn(self.deps(), handle), handle))
 
@@ -236,6 +236,8 @@ class ProviderRuntime:
         """
         Fail the task of a turn that raised.
         """
+
+        turn.handle.failure = f'The turn failed ({name})'
 
         if turn.task is None or turn.principal is None:
             return

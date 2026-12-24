@@ -1,5 +1,6 @@
 /**
- * State and submission of the new-scan form: target and start URL,
+ * State and submission of the new-scan form: the address to scan, whose
+ * host is the target (a new one is added by itself),
  * a ready-made profile (`utils/scanProfiles.ts`) or engines, signature severities and tags, crawl and HTTP settings, and
  * which session account it signs in as (none by default), and where it
  * runs (this workstation or an approved execution environment; a scan on
@@ -21,7 +22,7 @@ import { useVaultsStore } from '@/stores/vaults'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
 import type { Target } from '@/types'
-import { defaultUrl, parseHeaders, scopedPort, toInt } from '@/utils/scanForm'
+import { defaultUrl, hostOfUrl, parseHeaders, scopedPort, startUrl, toInt } from '@/utils/scanForm'
 import { SCAN_PROFILES, profileOf, type ScanProfileId } from '@/utils/scanProfiles'
 
 interface NewScanProps {
@@ -40,7 +41,6 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
   const DEFAULT_ENGINES = ['crawler', 'signature']
   const SEVERITIES: Severity[] = ['critical', 'high', 'medium', 'low', 'info']
 
-  const targetId = ref<string>('')
   const url = ref<string>('')
   const selectedEngines = ref<string[]>([])
   const severities = ref<Severity[]>([])
@@ -57,6 +57,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
   const submitting = ref<boolean>(false)
   const environment = ref<string>('')
   const environments = ref<ExecutionEnvironment[]>([])
+  const runScripts = ref<boolean>(true)
   const account = ref<string>('')
   const accounts = ref<SessionProfile[]>([])
 
@@ -139,7 +140,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
 
     const [seen] = await proxyApi.flows(vaults.activeId, { host: chosen.identifier, limit: 1 }).catch(() => [])
 
-    if (seen && url.value === guess && target.value?.id === chosen.id) {
+    if (seen && url.value === guess) {
       url.value = defaultUrl(chosen, seen)
     }
   }
@@ -171,31 +172,35 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
 
   const available = computed<EngineInfo[]>(() => scans.engines)
 
-  const scannable = computed<Target[]>(() => targets.items.filter((t) => !t.is_wildcard))
+  const host = computed<string>(() => hostOfUrl(url.value))
 
-  const targetOptions = computed(() =>
-    scannable.value.map((t) => ({ value: String(t.id), label: t.identifier })),
-  )
-
-  const target = computed<Target | undefined>(() => scannable.value.find((t) => String(t.id) === targetId.value))
-
-  const canSubmit = computed<boolean>(
-    () => !!target.value && url.value.trim() !== '' && selectedEngines.value.length > 0 && !submitting.value,
-  )
+  const canSubmit = computed<boolean>(() => host.value !== '' && selectedEngines.value.length > 0 && !submitting.value)
 
   /**
-   * Restore defaults and preselect the requested (or active) target.
+   * The target of the address: the one with its host, else a new one.
+   */
+  async function resolveTarget(): Promise<Target> {
+    const known = targets.named(host.value)
+
+    if (known) {
+      return known
+    }
+
+    await targets.load()
+
+    return targets.named(host.value) ?? targets.create({ identifier: host.value, target_type: 'WEB' })
+  }
+
+  /**
+   * Restore defaults and fill in the requested target's address.
    */
   function reset(): void {
-    const preferred =
-      scannable.value.find((t) => t.id === props.targetId) ??
-      scannable.value.find((t) => t.id === targets.activeId) ??
-      scannable.value[0]
+    const preferred = props.targetId === undefined ? undefined : targets.byId(props.targetId)
 
     const names = available.value.map((e) => e.name)
 
-    targetId.value = preferred ? String(preferred.id) : ''
-    void suggestUrl(preferred)
+    url.value = ''
+    void suggestUrl(preferred && !preferred.is_wildcard ? preferred : undefined)
     selectedEngines.value = names.length ? DEFAULT_ENGINES.filter((name) => names.includes(name)) : [...DEFAULT_ENGINES]
     severities.value = []
     tags.value = ''
@@ -225,22 +230,12 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     { immediate: true },
   )
 
-  watch(
-    () => scannable.value.length,
-    () => {
-      if (!target.value && scannable.value[0]) {
-        targetId.value = String(scannable.value[0].id)
-      }
-    },
-  )
-
-  watch(targetId, () => {
-    void suggestUrl(target.value)
+  watch(url, () => {
     error.value = ''
   })
 
   async function submit(): Promise<void> {
-    if (!canSubmit.value || !target.value) {
+    if (!canSubmit.value) {
       return
     }
 
@@ -248,13 +243,15 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     error.value = ''
 
     try {
+      const target = await resolveTarget()
+
       const scan = await scans.create({
-        target_id: target.value.id,
+        target_id: target.id,
         environment_id: environment.value ? Number(environment.value) : null,
-        url: url.value.trim(),
+        url: startUrl(url.value),
         config: {
           engines: selectedEngines.value,
-          crawl: { depth: toInt(depth.value, 3), max_pages: toInt(maxPages.value, 100) },
+          crawl: { depth: toInt(depth.value, 3), max_pages: toInt(maxPages.value, 100), browser: runScripts.value },
           signatures: {
             ids: [],
             tags: tags.value.split(',').map((tag) => tag.trim()).filter(Boolean),
@@ -272,7 +269,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
         },
       })
 
-      ui.notify(`Scan #${scan.id} queued for ${target.value.identifier}`)
+      ui.notify(`Scan #${scan.id} queued for ${target.identifier}`)
       close()
       await router.push(`/scans/${scan.id}`)
     } catch (failure) {
@@ -284,7 +281,6 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
 
   return {
     SEVERITIES,
-    targetId,
     url,
     selectedEngines,
     severities,
@@ -295,6 +291,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     followRedirects,
     recordHistory,
     access,
+    runScripts,
     profile,
     useProfile,
     headers,
@@ -305,9 +302,6 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     error,
     submitting,
     available,
-    scannable,
-    targetOptions,
-    target,
     canSubmit,
     close,
     submit,

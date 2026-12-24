@@ -73,7 +73,7 @@ const filtered = computed(() => {
 
       <div v-else-if="vaults.active && targets.ready && id === null" key="list" class="p-page">
         <div class="p-page__body">
-          <PPageHead title="Targets" :hint="!targets.items.length ? undefined : filtered.length < targets.items.length ? `${filtered.length} of ${targets.items.length}` : `${targets.items.length} in ${vaults.active?.name ?? 'this vault'}`">
+          <PPageHead title="Targets" :hint="!targets.items.length ? undefined : filtered.length < targets.items.length ? `${filtered.length} of ${targets.items.length}` : `${targets.items.length} added`">
             <template #tabs><PGroupTabs v-if="group" class="p-targets__tabs" :group="group" :view="view" /></template>
             <PButton v-if="targets.items.length" variant="primary" @click="ui.open('target')">
               <template #icon><PIcon name="plus" :size="12" /></template>
@@ -83,7 +83,7 @@ const filtered = computed(() => {
 
           <PListFilter v-if="targets.items.length > 5 || choices.length" v-model:query="search" v-model:filter="filter" class="p-targets__filter" :choices="choices" placeholder="Filter targets…" />
 
-          <PEmptyTorii v-if="!targets.items.length" as="h2" title="No targets yet" :hint="`Add a host, URL, or wildcard inside the scope of ${vaults.active.name}.`">
+          <PEmptyTorii v-if="!targets.items.length" as="h2" title="No targets yet" hint="Scan any address and it lands here, or add one by hand.">
             <template #action>
               <PButton variant="accent" @click="ui.open('target')">
                 <template #icon><PIcon name="plus" :size="12" /></template>

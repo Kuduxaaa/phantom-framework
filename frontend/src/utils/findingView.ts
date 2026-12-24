@@ -218,8 +218,9 @@ export function extractedEntries(match: EvidenceMatch): [string, string][] {
  * The scope a finding was recorded under, in words, or null when it
  * predates scope snapshots.
  */
-export function recordedScope(finding: Pick<Finding, 'scope_version' | 'scope_in'>): string | null {
+export function recordedScope(finding: Pick<Finding, 'scope_version' | 'scope_in' | 'scope_rules'>): string | null {
   if (finding.scope_version === null) return null
+  if (finding.scope_rules?.enabled === false) return 'When recorded: scope was off'
 
   const verdict = finding.scope_in === null ? 'no URL to check' : finding.scope_in ? 'in scope' : 'out of scope'
 
@@ -230,6 +231,7 @@ export function scopeRulesTitle(finding: Pick<Finding, 'scope_rules'>): string |
   const rules = finding.scope_rules
 
   if (!rules) return undefined
+  if (rules.enabled === false) return 'Scope was off'
 
   return `In: ${rules.in.join(', ') || 'nothing'}\nOut: ${rules.out.join(', ') || 'nothing'}`
 }

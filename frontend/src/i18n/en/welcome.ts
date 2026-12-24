@@ -24,15 +24,15 @@ const welcome = {
 
   vault: {
     title:        'What will you test?',
-    lead:         'A domain you have permission to test. It becomes the first thing in scope; add or change it any time in Overview.',
+    lead:         'A domain you have permission to test. It becomes your first target. You can scan anything else later, too.',
     leadOptional: 'You already have research here, so this step is optional. Skip it, or add a separate place for another domain.',
     scopeShow:    'Add scope rules now',
     scopeHide:    'Leave scope rules for later',
-    scopeHint:    'Without rules, the domain and its subdomains are in scope. An address with a port keeps to that port.',
+    scopeHint:    'Only needed when a client or a program gives you limits. Without rules nothing is blocked.',
     sample:       'Nothing to test yet?',
     sampleAction: 'Look around with sample data',
     created:      '{name} is ready',
-    createdText:  'It is in scope. Change the rules any time in Overview.',
+    createdText:  'It is your first target. Scope rules are in Overview, if you ever need them.',
   },
 
   agent: {

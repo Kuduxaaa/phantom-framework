@@ -88,6 +88,8 @@ class ConversationRead(BaseModel):
     sharing_confirmed_at: Instant = None
     allowed_tools:        Optional[List[str]] = None
     bypass_approvals:     bool = False
+    team_run_id:          Optional[int] = None
+    parent_id:            Optional[int] = None
     created_by:           Participant
     created_at:           Instant
     updated_at:           Instant

@@ -18,6 +18,8 @@ from app.services.bridge import BridgeServices
 from app.services.assets import AssetServices
 from app.services.capture import RetentionService
 from app.services.access import AccessService
+from app.services.browser_drive import BrowserDriveService
+from app.services.observation_service import ObservationService
 from app.services.recon_service import ReconService
 from app.services.comparer import ComparerService
 from app.services.files import FileServices
@@ -278,6 +280,22 @@ class Services:
         """
 
         return AccessService(self.session, self.container.bus, self.container.access)
+
+    @property
+    def browser(self) -> BrowserDriveService:
+        """
+        Drive the research browser.
+        """
+
+        return BrowserDriveService(self.session, self.container)
+
+    @property
+    def observations(self) -> ObservationService:
+        """
+        What recorded traffic shows.
+        """
+
+        return ObservationService(self.session, self.container.bus)
 
     @property
     def recon(self) -> ReconService:

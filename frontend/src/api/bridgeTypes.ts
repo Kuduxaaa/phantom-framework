@@ -35,6 +35,7 @@ export interface Conversation {
   model?:                string | null
   sharing_confirmed_at?: string | null
   allowed_tools?:        string[] | null
+  team_run_id?:         number | null
   bypass_approvals?:     boolean
   created_by:            Participant
   created_at:            string | null

@@ -2,7 +2,7 @@
 /**
  * The sidebar folded to a strip of icons. Nothing disappears: Phantom's
  * mark on top (which turns into the button that unfolds the column),
- * New conversation, Search, the pages always in reach with the pinned
+ * New conversation, New scan, Search, the pages always in reach with the pinned
  * ones, More, and the latest conversations behind one button. A double
  * click on the empty part unfolds the column too.
  */
@@ -26,12 +26,11 @@ import PNavMore from './PNavMore.vue'
 
 interface Props {
   signals: Record<string, ChannelSignal | undefined>
-  proxy:   { state: string; label: string }
 }
 
 defineProps<Props>()
 
-const emit = defineEmits<{ unfold: []; start: []; proxy: [] }>()
+const emit = defineEmits<{ unfold: []; start: [] }>()
 
 const LATEST = 12
 
@@ -63,6 +62,7 @@ function open(id: number): void {
       <PIcon name="sidebar" :size="16" />
     </button>
     <button type="button" class="p-strip__tool" :aria-label="t('agent.sidebar.newConversation')" :title="t('agent.sidebar.newConversation')" @click="emit('start')"><PIcon name="compose" :size="16" /></button>
+    <button type="button" class="p-strip__tool" :aria-label="t('shell.sidebar.newScan')" :title="t('shell.sidebar.newScan')" @click="ui.open('scan')"><PIcon name="play" :size="16" /></button>
     <button type="button" class="p-strip__tool" :aria-label="t('shell.rail.palette')" :title="`${t('shell.rail.palette')} (${shortcutKeys('palette')})`" @click="ui.openPalette()"><PIcon name="search" :size="16" /></button>
 
     <RouterLink
@@ -96,7 +96,6 @@ function open(id: number): void {
 
     <span class="p-strip__space" @dblclick="emit('unfold')" />
 
-    <button type="button" class="p-strip__tool" :aria-label="proxy.label" :title="proxy.label" @click="emit('proxy')"><span class="p-strip__state" :class="`is-${proxy.state}`" /></button>
     <PNotifications />
     <RouterLink :to="SETTINGS.path" class="p-strip__tool" :class="{ 'is-on': place.view.value === 'settings' }" :aria-label="SETTINGS.label" :title="SETTINGS.label"><PIcon :name="SETTINGS.icon" :size="16" /></RouterLink>
   </div>
@@ -163,25 +162,10 @@ function open(id: number): void {
 }
 
 .p-strip__live,
-.p-strip__state {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--ok);
-}
-
 .p-strip__live {
   position: absolute;
   top: 7px;
   right: 7px;
-}
-
-.p-strip__state.is-off {
-  background: var(--fg-faint);
-}
-
-.p-strip__state.is-other {
-  background: var(--warn);
 }
 
 .p-strip__space {

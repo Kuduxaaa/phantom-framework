@@ -1,0 +1,233 @@
+"""
+The part of a scan's crawl that runs in a real browser
+(`docs/guides/scans.md`): pages of a JavaScript application are opened one
+after another in a headless browser of their own, and the addresses that
+exist only once their code has run (links, forms, API calls) are handed to
+the crawler. The pages may read, never change data; the vault's scope, the
+engagement rules, a pause and the emergency stop apply as to every request.
+"""
+
+import asyncio
+import shutil
+import subprocess
+import tempfile
+
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Awaitable, Callable, Dict, List, Optional, Set
+from urllib.parse import urldefrag, urlsplit
+
+from app.core.browser.driver import Connection, DriverError
+from app.core.browser.guard import Verdict, decide
+from app.core.browser.launch import arguments, find_executable, free_port
+from app.core.browser.tab import Tab, header_pairs
+from app.core.browser.view import LINKS
+from app.core.exceptions import PhantomError
+from app.core.scope import ScopePolicy
+from app.core.sessions.profile import ProfileValues, apply_profile
+from app.runtime.browser_drive import browser_socket, jar
+
+
+SETTLE = 4.0
+
+MAX_FOUND = 400
+
+LABEL = 'Scan'
+
+
+@dataclass
+class PageFindings:
+    """
+    What the pages gave away.
+
+    Attributes:
+        pages: Pages opened.
+        urls: Addresses of the same origin found in them, API calls too.
+        forms: `[{path, method, inputs}]`.
+        held: Requests held back because they change data.
+    """
+
+    pages: int = 0
+    urls:  List[str] = field(default_factory=list)
+    forms: List[Dict[str, Any]] = field(default_factory=list)
+    held:  int = 0
+
+
+class PageCrawlRuntime:
+    """
+    Opens pages of a scan in a browser of its own.
+
+    Attributes:
+        explicit: The configured executable (PHANTOM_BROWSER), if any.
+        proxy: The proxy runtime the traffic goes through.
+        safety: The emergency stop.
+    """
+
+    def __init__(self, explicit: Optional[str], proxy: Any, safety: Any):
+        self.explicit = explicit
+        self.proxy = proxy
+        self.safety = safety
+
+    def available(self) -> bool:
+        return find_executable(self.explicit) is not None
+
+    async def crawl(
+        self,
+        vault_id:  int,
+        start:     str,
+        policy:    ScopePolicy,
+        limit:     int,
+        *,
+        record:    bool = False,
+        headers:   Optional[Dict[str, str]] = None,
+        profile:   Optional[ProfileValues] = None,
+        admission: Optional[Callable[[], Optional[str]]] = None,
+        gate:      Optional[Callable[[], Awaitable[Any]]] = None,
+    ) -> PageFindings:
+        """
+        Open up to `limit` pages of the start address's origin.
+
+        Raises:
+            PhantomError: The browser could not be started or answered no more.
+        """
+
+        executable = find_executable(self.explicit)
+
+        if executable is None:
+            return PageFindings()
+
+        home = Path(await asyncio.to_thread(tempfile.mkdtemp, prefix='phantom-crawl-'))
+        listener = await self.proxy.open_side(vault_id, LABEL, record)
+        process: Optional[subprocess.Popen] = None
+        connection: Optional[Connection] = None
+
+        try:
+            port = free_port()
+            command = [executable, *arguments(home, f'127.0.0.1:{listener.port}', port, self.proxy.certs.leaf_pin, 'about:blank', headless=True)]
+            process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            connection = await Connection.connect(await browser_socket(port))
+
+            for cookie in jar(profile):
+                try:
+                    await connection.send('Storage.setCookies', {'cookies': [cookie]})
+
+                except DriverError:
+                    pass
+
+            created = await connection.send('Target.createTarget', {'url': 'about:blank'})
+            tab = await Tab.attach(connection, created['targetId'])
+
+            return await self._walk(tab, start, policy, limit, dict(headers or {}), profile, admission, gate)
+
+        finally:
+            if connection is not None:
+                await connection.close()
+
+            if process is not None:
+                await asyncio.to_thread(end, process)
+
+            await listener.close()
+            await asyncio.to_thread(shutil.rmtree, home, True)
+
+    async def _walk(self, tab: Tab, start: str, policy: ScopePolicy, limit: int, extra: Dict[str, str], profile: Optional[ProfileValues], admission: Optional[Callable[[], Optional[str]]], gate: Optional[Callable[[], Awaitable[Any]]]) -> PageFindings:
+        found = PageFindings()
+        origin = urlsplit(start).netloc.lower()
+        signing = ProfileValues(headers=profile.headers) if profile is not None and profile.headers else None
+
+        def judge(method: str, url: str, kind: str, body: Optional[str], main_frame: bool) -> Verdict:
+            if self.safety is not None and self.safety.halted:
+                return Verdict(False, 'the emergency stop is on')
+
+            verdict = decide(policy, method, url, kind, body, False, main_frame)
+
+            if verdict.allowed and admission is not None and policy.allows(url):
+                refused = admission()
+
+                if refused is not None:
+                    return Verdict(False, str(refused))
+
+            return verdict
+
+        def sign(url: str, headers: List[Any]) -> Optional[List[Any]]:
+            if not policy.allows(url):
+                return None
+
+            pairs = header_pairs(apply_profile(headers, '', '/', signing)) if signing is not None else headers
+            names = {name.lower() for name in extra}
+
+            return [(name, value) for name, value in pairs if name.lower() not in names] + list(extra.items())
+
+        await tab.guard(judge, sign if extra or signing else None)
+        waiting, opened, kept, shapes = [start], set(), set(), set()
+
+        while waiting and found.pages < limit and len(kept) < MAX_FOUND:
+            url = waiting.pop(0)
+
+            if shape(url) in shapes or url in opened:
+                continue
+
+            if gate is not None:
+                await gate()
+
+            opened.add(url)
+            shapes.add(shape(url))
+            tab.begin()
+
+            try:
+                await tab.goto(url)
+                await tab.settle(SETTLE)
+                seen = await tab.page.evaluate(LINKS)
+
+            except (PhantomError, TimeoutError):
+                if tab.closed:
+                    break
+
+                continue
+
+            found.pages += 1
+            found.held += len(tab.activity.held)
+            calls = [item['url'] for item in tab.activity.requests if item['method'] == 'GET' and item['kind'] in ('XHR', 'Fetch', 'Document') and not item.get('blocked')]
+
+            for address in [*seen.get('links', []), *calls]:
+                bare = urldefrag(address).url
+                route = address if '#/' in address or '#!' in address else bare
+
+                if urlsplit(address).netloc.lower() != origin or not policy.allows(bare):
+                    continue
+
+                if bare not in kept:
+                    kept.add(bare)
+                    found.urls.append(bare)
+
+                if address not in calls and route not in opened:
+                    waiting.append(route)
+
+            for form in seen.get('forms', []):
+                if urlsplit(form['action']).netloc.lower() == origin and form['inputs']:
+                    found.forms.append({'path': urlsplit(form['action']).path or '/', 'method': form['method'], 'inputs': form['inputs']})
+
+        return found
+
+
+def shape(url: str) -> str:
+    """
+    An address with its numbers and query values left out, so a list of a
+    thousand products opens one of them.
+    """
+
+    parts = urlsplit(url)
+    path = '/'.join('0' if piece.isdigit() else piece for piece in parts.path.split('/'))
+    names: Set[str] = {pair.split('=', 1)[0] for pair in parts.query.split('&') if pair}
+
+    return f'{parts.netloc}{path}?{"&".join(sorted(names))}#{parts.fragment if parts.fragment[:1] in ("/", "!") else ""}'
+
+
+def end(process: subprocess.Popen) -> None:
+    process.terminate()
+
+    try:
+        process.wait(timeout=5)
+
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait(timeout=5)

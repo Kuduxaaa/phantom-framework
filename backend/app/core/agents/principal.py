@@ -13,7 +13,7 @@ rules in the services (`app.core.redaction.channel.in_agent_call`).
 
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Dict, FrozenSet, Optional
+from typing import Any, Dict, FrozenSet, Optional, Tuple
 
 from app.core.agents.permissions import Action, GrantSet, Resource
 from app.core.exceptions import PermissionDeniedError
@@ -44,6 +44,10 @@ class Principal:
         transport: How it reached Phantom (`mcp`, `rest`, `in-process`).
         cleared: The user already approved this very call, or lets the
             conversation run without asking; set by Phantom per call.
+        prompted: Phantom asks the user itself when a call needs approval
+            (the built-in agent), so no request is left in Settings.
+        work: Ids of the team work it acts in (`team_run_id`,
+            `team_step_id`), written to the audit with every call.
     """
 
     kind:        PrincipalKind
@@ -54,6 +58,8 @@ class Principal:
     token_label: Optional[str] = None
     transport:   str = 'mcp'
     cleared:     bool = False
+    prompted:    bool = False
+    work:        Tuple[Tuple[str, int], ...] = ()
 
     @property
     def is_agent(self) -> bool:
@@ -103,6 +109,8 @@ class Principal:
             token_label = self.token_label,
             transport   = self.transport,
             cleared     = self.cleared,
+            prompted    = self.prompted,
+            work        = self.work,
         )
 
     def check(self, resource: Resource, action: Action, vault_id: Optional[int] = None) -> None:

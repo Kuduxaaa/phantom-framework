@@ -7,6 +7,7 @@ them as `endpoints` (injection paths) for later stages.
 
 from typing import Any, Dict
 
+from app.core.exceptions import PhantomError
 from app.core.scanners.crawler import Crawler
 from app.engines.base import Engine, ScanContext
 from app.engines.registry import engine_registry
@@ -47,7 +48,8 @@ class CrawlerEngine(Engine):
 
         await context.log(f'Crawling {context.base_url} (depth {crawler.max_depth}, up to {max_pages} pages)')
 
-        result = await crawler.crawl(context.base_url)
+        seen = await self._pages(context, options)
+        result = await crawler.crawl(context.base_url, seeds=seen.urls if seen else None, forms=seen.forms if seen else None)
         endpoints = result.get('injection_paths', [])
 
         context.publish('endpoints', endpoints)
@@ -65,4 +67,36 @@ class CrawlerEngine(Engine):
             'forms':         result['forms_found'],
             'endpoints':     len(endpoints),
             'api_documents': result.get('api_documents', 0),
+            **({'browser_pages': seen.pages, 'browser_urls': len(seen.urls)} if seen else {}),
         }
+
+    async def _pages(self, context: ScanContext, options: Dict[str, Any]) -> Any:
+        """
+        What a browser finds in the pages once their JavaScript has run;
+        None when it was not asked for or cannot run here.
+        """
+
+        browse = context.inputs.get('browse')
+
+        if not options.get('browser'):
+            return None
+
+        if browse is None:
+            await context.log('No browser here to run JavaScript with; reading the pages as they are sent', 'warn')
+
+            return None
+
+        limit = int(options.get('browser_pages', 15))
+        await context.log(f'Opening up to {limit} pages in a browser')
+
+        try:
+            seen = await browse(context.base_url, limit)
+
+        except (PhantomError, OSError, TimeoutError) as error:
+            await context.log(f'The browser stopped: {error}. Reading the pages as they are sent', 'warn')
+
+            return None
+
+        await context.log(f'The browser opened {seen.pages} pages and found {len(seen.urls)} addresses' + (f'; held back {seen.held} requests that change data' if seen.held else ''))
+
+        return seen

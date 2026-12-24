@@ -61,6 +61,7 @@ export function toVault(dto: ApiVault): Vault {
     target_domain: dto.target_domain,
     program_url:   dto.program_url ?? undefined,
     scope_rules:   dto.scope_rules,
+    scope_enabled: dto.scope_enabled,
     avatar_color:   dto.avatar_color ?? null,
     avatar_version: dto.avatar_version ?? null,
     created_at:    toDate(dto.created_at),

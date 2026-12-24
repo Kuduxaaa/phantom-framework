@@ -47,12 +47,12 @@ const running = computed<boolean>(() => props.run.status === 'running')
 const done = computed<string>(() => {
   const count = (state: string): number => props.run.steps.filter((step) => step.state === state).length
 
-  return [counted(count('done'), 'step'), count('skipped') ? `${count('skipped')} skipped` : '', count('failed') ? `${count('failed')} without an answer` : ''].filter(Boolean).join(', ')
+  return [counted(count('done'), 'step'), count('skipped') ? `${count('skipped')} skipped` : '', count('failed') ? `${count('failed')} left on read` : ''].filter(Boolean).join(', ')
 })
 
 const line = computed<string>(() => [
-  props.run.active ? '' : 'Public records only',
-  running.value ? 'Looking now' : props.run.status === 'completed' ? fmtRel(new Date(props.run.finished_at ?? props.run.created_at)) : `${props.run.status.charAt(0).toUpperCase()}${props.run.status.slice(1)} ${fmtRel(new Date(props.run.finished_at ?? props.run.created_at))}`,
+  props.run.active ? '' : 'Quiet look',
+  running.value ? 'Snooping around' : props.run.status === 'completed' ? fmtRel(new Date(props.run.finished_at ?? props.run.created_at)) : `${props.run.status.charAt(0).toUpperCase()}${props.run.status.slice(1)} ${fmtRel(new Date(props.run.finished_at ?? props.run.created_at))}`,
   props.run.actor === 'agent' ? 'Started by the agent' : '',
 ].filter(Boolean).join(' · '))
 
@@ -126,7 +126,7 @@ const remove = (): Promise<void> => act(async () => {
       <PReconArchive v-else-if="tab === 'archive' && run.result.archive" :found="run.result.archive" />
       <template v-else>
         <PReconOverview :run="run" />
-        <PDisclosure v-if="!running" title="What was done" :hint="done">
+        <PDisclosure v-if="!running" title="How we got here" :hint="done">
           <PReconSteps class="p-recon__steps" :steps="run.steps" />
         </PDisclosure>
       </template>

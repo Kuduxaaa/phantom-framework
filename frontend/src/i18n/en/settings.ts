@@ -37,6 +37,7 @@ const settings = {
 
   aiTabs: {
     connections: 'Connections',
+    agents:      'Agents',
     access:      'Access',
     activity:    'Activity',
   },
@@ -113,6 +114,7 @@ const settings = {
     recent:      'Recent decisions',
     agent:       'An agent',
     scan:        'Scan {host}',
+    browser:     'In the browser on {host}: {detail}',
     attack:      'Intruder attack against {host}',
     approve:     'Approve once',
     deny:        'Deny',

@@ -47,7 +47,7 @@ class ConversationRepository(BaseRepository[AgentConversation]):
         Conversations of a vault: pinned first, then by last activity.
         """
 
-        query = select(AgentConversation).where(AgentConversation.vault_id == criteria.vault_id)
+        query = select(AgentConversation).where(AgentConversation.vault_id == criteria.vault_id, AgentConversation.team_run_id.is_(None), AgentConversation.parent_id.is_(None))
 
         if criteria.agent_id is not None:
             query = query.where(AgentConversation.agent_id == criteria.agent_id)

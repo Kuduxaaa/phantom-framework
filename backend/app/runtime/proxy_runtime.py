@@ -27,10 +27,12 @@ held when the listener stops or moves are forwarded unchanged first.
 
 import asyncio
 
+from dataclasses import replace
 from typing import Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.core.browser.launch import free_port
 from app.core.events import EventBus
 from app.core.exceptions import NotFoundError, ServiceUnavailableError
 from app.core.proxy.capture import CapturedExchange
@@ -47,6 +49,7 @@ from app.runtime.flow_writer import FlowWriter
 from app.runtime.intercept import InterceptRuntime
 from app.runtime.proxy_listen import ListenerMixin
 from app.runtime.retention import RetentionRuntime
+from app.runtime.side_listener import SideListener
 from app.runtime.proxy_protocols import ProxyProtocolsRuntime
 from app.runtime.upstream_tls import UpstreamTLSRuntime
 from app.runtime.upstream_proxy import UpstreamProxyRuntime
@@ -374,6 +377,27 @@ class ProxyRuntime(ListenerMixin):
         self._writer.submit(self._vault_id, exchange, handle)
 
         return handle.capture
+
+    async def open_side(self, vault_id: int, label: Optional[str], record: bool = True) -> SideListener:
+        """
+        Open a loopback listener of its own whose traffic belongs to one
+        browser session: it lands in `vault_id` under `label`, whatever
+        the main listener captures. With `record` off nothing is kept.
+        """
+
+        settings = replace(self._settings, host='127.0.0.1', port=free_port(), credential=None)
+        side = SideListener(self, vault_id, label, settings.port)
+        side.server = ProxyServer(
+            settings,
+            certs       = self.certs,
+            sink        = side if record else None,
+            interceptor = self.intercept if record and self._vault_id == vault_id else None,
+            tls         = lambda: self.tls.policy,
+            upstream    = self.upstream_proxy,
+        )
+        await side.server.start()
+
+        return side
 
     async def _ensure_vault(self, vault_id: int) -> None:
         """

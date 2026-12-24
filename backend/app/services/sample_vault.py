@@ -82,7 +82,7 @@ class SampleVaultService:
         if any(item.name == NAME for item in await vaults.list()):
             raise ConflictError(f'A vault named "{NAME}" already exists; open it or delete it first')
 
-        vault = await vaults.create(VaultCreate(name=NAME, target_domain='lab.localhost', scope_rules={'in': ['lab.localhost', '127.0.0.1'], 'out': []}))
+        vault = await vaults.create(VaultCreate(name=NAME, target_domain='lab.localhost', scope_rules={'in': ['lab.localhost', '127.0.0.1'], 'out': []}, scope_enabled=True))
         target = await TargetService(self.session, self.bus).create(vault.id, TargetCreate(identifier='lab.localhost', description='Sample data: a lab target on this machine.'))
 
         findings = FindingService(self.session, self.bus)

@@ -1,0 +1,88 @@
+"""
+Observations from recorded traffic: concrete problems are found, harmless
+ones left out, grouped by host, recorded once as a finding with their
+requests; tokens signed with a well-known secret are recognised offline.
+"""
+
+import base64
+import hashlib
+import hmac
+import json
+
+from fastapi.testclient import TestClient
+
+from app.core.passive.checks import Exchange, observe
+from app.core.passive.tokens import masked, signing_secret, tokens_in
+from tests.annotations_support import seed_flows
+
+
+def token(secret: str, alg: str = 'HS256', **claims) -> str:
+    parts = [base64.urlsafe_b64encode(json.dumps(part).encode()).rstrip(b'=').decode() for part in ({'alg': alg, 'typ': 'JWT'}, {'sub': '7', **claims})]
+    signed = '.'.join(parts)
+    signature = '' if alg == 'none' else base64.urlsafe_b64encode(hmac.new(secret.encode(), signed.encode(), hashlib.sha256).digest()).rstrip(b'=').decode()
+
+    return f'{signed}.{signature}'
+
+
+def kinds(url='https://shop.test/a', status=200, request=(), response=(), body='', mime='text/html') -> dict:
+    return dict(observe(Exchange(url, status, request, response, body, mime)))
+
+
+def test_concrete_problems_are_seen() -> None:
+    assert 'trace' in kinds(status=500, body='Traceback (most recent call last):\n  File "/srv/app.py"')
+    assert 'trace' in kinds(body='<b>Warning</b>: include(x.php) in <b>/var/www/a.php</b> on line <b>3</b>')
+    assert 'listing' in kinds(body='<title>Index of /backup</title>')
+    assert kinds(response=[('Set-Cookie', 'theme=dark'), ('Set-Cookie', 'PHPSESSID=1; Path=/')])['session-cookie'] == 'PHPSESSID has no HttpOnly and no Secure'
+    assert 'mixed' in kinds(body='<script src="http://cdn.test/a.js"></script>')
+    assert 'csp' in kinds(response=[('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'")])
+    assert 'hsts' in kinds(response=[('Strict-Transport-Security', 'max-age=300')])
+    assert 'serialized' in kinds(request=[('Cookie', 'state=rO0ABXNyABFqYXZhLnV0aWw')])
+    assert 'token-none' in kinds(request=[('Authorization', f'Bearer {token("", "none")}')])
+    assert 'login-http' in kinds(url='http://shop.test/login', body='<input type="password">')
+    assert kinds(body='see 10.0.3.7 for details')['private-ip'] == '10.0.3.7'
+    assert 'source-map' in kinds(mime='application/javascript', body='x()\n//# sourceMappingURL=app.js.map')
+
+
+def test_harmless_answers_stay_quiet() -> None:
+    assert kinds(response=[('Set-Cookie', 'theme=dark'), ('Set-Cookie', 'sid=; Max-Age=0')], body='<p>Version 10.0.1 of 2024</p>') == {}
+    assert kinds(url='http://127.0.0.1:8000/', body='<input type="password">') == {}
+    assert kinds(url='http://192.168.1.5/', body='Welcome to 192.168.1.5') == {}
+    assert kinds(response=[('Content-Security-Policy', "script-src 'nonce-a' 'unsafe-inline'"), ('Strict-Transport-Security', 'max-age=31536000')]) == {}
+    assert kinds(mime='application/javascript', body='throw "at foo (/x/y.js:1:2)"') == {}
+
+
+def test_weak_signing_secrets_are_found_offline() -> None:
+    weak = token('secret123')
+
+    assert tokens_in(f'Bearer {weak}') == [weak]
+    assert signing_secret(weak, ['a', 'secret123']) == 'secret123' and signing_secret(token('L0ng-and-random'), ['secret']) is None
+    assert signing_secret(token(''), []) == '' and masked('secret123') == 's•••••••3' and masked('') == '(empty)'
+
+
+def test_observations_are_grouped_and_recorded_once(client: TestClient) -> None:
+    vault = client.post('/api/v1/vaults', json={'name': 'Shop', 'target_domain': 'app.test'}).json()
+    base = f'/api/v1/vaults/{vault["id"]}/observations'
+    row = {'scheme': 'https', 'port': 443, 'host': 'app.test', 'in_scope': True, 'status_code': 200, 'response_headers': [['Set-Cookie', 'sid=1'], ['Content-Type', 'text/html']]}
+    ids = seed_flows(client, vault['id'], [
+        {**row, 'path': '/a', 'request_headers': [['Authorization', f'Bearer {token("secret")}']]},
+        {**row, 'path': '/b'},
+        {**row, 'path': '/c', 'in_scope': False, 'host': 'other.test'},
+    ])
+    listed = client.get(base).json()
+
+    assert listed['read'] == 2 and listed['tokens'] == [ids[0]], listed
+    assert [(item['kind'], item['host'], item['count']) for item in listed['items']] == [('session-cookie', 'app.test', 2)]
+
+    created = client.post(f'{base}/finding', json={'kind': 'session-cookie', 'host': 'app.test'})
+
+    assert created.status_code == 201, created.text
+
+    again = client.post(f'{base}/finding', json={'kind': 'session-cookie', 'host': 'app.test'}).json()
+
+    assert again['finding_id'] == created.json()['finding_id'] == client.get(base).json()['items'][0]['finding_id']
+    assert len(client.get(f'/api/v1/vaults/{vault["id"]}/findings/{again["finding_id"]}/requests').json()) == 2
+    assert client.post(f'{base}/finding', json={'kind': 'trace', 'host': 'app.test'}).status_code == 404
+
+    checked = client.post(f'{base}/tokens', json={'flow_id': ids[0]}).json()
+
+    assert checked['tokens'][0]['weak_secret'] == 's••••t' and checked['tokens'][0]['claims'] == ['sub'] and len(checked['tokens'][0]['problems']) == 2

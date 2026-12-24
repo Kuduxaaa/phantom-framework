@@ -3,7 +3,7 @@ import { MAIN, MORE, OVERVIEW_PATH, PRIMARY, groupOf, holds, viewOfPath } from '
 
 describe('sidebar modules', () => {
   it('reach every module exactly once, beside the agent', () => {
-    const listed = ['agent', ...MAIN.map((item) => item.id), ...MORE.flatMap((entry) => ('tabs' in entry ? entry.tabs.map((tab) => tab.id) : [entry.id]))]
+    const listed = ['agent', ...[...MAIN, ...MORE].flatMap((entry) => ('tabs' in entry ? entry.tabs.map((tab) => tab.id) : [entry.id]))]
 
     expect(new Set(listed).size).toBe(listed.length)
     expect([...listed].sort()).toEqual(PRIMARY.map((item) => item.id).sort())
@@ -15,10 +15,10 @@ describe('sidebar modules', () => {
     expect(groupOf('proxy')).toBeNull()
 
     for (const view of ['targets', 'assets', 'signatures', 'skills', 'payloads', 'vaults']) {
-      expect(MORE.filter((entry) => holds(entry, view))).toHaveLength(1)
+      expect([...MAIN, ...MORE].filter((entry) => holds(entry, view))).toHaveLength(1)
     }
 
-    for (const tab of MORE.flatMap((entry) => ('tabs' in entry ? entry.tabs : []))) {
+    for (const tab of [...MAIN, ...MORE].flatMap((entry) => ('tabs' in entry ? entry.tabs : []))) {
       expect(tab.path).toBe(PRIMARY.find((item) => item.id === tab.id)?.path)
     }
   })

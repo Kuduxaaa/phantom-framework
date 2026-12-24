@@ -29,10 +29,10 @@ def scope_state(policy: ScopePolicy, host: Optional[str]) -> ScopeState:
         host: Canonical host of the asset, or None.
 
     Returns:
-        The scope state.
+        The scope state; unknown while the scope is off.
     """
 
-    if not host:
+    if not host or not policy.enabled:
         return ScopeState.UNKNOWN
 
     probe = f'[{host}]' if ':' in host else host

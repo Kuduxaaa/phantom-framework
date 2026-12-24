@@ -76,3 +76,31 @@ export function toInt(value: string, fallback: number): number {
 
   return Number.isFinite(parsed) ? parsed : fallback
 }
+
+/**
+ * The address a scan starts from, as typed or with the scheme filled in:
+ * http for this machine and for bare addresses, https for names.
+ */
+export function startUrl(text: string): string {
+  const raw = text.trim()
+
+  if (!raw || /^[a-z][a-z0-9+.-]*:\/\//i.test(raw)) {
+    return raw
+  }
+
+  return `${/^(localhost|\d{1,3}(\.\d{1,3}){3}|\[[0-9a-f:]+\])(?=[:/?#]|$)/i.test(raw) ? 'http' : 'https'}://${raw}`
+}
+
+/**
+ * The host of a typed address, without its port; '' when it is not an
+ * http(s) address.
+ */
+export function hostOfUrl(text: string): string {
+  try {
+    const parsed = new URL(startUrl(text))
+
+    return /^https?:$/.test(parsed.protocol) && !parsed.hostname.includes('*') && !parsed.hostname.includes('%') ? parsed.hostname.replace(/^\[|\]$/g, '').toLowerCase() : ''
+  } catch {
+    return ''
+  }
+}

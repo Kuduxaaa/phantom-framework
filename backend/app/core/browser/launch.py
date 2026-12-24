@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import List, Optional
 
 
-NAMES = ('google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'chrome', 'msedge', 'microsoft-edge')
+NAMES = ('google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'chrome', 'msedge', 'microsoft-edge', 'brave-browser', 'brave', 'vivaldi')
 
 WINDOWS_PATHS = (
     r'%ProgramFiles%\Google\Chrome\Application\chrome.exe',
@@ -30,21 +30,27 @@ WINDOWS_PATHS = (
     r'%LocalAppData%\Google\Chrome\Application\chrome.exe',
     r'%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe',
     r'%ProgramFiles%\Microsoft\Edge\Application\msedge.exe',
+    r'%ProgramFiles%\BraveSoftware\Brave-Browser\Application\brave.exe',
+    r'%ProgramFiles(x86)%\BraveSoftware\Brave-Browser\Application\brave.exe',
+    r'%LocalAppData%\BraveSoftware\Brave-Browser\Application\brave.exe',
+    r'%LocalAppData%\Vivaldi\Application\vivaldi.exe',
 )
 
 MAC_PATHS = (
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     '/Applications/Chromium.app/Contents/MacOS/Chromium',
     '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+    '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
+    '/Applications/Vivaldi.app/Contents/MacOS/Vivaldi',
 )
 
-PLAYWRIGHT = ('~/.cache/ms-playwright/chromium-*/chrome-linux*/chrome', '~/Library/Caches/ms-playwright/chromium-*/chrome-mac*/Chromium.app/Contents/MacOS/Chromium')
+PLAYWRIGHT = ('~/AppData/Local/ms-playwright/chromium-*/chrome-win*/chrome.exe', '~/.cache/ms-playwright/chromium-*/chrome-linux*/chrome', '~/Library/Caches/ms-playwright/chromium-*/chrome-mac*/Chromium.app/Contents/MacOS/Chromium')
 
 
 def find_executable(explicit: Optional[str] = None) -> Optional[str]:
     """
     The browser to launch: `explicit` (PHANTOM_BROWSER) when it exists,
-    else a Chrome, Chromium or Edge on the PATH or in its usual place,
+    else a Chrome, Chromium, Edge, Brave or Vivaldi on the PATH or in its usual place,
     else a Chromium that Playwright downloaded.
     """
 
@@ -110,6 +116,8 @@ def arguments(profile: Path, proxy: str, debug_port: int, pin: str, start_url: s
         '--disable-sync',
         '--disable-features=OptimizationHints,MediaRouter,Translate',
         '--metrics-recording-only',
+        '--disable-backgrounding-occluded-windows',
+        '--disable-renderer-backgrounding',
     ]
 
     if headless:

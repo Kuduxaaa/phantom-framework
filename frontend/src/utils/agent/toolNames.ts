@@ -88,10 +88,29 @@ function verbOf(name: string): { verb: Verb; rest: string[] } | null {
 }
 
 /**
+ * Names whose plain words the verb/noun rule would not get right: team
+ * functions and calling one of the user's agents.
+ */
+const NAMED: Record<string, { label: string; icon: IconName }> = {
+  agent_call:    { label: 'Call agent', icon: 'agent' },
+  jwt_check:     { label: 'Check token', icon: 'key' },
+  team_assign:   { label: 'Hand out tasks', icon: 'agent' },
+  team_board:    { label: 'Read the board', icon: 'layers' },
+  claim_submit:  { label: 'Hand in a claim', icon: 'bug' },
+  claim_verdict: { label: 'Decide on a claim', icon: 'shield' },
+  team_message:  { label: 'Message the team', icon: 'compose' },
+  team_ask:      { label: 'Ask a teammate', icon: 'agent' },
+}
+
+/**
  * A tool name in words: `vault_get` → "Read vault", `note_list` → "List
  * notes"; an unknown shape is spaced out ("bridge reply").
  */
 export function toolLabel(name: string): string {
+  if (name in NAMED) {
+    return NAMED[name]!.label
+  }
+
   const found = verbOf(name)
 
   if (!found) {
@@ -114,6 +133,10 @@ export function toolLabel(name: string): string {
  * The icon of a tool by what it does.
  */
 export function toolIcon(name: string): IconName {
+  if (name in NAMED) {
+    return NAMED[name]!.icon
+  }
+
   const found = verbOf(name)
 
   return found ? ICONS[found.verb] : 'cpu'
@@ -126,6 +149,10 @@ export function toolIcon(name: string): IconName {
 export function toolTarget(args: Record<string, unknown> | null, limit = 48): string {
   if (!args) {
     return ''
+  }
+
+  if (typeof args.agent === 'string' && args.agent) {
+    return args.agent
   }
 
   for (const [key, value] of Object.entries(args)) {

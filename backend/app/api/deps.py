@@ -23,6 +23,9 @@ from app.services.annotations import AnnotationServices
 from app.services.assets import AssetServices
 from app.services.capture import RetentionService
 from app.services.access import AccessService
+from app.services.browser_drive import BrowserDriveService
+from app.services.observation_service import ObservationService
+from app.services.team_service import TeamService
 from app.services.recon_service import ReconService
 from app.services.comparer import ComparerService
 from app.services.flow_delete_service import FlowDeleteService
@@ -292,6 +295,30 @@ def recon_service(session: SessionDep, container: ContainerDep) -> ReconService:
     return ReconService(session, container.bus, container.recon)
 
 
+def browser_drive_service(session: SessionDep, container: ContainerDep) -> BrowserDriveService:
+    """
+    Provide the service that drives the research browser.
+    """
+
+    return BrowserDriveService(session, container)
+
+
+def observation_service(session: SessionDep, container: ContainerDep) -> ObservationService:
+    """
+    Provide the service that reads recorded traffic.
+    """
+
+    return ObservationService(session, container.bus)
+
+
+def team_service(session: SessionDep, container: ContainerDep) -> TeamService:
+    """
+    Provide the agent team service.
+    """
+
+    return TeamService(session, container.bus, container.team)
+
+
 def comparer_service(session: SessionDep, container: ContainerDep) -> ComparerService:
     """
     Provide the comparison service.
@@ -404,6 +431,9 @@ Reports = Annotated[ReportServices, Depends(report_services)]
 Skills = Annotated[SkillServices, Depends(skill_services)]
 Comparisons = Annotated[ComparerService, Depends(comparer_service)]
 Access = Annotated[AccessService, Depends(access_service)]
+BrowserDrive = Annotated[BrowserDriveService, Depends(browser_drive_service)]
+Observations = Annotated[ObservationService, Depends(observation_service)]
+Team = Annotated[TeamService, Depends(team_service)]
 Recon = Annotated[ReconService, Depends(recon_service)]
 Assets = Annotated[AssetServices, Depends(asset_services)]
 Connections = Annotated[AgentServices, Depends(agent_services)]

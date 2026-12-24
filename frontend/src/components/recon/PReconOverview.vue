@@ -37,7 +37,7 @@ function versions(accepted: Record<string, boolean | null>): string {
       <section>
         <h2>Worth attention</h2>
         <PReconIssues v-if="issues.length" :issues="issues" :running="run.status === 'running'" />
-        <p v-else class="p-block__empty">{{ run.status === 'running' ? 'Nothing so far.' : 'Nothing stood out in what was checked.' }}</p>
+        <p v-else class="p-block__empty">{{ run.status === 'running' ? 'Nothing so far.' : 'Nothing to gossip about. Rare, but it happens.' }}</p>
       </section>
 
       <aside v-if="facts.length || technologies.length">

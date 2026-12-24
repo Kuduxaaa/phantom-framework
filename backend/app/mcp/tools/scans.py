@@ -67,7 +67,7 @@ def register(toolkit: Toolkit) -> None:
         target_id: TargetId,
         url:       Annotated[Optional[str], Field(description='Start URL; defaults to https://<target>. Must be in scope.', max_length=2048)] = None,
         config:    Annotated[Optional[ScanConfig], Field(description=(
-            'Pipeline options. engines (default ["crawler","signature"]); crawl {depth 0-10, max_pages}; '
+            'Pipeline options. engines (default ["crawler","signature"]); crawl {depth 0-10, max_pages, browser (run JavaScript to find addresses), browser_pages}; '
             'signatures {ids, tags, severities} (empty = all active); http {concurrency, timeout, '
             'follow_redirects, headers}. Omit for defaults.'
         ))] = None,

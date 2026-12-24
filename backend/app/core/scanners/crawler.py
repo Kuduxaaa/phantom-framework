@@ -121,6 +121,8 @@ class Crawler:
         self,
         start_url: str,
         on_page: Optional[Callable] = None,
+        seeds: Optional[List[str]] = None,
+        forms: Optional[List[Dict[str, Any]]] = None,
     ) -> Dict[str, Any]:
         """
         Crawl the target starting from start_url.
@@ -131,6 +133,8 @@ class Crawler:
         Args:
             start_url: The URL to start crawling from.
             on_page: Optional callback(url_path, link_count) called per page.
+            seeds: Addresses known already (found by a browser).
+            forms: Forms known already, `{path, method, inputs}`.
 
         Returns:
             Dictionary with crawl stats and discovered injection paths.
@@ -138,7 +142,8 @@ class Crawler:
         parsed = urlparse(start_url)
         self._base_netloc = parsed.netloc
 
-        queue = [(start_url, 0)]
+        queue = [(start_url, 0), *((url, 1) for url in seeds or [] if self._should_follow(url))]
+        self._forms.extend(forms or [])
 
         if self.api_metadata:
             origin = f'{parsed.scheme}://{parsed.netloc}'

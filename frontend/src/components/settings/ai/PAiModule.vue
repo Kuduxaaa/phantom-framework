@@ -3,7 +3,7 @@
  * Settings → AI & Agents: everything AI in one module. A fixed head
  * (title, the Add connection action, the tabs) over a body that is the
  * only thing that scrolls. Tabs: Connections (what needs the user, then
- * model providers and external agents in one list), Access (what each may do, and the rules no grant overrides)
+ * model providers and external agents in one list), Agents (the team the user set up), Access (what each may do, and the rules no grant overrides)
  * and Activity (audit trail and model usage).
  *
  * AI access is global: providers and agents work across every vault.
@@ -21,6 +21,7 @@ import { useConnectionsStore } from '@/stores/connections'
 import { useMcpSwitchStore } from '@/stores/mcpSwitch'
 import { useProvidersStore } from '@/stores/providers'
 import { AI_TABS, type AddStart, type AiTab } from '@/utils/settingsSections'
+import PTeamAgents from '@/components/team/PTeamAgents.vue'
 import PAiAccess from './PAiAccess.vue'
 import PAiActivity from './PAiActivity.vue'
 import PAiComposer from './PAiComposer.vue'
@@ -101,6 +102,7 @@ watch(() => props.add, (start) => {
 
       <template v-else>
         <PAiConnections v-if="tab === 'connections'" />
+        <PTeamAgents v-else-if="tab === 'agents'" />
         <PAiAccess v-else-if="tab === 'access'" />
         <PAiActivity v-else />
       </template>

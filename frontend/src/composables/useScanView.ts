@@ -110,7 +110,7 @@ export function useScanView() {
   }
 
   function newScan(): void {
-    ui.open(targets.items.length ? 'scan' : 'target')
+    ui.open('scan')
   }
 
   watch(() => scans.activeId, () => {

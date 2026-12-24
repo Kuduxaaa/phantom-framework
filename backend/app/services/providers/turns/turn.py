@@ -15,14 +15,17 @@ messages in a provider conversation are answered.
    next round, so it can redirect the work: calls of the round that have
    not run yet are skipped, and an answer that was just finished is
    followed by another round.
-5. A failure ends the turn with an error message naming the code; the
+5. An agent the user names with `@` works first, in a conversation of
+   its own (`helpers`), and the model answers with what it found; the
+   model can call one itself.
+6. A failure ends the turn with an error message naming the code; the
    task fails with it.
 """
 
 import asyncio
 
 from dataclasses import dataclass
-from typing import Any, List, Optional, Tuple
+from typing import Any, Callable, List, Optional, Tuple
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -39,7 +42,8 @@ from app.services.agents.status import token_status, utc_now
 from app.services.providers.access import PROVIDER_EVENT
 from app.services.providers.turns.bridge_ops import TurnBridge
 from app.services.providers.turns.calls import CallContext, TurnStopped, offered_map, run_call
-from app.services.providers.turns.framing import framed, provider_principal, user_text
+from app.services.providers.turns.framing import Framed, framed, provider_principal, user_text
+from app.services.providers.turns.helpers import Helpers
 from app.services.providers.turns.rounds import RoundStream, run_round
 from app.services.providers.usage_service import UsageService
 
@@ -154,6 +158,7 @@ class TurnDeps:
     agents:          AgentRuntime
     state:           ProviderState
     bridge:          TurnBridge
+    launch:          Optional[Callable] = None
 
 
 PLAN_SPEC = ToolSpec(PLAN_FUNCTION, PLAN_DESCRIPTION, PLAN_SCHEMA)
@@ -170,6 +175,8 @@ class Turn:
         self.task: Optional[tuple] = None
         self.principal = None
         self.stream: Optional[RoundStream] = None
+        self.helpers: Optional[Helpers] = None
+        self.wanted: List[str] = []
 
     def usage(self, session: AsyncSession) -> UsageService:
         """
@@ -186,7 +193,9 @@ class Turn:
         conversation_id = self.handle.conversation_id
         pending = await self.bridge.take_pending(conversation_id)
 
-        if not pending:
+        role = self.handle.role
+
+        if not pending and role is None:
             return
 
         async with self.deps.session_factory() as session:
@@ -205,11 +214,15 @@ class Turn:
 
         self.principal = provider_principal(provider, token, conversation.vault_id, vaults)
 
+        if role is not None:
+            self.principal = role.principal(self.principal)
+
         if not self.principal.vault_ids:
             await self.refuse(pending, 'no_vault_access', f'{provider.display_name} may not use this vault.')
 
             return
 
+        self.wanted = [message.content or '' for message in pending]
         refs = [ref for message in pending for ref in (message.refs or [])]
         task_id, lease_id = await self.bridge.start_task(self.principal, conversation.vault_id, conversation.id, refs)
         self.task = (task_id, lease_id)
@@ -219,6 +232,7 @@ class Turn:
             await self.answer(conversation, provider, token, adapter, task_id, lease_id)
 
         except TurnStopped as stopped:
+            self.handle.failure = stopped.message
             await self.bridge.post(conversation.id, MessageType.ERROR, stopped.message, task_id)
 
         except asyncio.CancelledError:
@@ -238,7 +252,13 @@ class Turn:
         pending = await self.bridge.take_pending(self.handle.conversation_id)
         messages.extend(ChatMessage('user', user_text(message, self.principal)[0]) for message in pending)
 
-        return bool(pending)
+        if self.helpers is not None and pending:
+            await self.helpers.summon('\n\n'.join(message.content or '' for message in pending), messages)
+
+        heard = [] if self.handle.role is None else await self.handle.role.heard()
+        messages.extend(ChatMessage('user', text) for text in heard)
+
+        return bool(pending or heard)
 
     def refusal(self, conversation: Any, provider: Any, token: Any) -> Optional[tuple]:
         """
@@ -264,6 +284,7 @@ class Turn:
         Fail the messages and say why.
         """
 
+        self.handle.failure = text
         await self.bridge.fail_messages(pending, code)
         await self.bridge.post(self.handle.conversation_id, MessageType.ERROR, text)
 
@@ -278,10 +299,19 @@ class Turn:
         if conversation.share_context:
             context, notice = await self.bridge.context(self.principal, conversation.id)
 
-        shaped = framed(rows, self.principal, context, notice)
+        role = self.handle.role
+        shaped = framed(rows if role is None else [], self.principal, context, notice)
+
+        if role is not None:
+            shaped = Framed(f'{shaped.system}\n\n{role.text}', (ChatMessage('user', role.brief),))
+
         tools = self.deps.state.tools
         capabilities = await tools.allowed(self.principal, conversation.vault_id, conversation.allowed_tools) if tools is not None and adapter.capabilities.function_calling else []
         messages: List[ChatMessage] = list(shaped.messages)
+
+        if role is not None:
+            capabilities = [item for item in capabilities if item.name in role.toolkit]
+
         model = conversation.model or provider.model
 
         calls = CallContext(
@@ -296,17 +326,30 @@ class Turn:
             provider     = provider.display_name,
             auto_approve = list(token.auto_approve or []),
             offered      = offered_map(capabilities),
+            role         = role,
         )
+
+        base = len(shaped.messages)
+
+        if role is None and self.deps.launch is not None and adapter.capabilities.function_calling:
+            helpers = Helpers(self.deps, calls, conversation, provider)
+
+            if await helpers.load():
+                self.helpers = calls.helpers = helpers
+                shaped = Framed(f'{shaped.system}\n\n{helpers.text()}', shaped.messages, shaped.withheld)
+                await helpers.summon('\n\n'.join(self.wanted), messages)
 
         previous: Optional[List[tuple]] = None
         repeats = 0
         failures = 0
         stalled = 0
         directed = 0
-        base = len(shaped.messages)
         budget = context_budget(provider.context_limit, provider.max_output_tokens or 2048)
 
-        for round_number in range(MAX_ROUNDS):
+        rounds = MAX_ROUNDS if role is None else role.max_rounds
+        nudged = False
+
+        for round_number in range(rounds):
             if round_number and await self.steer(messages):
                 previous, repeats, failures, stalled, directed = None, 0, 0, 0, round_number
 
@@ -314,13 +357,21 @@ class Turn:
                 async with self.deps.session_factory() as session:
                     await self.usage(session).check_budget(provider, conversation, provider.max_output_tokens or 2048)
 
+                if role is not None:
+                    warning = await role.check_budget()
+
+                    if warning is not None:
+                        messages.append(ChatMessage('user', warning))
+
             except InvalidStateError as error:
+                self.handle.failure = error.message
                 await self.bridge.post(conversation.id, MessageType.ERROR, error.message, task_id)
                 await self.bridge.fail(self.principal, task_id, lease_id, 'budget_exceeded', error.message)
 
                 return
 
-            specs = tuple(item.spec for item in capabilities) + ((PLAN_SPEC,) if adapter.capabilities.function_calling else ())
+            usable = [] if role is not None and role.closing else capabilities
+            specs = tuple(item.spec for item in usable) + ((PLAN_SPEC,) if adapter.capabilities.function_calling and role is None else ()) + (() if role is None else role.specs) + (() if self.helpers is None else self.helpers.specs)
             system = shaped.system if round_number - directed < SOFT_WRAPUP_ROUNDS else shaped.system + WRAPUP_NOTE
             request = ChatRequest(model, system, fit_context(messages, base, budget), specs, provider.max_output_tokens or 2048)
             self.stream = RoundStream(self.bridge, conversation.id, task_id)
@@ -336,6 +387,7 @@ class Turn:
 
             if got.error is not None:
                 text = FAILURE_TEXT.get(got.error.code, 'The provider failed.')
+                self.handle.failure = text
                 detail = text if got.error.code == 'context_exceeded' else f'{text}\n\n{got.error.code}: {got.error.message}' + (f' (retry after {int(got.error.retry_after)} s)' if got.error.retry_after else '')
 
                 await self.bridge.post(conversation.id, MessageType.ERROR, detail, task_id)
@@ -343,12 +395,19 @@ class Turn:
 
                 return
 
-            if not got.calls and round_number + 1 < MAX_ROUNDS and await self.bridge.has_pending(conversation.id):
+            if not got.calls and round_number + 1 < rounds and (await self.bridge.has_pending(conversation.id) or (role is not None and await role.waiting())):
                 messages.append(ChatMessage('assistant', got.text))
 
                 continue
 
+            if not got.calls and role is not None and not nudged and role.missing() is not None:
+                nudged = True
+                messages.extend((ChatMessage('assistant', got.text or '…'), ChatMessage('user', role.missing())))
+
+                continue
+
             if not got.calls:
+                self.handle.answer = got.text or ''
                 await self.bridge.complete(self.principal, task_id, lease_id, None)
 
                 return
@@ -382,6 +441,12 @@ class Turn:
 
                     return
 
+            if role is not None and role.finished():
+                self.handle.answer = got.text or ''
+                await self.bridge.complete(self.principal, task_id, lease_id, None)
+
+                return
+
             stalled = stalled + 1 if round_failed and not (got.text or '').strip() else 0
 
             if stalled >= MAX_STALLED_ROUNDS:
@@ -391,7 +456,7 @@ class Turn:
 
             await self.bridge.progress(self.principal, task_id, lease_id, f'Round {round_number + 2}')
 
-        await self.pause(conversation.id, task_id, lease_id, f'Paused after {MAX_ROUNDS} rounds of function calls. Send "continue" to go on.')
+        await self.pause(conversation.id, task_id, lease_id, f'Paused after {rounds} rounds of function calls. Send "continue" to go on.')
 
     async def reached(self, provider_id: int, error: Any) -> None:
         """
@@ -428,6 +493,8 @@ class Turn:
         """
         End the turn early and say why; the conversation stays open.
         """
+
+        self.handle.failure = text
 
         await self.bridge.post(conversation_id, MessageType.ERROR, text, task_id)
         await self.bridge.complete(self.principal, task_id, lease_id, text)

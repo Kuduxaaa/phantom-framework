@@ -21,9 +21,12 @@ from app.engines.registry import EngineRegistry
 from app.runtime.agents import AgentRuntime
 from app.runtime.bridge import BridgeRuntime
 from app.runtime.browser import BrowserRuntime
+from app.runtime.browser_drive import BrowserDriveRuntime
+from app.runtime.page_crawl import PageCrawlRuntime
 from app.runtime.files import FilesRuntime
 from app.runtime.access import AccessRuntime
 from app.runtime.recon import ReconRuntime
+from app.runtime.team import TeamRuntime
 from app.runtime.intruder import IntruderRuntime
 from app.runtime.providers import ProviderRuntime
 from app.runtime.proxy_runtime import ProxyRuntime
@@ -60,7 +63,9 @@ class Container:
         safety: The emergency stop of all active work.
         engagement: Engagement rules, daily request counts and decisions.
         browser: The research browsers, one per vault.
+        drive: Their sessions, and who drives them.
         recon: The recon runs being carried out.
+        team: Agents working on a goal together.
         oob: Out-of-band callback tokens and the interactions they got.
     """
 
@@ -73,6 +78,7 @@ class Container:
     intruder:        IntruderRuntime
     access:          AccessRuntime
     recon:           ReconRuntime
+    team:            TeamRuntime
     repeater:        RepeaterRuntime
     agents:          AgentRuntime
     bridge:          BridgeRuntime
@@ -81,6 +87,7 @@ class Container:
     safety:          SafetyRuntime
     engagement:      EngagementRuntime
     browser:         BrowserRuntime
+    drive:           BrowserDriveRuntime
     oob:             OobStore
 
     @classmethod
@@ -159,6 +166,10 @@ class Container:
         runner.access = access
         repeater.engagement = engagement
 
+        runner.pages = PageCrawlRuntime(settings.BROWSER_EXECUTABLE, proxy, safety)
+        providers = ProviderRuntime(session_factory, bus, agents, bridge, settings)
+        browser = BrowserRuntime(settings.BROWSER_DIR, settings.BROWSER_EXECUTABLE, settings.BROWSER_HEADLESS, proxy)
+
         return cls(
             settings        = settings,
             session_factory = session_factory,
@@ -172,11 +183,13 @@ class Container:
             repeater        = repeater,
             agents          = agents,
             bridge          = bridge,
-            providers       = ProviderRuntime(session_factory, bus, agents, bridge, settings),
+            providers       = providers,
+            team            = TeamRuntime(session_factory, bus, providers, agents),
             files           = FilesRuntime(settings, session_factory, bus),
             safety          = safety,
             engagement      = engagement,
-            browser         = BrowserRuntime(settings.BROWSER_DIR, settings.BROWSER_EXECUTABLE, settings.BROWSER_HEADLESS, proxy),
+            browser         = browser,
+            drive           = BrowserDriveRuntime(browser, proxy, bus, safety),
             oob             = oob,
         )
 
@@ -203,6 +216,7 @@ class Container:
         await self.intruder.recover()
         await self.access.recover()
         await self.recon.recover()
+        await self.team.recover()
         await self.bridge.start()
         await self.providers.start()
 
@@ -211,7 +225,9 @@ class Container:
         Stop background components.
         """
 
+        await self.drive.close()
         await self.browser.close()
+        await self.team.close()
         await self.providers.stop()
         await self.bridge.stop()
         await self.repeater.close()

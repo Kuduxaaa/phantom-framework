@@ -20,6 +20,7 @@ class TestingApproval(Base):
     vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False)
     operation = Column(String(16), nullable=False)
     host = Column(String(255), nullable=False)
+    detail = Column(String(300), nullable=True)
     token_id = Column(Integer, nullable=True)
     agent_id = Column(Integer, nullable=True)
     agent_label = Column(String(120), nullable=True)

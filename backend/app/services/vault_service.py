@@ -71,6 +71,22 @@ def refuse_agent_widening(before: Dict[str, Any], after: Dict[str, Any]) -> None
         )
 
 
+def scope_on(payload: VaultCreate) -> bool:
+    """
+    Whether a new vault starts with its scope on: as asked, else when it
+    came with rules. One an agent creates always does, since leaving it
+    off would authorise every host.
+    """
+
+    if in_agent_call():
+        return True
+
+    if payload.scope_enabled is not None:
+        return payload.scope_enabled
+
+    return payload.scope_rules is not None and bool(payload.scope_rules.include or payload.scope_rules.exclude)
+
+
 class VaultService(BaseService):
     """
     Create, read, update and delete vaults.
@@ -158,6 +174,7 @@ class VaultService(BaseService):
             'target_domain': payload.target_domain,
             'program_url':   str(payload.program_url) if payload.program_url else None,
             'scope_rules':   rules,
+            'scope_enabled': scope_on(payload),
             'engagement':    {'active_testing': False} if in_agent_call() else None,
             'avatar_color':  payload.avatar_color or None,
         })
@@ -190,13 +207,21 @@ class VaultService(BaseService):
         require(Resource.VAULT_META, Action.UPDATE, vault_id)
 
         vault = await self.get(vault_id)
-        changes = payload.model_dump(exclude_unset=True, exclude={'scope_rules', 'program_url'})
+        changes = payload.model_dump(exclude_unset=True, exclude={'scope_rules', 'scope_enabled', 'program_url'})
 
         if 'avatar_color' in changes:
             changes['avatar_color'] = changes['avatar_color'] or None
 
         if 'program_url' in payload.model_fields_set:
             changes['program_url'] = str(payload.program_url) if payload.program_url else None
+
+        before = vault.effective_scope
+
+        if payload.scope_enabled is not None and payload.scope_enabled != vault.scope_enabled:
+            if in_agent_call() and not payload.scope_enabled:
+                raise PermissionDeniedError('Only the user can turn a vault scope off')
+
+            changes['scope_enabled'] = payload.scope_enabled
 
         if payload.scope_rules is not None:
             submitted = payload.scope_rules.to_rules()
@@ -206,13 +231,16 @@ class VaultService(BaseService):
             await entries.replace_patterns(vault.id, submitted, 'agent' if in_agent_call() else 'user')
             changes['scope_rules'] = await entries.effective(vault.id, rules_from(vault.engagement).day(datetime.now(timezone.utc)))
 
-            if not same_rules(changes['scope_rules'], vault.scope_rules):
-                changes['policy_version'] = (vault.policy_version or 1) + 1
+        rules_changed = 'scope_rules' in changes and not same_rules(changes['scope_rules'], before)
+
+        if rules_changed or 'scope_enabled' in changes:
+            changes['policy_version'] = (vault.policy_version or 1) + 1
 
         await self.vaults.update(vault, changes)
 
-        rescoped = await self.rescope_history(vault) if 'scope_rules' in changes else 0
-        assets = await rescope_assets(self.session, vault.id, vault.scope) if 'scope_rules' in changes else []
+        rescope = 'scope_rules' in changes or 'scope_enabled' in changes
+        rescoped = await self.rescope_history(vault) if rescope else 0
+        assets = await rescope_assets(self.session, vault.id, vault.scope) if rescope else []
 
         await self.commit()
 

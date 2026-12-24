@@ -7,6 +7,7 @@ a Chromium found on the machine whose page load lands in the vault's
 history (skipped where no browser is installed).
 """
 
+import os
 import time
 
 from pathlib import Path
@@ -53,7 +54,7 @@ def test_launch_needs_capture_into_the_vault_and_the_user(client: TestClient, va
 
 @pytest.fixture
 def headless(tmp_path: Path):
-    executable = find_executable()
+    executable = find_executable(os.environ.get('PHANTOM_BROWSER'))
 
     if executable is None:
         pytest.skip('no Chrome or Chromium on this machine')

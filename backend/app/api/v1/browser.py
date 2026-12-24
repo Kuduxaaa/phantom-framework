@@ -54,8 +54,10 @@ async def launch_browser(vault_id: int, container: ContainerDep) -> BrowserSessi
     """
 
     refuse_agents()
+    session = read(container.browser.launch(vault_id))
+    await container.drive.announce(vault_id)
 
-    return read(container.browser.launch(vault_id))
+    return session
 
 
 @router.delete('/vaults/{vault_id}/browser', status_code=204)
@@ -65,7 +67,9 @@ async def stop_browser(vault_id: int, container: ContainerDep) -> Response:
     """
 
     refuse_agents()
+    await container.drive.forget(vault_id)
     container.browser.stop(vault_id)
+    await container.drive.announce(vault_id)
 
     return Response(status_code=204)
 

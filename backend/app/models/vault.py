@@ -1,10 +1,13 @@
 import enum
 
+from typing import Any, Dict
+
 from sqlalchemy import (
     Column,
     Integer,
     String,
     JSON,
+    Boolean,
     Enum as SaEnum
 )
 
@@ -31,7 +34,8 @@ class Vault(BaseModel):
     A vault is the context of the whole workstation: targets, scans,
     findings, proxy traffic and notes all belong to one vault. Scope rules
     are stored as JSON with "in" and "out" wildcard pattern lists, for
-    example {"in": ["*.example.com"], "out": ["dev.example.com"]}.
+    example {"in": ["*.example.com"], "out": ["dev.example.com"]}; they
+    apply only while `scope_enabled` is on, which the user decides.
     Engagement rules (`app.core.engagement`) are stored as JSON too, null
     meaning everything is allowed; `policy_version` grows with every
     change to the scope or the rules and is recorded with each decision.
@@ -44,6 +48,7 @@ class Vault(BaseModel):
     target_domain = Column(String(255), nullable=False)
     program_url = Column(String(255), nullable=True)
     scope_rules = Column(JSON, nullable=False, default=lambda: {'in': [], 'out': []})
+    scope_enabled = Column(Boolean, nullable=False, default=False, server_default='0')
     engagement = Column(JSON, nullable=True)
     policy_version = Column(Integer, nullable=False, default=1, server_default='1')
     data_policy = Column(JSON, nullable=True)
@@ -67,13 +72,23 @@ class Vault(BaseModel):
     @property
     def scope(self) -> ScopePolicy:
         """
-        Scope policy built from the stored rules.
+        Scope policy built from the stored rules, allowing every host
+        while the scope is off.
 
         Returns:
             Immutable ScopePolicy for this vault.
         """
 
-        return ScopePolicy.from_rules(self.scope_rules)
+        return ScopePolicy.from_rules(self.effective_scope)
+
+    @property
+    def effective_scope(self) -> Dict[str, Any]:
+        """
+        The stored rules with whether they apply, as handed to a remote
+        worker and recorded with a finding.
+        """
+
+        return {**(self.scope_rules or {}), 'enabled': bool(self.scope_enabled)}
 
     def is_in_scope(self, domain: str) -> bool:
         """

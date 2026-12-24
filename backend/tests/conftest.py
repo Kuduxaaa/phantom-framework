@@ -174,7 +174,7 @@ def vault(client: TestClient) -> dict:
     A vault scoped to 127.0.0.1.
     """
 
-    response = client.post('/api/v1/vaults', json={'name': 'Lab', 'target_domain': '127.0.0.1'})
+    response = client.post('/api/v1/vaults', json={'name': 'Lab', 'target_domain': '127.0.0.1', 'scope_enabled': True})
 
     return response.json()
 

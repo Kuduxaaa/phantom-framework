@@ -1,8 +1,8 @@
 """
 Vault and target tools.
 
-A vault is one program or engagement: its scope rules decide which hosts
-may be added as targets, scanned and replayed against.
+A vault is one program or engagement. While its scope is on, the rules
+decide which hosts may be added as targets, scanned and replayed against.
 """
 
 from typing import Annotated, Any, Dict, List, Optional
@@ -62,7 +62,7 @@ def register(toolkit: Toolkit) -> None:
 
         Returns:
             [Vault] with id, name, platform, target_domain, program_url,
-            scope_rules {in, out}, stats {targets, findings, by_severity,
+            scope_rules {in, out}, scope_enabled, stats {targets, findings, by_severity,
             active_scans, last_activity}.
         """
 
@@ -121,6 +121,7 @@ def register(toolkit: Toolkit) -> None:
         program_url:   Annotated[Optional[str], Field(description='New program URL; an empty string clears it.')] = None,
         scope_in:      ScopePatterns = None,
         scope_out:     ScopePatterns = None,
+        scope_enabled: Annotated[Optional[bool], Field(description='Turn the scope on. Only the user can turn it off.')] = None,
     ) -> VaultRead:
         """
         Change a vault's name, platform, domain, program URL or scope;
@@ -149,6 +150,9 @@ def register(toolkit: Toolkit) -> None:
 
             if rules is not None:
                 changes['scope_rules'] = rules
+
+            if scope_enabled is not None:
+                changes['scope_enabled'] = scope_enabled
 
             return await services.vaults.update(vault_id, VaultUpdate.model_validate(changes))
 
@@ -207,7 +211,7 @@ def register(toolkit: Toolkit) -> None:
         """
         Add a target to a vault after checking it against the vault scope.
 
-        Fails with code "out_of_scope" when the host is not in scope and
+        Fails with code "out_of_scope" when the scope is on and leaves the host out, and
         "conflict" when the vault already has it. Wildcard targets can be
         recorded but not scanned; add concrete hosts to scan them.
 

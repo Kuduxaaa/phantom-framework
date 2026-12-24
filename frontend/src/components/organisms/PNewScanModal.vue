@@ -35,7 +35,6 @@ function close(): void {
 
 const {
   SEVERITIES,
-  targetId,
   url,
   selectedEngines,
   severities,
@@ -46,6 +45,7 @@ const {
   followRedirects,
   recordHistory,
   access,
+  runScripts,
   profile,
   useProfile,
   headers,
@@ -56,9 +56,6 @@ const {
   error,
   submitting,
   available,
-  scannable,
-  targetOptions,
-  target,
   canSubmit,
   submit,
 } = useNewScanForm(props, close)
@@ -68,23 +65,15 @@ const {
   <PComposer
     :open="open"
     title="New scan"
-    description="Scan only what you own or may test. Requests stay inside your scope."
+    description="Paste an address and go. Scan only what you own or are allowed to test."
     @update:open="(v: boolean) => emit('update:open', v)"
   >
-    <PFormField
-      label="Target"
-      required
-      :hint="scannable.length ? undefined : 'Wildcard targets cannot be scanned directly. Add a concrete host first.'"
-    >
-      <PSelect v-model="targetId" :options="targetOptions" :disabled="!scannable.length" />
+    <PFormField label="Address" required hint="The scan stays on this site. A new host is added to Targets by itself.">
+      <PInput v-model="url" placeholder="https://example.com" mono inputmode="url" autofocus @keydown.enter.prevent="submit" />
     </PFormField>
 
     <PFormField v-if="environmentOptions.length > 1" label="Where to run" hint="An execution environment runs the scan in its own network, within the networks it is approved for.">
       <PSelect v-model="environment" :options="environmentOptions" />
-    </PFormField>
-
-    <PFormField label="Start URL" required hint="Where the crawler begins. Must be in scope.">
-      <PInput v-model="url" placeholder="https://api.example.com/" mono type="url" />
     </PFormField>
 
     <PFormField
@@ -157,6 +146,11 @@ const {
           <PFormField label="Concurrency">
             <PInput v-model="concurrency" type="number" mono />
           </PFormField>
+        </div>
+
+        <div class="p-new-scan__toggle-row">
+          <PToggle v-model="runScripts" aria-label="Run JavaScript" />
+          <span>Open pages in a browser, for apps built with JavaScript</span>
         </div>
 
         <div class="p-new-scan__toggle-row">

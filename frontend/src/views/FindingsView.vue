@@ -14,6 +14,7 @@ import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PFindingInspector from '@/components/findings/PFindingInspector.vue'
+import PObservations from '@/components/findings/PObservations.vue'
 import PFindingsBulkBar from '@/components/findings/PFindingsBulkBar.vue'
 import PFindingDuplicates from '@/components/findings/PFindingDuplicates.vue'
 import PFindingImport from '@/components/findings/PFindingImport.vue'
@@ -248,6 +249,8 @@ function record(): void {
             />
           </div>
         </PTableStatus>
+
+        <PObservations v-if="vaults.activeId !== null" :key="vaults.activeId" :vault-id="vaults.activeId" @recorded="(id) => findings.load().then(() => findings.inspect(id)).catch(ui.fail)" />
       </div>
     </div>
   </PMainPanel>

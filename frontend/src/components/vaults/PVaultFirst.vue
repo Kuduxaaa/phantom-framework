@@ -13,7 +13,6 @@ import PScanLines from '@/components/scans/PScanLines.vue'
 import { useFindingsStore } from '@/stores/findings'
 import { useProxyStore } from '@/stores/proxy'
 import { useScansStore } from '@/stores/scans'
-import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
 import type { Severity } from '@/types'
 import { isOpenFinding } from '@/utils/findingView'
@@ -24,7 +23,6 @@ const LIMIT = 6
 const router = useRouter()
 const findings = useFindingsStore()
 const scans = useScansStore()
-const targets = useTargetsStore()
 const proxy = useProxyStore()
 const ui = useUiStore()
 
@@ -54,8 +52,8 @@ function openScan(id: number): void {
       <li>
         <button type="button" class="p-line" @click="ui.open('target')"><PIcon name="target" :size="16" /><span class="p-line__text">Add a target</span></button>
       </li>
-      <li v-if="targets.items.length">
-        <button type="button" class="p-line" @click="ui.open('scan')"><PIcon name="scan" :size="16" /><span class="p-line__text">Run a scan</span></button>
+      <li>
+        <button type="button" class="p-line" @click="ui.open('scan')"><PIcon name="scan" :size="16" /><span class="p-line__text">Scan a site</span></button>
       </li>
       <li v-if="!proxy.status?.running">
         <button type="button" class="p-line" @click="router.push('/proxy')"><PIcon name="proxy" :size="16" /><span class="p-line__text">Capture traffic with the proxy</span></button>

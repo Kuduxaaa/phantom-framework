@@ -14,7 +14,7 @@ import { t } from '@/i18n'
 
 export type SettingsSection = 'privacy' | 'appearance' | 'diagnostics' | 'plugins' | 'webhooks' | 'scans' | 'environments' | 'ai'
 
-export type AiTab = 'connections' | 'access' | 'activity'
+export type AiTab = 'connections' | 'agents' | 'access' | 'activity'
 
 export type AddStart = 'choose' | 'standard' | 'bridge'
 
@@ -47,6 +47,7 @@ export const SECTIONS: SectionEntry[] = [
 
 export const AI_TABS: { id: AiTab; label: string; icon: IconName }[] = [
   { id: 'connections', get label() { return t('settings.aiTabs.connections') }, icon: 'plug' },
+  { id: 'agents',      get label() { return t('settings.aiTabs.agents') },      icon: 'graph' },
   { id: 'access',      get label() { return t('settings.aiTabs.access') },      icon: 'key' },
   { id: 'activity',    get label() { return t('settings.aiTabs.activity') },    icon: 'clock' },
 ]

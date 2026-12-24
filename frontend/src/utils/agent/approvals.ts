@@ -143,10 +143,12 @@ export function argumentLine(args: string | null): string | null {
 /**
  * The scope an approved call would act in, in one line: the vault's name
  * and its in-scope and out-of-scope patterns (the first few, then how
- * many more). Empty scope says so: nothing is authorised.
+ * many more). A scope that is off says so, and so does an empty one,
+ * which authorises nothing.
  */
-export function scopeSummary(vault: { name: string; scope_rules: { in: string[]; out: string[]; in_urls?: string[]; out_urls?: string[] } } | null | undefined): string | null {
+export function scopeSummary(vault: { name: string; scope_enabled: boolean; scope_rules: { in: string[]; out: string[]; in_urls?: string[]; out_urls?: string[] } } | null | undefined): string | null {
   if (!vault) return null
+  if (!vault.scope_enabled) return `${vault.name} · scope is off`
 
   const included = [...vault.scope_rules.in, ...(vault.scope_rules.in_urls ?? [])]
   const excluded = [...vault.scope_rules.out, ...(vault.scope_rules.out_urls ?? [])]

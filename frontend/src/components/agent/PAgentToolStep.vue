@@ -3,11 +3,13 @@
  * One tool step: icon by kind, the tool in words, a short target, the
  * duration and a status dot on one line; opening it shows the arguments
  * and the (masked) result in small mono blocks with Copy, each bounded
- * with its own scroll.
+ * with its own scroll. A call of one of the user's agents opens to what
+ * that agent said and did.
  */
 
 import { computed, ref } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import PTeamTalk from '@/components/team/PTeamTalk.vue'
 import { type MessageKey, t } from '@/i18n'
 import { duration, pretty, type ToolStep } from '@/utils/agent/tools'
 import { maskText } from '@/utils/secrets'
@@ -23,6 +25,12 @@ const props = defineProps<Props>()
 const ui = useUiStore()
 
 const open = ref<boolean>(false)
+
+const called = computed<number | null>(() => {
+  const found = props.step.name === 'agent_call' ? /"conversation_id":\s*(\d+)/.exec(props.step.args) : null
+
+  return found ? Number(found[1]) : null
+})
 
 const args = computed<string>(() => maskText(props.step.args))
 const result = computed<string>(() => (props.step.result === null ? '' : maskText(pretty(props.step.result))))
@@ -70,7 +78,9 @@ async function copy(text: string, done: MessageKey): Promise<void> {
       </span>
     </button>
 
-    <div v-if="open" class="p-step__detail">
+    <div v-if="open && called !== null" class="p-step__detail"><PTeamTalk :conversation-id="called" /></div>
+
+    <div v-else-if="open" class="p-step__detail">
       <section v-if="args" class="p-step__block">
         <header>
           <span>{{ t('agent.tools.arguments') }}</span>

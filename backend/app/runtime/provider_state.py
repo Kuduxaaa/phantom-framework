@@ -32,6 +32,9 @@ class TurnHandle:
         task_id: The Bridge task tracking it, once created.
         wake: Set whenever the Bridge changes (approvals, cancellation).
         job: The asyncio task running it.
+        role: What the turn is for when it is one step of a team.
+        answer: The text the turn ended with.
+        failure: Why it ended without one.
     """
 
     conversation_id: int
@@ -39,6 +42,9 @@ class TurnHandle:
     task_id:         Optional[int] = None
     wake:            asyncio.Event = field(default_factory=asyncio.Event)
     job:             Optional[asyncio.Task] = None
+    role:            Optional[Any] = None
+    answer:          Optional[str] = None
+    failure:         Optional[str] = None
 
 
 @dataclass

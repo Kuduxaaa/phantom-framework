@@ -65,7 +65,8 @@ class ScopedHTTPClient(HTTPClient):
     HTTPClient that blocks out-of-scope hosts, including on redirects.
 
     Attributes:
-        policy: Scope policy of the vault being scanned.
+        policy: Where this scan may send: the vault's scope, or the
+            scanned site while the scope is off.
         blocked_hosts: Hosts that were refused during this scan.
         follow: Whether redirects should be followed (scope-checked).
         admission: Engagement gate asked before every request and
@@ -187,7 +188,7 @@ class ScopedHTTPClient(HTTPClient):
             'headers':     {},
             'body':        '',
             'raw':         '',
-            'error':       'blocked: host is outside the vault scope',
+            'error':       'blocked: host is outside this scan',
             'blocked':     True,
         }
 

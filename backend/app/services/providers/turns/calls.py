@@ -66,6 +66,17 @@ class CallContext:
     auto_approve: List[str]
     offered:      Dict[str, Capability]
     denied:       set = field(default_factory=set)
+    role:         Optional[Any] = None
+    helpers:      Optional[Any] = None
+
+    @property
+    def asker(self) -> 'CallContext':
+        """
+        The turn the user answers in: an agent called from a conversation
+        asks there, not in its own.
+        """
+
+        return getattr(self.role, 'caller', None) or self
 
 
 def shown(value: Any, mask: bool = True) -> str:
@@ -142,6 +153,18 @@ def did_you_mean(name: str, offered: Iterable[str]) -> str:
     return ', '.join(candidates)
 
 
+def refusal_message(text: str) -> Optional[str]:
+    """
+    What a refused call says needs approval.
+    """
+
+    try:
+        return str(json.loads(text)['error']['message'])[:500]
+
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
 async def run_call(context: CallContext, call: ToolCall) -> Tuple[str, bool]:
     """
     Gate, run and record one call.
@@ -153,6 +176,12 @@ async def run_call(context: CallContext, call: ToolCall) -> Tuple[str, bool]:
 
     if call.name == PLAN_FUNCTION:
         return await publish_plan(context, call), False
+
+    if context.role is not None and context.role.takes(call.name):
+        return await team_call(context, call)
+
+    if context.helpers is not None and context.helpers.takes(call.name):
+        return await context.helpers.call(call.arguments or {})
 
     capability: Optional[Capability] = context.offered.get(call.name)
     arguments = {key: value for key, value in (call.arguments or {}).items() if key != 'vault_id'}
@@ -166,11 +195,11 @@ async def run_call(context: CallContext, call: ToolCall) -> Tuple[str, bool]:
 
         return await record(context, call.name, outcome), True
 
-    principal = context.principal
+    principal, asker = context.principal, context.asker
 
     signature = f'{call.name}:{json.dumps(arguments, sort_keys=True, default=str)}'
 
-    if await context.bridge.bypasses(context.conversation):
+    if await context.bridge.bypasses(asker.conversation):
         principal = replace(principal, cleared=True)
 
     elif capability.asks(context.auto_approve):
@@ -179,17 +208,17 @@ async def run_call(context: CallContext, call: ToolCall) -> Tuple[str, bool]:
 
             return await record(context, call.name, outcome), True
 
-        approval_id = await context.bridge.ask(
-            context.principal,
-            context.task_id,
-            context.lease_id,
+        approval_id = await asker.bridge.ask(
+            asker.principal,
+            asker.task_id,
+            asker.lease_id,
             operation = call.name[:120],
             grant     = capability.grant,
             reason    = f'{context.provider} asks to run {call.name} with {shown(arguments)}',
             refs      = refs_of(arguments),
         )
 
-        decision = await wait_for_decision(context, approval_id)
+        decision = await wait_for_decision(asker, approval_id)
 
         await context.bridge.progress(context.principal, context.task_id, context.lease_id, f'{call.name}: {decision}')
 
@@ -201,7 +230,45 @@ async def run_call(context: CallContext, call: ToolCall) -> Tuple[str, bool]:
 
         principal = replace(principal, cleared=True)
 
-    outcome = await context.tools.call(principal, capability, arguments, context.vault_id, context.conversation)
+    outcome = await context.tools.call(replace(principal, prompted=True), capability, arguments, context.vault_id, context.conversation)
+
+    if outcome.code == 'approval_required' and not principal.cleared:
+        if signature in context.denied:
+            return await record(context, call.name, Outcome(False, json.dumps({'error': {'code': 'denied', 'message': 'The user already denied this exact step. Do not propose it again.'}}), 'denied')), True
+
+        approval_id = await asker.bridge.ask(
+            asker.principal,
+            asker.task_id,
+            asker.lease_id,
+            operation = call.name[:120],
+            grant     = capability.grant,
+            reason    = refusal_message(outcome.text) or f'{context.provider} asks to run {call.name} with {shown(arguments)}',
+            refs      = refs_of(arguments),
+        )
+
+        if await wait_for_decision(asker, approval_id) == 'denied':
+            context.denied.add(signature)
+
+            return await record(context, call.name, Outcome(False, json.dumps({'error': {'code': 'denied', 'message': 'The user denied this step'}}), 'denied')), False
+
+        outcome = await context.tools.call(replace(principal, cleared=True), capability, arguments, context.vault_id, context.conversation)
+
+    return await record(context, call.name, outcome), not outcome.ok
+
+
+async def team_call(context: CallContext, call: ToolCall) -> Tuple[str, bool]:
+    """
+    A call to the team: it changes the team's board only, so nobody is
+    asked; it is shown and audited like any other call.
+    """
+
+    await context.bridge.post(context.conversation, MessageType.TOOL_CALL, f'{call.name} {shown(call.arguments or {})}', context.task_id)
+
+    try:
+        outcome = Outcome(True, json.dumps(await context.role.call(call.name, call.arguments, context.principal), default=str))
+
+    except ValueError as error:
+        outcome = Outcome(False, json.dumps({'error': {'code': 'invalid_value', 'message': str(error)}}), 'invalid_value')
 
     return await record(context, call.name, outcome), not outcome.ok
 

@@ -38,6 +38,8 @@ const PAGE_NAMES: Record<string, string> = {
   'targets':            'Targets',
   'assets':             'Assets',
   'recon':              'Recon',
+  'browser':            'Browser',
+  'team':               'Team',
   'scans':              'Scans',
   'payloads':           'Payloads',
   'agent':              'the Agent page',

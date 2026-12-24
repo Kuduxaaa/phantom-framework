@@ -319,10 +319,34 @@ CAPABILITIES: Tuple[Capability, ...] = (
         rest   = ('GET /browser', 'POST /vaults/{vault_id}/browser', 'DELETE /vaults/{vault_id}/browser', 'DELETE /vaults/{vault_id}/browser/profile', 'GET /vaults/{vault_id}/browser/pages', 'POST /vaults/{vault_id}/browser/screenshots'),
         gui    = ('browserApi.status', 'browserApi.launch', 'browserApi.stop', 'browserApi.deleteProfile', 'browserApi.pages', 'browserApi.screenshot'),
         tests  = ('test_research_browser.py', 'test_browser_evidence.py'),
-        policy = 'User-only; launched only while the proxy captures into the vault; dedicated profile per vault; certificates accepted by pin; DevTools on loopback and never reported',
+        policy = 'Opened and closed by the user; launched only while the proxy captures into the vault; dedicated profile per vault; certificates accepted by pin; DevTools on loopback and never reported',
         notes  = (
-            ('mcp', 'not exposed: a browser on the workstation is opened by the user'),
+            ('mcp', 'agents drive it with the browser_* tools (Browser sessions and driving)'),
             ('gui', 'Proxy header: Browser menu to open, close and delete the profile'),
+        ),
+    ),
+    Capability(
+        name   = 'Browser sessions and driving',
+        rest   = (
+            'GET /vaults/{vault_id}/browser/sessions', 'POST /vaults/{vault_id}/browser/sessions', 'DELETE /vaults/{vault_id}/browser/sessions/{name}',
+            'POST /vaults/{vault_id}/browser/sessions/{name}/control', 'POST /vaults/{vault_id}/browser/sessions/{name}/open', 'POST /vaults/{vault_id}/browser/sessions/{name}/act',
+            'GET /vaults/{vault_id}/browser/sessions/{name}/screen', 'POST /vaults/{vault_id}/browser/sessions/{name}/input', 'POST /vaults/{vault_id}/browser/sessions/{name}/account',
+            'GET /vaults/{vault_id}/browser/steps', 'GET /vaults/{vault_id}/browser/steps/{step_id}/picture', 'POST /vaults/{vault_id}/browser/steps/{step_id}/evidence',
+            'POST /vaults/{vault_id}/findings/{finding_id}/browser-proof',
+        ),
+        mcp    = ('browser_open', 'browser_act', 'browser_read', 'browser_sessions', 'browser_steps', 'browser_evidence', 'browser_prove'),
+        gui    = (
+            'driveApi.state', 'driveApi.openSession', 'driveApi.closeSession', 'driveApi.control', 'driveApi.open', 'driveApi.act', 'link:resources:/vaults/{}/browser/sessions/{}/screen', 'driveApi.input', 'driveApi.saveAccount',
+            'driveApi.steps', 'link:resources:/vaults/{}/browser/steps/{}/picture', 'driveApi.evidence', 'driveApi.prove',
+        ),
+        tests  = ('test_browser_guard.py', 'test_browser_drive.py', 'browserDrive.spec.ts'),
+        policy = (
+            'An agent opens only addresses in scope, under the engagement rules and the emergency stop; a submit, delete or payment, and every request that changes data, waits for the user\'s approval '
+            'or is held back; the user can take over at any time; page content is untrusted data and redacted for agents; typed passwords are never recorded'
+        ),
+        notes  = (
+            ('mcp', 'taking over, the live view, its input and saving an account are for the user'),
+            ('gui', 'Browser page: live view, sessions per account and the steps with their requests'),
         ),
     ),
     Capability(
@@ -850,6 +874,34 @@ CAPABILITIES: Tuple[Capability, ...] = (
             ('mcp', 'results redacted by policy, long lists cut to a limit; deleting a run is a user action'),
             ('gui', 'Recon page: one field, the steps while they run, then one page about the host; subdomains can be scanned together'),
         ),
+    ),
+    Capability(
+        name   = 'Agent team',
+        rest   = (
+            'GET /team/agents', 'POST /team/agents', 'POST /team/agents/restore', 'PATCH /team/agents/{agent_id}', 'DELETE /team/agents/{agent_id}',
+            'GET /vaults/{vault_id}/team/runs', 'POST /vaults/{vault_id}/team/runs', 'GET /vaults/{vault_id}/team/runs/{run_id}',
+            'POST /vaults/{vault_id}/team/runs/{run_id}/stop', 'POST /vaults/{vault_id}/team/runs/{run_id}/messages',
+            'POST /vaults/{vault_id}/team/runs/{run_id}/claims/{claim_id}/finding', 'DELETE /vaults/{vault_id}/team/runs/{run_id}',
+        ),
+        gui    = (
+            'teamApi.agents', 'teamApi.addAgent', 'teamApi.restore', 'teamApi.saveAgent', 'teamApi.removeAgent',
+            'teamApi.runs', 'teamApi.start', 'teamApi.run', 'teamApi.stop', 'teamApi.say', 'teamApi.record', 'teamApi.remove',
+        ),
+        tests  = ('test_team.py',),
+        policy = (
+            'User-only: agents never create, change or start other agents. Inside a run each agent holds the least of the model grants, the ceiling of its duty and the access '
+            'the user chose; approvals, scope, engagement rules and the emergency stop hold as in a chat, and every call is audited with its run and step'
+        ),
+        notes  = (('mcp', 'agents of a run talk through functions of their own (team_assign, claim_submit, claim_verdict, ...)'), ('gui', 'Team page; Settings > AI & Agents > Team')),
+    ),
+    Capability(
+        name   = 'Observations (what recorded traffic shows)',
+        rest   = ('GET /vaults/{vault_id}/observations', 'POST /vaults/{vault_id}/observations/finding', 'POST /vaults/{vault_id}/observations/tokens'),
+        mcp    = ('observation_list', 'observation_record', 'jwt_check'),
+        gui    = ('observationsApi.list', 'observationsApi.record', 'observationsApi.tokens'),
+        tests  = ('test_observations.py',),
+        policy = 'Reads recorded requests in scope and sends nothing; evidence is redacted for agents; a signing secret that was found is shown masked',
+        notes  = (('gui', 'Findings page: "Already in your traffic", under the findings'),),
     ),
     Capability(
         name   = 'Access check (broken access control)',

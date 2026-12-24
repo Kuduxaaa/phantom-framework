@@ -11,7 +11,8 @@ from app.schemas.common import UTCDateTime
 
 class ApprovalMode(BaseModel):
     """
-    `ask`: an agent's scan or Intruder attack waits for the user's
+    `ask`: an agent's scan, Intruder attack or a browser step that
+    changes data waits for the user's
     approval; `allowed`: agents start them within scope, the engagement
     rules and their quotas.
     """
@@ -36,6 +37,7 @@ class AgentApprovalRead(BaseModel):
     vault_id:    int
     operation:   str
     host:        str
+    detail:      Optional[str] = None
     agent_id:    Optional[int] = None
     agent_label: Optional[str] = None
     status:      str

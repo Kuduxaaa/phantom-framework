@@ -17,6 +17,8 @@ const shell: ShellMessages = {
     findings:   'Находки',
     assets:     'Активы',
     recon:      'Разведка',
+    team:       'Команда',
+    browser:    'Браузер',
     signatures: 'Сигнатуры',
     skills:     'Навыки',
     files:      'Файлы',
@@ -25,6 +27,7 @@ const shell: ShellMessages = {
     reports:    'Отчёты',
     agent:      'Агент',
     workflows:  'Сценарии',
+    programs:   'Программы',
     settings:   'Настройки',
     planned:    '{label} · в планах',
   },
@@ -95,15 +98,9 @@ const shell: ShellMessages = {
   },
 
   channels: {
-    actionStart: 'нажмите, чтобы начать перехват в это пространство',
-    actionStop: 'нажмите, чтобы остановить перехват',
-    actionMove: 'нажмите, чтобы перехватывать в это пространство',
     overview: 'Обзор',
     manage: 'Переименовать или удалить в Пространствах',
-    proxyOn: 'Прокси работает',
     live: 'активно',
-    proxyOffShort: 'Прокси остановлен',
-    proxyElsewhere: 'Перехват в другое пространство',
   },
 
   list: {
@@ -115,8 +112,10 @@ const shell: ShellMessages = {
   sidebar: {
     pin:           'Закрепить в панели',
     unpin:         'Открепить от панели',
+    pagesOf:       'Страницы раздела «{name}»',
     unfoldHint:    'Двойной щелчок открывает панель',
     pageList:      'Показать список',
+    newScan:       'Новое сканирование',
     more:          'Ещё',
     conversations: 'Диалоги',
     appearance:    'Оформление',
@@ -157,9 +156,9 @@ const shell: ShellMessages = {
 
   newVault: {
     domain:      'Домен',
-    domainHint:  'Домен или IP-адрес. Можно вставить ссылку целиком, порт в ней ограничит скоуп этим портом.',
+    domainHint:  'Домен или IP-адрес. Можно вставить ссылку целиком.',
     scope:       'Скоуп',
-    scopeHint:   'По одному хосту, {pattern}, IP или CIDR-диапазону в строке; :порт оставит только этот порт. Исключения важнее. Если оставить пустым, в скоупе целевой домен и его поддомены.',
+    scopeHint:   'По одному хосту, {pattern}, IP или CIDR-диапазону в строке; :порт оставит только этот порт. Исключения важнее. Проверять можно будет только то, что указано.',
     inScope:     'В скоупе',
     outOfScope:  'Вне скоупа',
     failed:      'Не удалось сохранить домен',

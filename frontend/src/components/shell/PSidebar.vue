@@ -2,16 +2,19 @@
 /**
  * The one navigation column of the app. From the top: Phantom's name
  * (`PBrand`) with Search and the fold button, New
- * conversation, the two places used all day (Proxy and Findings), and
+ * conversation and New scan, the places used all day (Proxy, Targets and Findings), and
  * the entries pinned from More, and More itself (`PNavMore`), a menu with
- * every other page, naming the one that is open. Below come the
+ * every other page, naming the one that is open. A place made of several
+ * pages (Targets, Library) lists them under its row while one is open, or
+ * when its arrow is clicked. Below come the
  * conversations (`PConversationList`). The column is the same on every
  * page: a page's own list sits on the sheet (`PSecondaryNav`), or behind
  * the page's name in a narrow window. In Settings the sections
  * take the column over, with a way back (`PSettingsNav`).
  *
- * The footer is the proxy's state, which starts, stops or moves capture
- * into this vault when clicked, then a row that opens the menu with
+ * The dot at the end of the Proxy row is the proxy's state, and starts,
+ * stops or moves capture into this vault when clicked. The footer is a
+ * row that opens the menu with
  * Settings, the theme and the shortcuts, beside notifications and the
  * agent panel. The row is marked while Diagnostics finds a problem.
  * Ctrl+B folds the column to a strip of icons (`PSidebarStrip`); the
@@ -41,7 +44,7 @@ import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 import { channelSignals, shortCount } from '@/utils/channelSignals'
-import { MAIN, MORE, SETTINGS, holds, labelOf, type NavGroup, type NavItem } from '@/utils/navItems'
+import { MAIN, MORE, SETTINGS, groupOf, holds, labelOf, type NavGroup, type NavItem } from '@/utils/navItems'
 import { shortcutKeys } from '@/utils/shortcuts'
 import PBrand from './PBrand.vue'
 import PConversationList from './PConversationList.vue'
@@ -72,8 +75,30 @@ const drafting = computed<boolean>(() => place.view.value === 'agent' && convers
 const paletteKey = shortcutKeys('palette')
 const sidebarKey = shortcutKeys('sidebar')
 
-const more = computed<NavItem | NavGroup | null>(() => MORE.find((item) => holds(item, place.view.value) && !pins.isPinned(item.id)) ?? null)
-const entries = computed<(NavItem | NavGroup)[]>(() => [...MAIN, ...pins.pinned.value])
+const more = computed<NavItem | NavGroup | null>(() => MORE.find((item) => holds(item, place.view.value) && !pins.isPinned(item.id) && !('tabs' in item)) ?? null)
+
+/**
+ * The pages in reach: the main ones, the pinned ones, and the group that
+ * is open even when it is not pinned.
+ */
+const entries = computed<(NavItem | NavGroup)[]>(() => {
+  const group = groupOf(place.view.value)
+
+  return [...MAIN, ...pins.pinned.value, ...(group && !MAIN.includes(group) && !pins.isPinned(group.id) ? [group] : [])]
+})
+
+const opened = ref<Record<string, boolean>>({})
+
+function isOpen(item: NavItem | NavGroup): item is NavGroup {
+  return 'tabs' in item && (opened.value[item.id] ?? holds(item, place.view.value))
+}
+
+/**
+ * Leaving or entering a group lets its row open and close by itself again.
+ */
+watch(() => groupOf(place.view.value)?.id, () => {
+  opened.value = {}
+})
 
 const signals = computed(() => channelSignals({ stats: vaults.active?.stats, capturing: proxy.capturingHere }))
 
@@ -93,12 +118,6 @@ watch(() => route.fullPath, () => {
 const agentLabel = computed<string>(() => t(agentPanel.collapsed.value ? 'shell.rail.showAgent' : 'shell.rail.hideAgent'))
 
 const proxyState = computed<'off' | 'here' | 'other'>(() => (!proxy.status?.running ? 'off' : proxy.capturingHere ? 'here' : 'other'))
-
-const PROXY = {
-  off:   { title: 'shell.channels.proxyOffShort',  action: 'shell.channels.actionStart' },
-  here:  { title: 'shell.channels.proxyOn',        action: 'shell.channels.actionStop' },
-  other: { title: 'shell.channels.proxyElsewhere', action: 'shell.channels.actionMove' },
-} as const
 
 const proxyHint = computed<string>(() => {
   const status = proxy.status
@@ -131,6 +150,11 @@ function startNew(): void {
   }
 }
 
+function startScan(): void {
+  drawer.close()
+  ui.open('scan')
+}
+
 /**
  * Start capture into the active vault, stop it, or move it here.
  */
@@ -156,7 +180,7 @@ useArrowNavigation(listRoot, 'a.p-side__row')
     :style="narrow ? undefined : { width: folded ? '52px' : `${sidebar.width.value}px` }"
     :aria-label="t('shell.sidebar.label')"
   >
-    <PSidebarStrip v-if="folded" :signals="signals" :proxy="{ state: proxyState, label: proxyHint }" @unfold="sidebar.toggle()" @start="startNew" @proxy="toggleProxy" />
+    <PSidebarStrip v-if="folded" :signals="signals" @unfold="sidebar.toggle()" @start="startNew" />
 
     <PSettingsNav v-if="settling && !folded" :back="back" />
 
@@ -176,14 +200,42 @@ useArrowNavigation(listRoot, 'a.p-side__row')
           <PIcon name="compose" :size="16" />
           <span class="p-side__label">{{ t('agent.sidebar.newConversation') }}</span>
         </button>
-        <RouterLink v-for="item in entries" :key="item.id" :to="pathOf(item)" class="p-side__row" :class="{ 'is-active': holds(item, place.view.value) }" :aria-current="holds(item, place.view.value) ? 'page' : undefined">
-          <PIcon :name="item.icon" :size="16" />
-          <span class="p-side__label">{{ labelOf(item) }}</span>
-          <span v-if="signals[item.id]" class="p-side__signal">
-            <span v-if="signals[item.id]?.live" class="p-side__live"><span class="sr-only">{{ t('shell.channels.live') }}</span></span>
-            <template v-if="signals[item.id]?.count !== undefined">{{ shortCount(signals[item.id]?.count ?? 0) }}</template>
-          </span>
-        </RouterLink>
+        <button type="button" class="p-side__row" @click="startScan">
+          <PIcon name="play" :size="16" />
+          <span class="p-side__label">{{ t('shell.sidebar.newScan') }}</span>
+        </button>
+        <div v-for="item in entries" :key="item.id" class="p-side__entry">
+          <RouterLink
+            :to="pathOf(item)"
+            class="p-side__row"
+            :class="{ 'is-active': holds(item, place.view.value) && !isOpen(item), 'has-end': 'tabs' in item || item.id === 'proxy' }"
+            :aria-current="holds(item, place.view.value) && !isOpen(item) ? 'page' : undefined"
+          >
+            <PIcon :name="item.icon" :size="16" />
+            <span class="p-side__label">{{ labelOf(item) }}</span>
+            <span v-if="signals[item.id] && item.id !== 'proxy'" class="p-side__signal">
+              <span v-if="signals[item.id]?.live" class="p-side__live"><span class="sr-only">{{ t('shell.channels.live') }}</span></span>
+              <template v-if="signals[item.id]?.count !== undefined">{{ shortCount(signals[item.id]?.count ?? 0) }}</template>
+            </span>
+          </RouterLink>
+          <Tooltip v-if="item.id === 'proxy'">
+            <TooltipTrigger as-child>
+              <button type="button" role="switch" class="p-side__twist p-side__capture" :class="`is-${proxyState}`" :aria-checked="proxyState === 'here'" :aria-label="proxyHint" @click="toggleProxy">
+                <span class="p-side__state" />
+                <PIcon name="power" :size="14" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="right">{{ proxyHint }}</TooltipContent>
+          </Tooltip>
+          <button v-if="'tabs' in item" type="button" class="p-side__twist" :class="{ 'is-open': isOpen(item) }" :aria-expanded="isOpen(item)" :aria-label="t('shell.sidebar.pagesOf', { name: labelOf(item) })" @click="opened[item.id] = !isOpen(item)">
+            <PIcon name="chevron-right" :size="12" />
+          </button>
+          <div v-if="isOpen(item)" class="p-side__sub">
+            <RouterLink v-for="tab in item.tabs" :key="tab.id" :to="tab.path" class="p-side__row" :class="{ 'is-active': tab.id === place.view.value }" :aria-current="tab.id === place.view.value ? 'page' : undefined">
+              <span class="p-side__label">{{ tab.label }}</span>
+            </RouterLink>
+          </div>
+        </div>
 
         <PNavMore :signals="signals" :side="narrow ? 'bottom' : 'right'">
           <button type="button" class="p-side__row" :class="{ 'is-active': more }">
@@ -198,18 +250,6 @@ useArrowNavigation(listRoot, 'a.p-side__row')
       </nav>
 
       <footer class="p-side__foot">
-        <Tooltip>
-          <TooltipTrigger as-child>
-            <button type="button" class="p-side__proxy" :class="`is-${proxyState}`" @click="toggleProxy">
-              <span class="p-side__state" />
-              <span class="p-side__label">{{ t(PROXY[proxyState].title) }}</span>
-              <span class="sr-only">, {{ t(PROXY[proxyState].action) }}</span>
-              <span v-if="proxy.status?.running" class="p-side__address">{{ proxy.status.host }}:{{ proxy.status.port }}</span>
-            </button>
-          </TooltipTrigger>
-          <TooltipContent side="top">{{ proxyHint }}</TooltipContent>
-        </Tooltip>
-
         <div class="p-side__tools">
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
@@ -348,7 +388,7 @@ useArrowNavigation(listRoot, 'a.p-side__row')
 }
 
 .p-side__row:focus-visible,
-.p-side__proxy:focus-visible,
+.p-side__twist:focus-visible,
 .p-side__tool:focus-visible {
   outline-offset: -2px;
 }
@@ -363,6 +403,65 @@ useArrowNavigation(listRoot, 'a.p-side__row')
 
 .p-side__chev {
   color: var(--fg-faint);
+}
+
+.p-side__entry {
+  position: relative;
+}
+
+.p-side__row.has-end {
+  padding-right: 34px;
+}
+
+.p-side__twist {
+  position: absolute;
+  top: 6px;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-1);
+  color: var(--fg-faint);
+}
+
+.p-side__twist:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+
+.p-side__twist:not(.p-side__capture) > svg {
+  transition: transform 160ms var(--ease-out);
+}
+
+.p-side__twist.is-open > svg {
+  transform: rotate(90deg);
+}
+
+.p-side__sub {
+  position: relative;
+  padding: 2px 0 4px 26px;
+}
+
+.p-side__sub::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  bottom: 6px;
+  left: 17.5px;
+  width: 1px;
+  background: var(--line-strong);
+}
+
+.p-side__sub .p-side__row {
+  height: 32px;
+  font-size: 13.5px;
+  color: var(--fg-subtle);
+}
+
+.p-side__sub .p-side__row:hover,
+.p-side__sub .p-side__row.is-active {
+  color: var(--fg);
 }
 
 .p-side__section {
@@ -394,43 +493,33 @@ useArrowNavigation(listRoot, 'a.p-side__row')
   padding: 8px 8px 12px 10px;
 }
 
-.p-side__proxy {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  width: 100%;
-  height: 36px;
-  padding: 0 10px 0 15px;
-  border-radius: var(--r-3);
-  font-size: 14px;
-  text-align: left;
-  color: var(--fg-subtle);
+.p-side__capture > svg {
+  display: none;
 }
 
-.p-side__proxy:hover {
-  background: var(--hover);
-  color: var(--fg);
+.p-side__capture:hover > svg,
+.p-side__capture:focus-visible > svg {
+  display: block;
 }
 
-.p-side__proxy.is-off .p-side__state {
-  background: var(--fg-faint);
+.p-side__capture:hover > .p-side__state,
+.p-side__capture:focus-visible > .p-side__state {
+  display: none;
 }
 
-.p-side__proxy.is-other .p-side__state {
+.p-side__capture.is-off > .p-side__state {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--fg-faint);
+}
+
+.p-side__capture.is-other > .p-side__state {
   background: var(--warn);
-}
-
-.p-side__address {
-  font-size: 11.5px;
-  font-variant-numeric: tabular-nums;
-  color: var(--fg-faint);
 }
 
 .p-side__tools {
   display: flex;
   align-items: center;
   gap: 2px;
-  margin-top: 4px;
 }
 
 .p-side__tool {

@@ -37,6 +37,7 @@ const settings: SettingsMessages = {
 
   aiTabs: {
     connections: 'Подключения',
+    agents:      'Агенты',
     access:      'Доступ',
     activity:    'Активность',
   },
@@ -113,6 +114,7 @@ const settings: SettingsMessages = {
     recent:      'Недавние решения',
     agent:       'Агент',
     scan:        'Сканирование {host}',
+    browser:     'В браузере на {host}: {detail}',
     attack:      'Атака Intruder против {host}',
     approve:     'Одобрить один раз',
     deny:        'Отклонить',
