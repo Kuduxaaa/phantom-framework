@@ -36,6 +36,7 @@ const thread = {
 
   delivery: {
     waiting:    'Sent · waiting for the agent to pick it up',
+    next:       'Sent · read after the current step',
     queued:     'Queued · sends when the agent connects',
     failedWith: 'Not delivered · {reason}',
     failed:     'Not delivered',

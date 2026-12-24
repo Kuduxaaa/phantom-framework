@@ -175,6 +175,11 @@ stream at once and the partial answer is finalized. One retry, after 1 s,
 only for a transient network error before anything was produced; every
 other failure posts an error message with the code and fails the task.
 
+A message sent while a turn runs redirects it: the model reads it before
+its next round, calls it had asked for that did not start yet are skipped,
+and a message that arrives during the final answer is answered in the same
+turn. A call waiting for approval keeps waiting for the decision.
+
 ## Function calling
 
 The model is offered the MCP tools themselves (names, descriptions,

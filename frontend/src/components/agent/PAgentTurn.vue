@@ -32,10 +32,12 @@ interface Props {
   text:    string
   gap?:    boolean
   online:  boolean
+  busy?:   boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  gap: false,
+  gap:  false,
+  busy: false,
 })
 
 const emit = defineEmits<{ retry: [] }>()
@@ -49,7 +51,7 @@ function checked(found: NoteLink[]): void {
 const shape = computed(() => messageShape(props.message))
 const blocks = computed(() => replyBlocks(parseMarkdown(props.text)))
 const refs = computed<BridgeRef[]>(() => props.message.refs ?? [])
-const note = computed<string | null>(() => deliveryLabel(props.message.delivery, props.online, props.message.failed_reason))
+const note = computed<string | null>(() => deliveryLabel(props.message.delivery, props.online, props.message.failed_reason, props.busy))
 
 const time = computed<string>(() => {
   const at = props.message.created_at ? new Date(props.message.created_at) : null

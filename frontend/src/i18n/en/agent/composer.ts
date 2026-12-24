@@ -9,6 +9,7 @@ const composer = {
   composer: {
     placeholder:    'Message {name}',
     placeholderAny: 'Message the agent',
+    placeholderRun: 'Add a direction, or Esc to stop',
     attached:       'Attached',
     add:            'Add files or a mention',
     upload:         'Upload files',

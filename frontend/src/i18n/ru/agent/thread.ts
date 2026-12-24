@@ -36,6 +36,7 @@ const thread: AgentThreadMessages = {
 
   delivery: {
     waiting:    'Отправлено · ждёт, пока агент заберёт',
+    next:       'Отправлено · прочтёт после текущего шага',
     queued:     'В очереди · уйдёт, когда агент подключится',
     failedWith: 'Не доставлено · {reason}',
     failed:     'Не доставлено',

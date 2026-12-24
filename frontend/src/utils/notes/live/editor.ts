@@ -39,6 +39,7 @@ export interface NoteEditor {
   setDoc:    (text: string) => void
   setMode:   (mode: EditMode) => void
   setLabels: (labels: RefLabels) => void
+  setPlaceholder: (text: string) => void
   destroy:   () => void
 }
 
@@ -106,6 +107,7 @@ function modeExtension(mode: EditMode): Extension {
 export function createNoteEditor(parent: HTMLElement, options: NoteEditorOptions): NoteEditor {
   const modes = new Compartment()
   const schemes = new Compartment()
+  const hints = new Compartment()
   const theme = useTheme().resolved
 
   const view = new EditorView({
@@ -124,7 +126,7 @@ export function createNoteEditor(parent: HTMLElement, options: NoteEditorOptions
         schemes.of(noteThemes[theme.value]),
         EditorView.lineWrapping,
         EditorView.contentAttributes.of({ 'aria-label': options.label ?? 'Note text', spellcheck: 'true', autocapitalize: 'sentences' }),
-        placeholderText(options.placeholder),
+        hints.of(placeholderText(options.placeholder)),
         keymap.of([
           { key: 'Mod-b', run: (target) => wrapSelection(target, '**') },
           { key: 'Mod-i', run: (target) => wrapSelection(target, '*') },
@@ -181,6 +183,9 @@ export function createNoteEditor(parent: HTMLElement, options: NoteEditorOptions
     },
     setLabels(labels) {
       view.dispatch({ effects: setRefLabels.of(labels) })
+    },
+    setPlaceholder(text) {
+      view.dispatch({ effects: hints.reconfigure(placeholderText(text)) })
     },
     destroy() {
       stopScheme()

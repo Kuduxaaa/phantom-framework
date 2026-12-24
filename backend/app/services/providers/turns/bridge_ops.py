@@ -70,6 +70,25 @@ class TurnBridge:
 
             return [row for row in rows if row.type in TURN_TYPES]
 
+    async def has_pending(self, conversation_id: int) -> bool:
+        """
+        Whether the user sent something a running turn has not read yet.
+        """
+
+        async with self.services() as bridge:
+            query = (
+                select(AgentMessage.id)
+                .where(
+                    AgentMessage.conversation_id == conversation_id,
+                    AgentMessage.sender_kind == 'user',
+                    AgentMessage.delivery == Delivery.QUEUED.value,
+                    AgentMessage.type.in_(TURN_TYPES),
+                )
+                .limit(1)
+            )
+
+            return (await bridge.messages.session.execute(query)).scalar_one_or_none() is not None
+
     async def bypasses(self, conversation_id: int) -> bool:
         """
         Whether the user lets the conversation run without asking, read

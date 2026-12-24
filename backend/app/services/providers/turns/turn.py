@@ -11,7 +11,11 @@ messages in a provider conversation are answered.
    usage and runs the function calls. Long work is normal, so
    `MAX_ROUNDS` is only a backstop; a model that asks for exactly the
    same calls `MAX_REPEATS` rounds in a row is stuck and stops sooner.
-4. A failure ends the turn with an error message naming the code; the
+4. A message the user sends while the turn runs is taken before the
+   next round, so it can redirect the work: calls of the round that have
+   not run yet are skipped, and an answer that was just finished is
+   followed by another round.
+5. A failure ends the turn with an error message naming the code; the
    task fails with it.
 """
 
@@ -24,7 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.agents.providers.types import ChatMessage, ChatRequest, ToolSpec
 from app.core.bridge.plan import PLAN_DESCRIPTION, PLAN_FUNCTION, PLAN_SCHEMA
-from app.core.bridge.protocol import MessageType
+from app.core.bridge.protocol import Delivery, MessageType
 from app.core.events import Event, EventBus
 from app.core.exceptions import InvalidStateError
 from app.models import AgentMessage
@@ -35,7 +39,7 @@ from app.services.agents.status import token_status, utc_now
 from app.services.providers.access import PROVIDER_EVENT
 from app.services.providers.turns.bridge_ops import TurnBridge
 from app.services.providers.turns.calls import CallContext, TurnStopped, offered_map, run_call
-from app.services.providers.turns.framing import framed, provider_principal
+from app.services.providers.turns.framing import framed, provider_principal, user_text
 from app.services.providers.turns.rounds import RoundStream, run_round
 from app.services.providers.usage_service import UsageService
 
@@ -54,6 +58,8 @@ WRAPUP_NOTE = (
     '\n\nYou have already made many function calls this turn. Unless another call is truly necessary to '
     'answer the user, stop now and write your answer from what you already have, citing the evidence you gathered.'
 )
+
+SKIPPED_CALL = 'Not run: the user sent a new message meanwhile. Read it, then decide whether this call is still needed.'
 
 FAILURE_TEXT = {
     'auth':             'The provider refused the credential. Check it in Settings → Connections → AI providers.',
@@ -108,14 +114,15 @@ def fit_context(messages: List[ChatMessage], base: int, budget: int) -> Tuple[Ch
     """
     Keep the framed prefix and as many of the most recent tool-calling
     rounds as fit the budget, dropping whole oldest rounds so a tool
-    result is never orphaned from the call it answers.
+    result is never orphaned from the call it answers. What the user said
+    while the turn was running is never dropped.
     """
 
     prefix, extra = messages[:base], messages[base:]
     groups: List[List[ChatMessage]] = []
 
     for message in extra:
-        if message.role == 'assistant' or not groups:
+        if message.role in ('assistant', 'user') or not groups:
             groups.append([message])
         else:
             groups[-1].append(message)
@@ -125,8 +132,13 @@ def fit_context(messages: List[ChatMessage], base: int, budget: int) -> Tuple[Ch
 
     total = size(prefix) + sum(size(group) for group in groups)
 
-    while len(groups) > 1 and total > budget:
-        total -= size(groups.pop(0))
+    index = 0
+
+    while index < len(groups) - 1 and total > budget:
+        if groups[index][0].role == 'user':
+            index += 1
+        else:
+            total -= size(groups.pop(index))
 
     return tuple(prefix) + tuple(message for group in groups for message in group)
 
@@ -215,6 +227,19 @@ class Turn:
 
             raise
 
+    async def steer(self, messages: List[ChatMessage]) -> bool:
+        """
+        Add what the user sent since the turn started.
+
+        Returns:
+            Whether there was anything.
+        """
+
+        pending = await self.bridge.take_pending(self.handle.conversation_id)
+        messages.extend(ChatMessage('user', user_text(message, self.principal)[0]) for message in pending)
+
+        return bool(pending)
+
     def refusal(self, conversation: Any, provider: Any, token: Any) -> Optional[tuple]:
         """
         Why the turn may not start, if it may not.
@@ -247,7 +272,7 @@ class Turn:
         The rounds of the turn.
         """
 
-        rows = await self.bridge.history(conversation.id)
+        rows = [row for row in await self.bridge.history(conversation.id) if row.sender_kind != 'user' or row.delivery != Delivery.QUEUED.value]
         context, notice = (None, '')
 
         if conversation.share_context:
@@ -277,10 +302,14 @@ class Turn:
         repeats = 0
         failures = 0
         stalled = 0
+        directed = 0
         base = len(shaped.messages)
         budget = context_budget(provider.context_limit, provider.max_output_tokens or 2048)
 
         for round_number in range(MAX_ROUNDS):
+            if round_number and await self.steer(messages):
+                previous, repeats, failures, stalled, directed = None, 0, 0, 0, round_number
+
             try:
                 async with self.deps.session_factory() as session:
                     await self.usage(session).check_budget(provider, conversation, provider.max_output_tokens or 2048)
@@ -292,7 +321,7 @@ class Turn:
                 return
 
             specs = tuple(item.spec for item in capabilities) + ((PLAN_SPEC,) if adapter.capabilities.function_calling else ())
-            system = shaped.system if round_number < SOFT_WRAPUP_ROUNDS else shaped.system + WRAPUP_NOTE
+            system = shaped.system if round_number - directed < SOFT_WRAPUP_ROUNDS else shaped.system + WRAPUP_NOTE
             request = ChatRequest(model, system, fit_context(messages, base, budget), specs, provider.max_output_tokens or 2048)
             self.stream = RoundStream(self.bridge, conversation.id, task_id)
             got = await run_round(adapter, request, self.stream)
@@ -314,6 +343,11 @@ class Turn:
 
                 return
 
+            if not got.calls and round_number + 1 < MAX_ROUNDS and await self.bridge.has_pending(conversation.id):
+                messages.append(ChatMessage('assistant', got.text))
+
+                continue
+
             if not got.calls:
                 await self.bridge.complete(self.principal, task_id, lease_id, None)
 
@@ -333,6 +367,11 @@ class Turn:
             round_failed = False
 
             for call in got.calls:
+                if await self.bridge.has_pending(conversation.id):
+                    messages.append(ChatMessage('tool', SKIPPED_CALL, tool_call_id=call.id, name=call.name))
+
+                    continue
+
                 content, failed = await run_call(calls, call)
                 messages.append(ChatMessage('tool', clamp_result(content), tool_call_id=call.id, name=call.name))
                 failures = failures + 1 if failed else 0

@@ -29,6 +29,13 @@ describe('agent working state', () => {
     expect(workingState(rows(message(1, 'user', 'text', { delivery: 'failed' })), true)).toBeNull()
   })
 
+  it('keeps working while a message sent meanwhile waits to be read', () => {
+    const queued = message(3, 'user', 'text', { delivery: 'queued' })
+
+    expect(workingState(rows(message(1, 'user', 'text'), message(2, 'provider', 'tool_call'), queued), true)).not.toBeNull()
+    expect(workingState(rows(message(1, 'user', 'text'), message(2, 'provider', 'text'), queued), true)).toBeNull()
+  })
+
   it('leaves queued messages, visible streams and offline agents alone', () => {
     expect(workingState(rows(message(1, 'user', 'text', { delivery: 'queued' })), true)).toBeNull()
     expect(workingState(rows(message(1, 'user', 'text')), false)).toBeNull()

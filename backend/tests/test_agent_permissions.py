@@ -222,7 +222,7 @@ def test_vault_scope_history_and_reports_follow_grants(client: TestClient, vault
     assert narrowed['scope_rules']['out'] == ['127.0.0.2'] and widening['code'] == 'permission_denied'
     assert review['status'] == 'in_review' and final['status'] == 'final' and final['locked'] is True
     assert exported['filename'].endswith('.md') and exported['redacted_in_file'] is True
-    assert tool(client, 'flow_clear', vault_id=vault['id']) == {'deleted': 0}
+    assert tool(client, 'flow_clear', vault_id=vault['id']) == {'deleted': 0, 'kept': 0}
     assert tool(client, 'vault_delete', vault_id=spare['id']) == {'deleted': spare['id']}
 
 

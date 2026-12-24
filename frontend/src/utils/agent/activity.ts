@@ -67,9 +67,9 @@ export function activityLine(message: Message, limit = 140): { label: string; te
 /**
  * The quiet delivery note under a user message; nothing once delivered.
  */
-export function deliveryLabel(delivery: Delivery, online: boolean, reason: string | null): string | null {
+export function deliveryLabel(delivery: Delivery, online: boolean, reason: string | null, busy = false): string | null {
   if (delivery === 'queued') {
-    return online ? t('agent.delivery.waiting') : t('agent.delivery.queued')
+    return online ? t(busy ? 'agent.delivery.next' : 'agent.delivery.waiting') : t('agent.delivery.queued')
   }
 
   if (delivery === 'failed') {

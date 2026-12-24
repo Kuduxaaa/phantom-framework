@@ -147,6 +147,7 @@ defineExpose({ follow })
             :text="text(item.message)"
             :gap="messages.streams[item.message.id]?.gap"
             :online="online"
+            :busy="replying !== null"
             @retry="messages.retry(item.message)"
           />
         </template>

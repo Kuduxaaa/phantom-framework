@@ -11,6 +11,7 @@ conversation is not asked for a second time. Long work runs past many
 rounds; the round backstop and a repeated call end the turn.
 """
 
+import asyncio
 import json
 import time
 
@@ -480,3 +481,45 @@ def test_an_unknown_function_is_answered_with_the_closest_offered_one(client):
 
     assert 'not_offered' in adapter.requests[1].messages[-1].text
     assert 'note_list' in adapter.requests[1].messages[-1].text
+
+
+def test_a_message_sent_while_it_works_redirects_the_turn(client):
+    """
+    The model reads it on its next round of the same turn, and calls it
+    had asked for but not started are skipped.
+    """
+
+    gate = asyncio.Event()
+    adapter = install(client, [[TextDelta('Looking.'), gate, *call('vault_get')], final('Stopped, as you asked.')])
+    vault_id = vault_of(client)
+    chat = conversation(client, vault_id, create_provider(client))
+
+    send(client, chat['id'], 'describe the vault')
+    wait_for(lambda: adapter.requests)
+    send(client, chat['id'], 'wait, only say hello')
+    client.portal.call(gate.set)
+
+    done = wait_for(lambda: task_done(client, vault_id))
+    second = adapter.requests[1].messages
+
+    assert done['state'] == 'completed' and len(tasks(client, vault_id)) == 1 and len(adapter.requests) == 2
+    assert [message.role for message in second] == ['user', 'assistant', 'tool', 'user']
+    assert second[2].text.startswith('Not run') and second[3].text == 'wait, only say hello'
+    assert tool_messages(client, chat['id']) == []
+    assert all(row['delivery'] == 'delivered' for row in messages(client, chat['id']))
+
+
+def test_a_message_sent_during_the_answer_is_answered_in_the_same_turn(client):
+    gate = asyncio.Event()
+    adapter = install(client, [[TextDelta('First.'), gate, DoneEvent()], final('Second.')])
+    vault_id = vault_of(client)
+    chat = conversation(client, vault_id, create_provider(client))
+
+    send(client, chat['id'], 'one')
+    wait_for(lambda: adapter.requests)
+    send(client, chat['id'], 'two')
+    client.portal.call(gate.set)
+    wait_for(lambda: task_done(client, vault_id))
+
+    assert len(tasks(client, vault_id)) == 1
+    assert [(message.role, message.text) for message in adapter.requests[1].messages] == [('user', 'one'), ('assistant', 'First.'), ('user', 'two')]

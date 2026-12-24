@@ -75,3 +75,16 @@ def test_the_last_round_is_never_dropped_even_when_over_budget() -> None:
     assert kept[0].role == 'user'
     assert kept[-1].role == 'tool'
     assert kept[-2].role == 'assistant'
+
+
+def test_what_the_user_said_during_the_turn_is_never_dropped() -> None:
+    big = 'x' * 1000
+    turn = [
+        ChatMessage('user', 'go'),
+        ChatMessage('assistant', big),
+        ChatMessage('user', 'only the orders API'),
+        ChatMessage('assistant', big),
+        ChatMessage('assistant', 'last'),
+    ]
+
+    assert [message.text for message in fit_context(turn, base=1, budget=100)] == ['go', 'only the orders API', 'last']

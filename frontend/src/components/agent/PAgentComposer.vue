@@ -6,7 +6,7 @@
  * start a `[[` mention of a request, finding, note or target, or choose
  * whether it asks before changes) and, on the right, the model's name and
  * one round button: Send (Enter), which becomes Stop (Escape) while the agent works
- * and the field is empty. Skills are not picked here: the agent finds
+ * and the field is empty; what is sent meanwhile redirects a model on its next step. Skills are not picked here: the agent finds
  * the ones that fit with `skill_suggest`. Sharing lives in the header's chips.
  * While approvals are bypassed a chip says so, and turns it off.
  * Files dropped or pasted here upload into the vault (`useChatFiles`).
@@ -64,7 +64,7 @@ const provider = computed<boolean>(() => isProviderAgent(agent.value))
 const bypass = computed<boolean>(() => (conversations.active ? conversations.active.bypass_approvals === true : conversations.draftBypass))
 const empty = computed<boolean>(() => !text.value.trim() && !composer.draft.refs.length)
 const stoppable = computed<boolean>(() => props.running && empty.value)
-const placeholder = computed<string>(() => (agent.value ? t('agent.composer.placeholder', { name: props.agentName }) : t('agent.composer.placeholderAny')))
+const placeholder = computed<string>(() => (props.running && provider.value ? t('agent.composer.placeholderRun') : agent.value ? t('agent.composer.placeholder', { name: props.agentName }) : t('agent.composer.placeholderAny')))
 
 function submit(): void {
   if (!empty.value && !uploading.value.length) {

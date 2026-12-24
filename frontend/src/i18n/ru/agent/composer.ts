@@ -8,6 +8,7 @@ const composer: AgentComposerMessages = {
   composer: {
     placeholder:    'Сообщение для {name}',
     placeholderAny: 'Сообщение агенту',
+    placeholderRun: 'Уточните задачу или Esc, чтобы остановить',
     attached:       'Вложения',
     add:            'Добавить файлы или упоминание',
     upload:         'Загрузить файлы',

@@ -140,6 +140,7 @@ onMounted(() => {
 })
 
 watch(text, (value) => editor?.setDoc(value))
+watch(() => props.placeholder, (value) => editor?.setPlaceholder(value))
 
 onBeforeUnmount(() => editor?.destroy())
 

@@ -5,7 +5,7 @@
  * on the way to an answer (a tool call or result, progress, finished
  * reasoning) rather than the answer. A reply that is streaming shows
  * itself, an approval waits on the user and a queued message has its own
- * note, so none of those counts as working. Neither does a turn whose
+ * note (one sent while the agent works leaves it working), so none of those counts as working. Neither does a turn whose
  * task already ended after the newest message (cancelled, failed or
  * done without a reply): nothing is coming.
  */
@@ -22,6 +22,14 @@ export interface Working {
 const STEPS = new Set<Message['type']>(['tool_call', 'tool_result', 'progress', 'reasoning'])
 
 /**
+ * Rows that say nothing about the turn before them: tasks, and what the
+ * user sent that the agent has not read yet.
+ */
+function passed(row: TimelineRow): boolean {
+  return row.kind !== 'message' || (row.message.sender.kind === 'user' && row.message.delivery === 'queued')
+}
+
+/**
  * The busy state for the rows of one conversation, or null when idle.
  */
 export function workingState(rows: TimelineRow[], online: boolean): Working | null {
@@ -31,7 +39,7 @@ export function workingState(rows: TimelineRow[], online: boolean): Working | nu
 
   let index = rows.length - 1
 
-  while (index >= 0 && rows[index]!.kind === 'task') {
+  while (index >= 0 && passed(rows[index]!)) {
     index -= 1
   }
 
