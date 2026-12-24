@@ -21,6 +21,9 @@ migrations by itself; see the [release process](./releases.md).
 - **Duplicates group across the scanner and the assistant.** Two findings of
   the same weakness at the same place are offered as one group to merge even
   when the scanner and the assistant titled them differently.
+- **A crawl keeps to its page budget.** The crawler no longer fetches a few
+  pages past the limit when it reads several at once; it stops exactly at
+  the number the scan allows.
 - **Cross-site scripting is reported where it can run.** Signatures read a
   page the way a browser does, so a payload that comes back encoded, in a
   comment or inside a text field is no longer a finding. Signatures can use

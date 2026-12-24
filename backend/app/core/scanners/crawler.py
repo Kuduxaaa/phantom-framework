@@ -153,10 +153,10 @@ class Crawler:
         while queue and len(self._visited) < self.max_pages:
             batch = []
 
-            while queue and len(batch) < self.concurrency:
+            while queue and len(batch) < self.concurrency and len(self._visited) < self.max_pages:
                 url, depth = queue.pop(0)
                 norm = self._normalize(url)
-                
+
                 if norm in self._visited or depth > self.max_depth:
                     continue
 

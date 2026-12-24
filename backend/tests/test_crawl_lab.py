@@ -2,11 +2,14 @@
 Crawling in an owned lab: the crawler finds an SPA's API calls and
 routes in its JavaScript, reads the OpenAPI document for GET parameters
 (never calling other methods), follows nothing off-site or templated,
-and reaches an account area only with the session the scan was given.
+reaches an account area only with the session the scan was given, and
+never fetches more pages than its page budget allows.
 """
 
 import asyncio
+import threading
 
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Dict, Optional
 
 from app.core.scanners.crawler import Crawler
@@ -44,6 +47,48 @@ def test_spa_routes_api_calls_and_openapi_are_found() -> None:
     assert '/api/search?q={{payload}}&limit=' in result['injection_paths']
     assert not any(path.startswith('/api/orders') for path in result['injection_paths'])
     assert result['api_documents'] == 1
+
+
+def test_the_page_budget_is_never_exceeded() -> None:
+    """
+    A root that links to far more pages than the budget, crawled with a
+    concurrency above the budget, still fetches at most max_pages pages:
+    the batch that fills each round stops at the remaining budget rather
+    than overshooting by up to concurrency pages.
+    """
+
+    root = '<title>Root</title>' + ''.join(f'<a href="/p{index}">{index}</a>' for index in range(40))
+
+    class Many(BaseHTTPRequestHandler):
+        def log_message(self, *_args) -> None:
+            pass
+
+        def do_GET(self) -> None:
+            body = (root if self.path == '/' else '<title>Page</title><p>ok</p>').encode()
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/html')
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    server = ThreadingHTTPServer(('127.0.0.1', 0), Many)
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+    async def go() -> Dict[str, Any]:
+        client = ScopedHTTPClient(ScopePolicy.from_rules({'in': ['127.0.0.1']}), timeout=5)
+
+        try:
+            return await Crawler(client, max_depth=2, max_pages=5, concurrency=10, api_metadata=False).crawl(f'http://127.0.0.1:{server.server_address[1]}/')
+        finally:
+            await client.close()
+
+    try:
+        result = asyncio.run(go())
+    finally:
+        server.shutdown()
+
+    assert result['pages_crawled'] == 5
 
 
 def test_account_area_needs_the_given_session() -> None:
