@@ -7,7 +7,7 @@ const text = (bytes: Uint8Array): string => looseText(bytes)
 
 describe('base64', () => {
   it('round-trips text, unicode, binary and empty input', () => {
-    for (const value of ['', 'f', 'fo', 'foo', 'hello world', 'ქართული ✓']) {
+    for (const value of ['', 'f', 'fo', 'foo', 'hello world', 'こんにちは ✓']) {
       expect(text(base64Decode(base64Encode(utf8(value))))).toBe(value)
       expect(text(base64Decode(base64Encode(utf8(value), true)))).toBe(value)
     }
@@ -57,13 +57,13 @@ describe('hex', () => {
 describe('url', () => {
   it('decodes to bytes, keeps stray percent signs, maps plus to space', () => {
     expect(text(urlDecode(utf8('a%20b+c%')))).toBe('a b c%')
-    expect(text(urlDecode(utf8('%E1%83%A5')))).toBe('ქ')
+    expect(text(urlDecode(utf8('%E3%81%82')))).toBe('あ')
     expect(Array.from(urlDecode(utf8('%FF')))).toEqual([255])
     expect(text(urlDecode(utf8('a+b'), false))).toBe('a+b')
   })
 
   it('encodes components and full URLs', () => {
-    expect(urlEncode(utf8('a b&c/ქ'))).toBe('a%20b%26c%2F%E1%83%A5')
+    expect(urlEncode(utf8('a b&c/あ'))).toBe('a%20b%26c%2F%E3%81%82')
     expect(urlEncode(utf8('https://x.test/a b?q=1'), false)).toBe('https://x.test/a%20b?q=1')
   })
 })
@@ -78,8 +78,8 @@ describe('html entities', () => {
 describe('unicode escapes', () => {
   it('decodes \\u, \\u{} and \\x and escapes non-ASCII', () => {
     expect(unicodeDecode('\\u0041\\x42\\u{1F600}\\ud83d\\ude00')).toBe('AB😀😀')
-    expect(unicodeEncode('aქ')).toBe('a\\u10e5')
-    expect(unicodeDecode(unicodeEncode('ქართ😀'))).toBe('ქართ😀')
+    expect(unicodeEncode('aあ')).toBe('a\\u3042')
+    expect(unicodeDecode(unicodeEncode('あいう😀'))).toBe('あいう😀')
   })
 })
 

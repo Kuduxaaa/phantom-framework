@@ -12,8 +12,8 @@ describe('layout independent shortcuts', () => {
   it('matches the Latin character and the same key in a non-Latin layout', () => {
     expect(isKey({ key: 'k', code: 'KeyK' }, 'k')).toBe(true)
     expect(isKey({ key: 'K', code: 'KeyK' }, 'k')).toBe(true)
-    expect(isKey({ key: 'კ', code: 'KeyK' }, 'k')).toBe(true)
-    expect(isKey({ key: 'ჯ', code: 'KeyJ' }, 'j')).toBe(true)
+    expect(isKey({ key: 'κ', code: 'KeyK' }, 'k')).toBe(true)
+    expect(isKey({ key: 'ξ', code: 'KeyJ' }, 'j')).toBe(true)
     expect(isKey({ key: 'ю', code: 'Period' }, '.')).toBe(true)
     expect(isKey({ key: 'Escape', code: 'Escape' }, 'Escape')).toBe(true)
   })

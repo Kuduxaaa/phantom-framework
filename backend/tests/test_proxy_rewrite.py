@@ -87,11 +87,11 @@ def test_body_rules_keep_bytes_and_skip_partial_bodies() -> None:
     a body larger than the buffer is not touched.
     """
 
-    body = 'name=ზაზა&bin='.encode() + b'\xff\x00'
-    result = run([ReplaceRule('1', 'request', 'body', 'ზაზა', 'admin')], request(body=body))
+    body = 'name=東京&bin='.encode() + b'\xff\x00'
+    result = run([ReplaceRule('1', 'request', 'body', '東京', 'admin')], request(body=body))
 
     assert result.body == b'name=admin&bin=\xff\x00'
-    assert run([ReplaceRule('1', 'request', 'body', 'ზაზა', 'admin')], request(body=body, body_complete=False)) is None
+    assert run([ReplaceRule('1', 'request', 'body', '東京', 'admin')], request(body=body, body_complete=False)) is None
 
 
 def test_scope_direction_and_disabled_rules() -> None:
