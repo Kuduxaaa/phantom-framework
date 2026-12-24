@@ -847,7 +847,7 @@ class ScanRunner:
         try:
             async with self._session_factory() as session:
                 prior = {row for (row,) in (await session.execute(select(Finding.id).where(Finding.target_id == target.id))).all()}
-                result = await AccessService(session, self._bus, runtime).sweep(state.vault_id, hosts={target.identifier})
+                result = await AccessService(session, self._bus, runtime).sweep(state.vault_id, hosts={target.identifier}, scan_id=state.scan_id)
 
         except Exception as error:
             logger.exception('Authorization sweep failed for scan %s', state.scan_id)

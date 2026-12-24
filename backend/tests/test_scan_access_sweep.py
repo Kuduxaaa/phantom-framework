@@ -28,12 +28,12 @@ def accounts(client, vault, app):
     }
 
 
-def sweep(client: TestClient, vault_id: int) -> dict:
+def sweep(client: TestClient, vault_id: int, scan_id=None) -> dict:
     container = client.app.state.container
 
     async def go():
         async with container.session_factory() as session:
-            return await AccessService(session, container.bus, container.access).sweep(vault_id)
+            return await AccessService(session, container.bus, container.access).sweep(vault_id, scan_id=scan_id)
 
     return client.portal.call(go)
 
@@ -55,11 +55,19 @@ def test_a_scan_sweep_finds_broken_access_control(client, vault, app, accounts) 
     assert result is not None
     assert len(result['finding_ids']) >= 2
 
-    urls = {row['affected_url'] for row in scan_findings(client, vault['id'])}
+    findings = scan_findings(client, vault['id'])
+    urls = {row['affected_url'] for row in findings}
 
     assert any('/api/invoices/1' in url for url in urls)
     assert any('/admin/users' in url for url in urls)
     assert not any('/api/me' in url for url in urls)
+
+    # The invoice leak must be reported as the customer who should not see
+    # it (Bob), not the administrator whose access is legitimate.
+    invoice = next(row for row in findings if '/api/invoices/1' in row['affected_url'])
+
+    assert 'Bob' in invoice['title']
+    assert 'Root' not in invoice['title']
 
 
 def test_a_second_sweep_does_not_record_the_same_weakness_twice(client, vault, app, accounts) -> None:

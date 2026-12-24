@@ -15,6 +15,7 @@ approval the user already uses, and never creates or changes accounts.
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlsplit
 
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access.content import Answer, read_content
@@ -31,7 +32,7 @@ from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundEr
 from app.core.redaction import in_agent_call
 from app.core.scope import extract_host
 from app.core.sessions.profile import ProfileValues
-from app.models import AccessCheck, AccessExpectation, AccessRow, AccessStatus, ProxyFlow
+from app.models import AccessCheck, AccessExpectation, AccessRow, AccessStatus, Finding, ProxyFlow
 from app.repositories import (
     AccessCheckRepository, AccessExpectationRepository, AccessRowRepository, ProxyFlowRepository,
 )
@@ -54,6 +55,23 @@ from app.services.target_service import TargetService
 
 
 EVENT = 'access.updated'
+
+PRIVILEGED_ROLES = frozenset({'admin', 'administrator', 'superadmin', 'superuser', 'root', 'staff', 'owner', 'manager'})
+
+
+def privileged_role(role: Optional[str]) -> bool:
+    """
+    Whether an account's role marks it as privileged, so that reading
+    other accounts' data is expected of it rather than a finding. Used to
+    trust administrators automatically in a scan's authorization sweep.
+    """
+
+    if not role:
+        return False
+
+    value = role.strip().lower()
+
+    return value in PRIVILEGED_ROLES or 'admin' in value
 
 
 class AccessService(BaseService):
@@ -225,7 +243,7 @@ class AccessService(BaseService):
 
         return await self.get(vault_id, check.id)
 
-    async def sweep(self, vault_id: int, hosts: Optional[set] = None, agent: bool = False) -> Optional[Dict[str, Any]]:
+    async def sweep(self, vault_id: int, hosts: Optional[set] = None, agent: bool = False, scan_id: Optional[int] = None) -> Optional[Dict[str, Any]]:
         """
         Run an authorization sweep as part of a scan: replay the vault's
         in-scope captured requests across every saved account and record a
@@ -234,11 +252,19 @@ class AccessService(BaseService):
         check tool, so the findings and their zero false-positive bar are
         identical; findings de-duplicate, so repeated scans do not pile up.
 
+        Accounts whose role marks them as privileged (an administrator) are
+        trusted: reading another account's data is their job, so it is not
+        reported, and the finding for a leak names the least-privileged
+        account that saw it (a customer reading another customer's order),
+        not an administrator whose access is expected.
+
         Args:
             vault_id: Owning vault.
             hosts: Restrict to captured requests of these hosts (the scanned
                 target); None checks every in-scope host.
             agent: Whether an agent drives the scan.
+            scan_id: The scan to attach recorded findings to, so they show
+                among that scan's findings.
 
         Returns:
             {'check_id', 'finding_ids'} for a sweep that ran, or None when
@@ -252,6 +278,11 @@ class AccessService(BaseService):
         if not any(account['key'] != SIGNED_OUT for account in accounts):
             return None
 
+        trusted = [account['key'] for account in accounts if privileged_role(account.get('role'))]
+
+        if trusted:
+            accounts, values = await accounts_and_values(self.profiles, vault_id, None, trusted)
+
         vault = await self.vaults.get(vault_id)
         rows = await self.flows.list(ProxyFlow.vault_id == vault_id, order_by=[ProxyFlow.id])
         flow_ids = [flow.id for flow in rows if hosts is None or flow.host in hosts]
@@ -259,7 +290,7 @@ class AccessService(BaseService):
         if not flow_ids:
             return None
 
-        payload = AccessCheckCreate(flow_ids=flow_ids[:MAX_FLOWS], unsafe=False, name='Scan authorization sweep')
+        payload = AccessCheckCreate(flow_ids=flow_ids[:MAX_FLOWS], unsafe=False, trusted=trusted, name='Scan authorization sweep')
         planned = await self._planned(vault_id, vault, payload)
 
         if not planned:
@@ -272,14 +303,15 @@ class AccessService(BaseService):
         await self.session.refresh(check)
 
         await self.runtime.run_blocking(check.id, agent)
-        finding_ids = await self._record_alarming(vault_id, check.id)
+        finding_ids = await self._record_alarming(vault_id, check.id, scan_id)
 
         return {'check_id': check.id, 'finding_ids': finding_ids}
 
-    async def _record_alarming(self, vault_id: int, check_id: int) -> List[int]:
+    async def _record_alarming(self, vault_id: int, check_id: int, scan_id: Optional[int] = None) -> List[int]:
         """
-        Record a finding for every alarming row of a finished check. Safe to
-        repeat: a weakness already recorded is re-linked, not duplicated.
+        Record a finding for every alarming row of a finished check, and
+        attach them to the scan that is running the sweep. Safe to repeat:
+        a weakness already recorded is re-linked, not duplicated.
         """
 
         recorded: List[int] = []
@@ -295,6 +327,10 @@ class AccessService(BaseService):
                 continue
 
             recorded.append(result.finding_id)
+
+        if scan_id is not None and recorded:
+            await self.session.execute(update(Finding).where(Finding.id.in_(recorded)).values(scan_id=scan_id, source='scan'))
+            await self.commit()
 
         return recorded
 
