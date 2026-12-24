@@ -533,6 +533,53 @@ def ensure_frontend_packages(npm: str) -> None:
         sys.exit(1)
 
 
+def interface_built() -> bool:
+    """
+    Whether the built interface is as new as everything it is made from.
+    """
+
+    built = FRONTEND / 'dist' / 'index.html'
+
+    if not built.exists():
+        return False
+
+    made    = built.stat().st_mtime
+    sources = [FRONTEND / name for name in ('index.html', 'package-lock.json', 'vite.config.ts')]
+
+    for folder in ('src', 'public'):
+        sources += (FRONTEND / folder).rglob('*')
+
+    return all(path.stat().st_mtime <= made for path in sources if path.is_file())
+
+
+def build_interface(vite: List[str]) -> bool:
+    """
+    Build the interface when it changed, so pages open at once instead of
+    being compiled as they are visited.
+
+    Args:
+        vite: Command that runs vite.
+
+    Returns:
+        True when a current build is there. When building fails the
+        development server is started instead.
+    """
+
+    if interface_built():
+        return True
+
+    log('building the interface; this happens once after an update')
+
+    result = subprocess.run([*vite, 'build'], cwd=FRONTEND, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+
+    if result.returncode == 0:
+        return True
+
+    log(f'the build failed, starting the development server instead: {result.stderr.decode(errors="replace").strip()[-400:]}', RED)
+
+    return False
+
+
 def on_windows_drive(path: Path) -> bool:
     """
     Whether a path is on a Windows drive seen from WSL (/mnt/...), where
@@ -636,6 +683,10 @@ def build_services(args: argparse.Namespace) -> List[Service]:
         node = shutil.which('node')
         vite = FRONTEND / 'node_modules' / 'vite' / 'bin' / 'vite.js'
         command = [node, str(vite)] if node and vite.exists() else [npm, 'run', 'dev', '--']
+
+        if args.no_reload and node and vite.exists() and build_interface(command):
+            command += ['preview']
+
         command += ['--host', args.host, '--port', str(args.frontend_port), '--strictPort']
 
         free_port(args.frontend_port, 'interface')
@@ -677,7 +728,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument('--frontend-port', type=int, default=5173)
     parser.add_argument('--no-backend', action='store_true', help='do not start the API')
     parser.add_argument('--no-frontend', action='store_true', help='do not start the interface')
-    parser.add_argument('--no-reload', action='store_true', help='disable API auto-reload')
+    parser.add_argument('--no-reload', action='store_true', help='for using Phantom, not changing it: built interface, no auto-reload')
 
     return parser.parse_args()
 

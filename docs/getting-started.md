@@ -113,6 +113,10 @@ WSL. To change ports or start only one side:
 python run.py --help
 ```
 
+`python run.py --no-reload` is for using Phantom rather than changing it,
+and is what the installed `phantom` command runs: it builds the interface
+once after each update and serves the build, so pages open faster.
+
 Local development uses SQLite in `backend/phantom.db` unless
 `DATABASE_URL` says otherwise.
 
