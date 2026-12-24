@@ -54,12 +54,12 @@ const emit = defineEmits<{ toggle: [line: number] }>()
       <table>
         <thead>
           <tr>
-            <th v-for="(cell, column) in block.head" :key="column" :style="{ textAlign: block.align[column] ?? undefined }"><PNoteInline :nodes="cell" :reveal="reveal" :links="links" /></th>
+            <th v-for="(cell, column) in block.head" :key="column" :style="{ textAlign: block.align[column] ?? undefined }"><div class="p-md__cell"><PNoteInline :nodes="cell" :reveal="reveal" :links="links" /></div></th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="(row, line) in block.rows" :key="line">
-            <td v-for="(cell, column) in row" :key="column" :style="{ textAlign: block.align[column] ?? undefined }"><PNoteInline :nodes="cell" :reveal="reveal" :links="links" /></td>
+            <td v-for="(cell, column) in row" :key="column" :style="{ textAlign: block.align[column] ?? undefined }"><div class="p-md__cell"><PNoteInline :nodes="cell" :reveal="reveal" :links="links" /></div></td>
           </tr>
         </tbody>
       </table>
@@ -162,6 +162,16 @@ ol.p-md__list {
   border-bottom: 1px solid var(--line);
   text-align: left;
   vertical-align: top;
+}
+
+/*
+ * `break-word`, unlike the inherited `anywhere`, keeps a column at least as
+ * wide as its longest word; past the cap a long URL wraps instead.
+ */
+.p-md__cell {
+  display: inline-block;
+  max-width: 32em;
+  overflow-wrap: break-word;
 }
 
 .p-md__table th {

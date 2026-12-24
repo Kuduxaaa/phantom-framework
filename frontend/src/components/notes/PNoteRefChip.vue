@@ -63,6 +63,8 @@ const label = computed<string>(() => maskText(props.alias ?? props.link?.label ?
 }
 
 .p-note-ref__kind {
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 0.78em;
   font-weight: 400;
   color: var(--fg-faint);
