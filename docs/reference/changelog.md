@@ -24,6 +24,10 @@ migrations by itself; see the [release process](./releases.md).
 - **A crawl keeps to its page budget.** The crawler no longer fetches a few
   pages past the limit when it reads several at once; it stops exactly at
   the number the scan allows.
+- **The assistant is pressed to stop once its work is done.** After a long
+  run of function calls it is told, more firmly as the rounds climb, not to
+  open new work and to write its answer from what it has, so a finished task
+  does not keep running.
 - **Cross-site scripting is reported where it can run.** Signatures read a
   page the way a browser does, so a payload that comes back encoded, in a
   comment or inside a text field is no longer a finding. Signatures can use

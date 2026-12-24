@@ -60,12 +60,39 @@ MAX_STALLED_ROUNDS = 4
 
 SOFT_WRAPUP_ROUNDS = 12
 
+HARD_WRAPUP_ROUNDS = 30
+
 WRAPUP_NOTE = (
     '\n\nYou have already made many function calls this turn. Unless another call is truly necessary to '
     'answer the user, stop now and write your answer from what you already have, citing the evidence you gathered.'
 )
 
+HARD_WRAPUP_NOTE = (
+    '\n\nYou have spent a large number of rounds on this turn. Do not open any new line of investigation. '
+    'If the work the user asked for is done — for example every step of your plan is complete — stop calling '
+    'functions and write your final answer now from the evidence you have. Make a call only if it is strictly '
+    'required to answer the question in front of you.'
+)
+
 MAX_EMPTY_ANSWERS = 2
+
+
+def wrapup_note(elapsed: int) -> str:
+    """
+    The wrap-up guidance appended to the system framing for a round, given
+    how many rounds have run since the user last steered. Nothing early on,
+    a gentle reminder once calls pile up, and a firm one after many rounds,
+    so a turn that has met its goal is pressed to stop and answer rather
+    than open new work. The guidance never ends the turn by itself.
+    """
+
+    if elapsed >= HARD_WRAPUP_ROUNDS:
+        return HARD_WRAPUP_NOTE
+
+    if elapsed >= SOFT_WRAPUP_ROUNDS:
+        return WRAPUP_NOTE
+
+    return ''
 
 ASK_FOR_ANSWER = (
     'Your last reply had no text, so the user sees nothing. Answer their message now in plain text: what you did, '
@@ -380,7 +407,7 @@ class Turn:
 
             usable = [] if role is not None and role.closing else capabilities
             specs = tuple(item.spec for item in usable) + ((PLAN_SPEC,) if adapter.capabilities.function_calling and role is None else ()) + (() if role is None else role.specs) + (() if self.helpers is None else self.helpers.specs)
-            system = shaped.system if round_number - directed < SOFT_WRAPUP_ROUNDS else shaped.system + WRAPUP_NOTE
+            system = shaped.system + wrapup_note(round_number - directed)
             request = ChatRequest(model, system, fit_context(messages, base, budget), specs, provider.max_output_tokens or 2048)
             self.stream = RoundStream(self.bridge, conversation.id, task_id)
             got = await run_round(adapter, request, self.stream)

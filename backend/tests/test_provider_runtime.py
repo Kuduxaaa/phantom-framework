@@ -28,6 +28,23 @@ from tests.provider_support import (
 JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.c2lnbmF0dXJlc2lnbmF0dXJl'
 
 
+def test_wrapup_pressure_escalates_with_rounds() -> None:
+    from app.services.providers.turns.turn import (
+        HARD_WRAPUP_NOTE,
+        HARD_WRAPUP_ROUNDS,
+        SOFT_WRAPUP_ROUNDS,
+        WRAPUP_NOTE,
+        wrapup_note,
+    )
+
+    assert wrapup_note(0) == ''
+    assert wrapup_note(SOFT_WRAPUP_ROUNDS - 1) == ''
+    assert wrapup_note(SOFT_WRAPUP_ROUNDS) == WRAPUP_NOTE
+    assert wrapup_note(HARD_WRAPUP_ROUNDS - 1) == WRAPUP_NOTE
+    assert wrapup_note(HARD_WRAPUP_ROUNDS) == HARD_WRAPUP_NOTE
+    assert wrapup_note(HARD_WRAPUP_ROUNDS + 50) == HARD_WRAPUP_NOTE
+
+
 def reply(*pieces: str, usage=(12, 5)) -> list:
     """
     One round answering with text pieces.
