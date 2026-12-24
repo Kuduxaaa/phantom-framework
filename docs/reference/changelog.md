@@ -52,6 +52,9 @@ migrations by itself; see the [release process](./releases.md).
 - **Cancelling a scan shows the moment you ask.** The scan header switches to
   "Stopping…" and drops its Pause and Cancel buttons as soon as you cancel,
   rather than showing a live "running" timer until the next page load.
+- **A new note is ready to type in.** Opening a blank note puts the cursor in
+  its body, so the first words you type land instead of being dropped until
+  you click into it.
 - **Cross-site scripting is reported where it can run.** Signatures read a
   page the way a browser does, so a payload that comes back encoded, in a
   comment or inside a text field is no longer a finding. Signatures can use

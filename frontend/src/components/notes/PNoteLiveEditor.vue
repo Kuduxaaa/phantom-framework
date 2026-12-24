@@ -14,7 +14,7 @@
  *   temporarily and cleared with Esc or a click.
  */
 
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import type { EditorView } from '@codemirror/view'
 import type { NoteLink } from '@/api/notesTypes'
 import { useEditorAgentMark } from '@/composables/useAgentMark'
@@ -176,7 +176,14 @@ onMounted(() => {
 
   view.value = editor.view
   editor.setLabels(labels())
+  focusWhenEmpty()
 })
+
+function focusWhenEmpty(): void {
+  if (!body.value.trim()) {
+    void nextTick(() => editor?.view.focus())
+  }
+}
 
 watch(body, (text) => editor?.setDoc(text))
 watch(() => props.mode, (mode) => editor?.setMode(mode))
@@ -184,6 +191,7 @@ watch(() => props.links, () => editor?.setLabels(labels()), { deep: true })
 watch(() => props.noteId, () => {
   context.value = null
   editor?.view.dispatch({ selection: { anchor: 0 } })
+  focusWhenEmpty()
 })
 
 onBeforeUnmount(() => editor?.destroy())
