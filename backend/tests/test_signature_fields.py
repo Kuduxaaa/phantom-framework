@@ -36,6 +36,17 @@ requests:
 """
 
 
+def test_response_body_prefers_utf8_when_no_charset_is_declared() -> None:
+    from app.core.scanners.http_client import decode_body
+
+    utf8 = 'cut here …'.encode('utf-8')
+
+    assert decode_body(utf8, 'text/html') == 'cut here …'
+    assert decode_body(utf8, None) == 'cut here …'
+    assert decode_body('café'.encode('latin-1'), 'text/html; charset=iso-8859-1') == 'café'
+    assert decode_body(b'\xe9', 'text/plain') == 'é'
+
+
 def test_unsupported_keys_are_refused_with_where_and_why() -> None:
     compiled = compile_signature("""
 id: other-engine

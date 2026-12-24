@@ -3,7 +3,7 @@ import type { Approval } from '@/api/bridgeTypes'
 import { approvalCard, expiresIn, grantLabel } from '@/utils/agent/approvals'
 import { createPending, failPending, retryPending } from '@/utils/agent/outbox'
 import { describeRef, flowSummary, refIcon, type RefSources } from '@/utils/agent/refDescribe'
-import { bridgeKind, dedupeRefs, mentionedRefs, messageRefs, noteKind, refLabel } from '@/utils/agent/refs'
+import { bridgeKind, dedupeRefs, mentionedRefs, messageRefs, noteKind, plainMentions, refLabel } from '@/utils/agent/refs'
 import { timeline, titleFrom } from '@/utils/agent/timeline'
 
 describe('reference chips', () => {
@@ -14,6 +14,12 @@ describe('reference chips', () => {
       { kind: 'flow', id: 812 },
       { kind: 'finding', id: 3, label: 'Stored XSS' },
     ])
+  })
+
+  it('renders mentions as plain words for text without chips', () => {
+    expect(plainMentions('Confirmed on [[target:1]] via [[finding:3|Stored XSS]].')).toBe('Confirmed on Target via Stored XSS.')
+    expect(plainMentions('No mentions here.')).toBe('No mentions here.')
+    expect(plainMentions('[[nonsense:1]] stays')).toBe('[[nonsense:1]] stays')
   })
 
   it('maps note link kinds to Bridge kinds and back', () => {

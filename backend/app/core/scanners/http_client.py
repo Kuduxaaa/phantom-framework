@@ -14,6 +14,7 @@ an exception, does not. A verification failure is returned with the
 shared failure message and remembered per host in `tls_failures`.
 """
 
+import re
 import ssl
 
 from typing import Any, Dict, Optional
@@ -27,6 +28,35 @@ from app.core.wire_url import as_typed, send_as_typed
 
 
 DEFAULT_MAX_BODY = 5 * 1024 * 1024
+
+CHARSET = re.compile(r'charset=["\']?([\w.:-]+)', re.IGNORECASE)
+
+
+def decode_body(content: bytes, content_type: Optional[str]) -> str:
+    """
+    Decode a response body to text.
+
+    A charset named in the Content-Type header is honoured. When none is
+    named, UTF-8 is tried before Latin-1, so a page that is UTF-8 but does
+    not declare it is read correctly rather than mangled by a guessed
+    legacy codec (an ellipsis stays a single character, not `â€¦`). A body
+    that does not decode under the declared charset falls back the same way.
+    """
+
+    match = CHARSET.search(content_type or '')
+
+    if match:
+        try:
+            return content.decode(match.group(1))
+
+        except (LookupError, UnicodeDecodeError):
+            pass
+
+    try:
+        return content.decode('utf-8')
+
+    except UnicodeDecodeError:
+        return content.decode('latin-1')
 
 
 class HTTPClient:
@@ -172,13 +202,12 @@ class HTTPClient:
                     size += len(chunk)
 
                 content = b''.join(chunks)
-                encoding = response.encoding or 'utf-8'
 
                 return {
                     'url':         str(response.url),
                     'status_code': response.status_code,
                     'headers':     dict(response.headers),
-                    'body':        content.decode(encoding, errors='replace'),
+                    'body':        decode_body(content, response.headers.get('content-type')),
                     'raw':         content.decode('utf-8', errors='ignore'),
                     'elapsed':     response.elapsed.total_seconds() if hasattr(response, '_elapsed') else 0.0,
                     'truncated':   truncated,

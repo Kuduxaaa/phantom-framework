@@ -32,6 +32,12 @@ migrations by itself; see the [release process](./releases.md).
   plainly that a model on your machine or network keeps your traffic,
   findings and questions on it, and that a remote one receives them over the
   internet, so you can tell at a glance whether anything leaves.
+- **Evidence keeps the response's own characters.** A page that does not
+  declare its character set is read as UTF-8, so an ellipsis or an accented
+  letter in a finding's evidence shows as itself, not as mojibake.
+- **The reply-done announcement reads as words.** The spoken "reply
+  complete" line names the research objects in plain words instead of their
+  raw `[[kind:id]]` markup.
 - **Cross-site scripting is reported where it can run.** Signatures read a
   page the way a browser does, so a payload that comes back encoded, in a
   comment or inside a text field is no longer a finding. Signatures can use

@@ -19,6 +19,7 @@ import type { BridgeRef, DeltaEvent, Message } from '@/api/bridgeTypes'
 import { t } from '@/i18n'
 import { contiguousSeq, hasGap, mergeMessages } from '@/utils/agent/messages'
 import { createPending, failPending, retryPending, type PendingSend } from '@/utils/agent/outbox'
+import { plainMentions } from '@/utils/agent/refs'
 import { applyDelta, type StreamBuffer } from '@/utils/agent/stream'
 import { useAgentConversationsStore } from './agentConversations'
 import { useUiStore } from './ui'
@@ -186,7 +187,7 @@ export const useAgentMessagesStore = defineStore('agentMessages', () => {
     }
 
     if (data.type === 'message.completed' && message.sender.kind !== 'user' && message.type === 'text') {
-      announcement.value = t('agent.toasts.replyComplete', { text: message.content.slice(0, 80) })
+      announcement.value = t('agent.toasts.replyComplete', { text: plainMentions(message.content).slice(0, 80) })
     }
 
     if (gap) {

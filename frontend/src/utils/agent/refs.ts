@@ -152,6 +152,24 @@ export function mentionedRefs(text: string): AttachedRef[] {
 }
 
 /**
+ * A text with its `[[kind:id|label]]` mentions turned into plain words:
+ * the label when the mention carries one, otherwise the kind's name. For
+ * places that show text without chips, such as a screen-reader
+ * announcement, so the raw markup never leaks.
+ */
+export function plainMentions(text: string): string {
+  return text.replace(MENTION, (whole, kind, _id, label) => {
+    if (label) {
+      return label
+    }
+
+    const bridge = bridgeKind(kind)
+
+    return bridge ? kindName(bridge) : whole
+  })
+}
+
+/**
  * What a message sends as references: the attached chips, then the
  * mentions in its text, bare (labels stay in the interface).
  */
