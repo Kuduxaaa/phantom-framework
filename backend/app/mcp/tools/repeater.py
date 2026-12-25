@@ -26,7 +26,7 @@ from app.services.intruder.flow_template import request_text
 
 Raw = Annotated[TextArgument, Field(description=(
     'Raw HTTP/1.1 request: request line, headers, blank line, body. The target is an absolute URL in the '
-    'request line, or host/port, or the Host header.'
+    'request line, or host/port, or the Host header. A request line ending in HTTP/2 is sent over HTTP/2.'
 ))]
 
 Scheme = Annotated[Optional[Literal['http', 'https']], Field(description='Target scheme.')]
@@ -109,7 +109,7 @@ def register(toolkit: Toolkit) -> None:
 
         async with toolkit.services() as services:
             if raw is not None and flow_id is not None:
-                raw = restore_raw(raw, request_text(await services.proxy.owned(flow_id)))
+                raw = restore_raw(raw, request_text(await services.proxy.owned(flow_id), own_version=True))
 
             if not disclosure.reveal:
                 refuse_masked_raw(raw)

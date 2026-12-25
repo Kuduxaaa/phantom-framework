@@ -46,8 +46,8 @@ byte for byte. The destination is:
 2. otherwise the tab's `host` and `port` (port defaults to the scheme's);
 3. otherwise the host and port of the Host header.
 
-A tab opened from a flow gets the flow's request as HTTP/1.1 text
-(pseudo-headers dropped, origin-form target) and the flow's scheme, host
+A tab opened from a flow gets the flow's request as text in the version it
+was captured with, HTTP/1.1 or HTTP/2 (pseudo-headers dropped, origin-form target) and the flow's scheme, host
 and port. A flow whose request body was cut by the capture limit, or is
 not UTF-8 text, cannot be opened (422).
 
@@ -68,6 +68,15 @@ Differences from `/replay`:
   (`backend/app/core/exact_http.py`): method, version, header names,
   order and duplicates, right or wrong. Only a missing Host is added (not
   to an HTTP/1.0 request). Each send opens its own connection.
+- The version at the end of the request line decides how it is sent.
+  `HTTP/2` sends the request over HTTP/2 (`backend/app/core/exact_h2.py`):
+  the first Host becomes `:authority`, header names go out in lower case,
+  and the other headers and the body as written. The server must choose
+  `h2` in the TLS handshake, or the send fails and says so; over plain
+  `http` it must accept HTTP/2 from the start. Trailers follow the response
+  headers. The version beside the address under the request switches it; choosing
+  HTTP/2 there removes `Connection`, `Keep-Alive`, `Proxy-Connection` and
+  `Upgrade`, which HTTP/2 servers refuse.
 - With `update_content_length` (default), Content-Length is corrected
   where it stands, or added to a request with a body; a request with a
   `Transfer-Encoding` of its own gets none. Without it nothing is touched:

@@ -10,6 +10,7 @@ cut short, cannot be a template.
 from dataclasses import dataclass
 from typing import List
 
+from app.core.exact_h2 import HTTP2
 from app.core.exceptions import InvalidValueError
 from app.core.intruder import escape, mark, suggest
 from app.models import ProxyFlow
@@ -35,9 +36,13 @@ class FlowTemplate:
     name:     str
 
 
-def request_text(flow: ProxyFlow) -> str:
+def request_text(flow: ProxyFlow, own_version: bool = False) -> str:
     """
-    A flow's request as HTTP/1.1 text.
+    A flow's request as text, HTTP/1.1 unless asked otherwise.
+
+    Args:
+        flow: History flow.
+        own_version: Keep HTTP/2 when the flow was captured over it.
 
     Raises:
         InvalidValueError: The body is truncated or not UTF-8 text.
@@ -53,10 +58,21 @@ def request_text(flow: ProxyFlow) -> str:
         raise InvalidValueError('The request body of this flow is not UTF-8 text', details={'flow_id': flow.id}) from error
 
     target = flow.path + (f'?{flow.query}' if flow.query else '')
-    lines: List[str] = [f'{flow.method} {target} HTTP/1.1']
+    version = HTTP2 if own_version and flow.http_version == HTTP2 else 'HTTP/1.1'
+    lines: List[str] = [f'{flow.method} {target} {version}']
     lines.extend(f'{name}: {value}' for name, value in flow.request_headers or [] if not name.startswith(':'))
 
     return '\r\n'.join(lines) + '\r\n\r\n' + body
+
+
+def template_version(template: str) -> str:
+    """
+    The protocol version a template's requests are sent with.
+    """
+
+    line = template.lstrip('\r\n').split('\n', 1)[0].rstrip()
+
+    return HTTP2 if line.endswith(f' {HTTP2}') else 'HTTP/1.1'
 
 
 def flow_template(flow: ProxyFlow, auto_mark: bool) -> FlowTemplate:

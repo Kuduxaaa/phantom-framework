@@ -2,8 +2,10 @@
 An HTTP/2 server over TLS for proxy tests.
 
 Runs its own event loop in a thread. Every stream gets a JSON echo of
-its method, path, headers and body, except `/stream`, which answers in
-three slow DATA frames followed by trailers, like a gRPC call. Each
+its method, path, headers and the start of its body, except `/stream`,
+which answers in three slow DATA frames followed by trailers, like a gRPC
+call, `/moved`, which redirects to `/landed`, and `/reset`, which resets
+the stream. Each
 request it received is kept in `received`, and `connections` counts the
 TLS connections that negotiated `h2`. A connection that chose HTTP/1.1
 is answered once over HTTP/1.1.
@@ -19,6 +21,7 @@ from typing import Dict, Iterator, List
 
 from h2.config import H2Configuration
 from h2.connection import H2Connection
+from h2.errors import ErrorCodes
 from h2.events import DataReceived, RequestReceived, StreamEnded
 
 from app.core.proxy.certs import CertManager
@@ -80,6 +83,17 @@ async def serve_connection(server: H2Server, reader: asyncio.StreamReader, write
     streams: Dict[int, Dict] = {}
 
     async def answer(stream_id: int, request: Dict) -> None:
+        if request['path'] in ('/reset', '/moved'):
+            if request['path'] == '/reset':
+                conn.reset_stream(stream_id, error_code=ErrorCodes.REFUSED_STREAM)
+
+            else:
+                conn.send_headers(stream_id, [(':status', '302'), ('location', '/landed')], end_stream=True)
+
+            writer.write(conn.data_to_send())
+            await writer.drain()
+            return
+
         if request['path'] == '/stream':
             conn.send_headers(stream_id, [(':status', '200'), ('content-type', 'application/grpc')])
             writer.write(conn.data_to_send())
@@ -95,7 +109,7 @@ async def serve_connection(server: H2Server, reader: asyncio.StreamReader, write
             await writer.drain()
             return
 
-        body = json.dumps({'method': request['method'], 'path': request['path'], 'body': request['body'].decode('utf-8', 'replace'), 'headers': request['headers']}).encode()
+        body = json.dumps({'method': request['method'], 'path': request['path'], 'body': request['body'][:1000].decode('utf-8', 'replace'), 'headers': request['headers']}).encode()
         conn.send_headers(stream_id, [(':status', '200'), ('content-type', 'application/json'), ('content-length', str(len(body))), ('x-server', 'h2-test')])
         conn.send_data(stream_id, body, end_stream=True)
         writer.write(conn.data_to_send())

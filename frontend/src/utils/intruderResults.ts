@@ -6,6 +6,7 @@
 
 import type { Attack, AttackResult, AttackResultDetail } from '@/api/intruderTypes'
 import type { FlowDetail } from '@/api/types'
+import { requestVersion } from './requestVersion'
 
 /**
  * Path and query of a sent address exactly as they went out. `URL` would
@@ -47,7 +48,7 @@ export function resultAsFlow(result: AttackResultDetail, attack: Attack): FlowDe
     intercepted:      false,
     edited:           false,
     created_at:       result.observed_at,
-    http_version:     'HTTP/1.1',
+    http_version:     requestVersion(attack.template) ?? 'HTTP/1.1',
     request_headers:  result.request_headers,
     request_body:     result.request_body,
     response_headers: result.response_headers,

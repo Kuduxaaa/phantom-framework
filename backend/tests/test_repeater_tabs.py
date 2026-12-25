@@ -43,8 +43,8 @@ def test_create_read_and_change_a_tab(client: TestClient, workspace: dict) -> No
 def test_create_empty_and_from_a_flow(client: TestClient, workspace: dict) -> None:
     """
     An empty tab has an empty draft; a tab from a flow takes its request
-    as HTTP/1.1 text (pseudo-headers dropped) and endpoint, and remembers
-    the flow; given fields replace what the flow fills in.
+    as text in its own HTTP version (pseudo-headers dropped) and endpoint,
+    and remembers the flow; given fields replace what the flow fills in.
     """
 
     empty = create(client)
@@ -53,7 +53,7 @@ def test_create_empty_and_from_a_flow(client: TestClient, workspace: dict) -> No
     renamed = create(client, flow_id=flow_id, host='other.test', name='Copy')
 
     assert empty['raw'] == '' and empty['scheme'] == 'https' and empty['request_line'] == ''
-    assert from_flow['raw'].startswith('POST /v1/login?next=/§home HTTP/1.1\r\nContent-Type: application/json\r\nCookie: sid=s3cr3t\r\n\r\n')
+    assert from_flow['raw'].startswith('POST /v1/login?next=/§home HTTP/2\r\nContent-Type: application/json\r\nCookie: sid=s3cr3t\r\n\r\n')
     assert from_flow['raw'].endswith('{"user": "bob", "n": 1}') and ':authority' not in from_flow['raw']
     assert (from_flow['scheme'], from_flow['host'], from_flow['port'], from_flow['source_flow_id']) == ('https', 'api.test', 8443, flow_id)
     assert renamed['host'] == 'other.test' and renamed['port'] == 8443 and renamed['name'] == 'Copy'

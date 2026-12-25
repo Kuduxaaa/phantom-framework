@@ -23,6 +23,7 @@ from app.runtime.intruder import IntruderRuntime
 from app.schemas.intruder import ResultDetail, ResultPage
 from app.schemas.proxy import FlowDetail
 from app.services.intruder.attack_service import AttackService
+from app.services.intruder.flow_template import template_version
 from app.services.intruder.views import result_detail, result_summary
 
 
@@ -153,7 +154,7 @@ class AttackResultService(AttackService):
             port               = url.port or (443 if url.scheme == 'https' else 80),
             path               = path,
             query              = query or None,
-            http_version       = 'HTTP/1.1',
+            http_version       = template_version((await self.owned(attack_id)).template),
             request_headers    = [list(pair) for pair in result.request_headers or []],
             request_body       = result.request_body,
             request_size       = result.request_size,

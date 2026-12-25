@@ -32,7 +32,7 @@ from h2.events import (
     TrailersReceived,
     WindowUpdated,
 )
-from h2.exceptions import FlowControlError, ProtocolError, StreamClosedError, TooManyStreamsError
+from h2.exceptions import FlowControlError, H2Error, ProtocolError, StreamClosedError, TooManyStreamsError
 from h2.settings import SettingCodes
 
 
@@ -49,6 +49,8 @@ A stream event: ('headers' | 'info' | 'trailers', headers), ('data',
 """
 
 CLOSED = 'connection closed'
+
+NOT_HTTP2 = 'the peer did not answer with HTTP/2'
 
 
 @dataclass
@@ -76,21 +78,31 @@ class H2Endpoint:
         incoming: Streams the peer opened (server side), then None once
             the connection is gone.
         closed: Set when the connection is gone.
+        failure: Why the connection ended, when the peer broke the protocol
+            or gave a reason.
     """
 
-    def __init__(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter, client_side: bool):
+    def __init__(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter, client_side: bool, as_written: bool = False):
         self._reader = reader
         self._writer = writer
         self._client_side = client_side
-        self._conn = H2Connection(H2Configuration(client_side=client_side, header_encoding=None, validate_inbound_headers=True))
+        self._conn = H2Connection(H2Configuration(
+            client_side                = client_side,
+            header_encoding            = None,
+            validate_inbound_headers   = True,
+            validate_outbound_headers  = not as_written,
+            normalize_outbound_headers = not as_written,
+        ))
         self._lock = asyncio.Lock()
         self._window = asyncio.Event()
         self._task: Optional[asyncio.Task] = None
         self._done = False
+        self._spoke = False
 
         self.streams: Dict[int, Stream] = {}
         self.incoming: asyncio.Queue = asyncio.Queue()
         self.closed = asyncio.Event()
+        self.failure: Optional[str] = None
 
     async def start(self) -> None:
         """
@@ -234,6 +246,24 @@ class H2Endpoint:
 
         self._gone()
 
+    def drop(self) -> None:
+        """
+        Close at once, saying goodbye without waiting for it to be sent.
+        """
+
+        if self._task is not None:
+            self._task.cancel()
+
+        try:
+            self._conn.close_connection()
+            self._writer.write(self._conn.data_to_send())
+
+        except (H2Error, OSError, RuntimeError):
+            pass
+
+        self._writer.close()
+        self._gone()
+
     def _sendable(self, stream_id: int, wanted: int) -> int:
         if self.closed.is_set():
             raise ConnectionError(CLOSED)
@@ -269,9 +299,12 @@ class H2Endpoint:
                 try:
                     events = self._conn.receive_data(data)
 
-                except (ProtocolError, FlowControlError):
+                except (ProtocolError, FlowControlError) as error:
+                    self.failure = f'the peer broke the HTTP/2 protocol: {error}'
                     await self.flush()
                     break
+
+                self._spoke = self._spoke or bool(events)
 
                 for event in events:
                     self._dispatch(event)
@@ -288,6 +321,9 @@ class H2Endpoint:
             pass
 
         finally:
+            if not self._spoke:
+                self.failure = NOT_HTTP2
+
             self._gone()
 
     def _stream(self, stream_id: int) -> Optional[Stream]:
@@ -326,10 +362,15 @@ class H2Endpoint:
             if stream is not None:
                 stream.events.put_nowait(('reset', int(event.error_code)))
 
+            self._window.set()
+
         elif isinstance(event, (WindowUpdated, RemoteSettingsChanged)):
             self._window.set()
 
         elif isinstance(event, ConnectionTerminated):
+            if event.error_code:
+                self.failure = f'the peer closed the HTTP/2 connection: {getattr(event.error_code, "name", event.error_code)}'
+
             self.closed.set()
 
     def _gone(self) -> None:

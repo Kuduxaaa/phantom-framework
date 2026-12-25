@@ -113,7 +113,7 @@ class RepeaterTabService(RepeaterAccess):
 
         if payload.flow_id is not None:
             flow = await ProxyService(self.session, self.bus).owned(payload.flow_id)
-            values = {'raw': request_text(flow), 'scheme': flow.scheme, 'host': flow.host, 'port': flow.port}
+            values = {'raw': request_text(flow, own_version=True), 'scheme': flow.scheme, 'host': flow.host, 'port': flow.port}
 
         values.update(draft_changes(payload, payload.model_fields_set))
 

@@ -96,13 +96,15 @@ HTTP/2 is on by default (Proxy › Settings › HTTP/2, `GET`/`PUT
   the upstream connection reopened for HTTP/1.1.
 - With HTTP/2 off, every tunnel offers `http/1.1` only on both sides.
   The setting applies to new tunnels; open ones keep their version.
-- Replay, Repeater, Intruder and scans send over HTTP/1.1, also when
+- Repeater and Intruder send over HTTP/2 when the request line ends in
+  `HTTP/2` (see [Repeater](../repeater.md)); Intruder opens a connection
+  for each such request. Replay and scans send over HTTP/1.1, also when
   they resend a request captured over HTTP/2.
 - Not supported: request bodies streamed while the server already
   answers (client-streaming and bidirectional gRPC wait for the whole
   request), extended CONNECT (RFC 8441, WebSocket over HTTP/2: browsers
   open a separate HTTP/1.1 connection for WebSockets), and HTTP/2
-  without TLS (h2c).
+  without TLS through the proxy (h2c).
 
 ### Verified behaviour
 
@@ -226,8 +228,8 @@ has the model, limits, API, MCP tools and HAR mapping.
 | gRPC transcoded to JSON (gateway) | HTTP/1.1 JSON | Works as ordinary HTTP. |
 
 A useful view of native gRPC needs the service's `.proto` descriptors (or
-server reflection) to decode messages, and resending it needs HTTP/2 in
-Repeater and Intruder, which send HTTP/1.1 today.
+server reflection) to decode messages. Repeater sends over HTTP/2 but
+edits requests as text, so a binary gRPC body cannot be opened there.
 
 ## Capture and storage
 

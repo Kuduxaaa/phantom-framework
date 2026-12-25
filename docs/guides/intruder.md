@@ -59,7 +59,9 @@ when the template has none, and Content-Length for a body without a
 `Transfer-Encoding` of its own. With `update_content_length` off the
 framing leaves as written. A request with wrong or hand-written framing,
 a lower-case method or HTTP/1.0 is sent byte for byte over a connection
-of its own; ordinary requests share pooled connections.
+of its own; ordinary requests share pooled connections. A request line
+ending in `HTTP/2` is sent over [HTTP/2](./repeater.md#sending), also with
+a connection for each request, so it is slower than HTTP/1.1.
 
 **Auto** suggests path segments that look like an id (a number, a UUID,
 a long hex or token string), keyed by the segment before them (`kind`

@@ -7,7 +7,7 @@ connections are reused across requests exactly like a browser would.
 The clients add no headers of their own: what the template says is what
 is sent, plus a missing Host. A request such a client would refuse or
 repair (a Content-Length that is not the body's, a hand-written chunked
-body, a lower-case method, HTTP/1.0) is written exactly as rendered over
+body, a lower-case method, HTTP/1.0, HTTP/2) is written exactly as rendered over
 a connection of its own (`app/core/exact_http.py`).
 
 Upstream certificates follow the saved policy (`proxy.tls`), like
@@ -32,7 +32,8 @@ from urllib.parse import urlsplit
 import h11
 import httpx
 
-from app.core.exact_http import ExactError, ExactRequest, Exchanger, Refused
+from app.core.exact_errors import ExactError
+from app.core.exact_http import ExactRequest, Exchanger, Refused
 from app.core.intruder import OutgoingRequest, RunOptions
 from app.core.intruder.limits import MAX_REDIRECTS
 from app.core.network_errors import network_failure

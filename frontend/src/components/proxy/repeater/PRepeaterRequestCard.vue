@@ -2,8 +2,8 @@
 /**
  * Request card of the Repeater: the raw HTTP editor, or the Fields view
  * (method, path, query parameters and headers as rows, written back into
- * the raw text), and a footer with the view switch, the address it is
- * sent to, what is wrong with it if anything (a slip in the first line
+ * the raw text), and a footer with the view switch, the HTTP version it is
+ * sent with (written on its first line), the address it is sent to, what is wrong with it if anything (a slip in the first line
  * with a button that corrects it), the tab's note about a
  * partially loaded body, and whether the draft is saved on the backend. Ctrl/⌘+Enter anywhere in the card
  * emits `send`.
@@ -18,6 +18,7 @@ import PRepeaterTarget from './PRepeaterTarget.vue'
 import type { TabRead } from '@/api/repeaterTypes'
 import type { DraftState } from '@/composables/useRepeaterDraft'
 import { requestLineIssue, type LineIssue } from '@/utils/repeater'
+import { requestVersion, withVersion, type HttpVersion } from '@/utils/requestVersion'
 import type { TargetInput } from '@/utils/repeaterTarget'
 
 interface Props {
@@ -51,6 +52,9 @@ const VIEWS: { value: 'raw' | 'fields'; label: string }[] = [
 const view = ref<'raw' | 'fields'>('raw')
 const issue = computed<LineIssue | null>(() => requestLineIssue(props.raw))
 
+const version = computed<string | null>(() => requestVersion(props.raw))
+const other = computed<HttpVersion>(() => (version.value === 'HTTP/2' ? 'HTTP/1.1' : 'HTTP/2'))
+
 const model = computed<string>({
   get: () => props.raw,
   set: (value) => emit('update:raw', value),
@@ -65,6 +69,7 @@ const model = computed<string>({
     <footer class="p-repeater__foot">
       <PSegmented v-model="view" :options="VIEWS" label="Request view" />
       <PRepeaterTarget :tab="tab" @change="emit('target', $event)" />
+      <button v-if="version" type="button" class="p-repeater__version" :title="`Sent as ${version}. Click for ${other}`" :aria-label="`Sent as ${version}, switch to ${other}`" @click="model = withVersion(raw, other)">{{ version }}</button>
       <span class="p-repeater__hint" :class="{ 'is-err': error, 'is-warn': !error && issue }" :title="error ?? issue?.text ?? note ?? undefined">{{ error ?? issue?.text ?? note }}</span>
       <PButton v-if="issue" variant="ghost" size="sm" @click="model = issue.fixed">{{ issue.label }}</PButton>
       <span class="p-repeater__save" :class="`is-${state}`">{{ STATE_LABEL[state] }}</span>
@@ -81,6 +86,29 @@ const model = computed<string>({
   border-top: 1px solid var(--line-soft);
   font-size: 12px;
   color: var(--fg-faint);
+}
+
+.p-repeater__foot > :deep(.p-segmented) {
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+}
+
+.p-repeater__version {
+  flex-shrink: 0;
+  height: 26px;
+  margin-left: -8px;
+  padding: 0 8px;
+  border-radius: var(--r-2);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--fg-muted);
+  cursor: pointer;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+
+.p-repeater__version:hover {
+  background: var(--hover);
+  color: var(--fg);
 }
 
 .p-repeater__hint {

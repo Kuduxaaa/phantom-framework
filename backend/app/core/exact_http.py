@@ -1,5 +1,5 @@
 """
-Sending an HTTP/1.x request byte for byte as it was written.
+Sending a request byte for byte as it was written.
 
 An HTTP client library refuses or repairs what a researcher sometimes
 means to send: a Content-Length that does not match the body, two of
@@ -8,6 +8,9 @@ header order of their own. This sender writes the request line, the
 headers and the body exactly as given over a new connection and reads
 the answer. It opens the connection through the upstream proxy when one
 applies and with the TLS context it is given.
+
+A request whose version is written as `HTTP/2` goes out over HTTP/2
+(`app/core/exact_h2.py`); any other version is HTTP/1.x text.
 
 The response body is handed over with the transfer framing removed and
 content codings kept. Header names keep the server's spelling.
@@ -25,6 +28,8 @@ from dataclasses import dataclass, replace
 from typing import Awaitable, Callable, Dict, List, Optional, Tuple
 from urllib.parse import urljoin, urlsplit
 
+from app.core.exact_errors import ConnectError, ConnectTimeout, ReadError, ReadTimeout, RemoteProtocolError, TooManyRedirects
+from app.core.exact_h2 import HTTP2, Http2Exchange, request_headers
 from app.core.proxy.framing import allows_body, content_length, response_framing
 from app.core.upstream_proxy import current_upstream, open_tunnel
 from app.core.wire_url import wire_target
@@ -38,48 +43,6 @@ MAX_LINE = 1_048_576
 MAX_HEADER_LINES = 2_000
 REDIRECTS = frozenset({301, 302, 303, 307, 308})
 DEFAULT_PORTS = {'http': 80, 'https': 443}
-
-
-class ExactError(Exception):
-    """
-    A failed exchange; the text says why.
-    """
-
-
-class ConnectError(ExactError):
-    """
-    No connection to the server.
-    """
-
-
-class ConnectTimeout(ExactError):
-    """
-    No connection in time.
-    """
-
-
-class ReadTimeout(ExactError):
-    """
-    No (complete) answer in time.
-    """
-
-
-class ReadError(ExactError):
-    """
-    The connection ended early.
-    """
-
-
-class RemoteProtocolError(ExactError):
-    """
-    The answer is not HTTP/1.x.
-    """
-
-
-class TooManyRedirects(ExactError):
-    """
-    More redirects than allowed.
-    """
 
 
 class Refused(Exception):
@@ -116,7 +79,7 @@ class Exchanger:
     How to send.
 
     Attributes:
-        context: TLS context for a host.
+        context: TLS context for a host, and whether it offers HTTP/2.
         timeout: Seconds to connect, and to wait for each read.
         head: Receives the final status and headers.
         feed: Receives the final response body.
@@ -127,7 +90,7 @@ class Exchanger:
             that asked for it is then the final one.
     """
 
-    context:       Callable[[str], ssl.SSLContext]
+    context:       Callable[[str, bool], ssl.SSLContext]
     timeout:       float
     head:          Callable[[int, TextPairs], None]
     feed:          Callable[[bytes], None]
@@ -177,12 +140,19 @@ class Exchanger:
         host = parts.hostname or ''
         port = parts.port or DEFAULT_PORTS[parts.scheme.lower()]
 
-        reader, writer = await self._connect(parts.scheme.lower(), host, port)
+        http2 = request.version == HTTP2
+        reader, writer = await self._connect(parts.scheme.lower(), host, port, http2)
+        exchange = Http2Exchange(reader, writer, self.timeout) if http2 else None
 
         try:
-            await self._write(writer, request)
+            if exchange is not None:
+                require_http2(writer)
+                await exchange.write(request_headers(request.method, parts.scheme.lower(), parts.netloc.rpartition('@')[2], request.target, request.headers), request.body)
 
-            status, headers = await self._head(reader)
+            else:
+                await self._write(writer, request)
+
+            status, headers = await (exchange.head() if exchange is not None else self._head(reader))
             following = redirected(request, status, headers) if follow else None
 
             if following is not None:
@@ -195,7 +165,12 @@ class Exchanger:
                     self.refused(following.url, reason)
 
             self.head(status, headers)
-            await self._body(reader, request.method, status, headers)
+
+            if exchange is None:
+                await self._body(reader, request.method, status, headers)
+
+            elif trailers := await exchange.body(self.feed):
+                self.head(status, [*headers, *trailers])
 
             return None
 
@@ -203,14 +178,17 @@ class Exchanger:
             raise ReadError(getattr(error, 'strerror', None) or 'the server closed the connection early') from error
 
         finally:
+            if exchange is not None:
+                exchange.close()
+
             writer.close()
 
-    async def _connect(self, scheme: str, host: str, port: int) -> Tuple[asyncio.StreamReader, asyncio.StreamWriter]:
+    async def _connect(self, scheme: str, host: str, port: int, http2: bool = False) -> Tuple[asyncio.StreamReader, asyncio.StreamWriter]:
         """
         A connection to the site, TLS started for https.
         """
 
-        context = self.context(host) if scheme == 'https' else None
+        context = self.context(host, http2) if scheme == 'https' else None
         proxy = current_upstream()
 
         try:
@@ -371,6 +349,21 @@ class Exchanger:
 
             await self._length(reader, size)
             await self._timed(reader.readline())
+
+
+def require_http2(writer: asyncio.StreamWriter) -> None:
+    """
+    Check that the server chose HTTP/2 in the TLS handshake. Without TLS
+    there is nothing to choose, and its answer shows whether it speaks it.
+
+    Raises:
+        RemoteProtocolError: It did not.
+    """
+
+    tls = writer.get_extra_info('ssl_object')
+
+    if tls is not None and tls.selected_alpn_protocol() != 'h2':
+        raise RemoteProtocolError('the server does not offer HTTP/2; send the request as HTTP/1.1')
 
 
 def _text(data: bytes) -> str:

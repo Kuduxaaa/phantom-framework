@@ -20,7 +20,8 @@ With `follow_redirects`, every hop goes through `check` before it is
 sent; a refused hop is not followed: the redirect that asked for it is
 kept as the answer, with the reason as its error. With
 `exact`, the request is written as it is (`app/core/exact_http.py`):
-method, target, version, header order and framing, right or wrong. Only a
+method, target, version, header order and framing, right or wrong, over
+HTTP/2 when that is the version. Only a
 missing Host is added, and not to an HTTP/1.0 request.
 """
 
@@ -30,7 +31,8 @@ from typing import Callable, List, Optional, Tuple
 import h11
 import httpx
 
-from app.core.exact_http import Exchanger, ExactError, ExactRequest, Refused
+from app.core.exact_errors import ExactError
+from app.core.exact_http import Exchanger, ExactRequest, Refused
 from app.core.network_errors import network_failure
 from app.core.proxy.capture import BodyBuffer, CapturedExchange
 from app.core.redirects import not_followed, send_following
