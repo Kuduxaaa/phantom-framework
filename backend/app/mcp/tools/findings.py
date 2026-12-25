@@ -132,6 +132,7 @@ def register(toolkit: Toolkit) -> None:
         cve_id:             Annotated[Optional[str], Field(description='CVE id, e.g. "CVE-2024-12345".')] = None,
         confidence:         Annotated[Optional[Literal['tentative', 'firm', 'certain']], Field(description='How sure the evidence is; default firm.')] = None,
         severity_rationale: Annotated[Optional[str], Field(description='Why this severity: the evidence and impact it rests on.', max_length=100_000)] = None,
+        flow_ids:           Annotated[Optional[List[int]], Field(description='Requests of the workspace history that show the issue, linked as its evidence; reports take them first.', max_length=20)] = None,
     ) -> Dict[str, Any]:
         """
         Record a finding manually on a target of the workspace.
@@ -139,7 +140,8 @@ def register(toolkit: Toolkit) -> None:
         The finding starts in status "new". Use finding_update to triage it.
 
         Returns:
-            The created finding, and `possible_duplicates`: ids of findings
+            The created finding, `linked_flow_ids`: the requests now linked
+            as its evidence, and `possible_duplicates`: ids of findings
             already recorded for the same weakness and place, if any.
         """
 
@@ -167,10 +169,20 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
+            requests = FindingRequestService(services.findings.session, services.findings.bus)
+            shown = list(dict.fromkeys(flow_ids or []))
+
+            for flow_id in shown:
+                await requests.flow(flow_id)
+
             created = await services.findings.create(payload)
+
+            for flow_id in shown:
+                await requests.link(created.id, flow_id, None)
+
             alike = await services.findings.alike(created.id)
 
-        return {**disclosure.finding(created), **({'possible_duplicates': alike} if alike else {})}
+        return {**disclosure.finding(created), 'linked_flow_ids': shown, **({'possible_duplicates': alike} if alike else {})}
 
     @toolkit.tool('finding_update', requires=(Resource.FINDINGS, Action.UPDATE), idempotent=True)
     async def finding_update(

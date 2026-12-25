@@ -156,7 +156,8 @@ read-only, destructive, idempotent, and open-world (sends traffic to targets).
 ### Findings
 - `finding_list` (filters: `severity[]`, `status[]`, `target_id`, `search`),
   `finding_get`.
-- `finding_create`: record a finding manually.
+- `finding_create`: record a finding manually; `flow_ids` links the requests
+  that show it as its evidence.
 - `finding_update`: change status, severity, title, description, PoC,
   remediation or bounty. `finding_batch_update` sets one status, severity
   or assignee on many.

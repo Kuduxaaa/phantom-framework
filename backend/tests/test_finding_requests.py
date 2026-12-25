@@ -8,7 +8,7 @@ findings.update, and taken first as report evidence.
 from fastapi.testclient import TestClient
 
 from tests.annotations_support import seed_flows, target, workspace_url
-from tests.test_mcp import tool
+from tests.test_mcp import tool, tool_error
 
 
 def test_link_list_unlink(client: TestClient, workspace: dict) -> None:
@@ -29,6 +29,24 @@ def test_link_list_unlink(client: TestClient, workspace: dict) -> None:
     assert client.get(f'{workspace_url()}/flows/{first}').status_code == 200
 
     assert client.post(url, json={'flow_id': 999_999}).status_code == 404
+
+
+def test_an_agent_records_a_finding_with_its_requests(client: TestClient, workspace: dict) -> None:
+    """
+    The requests are linked once each; an unknown one records nothing.
+    """
+
+    host = target(client, '127.0.0.1')
+    first, second = seed_flows(client, [{'path': '/orders/1'}, {'path': '/orders/2'}])
+
+    refused = tool_error(client, 'finding_create', target_id=host['id'], title='IDOR', flow_ids=[first, 999_999])
+    before = client.get(f'{workspace_url()}/findings').json()
+    created = tool(client, 'finding_create', target_id=host['id'], title='IDOR', flow_ids=[second, first, second])
+    linked = client.get(f'{workspace_url()}/findings/{created["id"]}/requests').json()
+
+    assert refused['code'] == 'not_found' and before == []
+    assert created['linked_flow_ids'] == [second, first]
+    assert [row['flow_id'] for row in linked] == [second, first]
 
 
 def test_reports_take_linked_requests_as_evidence(client: TestClient, workspace: dict) -> None:
