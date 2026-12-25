@@ -15,6 +15,7 @@ from html.parser import HTMLParser
 from urllib.parse import urljoin, urlparse, parse_qs, urlunparse
 from typing import Dict, Any, List, Set, Optional, Callable
 
+from app.core.sign_out import signs_in
 from app.core.scanners.discovery import API_DOCUMENTS, api_document, get_operations, script_paths
 
 
@@ -113,6 +114,7 @@ class Crawler:
 
         self._visited: Set[str] = set()
         self._answered = 0
+        self._sent_away: Set[str] = set()
         self._seen_params: Set[tuple] = set()
         self._injection_paths: List[str] = []
         self._forms: List[Dict[str, Any]] = []
@@ -177,6 +179,10 @@ class Crawler:
 
             for (url, depth), response in zip(batch, responses):
                 status = response.get('status_code', 0)
+                landed = urlparse(response.get('url') or url).path
+
+                if status and landed != urlparse(url).path and signs_in(landed):
+                    self._sent_away.add(urlparse(url).path or '/')
 
                 # Follow redirects manually
                 if status in (301, 302, 303, 307, 308):
@@ -184,6 +190,10 @@ class Crawler:
                     
                     if location:
                         redir = urljoin(url, location)
+
+                        if signs_in(urlparse(redir).path):
+                            self._sent_away.add(urlparse(url).path or '/')
+
                         if self._should_follow(redir):
                             norm = self._normalize(redir)
                             if norm not in self._visited:
@@ -260,6 +270,7 @@ class Crawler:
             'parameters': len(self._seen_params),
             'forms_found': len(self._forms),
             'api_documents': self._api_documents,
+            'sent_to_sign_in': len(self._sent_away),
             'injection_paths': sorted(self._injection_paths),
         }
 

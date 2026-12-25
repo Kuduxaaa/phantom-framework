@@ -12,14 +12,13 @@ import re
 
 from typing import Optional
 
+from app.core.sign_out import signs_out
 from app.models import ProxyFlow
 
 
 SAFE_METHODS = frozenset({'GET', 'HEAD'})
 
 UNSAFE_METHODS = frozenset({'POST', 'PUT', 'PATCH', 'DELETE'})
-
-SIGN_OUT = re.compile(r'(^|[/_.\-?&=])(log[-_]?(out|off)|sign[-_]?(out|off)|end[-_]?session|revoke)($|[/_.\-?&=])', re.I)
 
 ASSET_PATH = re.compile(r'\.(js|mjs|css|map|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf|eot|mp4|webm|mp3)$', re.I)
 
@@ -53,7 +52,7 @@ def skip_reason(flow: ProxyFlow, unsafe: bool) -> Optional[str]:
     if flow.kind == 'websocket':
         return 'websocket'
 
-    if SIGN_OUT.search(flow.path) or (flow.query and SIGN_OUT.search(f'?{flow.query}')):
+    if signs_out(flow.url):
         return 'sign_out'
 
     if ASSET_PATH.search(flow.path) or ASSET_MIME.match(flow.mime_type or ''):

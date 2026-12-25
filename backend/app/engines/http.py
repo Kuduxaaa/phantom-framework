@@ -20,6 +20,7 @@ from app.core.scanners.http_client import HTTPClient
 from app.core.sessions.profile import ProfileValues, apply_profile
 from app.core.scope import ScopePolicy, extract_host
 from app.core.scope_resolve import resolved_refusal
+from app.core.sign_out import signs_out
 
 
 REDIRECT_STATUSES = {301, 302, 303, 307, 308}
@@ -106,6 +107,8 @@ class ScopedHTTPClient(HTTPClient):
             until it is resumed or cancelled.
         pace: Awaited before every request and redirect hop when the scan
             is limited to so many a second.
+        spared: Sign-out addresses left alone, because the scan works in a
+            session they would end.
         profile: Session account every request signs in as (headers and
             the cookies of its jar matching the request), or None.
     """
@@ -139,6 +142,7 @@ class ScopedHTTPClient(HTTPClient):
         self.blocked_hosts: Set[str] = set()
         self.with_session = profile is not None or any(name.lower() in ('authorization', 'cookie') for name in self.default_headers)
         self.auth_streak = 0
+        self.spared: Set[str] = set()
 
     async def _sent(self, method: str, url: str, headers: Optional[Dict[str, str]], body: Optional[str]) -> Dict[str, Any]:
         """
@@ -236,6 +240,35 @@ class ScopedHTTPClient(HTTPClient):
         if self.stopped is not None:
             raise self.stopped
 
+    def _ends_session(self, url: str) -> bool:
+        """
+        Whether the address would end the session the scan works in; it is
+        noted as left alone. Without a session there is nothing to lose.
+        """
+
+        if not self.with_session or not signs_out(url):
+            return False
+
+        self.spared.add(urlsplit(url).path or '/')
+
+        return True
+
+    @staticmethod
+    def _left_alone(url: str) -> Dict[str, Any]:
+        """
+        The empty response for an address that was not asked.
+        """
+
+        return {
+            'url':         url,
+            'status_code': 0,
+            'headers':     {},
+            'body':        '',
+            'raw':         '',
+            'error':       'left alone: it would end the session of this scan',
+            'blocked':     True,
+        }
+
     def _blocked(self, url: str) -> Dict[str, Any]:
         """
         Record a refused host and build the empty response engines expect.
@@ -295,6 +328,9 @@ class ScopedHTTPClient(HTTPClient):
         if not self.policy.allows(url):
             return self._blocked(url)
 
+        if self._ends_session(url):
+            return self._left_alone(url)
+
         if await resolved_refusal(self.policy, extract_host(url)):
             return self._blocked(url)
 
@@ -325,6 +361,9 @@ class ScopedHTTPClient(HTTPClient):
             if not self.policy.allows(target) or await resolved_refusal(self.policy, extract_host(target)):
                 self.blocked_hosts.add(extract_host(target))
 
+                return response
+
+            if self._ends_session(target):
                 return response
 
             if response['status_code'] == 303 or (response['status_code'] in (301, 302) and method.upper() == 'POST'):

@@ -3,13 +3,15 @@ Proxy flow queries.
 """
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
+from urllib.parse import parse_qsl, urlsplit
 
 from sqlalchemy import ColumnElement, and_, delete, func, insert, or_, select, update
 
 from app.core.scope import ScopePolicy
 from app.core.scope_patterns import netloc
 from app.models import AnnotationKind, ProxyFlow
+from app.models.proxy_flow import FlowSource
 from app.repositories.annotation import AnnotationRepository
 from app.repositories.flow_blobs import prune_orphans, stage_bodies
 from app.repositories.flow_retention import evidence_flow
@@ -27,6 +29,11 @@ SORT_KEYS: Dict[str, Any] = {
 """
 Columns history can be sorted by besides the id (capture order). Missing
 status codes, sizes and durations sort as 0, as the interface shows them.
+"""
+
+PAGES_READ = 2000
+"""
+Captured pages looked at to find the ones a site has.
 """
 
 TEXT_KEYS = frozenset({'method', 'host'})
@@ -217,6 +224,49 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
         result = await self.session.execute(query)
 
         return [tuple(row) for row in result.all()]
+
+    async def pages_of(self, url: str, limit: int) -> List[str]:
+        """
+        Pages of a site the user has opened: captured or imported GET
+        requests answered with a page, newest first, one for every path and
+        set of parameters.
+
+        Args:
+            url: Any address of the site.
+            limit: Most pages to return.
+        """
+
+        parts = urlsplit(url)
+        port = parts.port or (443 if parts.scheme == 'https' else 80)
+
+        result = await self.session.execute(
+            select(ProxyFlow.path, ProxyFlow.query)
+            .where(
+                ProxyFlow.source.in_((FlowSource.PROXY, FlowSource.IMPORT)),
+                ProxyFlow.method == 'GET',
+                ProxyFlow.scheme == parts.scheme,
+                ProxyFlow.host == (parts.hostname or ''),
+                ProxyFlow.port == port,
+                ProxyFlow.status_code.between(200, 299),
+                ProxyFlow.mime_type.contains('html'),
+            )
+            .order_by(ProxyFlow.id.desc())
+            .limit(PAGES_READ)
+        )
+
+        shapes: Set[Tuple[str, ...]] = set()
+        pages: List[str] = []
+
+        for path, query in result.all():
+            shape = (path, *sorted({name for name, _ in parse_qsl(query or '', keep_blank_values=True)}))
+
+            if shape in shapes or len(pages) >= limit:
+                continue
+
+            shapes.add(shape)
+            pages.append(f'{parts.scheme}://{parts.netloc}{path}' + (f'?{query}' if query else ''))
+
+        return pages
 
     async def distinct_origins(self) -> List[Tuple[str, int]]:
         """

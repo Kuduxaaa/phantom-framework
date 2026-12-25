@@ -20,6 +20,17 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- **An authenticated scan stays signed in.** A scan given a session (a
+  `Cookie` header or a session account) no longer follows sign-out,
+  log-off or session-ending links, so it does not log itself out part way
+  through and leave the rest of the site tested as a stranger. When the
+  site answers a signed-in scan with its sign-in page all the same, the
+  crawl says the session no longer works.
+- **A scan also starts from the pages you have already opened.** The
+  crawler seeds itself from the GET pages of that site in the HTTP
+  history, so an application whose pages hide behind a form or a script
+  menu (nothing for a link-following crawler to find) is still covered
+  once you have browsed it through the proxy ([Scans](../guides/scans.md)).
 - The scan map lights up again when the pointer leaves a page or an idea; the rest used to stay faded.
 - Recon of `host:port` tries only that port. It used to scan the common ports of the host too, so an agent asked to look at one service touched its neighbours ([Recon](../guides/recon.md)).
 - Phantom stays responsive during a scan. Each request of a scan or an attack searched for a missing package on disk; `sniffio` is now a requirement. After updating, run `python -m pip install -r backend/requirements.txt`.

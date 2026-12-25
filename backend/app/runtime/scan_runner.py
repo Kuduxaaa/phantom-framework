@@ -51,6 +51,7 @@ from app.engines.registry import EngineRegistry
 from app.models import Finding, Scan, ScanStatus, Signature, SignatureSource, Target, TargetStatus, current_workspace
 from app.models.scan import ACTIVE_STATUSES
 from app.repositories import PayloadCollectionRepository, PayloadItemRepository, ScanRepository, SignatureRepository
+from app.repositories.proxy_flow import ProxyFlowRepository
 from app.repositories.reach import scan_policy
 from app.schemas.scan import ScanRead
 from app.services.finding_service import FindingService
@@ -561,6 +562,9 @@ class ScanRunner:
                 context.inputs['browse'] = lambda start, limit: self.pages.crawl(
                     start, bounds, limit, record=history is not None, headers=dict(http_options.get('headers', {})), profile=profile, admission=admission, gate=turn,
                 )
+
+            if 'crawler' in config.get('engines', []):
+                context.inputs['known'] = await ProxyFlowRepository(session).pages_of(config['url'], int(config.get('crawl', {}).get('max_pages', 100)) // 2)
 
             engines = self._registry.pipeline(sorted(config.get('engines', []), key=lambda name: name == 'research'))
 

@@ -13,6 +13,13 @@ from app.engines.base import Engine, ScanContext
 from app.engines.registry import engine_registry
 
 
+LOST_PAGES = 3
+"""
+Pages answering a signed-in scan with the sign-in page before it says that
+the session does not work.
+"""
+
+
 @engine_registry.register
 class CrawlerEngine(Engine):
     """
@@ -49,7 +56,12 @@ class CrawlerEngine(Engine):
         await context.log(f'Crawling {context.base_url} (depth {crawler.max_depth}, up to {max_pages} pages)')
 
         seen = await self._pages(context, options)
-        result = await crawler.crawl(context.base_url, seeds=seen.urls if seen else None, forms=seen.forms if seen else None)
+        known = context.inputs.get('known', [])
+
+        if known:
+            await context.log(f'Starting also from {len(known)} pages of this site in your history')
+
+        result = await crawler.crawl(context.base_url, seeds=[*(seen.urls if seen else []), *known], forms=seen.forms if seen else None)
         endpoints = result.get('injection_paths', [])
 
         context.publish('endpoints', endpoints)
@@ -61,6 +73,14 @@ class CrawlerEngine(Engine):
             + (f'; read {result["api_documents"]} API description(s)' if result.get('api_documents') else '')
         )
 
+        lost = result['sent_to_sign_in'] if context.http.with_session else 0
+
+        if context.http.spared:
+            await context.log(f'Left {", ".join(sorted(context.http.spared)[:5])} alone, to stay signed in')
+
+        if lost >= LOST_PAGES:
+            await context.log(f'{lost} pages answered with the sign-in page: the session this scan was given does not work there. Sign in again, then re-run the scan', 'warn')
+
         return {
             'pages_crawled': result['pages_crawled'],
             'addresses_tried': result['addresses_tried'],
@@ -68,6 +88,7 @@ class CrawlerEngine(Engine):
             'forms':         result['forms_found'],
             'endpoints':     len(endpoints),
             'api_documents': result.get('api_documents', 0),
+            **({'signed_out': lost} if lost >= LOST_PAGES else {}),
             **({'browser_pages': seen.pages, 'browser_urls': len(seen.urls)} if seen else {}),
         }
 

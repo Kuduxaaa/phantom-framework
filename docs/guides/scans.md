@@ -199,9 +199,16 @@ is for you only (`GET|PUT /scan-retention`).
   parameters. Templated paths, other hosts and static assets are not
   followed, and only GET requests are sent: other methods in an API
   description are never called. To crawl behind a sign-in, give the scan
-  the session in `http.headers` (for example a `Cookie`). Discovered
-  parameters become injection points: payload-driven signatures are also
-  sent against the target's own inputs.
+  the session in `http.headers` (for example a `Cookie`), or sign in with
+  a [session account](session-profiles.md). A scan given a session leaves
+  sign-out and other session-ending addresses alone, so it does not log
+  itself out part way through. An application that hides its pages behind a
+  form or a script menu (a `<select>` of bug numbers, say) gives a
+  link-following crawler nothing to find: browse it once through the proxy
+  and the scan starts from those pages too, or add the `research` engine,
+  which navigates like a person. Discovered parameters become injection
+  points: payload-driven signatures are also sent against the target's own
+  inputs.
 - **Signature engine.** Runs YAML signatures: requests, matchers,
   extractors, multi-step chains and payload attacks. Each match becomes a
   [finding](./findings.md) with its evidence. Writing signatures is

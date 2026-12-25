@@ -22,6 +22,7 @@ from app.core.research.proof import Expect, passes
 from app.core.scope import ScopePolicy, extract_host
 from app.core.scope_resolve import resolved_refusal
 from app.core.sessions.profile import ProfileValues, apply_profile
+from app.core.sign_out import signs_out
 from app.mcp.guards import refuse_workstation_control
 from app.mcp.restore import refuse_placeholders
 from app.schemas.proxy import FlowDetail, ReplayRequest
@@ -136,6 +137,9 @@ class Sender:
         if not self.site.bounds.allows(url):
             raise Refused(f'{extract_host(url)} is outside this scan. Only {extract_host(self.site.url)} and hosts in its bounds can be tested.')
 
+        if signs_out(url) and self.signed_in(request.account):
+            raise Refused('This address signs out and would end the session the scan works in. Send it as nobody, or leave it.')
+
         named = next((value for name, value in request.headers.items() if name.lower() == 'host'), None)
 
         if named is not None and not self.site.bounds.covers_host(host_of(named) or named):
@@ -153,6 +157,16 @@ class Sender:
             raise Refused(f'{error.message}. Masked values are never sent; choose an account instead.' if 'masked' in error.message else error.message) from error
 
         return url
+
+    def signed_in(self, account: str) -> bool:
+        """
+        Whether requests of an account carry a session.
+        """
+
+        if account == 'none':
+            return False
+
+        return account != 'scan' or self.site.profile_id is not None or any(is_sensitive_header(name) for name in self.site.headers)
 
     async def signed(self, request: Request, url: str) -> List[Tuple[str, str]]:
         """

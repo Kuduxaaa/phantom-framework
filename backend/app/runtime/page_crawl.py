@@ -25,6 +25,7 @@ from app.core.browser.view import LINKS
 from app.core.exceptions import PhantomError
 from app.core.scope import ScopePolicy
 from app.core.sessions.profile import ProfileValues, apply_profile
+from app.core.sign_out import signs_out
 from app.runtime.browser_drive import browser_socket, jar
 
 
@@ -133,9 +134,14 @@ class PageCrawlRuntime:
         origin = urlsplit(start).netloc.lower()
         signing = ProfileValues(headers=profile.headers) if profile is not None and profile.headers else None
 
+        signed_in = profile is not None or any(name.lower() in ('authorization', 'cookie') for name in extra)
+
         def judge(method: str, url: str, kind: str, body: Optional[str], main_frame: bool) -> Verdict:
             if self.safety is not None and self.safety.halted:
                 return Verdict(False, 'the emergency stop is on')
+
+            if signed_in and signs_out(url):
+                return Verdict(False, 'it would end the session of this scan')
 
             verdict = decide(policy, method, url, kind, body, False, main_frame)
 
@@ -162,7 +168,7 @@ class PageCrawlRuntime:
         while waiting and found.pages < limit and len(kept) < MAX_FOUND:
             url = waiting.pop(0)
 
-            if shape(url) in shapes or url in opened:
+            if shape(url) in shapes or url in opened or (signed_in and signs_out(url)):
                 continue
 
             if gate is not None:
