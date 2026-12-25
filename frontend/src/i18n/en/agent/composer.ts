@@ -75,6 +75,8 @@ const composer = {
     noMatch:      'No model matches',
     context:      '{size} context',
     refresh:      'Refresh the list',
+    local:        'Runs on this machine',
+    remote:       'Runs on a remote server',
   },
 
   refs: {

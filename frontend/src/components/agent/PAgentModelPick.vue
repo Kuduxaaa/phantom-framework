@@ -51,7 +51,23 @@ const label = computed<string>(() => {
 /**
  * The whole name, which the button may cut, and the id when it differs.
  */
-const hover = computed<string>(() => (providerId.value !== null && current.value && current.value !== label.value ? `${label.value} (${current.value})` : label.value))
+const hover = computed<string>(() => {
+  const base = providerId.value !== null && current.value && current.value !== label.value ? `${label.value} (${current.value})` : label.value
+
+  return locality.value ? `${base} · ${locality.value}` : base
+})
+
+/**
+ * Where this provider's model runs, so a model whose name reads "(web)"
+ * is not mistaken for one your traffic leaves the machine to reach.
+ */
+const locality = computed<string | null>(() => {
+  if (providerId.value === null) {
+    return null
+  }
+
+  return t(agent.value?.provider?.mode === 'local' ? 'agent.model.local' : 'agent.model.remote')
+})
 const fixed = computed<boolean>(() => providerId.value === null && !others.value.length)
 
 useArrowNavigation(list, 'button.p-model__item')
@@ -170,6 +186,11 @@ function fromSearch(event: KeyboardEvent): void {
             <PIcon v-if="model.id === current" name="check" :size="15" />
           </button>
         </div>
+
+        <p v-if="locality" class="p-model__where">
+          <PIcon :name="agent?.provider?.mode === 'local' ? 'cpu' : 'globe'" :size="12" />
+          {{ locality }}
+        </p>
       </template>
 
       <template v-if="others.length">
@@ -268,6 +289,17 @@ function fromSearch(event: KeyboardEvent): void {
   margin: 0;
   padding: 8px 10px;
   font-size: 13px;
+  color: var(--fg-faint);
+}
+
+.p-model__where {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 4px 0;
+  padding: 7px 8px 3px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
   color: var(--fg-faint);
 }
 

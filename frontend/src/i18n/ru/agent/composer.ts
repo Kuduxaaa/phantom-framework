@@ -74,6 +74,8 @@ const composer: AgentComposerMessages = {
     noMatch:      'Нет подходящих моделей',
     context:      'контекст {size}',
     refresh:      'Обновить список',
+    local:        'Работает на этой машине',
+    remote:       'Работает на удалённом сервере',
   },
 
   refs: {
