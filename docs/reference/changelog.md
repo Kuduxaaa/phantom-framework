@@ -20,6 +20,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- The scan map lights up again when the pointer leaves a page or an idea; the rest used to stay faded.
 - Recon of `host:port` tries only that port. It used to scan the common ports of the host too, so an agent asked to look at one service touched its neighbours ([Recon](../guides/recon.md)).
 - Phantom stays responsive during a scan. Each request of a scan or an attack searched for a missing package on disk; `sniffio` is now a requirement. After updating, run `python -m pip install -r backend/requirements.txt`.
 - Intruder shows and saves the address exactly as it was sent: everything from a `#`, and `../` in a path, used to be missing from the result. A typed payload with a `#` in the address now offers URL-encoding, since most servers ignore what follows it.

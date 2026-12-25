@@ -3,7 +3,8 @@
  * The scan as a path from left to right: the site, its pages, the ideas
  * about each page and what testing them gave (`utils/scanMap.ts`). The
  * line to the page the last request went to, and to the idea being
- * tested, moves. Pointing at something lights its whole path; a page
+ * tested, moves. Pointing at something lights its whole path until the
+ * pointer leaves it; a page
  * narrows the requests, an idea opens the research. It opens
  * with everything in view: as tall as what it shows, or with `fill` scaled
  * to the room it is given. From there it is a canvas to zoom and drag.
@@ -51,7 +52,7 @@ const LARGEST = 1.4
 
 const box = ref<HTMLElement | null>(null)
 const size = ref<{ width: number; height: number }>({ width: 820, height: 420 })
-const pointed = ref<string[] | null>(null)
+const pointer = ref<string | null>(null)
 
 const { camera, dragging, easing, home, zoomIn, zoomOut, fit } = useCanvasCamera(box)
 
@@ -146,6 +147,26 @@ function pathOfIdea(id: number, page: string): string[] {
   return [...map.value.sites.filter((site) => page.startsWith(site.key)).map((site) => site.key), page, `idea:${id}`, `proof:${id}`]
 }
 
+/**
+ * What is lit: the path of the page or idea under the pointer or the
+ * keyboard. Nothing once it has left the map, as in a running scan.
+ */
+const pointed = computed<string[] | null>(() => {
+  const page = map.value.pages.find((item) => item.key === pointer.value)
+  const idea = map.value.ideas.find((item) => `idea:${item.id}` === pointer.value)
+
+  return page ? pathOfPage(page.key) : idea ? pathOfIdea(idea.id, idea.page) : null
+})
+
+/**
+ * A click focuses too, but only the keyboard's focus lights a path.
+ */
+function focused(event: FocusEvent, key: string): void {
+  if ((event.target as HTMLElement).matches(':focus-visible')) {
+    pointer.value = key
+  }
+}
+
 const dim = (key: string): boolean => pointed.value !== null && !pointed.value.includes(key)
 const place = (x: number, y: number, wide: number) => ({ width: `${wide}px`, transform: `translate(${x}px, ${top.value + y}px) translateY(-50%)` })
 
@@ -165,7 +186,6 @@ onBeforeUnmount(() => observer.disconnect())
     class="p-scan-map"
     :class="{ 'is-dragging': dragging, 'is-easing': easing, 'is-fill': fill }"
     :style="{ 'height': fill ? undefined : `${height * scale}px`, '--x': `${camera.x}px`, '--y': `${camera.y}px`, '--k': camera.k }"
-    @pointerleave="pointed = null"
   >
     <p v-if="!map.sites.length" class="p-scan-map__empty">{{ t('scans.live.noPages') }}</p>
 
@@ -198,9 +218,10 @@ onBeforeUnmount(() => observer.disconnect())
         :style="place(columns.page, page.y, columns.pageWidth)"
         :aria-pressed="picked === page.key"
         :title="page.name"
-        @pointerenter="pointed = pathOfPage(page.key)"
-        @focus="pointed = pathOfPage(page.key)"
-        @blur="pointed = null"
+        @pointerenter="pointer = page.key"
+        @pointerleave="pointer = null"
+        @focus="focused($event, page.key)"
+        @blur="pointer = null"
         @click="emit('pick', page.key)"
       >
         <span>{{ page.name }}</span>
@@ -217,9 +238,10 @@ onBeforeUnmount(() => observer.disconnect())
         :class="[`is-${idea.tone}`, { 'is-short': idea.short, 'is-dim': dim(`idea:${idea.id}`) }]"
         :style="place(columns.idea, idea.y, columns.ideaWidth)"
         :title="idea.because ? `${idea.text}\n\n${idea.because}` : idea.text"
-        @pointerenter="pointed = pathOfIdea(idea.id, idea.page)"
-        @focus="pointed = pathOfIdea(idea.id, idea.page)"
-        @blur="pointed = null"
+        @pointerenter="pointer = `idea:${idea.id}`"
+        @pointerleave="pointer = null"
+        @focus="focused($event, `idea:${idea.id}`)"
+        @blur="pointer = null"
         @click="emit('idea', idea.id)"
       >
         <span>{{ idea.text }}</span>
