@@ -7,6 +7,7 @@ __pycache__/
 venv/
 ENV/
 *.db
+*.db-*
 *.sqlite3
 .pytest_cache/
 .coverage
