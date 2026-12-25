@@ -33,6 +33,19 @@ export function formatDuration(seconds: number | null): string {
 }
 
 /**
+ * The line under a target's name in the list: its own description when it
+ * has one, otherwise the origins its scans reached. The name already shows
+ * the host and the ports the scope covers, so a scanned origin is only
+ * added here when there is no description, and never sits next to one where
+ * a since-changed scope would make the two disagree.
+ */
+export function targetAbout(target: Pick<Target, 'status' | 'description'>, sites: string[]): string {
+  if (target.status === 'ARCHIVED') return 'Archived'
+
+  return target.description?.trim() || sites.join(', ')
+}
+
+/**
  * Browser URL for a target identifier, or null for wildcards.
  */
 export function targetUrl(identifier: string, wildcard: boolean): string | null {

@@ -20,6 +20,11 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- **A target's line in the list no longer lags its scope.** The name shows
+  the host and the ports the scope covers; the line beneath it now shows the
+  target's own description, and falls back to the scanned origins only when
+  there is none — so adding a port to the scope no longer leaves a stale
+  single address sitting under a name that already lists both.
 - **A hand-set severity reads as an adjustment, not a contradiction.** When
   a finding's severity differs from what its CVSS score would rate it (a
   tester or the agent rated it lower or higher on purpose), the CVSS panel

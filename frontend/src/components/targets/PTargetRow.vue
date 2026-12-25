@@ -13,7 +13,7 @@ import PRowConfirm from '@/components/molecules/PRowConfirm.vue'
 import PSeverityMix from '@/components/molecules/PSeverityMix.vue'
 import PTargetTypeGlyph from '@/components/molecules/PTargetTypeGlyph.vue'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
-import { useTargetDetail } from '@/composables/useTargetDetail'
+import { targetAbout, useTargetDetail } from '@/composables/useTargetDetail'
 import { useTargetPort } from '@/composables/useTargetPort'
 import { useObjectMenu } from '@/composables/useObjectMenu'
 import { useTargetsStore } from '@/stores/targets'
@@ -35,7 +35,7 @@ const menu = useObjectMenu()
 const port = useTargetPort(computed(() => props.target))
 const detail = useTargetDetail(computed(() => props.target))
 
-const about = computed<string>(() => (props.target.status === 'ARCHIVED' ? 'Archived' : [detail.sites.value.join(', '), props.target.description].filter(Boolean).join(' · ')))
+const about = computed<string>(() => targetAbout(props.target, detail.sites.value))
 
 const open = computed(() => detail.targetFindings.value.filter(isOpenFinding))
 
