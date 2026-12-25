@@ -126,17 +126,14 @@ onBeforeUnmount(stop)
 
 <template>
   <section class="p-sessions" :aria-label="t('workspace.sessions.title')">
-    <header class="p-sessions__head">
-      <div>
-        <h2>{{ t('workspace.sessions.title') }}</h2>
-        <p>{{ t('workspace.sessions.lead') }}</p>
-      </div>
-      <PButton v-if="editing === null" variant="ghost" size="sm" @click="editing = 'new'">{{ t('workspace.sessions.add') }}</PButton>
+    <header class="p-block__head">
+      <h2>{{ t('workspace.sessions.title') }}</h2>
+      <PButton v-if="editing === null" variant="secondary" size="sm" @click="editing = 'new'">{{ t('workspace.sessions.add') }}</PButton>
     </header>
 
     <PSessionProfileForm v-if="editing === 'new'" :saving="busy" @save="save" @cancel="editing = null" />
 
-    <ul v-if="profiles.length" class="p-sessions__list">
+    <ul v-if="profiles.length" class="p-sessions__list p-group">
       <li v-for="profile in profiles" :key="profile.id">
         <PSessionProfileForm v-if="editing === profile.id" :profile="profile" :saving="busy" @save="save" @cancel="editing = null" />
         <PRowConfirm v-else-if="confirming === profile.id" :message="t('workspace.sessions.deleteAsk', { name: profile.name })" @keep="confirming = null" @confirm="remove(profile)" />
@@ -159,7 +156,10 @@ onBeforeUnmount(stop)
       </li>
     </ul>
 
-    <p v-else-if="editing === null" class="p-sessions__empty">{{ t('workspace.sessions.empty') }}</p>
+    <p v-else-if="editing === null" class="p-group p-sessions__empty">
+      <strong>{{ t('workspace.sessions.empty') }}</strong>
+      {{ t('workspace.sessions.lead') }}
+    </p>
 
     <PLoginRecipe
       v-if="recipeOf"

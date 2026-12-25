@@ -51,7 +51,7 @@ const figures = computed<Figure[]>(() => [
 </script>
 
 <template>
-  <section class="p-figures" aria-label="Workspace overview">
+  <section class="p-figures p-group" aria-label="Workspace overview">
     <button v-for="figure in figures" :key="figure.label" type="button" @click="router.push(figure.to)">
       <span class="p-figures__label">{{ figure.label }}</span>
       <strong>{{ figure.value.toLocaleString() }}</strong>
@@ -64,22 +64,30 @@ const figures = computed<Figure[]>(() => [
 .p-figures {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  overflow: hidden;
 }
 
 .p-figures button {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  padding: 16px 18px;
-  border-radius: 14px;
-  background: var(--fill-1);
+  min-width: 0;
+  padding: 18px 20px;
+  border-top: 0;
   text-align: left;
   transition: background-color var(--dur-fast) var(--ease);
 }
 
+.p-figures button + button {
+  border-left: 1px solid var(--line-soft);
+}
+
 .p-figures button:hover {
-  background: var(--fill-3);
+  background: var(--hover);
+}
+
+.p-figures button:focus-visible {
+  outline-offset: -2px;
 }
 
 .p-figures__label {
@@ -88,7 +96,7 @@ const figures = computed<Figure[]>(() => [
 }
 
 .p-figures strong {
-  margin-top: 10px;
+  margin-top: 8px;
   font-size: 28px;
   font-weight: 500;
   line-height: 1.1;
@@ -97,15 +105,23 @@ const figures = computed<Figure[]>(() => [
 }
 
 .p-figures__note {
-  min-height: 18px;
+  min-height: 20px;
   margin-top: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--fg-faint);
 }
 
 @media (max-width: 899.98px) {
   .p-figures {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .p-figures button:nth-child(odd) {
+    border-left: 0;
+  }
+
+  .p-figures button:nth-child(n + 3) {
+    border-top: 1px solid var(--line-soft);
   }
 }
 </style>

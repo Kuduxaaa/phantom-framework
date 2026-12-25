@@ -26,7 +26,7 @@ function open(host: string): void {
 
 <template>
   <section class="p-workspace-traffic">
-    <header>
+    <header class="p-block__head">
       <h2>Captured traffic</h2>
       <button v-if="hosts.length" type="button" @click="router.push('/proxy')">Open history</button>
     </header>
@@ -53,31 +53,6 @@ function open(host: string): void {
 </template>
 
 <style scoped>
-.p-workspace-traffic header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-
-.p-workspace-traffic h2 {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--fg);
-}
-
-.p-workspace-traffic header button {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--fg-subtle);
-  transition: color var(--dur-fast) var(--ease);
-}
-
-.p-workspace-traffic header button:hover {
-  color: var(--fg);
-}
-
 .p-workspace-traffic__empty {
   margin: 0;
   font-size: 12.5px;
@@ -96,7 +71,7 @@ function open(host: string): void {
 }
 
 .p-workspace-traffic__hosts {
-  margin: 0 -8px;
+  margin: 0 -12px;
   padding: 0;
   list-style: none;
 }
@@ -105,11 +80,11 @@ function open(host: string): void {
   display: grid;
   grid-template-columns: 8px minmax(0, 1fr) 72px 48px;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
-  height: 32px;
-  padding: 0 8px;
-  border-radius: var(--r-2);
+  height: 40px;
+  padding: 0 12px;
+  border-radius: var(--r-3);
   text-align: left;
   transition: background-color var(--dur-fast) var(--ease);
 }
@@ -132,8 +107,7 @@ function open(host: string): void {
 }
 
 .p-workspace-traffic__host {
-  font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--fg);
   white-space: nowrap;
   overflow: hidden;
@@ -156,8 +130,7 @@ function open(host: string): void {
 }
 
 .p-workspace-traffic__count {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13px;
   text-align: right;
   font-variant-numeric: tabular-nums;
   color: var(--fg-subtle);

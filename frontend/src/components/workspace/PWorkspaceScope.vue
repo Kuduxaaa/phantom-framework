@@ -96,13 +96,15 @@ onBeforeUnmount(() => stops.forEach((stop) => stop()))
 
 <template>
   <section class="p-workspace-scope">
-    <header>
-      <div>
-        <h2>{{ t('workspace.scope.title') }}</h2>
-        <p :class="{ 'is-empty': state === 'empty' }">{{ t(`workspace.scope.state.${state}`) }}</p>
+    <div class="p-group">
+      <div class="p-group__row">
+        <div class="p-group__text">
+          <strong>{{ t('workspace.scope.switch') }}</strong>
+          <small :class="{ 'is-empty': state === 'empty' }">{{ t(`workspace.scope.state.${state}`) }}</small>
+        </div>
+        <PToggle :model-value="workspace.scope_enabled" :disabled="saving" :aria-label="t('workspace.scope.switch')" @update:model-value="toggle" />
       </div>
-      <PToggle :model-value="workspace.scope_enabled" :disabled="saving" :aria-label="t('workspace.scope.switch')" @update:model-value="toggle" />
-    </header>
+    </div>
 
     <div v-if="loaded" class="p-workspace-scope__lists" :class="{ 'is-off': state === 'off' }">
       <PScopeList
@@ -131,31 +133,22 @@ onBeforeUnmount(() => stops.forEach((stop) => stop()))
 </template>
 
 <style scoped>
-.p-workspace-scope header {
+.p-workspace-scope {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
+  flex-direction: column;
+  gap: 32px;
 }
 
-.p-workspace-scope h2 {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--fg);
-}
-
-.p-workspace-scope header p {
-  margin: 3px 0 0;
-  max-width: 56ch;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--fg-subtle);
-}
-
-.p-workspace-scope header p.is-empty {
+.p-workspace-scope small.is-empty {
   color: var(--warn);
+}
+
+.p-workspace-scope__lists {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 32px 24px;
+  transition: opacity var(--dur) var(--ease);
 }
 
 .p-workspace-scope__lists.is-off {
@@ -167,9 +160,9 @@ onBeforeUnmount(() => stops.forEach((stop) => stop()))
   opacity: 1;
 }
 
-.p-workspace-scope__lists {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+@media (max-width: 899.98px) {
+  .p-workspace-scope__lists {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>

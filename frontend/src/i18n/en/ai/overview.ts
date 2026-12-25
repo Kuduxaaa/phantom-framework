@@ -28,13 +28,14 @@ const overview = {
     empty:         'Nothing connected yet',
     standard: {
       title:       'Standard AI',
-      line:        'Phantom talks to a model. You chat on the Agent page; the model works with Phantom\'s tools under the permissions you set.',
+      line:        'You chat with it on the Agent page. It works with Phantom\'s tools under the permissions you set.',
+      examples:    'OpenAI, Anthropic, DeepSeek, Gemini, Ollama, LM Studio or any compatible server',
       action:      'Add a model',
     },
     bridge: {
       title:       'Bridge',
-      line:        'An agent you already run connects to Phantom with a token and uses its tools from its own session.',
-      examples:    'Claude Code (live channel) · Codex · any MCP client',
+      line:        'An agent you already run uses Phantom\'s tools from its own session, with a token.',
+      examples:    'Claude Code with a live channel, Codex or any MCP client',
       action:      'Connect an agent',
     },
   },

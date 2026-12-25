@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
- * The two kinds of AI connection, as two choices: Standard AI (a model
- * Phantom calls) and Bridge (an external agent that connects to
- * Phantom). Shown on the empty Connections tab, and as the
- * first step of Add connection. The arrow keys move between the cards;
- * Enter or a click picks one.
+ * The two kinds of AI connection as two rows of one group, each named by
+ * what it does: add a model Phantom calls (Standard AI), or connect an
+ * agent that calls Phantom (Bridge). Shown on the empty Connections tab,
+ * and as the first step of Add connection. The arrow keys move between
+ * the rows; Enter or a click picks one.
  */
 
 import { computed } from 'vue'
@@ -29,7 +29,7 @@ const KINDS = computed<{ key: 'standard' | 'bridge'; icon: IconName; title: stri
     icon:     'cpu',
     title:    t('ai.kinds.standard.title'),
     line:     t('ai.kinds.standard.line'),
-    examples: 'OpenAI · Anthropic · DeepSeek · Gemini · OpenAI-compatible · Ollama · LM Studio',
+    examples: t('ai.kinds.standard.examples'),
     action:   t('ai.kinds.standard.action'),
   },
   {
@@ -43,31 +43,32 @@ const KINDS = computed<{ key: 'standard' | 'bridge'; icon: IconName; title: stri
 ])
 
 /**
- * Move focus to the other card with the arrow keys.
+ * Move focus to the other row with the arrow keys.
  */
 function move(event: KeyboardEvent): void {
-  const cards = [...((event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('button'))]
-  const index = cards.indexOf(document.activeElement as HTMLElement)
+  const rows = [...((event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('button'))]
+  const index = rows.indexOf(document.activeElement as HTMLElement)
 
-  cards[(index + 1) % cards.length]?.focus()
+  rows[(index + 1) % rows.length]?.focus()
 }
 </script>
 
 <template>
   <section class="p-ai-kinds" aria-labelledby="p-ai-kinds">
-    <h2 id="p-ai-kinds" class="p-ai-label">{{ title }}</h2>
+    <header class="p-block__head"><h2 id="p-ai-kinds">{{ title }}</h2></header>
 
-    <div class="p-ai-kinds__grid" @keydown.right.prevent="move" @keydown.left.prevent="move" @keydown.down.prevent="move" @keydown.up.prevent="move">
-      <button v-for="kind in KINDS" :key="kind.key" type="button" class="p-ai-kind" :data-kind="kind.key" @click="emit('add', kind.key)">
-        <span class="p-ai-kind__icon" aria-hidden="true"><PIcon :name="kind.icon" :size="18" /></span>
+    <div class="p-group p-ai-kinds__rows" @keydown.right.prevent="move" @keydown.left.prevent="move" @keydown.down.prevent="move" @keydown.up.prevent="move">
+      <button v-for="kind in KINDS" :key="kind.key" type="button" class="p-group__row p-ai-kind" :data-kind="kind.key" @click="emit('add', kind.key)">
+        <PIcon :name="kind.icon" :size="18" />
 
-        <span class="p-ai-kind__text">
-          <strong>{{ kind.title }}</strong>
-          <span>{{ kind.line }}</span>
+        <span class="p-group__text">
+          <strong>{{ kind.action }}</strong>
+          <small>{{ kind.line }}</small>
           <small>{{ kind.examples }}</small>
         </span>
 
-        <span class="p-ai-kind__go">{{ kind.action }} <PIcon name="arrow-right" :size="13" /></span>
+        <span class="p-ai-kind__name">{{ kind.title }}</span>
+        <PIcon name="chevron-right" :size="14" />
       </button>
     </div>
   </section>

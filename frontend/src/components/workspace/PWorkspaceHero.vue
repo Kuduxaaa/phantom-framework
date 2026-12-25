@@ -86,9 +86,8 @@ const subject = computed<string>(() => {
 }
 
 .p-workspace-hero__domain {
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  color: var(--fg-muted);
+  font-size: 14px;
+  color: var(--fg-subtle);
 }
 
 .p-workspace-hero__actions {

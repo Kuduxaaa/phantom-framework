@@ -95,81 +95,38 @@
   clip-path: inset(50%);
 }
 
-.p-ai-kinds {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.p-ai-kinds__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 10px;
+.p-ai-kinds__rows {
+  overflow: hidden;
 }
 
 .p-ai-kind {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: 1fr auto;
-  gap: 10px 14px;
-  padding: 16px 18px;
-  border-radius: var(--r-3);
-  background: var(--fill-1);
+  width: 100%;
+  gap: 16px;
+  padding-block: 16px;
   text-align: left;
-  transition: box-shadow var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+  transition: background-color var(--dur-fast) var(--ease);
 }
 
 .p-ai-kind:hover {
   background: var(--hover);
 }
 
-.p-ai-kind__icon {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--r-2);
-  background: var(--bg-sunken);
-  color: var(--fg-muted);
+.p-ai-kind:focus-visible {
+  outline-offset: -2px;
 }
 
-.p-ai-kind[data-kind='bridge'] .p-ai-kind__icon {
-  color: var(--fg);
-}
-
-.p-ai-kind__text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.p-ai-kind__text strong {
-  font-family: var(--font-display);
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--fg);
-}
-
-.p-ai-kind__text span {
-  font-size: 12.5px;
-  line-height: 1.55;
-  color: var(--fg-muted);
-}
-
-.p-ai-kind__text small {
-  font-family: var(--font-mono);
-  font-size: 11px;
+.p-ai-kind > svg {
+  flex-shrink: 0;
   color: var(--fg-faint);
 }
 
-.p-ai-kind__go {
-  grid-column: 2;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--fg);
+.p-ai-kind > svg:first-child {
+  color: var(--fg-subtle);
+}
+
+.p-ai-kind__name {
+  font-size: 13px;
+  color: var(--fg-faint);
 }
 
 .p-ai-banner {
@@ -198,7 +155,11 @@
 }
 
 @media (max-width: 639.98px) {
-  .p-ai-kinds__grid {
-    grid-template-columns: minmax(0, 1fr);
+  .p-ai-kind {
+    flex-wrap: nowrap;
+  }
+
+  .p-ai-kind__name {
+    display: none;
   }
 }

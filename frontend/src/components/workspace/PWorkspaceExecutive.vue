@@ -8,6 +8,7 @@
  */
 
 import { computed, ref, watch } from 'vue'
+import PSeverityMark from '@/components/atoms/PSeverityMark.vue'
 import { API_BASE } from '@/api/http'
 import { workspaceApi } from '@/api/resources'
 import type { ExecutiveSummary } from '@/api/executiveTypes'
@@ -32,38 +33,46 @@ watch(() => workspace.ready, async () => {
 
 const peak = computed<number>(() => (summary.value ? peakOf(summary.value.trend) : 1))
 const trending = computed<boolean>(() => (summary.value?.trend.filter((week) => week.opened || week.resolved).length ?? 0) >= 3)
+const levels = computed(() => SEVERITY_ORDER.filter((key) => summary.value?.risk.open[key]))
 const openTotal = computed<number>(() => (summary.value ? Object.values(summary.value.risk.open).reduce((sum, count) => sum + count, 0) : 0))
 </script>
 
 <template>
   <section class="p-exec" aria-label="Executive summary">
-    <header>
+    <header class="p-block__head">
       <h2>Executive summary</h2>
       <a :href="`${API_BASE}/workspace/executive-summary/export`" download>Download</a>
     </header>
 
-    <p v-if="failed" class="p-exec__empty">The summary could not be computed.</p>
+    <p v-if="failed" class="p-block__empty">The summary could not be computed.</p>
     <div v-else-if="!summary" class="phantom-skeleton p-exec__loading" aria-hidden="true" />
 
     <template v-else>
-      <div class="p-exec__score">
-        <strong>{{ summary.risk.score }}</strong>
-        <span>risk score · {{ openTotal }} open</span>
+      <div class="p-group p-exec__risk">
+        <div class="p-exec__score">
+          <strong>{{ summary.risk.score }}</strong>
+          <span>risk score, {{ openTotal }} open</span>
+        </div>
+
+        <div v-if="openTotal" class="p-exec__split" aria-hidden="true">
+          <span v-for="severity in levels" :key="severity" :style="{ flexGrow: summary.risk.open[severity], background: `var(--sev-${severity})` }" />
+        </div>
+
+        <ul v-if="openTotal" class="p-exec__severities">
+          <li v-for="severity in levels" :key="severity" :data-severity="severity">
+            <PSeverityMark :level="severity" />
+            <span>{{ summary.risk.open[severity] ?? 0 }}</span>{{ severity }}
+          </li>
+        </ul>
       </div>
 
-      <ul class="p-exec__severities">
-        <li v-for="severity in SEVERITY_ORDER.filter((key) => summary?.risk.open[key])" :key="severity" :data-severity="severity">
-          <span>{{ summary.risk.open[severity] ?? 0 }}</span>{{ severity }}
-        </li>
-      </ul>
-
-      <dl class="p-exec__facts">
+      <dl class="p-group p-exec__facts">
         <div><dt>Overdue</dt><dd :data-alert="summary.risk.overdue > 0">{{ summary.risk.overdue }}</dd></div>
         <div><dt>Risk accepted</dt><dd>{{ summary.risk.accepted }}</dd></div>
         <div v-if="summary.remediation.percent !== null"><dt>Resolved</dt><dd>{{ summary.remediation.percent }}%</dd></div>
-        <div v-if="summary.remediation.median_days !== null"><dt>Median to fix</dt><dd>{{ summary.remediation.median_days }} d</dd></div>
-        <div><dt>Tested in 30 d</dt><dd>{{ summary.coverage.tested_recent }} / {{ summary.coverage.targets }}</dd></div>
-        <div><dt>Never tested</dt><dd :data-alert="summary.coverage.never_tested > 0">{{ summary.coverage.never_tested }}</dd></div>
+        <div v-if="summary.remediation.median_days !== null"><dt>Median time to fix</dt><dd>{{ summary.remediation.median_days }} d</dd></div>
+        <div><dt>Targets tested in the last 30 days</dt><dd>{{ summary.coverage.tested_recent }} / {{ summary.coverage.targets }}</dd></div>
+        <div><dt>Targets never tested</dt><dd :data-alert="summary.coverage.never_tested > 0">{{ summary.coverage.never_tested }}</dd></div>
       </dl>
 
       <figure v-if="trending" class="p-exec__trend" aria-label="Findings opened and resolved per week, last 12 weeks">
@@ -73,47 +82,29 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
             <span class="is-resolved" :style="{ height: `${(week.resolved / peak) * 100}%` }" />
           </div>
         </div>
-        <figcaption><i class="is-opened" /> opened <i class="is-resolved" /> resolved · 12 weeks</figcaption>
+        <figcaption><i class="is-opened" /> opened <i class="is-resolved" /> resolved, last 12 weeks</figcaption>
       </figure>
     </template>
   </section>
 </template>
 
 <style scoped>
-.p-exec header {
+.p-exec {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-
-.p-exec h2 {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--fg);
-}
-
-.p-exec header a {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--fg-subtle);
-  text-decoration: none;
-}
-
-.p-exec header a:hover {
-  color: var(--fg);
-}
-
-.p-exec__empty {
-  margin: 0;
-  font-size: 12.5px;
-  color: var(--fg-faint);
+  flex-direction: column;
 }
 
 .p-exec__loading {
   height: 160px;
-  border-radius: var(--r-2);
+  border-radius: var(--r-4);
+}
+
+.p-exec__risk {
+  padding: 20px;
+}
+
+.p-exec__risk > * + * {
+  border-top: 0;
 }
 
 .p-exec__score {
@@ -126,49 +117,71 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
   font-size: 40px;
   font-weight: 500;
   line-height: 1;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   color: var(--fg);
 }
 
 .p-exec__score span {
-  font-size: 12px;
-  color: var(--fg-muted);
+  font-size: 14px;
+  color: var(--fg-subtle);
+}
+
+.p-exec__split {
+  display: flex;
+  gap: 3px;
+  height: 6px;
+  margin-top: 20px;
+}
+
+.p-exec__split span {
+  min-width: 6px;
+  border-radius: 3px;
 }
 
 .p-exec__severities {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
-  margin: 10px 0 14px;
+  gap: 6px 20px;
+  margin: 14px 0 0;
   padding: 0;
   list-style: none;
   font-size: 13px;
-  color: var(--fg-muted);
+  color: var(--fg-subtle);
+}
+
+.p-exec__severities li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .p-exec__severities li span {
-  margin-right: 4px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--fg);
 }
 
 .p-exec__facts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 22px 14px;
-  margin: 28px 0;
+  margin: 16px 0 0;
+}
+
+.p-exec__facts > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 46px;
+  padding: 8px 20px;
+  font-size: 14px;
 }
 
 .p-exec__facts dt {
-  font-size: 12.5px;
-  color: var(--fg-faint);
+  color: var(--fg-subtle);
 }
 
 .p-exec__facts dd {
-  margin: 4px 0 0;
-  font-size: 18px;
+  margin: 0;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--fg);
@@ -179,7 +192,7 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
 }
 
 .p-exec__trend {
-  margin: 0;
+  margin: 28px 0 0;
 }
 
 .p-exec__bars {
@@ -225,11 +238,5 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
   width: 8px;
   height: 8px;
   border-radius: 2px;
-}
-
-@media (max-width: 639.98px) {
-  .p-exec__facts {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 </style>

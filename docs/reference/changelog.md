@@ -16,6 +16,8 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- Overview and its tabs share one layout. The figures are one strip, a finding shows its severity as bars and its host with the port, the scope's two lists stand side by side, rules and data policy are rows with their control on the right, and their save buttons appear once something is changed. Summary shows how the open findings divide by severity.
+- With no AI connected, **Settings → AI & Agents** offers the two ways to connect as plain rows named by what they do.
 - **A scan's progress is one quiet line.** Each stage fills its part of it and
   then says what it did, with the findings by severity beside it. The Scans
   page also shows the right stage of a paused scan after a reload.

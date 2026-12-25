@@ -63,7 +63,7 @@ onMounted(place)
 .p-target-tabs {
   position: relative;
   display: flex;
-  gap: 4px;
+  gap: 24px;
   box-shadow: inset 0 -1px 0 var(--line);
 }
 
@@ -71,9 +71,9 @@ onMounted(place)
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 38px;
-  padding: 0 10px;
-  font-size: 13px;
+  height: 40px;
+  padding: 0;
+  font-size: 14px;
   font-weight: 500;
   color: var(--fg-subtle);
   transition: color var(--dur-fast) var(--ease);
@@ -85,8 +85,9 @@ onMounted(place)
 }
 
 .p-target-tabs__count {
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12.5px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
   color: var(--fg-faint);
 }
 

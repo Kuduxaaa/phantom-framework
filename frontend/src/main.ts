@@ -15,6 +15,7 @@ import '@/styles/menus.css'
 import '@/styles/page.css'
 import '@/styles/facts.css'
 import '@/styles/rows.css'
+import '@/styles/groups.css'
 
 import App from './App.vue'
 import { i18n } from './i18n'

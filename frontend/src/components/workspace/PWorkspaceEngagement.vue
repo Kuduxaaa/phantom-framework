@@ -114,59 +114,50 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="p-engagement" :aria-label="t('workspace.engagement.title')">
-    <header>
+    <header class="p-block__head">
       <h2>{{ t('workspace.engagement.title') }}</h2>
-      <span v-if="current" class="p-engagement__version">{{ t('workspace.engagement.version', { version: current.policy_version }) }}</span>
+      <p v-if="current" class="p-engagement__now" :class="current.refused_now ? 'is-refused' : 'is-allowed'" role="status">
+        <PIcon :name="current.refused_now ? 'stop' : 'check'" :size="13" />
+        {{ current.refused_now ? current.refused_now.message : t('workspace.engagement.allowedNow') }}
+      </p>
     </header>
 
-    <p v-if="current" class="p-engagement__now" :class="current.refused_now ? 'is-refused' : 'is-allowed'" role="status">
-      <PIcon :name="current.refused_now ? 'stop' : 'check'" :size="13" />
-      {{ current.refused_now ? current.refused_now.message : t('workspace.engagement.allowedNow') }}
-    </p>
-
-    <template v-if="draft && current">
-      <label class="p-engagement__row">
-        <span>
+    <div v-if="draft && current" class="p-group">
+      <label class="p-group__row">
+        <span class="p-group__text">
           <strong>{{ t('workspace.engagement.active') }}</strong>
           <small>{{ t('workspace.engagement.activeHint') }}</small>
         </span>
         <PToggle v-model="draft.active_testing" :aria-label="t('workspace.engagement.active')" />
       </label>
 
-      <div class="p-engagement__row">
-        <span>
+      <div class="p-group__row">
+        <div class="p-group__text">
           <strong>{{ t('workspace.engagement.budget') }}</strong>
           <small>{{ t('workspace.engagement.used', { used: current.today.used.toLocaleString() }) }}<template v-if="current.daily_budget"> / {{ current.daily_budget.toLocaleString() }}</template></small>
-        </span>
-        <input class="p-engagement__number" type="text" inputmode="numeric" autocomplete="off" :value="budget" :aria-invalid="budgetWrong || undefined" :placeholder="t('workspace.engagement.noLimit')" :aria-label="t('workspace.engagement.budget')" @input="budgetInput" />
-      </div>
-      <p v-if="budgetWrong" class="p-engagement__wrong" role="alert">{{ t('workspace.engagement.budgetWrong') }}</p>
-      <div v-if="current.daily_budget" class="p-engagement__meter" :aria-hidden="true"><span :style="{ width: `${usage * 100}%` }" /></div>
-
-      <div class="p-engagement__row">
-        <span><strong>{{ t('workspace.engagement.timezone') }}</strong></span>
-        <select v-model="draft.timezone" class="p-engagement__select" :aria-label="t('workspace.engagement.timezone')">
-          <option v-for="zone in zones(draft.timezone)" :key="zone" :value="zone">{{ zone }}</option>
-        </select>
+          <div v-if="current.daily_budget" class="p-engagement__meter" aria-hidden="true"><span :style="{ width: `${usage * 100}%` }" /></div>
+          <p v-if="budgetWrong" class="p-engagement__wrong" role="alert">{{ t('workspace.engagement.budgetWrong') }}</p>
+        </div>
+        <input class="p-field p-engagement__number" type="text" inputmode="numeric" autocomplete="off" :value="budget" :aria-invalid="budgetWrong || undefined" :placeholder="t('workspace.engagement.noLimit')" :aria-label="t('workspace.engagement.budget')" @input="budgetInput" />
       </div>
 
-      <div class="p-engagement__row">
-        <span><strong>{{ t('workspace.engagement.dates') }}</strong></span>
-        <span class="p-engagement__dates">
-          <input v-model="draft.starts_on" type="date" :aria-label="t('workspace.engagement.startsOn')" />
+      <div class="p-group__row">
+        <div class="p-group__text"><strong>{{ t('workspace.engagement.dates') }}</strong></div>
+        <span class="p-group__control">
+          <input v-model="draft.starts_on" class="p-field" type="date" :aria-label="t('workspace.engagement.startsOn')" />
           <span>–</span>
-          <input v-model="draft.ends_on" type="date" :aria-label="t('workspace.engagement.endsOn')" />
+          <input v-model="draft.ends_on" class="p-field" type="date" :aria-label="t('workspace.engagement.endsOn')" />
         </span>
       </div>
 
       <div class="p-engagement__windows">
-        <div class="p-engagement__windows-head">
-          <strong>{{ t('workspace.engagement.windows') }}</strong>
-          <button type="button" class="p-engagement__add" @click="draft.windows.push(newWindow())">
-            <PIcon name="plus" :size="11" /> {{ t('workspace.engagement.addWindow') }}
-          </button>
+        <div class="p-group__row">
+          <div class="p-group__text">
+            <strong>{{ t('workspace.engagement.windows') }}</strong>
+            <small v-if="!draft.windows.length">{{ t('workspace.engagement.anyTime') }}</small>
+          </div>
+          <PButton variant="secondary" size="sm" @click="draft.windows.push(newWindow())">{{ t('workspace.engagement.addWindow') }}</PButton>
         </div>
-        <p v-if="!draft.windows.length" class="p-engagement__empty">{{ t('workspace.engagement.anyTime') }}</p>
         <div v-for="(span, index) in draft.windows" :key="index" class="p-engagement__window">
           <span class="p-engagement__days" role="group" :aria-label="t('workspace.engagement.days')">
             <button
@@ -178,34 +169,45 @@ onBeforeUnmount(() => {
               @click="draft.windows[index] = toggleDay(span, day)"
             >{{ t(`workspace.engagement.day.${day}`) }}</button>
           </span>
-          <input v-model="span.start" type="time" :aria-label="t('workspace.engagement.from')" />
+          <input v-model="span.start" class="p-field" type="time" :aria-label="t('workspace.engagement.from')" />
           <span>–</span>
-          <input v-model="span.end" type="time" :aria-label="t('workspace.engagement.to')" />
+          <input v-model="span.end" class="p-field" type="time" :aria-label="t('workspace.engagement.to')" />
           <button type="button" class="p-engagement__remove" :aria-label="t('workspace.engagement.removeWindow')" @click="draft.windows.splice(index, 1)">
             <PIcon name="close" :size="12" />
           </button>
         </div>
       </div>
 
-      <div class="p-engagement__actions">
-        <PButton variant="ghost" size="sm" :disabled="(!dirty && !budgetWrong) || saving" @click="edit(current)">{{ t('workspace.engagement.discard') }}</PButton>
-        <PButton variant="accent" size="sm" :disabled="!dirty || budgetWrong || saving" @click="save">{{ saving ? t('workspace.engagement.saving') : t('workspace.engagement.save') }}</PButton>
+      <div class="p-group__row">
+        <div class="p-group__text"><strong>{{ t('workspace.engagement.timezone') }}</strong></div>
+        <select v-model="draft.timezone" class="p-field p-engagement__select" :aria-label="t('workspace.engagement.timezone')">
+          <option v-for="zone in zones(draft.timezone)" :key="zone" :value="zone">{{ zone }}</option>
+        </select>
       </div>
 
-      <div v-if="recent.length" class="p-engagement__log">
-        <strong>{{ t('workspace.engagement.decisions') }}</strong>
-        <ul>
-          <li v-for="item in recent" :key="item.id" :class="`is-${item.outcome}`">
-            <span class="p-engagement__outcome">{{ t(`workspace.engagement.outcome.${item.outcome}`) }}</span>
-            <span>{{ item.operation }}</span>
-            <code>{{ item.host ?? '—' }}</code>
-            <span v-if="item.actor === 'agent'" class="p-engagement__agent">{{ t('workspace.engagement.agent', { id: item.agent_id ?? '?' }) }}</span>
-            <time :datetime="item.created_at">{{ formatDateTime(new Date(item.created_at)) }}</time>
-            <small v-if="item.message">{{ item.message }}</small>
-          </li>
-        </ul>
+      <div v-if="dirty || budgetWrong || saving" class="p-group__foot">
+        <PButton variant="ghost" size="sm" :disabled="saving" @click="edit(current)">{{ t('workspace.engagement.discard') }}</PButton>
+        <PButton variant="primary" size="sm" :disabled="!dirty || budgetWrong || saving" @click="save">{{ saving ? t('workspace.engagement.saving') : t('workspace.engagement.save') }}</PButton>
       </div>
-    </template>
+    </div>
+  </section>
+
+  <section v-if="recent.length" class="p-block">
+    <header class="p-block__head">
+      <h2>{{ t('workspace.engagement.decisions') }}</h2>
+      <span v-if="current" class="p-engagement__version">{{ t('workspace.engagement.version', { version: current.policy_version }) }}</span>
+    </header>
+    <ul class="p-engagement__log">
+      <li v-for="item in recent" :key="item.id" :class="`is-${item.outcome}`">
+        <PIcon :name="item.outcome === 'refused' ? 'stop' : 'check'" :size="13" />
+        <span class="p-engagement__outcome">{{ item.operation }}</span>
+        <span class="sr-only">{{ t(`workspace.engagement.outcome.${item.outcome}`) }}</span>
+        <span class="p-engagement__host">{{ item.host ?? '—' }}</span>
+        <span v-if="item.actor === 'agent'">{{ t('workspace.engagement.agent', { id: item.agent_id ?? '?' }) }}</span>
+        <time :datetime="item.created_at">{{ formatDateTime(new Date(item.created_at)) }}</time>
+        <small v-if="item.message">{{ item.message }}</small>
+      </li>
+    </ul>
   </section>
 </template>
 

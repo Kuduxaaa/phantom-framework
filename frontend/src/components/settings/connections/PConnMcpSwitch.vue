@@ -24,49 +24,22 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="p-conn-card p-mcp-switch" :class="{ 'is-off': mcp.state && !enabled }">
-    <div class="p-mcp-switch__text">
-      <strong>{{ enabled ? t('connections.mcp.titleOn') : t('connections.mcp.titleOff') }}</strong>
-      <span v-if="enabled">{{ t('connections.mcp.textOn') }}</span>
-      <i18n-t v-else keypath="connections.mcp.textOff" tag="span">
-        <template #code><code class="p-conn-mono">503 mcp_disabled</code></template>
-      </i18n-t>
+  <div class="p-group p-mcp-switch" :class="{ 'is-off': mcp.state && !enabled }">
+    <div class="p-group__row">
+      <div class="p-group__text">
+        <strong>{{ enabled ? t('connections.mcp.titleOn') : t('connections.mcp.titleOff') }}</strong>
+        <small v-if="enabled">{{ t('connections.mcp.textOn') }}</small>
+        <i18n-t v-else keypath="connections.mcp.textOff" tag="small">
+          <template #code><code class="p-conn-mono">503 mcp_disabled</code></template>
+        </i18n-t>
+      </div>
+      <PToggle
+        :model-value="enabled"
+        :disabled="!mcp.state || mcp.saving"
+        :aria-label="t('connections.mcp.label')"
+        @update:model-value="mcp.save"
+      />
     </div>
-    <PToggle
-      :model-value="enabled"
-      :disabled="!mcp.state || mcp.saving"
-      :aria-label="t('connections.mcp.label')"
-      @update:model-value="mcp.save"
-    />
   </div>
   <p v-if="mcp.loadError" class="p-conn-error" role="alert">{{ t('connections.mcp.loadFailed', { error: mcp.loadError }) }}</p>
 </template>
-
-<style scoped>
-.p-mcp-switch {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding-top: 20px;
-  box-shadow: inset 0 1px 0 var(--line-soft);
-}
-
-.p-mcp-switch__text {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.p-mcp-switch__text strong {
-  font-size: 13.5px;
-  font-weight: 500;
-  color: var(--fg);
-}
-
-.p-mcp-switch__text span {
-  font-size: 12.5px;
-  line-height: 1.55;
-  color: var(--fg-muted);
-}
-</style>

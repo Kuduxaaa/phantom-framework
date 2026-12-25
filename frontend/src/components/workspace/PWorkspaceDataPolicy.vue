@@ -3,11 +3,11 @@
  * The workspace's data policy, for this engagement only: how many days its
  * HTTP history is kept (annotated flows and finding evidence always
  * stay; empty follows the global retention), and whether its stored
- * file contents are overwritten before they are removed. Saving applies
- * the retention at once.
+ * file contents are overwritten before they are removed. The buttons
+ * appear once something is changed; saving applies the retention at once.
  */
 
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PToggle from '@/components/atoms/PToggle.vue'
 import { workspaceApi } from '@/api/resources'
@@ -20,21 +20,36 @@ const workspace = useWorkspaceStore()
 const days = ref<string>('')
 const secure = ref<boolean>(false)
 const saving = ref<boolean>(false)
+const kept = ref<{ days: string; secure: boolean }>({ days: '', secure: false })
+
+const dirty = computed<boolean>(() => String(days.value) !== kept.value.days || secure.value !== kept.value.secure)
 
 watch(() => workspace.ready, async () => {
   const policy = await workspaceApi.dataPolicy().catch(() => ({ flow_days: null, secure_delete: false }))
 
   days.value = policy.flow_days ? String(policy.flow_days) : ''
   secure.value = policy.secure_delete
+  kept.value = { days: days.value, secure: secure.value }
 }, { immediate: true })
+
+/**
+ * Go back to what is saved.
+ */
+function discard(): void {
+  days.value = kept.value.days
+  secure.value = kept.value.secure
+}
 
 async function save(): Promise<void> {
   const value = Number(days.value)
+  const whole = value >= 1 ? Math.round(value) : null
 
   saving.value = true
 
   try {
-    await workspaceApi.setDataPolicy({ flow_days: days.value.trim() && value >= 1 ? Math.round(value) : null, secure_delete: secure.value })
+    await workspaceApi.setDataPolicy({ flow_days: whole, secure_delete: secure.value })
+    days.value = whole ? String(whole) : ''
+    kept.value = { days: days.value, secure: secure.value }
     ui.notify('Data policy saved')
   } catch (failure) {
     ui.fail(failure)
@@ -45,68 +60,40 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <section class="p-data-policy" aria-labelledby="p-data-policy-title">
-    <h3 id="p-data-policy-title">Data policy</h3>
-    <p>For this engagement only. Annotated requests and finding evidence are never removed by retention.</p>
+  <section class="p-block" aria-labelledby="p-data-policy-title">
+    <header class="p-block__head"><h2 id="p-data-policy-title">Data policy</h2></header>
 
-    <label class="p-data-policy__row">
-      <span>Keep HTTP history for</span>
-      <input v-model="days" type="number" min="1" max="3650" placeholder="global" aria-label="Days to keep HTTP history" />
-      <span>days</span>
-    </label>
+    <div class="p-group">
+      <div class="p-group__row">
+        <div class="p-group__text">
+          <strong>Keep HTTP history for</strong>
+          <small>Annotated requests and finding evidence are never removed.</small>
+        </div>
+        <label class="p-group__control">
+          <input v-model="days" class="p-field p-data-policy__days" type="number" min="1" max="3650" placeholder="Default" aria-label="Days to keep HTTP history" />
+          days
+        </label>
+      </div>
 
-    <div class="p-data-policy__row">
-      <PToggle v-model="secure" aria-label="Overwrite stored files before removing them" />
-      <span>Overwrite stored files before removing them</span>
+      <div class="p-group__row">
+        <div class="p-group__text">
+          <strong>Overwrite stored files before removing them</strong>
+          <small>On SSDs and copy-on-write file systems old blocks can survive overwriting; use disk encryption for those.</small>
+        </div>
+        <PToggle v-model="secure" aria-label="Overwrite stored files before removing them" />
+      </div>
+
+      <div v-if="dirty || saving" class="p-group__foot">
+        <PButton size="sm" variant="ghost" :disabled="saving" @click="discard">Discard</PButton>
+        <PButton size="sm" variant="primary" :disabled="saving" @click="save">Save policy</PButton>
+      </div>
     </div>
-    <small>On SSDs and copy-on-write file systems old blocks can survive overwriting; use disk encryption for those.</small>
-
-    <PButton size="sm" variant="secondary" :disabled="saving" @click="save">Save</PButton>
   </section>
 </template>
 
 <style scoped>
-.p-data-policy {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.p-data-policy h3 {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.p-data-policy p,
-.p-data-policy small {
-  margin: 0;
-  font-size: 12.5px;
-  color: var(--fg-muted);
-}
-
-.p-data-policy small {
-  color: var(--fg-faint);
-}
-
-.p-data-policy__row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--fg-muted);
-}
-
-.p-data-policy__row input {
-  width: 80px;
-  height: 28px;
-  padding: 0 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-2);
-  background: var(--bg-sunken);
-  font: inherit;
-  font-size: 12.5px;
-  color: var(--fg);
+.p-data-policy__days {
+  width: 96px;
+  text-align: right;
 }
 </style>

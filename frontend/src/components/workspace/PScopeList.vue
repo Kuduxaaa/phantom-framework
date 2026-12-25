@@ -126,13 +126,11 @@ function onKey(event: KeyboardEvent, entry: ScopeEntry): void {
 
 <template>
   <div class="p-scope-list" :class="`is-${tone}`">
-    <div class="p-scope-list__head">
-      <span class="p-scope-list__dot" />
-      <span class="p-scope-list__title">{{ title }}</span>
-      <span class="p-scope-list__count">{{ entries.length }}</span>
-    </div>
+    <header class="p-block__head">
+      <h2>{{ title }}<span>{{ entries.length }}</span></h2>
+    </header>
 
-    <ul class="p-scope-list__rows">
+    <ul v-if="entries.length" class="p-scope-list__rows p-group">
       <li v-for="entry in entries" :key="entry.id">
         <ContextMenu :modal="false">
           <ContextMenuTrigger as-child>

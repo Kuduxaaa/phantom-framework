@@ -89,9 +89,10 @@ const pulse = useWorkspacePulse()
   flex: 1;
   min-height: 0;
   overflow: auto;
+  scrollbar-gutter: stable;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 28px;
   padding: 40px 48px 64px;
 }
 
@@ -104,7 +105,7 @@ const pulse = useWorkspacePulse()
 .p-workspace__body {
   display: flex;
   flex-direction: column;
-  gap: 36px;
+  gap: 40px;
   min-width: 0;
 }
 
