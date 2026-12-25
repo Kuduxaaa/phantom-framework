@@ -1,12 +1,11 @@
 <script setup lang="ts">
 /**
  * The scan that runs now, or else the newest one, as the card the Scans
- * page opens with: its stages, what it found and the risk. The whole card
+ * page opens with: its address and how it stands in one row, its stages, what it found and the risk. The whole card
  * opens the scan; right click opens its menu (`PScanRowMenu`).
  */
 
 import { computed } from 'vue'
-import PRiskMeter from '@/components/atoms/PRiskMeter.vue'
 import PRunningPulse from '@/components/atoms/PRunningPulse.vue'
 import PScanRowMenu from './PScanRowMenu.vue'
 import PScanProgress from './PScanProgress.vue'
@@ -17,7 +16,7 @@ import type { ScanRecord } from '@/types'
 import { scanFindings } from '@/utils/scanFindings'
 import { scanStages } from '@/utils/scanStages'
 import { fmtRel } from '@/utils/time'
-import { counted, formatDuration, scanOrigin } from '@/utils/scanView'
+import { formatDuration, scanOrigin } from '@/utils/scanView'
 
 interface Props {
   scan: ScanRecord
@@ -36,12 +35,10 @@ const stages = computed(() => scanStages(props.scan, scans.progress[props.scan.i
 
 const line = computed<string>(() => {
   const { scan } = props
-  const crawler = scan.summary.crawler as { pages_crawled?: number } | undefined
 
   return [
     `#${scan.id}`,
     live.value ? '' : fmtRel(scan.completed_at ?? scan.created_at),
-    crawler ? `${counted(crawler.pages_crawled ?? 0, 'address', 'addresses')} read` : '',
     scan.duration_seconds === null ? '' : formatDuration(scan.duration_seconds),
   ].filter(Boolean).join(' · ')
 })
@@ -51,18 +48,17 @@ const line = computed<string>(() => {
   <PScanRowMenu v-slot="{ onKey }" :scan="scan" :height="96" @open="emit('open', scan.id)">
     <article class="p-latest">
       <header>
-        <div>
-          <p class="p-latest__state" :class="`is-${scan.status.toLowerCase()}`">
+        <h2><button type="button" @click="emit('open', scan.id)" @keydown="onKey">{{ scanOrigin(scan) }}</button></h2>
+        <p class="p-latest__line">
+          <span class="p-latest__state" :class="`is-${scan.status.toLowerCase()}`">
             <PRunningPulse v-if="live" :paused="scan.status !== 'RUNNING'" />
             {{ live ? scan.status.charAt(0) + scan.status.slice(1).toLowerCase() : scan.status === 'COMPLETED' ? 'Latest run' : `Latest run ${scan.status.toLowerCase()}` }}
-          </p>
-          <h2><button type="button" @click="emit('open', scan.id)" @keydown="onKey">{{ scanOrigin(scan) }}</button></h2>
-          <p class="p-latest__line">{{ line }}</p>
-        </div>
-        <PRiskMeter v-if="found.length || scan.status === 'COMPLETED'" :findings="found" />
+          </span>
+          · {{ line }}
+        </p>
       </header>
 
-      <PScanProgress :stages="stages" :findings="found" :paused="scan.status === 'PAUSED'" />
+      <PScanProgress :stages="stages" :findings="found" :paused="scan.status === 'PAUSED'" risk />
 
       <p v-if="scan.error_message && !found.length" class="p-latest__error">{{ scan.error_message }}</p>
     </article>
@@ -73,7 +69,7 @@ const line = computed<string>(() => {
 .p-latest {
   container-type: inline-size;
   position: relative;
-  padding: 24px;
+  padding: 18px 20px;
   border-radius: var(--r-4);
   box-shadow: inset 0 0 0 1px var(--line);
   transition: background-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
@@ -86,14 +82,10 @@ const line = computed<string>(() => {
 
 .p-latest header {
   display: flex;
-  align-items: flex-start;
+  align-items: baseline;
   justify-content: space-between;
   gap: 24px;
-  margin-bottom: 28px;
-}
-
-.p-latest header > div {
-  min-width: 0;
+  margin-bottom: 14px;
 }
 
 .p-latest p {
@@ -101,10 +93,9 @@ const line = computed<string>(() => {
 }
 
 .p-latest__state {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 12.5px;
   color: var(--fg-subtle);
 }
 
@@ -113,8 +104,9 @@ const line = computed<string>(() => {
 }
 
 .p-latest h2 {
-  margin: 6px 0 4px;
-  font-size: 20px;
+  min-width: 0;
+  margin: 0;
+  font-size: 18px;
   font-weight: 500;
   line-height: 1.3;
 }
@@ -148,7 +140,7 @@ const line = computed<string>(() => {
 }
 
 .p-latest .p-latest__error {
-  margin-top: 20px;
+  margin-top: 12px;
   font-size: 13px;
   color: var(--err);
 }
@@ -156,7 +148,7 @@ const line = computed<string>(() => {
 @container (max-width: 560px) {
   .p-latest header {
     flex-direction: column;
-    gap: 14px;
+    gap: 4px;
   }
 }
 </style>
