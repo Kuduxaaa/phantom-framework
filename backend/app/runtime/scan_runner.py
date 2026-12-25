@@ -42,19 +42,23 @@ from app.core.events import EventBus
 from app.core.signatures.compiler import compile_signature
 from app.core.signatures.payload_refs import MAX_VALUES as MAX_REF_VALUES, collection_refs, resolve
 from app.engines import FindingReport, ScanContext
+from app.engines.session_watch import SessionWatch
 from app.core.exceptions import NotFoundError
 from app.core.pacing import pace_of
+from app.core.redaction.patterns import is_sensitive_header
 from app.core.scope import extract_host
 from app.core.sessions.profile import ProfileValues
 from app.engines.http import ScanStopped, ScopedHTTPClient, SessionRejected, TestingRefused
 from app.engines.registry import EngineRegistry
 from app.models import Finding, Scan, ScanStatus, Signature, SignatureSource, Target, TargetStatus, current_workspace
 from app.models.scan import ACTIVE_STATUSES
+from app.models.session_profile import SessionProfile
 from app.repositories import PayloadCollectionRepository, PayloadItemRepository, ScanRepository, SignatureRepository
 from app.repositories.proxy_flow import ProxyFlowRepository
 from app.repositories.reach import scan_policy
 from app.schemas.scan import ScanRead
 from app.services.finding_service import FindingService
+from app.services.session_login import SessionLoginService
 from app.services.session_profile_service import SessionProfileService
 from app.services.target_service import TargetService
 from app.services.upstream_tls_service import UpstreamTLSService
@@ -63,6 +67,8 @@ from app.utils.logger import logger
 
 LOG_LIMIT = 2000
 STORED_LOG_LIMIT = 500
+
+STORED_ENDERS = 50
 
 MAX_OBSERVED = 2_000
 PROGRESS_INTERVAL = 0.25
@@ -522,19 +528,25 @@ class ScanRunner:
 
             await state.go.wait()
 
-        http = ScopedHTTPClient(
-            bounds,
+        limits = dict(
             start            = config['url'],
             admission        = admission,
             recorder         = sent,
             gate             = state.go.wait,
             pace             = pace,
-            profile          = profile,
             timeout          = int(http_options.get('timeout', 15)),
             follow_redirects = bool(http_options.get('follow_redirects', False)),
-            headers          = dict(http_options.get('headers', {})),
             tls              = await UpstreamTLSService(session, self._bus).policy(),
         )
+        headers = dict(http_options.get('headers', {}))
+        http = ScopedHTTPClient(bounds, profile=profile, headers=headers, **limits)
+        stranger: Optional[ScopedHTTPClient] = None
+        watch: Optional[SessionWatch] = None
+
+        if http.with_session:
+            http.avoid.update(await ScanRepository(session).session_enders(target.id))
+            stranger = ScopedHTTPClient(bounds, headers={name: value for name, value in headers.items() if not is_sensitive_header(name)}, **limits)
+            watch = SessionWatch(http, stranger, partial(self._log, state), await self._renewal(session, profile_id))
 
         context = ScanContext(
             scan_id     = scan.id,
@@ -560,7 +572,7 @@ class ScanRunner:
 
             if self.pages is not None and await asyncio.to_thread(self.pages.available):
                 context.inputs['browse'] = lambda start, limit: self.pages.crawl(
-                    start, bounds, limit, record=history is not None, headers=dict(http_options.get('headers', {})), profile=profile, admission=admission, gate=turn,
+                    start, bounds, limit, record=history is not None, headers=headers, profile=http.profile, admission=admission, gate=turn, watch=watch,
                 )
 
             if 'crawler' in config.get('engines', []):
@@ -582,11 +594,16 @@ class ScanRunner:
                     agent      = scan.agent_id is not None or scan.triggered_by == 'agent',
                     unattended = bool(config.get('research', {}).get('unattended')),
                     seen       = traffic.flow,
+                    avoid      = http.avoid,
                 ))
 
             if 'signature' in config.get('engines', []):
                 context.inputs['signatures'] = await self._prepare_signatures(session, config, state)
                 context.inputs['oob'] = self.oob
+
+            if watch is not None:
+                context.inputs['watch'] = watch
+                await watch.learn(await self._signed_in_pages(session, profile_id))
 
             for engine in engines:
                 traffic.stage = engine.name
@@ -595,6 +612,9 @@ class ScanRunner:
 
                 if engine.name == 'crawler':
                     traffic.takes(context.base_url, context.consume('endpoints'))
+
+                if watch is not None and engine.name != 'research' and not await watch.alive():
+                    await watch.lost([], f' during the stage {engine.title}')
 
             if history is not None:
                 await history.flush()
@@ -638,6 +658,12 @@ class ScanRunner:
         finally:
             await ended(following)
             await http.close()
+
+            if stranger is not None:
+                await stranger.close()
+
+            if http.avoid:
+                summary['ends_session'] = sorted(http.avoid)[:STORED_ENDERS]
 
             if history is not None:
                 await history.close()
@@ -720,6 +746,42 @@ class ScanRunner:
 
         except NotFoundError:
             return None, True
+
+    async def _signed_in_pages(self, session: AsyncSession, profile_id: Optional[int]) -> List[str]:
+        """
+        The address of the account's check request, which only succeeds
+        while signed in.
+        """
+
+        if not profile_id:
+            return []
+
+        row = await session.get(SessionProfile, int(profile_id))
+
+        return [row.check['url']] if row is not None and row.check and row.check.get('method', 'GET') == 'GET' else []
+
+    async def _renewal(self, session: AsyncSession, profile_id: Optional[int]) -> Optional[Callable[[], Any]]:
+        """
+        How the account signs in again: its login recipe, once the user
+        has run it themself. None without one.
+        """
+
+        if not profile_id or self.settings is None:
+            return None
+
+        row = await session.get(SessionProfile, int(profile_id))
+
+        if row is None or not row.login or row.login_ran_at is None:
+            return None
+
+        async def renew() -> Optional[ProfileValues]:
+            async with self._session_factory() as fresh:
+                service = SessionLoginService(fresh, self._bus, self.settings)
+                ran = await service.run(int(profile_id), scheduled=True)
+
+                return await service.values(int(profile_id)) if ran.ok else None
+
+        return renew
 
     async def _expire_profile(self, profile_id: int, reason: str) -> None:
         """

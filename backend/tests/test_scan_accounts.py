@@ -15,6 +15,8 @@ import pytest
 
 from fastapi.testclient import TestClient
 
+from app.engines.session_watch import MAX_TRIES
+
 
 TOKEN = 'Bearer scan-account-token-9876'
 
@@ -99,6 +101,7 @@ def run(client: TestClient, workspace: dict, server: ThreadingHTTPServer, profil
 def test_every_request_signs_in_as_the_account(client: TestClient, workspace: dict, site: ThreadingHTTPServer) -> None:
     """
     The authorization sweep is off: it repeats requests signed out on purpose.
+    So do the few that show what the session changes, once for each page.
     """
 
     profile = account(client)
@@ -106,8 +109,10 @@ def test_every_request_signs_in_as_the_account(client: TestClient, workspace: di
 
     assert scan['status'] == 'completed', scan.get('error_message')
     assert site.seen
-    assert all(auth == TOKEN for _path, auth, _cookie in site.seen)
-    assert all(cookie == 'sid=abc123' for _path, _auth, cookie in site.seen)
+    strangers = [path for path, auth, _cookie in site.seen if auth != TOKEN]
+
+    assert len(strangers) == len(set(strangers)) <= MAX_TRIES < len(site.seen)
+    assert all(cookie == ('sid=abc123' if auth == TOKEN else None) for _path, auth, cookie in site.seen)
     assert any(line['text'] == 'Signing in with the chosen session account' for line in scan['log'])
 
 

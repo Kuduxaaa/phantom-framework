@@ -1,8 +1,9 @@
 """
-Addresses that end or ask for a session.
+Addresses whose usual English name says they end a session.
 
-A tool working in somebody's session must not open a sign-out address:
-everything after it would be tested signed out.
+A first, free check. A scan does not depend on it: `engines/session_watch.py`
+tells from the site's behaviour which address ended a session, whatever it
+is called.
 """
 
 import re
@@ -11,8 +12,6 @@ from urllib.parse import urlsplit
 
 
 SIGN_OUT = re.compile(r'(^|[/_.\-?&=])(log[-_]?(out|off)|sign[-_]?(out|off)|end[-_]?session|revoke)($|[/_.\-?&=])', re.I)
-
-SIGN_IN = re.compile(r'(^|[/_.\-])(log[-_]?(in|on)|sign[-_]?(in|on)|sso|auth|authenticate|account/login)($|[/_.\-])', re.I)
 
 
 def signs_out(url: str) -> bool:
@@ -23,11 +22,3 @@ def signs_out(url: str) -> bool:
     parts = urlsplit(url)
 
     return bool(SIGN_OUT.search(parts.path) or (parts.query and SIGN_OUT.search(f'?{parts.query}')))
-
-
-def signs_in(path: str) -> bool:
-    """
-    Whether a path looks like a sign-in page.
-    """
-
-    return bool(SIGN_IN.search(path))

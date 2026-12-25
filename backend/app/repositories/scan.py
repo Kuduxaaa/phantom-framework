@@ -12,6 +12,9 @@ from app.models.scan import ACTIVE_STATUSES
 from app.repositories.base import BaseRepository
 
 
+REMEMBERED_SCANS = 20
+
+
 class ScanRepository(BaseRepository[Scan]):
     """
     Data access for scans.
@@ -73,6 +76,20 @@ class ScanRepository(BaseRepository[Scan]):
         result = await self.session.execute(query)
 
         return result.scalars().first()
+
+    async def session_enders(self, target_id: int) -> List[str]:
+        """
+        Addresses that ended the session of the target's last scans.
+        """
+
+        result = await self.session.execute(
+            select(Scan.result_summary['ends_session'])
+            .where(Scan.target_id == target_id)
+            .order_by(Scan.id.desc())
+            .limit(REMEMBERED_SCANS)
+        )
+
+        return sorted({str(address) for (found,) in result.all() for address in found or []})
 
     async def list_active(self) -> List[Scan]:
         """

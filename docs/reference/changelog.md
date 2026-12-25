@@ -20,12 +20,16 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
-- **An authenticated scan stays signed in.** A scan given a session (a
-  `Cookie` header or a session account) no longer follows sign-out,
-  log-off or session-ending links, so it does not log itself out part way
-  through and leave the rest of the site tested as a stranger. When the
-  site answers a signed-in scan with its sign-in page all the same, the
-  crawl says the session no longer works.
+- **An authenticated scan no longer logs itself out.** A scan given a
+  session used to crawl straight into the sign-out link and test the rest
+  of the site as a stranger. It now tells from the site's own answers which
+  address ends the session — not from the word "logout", so a link named in
+  any language or as a number is caught — and leaves it alone. A scan with a
+  [session account](../guides/session-profiles.md) that has a login recipe
+  signs back in and keeps going; a scan given only a `Cookie` reads one page
+  at a time to name the exact address, records it, and skips it next time.
+  When the session changes nothing on the site, the scan says so rather than
+  testing on as though signed in ([Scans](../guides/scans.md)).
 - **A scan also starts from the pages you have already opened.** The
   crawler seeds itself from the GET pages of that site in the HTTP
   history, so an application whose pages hide behind a form or a script

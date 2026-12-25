@@ -23,6 +23,7 @@ from app.core.scope import ScopePolicy, extract_host
 from app.core.scope_resolve import resolved_refusal
 from app.core.sessions.profile import ProfileValues, apply_profile
 from app.core.sign_out import signs_out
+from app.engines.http import address_key
 from app.mcp.guards import refuse_workstation_control
 from app.mcp.restore import refuse_placeholders
 from app.schemas.proxy import FlowDetail, ReplayRequest
@@ -58,6 +59,7 @@ class Site:
         pace: Waits for the scan's requests-a-second limit, if it has one.
         profile_id: The account the scan signs in with.
         headers: The user's extra headers.
+        avoid: Addresses known to end the scan's session.
         agent: An agent started the scan, not the user.
     """
 
@@ -68,6 +70,7 @@ class Site:
     gate:       Callable[[], Awaitable[Any]]
     profile_id: Optional[int] = None
     headers:    Dict[str, str] = field(default_factory=dict)
+    avoid:      Set[str] = field(default_factory=set)
     timeout:    int = 15
     agent:      bool = False
     unattended: bool = False
@@ -137,7 +140,7 @@ class Sender:
         if not self.site.bounds.allows(url):
             raise Refused(f'{extract_host(url)} is outside this scan. Only {extract_host(self.site.url)} and hosts in its bounds can be tested.')
 
-        if signs_out(url) and self.signed_in(request.account):
+        if (signs_out(url) or address_key(url) in self.site.avoid) and self.signed_in(request.account):
             raise Refused('This address signs out and would end the session the scan works in. Send it as nobody, or leave it.')
 
         named = next((value for name, value in request.headers.items() if name.lower() == 'host'), None)

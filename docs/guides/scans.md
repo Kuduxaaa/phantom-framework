@@ -200,9 +200,13 @@ is for you only (`GET|PUT /scan-retention`).
   followed, and only GET requests are sent: other methods in an API
   description are never called. To crawl behind a sign-in, give the scan
   the session in `http.headers` (for example a `Cookie`), or sign in with
-  a [session account](session-profiles.md). A scan given a session leaves
-  sign-out and other session-ending addresses alone, so it does not log
-  itself out part way through. An application that hides its pages behind a
+  a [session account](session-profiles.md). A scan given a session keeps
+  it: it tells from the site's own answers which address ends the session
+  (not from the word "logout", so one named in any language or as a number
+  is caught) and leaves it alone. With a session account whose login recipe
+  the scan can run, it signs back in and goes on; given only a `Cookie` it
+  reads one page at a time to name the address, records it and skips it on
+  the next scan of that target. An application that hides its pages behind a
   form or a script menu (a `<select>` of bug numbers, say) gives a
   link-following crawler nothing to find: browse it once through the proxy
   and the scan starts from those pages too, or add the `research` engine,

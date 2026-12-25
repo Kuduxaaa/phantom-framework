@@ -5,19 +5,15 @@ Discovers same-origin pages, query parameters and GET forms, and publishes
 them as `endpoints` (injection paths) for later stages.
 """
 
-from typing import Any, Dict
+from functools import partial
+from typing import Any, Dict, List, Optional, Tuple
 
 from app.core.exceptions import PhantomError
 from app.core.scanners.crawler import Crawler
 from app.engines.base import Engine, ScanContext
 from app.engines.registry import engine_registry
+from app.engines.session_watch import SessionWatch
 
-
-LOST_PAGES = 3
-"""
-Pages answering a signed-in scan with the sign-in page before it says that
-the session does not work.
-"""
 
 
 @engine_registry.register
@@ -45,15 +41,24 @@ class CrawlerEngine(Engine):
         options = context.config.get('crawl', {})
         max_pages = int(options.get('max_pages', 100))
 
+        watch: Optional[SessionWatch] = context.inputs.get('watch')
+
+        if watch is not None and watch.renew is None and context.http.with_session:
+            await context.log('Reading one page at a time, to see exactly which one would end the session; a login recipe on the account lets the scan sign back in and go faster')
+
         crawler = Crawler(
             http_client = context.http,
             max_depth   = int(options.get('depth', 3)),
             max_pages   = max_pages,
-            concurrency  = int(context.config.get('http', {}).get('concurrency', 10)),
+            concurrency  = 1 if watch is not None and watch.renew is None else int(context.config.get('http', {}).get('concurrency', 10)),
             api_metadata = bool(options.get('api_metadata', True)),
+            after_batch  = partial(self._still_signed_in, context, watch) if watch is not None else None,
         )
 
         await context.log(f'Crawling {context.base_url} (depth {crawler.max_depth}, up to {max_pages} pages)')
+
+        if watch is not None:
+            await watch.learn([context.base_url])
 
         seen = await self._pages(context, options)
         known = context.inputs.get('known', [])
@@ -73,13 +78,13 @@ class CrawlerEngine(Engine):
             + (f'; read {result["api_documents"]} API description(s)' if result.get('api_documents') else '')
         )
 
-        lost = result['sent_to_sign_in'] if context.http.with_session else 0
-
         if context.http.spared:
             await context.log(f'Left {", ".join(sorted(context.http.spared)[:5])} alone, to stay signed in')
 
-        if lost >= LOST_PAGES:
-            await context.log(f'{lost} pages answered with the sign-in page: the session this scan was given does not work there. Sign in again, then re-run the scan', 'warn')
+        unsure = watch is not None and watch.marker is None
+
+        if unsure:
+            await context.log('The pages looked the same with the session of this scan and without it. It may have expired', 'warn')
 
         return {
             'pages_crawled': result['pages_crawled'],
@@ -88,9 +93,47 @@ class CrawlerEngine(Engine):
             'forms':         result['forms_found'],
             'endpoints':     len(endpoints),
             'api_documents': result.get('api_documents', 0),
-            **({'signed_out': lost} if lost >= LOST_PAGES else {}),
+            **({'session_unsure': True} if unsure else {}),
             **({'browser_pages': seen.pages, 'browser_urls': len(seen.urls)} if seen else {}),
         }
+
+    async def _still_signed_in(self, context: ScanContext, watch: SessionWatch, sent: List[Tuple[str, Dict[str, Any]]]) -> List[Dict[str, Any]]:
+        """
+        Check the session after a batch of pages. When it ended and can be
+        renewed, the pages are asked again one at a time, which reads them
+        signed in and shows which of them ends it.
+
+        Raises:
+            SessionLost: It ended and cannot be renewed.
+        """
+
+        responses = [response for _url, response in sent]
+
+        if watch.marker is None:
+            await watch.learn([url for url, response in sent if response.get('status_code') and not response.get('blocked')])
+
+            return responses
+
+        asked = [(url, response) for url, response in sent if not response.get('blocked')]
+
+        if not asked or await watch.alive():
+            return responses
+
+        if watch.renew is None:
+            await watch.lost([url for url, _response in asked])
+
+        await watch.lost([], ' while pages were read')
+        responses = []
+
+        for url, _response in sent:
+            response = await context.http.request('GET', url)
+
+            if not response.get('blocked') and not await watch.alive():
+                await watch.lost([url])
+
+            responses.append(response)
+
+        return responses
 
     async def _pages(self, context: ScanContext, options: Dict[str, Any]) -> Any:
         """

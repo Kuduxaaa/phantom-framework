@@ -163,6 +163,10 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/SettingsView.vue'),
   },
   {
+    path: '/settings/:section',
+    redirect: (to) => ({ path: '/settings', query: { section: String(to.params.section), ...to.query } }),
+  },
+  {
     path: '/tags/:id',
     name: 'tag',
     meta: { title: 'Tag', dynamicTitle: true },

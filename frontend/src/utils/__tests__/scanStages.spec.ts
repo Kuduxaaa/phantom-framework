@@ -24,8 +24,8 @@ describe('scanStages', () => {
     expect(stages.map((stage) => stage.text)).toEqual(['1 address read', '26 checks run', 'Repeats requests as your other accounts'])
   })
 
-  it('says when the crawl was sent to the sign-in page', () => {
-    expect(scanStages(scan('COMPLETED', { crawler: { pages_crawled: 13, signed_out: 6 }, signature: {} }), {})[0]!.text).toBe('Signed out: renew the session')
+  it('says when the pages were the same with and without the session', () => {
+    expect(scanStages(scan('COMPLETED', { crawler: { pages_crawled: 13, session_unsure: true }, signature: {} }), {})[0]!.text).toBe('The session changed nothing')
   })
 
   it('reads a finished scan from its summary and says why access was left out', () => {

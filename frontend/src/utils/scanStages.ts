@@ -51,8 +51,8 @@ function outcome(name: string, summary: ScanRecord['summary'], progress: Progres
   const ran = summary?.signature as { signatures?: number; skipped?: number } | undefined
   const checks = ran?.signatures === undefined ? progress.signature?.total : ran.signatures - (ran.skipped ?? 0)
 
-  if ((summary?.crawler as { signed_out?: number } | undefined)?.signed_out && name === 'crawler') {
-    return 'Signed out: renew the session'
+  if ((summary?.crawler as { session_unsure?: boolean } | undefined)?.session_unsure && name === 'crawler') {
+    return 'The session changed nothing'
   }
 
   if (name === 'crawler' && crawled !== undefined) {

@@ -82,6 +82,16 @@ class TestingRefused(ScanStopped):
         super().__init__(f'Stopped early: {reason}. What was found until then is kept, but the scan did not cover everything.')
 
 
+def address_key(url: str) -> str:
+    """
+    Path and query of an address, as it is remembered and shown.
+    """
+
+    parts = urlsplit(url)
+
+    return (parts.path or '/') + (f'?{parts.query}' if parts.query else '')
+
+
 class ScopedHTTPClient(HTTPClient):
     """
     HTTPClient that blocks out-of-scope hosts, including on redirects.
@@ -107,6 +117,7 @@ class ScopedHTTPClient(HTTPClient):
             until it is resumed or cancelled.
         pace: Awaited before every request and redirect hop when the scan
             is limited to so many a second.
+        avoid: Addresses (path and query) known to end the session.
         spared: Sign-out addresses left alone, because the scan works in a
             session they would end.
         profile: Session account every request signs in as (headers and
@@ -142,6 +153,7 @@ class ScopedHTTPClient(HTTPClient):
         self.blocked_hosts: Set[str] = set()
         self.with_session = profile is not None or any(name.lower() in ('authorization', 'cookie') for name in self.default_headers)
         self.auth_streak = 0
+        self.avoid: Set[str] = set()
         self.spared: Set[str] = set()
 
     async def _sent(self, method: str, url: str, headers: Optional[Dict[str, str]], body: Optional[str]) -> Dict[str, Any]:
@@ -240,13 +252,13 @@ class ScopedHTTPClient(HTTPClient):
         if self.stopped is not None:
             raise self.stopped
 
-    def _ends_session(self, url: str) -> bool:
+    def ends_session(self, url: str) -> bool:
         """
         Whether the address would end the session the scan works in; it is
         noted as left alone. Without a session there is nothing to lose.
         """
 
-        if not self.with_session or not signs_out(url):
+        if not self.with_session or (address_key(url) not in self.avoid and not signs_out(url)):
             return False
 
         self.spared.add(urlsplit(url).path or '/')
@@ -328,7 +340,7 @@ class ScopedHTTPClient(HTTPClient):
         if not self.policy.allows(url):
             return self._blocked(url)
 
-        if self._ends_session(url):
+        if self.ends_session(url):
             return self._left_alone(url)
 
         if await resolved_refusal(self.policy, extract_host(url)):
@@ -363,7 +375,7 @@ class ScopedHTTPClient(HTTPClient):
 
                 return response
 
-            if self._ends_session(target):
+            if self.ends_session(target):
                 return response
 
             if response['status_code'] == 303 or (response['status_code'] in (301, 302) and method.upper() == 'POST'):

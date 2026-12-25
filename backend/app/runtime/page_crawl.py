@@ -13,6 +13,7 @@ import subprocess
 import tempfile
 
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Set
 from urllib.parse import urldefrag, urlsplit
@@ -25,7 +26,7 @@ from app.core.browser.view import LINKS
 from app.core.exceptions import PhantomError
 from app.core.scope import ScopePolicy
 from app.core.sessions.profile import ProfileValues, apply_profile
-from app.core.sign_out import signs_out
+from app.engines.session_watch import SessionWatch
 from app.runtime.browser_drive import browser_socket, jar
 
 
@@ -83,11 +84,16 @@ class PageCrawlRuntime:
         profile:   Optional[ProfileValues] = None,
         admission: Optional[Callable[[], Optional[str]]] = None,
         gate:      Optional[Callable[[], Awaitable[Any]]] = None,
+        watch:     Optional[SessionWatch] = None,
     ) -> PageFindings:
         """
         Open up to `limit` pages of the start address's origin.
 
+        `watch` follows the session of the scan: it is checked after every
+        page, so the page that ends it is known exactly.
+
         Raises:
+            SessionLost: The session ended and cannot be renewed.
             PhantomError: The browser could not be started or answered no more.
         """
 
@@ -107,17 +113,12 @@ class PageCrawlRuntime:
             process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
             connection = await Connection.connect(await browser_socket(port))
 
-            for cookie in jar(profile):
-                try:
-                    await connection.send('Storage.setCookies', {'cookies': [cookie]})
-
-                except DriverError:
-                    pass
+            await fill_jar(connection, profile)
 
             created = await connection.send('Target.createTarget', {'url': 'about:blank'})
             tab = await Tab.attach(connection, created['targetId'])
 
-            return await self._walk(tab, start, policy, limit, dict(headers or {}), profile, admission, gate)
+            return await self._walk(tab, start, policy, limit, dict(headers or {}), profile, admission, gate, watch, partial(fill_jar, connection))
 
         finally:
             if connection is not None:
@@ -129,18 +130,16 @@ class PageCrawlRuntime:
             await listener.close()
             await asyncio.to_thread(shutil.rmtree, home, True)
 
-    async def _walk(self, tab: Tab, start: str, policy: ScopePolicy, limit: int, extra: Dict[str, str], profile: Optional[ProfileValues], admission: Optional[Callable[[], Optional[str]]], gate: Optional[Callable[[], Awaitable[Any]]]) -> PageFindings:
+    async def _walk(self, tab: Tab, start: str, policy: ScopePolicy, limit: int, extra: Dict[str, str], profile: Optional[ProfileValues], admission: Optional[Callable[[], Optional[str]]], gate: Optional[Callable[[], Awaitable[Any]]], watch: Optional[SessionWatch], refill: Callable[..., Awaitable[None]]) -> PageFindings:
         found = PageFindings()
         origin = urlsplit(start).netloc.lower()
         signing = ProfileValues(headers=profile.headers) if profile is not None and profile.headers else None
-
-        signed_in = profile is not None or any(name.lower() in ('authorization', 'cookie') for name in extra)
 
         def judge(method: str, url: str, kind: str, body: Optional[str], main_frame: bool) -> Verdict:
             if self.safety is not None and self.safety.halted:
                 return Verdict(False, 'the emergency stop is on')
 
-            if signed_in and signs_out(url):
+            if watch is not None and watch.http.ends_session(url):
                 return Verdict(False, 'it would end the session of this scan')
 
             verdict = decide(policy, method, url, kind, body, False, main_frame)
@@ -168,7 +167,7 @@ class PageCrawlRuntime:
         while waiting and found.pages < limit and len(kept) < MAX_FOUND:
             url = waiting.pop(0)
 
-            if shape(url) in shapes or url in opened or (signed_in and signs_out(url)):
+            if shape(url) in shapes or url in opened or (watch is not None and watch.http.ends_session(url)):
                 continue
 
             if gate is not None:
@@ -177,6 +176,7 @@ class PageCrawlRuntime:
             opened.add(url)
             shapes.add(shape(url))
             tab.begin()
+            await refill(profile, missing=True)
 
             try:
                 await tab.goto(url)
@@ -189,9 +189,19 @@ class PageCrawlRuntime:
 
                 continue
 
+            if watch is not None and watch.marker is not None and not await watch.alive():
+                profile = await watch.lost([url])
+                signing = ProfileValues(headers=profile.headers) if profile.headers else None
+                await refill(profile)
+
+                continue
+
             found.pages += 1
             found.held += len(tab.activity.held)
             calls = [item['url'] for item in tab.activity.requests if item['method'] == 'GET' and item['kind'] in ('XHR', 'Fetch', 'Document') and not item.get('blocked')]
+
+            if watch is not None and watch.marker is None:
+                await watch.learn([call for call in calls if policy.allows(call) and urlsplit(call).netloc.lower() == origin])
 
             for address in [*seen.get('links', []), *calls]:
                 bare = urldefrag(address).url
@@ -212,6 +222,33 @@ class PageCrawlRuntime:
                     found.forms.append({'path': urlsplit(form['action']).path or '/', 'method': form['method'], 'inputs': form['inputs']})
 
         return found
+
+
+async def fill_jar(connection: Connection, profile: Optional[ProfileValues], missing: bool = False) -> None:
+    """
+    Give the browser the cookies of an account.
+
+    Args:
+        missing: Only those a page has deleted; the ones the site has
+            changed since stay as they are.
+    """
+
+    cookies = jar(profile)
+
+    if cookies and missing:
+        try:
+            held = {item['name'] for item in (await connection.send('Storage.getCookies')).get('cookies', [])}
+            cookies = [cookie for cookie in cookies if cookie['name'] not in held]
+
+        except DriverError:
+            return
+
+    for cookie in cookies:
+        try:
+            await connection.send('Storage.setCookies', {'cookies': [cookie]})
+
+        except DriverError:
+            pass
 
 
 def shape(url: str) -> str:
