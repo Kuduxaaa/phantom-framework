@@ -18,6 +18,18 @@ def test_known_weaknesses_map_to_their_category() -> None:
     assert standards_of('CWE-99999') == [] and standards_of(None) == [] and standards_of('not a cwe') == []
 
 
+def test_a_known_cwe_lends_its_fix_when_none_was_written(client: TestClient, workspace: dict) -> None:
+    data = engagement(client, workspace)
+
+    lent = finding(client, data['target']['id'], title='Manual SQLi', cwe_id='CWE-89')
+    kept = finding(client, data['target']['id'], title='Own fix', cwe_id='CWE-89', remediation='Rewrite the query by hand.')
+    none = finding(client, data['target']['id'], title='No CWE')
+
+    assert lent['remediation'] and 'parameteri' in lent['remediation'].lower()
+    assert kept['remediation'] == 'Rewrite the query by hand.'
+    assert not none['remediation']
+
+
 def test_every_weakness_belongs_to_one_category_only() -> None:
     seen = {}
 

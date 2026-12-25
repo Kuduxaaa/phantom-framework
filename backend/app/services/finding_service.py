@@ -15,6 +15,7 @@ from app.core.exceptions import InvalidValueError, NotFoundError, PermissionDeni
 from app.core.findings.dedupe import duplicate_key
 from app.core.findings.cvss import VectorError, score_vector, severity_of
 from app.core.findings.normalize import CONFIDENCE, normal_cwe, normal_title
+from app.core.findings.weakness import weakness_of
 from app.core.reports.severity import rank
 from app.models import AnnotationKind, Finding, FindingEvent, FindingStatus, Severity, Workspace, current_workspace
 from app.repositories import AnnotationRepository, FileAttachmentRepository, FindingFilter, FindingRepository
@@ -170,8 +171,15 @@ class FindingService(BaseService):
         """
 
         identifier = finding.target.identifier if finding.target is not None else None
+        read = FindingRead.model_validate(finding).model_copy(update={'target_identifier': identifier})
 
-        return FindingRead.model_validate(finding).model_copy(update={'target_identifier': identifier})
+        if not read.remediation and read.cwe_id:
+            known = weakness_of(read.cwe_id)
+
+            if known is not None:
+                read = read.model_copy(update={'remediation': known.fix})
+
+        return read
 
     async def get(self, finding_id: int) -> Finding:
         """
