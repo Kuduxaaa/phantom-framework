@@ -2,12 +2,12 @@ id: cors-reflected-origin
 name: CORS - Reflected Origin With Credentials
 version: 1.0
 author: Phantom Team
-severity: high
+severity: medium
 info:
   cwe-id: CWE-942
   confidence: firm
   limitations: >
-    Reports only a foreign origin reflected with credentials allowed; other weak CORS policies (null origin, loose suffix matching, overbroad allowlists) need review by hand.
+    Reports only a foreign origin reflected with credentials allowed; other weak CORS policies (null origin, loose suffix matching, overbroad allowlists) need review by hand. The policy is confirmed, but the impact is not: rate it higher only once a response the policy covers is shown to return authenticated data, and lower if the reflecting endpoints never do.
 description: >
   Sends a foreign Origin and checks whether the server reflects it in
   Access-Control-Allow-Origin while also allowing credentials. That lets
