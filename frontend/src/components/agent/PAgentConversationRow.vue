@@ -17,6 +17,7 @@ import type { Conversation } from '@/api/bridgeTypes'
 import { t } from '@/i18n'
 import { useAgentConversationsStore } from '@/stores/agentConversations'
 import { useAgentRosterStore } from '@/stores/agentRoster'
+import { agentTitle } from '@/utils/agent/sharing'
 import { relative } from '@/utils/connections/expiry'
 import { conversationMenu, type ConversationAction } from '@/utils/menus/conversation'
 
@@ -41,7 +42,7 @@ const name = ref<string>('')
 const field = ref<HTMLInputElement | null>(null)
 
 const agent = computed(() => roster.byId(props.conversation.agent_id))
-const sub = computed<string>(() => [agent.value?.display_name ?? t('agent.conversation.agentRemoved'), props.conversation.last_message_at ? relative(props.conversation.last_message_at) : t('agent.conversation.noMessages')].join(' · '))
+const sub = computed<string>(() => [agentTitle(agent.value) ?? t('agent.conversation.agentRemoved'), props.conversation.last_message_at ? relative(props.conversation.last_message_at) : t('agent.conversation.noMessages')].join(' · '))
 
 async function rename(): Promise<void> {
   name.value = props.conversation.title

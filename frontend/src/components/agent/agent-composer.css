@@ -129,6 +129,7 @@
 }
 
 .p-composer__plus:focus-visible,
+.p-composer__bypass:focus-visible,
 .p-composer__send:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 1px;
@@ -202,31 +203,28 @@
 }
 
 .p-composer__bypass {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 999px;
-  font-size: 13px;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-full);
   color: var(--warn);
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.p-composer__bypass:hover {
   background: color-mix(in srgb, var(--warn) 12%, transparent);
 }
 
 .p-composer__bypass.is-standing {
-  max-width: 240px;
-  color: var(--fg-muted);
-  background: var(--active);
+  color: var(--fg-subtle);
 }
 
-.p-composer__bypass.is-standing span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.p-composer__bypass svg {
-  flex-shrink: 0;
+.p-composer__bypass.is-standing:hover {
+  color: var(--fg);
+  background: var(--hover);
 }
 
 .p-composer__editor .cm-placeholder {

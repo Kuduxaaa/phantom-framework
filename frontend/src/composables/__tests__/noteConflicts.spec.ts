@@ -58,6 +58,42 @@ describe('note edit conflicts', () => {
     expect(calls[0]).toMatchObject({ title: 'Login flow' })
   })
 
+  it('names a note without a title after its first line, and follows it', async () => {
+    store.stale = false
+    store.active = { id: 7, title: 'Untitled', body: '', updated_at: 't1' }
+
+    const editor = host()
+
+    editor.body.value = '\n## Login is injectable\ndetails'
+    await editor.save()
+    expect(calls[0]).toMatchObject({ title: 'Login is injectable' })
+
+    store.active = { id: 7, title: 'Login is injectable', body: editor.body.value, updated_at: 't3' }
+    await flushPromises()
+    expect(editor.title.value).toBe('')
+
+    editor.body.value = 'Login is safe'
+    await editor.save()
+    expect(calls[1]).toMatchObject({ title: 'Login is safe' })
+
+    editor.body.value = ''
+    await editor.save()
+    expect(calls[2]).toMatchObject({ title: 'Untitled' })
+  })
+
+  it('keeps a title that equals the first line when the line changes', async () => {
+    store.stale = false
+    store.active = { id: 7, title: 'Plan', body: '# Plan', updated_at: 't1' }
+
+    const editor = host()
+
+    expect(editor.title.value).toBe('Plan')
+
+    editor.body.value = '# Something else'
+    await editor.save()
+    expect(calls[0]).toMatchObject({ title: 'Plan' })
+  })
+
   it('stops on a stale save and keeps mine as a resolution', async () => {
     const editor = host()
 

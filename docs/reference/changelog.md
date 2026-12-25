@@ -9,6 +9,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Agent
 
+- The message field has more room: whether the agent runs without asking is an amber shield instead of a wide chip (hover for the words, click to be asked again), and the model's name takes less width. A model Phantom runs is called Phantom in the conversation, not by the name of its connection.
 - When the agent confirms a vulnerability and is allowed to record findings, it now saves it with its proof and links the requests that show it, so what it proves joins the findings and reports instead of staying in the conversation.
 
 ### Proxy

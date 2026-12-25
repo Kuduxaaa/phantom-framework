@@ -33,6 +33,7 @@ const composer: AgentComposerMessages = {
     allowedChip: 'Всегда: {tools}',
     askAgain:    'Снова спрашивать про них',
     bypass:      'Без вопросов',
+    bypassClick: 'Нажмите, чтобы снова спрашивал.',
     bypassHint:  'Выполняет всё, на что у агента есть права, включая сканирования и атаки. Скоуп и лимиты действуют.',
   },
 

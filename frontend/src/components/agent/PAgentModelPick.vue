@@ -48,6 +48,10 @@ const label = computed<string>(() => {
 
   return modelName(models.value.find((model) => model.id === current.value), current.value) ?? t('agent.model.choose')
 })
+/**
+ * The whole name, which the button may cut, and the id when it differs.
+ */
+const hover = computed<string>(() => (providerId.value !== null && current.value && current.value !== label.value ? `${label.value} (${current.value})` : label.value))
 const fixed = computed<boolean>(() => providerId.value === null && !others.value.length)
 
 useArrowNavigation(list, 'button.p-model__item')
@@ -144,7 +148,7 @@ function fromSearch(event: KeyboardEvent): void {
 <template>
   <Popover :open="open" @update:open="toggled">
     <PopoverTrigger as-child :disabled="fixed">
-      <button type="button" class="p-model" :class="{ 'is-open': open }" :aria-label="t('agent.model.aria', { name: label })" :title="current ?? undefined">{{ label }}</button>
+      <button type="button" class="p-model" :class="{ 'is-open': open }" :aria-label="t('agent.model.aria', { name: label })" :title="hover">{{ label }}</button>
     </PopoverTrigger>
 
     <PopoverContent align="end" side="top" :side-offset="10" class="p-model__pop">
@@ -193,11 +197,11 @@ function fromSearch(event: KeyboardEvent): void {
 <style scoped>
 .p-model {
   height: 36px;
-  max-width: 200px;
-  padding: 0 12px;
+  max-width: 136px;
+  padding: 0 8px;
   overflow: hidden;
   border-radius: 999px;
-  font-size: 14px;
+  font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--fg-muted);

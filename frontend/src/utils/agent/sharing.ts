@@ -21,6 +21,19 @@ export function isProviderAgent(agent: AgentRead | undefined | null): boolean {
 }
 
 /**
+ * What the agent is called in a conversation. A model Phantom runs itself
+ * is Phantom, whatever its connection is named (the model picker says
+ * which model answers); an external agent keeps its own name.
+ */
+export function agentTitle(agent: AgentRead | undefined | null): string | null {
+  if (!agent) {
+    return null
+  }
+
+  return isProviderAgent(agent) ? 'Phantom' : agent.display_name
+}
+
+/**
  * The sensitive references among some.
  */
 export function sensitiveRefs(refs: BridgeRef[]): BridgeRef[] {

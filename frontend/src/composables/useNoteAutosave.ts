@@ -32,7 +32,7 @@ function firstLine(body: string): string {
     const text = line.replace(/^\s*(?:#{1,6}\s+|[-*+]\s+|>\s?)/, '').trim()
 
     if (text) {
-      return text.slice(0, 200)
+      return text.slice(0, 200).trimEnd()
     }
   }
 
@@ -48,11 +48,10 @@ function derived(title: string, body: string): string {
 }
 
 /**
- * The title to show in the field: empty when none was typed, so a title
- * taken from the first line still reads as a placeholder and follows it.
+ * The title to show in the field; a stored Untitled leaves it empty.
  */
-function shown(title: string, body: string): string {
-  return title === NO_TITLE || title === firstLine(body) ? '' : title
+function shown(title: string): string {
+  return title === NO_TITLE ? '' : title
 }
 
 export function useNoteAutosave() {
@@ -69,10 +68,19 @@ export function useNoteAutosave() {
 
   const dirty = computed<boolean>(() => Boolean(synced.value && (title.value !== synced.value.title || body.value !== synced.value.body)))
 
+  /**
+   * Show the stored note. While a note is open with an empty title field,
+   * the title its own save took from the first line is not put into the
+   * field, so it goes on following that line; once reopened it is a title
+   * like any other.
+   */
   function adopt(note: Note | null): void {
-    synced.value = note ? { id: note.id, title: shown(note.title, note.body), body: note.body, updatedAt: note.updated_at ?? null } : null
+    const following = note !== null && note.id === synced.value?.id && !title.value.trim() && note.title === firstLine(note.body)
+    const heading = note && !following ? shown(note.title) : ''
+
+    synced.value = note ? { id: note.id, title: heading, body: note.body, updatedAt: note.updated_at ?? null } : null
     conflict.value = null
-    title.value = shown(note?.title ?? '', note?.body ?? '')
+    title.value = heading
     body.value = note?.body ?? ''
   }
 

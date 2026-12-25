@@ -34,6 +34,7 @@ const composer = {
     allowedChip: 'Always: {tools}',
     askAgain:    'Ask for these again',
     bypass:      'Runs without asking',
+    bypassClick: 'Click to be asked again.',
     bypassHint:  'Runs everything the agent is granted without asking, scans and attacks too. Scope and limits still apply.',
   },
 

@@ -8,8 +8,9 @@
  * one round button: Send (Enter), which becomes Stop (Escape) while the agent works
  * and the field is empty; what is sent meanwhile redirects a model on its next step. Skills are not picked here: the agent finds
  * the ones that fit with `skill_suggest`. Sharing lives in the header's chips.
- * While approvals are bypassed a chip says so, and turns it off; tools
- * that are always allowed here have a quieter one.
+ * While approvals are bypassed an amber shield says so, and turns it off;
+ * tools that are always allowed here have a quieter one. Both are icons
+ * with the words in their tooltip, so the draft keeps the width.
  * Files dropped or pasted here upload into the workspace (`useChatFiles`).
  * The `hint` slot is one faint line under it, on the page only. The
  * draft lives in the composer store, so it follows the conversation between the Agent page and the panel.
@@ -224,14 +225,12 @@ defineExpose({ focus: () => editor.value?.focus() })
         <PAgentComposerEditor :key="`${composer.key}-${agentName}-${activeLocale()}`" ref="editor" v-model="text" class="p-composer__editor" :placeholder="placeholder" @submit="submit" @escape="escape" />
 
         <span class="p-composer__tools">
-          <button v-if="provider && bypass" type="button" class="p-composer__bypass" :title="t('agent.mode.bypassHint')" :aria-label="t('agent.mode.stopBypass')" @click="ask">
-            {{ t('agent.mode.bypass') }}
-            <PIcon name="close" :size="11" />
+          <button v-if="provider && bypass" type="button" class="p-composer__bypass" :title="`${t('agent.mode.bypass')}. ${t('agent.mode.bypassHint')} ${t('agent.mode.bypassClick')}`" :aria-label="`${t('agent.mode.bypass')}. ${t('agent.mode.stopBypass')}`" @click="ask">
+            <PIcon name="shield-off" :size="15" />
           </button>
 
-          <button v-else-if="standing" type="button" class="p-composer__bypass is-standing" :title="`${t('agent.mode.allowedChip', { tools: standing })}. ${t('agent.mode.askAgain')}`" :aria-label="t('agent.mode.askAgain')" @click="askAgain">
-            <span>{{ t('agent.mode.allowedChip', { tools: standing }) }}</span>
-            <PIcon name="close" :size="11" />
+          <button v-else-if="standing" type="button" class="p-composer__bypass is-standing" :title="`${t('agent.mode.allowedChip', { tools: standing })}. ${t('agent.mode.askAgain')}`" :aria-label="`${t('agent.mode.allowedChip', { tools: standing })}. ${t('agent.mode.askAgain')}`" @click="askAgain">
+            <PIcon name="shield" :size="15" />
           </button>
 
           <PAgentModelPick />

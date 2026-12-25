@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { AgentRead } from '@/api/connectionsTypes'
 import type { Conversation } from '@/api/bridgeTypes'
 import type { ProviderPreset } from '@/api/providerTypes'
-import { confirmReason, isProviderAgent, sensitiveRefs } from '../agent/sharing'
+import { agentTitle, confirmReason, isProviderAgent, sensitiveRefs } from '../agent/sharing'
 import { askingGrants, autoApproveShown, draftFrom, draftProblem, endpointOf, formatEstimate, formatTokens, modeOf, numberOrNull, secretRequired, testLine } from '../connections/providers'
 
 const OLLAMA: ProviderPreset = {
@@ -16,6 +16,14 @@ const OLLAMA: ProviderPreset = {
 }
 
 const OPENAI: ProviderPreset = { ...OLLAMA, kind: 'openai', label: 'OpenAI', base_url: 'https://api.openai.com/v1', mode: 'remote', needs_secret: true }
+
+describe('what the agent is called', () => {
+  it('is Phantom for a model it runs, and its own name otherwise', () => {
+    expect(agentTitle({ connection_type: 'provider', display_name: 'OpenAI-compatible', provider: { id: 1 } } as unknown as AgentRead)).toBe('Phantom')
+    expect(agentTitle({ connection_type: 'mcp', display_name: 'Claude Code', provider: null } as unknown as AgentRead)).toBe('Claude Code')
+    expect(agentTitle(null)).toBeNull()
+  })
+})
 
 describe('provider endpoints', () => {
   it('reads the host and port a local provider authorises', () => {

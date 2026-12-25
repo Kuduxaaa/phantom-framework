@@ -15,7 +15,7 @@ import { computed, ref, watch } from 'vue'
 import { useAgentSession } from '@/composables/useAgentSession'
 import { t } from '@/i18n'
 import { useAgentWorkStore } from '@/stores/agentWork'
-import { isProviderAgent } from '@/utils/agent/sharing'
+import { agentTitle, isProviderAgent } from '@/utils/agent/sharing'
 import PAgentApproval from './PAgentApproval.vue'
 import PAgentComposer from './PAgentComposer.vue'
 import PAgentEmpty from './PAgentEmpty.vue'
@@ -39,7 +39,7 @@ const work = useAgentWorkStore()
 const composer = ref<InstanceType<typeof PAgentComposer> | null>(null)
 const thread = ref<InstanceType<typeof PAgentThread> | null>(null)
 
-const agentName = computed<string>(() => session.agent.value?.display_name ?? t('agent.composer.theAgent'))
+const agentName = computed<string>(() => agentTitle(session.agent.value) ?? t('agent.composer.theAgent'))
 const noAgents = computed<boolean>(() => session.roster.loaded && !session.roster.forWorkspace.length && !session.active.value)
 
 const fresh = computed<boolean>(() => !session.rows.value.length && !session.loading.value)
