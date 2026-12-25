@@ -84,6 +84,11 @@ def register(toolkit: Toolkit) -> None:
         patterns win) and re-evaluate the history and assets against it.
         Read the current scope with workspace_get first.
 
+        You may only narrow the scope: drop an in-scope pattern or add an
+        out-of-scope one. Adding an in-scope pattern, lifting an out-of-scope
+        one or turning the scope off is the user's alone and is refused, so
+        do not propose such a change; ask the user to make it by hand.
+
         Returns:
             The updated workspace.
         """
