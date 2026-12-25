@@ -925,6 +925,8 @@ CAPABILITIES: Tuple[Capability, ...] = (
         rest   = (
             'GET /signatures',
             'POST /signatures',
+            'POST /signatures/import',
+            'POST /signatures/bulk',
             'GET /signatures/{signature_pk}',
             'PATCH /signatures/{signature_pk}',
             'DELETE /signatures/{signature_pk}',
@@ -932,10 +934,10 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'POST /signatures/{signature_pk}/revisions/{revision_id}/restore',
         ),
         mcp    = ('signature_list', 'signature_get', 'signature_create', 'signature_update', 'signature_set_active', 'signature_delete'),
-        gui    = ('signaturesApi.list', 'signaturesApi.get', 'signaturesApi.create', 'signaturesApi.update', 'signaturesApi.remove', 'signaturesApi.revisions', 'signaturesApi.restoreRevision'),
-        tests  = ('test_api.py', 'test_mcp.py', 'test_signature_revisions.py', 'test_signature_fields.py'),
+        gui    = ('signaturesApi.list', 'signaturesApi.get', 'signaturesApi.create', 'signaturesApi.update', 'signaturesApi.remove', 'signaturesApi.revisions', 'signaturesApi.restoreRevision', 'signaturesApi.importNuclei', 'signaturesApi.bulk'),
+        tests  = ('test_api.py', 'test_mcp.py', 'test_signature_revisions.py', 'test_signature_fields.py', 'test_nuclei_import.py'),
         policy = 'Built-ins read-only',
-        notes  = (('mcp', 'history and restore are in the interface; agents edit through signature_update, which keeps the replaced template too'),),
+        notes  = (('mcp', 'history, restore, the import of Nuclei templates and changes to many signatures at once are in the interface; agents edit through signature_update, which keeps the replaced template too'),),
     ),
     Capability(
         name   = 'Template repositories',

@@ -785,7 +785,10 @@ class ScanRunner:
         prepared: List[Dict[str, Any]] = []
         loaded: Dict[int, Optional[List[str]]] = {}
 
-        for signature in candidates:
+        for number, signature in enumerate(candidates):
+            if number % 50 == 0:
+                await asyncio.sleep(0)
+
             if wanted_ids and signature.signature_id not in wanted_ids:
                 continue
 

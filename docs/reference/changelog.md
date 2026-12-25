@@ -9,6 +9,20 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **Nuclei templates can be imported**, one file or a zip of thousands. You
+  see first what comes in, what is left out and why, and how many requests
+  it adds. See [Nuclei templates](./signatures/nuclei.md).
+- **Conditions in signatures are whole expressions**: `&&`, `||`, `!`,
+  functions, header names, response time and earlier answers
+  (`status_code_1`). See [Conditions](./signatures/variables.md#conditions).
+- **The two 403 bypass signatures work.** Their condition was never true, so
+  they never reported anything. They now compare with the plain request
+  first. A request that got no answer no longer matches any signature.
+- **A group of signatures has a menu** to turn all it lists on or off, or
+  delete them.
+- After you deny an agent's request, the next one also offers **Stop
+  agent**. New target keeps its buttons in place as you type, and a scope
+  rule has a cross that removes it.
 - **A scan counts what it shows.** Its page and its Site tab now give the
   same number of pages and parameters; addresses that were only tried are
   in the hint.

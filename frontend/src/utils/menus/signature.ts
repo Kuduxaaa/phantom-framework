@@ -4,6 +4,7 @@
  * the row), and the YAML of a copy.
  */
 
+import type { SignatureBulkAction } from '@/api/types'
 import { t } from '@/i18n'
 import type { SignatureTemplate } from '@/types'
 import { grouped, type MenuItem } from './types'
@@ -22,6 +23,21 @@ export function signatureMenu(template: SignatureTemplate): MenuItem<SignatureAc
     ],
     [
       template.source === 'user' && { id: 'delete', label: t('menus.common.delete'), icon: 'trash', danger: true, shortcut: 'Del', handoff: true },
+    ],
+  )
+}
+
+/**
+ * The menu of all the signatures a group lists.
+ */
+export function signatureGroupMenu(items: SignatureTemplate[]): MenuItem<SignatureBulkAction>[] {
+  return grouped<SignatureBulkAction>(
+    [
+      items.some((item) => !item.is_active) && { id: 'on', label: t('menus.signature.allOn'), icon: 'play' },
+      items.some((item) => item.is_active) && { id: 'off', label: t('menus.signature.allOff'), icon: 'pause' },
+    ],
+    [
+      items.length > 0 && items.every((item) => item.source === 'user') && { id: 'delete', label: t('menus.signature.allDelete'), icon: 'trash', danger: true, handoff: true },
     ],
   )
 }

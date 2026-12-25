@@ -546,6 +546,24 @@ export interface ExportReview {
   checked?:     number | null
 }
 
+export type SignatureBulkAction = 'on' | 'off' | 'delete'
+
+/**
+ * What an import of Nuclei templates did, or in a dry run would do.
+ */
+export interface SignatureImportResult {
+  dry_run:   boolean
+  files:     number
+  added:     number
+  changed:   number
+  unchanged: number
+  quiet:     number
+  requests:  number
+  skipped:   number
+  refused:   { reason: string; count: number; examples: { path: string; detail: string }[] }[]
+  templates: { id: string; name: string; severity: string; state: 'new' | 'changed' | 'unchanged'; requests: number; quiet: boolean }[]
+}
+
 export interface SignatureRevision {
   id:           number
   signature_pk: number

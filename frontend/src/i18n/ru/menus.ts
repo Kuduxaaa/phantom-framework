@@ -188,6 +188,9 @@ const menus: MenusMessages = {
     disable:   'Выключить',
     enable:    'Включить',
     copy:      'Копировать id сигнатуры',
+    allOn:     'Включить все',
+    allOff:    'Выключить все',
+    allDelete: 'Удалить все…',
   },
 
   file: {

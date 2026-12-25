@@ -88,7 +88,7 @@ class CrawlerEngine(Engine):
             return None
 
         limit = int(options.get('browser_pages', 15))
-        await context.log(f'Opening up to {limit} pages in a browser')
+        await context.log(f'Reading up to {limit} of the pages in a browser, for what their JavaScript adds')
 
         try:
             seen = await browse(context.base_url, limit)

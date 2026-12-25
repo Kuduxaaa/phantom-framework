@@ -5,7 +5,8 @@
  * faded when it does not apply today. The add field checks host patterns
  * as you type (URLs, app ids and other entries go through with a kind);
  * Details opens kind, eligibility, dates and wording. Every row has a
- * right-click menu (edit, eligibility, copy, remove confirmed in place).
+ * right-click menu (edit, eligibility, copy, remove confirmed in place)
+ * and a cross that removes it.
  * The parent saves on the backend.
  */
 
@@ -140,6 +141,7 @@ function onKey(event: KeyboardEvent, entry: ScopeEntry): void {
                 <span class="p-scope-row__value" :title="entry.value">{{ entry.value }}</span>
                 <span class="p-scope-row__kind">{{ t(`workspace.scope.kinds.${entry.kind}`) }}</span>
                 <span v-if="entry.eligibility !== 'unknown'" class="p-scope-row__mark" :class="`is-${entry.eligibility}`">{{ t(`workspace.scope.eligibility.${entry.eligibility}`) }}</span>
+                <button type="button" class="p-scope-row__remove" :aria-label="`${t('workspace.scope.menu.remove')} ${entry.value}`" :title="t('workspace.scope.menu.remove')" @click="removing = entry.id" @keydown.stop><PIcon name="close" :size="12" /></button>
               </div>
 
               <div v-if="datesText(entry) || !entry.in_effect || entry.source !== 'manual' || entry.actor === 'agent'" class="p-scope-row__meta">

@@ -194,6 +194,11 @@ export function toProxyEntry(dto: FlowSummary): ProxyEntry {
   }
 }
 
+/**
+ * Category of signatures that came from Nuclei templates.
+ */
+export const IMPORTED = 'nuclei'
+
 export function toTemplate(dto: ApiSignature): SignatureTemplate {
   return {
     id:              String(dto.id),
@@ -201,7 +206,7 @@ export function toTemplate(dto: ApiSignature): SignatureTemplate {
     signature_id:    dto.signature_id,
     name:            dto.name,
     severity:        dto.severity,
-    category:        dto.source === 'user' ? 'custom' : dto.category ?? 'general',
+    category:        dto.source === 'user' && dto.category !== IMPORTED ? 'custom' : dto.category ?? 'general',
     tags:            dto.tags,
     is_active:       dto.is_active,
     execution_count: dto.execution_count,

@@ -17,6 +17,7 @@ describes one part of a signature:
 | [Extractors](./extractors.md) | Regex, header, JSON, XPath and DSL extractors, internal values |
 | [Variables and DSL](./variables.md) | Placeholders, target context, functions and conditions |
 | [Payload attacks](./attacks.md) | Payload lists and the three ways of combining them |
+| [Nuclei templates](./nuclei.md) | Importing them, and what is left out |
 | [Examples](./examples.md) | Complete signatures to start from |
 
 ## File anatomy

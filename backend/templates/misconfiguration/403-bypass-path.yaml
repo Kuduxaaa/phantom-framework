@@ -1,6 +1,6 @@
 id: 403-bypass-path
 name: 403 Forbidden Bypass - Path Manipulation
-version: 1.0
+version: 1.1
 author: GochaOqradze
 severity: high
 info:
@@ -10,6 +10,8 @@ description: >
   with various encoding tricks, path normalization bypasses, and suffix
   appending techniques. Tests prefixes (%2e, ./, //, ..;/) and suffixes
   (?, %00, .json, /dummy/..;/) that may confuse access control mechanisms.
+  Matches only when the plain path is refused and the site does not
+  answer 200 to a path that does not exist.
 
 tags:
   - bypass
@@ -18,6 +20,13 @@ tags:
   - authorization
 
 requests:
+  - method: GET
+    path:
+      - "{{RootURL}}{{Path}}"
+      - "{{RootURL}}/{{rand_text_alpha(12)}}"
+
+    redirects: false
+
   - method: GET
     path:
       # Prefix-based bypasses
@@ -71,4 +80,4 @@ requests:
 
       - type: dsl
         dsl:
-          - "len(body) > 0"
+          - "(status_code_1 == 401 || status_code_1 == 403) && status_code_2 != 200 && len(body) > 0"

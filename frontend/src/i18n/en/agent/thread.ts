@@ -70,6 +70,8 @@ const thread = {
     note:           'Note',
     approve:        'Approve',
     deny:           'Deny',
+    stop:           'Stop agent',
+    stopHint:       'Deny this and end the work it was doing',
     details:        'Details',
     less:           'Hide details',
     always:         'Always allow',

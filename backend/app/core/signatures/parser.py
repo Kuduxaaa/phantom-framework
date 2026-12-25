@@ -4,6 +4,12 @@ import json
 from typing import Dict, Any, List, Union
 
 
+LOADER = getattr(yaml, 'CSafeLoader', yaml.SafeLoader)
+"""
+The safe loader in C where it is built, ten times as fast.
+"""
+
+
 class SignatureParser:
     """
     Parse YAML signatures into executable JSON format.
@@ -32,7 +38,7 @@ class SignatureParser:
         """
 
         try:
-            data = yaml.safe_load(yaml_content)
+            data = yaml.load(yaml_content, Loader=LOADER)
 
         except yaml.YAMLError as e:
             raise ValueError(f'Invalid YAML: {str(e)}')

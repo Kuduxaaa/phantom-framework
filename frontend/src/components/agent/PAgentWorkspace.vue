@@ -11,7 +11,7 @@
  * shares anything, the confirmation card shows what it will receive.
  */
 
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useAgentSession } from '@/composables/useAgentSession'
 import { t } from '@/i18n'
 import { useAgentWorkStore } from '@/stores/agentWork'
@@ -45,6 +45,20 @@ const noAgents = computed<boolean>(() => session.roster.loaded && !session.roste
 const fresh = computed<boolean>(() => !session.rows.value.length && !session.loading.value)
 const first = computed<boolean>(() => fresh.value && session.conversations.loaded && !session.conversations.items.length)
 const waiting = computed(() => work.approvals.filter((item) => item.state === 'pending' && item.conversation_id !== null && item.conversation_id === session.conversations.activeId))
+
+const refused = ref<boolean>(false)
+
+watch([() => session.conversations.activeId, session.running], () => {
+  refused.value = false
+})
+
+/**
+ * Answer a request. After a denial the next one also offers to stop.
+ */
+function decide(approvalId: number, decision: 'approve' | 'deny'): void {
+  refused.value = decision === 'deny'
+  void work.decide(approvalId, decision)
+}
 
 async function submit(text: string): Promise<void> {
   if (await session.submit(text)) {
@@ -88,7 +102,7 @@ defineExpose({ focus: () => composer.value?.focus() })
       </PAgentThread>
 
       <div v-if="waiting.length" class="p-agent-ws__waiting" :class="{ 'is-compact': compact }">
-        <PAgentApproval v-for="item in waiting" :key="item.id" :approval="item" :fallback="item.operation" :always="isProviderAgent(session.agent.value)" @decide="(decision) => work.decide(item.id, decision)" @always="allowAlways(item.id)" />
+        <PAgentApproval v-for="item in waiting" :key="item.id" :approval="item" :fallback="item.operation" :always="isProviderAgent(session.agent.value)" :stop="refused" @decide="(decision) => decide(item.id, decision)" @always="allowAlways(item.id)" @stop="session.stop" />
       </div>
 
       <p v-if="session.active.value?.archived_at" class="p-agent-ws__archived">

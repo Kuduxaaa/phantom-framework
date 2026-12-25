@@ -2,7 +2,8 @@
 /**
  * An approval request. While it waits it is one short row: the
  * operation in plain words, what it is called with, and Approve, Deny
- * and Always allow (which also stops asking in this conversation).
+ * and Always allow (which also stops asking in this conversation). With
+ * `stop` it also offers to deny and end the agent's work.
  * Details unfolds the arguments, what it touches, the grant it relies
  * on, the workspace scope it would act in and when it lapses. Only the user
  * decides. Decided and expired requests stay as a quiet line.
@@ -24,13 +25,15 @@ interface Props {
   approval: Approval | undefined
   fallback: string
   always?:  boolean
+  stop?:    boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   always: false,
+  stop:   false,
 })
 
-const emit = defineEmits<{ decide: [decision: 'approve' | 'deny']; always: [] }>()
+const emit = defineEmits<{ decide: [decision: 'approve' | 'deny']; always: []; stop: [] }>()
 
 const busy = ref<boolean>(false)
 const open = ref<boolean>(false)
@@ -54,6 +57,12 @@ function allowAlways(): void {
   emit('always')
 }
 
+function stopAll(): void {
+  hold()
+  emit('decide', 'deny')
+  emit('stop')
+}
+
 /**
  * Ignore further clicks while the decision is on its way.
  */
@@ -73,6 +82,7 @@ function hold(): void {
       </button>
 
       <span class="p-approval__actions">
+        <PButton v-if="stop" variant="ghost" size="sm" :disabled="busy" :title="t('agent.approval.stopHint')" @click="stopAll">{{ t('agent.approval.stop') }}</PButton>
         <PButton variant="ghost" size="sm" :disabled="busy" @click="decide('deny')">{{ t('agent.approval.deny') }}</PButton>
         <PButton v-if="always" variant="ghost" size="sm" :disabled="busy" :title="t('agent.approval.alwaysHint')" @click="allowAlways">{{ t('agent.approval.always') }}</PButton>
         <PButton variant="accent" size="sm" :disabled="busy" @click="decide('approve')">{{ t('agent.approval.approve') }}</PButton>

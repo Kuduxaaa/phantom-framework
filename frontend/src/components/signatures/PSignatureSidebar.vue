@@ -4,13 +4,17 @@
  * the field (`PListFilter`), and the matching signatures grouped by category
  * with their severity and an "off" mark when disabled. Each row has a
  * right-click menu (`PSignatureNavRow`). The download button opens the
- * template repositories (`PTemplateRepositories`).
+ * template repositories (`PTemplateRepositories`), the upload button the
+ * import of Nuclei templates (`PNucleiImport`). The heading of a group
+ * has a menu for all the signatures it lists (`PSignatureGroupHead`).
  */
 
 import PIcon from '@/components/atoms/PIcon.vue'
 import PIconButton from '@/components/atoms/PIconButton.vue'
 import PListFilter from '@/components/molecules/PListFilter.vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
+import PNucleiImport from './PNucleiImport.vue'
+import PSignatureGroupHead from './PSignatureGroupHead.vue'
 import PSignatureNavRow from './PSignatureNavRow.vue'
 import PTemplateRepositories from './PTemplateRepositories.vue'
 import { computed, ref } from 'vue'
@@ -23,12 +27,13 @@ const emit = defineEmits<{ select: [id: string] }>()
 const templates = useTemplatesStore()
 const ui = useUiStore()
 
-const { query, filter, counts, groups, shown } = useSignatureList()
+const { openGroup, query, filter, counts, groups, shown } = useSignatureList()
 
 const choices = computed(() => [
   { value: 'all',    label: 'All signatures', count: counts.value.all },
   { value: 'active', label: 'Turned on',      count: counts.value.active },
   { value: 'custom', label: 'Written by you', count: counts.value.custom },
+  ...(counts.value.imported ? [{ value: 'imported', label: 'From Nuclei', count: counts.value.imported }] : []),
 ])
 
 /**
@@ -41,11 +46,15 @@ function readable(category: string): string {
 }
 
 const repositories = ref<boolean>(false)
+const importing = ref<boolean>(false)
 </script>
 
 <template>
   <PSecondaryNav title="Signatures">
     <template #action>
+      <PIconButton tooltip="Import Nuclei templates" @click="importing = true">
+        <PIcon name="upload" :size="14" />
+      </PIconButton>
       <PIconButton tooltip="Template repositories" @click="repositories = true">
         <PIcon name="download" :size="14" />
       </PIconButton>
@@ -65,15 +74,16 @@ const repositories = ref<boolean>(false)
     </p>
 
     <section v-for="group in groups" :key="group.category" class="p-sig-side__group">
-      <h3>
-        {{ readable(group.category) }}
-      </h3>
+      <PSignatureGroupHead :label="readable(group.category)" :items="group.items" />
 
-      <PSignatureNavRow v-for="item in group.items" :key="item.id" :template="item" :active="item.id === templates.activeId" @select="(id: string) => emit('select', id)" />
+      <PSignatureNavRow v-for="item in group.shown" :key="item.id" :template="item" :active="item.id === templates.activeId" @select="(id: string) => emit('select', id)" />
+
+      <button v-if="group.shown.length < group.items.length" type="button" class="p-sig-side__more" @click="openGroup(group.category)">Show all {{ group.items.length.toLocaleString() }}</button>
     </section>
   </PSecondaryNav>
 
   <PTemplateRepositories v-model:open="repositories" />
+  <PNucleiImport v-model:open="importing" />
 </template>
 
 <style scoped>
@@ -99,13 +109,16 @@ const repositories = ref<boolean>(false)
   margin-bottom: 10px;
 }
 
-.p-sig-side__group h3 {
-  display: flex;
-  justify-content: space-between;
-  margin: 0;
-  padding: 8px 8px 4px;
+.p-sig-side__more {
+  padding: 6px 8px;
+  border: 0;
+  background: none;
   font-size: 12px;
-  font-weight: 400;
-  color: var(--fg-faint);
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+
+.p-sig-side__more:hover {
+  color: var(--fg);
 }
 </style>

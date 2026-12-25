@@ -2,9 +2,9 @@
 Signature schemas.
 """
 
-from typing import Annotated, Any, Dict, List, Optional
+from typing import Annotated, Any, Dict, List, Literal, Optional
 
-from pydantic import StringConstraints
+from pydantic import Field, StringConstraints
 
 from app.models import SignatureSource
 from app.schemas.common import ReadSchema, Schema, UTCDateTime
@@ -28,6 +28,23 @@ class SignatureUpdate(Schema):
 
     template:  Optional[TemplateText] = None
     is_active: Optional[bool] = None
+
+
+class SignatureBulk(Schema):
+    """
+    Turn signatures on or off, or delete custom ones, in one step.
+    """
+
+    ids:    List[int] = Field(min_length=1, max_length=20_000)
+    action: Literal['on', 'off', 'delete']
+
+
+class SignatureBulkResult(Schema):
+    """
+    How many signatures changed.
+    """
+
+    changed: int
 
 
 class SignatureValidate(Schema):
@@ -78,6 +95,59 @@ class SignatureDetail(SignatureRead):
     matchers:   List[Dict[str, Any]] = []
     extractors: List[Dict[str, Any]] = []
     references: List[str] = []
+
+
+class ImportedTemplate(Schema):
+    """
+    One template of an import: `new`, `changed` or `unchanged`, how many
+    requests it sends to a target, and whether it starts turned off
+    because it changes, locks or loads a target.
+    """
+
+    id:       str
+    name:     str
+    severity: str
+    state:    Literal['new', 'changed', 'unchanged']
+    requests: int
+    quiet:    bool
+
+
+class RefusedExample(Schema):
+    """
+    A file that was left out and what in it was the cause.
+    """
+
+    path:   str
+    detail: str = ''
+
+
+class RefusedTemplates(Schema):
+    """
+    Files left out for the same reason, with the first few of them.
+    """
+
+    reason:   str
+    count:    int
+    examples: List[RefusedExample] = []
+
+
+class SignatureImportResult(Schema):
+    """
+    What an import of Nuclei templates did, or with `dry_run` would do.
+    `requests` is what the new and changed templates that are turned on
+    send to one target.
+    """
+
+    dry_run:   bool
+    files:     int
+    added:     int
+    changed:   int
+    unchanged: int
+    quiet:     int
+    requests:  int
+    skipped:   int
+    refused:   List[RefusedTemplates] = []
+    templates: List[ImportedTemplate] = []
 
 
 class SignatureRevisionRead(ReadSchema):

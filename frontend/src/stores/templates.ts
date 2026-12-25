@@ -11,7 +11,7 @@ import { computed, ref } from 'vue'
 import { toTemplate } from '@/api/adapters'
 import { realtime } from '@/api/realtime'
 import { signaturesApi } from '@/api/resources'
-import type { Signature, SignatureDetail, ValidationReport } from '@/api/types'
+import type { Signature, SignatureBulkAction, SignatureDetail, ValidationReport } from '@/api/types'
 import type { SignatureTemplate } from '@/types'
 
 export const useTemplatesStore = defineStore('templates', () => {
@@ -114,6 +114,30 @@ export const useTemplatesStore = defineStore('templates', () => {
     drop(pk)
   }
 
+  /**
+   * Turn many signatures on or off, or delete them; resolves to how many
+   * changed.
+   */
+  async function bulk(pks: number[], action: SignatureBulkAction): Promise<number> {
+    const { changed } = await signaturesApi.bulk(pks, action)
+
+    await refresh()
+
+    return changed
+  }
+
+  /**
+   * Read the list again after many signatures changed, keeping the open
+   * one when it is still there.
+   */
+  async function refresh(): Promise<void> {
+    items.value = (await signaturesApi.list()).map(toTemplate)
+
+    if (!items.value.some((item) => item.id === activeId.value)) {
+      await setActive(items.value[0]?.id ?? '')
+    }
+  }
+
   function upsert(template: SignatureTemplate): void {
     const index = items.value.findIndex((item) => item.pk === template.pk)
 
@@ -137,5 +161,7 @@ export const useTemplatesStore = defineStore('templates', () => {
   realtime.on('signature.updated', (m) => upsert(toTemplate(m.data as Signature)))
   realtime.on('signature.deleted', (m) => drop((m.data as { id: number }).id))
 
-  return { items, activeId, active, detail, yaml, grouped, loading, loaded, load, setActive, reload, validate, create, save, setEnabled, remove }
+  realtime.on('signatures.changed', () => void refresh().catch(() => undefined))
+
+  return { bulk, refresh, items, activeId, active, detail, yaml, grouped, loading, loaded, load, setActive, reload, validate, create, save, setEnabled, remove }
 })

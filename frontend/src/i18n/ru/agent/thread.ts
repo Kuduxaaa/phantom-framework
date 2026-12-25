@@ -70,6 +70,8 @@ const thread: AgentThreadMessages = {
     note:           'Примечание',
     approve:        'Одобрить',
     deny:           'Отклонить',
+    stop:           'Остановить агента',
+    stopHint:       'Отклонить и завершить его работу',
     details:        'Подробнее',
     less:           'Свернуть',
     always:         'Разрешать всегда',

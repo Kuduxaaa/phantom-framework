@@ -7,11 +7,20 @@ import secrets
 from typing import Dict, Any, List, Set
 from urllib.parse import quote, unquote
 
+from app.core.signatures.expressions import ExpressionError, evaluate, parse, response_names
+
 
 MAX_GENERATED = 10 * 1024 * 1024
 """
 Most characters one function call may generate.
 """
+
+MAX_EARLIER = 20
+"""
+Answers of one signature that conditions can ask about by number.
+"""
+
+WHOLE_ANSWER = ('all', 'raw', 'response')
 
 
 def generated(length: int) -> int:
@@ -59,7 +68,29 @@ class DSLEngine:
         self.variables = {}
         self.received: Set[str] = set()
         self._mark = secrets.token_hex(8)
+        self.forget()
     
+    def forget(self) -> None:
+        """
+        Start over with no earlier answers.
+        """
+
+        self.sent = 0
+        self.earlier: Dict[str, Any] = {}
+
+    def remember(self, response: Dict[str, Any]) -> None:
+        """
+        Number an answer, so conditions on later ones can ask about it:
+        `status_code_1` is the status of the first request. A request
+        that got no answer keeps its number and has no names, so a
+        condition about it is false.
+        """
+
+        self.sent += 1
+
+        if self.sent <= MAX_EARLIER and response.get('status_code'):
+            self.earlier.update({f'{name}_{self.sent}': value for name, value in response_names(response).items() if name not in WHOLE_ANSWER})
+
     def set_context(self, key: str, value: Any) -> None:
         """
 		Sets a value in the execution context.
@@ -393,8 +424,9 @@ class DSLEngine:
         """
 		Evaluates a boolean condition against response data.
 
-        Sets temporary context variables (status_code, body, etc.) derived from the
-        response before evaluating the expression.
+        Reads it as an expression (`expressions.py`); one with placeholders
+        is filled in first and compared as text, with temporary context
+        variables (status_code, body, etc.) derived from the response.
 
         Args:
             condition (str): The boolean expression string (e.g., "status_code == 200").
@@ -404,6 +436,12 @@ class DSLEngine:
             bool: The result of the boolean evaluation.
         """
 		
+        try:
+            return bool(evaluate(parse(condition), {**self.variables, **self.earlier, **response_names(response_data)}))
+
+        except ExpressionError:
+            pass
+
         self.set_context('status_code', response_data.get('status_code', 0))
         self.set_context('content_length', len(response_data.get('body', '')))
         self.set_context('body', response_data.get('body', ''))

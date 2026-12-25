@@ -279,7 +279,7 @@ class MatcherEngine:
 		
         patterns = matcher.get('binary', [])
         
-        content_bytes = content.encode('latin-1') if isinstance(content, str) else content
+        content_bytes = content.encode('latin-1', 'replace') if isinstance(content, str) else content
         
         for pattern in patterns:
             if isinstance(pattern, str):

@@ -6,7 +6,8 @@
  * discovered. Submits via the targets store and shows backend errors (such as a target
  * outside the workspace scope) inline. An address with a port can also
  * limit testing to that port, which writes it to the scope; when the host is
- * already a target, the port is added to it. Two-way bound via `v-model:open`.
+ * already a target, the port is added to it. That choice and an error have
+ * room kept for them, so the buttons stay where they are. Two-way bound via `v-model:open`.
  */
 import { computed, ref, watch } from 'vue'
 import PComposer from './PComposer.vue'
@@ -195,19 +196,21 @@ async function submit(): Promise<void> {
       </PFormField>
     </div>
 
-    <label v-if="limit" class="p-new-target__limit">
-      <input v-model="onlyPort" type="checkbox" />
-      <span>
-        Test only {{ limit }}
-        <small>{{ workspace.current?.scope_enabled ? 'Adds it to Scope.' : 'Adds it to Scope and turns Scope on, so anything not listed there is refused.' }}</small>
-      </span>
-    </label>
-
     <PFormField label="Description" hint="Optional. Notes about scope or testing constraints.">
       <PInput v-model="description" placeholder="Public REST API used by the mobile app" @keydown.enter.prevent="submit" />
     </PFormField>
 
-    <div v-if="error" class="p-new-target__error" role="alert">{{ error }}</div>
+    <div class="p-new-target__more">
+      <label v-if="limit" class="p-new-target__limit">
+        <input v-model="onlyPort" type="checkbox" />
+        <span>
+          Test only {{ limit }}
+          <small>{{ workspace.current?.scope_enabled ? 'Adds it to Scope.' : 'Adds it to Scope and turns Scope on, so anything not listed there is refused.' }}</small>
+        </span>
+      </label>
+
+      <div v-if="error" class="p-new-target__error" role="alert">{{ error }}</div>
+    </div>
 
     <template #footer>
       <PButton variant="ghost" @click="close">Cancel</PButton>
@@ -219,6 +222,13 @@ async function submit(): Promise<void> {
 </template>
 
 <style scoped>
+.p-new-target__more {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-height: 58px;
+}
+
 .p-new-target__limit {
   display: flex;
   align-items: flex-start;

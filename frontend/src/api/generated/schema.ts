@@ -583,6 +583,10 @@ export interface Body_import_har_api_v1_flows_import_post {
   file: string
 }
 
+export interface Body_import_signatures_api_v1_signatures_import_post {
+  file: string
+}
+
 export interface Body_install_plugin_api_v1_plugins_post {
   file: string
   signature?: string | null
@@ -2107,6 +2111,15 @@ export interface ImportTarget {
   mode?: 'append' | 'replace'
 }
 
+export interface ImportedTemplate {
+  id: string
+  name: string
+  severity: string
+  state: 'new' | 'changed' | 'unchanged'
+  requests: number
+  quiet: boolean
+}
+
 export interface InboxItem {
   program_id: number
   program_name: string
@@ -3363,6 +3376,17 @@ export interface ReferenceResults {
   results: NoteLinkRead[][]
 }
 
+export interface RefusedExample {
+  path: string
+  detail?: string
+}
+
+export interface RefusedTemplates {
+  reason: string
+  count: number
+  examples?: RefusedExample[]
+}
+
 export interface RelationRead {
   id: number
   relation: string
@@ -4144,6 +4168,15 @@ export interface SignIn {
   token: string
 }
 
+export interface SignatureBulk {
+  ids: number[]
+  action: 'on' | 'off' | 'delete'
+}
+
+export interface SignatureBulkResult {
+  changed: number
+}
+
 export interface SignatureCreate {
   template: string
 }
@@ -4167,6 +4200,19 @@ export interface SignatureDetail {
   matchers?: (Record<string, unknown>)[]
   extractors?: (Record<string, unknown>)[]
   references?: string[]
+}
+
+export interface SignatureImportResult {
+  dry_run: boolean
+  files: number
+  added: number
+  changed: number
+  unchanged: number
+  quiet: number
+  requests: number
+  skipped: number
+  refused?: RefusedTemplates[]
+  templates?: ImportedTemplate[]
 }
 
 export interface SignatureOptions {

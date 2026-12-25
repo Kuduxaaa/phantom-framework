@@ -97,47 +97,58 @@ other calls, and an argument cannot contain a comma unless it is quoted.
 
 ## Conditions
 
-DSL matchers evaluate one comparison per expression, after the same three
-substitution passes. The left side is one of these names, a variable, or
-a value produced by a placeholder:
+A DSL matcher's expression is a condition over the response. It is read
+once and evaluated over the values, so nothing a site answers can change
+its meaning.
 
 | Name | Value |
 |---|---|
-| `status_code` | Response status, `0` when the request failed |
+| `status_code` | Response status |
 | `content_length` | Length of the response body in characters |
-| `body` | The response body; use it with `contains` |
+| `duration` | Seconds until the answer was complete |
+| `body` | The response body |
+| `header`, `all_headers` | All headers, one `name: value` line each |
+| `content_type`, `location`, `set_cookie`, … | One header, with `_` for `-`; empty when a common one did not come |
+| `response` | Headers, an empty line, then the body |
+| `status_code_1`, `body_1`, `location_1`, … | The same of an earlier answer: requests without payloads are numbered in the order they are sent, up to 20 |
+| a variable | Its value |
 
 | Operator | Meaning |
 |---|---|
-| `contains 'text'` | The body (or the status code as text) contains the quoted text |
-| `==`, `!=` | Text equality |
+| `&&`, <code>&#124;&#124;</code>, `!`, `( )` | And, or, not, grouping |
+| `==`, `!=` | Equality, of numbers or text |
 | `>`, `>=`, `<`, `<=` | Numeric comparison |
+| `contains` | `body contains 'admin'` |
+| `=~`, `!~` | The text matches, or does not match, a pattern |
+| `+`, `-`, `*` | Arithmetic; `+` also joins text |
+
+| Function | Result |
+|---|---|
+| `contains(text, part)`, `contains_all(text, …)`, `contains_any(text, …)` | Whether the text holds it |
+| `starts_with(text, …)`, `ends_with(text, …)` | Whether it starts or ends with one of them |
+| `regex(pattern, text)` | Whether the pattern is found |
+| `len`, `to_lower`, `to_upper`, `trim_space`, `reverse`, `replace`, `repeat`, `concat` | Text |
+| `md5`, `sha1`, `sha256`, `sha512`, `base64`, `base64_decode`, `hex_encode`, `hex_decode`, `url_encode`, `url_decode`, `html_escape`, `html_unescape` | Encodings and digests |
+
+Looking in headers ignores case. Calls can be nested.
 
 ```yaml
 matchers:
   - type: dsl
     dsl:
-      - "status_code == 200"
-      - "content_length > 0"
-      - "body contains 'admin'"
-    condition: and
+      - "status_code == 200 && contains(to_lower(body), 'admin')"
+      - "status_code_1 == 403 && status_code == 200"
 ```
 
-Placeholders work on either side, for example to compare a computed
-length:
+An expression with a name that is not known, such as an earlier request
+that got no answer, is false. A request that got no answer matches
+nothing at all.
+
+An expression that holds a placeholder is filled in first and is then one
+comparison, without `&&` or calls outside the braces:
 
 ```yaml
 - type: dsl
   dsl:
     - "{{len({{token}})}} > 20"
 ```
-
-What conditions do not support today:
-
-- `and`, `or`, `!` or parentheses inside one expression. Write several
-  expressions and set the matcher's `condition`.
-- Function calls without braces: `len(body) > 0` is never true. Use
-  `content_length > 0`.
-- Response timing: `duration` is not available, so time-based checks
-  cannot be expressed as a condition yet.
-- Header values: use a word or regex matcher on the `header` part.

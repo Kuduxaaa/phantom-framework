@@ -187,6 +187,9 @@ const menus = {
     disable:   'Disable',
     enable:    'Enable',
     copy:      'Copy signature id',
+    allOn:     'Turn all on',
+    allOff:    'Turn all off',
+    allDelete: 'Delete all…',
   },
 
   file: {

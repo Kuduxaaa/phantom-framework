@@ -1,6 +1,6 @@
 id: 403-bypass-header
 name: 403 Forbidden Bypass - Header Manipulation
-version: 1.0
+version: 1.1
 author: GochaOqradze
 severity: high
 info:
@@ -9,7 +9,8 @@ description: >
   Attempts to bypass 403 Forbidden responses using various HTTP headers
   that can influence access control decisions. Injects 127.0.0.1 in
   headers like X-Forwarded-For, X-Real-IP, X-Custom-IP-Authorization,
-  and many others to simulate trusted internal network access.
+  and many others to simulate trusted internal network access. Matches
+  only when the page is refused without them.
 
 tags:
   - bypass
@@ -18,6 +19,12 @@ tags:
   - header-manipulation
 
 requests:
+  - method: GET
+    path:
+      - "/"
+
+    redirects: false
+
   - method: GET
     path:
       - "/"
@@ -41,7 +48,7 @@ requests:
 
       - type: dsl
         dsl:
-          - "len(body) > 0"
+          - "(status_code_1 == 401 || status_code_1 == 403) && len(body) > 0"
 
   - method: GET
     path:
@@ -66,7 +73,7 @@ requests:
 
       - type: dsl
         dsl:
-          - "len(body) > 0"
+          - "(status_code_1 == 401 || status_code_1 == 403) && len(body) > 0"
 
   - method: GET
     path:
@@ -92,4 +99,4 @@ requests:
 
       - type: dsl
         dsl:
-          - "len(body) > 0"
+          - "(status_code_1 == 401 || status_code_1 == 403) && len(body) > 0"

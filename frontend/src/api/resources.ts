@@ -69,7 +69,9 @@ import type {
   EngineInfo, ScanConfig, Finding, FindingInput, DuplicateGroup, ExportReview, FindingChange, FindingRetest, ScanComparison, ScanSchedule, AppNotification, QuietHours, TemplateRepository, RepositoryPending, CveData, SignatureRevision, FindingImportInput, FindingImportResult, FindingPatch, FindingRequestItem, FlowDetail, FlowSummary, HostSummary,
   InterceptEdit, InterceptItemDetail, InterceptReleased, InterceptRule, InterceptState, ProxySettings,
   ProxySettingsInput, RedactionSettings, RedactionSettingsInput, UpstreamTls, UpstreamTlsInput, ProxyStatus, McpSwitch,
-  ReplayInput, Scan, ScanDetail, ScanInput, Signature, SignatureDetail,
+  ReplayInput, Scan, ScanDetail, ScanInput, Signature, SignatureBulkAction,
+  SignatureDetail,
+  SignatureImportResult,
   AuthorizationDecision, DataPolicy, Diagnostics, SequencerReport, SequencerSource, ScopeEntry, ScopeEntryInput, Engagement, EngagementRules, SafetyState, SetupState, SystemInfo, Target, TargetInput, TargetPatch, ValidationReport, Workspace, WorkspaceInput, WorkspaceUsage, ExecutionEnvironment, EnvironmentInput,
 } from './types'
 
@@ -350,6 +352,9 @@ export const signaturesApi = {
   update: (id: number, input: { template?: string; is_active?: boolean }) =>
     http.patch<SignatureDetail>(`/signatures/${id}`, input),
   remove: (id: number) => http.delete(`/signatures/${id}`),
+  importNuclei: (file: File, options: { dry_run?: boolean; active?: boolean }) =>
+    http.post<SignatureImportResult>('/signatures/import', fileForm(file), { ...options }),
+  bulk: (ids: number[], action: SignatureBulkAction) => http.post<{ changed: number }>('/signatures/bulk', { ids, action }),
   revisions: (id: number) => http.get<SignatureRevision[]>(`/signatures/${id}/revisions`),
   restoreRevision: (id: number, revisionId: number) => http.post<SignatureDetail>(`/signatures/${id}/revisions/${revisionId}/restore`),
 }

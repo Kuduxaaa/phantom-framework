@@ -14,6 +14,8 @@ from app.core.signatures.compiler import CompiledSignature, compile_signature
 from app.models import Signature, SignatureSource, SignatureType
 from app.repositories import SignatureRepository
 from app.schemas.signature import (
+    SignatureBulk,
+    SignatureBulkResult,
     SignatureCreate,
     SignatureDetail,
     SignatureRead,
@@ -237,6 +239,43 @@ class SignatureService(BaseService):
         await self.commit()
 
         await self.announce('signature.deleted', {'id': id})
+
+    async def bulk(self, payload: SignatureBulk) -> SignatureBulkResult:
+        """
+        Apply one action to many signatures, all of them or none.
+
+        Args:
+            payload: Primary keys and the action.
+
+        Returns:
+            How many signatures changed; ones that are gone are ignored.
+
+        Raises:
+            ConflictError: A built-in signature is among those to delete.
+        """
+
+        wanted = set(payload.ids)
+        found = [item for item in await self.signatures.list() if item.id in wanted]
+
+        if payload.action == 'delete':
+            if any(item.source == SignatureSource.BUILTIN for item in found):
+                raise ConflictError('Built-in signatures cannot be deleted; deactivate them instead')
+
+            for signature in found:
+                await self.signatures.delete(signature)
+
+        else:
+            found = [item for item in found if item.is_active != (payload.action == 'on')]
+
+            for signature in found:
+                signature.is_active = payload.action == 'on'
+
+        await self.commit()
+
+        if found:
+            await self.announce('signatures.changed', {'action': payload.action, 'count': len(found)})
+
+        return SignatureBulkResult(changed=len(found))
 
     async def sync_builtin(self, templates_dir: Path) -> int:
         """

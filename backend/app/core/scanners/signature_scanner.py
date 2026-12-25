@@ -216,6 +216,7 @@ class SignatureScanner:
             for raw in raw_requests:
                 response = await self._execute_raw_request(raw, target_url, request_config)
                 self._update_context(response)
+                self.dsl_engine.remember(response)
                 result = self._process_response(
                     response, 
                     request_config, 
@@ -242,6 +243,7 @@ class SignatureScanner:
                 )
                 
                 self._update_context(response)
+                self.dsl_engine.remember(response)
                 
                 result = self._process_response(
                     response, 
@@ -406,6 +408,24 @@ class SignatureScanner:
 
         return {**holder(signature), 'requests': [holder(request) for request in signature.get('requests') or []]}
 
+    def _specs(self, request_config: Dict[str, Any], target_url: str) -> List[Dict[str, Any]]:
+        """
+        The requests of a block with the current variables filled in: its
+        raw requests, or else one for every path.
+        """
+
+        if request_config.get('raw'):
+            return [spec for raw in request_config['raw'] if (spec := self._raw_spec(raw, target_url)) is not None]
+
+        body = request_config.get('body')
+
+        return [{
+            'method':  request_config.get('method', 'GET'),
+            'url':     self._build_url(target_url, self.dsl_engine.evaluate(path)),
+            'headers': {name: self.dsl_engine.evaluate(str(value)) for name, value in request_config.get('headers', {}).items()},
+            'body':    self.dsl_engine.evaluate(body) if body else body,
+        } for path in request_config.get('path', ['/'])]
+
     async def _attack_batteringram(
         self,
         request_config: Dict[str, Any],
@@ -437,27 +457,7 @@ class SignatureScanner:
             for placeholder in payloads.keys():
                 self.dsl_engine.set_variable(placeholder, payload)
 
-            paths = request_config.get('path', ['/'])
-            method = request_config.get('method', 'GET')
-
-            for path_tpl in paths:
-                path = self.dsl_engine.evaluate(path_tpl)
-                url = self._build_url(target_url, path)
-                headers = {
-                    k: self.dsl_engine.evaluate(str(v))
-                    for k, v in request_config.get('headers', {}).items()
-                }
-                body = request_config.get('body')
-                if body:
-                    body = self.dsl_engine.evaluate(body)
-
-                specs.append({
-                    'method': method,
-                    'url': url,
-                    'headers': dict(headers),
-                    'body': body,
-                    'payload': payload,
-                })
+            specs.extend({**spec, 'payload': payload} for spec in self._specs(request_config, target_url))
 
         return await self._execute_batch(specs, request_config, signature)
     
@@ -497,27 +497,7 @@ class SignatureScanner:
             for name, val in current_payloads.items():
                 self.dsl_engine.set_variable(name, val)
 
-            paths = request_config.get('path', ['/'])
-            method = request_config.get('method', 'GET')
-
-            for path_tpl in paths:
-                path = self.dsl_engine.evaluate(path_tpl)
-                url = self._build_url(target_url, path)
-                headers = {
-                    k: self.dsl_engine.evaluate(str(v))
-                    for k, v in request_config.get('headers', {}).items()
-                }
-                body = request_config.get('body')
-                if body:
-                    body = self.dsl_engine.evaluate(body)
-
-                specs.append({
-                    'method': method,
-                    'url': url,
-                    'headers': dict(headers),
-                    'body': body,
-                    'payloads': dict(current_payloads),
-                })
+            specs.extend({**spec, 'payloads': dict(current_payloads)} for spec in self._specs(request_config, target_url))
 
         return await self._execute_batch(specs, request_config, signature)
     
@@ -555,53 +535,24 @@ class SignatureScanner:
             for name, val in current_payloads.items():
                 self.dsl_engine.set_variable(name, val)
 
-            paths = request_config.get('path', ['/'])
-            method = request_config.get('method', 'GET')
-
-            for path_tpl in paths:
-                path = self.dsl_engine.evaluate(path_tpl)
-                url = self._build_url(target_url, path)
-                headers = {
-                    k: self.dsl_engine.evaluate(str(v))
-                    for k, v in request_config.get('headers', {}).items()
-                }
-                body = request_config.get('body')
-                if body:
-                    body = self.dsl_engine.evaluate(body)
-
-                specs.append({
-                    'method': method,
-                    'url': url,
-                    'headers': dict(headers),
-                    'body': body,
-                    'payloads': dict(current_payloads),
-                })
+            specs.extend({**spec, 'payloads': dict(current_payloads)} for spec in self._specs(request_config, target_url))
 
         return await self._execute_batch(specs, request_config, signature)
     
-    async def _execute_raw_request(self, raw: str, target_url: str, request_config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    def _raw_spec(self, raw: str, target_url: str) -> Optional[Dict[str, Any]]:
         """
-		Parses and executes a raw HTTP request string.
-
-        Args:
-            raw: The raw HTTP request string.
-            target_url: The base target URL.
-            request_config: The request block, for its `redirects` and
-                `max_redirects`.
-
-        Returns:
-            The HTTP response dictionary.
+        Read a raw HTTP request; None when it has no request line.
         """
-		
+
         raw = self.dsl_engine.evaluate(raw)
         
         lines = raw.split('\n')
         if not lines:
-            return {}
+            return None
         
         request_line = lines[0].split()
         if len(request_line) < 2:
-            return {}
+            return None
         
         method = request_line[0]
         path = request_line[1]
@@ -621,14 +572,36 @@ class SignatureScanner:
         body = '\n'.join(lines[body_start:]) if body_start else None
         
         url = self._build_url(target_url, path)
-        
+
+        return {'method': method, 'url': url, 'headers': headers, 'body': body}
+
+    async def _execute_raw_request(self, raw: str, target_url: str, request_config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """
+		Parses and executes a raw HTTP request string.
+
+        Args:
+            raw: The raw HTTP request string.
+            target_url: The base target URL.
+            request_config: The request block, for its `redirects` and
+                `max_redirects`.
+
+        Returns:
+            The HTTP response dictionary.
+        """
+		
+        spec = self._raw_spec(raw, target_url)
+
+        if spec is None:
+            return {}
+
+        spec = self._marked(spec)
         config = request_config or {}
 
         return await self.http_client.request(
-            method=method,
-            url=url,
-            headers=headers,
-            body=body,
+            method=spec['method'],
+            url=spec['url'],
+            headers=spec['headers'],
+            body=spec['body'],
             follow=config.get('redirects'),
             max_redirects=config.get('max_redirects'),
         )
@@ -645,6 +618,8 @@ class SignatureScanner:
 
         Checks request-specific matchers or falls back to signature-level matchers.
         If matched, executes extractors to capture data or update variables.
+        A request that got no answer never matches: what a page does not say
+        is no evidence when there was no page.
 
         Args:
             response: The HTTP response dictionary.
@@ -656,6 +631,9 @@ class SignatureScanner:
             A dictionary containing match details if successful, otherwise None.
         """
 		
+        if response.get('error') and not response.get('status_code'):
+            return None
+
         request_matchers = request_config.get('matchers', [])
         request_matchers_condition = request_config.get('matchers_condition', 'or')
 
@@ -866,6 +844,7 @@ class SignatureScanner:
             'headers':             {},
             'body':                '',
             **getattr(self, '_last_response', {}),
+            'error':               None,
             'interactsh_protocol': NEWLINE.join(sorted({item.protocol for item in interactions})),
             'interactsh_request':  (NEWLINE * 2).join(item.raw() for item in interactions),
         }
@@ -890,6 +869,7 @@ class SignatureScanner:
 		
         parsed = urlparse(target_url)
         
+        self.dsl_engine.forget()
         self.dsl_engine.set_context('base_url', target_url)
         self.dsl_engine.set_context('hostname', parsed.hostname or '')
         self.dsl_engine.set_context('host', parsed.netloc or '')

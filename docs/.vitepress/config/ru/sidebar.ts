@@ -161,6 +161,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
           { text: 'Переменные и DSL',          link: '/ru/reference/signatures/variables' },
           { text: 'Полезные нагрузки и атаки', link: '/ru/reference/signatures/attacks' },
           { text: 'Примеры',                   link: '/ru/reference/signatures/examples' },
+          { text: 'Шаблоны Nuclei',            link: '/ru/reference/signatures/nuclei' },
           { text: 'Репозитории',               link: '/ru/reference/signatures/repositories' },
         ],
       },

@@ -235,6 +235,25 @@
   color: var(--warn);
 }
 
+.p-scope-row__remove {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-1);
+  background: none;
+  color: var(--fg-faint);
+  cursor: pointer;
+}
+
+.p-scope-row__remove:hover {
+  background: var(--surface-3);
+  color: var(--fg);
+}
+
 .p-scope-row__meta {
   display: flex;
   flex-wrap: wrap;
