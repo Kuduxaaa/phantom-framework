@@ -1,0 +1,36 @@
+id: exposed-dotenv
+name: Exposed .env Environment File
+version: 1.0
+author: Phantom Team
+severity: high
+info:
+  cwe-id: CWE-538
+  confidence: firm
+  limitations: >
+    Matches a served .env with recognisable keys; a file named differently or returned as an attachment is not covered.
+description: >
+  Requests /.env. When the environment file is served, application keys,
+  database credentials and other secrets are disclosed.
+
+tags:
+  - exposure
+  - secrets
+  - disclosure
+
+references:
+  - https://owasp.org/www-community/attacks/Forced_browsing
+
+requests:
+  - method: GET
+    path:
+      - "/.env"
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status: [200]
+
+      - type: regex
+        part: body
+        regex:
+          - "(?im)^\\s*(APP_KEY|APP_ENV|DB_PASSWORD|DB_CONNECTION|SECRET_KEY|AWS_SECRET_ACCESS_KEY)\\s*="

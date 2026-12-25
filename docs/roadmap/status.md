@@ -8,8 +8,12 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
 - **Signature engine**: YAML templates, parser, validator, DSL, matchers
   (word, regex, status, size, binary, dsl), extractors, multi-step requests,
   batteringram / pitchfork / clusterbomb payload modes.
-- **26 built-in templates**: SQLi, XSS, SSTI, XXE, LFI, SSRF, CRLF, RCE,
-  403 bypass, open redirect, host header injection, exposures.
+- **Built-in templates**: SQLi, XSS, SSTI, XXE, LFI, SSRF, CRLF, RCE,
+  403 bypass, open redirect, host header injection, CORS reflected-origin
+  with credentials, exposed `.git/config` and `.env`, directory listing,
+  and other exposures. Every one is held to the detection benchmark
+  (`tests/test_scan_benchmark.py`): it must fire on the vulnerable lab and
+  match nothing on the hardened one.
 - **Crawler**: same-origin link, parameter and form discovery.
 - **MCP server** inside the backend with the same tools as the interface
   (`docs/agents/mcp.md`), read-only resources, and resource change notifications

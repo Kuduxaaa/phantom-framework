@@ -1,0 +1,47 @@
+id: directory-listing
+name: Directory Listing Enabled
+version: 1.0
+author: Phantom Team
+severity: low
+info:
+  cwe-id: CWE-548
+  confidence: firm
+  limitations: >
+    Reports an auto-generated index page; a custom index that lists files the same way is reported too and should be confirmed.
+description: >
+  Requests common directories and checks for a server-generated index
+  that lists files, which can disclose names and contents not meant to be
+  browsed.
+
+tags:
+  - misconfiguration
+  - disclosure
+
+references:
+  - https://owasp.org/www-community/attacks/Forced_browsing
+
+requests:
+  - method: GET
+    path:
+      - "/files/"
+      - "/uploads/"
+      - "/backup/"
+      - "/images/"
+      - "/static/"
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status: [200]
+
+      - type: regex
+        part: body
+        regex:
+          - "(?i)<title>\\s*Index of /"
+
+      - type: word
+        part: body
+        words:
+          - "Parent Directory"
+
+stop-at-first-match: true

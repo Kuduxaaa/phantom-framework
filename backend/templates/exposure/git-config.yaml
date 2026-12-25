@@ -1,0 +1,39 @@
+id: exposed-git-config
+name: Exposed Git Repository Config
+version: 1.0
+author: Phantom Team
+severity: medium
+info:
+  cwe-id: CWE-538
+  confidence: firm
+  limitations: >
+    Finds a readable .git/config; the working tree may still be reconstructable even when other .git paths are blocked.
+description: >
+  Requests /.git/config. When the version-control config is served, the
+  repository is exposed and its history, remotes and often source can be
+  downloaded.
+
+tags:
+  - exposure
+  - git
+  - disclosure
+
+references:
+  - https://owasp.org/www-community/attacks/Forced_browsing
+
+requests:
+  - method: GET
+    path:
+      - "/.git/config"
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status: [200]
+
+      - type: regex
+        part: body
+        regex:
+          - "\\[core\\]"
+          - "repositoryformatversion"
+        condition: and

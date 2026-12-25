@@ -1,0 +1,44 @@
+id: cors-reflected-origin
+name: CORS - Reflected Origin With Credentials
+version: 1.0
+author: Phantom Team
+severity: high
+info:
+  cwe-id: CWE-942
+  confidence: firm
+  limitations: >
+    Reports only a foreign origin reflected with credentials allowed; other weak CORS policies (null origin, loose suffix matching, overbroad allowlists) need review by hand.
+description: >
+  Sends a foreign Origin and checks whether the server reflects it in
+  Access-Control-Allow-Origin while also allowing credentials. That lets
+  any site a victim visits read their authenticated responses.
+
+tags:
+  - cors
+  - misconfiguration
+
+references:
+  - https://portswigger.net/web-security/cors
+
+requests:
+  - method: GET
+    path:
+      - "/"
+      - "/api/user"
+
+    headers:
+      Origin: "https://evil.example"
+
+    matchers-condition: and
+    matchers:
+      - type: regex
+        part: header
+        regex:
+          - "(?i)access-control-allow-origin:\\s*https://evil\\.example"
+
+      - type: regex
+        part: header
+        regex:
+          - "(?i)access-control-allow-credentials:\\s*true"
+
+stop-at-first-match: true

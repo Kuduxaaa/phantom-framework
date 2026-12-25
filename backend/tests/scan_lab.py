@@ -7,6 +7,9 @@ two modes.
   a quote returns a MySQL error, `?url=` pointing at the cloud metadata
   address returns the metadata listing (server-side request forgery),
   `/api/user` returns JSON with a token,
+  `/.git/config` and `/.env` serve their real contents, `/files/` lists
+  its directory, a request with an `Origin` header is answered with that
+  origin reflected and credentials allowed,
   and every response carries version headers.
 - `hardened` serves the same routes the careful way: input HTML-escaped,
   no database errors, no secrets, no version headers.
@@ -45,6 +48,21 @@ def answer(lab: Lab, request: web.Request) -> web.Response:
     lab.requests.append(f'{request.method} {request.path_qs}')
     vulnerable = lab.mode == 'vulnerable'
     headers = {'X-Powered-By': 'PHP/5.4.1', 'Server': 'Apache/2.2.15'} if vulnerable else {}
+
+    origin = request.headers.get('Origin')
+
+    if vulnerable and origin:
+        headers = {**headers, 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true'}
+
+    if vulnerable and request.path == '/.git/config':
+        return web.Response(text='[core]\n\trepositoryformatversion = 0\n\tfilemode = true\n\tbare = false\n[remote "origin"]\n\turl = git@example.com:app.git\n', headers=headers)
+
+    if vulnerable and request.path == '/.env':
+        return web.Response(text='APP_ENV=production\nAPP_DEBUG=false\nAPP_KEY=base64:QmFzZTY0U2VjcmV0S2V5\nDB_CONNECTION=mysql\nDB_PASSWORD=s3cr3t-pass\n', headers=headers)
+
+    if vulnerable and request.path.rstrip('/') == '/files':
+        listing = '<html><head><title>Index of /files</title></head><body><h1>Index of /files</h1><pre><a href="../">Parent Directory</a>\n<a href="backup.zip">backup.zip</a>\n<a href="notes.txt">notes.txt</a>\n</pre></body></html>'
+        return web.Response(text=listing, content_type='text/html', headers=headers)
 
     if request.path == '/api/user':
         body: Dict[str, Any] = {'user': {'id': 7, 'name': 'lab'}}
