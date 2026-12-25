@@ -11,6 +11,7 @@ with only the matches of that place.
 import asyncio
 import copy
 import re
+import time
 
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urlsplit, urlunsplit
@@ -18,6 +19,7 @@ from urllib.parse import urlsplit, urlunsplit
 from app.core.findings.weakness import weakness_of
 from app.core.scanners.injection import expand_injection_paths
 from app.core.scanners.signature_scanner import SignatureScanner
+from app.core.scanners.timing import control_url, is_timing_signature, reproduced
 from app.engines.base import Engine, FindingReport, ScanContext
 from app.engines.http import ScanStopped
 from app.engines.registry import engine_registry
@@ -154,8 +156,29 @@ class SignatureEngine(Engine):
                 elif result.get('matched'):
                     state['matched'] += 1
                     places = by_place(result.get('results', []))
+                    timing = is_timing_signature(definition)
 
                     for matches in places[:MAX_PLACES]:
+                        if timing:
+                            try:
+                                keep, confirmation = await self._confirm_timing(context, matches)
+
+                            except ScanStopped:
+                                await context.report(self._finding(entry, matches))
+
+                                raise
+
+                            if not keep:
+                                await context.log(f'{definition.get("id")}: the delay did not follow the payload at {strip_query(str(matches[0].get("url")))}; not reported', 'info')
+
+                                continue
+
+                            if confirmation is not None:
+                                matches[0]['timing'] = confirmation
+
+                                if confirmation.get('reproduced'):
+                                    matches[0]['confidence'] = 'firm'
+
                         await context.report(self._finding(entry, matches))
 
                     if len(places) > MAX_PLACES:
@@ -177,6 +200,78 @@ class SignatureEngine(Engine):
             'errors':     state['errors'],
             'skipped':    state['skipped'],
         }
+
+    async def _confirm_timing(self, context: ScanContext, matches: List[Dict[str, Any]]) -> Tuple[bool, Optional[Dict[str, Any]]]:
+        """
+        Time a matched place with the payload and with a harmless control,
+        and decide whether the delay follows the payload.
+
+        A control cannot always be built (the payload went to a header or
+        a body, or the method is not GET) and a request may not answer; in
+        those cases the finding is kept as it stands, unconfirmed.
+
+        Args:
+            context: Shared scan context, for its paced and scoped client.
+            matches: The matches of one place.
+
+        Returns:
+            Whether to keep the finding, and the timing of the two
+            requests when they were made (None when none was).
+        """
+
+        first = matches[0]
+
+        if str(first.get('method') or 'GET').upper() != 'GET':
+            return True, None
+
+        url = str(first.get('url') or '')
+        control = control_url(url, first.get('payload'))
+
+        if control is None:
+            return True, None
+
+        with_payload = await self._timed(context, url)
+        baseline = await self._timed(context, control)
+
+        if with_payload is None or baseline is None:
+            return True, None
+
+        confirmed = reproduced(with_payload, baseline)
+
+        return confirmed, {
+            'with_payload': round(with_payload, 2),
+            'control':      round(baseline, 2),
+            'reproduced':   confirmed,
+        }
+
+    @staticmethod
+    async def _timed(context: ScanContext, url: str) -> Optional[float]:
+        """
+        Seconds one GET to a URL took, or None when it did not answer.
+
+        Args:
+            context: Shared scan context.
+            url: The URL to request.
+
+        Returns:
+            Wall-clock seconds, or None.
+        """
+
+        start = time.monotonic()
+
+        try:
+            response = await context.http.request('GET', url)
+
+        except ScanStopped:
+            raise
+
+        except Exception:
+            return None
+
+        if response.get('error') and not response.get('status_code'):
+            return None
+
+        return time.monotonic() - start
 
     @staticmethod
     def _finding(entry: Dict[str, Any], matches: List[Dict[str, Any]]) -> FindingReport:
@@ -215,6 +310,9 @@ class SignatureEngine(Engine):
         if metadata.get('limitations'):
             evidence['limitations'] = str(metadata['limitations']).strip()[:2000]
 
+        if matches and matches[0].get('timing'):
+            evidence['timing'] = matches[0]['timing']
+
         title = str(definition.get('name') or definition.get('id'))
         description = (definition.get('description') or '').strip() or None
         remediation = metadata.get('remediation')
@@ -238,7 +336,7 @@ class SignatureEngine(Engine):
             remediation  = remediation,
             cwe_id       = metadata.get('cwe_id'),
             evidence     = evidence,
-            confidence   = metadata.get('confidence'),
+            confidence   = (matches[0].get('confidence') if matches else None) or metadata.get('confidence'),
 
             affected_parameter = parameter_of(matches),
         )

@@ -20,6 +20,14 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- **A time-based finding is confirmed before it is reported.** A check that
+  reports an injection because one request was slow would report a slow page
+  the same way. The scanner now asks a second time: it sends the same request
+  again and a control that carries a harmless value in place of the delaying
+  payload, and keeps the finding only when the delay follows the payload —
+  slow with it, quick without it. A confirmed one is marked firm and carries
+  both timings as evidence; a page that is merely slow is no longer reported
+  ([Scans](../guides/scans.md)).
 - **An authenticated scan no longer logs itself out.** A scan given a
   session used to crawl straight into the sign-out link and test the rest
   of the site as a stranger. It now tells from the site's own answers which
