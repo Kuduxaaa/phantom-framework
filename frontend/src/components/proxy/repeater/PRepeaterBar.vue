@@ -20,6 +20,7 @@ import { useFindingFromFlow } from '@/composables/useFindingFromFlow'
 import { useRepeaterSend } from '@/composables/useRepeaterSend'
 import { useRepeaterTabs } from '@/composables/useRepeaterTabs'
 import { useRepeaterStore } from '@/stores/repeater'
+import { requestTarget } from '@/utils/repeaterTarget'
 
 interface Props {
   canSend: boolean
@@ -69,7 +70,7 @@ function errorOf(id: number): string | null {
     <span class="p-repeater__spacer" />
 
     <template v-if="store.active && store.activeDetail">
-      <PRepeaterHistory :count="store.active.send_count" />
+      <PRepeaterHistory :count="store.active.send_count" :target="requestTarget(store.activeDetail).text" />
 
       <PRepeaterSettings
         :tab="store.activeDetail"

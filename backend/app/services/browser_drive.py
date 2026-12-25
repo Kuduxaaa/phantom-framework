@@ -438,6 +438,7 @@ class BrowserDriveService(BaseService):
             if in_agent_call() and (not workspace.scope.allows(url) or await resolved_refusal(workspace.scope, extract_host(url))):
                 raise ScopeViolationError(extract_host(url), workspace.name)
 
+        await self.container.engagement.precheck(workspace, 'browse', extract_host(url))
         seat = await self._seat(name, create=True)
 
         if not in_agent_call():

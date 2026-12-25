@@ -161,6 +161,22 @@ def test_an_agent_drives_the_browser(headless) -> None:  # noqa: F811
             client.delete(f'{API}/browser')
 
 
+def test_a_refused_proof_starts_nothing(headless) -> None:  # noqa: F811
+    client, _settings = headless
+    client.patch(f'{API}/workspace', json={'name': 'Lab', 'target_domain': '127.0.0.1'})
+
+    finding = client.post(f'{API}/findings', json={
+        'target_id': target(client, '127.0.0.1')['id'], 'title': 'Reflected script', 'affected_url': 'http://127.0.0.1:9/echo?q=1', 'affected_parameter': 'q', 'cwe_id': 'CWE-79',
+    }).json()
+
+    assert client.put(f'{API}/engagement', json={'active_testing': False}).status_code == 200
+
+    refused = client.post(f'{API}/findings/{finding["id"]}/browser-proof')
+
+    assert 'Active testing is turned off' in refused.text
+    assert client.get(f'{API}/browser').json()['sessions'] == []
+
+
 def test_accounts_have_sessions_of_their_own(headless) -> None:  # noqa: F811
     client, _settings = headless
     client.patch(f'{API}/workspace', json={'name': 'Lab', 'target_domain': '127.0.0.1'})

@@ -72,13 +72,15 @@ export function prettyMarkup(text: string): string {
 }
 
 /**
- * Decode `a=1&b=two` into one `name = value` line per field.
+ * The decoded fields of `a=1&b=two`, in order.
  */
-export function prettyForm(text: string): string {
+export function formFields(text: string): { name: string; value: string }[] {
   return text
     .split('&')
     .map((pair) => {
-      const [name = '', value = ''] = pair.split('=')
+      const at = pair.indexOf('=')
+      const name = at < 0 ? pair : pair.slice(0, at)
+      const value = at < 0 ? '' : pair.slice(at + 1)
       const decode = (part: string): string => {
         try {
           return decodeURIComponent(part.replace(/\+/g, ' '))
@@ -87,7 +89,13 @@ export function prettyForm(text: string): string {
         }
       }
 
-      return `${decode(name)} = ${decode(value)}`
+      return { name: decode(name), value: decode(value) }
     })
-    .join('\n')
+}
+
+/**
+ * Decode `a=1&b=two` into one `name = value` line per field.
+ */
+export function prettyForm(text: string): string {
+  return formFields(text).map(({ name, value }) => `${name} = ${value}`).join('\n')
 }

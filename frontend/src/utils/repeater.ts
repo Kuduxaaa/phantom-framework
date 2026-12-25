@@ -255,6 +255,20 @@ export function pathOf(url: string): string {
 }
 
 /**
+ * The site a response came from when the tab now sends somewhere else, so
+ * it is not read as an answer of the new address; null when it is the same.
+ */
+export function otherSource(url: string, target: string): string | null {
+  try {
+    const from = new URL(url).origin
+
+    return URL.canParse(target) && new URL(target).origin === from ? null : from
+  } catch {
+    return null
+  }
+}
+
+/**
  * What a send changed since the one before it, in words.
  */
 export function changeText(send: Pick<SendSummary, 'changes'>): string {

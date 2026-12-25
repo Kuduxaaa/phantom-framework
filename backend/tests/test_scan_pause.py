@@ -133,3 +133,46 @@ def test_paused_scan_can_be_cancelled(client: TestClient, workspace: dict, slow_
     assert client.post(f'{path}/pause').json()['status'] == 'paused'
     assert client.post(f'{path}/cancel').status_code == 200
     assert wait(client, path, TERMINAL)['status'] == 'cancelled'
+
+
+def test_a_pause_tells_the_progress_the_throttle_held_back() -> None:
+    """
+    Progress events are throttled, so the last one may lag behind; a pause
+    sends what is stored, and a step that ends while paused is told at once.
+    """
+
+    import asyncio
+
+    from types import SimpleNamespace
+
+    from app.runtime.scan_runner import RunState, ScanRunner
+
+    told: List[tuple] = []
+
+    async def emit(event: str, data: dict) -> None:
+        told.append((event, data.get('done')))
+
+    async def nothing(*_args) -> None:
+        return None
+
+    async def go() -> None:
+        runner = ScanRunner.__new__(ScanRunner)
+        runner._bus = SimpleNamespace(emit=emit)
+        runner._store_status = runner._log = runner._announce_scan = nothing
+        state = RunState(scan_id=1)
+        state.scan = SimpleNamespace(pause=lambda: None)
+        state.task = asyncio.ensure_future(asyncio.sleep(5))
+        runner._states = {1: state}
+
+        for done in range(5):
+            await runner._progress(state, 'signature', done, 27)
+
+        assert told == [('scan.progress', 0)]
+        assert await runner.pause(1)
+
+        await runner._progress(state, 'signature', 5, 27)
+        state.task.cancel()
+
+    asyncio.run(go())
+
+    assert told[1:] == [('scan.progress', 4), ('scan.progress', 5)]

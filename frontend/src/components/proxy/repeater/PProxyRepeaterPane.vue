@@ -29,6 +29,7 @@ import { useIntruderStore } from '@/stores/intruder'
 import { useRepeaterStore } from '@/stores/repeater'
 import { escapeTemplate } from '@/utils/intruder'
 import { parseRepeaterRequest, targetHost, type Parsed } from '@/utils/repeater'
+import { requestTarget } from '@/utils/repeaterTarget'
 
 interface Props {
   visible: boolean
@@ -188,6 +189,7 @@ defineExpose({ open, openRaw, count })
         :result="store.results[detail.id]"
         :sending="sender.activeSending.value"
         :viewing="history.viewing.value"
+        :target="requestTarget(detail).text"
         @compare="compare"
         @back="history.close()"
       />

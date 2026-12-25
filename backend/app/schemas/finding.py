@@ -93,6 +93,9 @@ class FindingCreate(Schema):
         if value and re.match(r'\s*(?:javascript|data|vbscript)\s*:', value, re.IGNORECASE):
             raise ValueError('An affected URL cannot be a javascript:, data: or vbscript: URL')
 
+        if value and '://' not in value and re.search(r'\s', value.strip()):
+            raise ValueError('An affected URL is an address such as https://example.com/path, or a path')
+
         return value
 
 

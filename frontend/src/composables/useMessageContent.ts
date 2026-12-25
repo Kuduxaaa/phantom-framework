@@ -15,7 +15,7 @@ import { computed, ref, type Ref } from 'vue'
 import type { MessageBody } from '@/api/types'
 import { useUiStore } from '@/stores/ui'
 import { applyMarks } from '@/utils/marks'
-import { maskPieces, maskText } from '@/utils/secrets'
+import { findFormSecrets, findSecrets, maskPieces, maskText, mergeSpans, type SecretSpan } from '@/utils/secrets'
 import { paramRows } from '@/utils/viewer/fields'
 import { boundaryOf } from '@/utils/viewer/multipart'
 import {
@@ -163,7 +163,24 @@ export function useMessageContent(source: MessageSource, model: Ref<string>) {
 
   const tokens = computed<Token[]>(() => applyMarks(baseTokens.value, source.marks))
 
-  const masked = computed(() => maskPieces(tokens.value))
+  /**
+   * Secrets of the text on screen. The Pretty text of a form ends with its
+   * decoded fields, which only their names tell apart.
+   */
+  function find(text: string): SecretSpan[] {
+    const spans = findSecrets(text)
+
+    if (mode.value !== 'pretty' || language.value !== 'form' || pretty.value === null) {
+      return spans
+    }
+
+    const start = text.length - pretty.value.length
+    const fields = findFormSecrets(bodyText.value).map((span) => ({ ...span, start: span.start + start, end: span.end + start }))
+
+    return mergeSpans([...spans, ...fields])
+  }
+
+  const masked = computed(() => maskPieces(tokens.value, find))
 
   const shown = computed(() => (reveal.value ? tokens.value : masked.value.pieces))
 
@@ -195,7 +212,7 @@ export function useMessageContent(source: MessageSource, model: Ref<string>) {
   async function copy(): Promise<void> {
     const prettyText = pretty.value !== null && source.head ? `${source.head}\n\n${pretty.value}` : pretty.value
     const full = mode.value === 'hex' ? hex.value : mode.value === 'pretty' && prettyText !== null ? prettyText : rawText.value
-    const text = reveal.value || mode.value === 'hex' ? full : maskText(full)
+    const text = reveal.value || mode.value === 'hex' ? full : maskText(full, find)
 
     try {
       await navigator.clipboard.writeText(text)

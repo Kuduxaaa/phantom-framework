@@ -10,6 +10,7 @@
  */
 
 import { defineStore } from 'pinia'
+import { StorageSerializers, useLocalStorage } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
 import { realtime } from '@/api/realtime'
 import { proxyApi, repeaterApi } from '@/api/resources'
@@ -31,6 +32,7 @@ export const useRepeaterStore = defineStore('repeater', () => {
   const tabs = ref<TabSummary[]>([])
   const closed = ref<TabSummary[]>([])
   const activeId = ref<number | null>(null)
+  const remembered = useLocalStorage<number | null>('phantom.repeater.open', null, { serializer: StorageSerializers.number })
   const details = ref<Record<number, TabRead>>({})
   const results = ref<Record<number, TabResult>>({})
   const dirty = ref<Record<number, boolean>>({})
@@ -53,7 +55,10 @@ export const useRepeaterStore = defineStore('repeater', () => {
 
     try {
       tabs.value = await repeaterApi.tabs()
-      await select(tabs.value[tabs.value.length - 1]?.id ?? null)
+
+      const known = tabs.value.find((tab) => tab.id === remembered.value) ?? tabs.value[tabs.value.length - 1]
+
+      await select(known?.id ?? null)
     } catch (error) {
       ui.fail(error)
     } finally {
@@ -74,6 +79,8 @@ export const useRepeaterStore = defineStore('repeater', () => {
     if (id === null) {
       return
     }
+
+    remembered.value = id
 
     if (!details.value[id]) {
       await refreshDetail(id)

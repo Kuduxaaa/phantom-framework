@@ -3,7 +3,7 @@
  * pieces, for the message viewers and the comparer.
  */
 
-import { findSecrets, placeholder } from './secrets'
+import { findSecrets, placeholder, type SecretFinder } from './secrets'
 
 export interface TextPiece {
   text: string
@@ -14,10 +14,11 @@ export interface TextPiece {
  * Mask secrets inside already-highlighted pieces of text. Spans are found
  * on the joined text, so a secret split across pieces is still caught;
  * each masked stretch becomes one `tok-secret` piece with its placeholder.
+ * `find` replaces how they are found.
  */
-export function maskPieces<T extends TextPiece>(pieces: T[]): { pieces: TextPiece[]; count: number } {
+export function maskPieces<T extends TextPiece>(pieces: T[], find: SecretFinder = findSecrets): { pieces: TextPiece[]; count: number } {
   const text = pieces.map((piece) => piece.text).join('')
-  const spans = findSecrets(text)
+  const spans = find(text)
 
   if (!spans.length) {
     return { pieces, count: 0 }

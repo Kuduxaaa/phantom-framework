@@ -9,6 +9,16 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **Passwords in a form are hidden in Pretty too.** The formatted view of a
+  sign-in request showed them; every other view already hid them.
+- **Repeater says where an answer came from.** After the address of a tab
+  changes, the last answer names the address it came from. The tab you had
+  open is open again after a reload.
+- **A refused proof starts nothing.** With active testing off, Prove it in the
+  browser no longer opens the browser and capture before it says no.
+- A paused scan shows its true progress at once, the scan list says how many
+  pages were crawled, the penetration test report says which systems were
+  agreed for testing, and a finding's address has to look like one.
 - **A bug an agent recorded is not recorded again by a scan.** `/product?id=1`
   and `/product` with the parameter `id` are now the same place: the scan
   confirms the finding and adds its proof. A new report says when two chosen

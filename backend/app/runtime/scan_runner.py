@@ -276,6 +276,10 @@ class ScanRunner:
 
         await self._store_status(state.scan)
         await self._log(state, 'warn', 'Scan paused')
+
+        for stage, seen in list(state.progress.items()):
+            await self._progress(state, stage, seen['done'], seen['total'], force=True)
+
         await self._announce_scan(state.scan)
 
         return True
@@ -1034,7 +1038,8 @@ class ScanRunner:
 
     async def _progress(self, state: RunState, stage: str, done: int, total: int, force: bool = False) -> None:
         """
-        Record progress and broadcast it at most every PROGRESS_INTERVAL.
+        Record progress and broadcast it at most every PROGRESS_INTERVAL; at
+        once while paused, when no later event would correct it.
 
         Args:
             state: Run state of the scan.
@@ -1048,7 +1053,7 @@ class ScanRunner:
         state.progress[stage] = {'done': done, 'total': total}
         now = time.monotonic()
 
-        if not force and done < total and now - state.last_progress_emit < PROGRESS_INTERVAL:
+        if not force and not state.paused and done < total and now - state.last_progress_emit < PROGRESS_INTERVAL:
             return
 
         state.last_progress_emit = now

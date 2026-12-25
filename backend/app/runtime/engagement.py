@@ -14,7 +14,7 @@ import asyncio
 
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timezone
-from typing import Any, AsyncIterator, Callable, Dict, Optional, Set
+from typing import Any, AsyncIterator, Callable, Dict, NoReturn, Optional, Set
 
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -208,6 +208,32 @@ class EngagementRuntime:
             await self.record(workspace, operation, host, None)
 
             return rules
+
+        await self._refuse(workspace, operation, host, refused)
+
+    async def precheck(self, workspace: Workspace, operation: str, host: Optional[str]) -> None:
+        """
+        Refuse a job that `authorize` would refuse, before anything is
+        started for it. Counts and records nothing when it may go on.
+
+        Raises:
+            EngagementHaltedError: The emergency stop is on.
+            EngagementRefusedError: The rules refuse it now.
+        """
+
+        rules = rules_from(workspace.engagement)
+
+        await self.prime(rules)
+
+        refused = self.refusal(rules)
+
+        if refused is not None:
+            await self._refuse(workspace, operation, host, refused)
+
+    async def _refuse(self, workspace: Workspace, operation: str, host: Optional[str], refused: Refusal) -> NoReturn:
+        """
+        Record a refusal and raise it.
+        """
 
         await self.record(workspace, operation, host, refused)
 

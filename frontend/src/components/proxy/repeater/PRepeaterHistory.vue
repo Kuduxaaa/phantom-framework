@@ -3,7 +3,8 @@
  * Send history of the active tab, in a popover: each send with its
  * outcome, size, time and when, its request line and what it changed since
  * the send before it, newest first, paged. Choosing a send shows its
- * exact request on the left and its response on the right; a
+ * exact request on the left (a send to another address than the tab has now
+ * shows it whole) and its response on the right; a
  * note can be written on each send.
  */
 
@@ -14,10 +15,11 @@ import { useRepeaterHistory } from '@/composables/useRepeaterHistory'
 import type { SendSummary } from '@/api/repeaterTypes'
 import { formatBytes } from '@/utils/format'
 import { fmtRel } from '@/utils/time'
-import { changeText, pathOf, sendOutcome, tabStatusClass } from '@/utils/repeater'
+import { changeText, otherSource, pathOf, sendOutcome, tabStatusClass } from '@/utils/repeater'
 
 interface Props {
-  count: number
+  count:  number
+  target: string
 }
 
 defineProps<Props>()
@@ -79,7 +81,7 @@ function saveNote(send: SendSummary, value: string): void {
               <span class="p-sends__outcome">{{ sendOutcome(send) }}</span>
               <span class="p-sends__meta">{{ send.response_size !== null ? formatBytes(send.response_size) : '—' }} · {{ send.duration_ms }} ms</span>
               <span class="p-sends__when">{{ fmtRel(new Date(send.sent_at)) }}</span>
-              <span class="p-sends__path">{{ send.method }} {{ pathOf(send.url) }}</span>
+              <span class="p-sends__path">{{ send.method }} {{ otherSource(send.url, target) ? send.url : pathOf(send.url) }}</span>
               <span class="p-sends__changes">{{ changeText(send) }}</span>
             </button>
 

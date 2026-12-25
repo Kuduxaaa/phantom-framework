@@ -122,6 +122,10 @@ watch(() => props.open, (open) => {
   },
 )
 
+watch([identifier, portChoice], () => {
+  error.value = null
+})
+
 function close(): void {
   emit('update:open', false)
 }

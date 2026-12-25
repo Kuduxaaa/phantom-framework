@@ -3,9 +3,11 @@
  * Response card of the Repeater: a past send opened from the history, a
  * refused send's message (out of scope, malformed), the failure of the
  * last send (TLS, network, timeout), the last response, a skeleton while
- * sending, or a hint before the first send.
+ * sending, or a hint before the first send. A response from another
+ * address than the tab sends to now names where it came from.
  */
 
+import { computed } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PMessageView from '@/components/proxy/message/PMessageView.vue'
 import PRequestFailure from '@/components/proxy/PRequestFailure.vue'
@@ -14,19 +16,23 @@ import type { OpenSend } from '@/composables/useRepeaterHistory'
 import type { TabResult } from '@/stores/repeater'
 import { formatBytes } from '@/utils/format'
 import { responseHead } from '@/utils/httpMessage'
+import { otherSource } from '@/utils/repeater'
 
 interface Props {
   result:  TabResult | undefined
   sending: boolean
   viewing: OpenSend | null
+  target:  string
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 
 const emit = defineEmits<{
   compare: [other: 'previous' | 'latest']
   back:    []
 }>()
+
+const source = computed<string | null>(() => (props.result?.flow ? otherSource(props.result.send?.url ?? props.result.flow.url, props.target) : null))
 </script>
 
 <template>
@@ -53,6 +59,8 @@ const emit = defineEmits<{
 
     <template v-else-if="result?.flow">
       <PRequestFailure v-if="result.flow.error" :error="result.flow.error" :host="result.flow.host" answered />
+
+      <p v-if="source" class="p-repeater__source">This answer came from {{ source }}. Send to get one from the new address.</p>
 
       <PMessageView
         :flow-id="result.flow.id"
@@ -85,6 +93,14 @@ const emit = defineEmits<{
 
 .p-repeater__state.is-err {
   color: var(--err);
+}
+
+.p-repeater__source {
+  margin: 0;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 12.5px;
+  color: var(--warn);
 }
 
 .p-repeater__loading {

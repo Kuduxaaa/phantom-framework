@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { flowToRaw, moveTab, NEW_REQUEST, nextActive, parseRepeaterRequest, requestLineIssue, sendOutcome, tabInfo, tabStatusClass, targetHost } from '../repeater'
+import { flowToRaw, moveTab, NEW_REQUEST, nextActive, otherSource, parseRepeaterRequest, requestLineIssue, sendOutcome, tabInfo, tabStatusClass, targetHost } from '../repeater'
 import type { FlowDetail } from '@/api/types'
 import type { SendSummary } from '@/api/repeaterTypes'
 
@@ -140,5 +140,13 @@ describe('requestLineIssue', () => {
   it('completes or separates the version', () => {
     expect(requestLineIssue('GET /aHTTP/1.1\nHost: a.test')?.fixed).toBe('GET /a HTTP/1.1\nHost: a.test')
     expect(requestLineIssue('GET /a\nHost: a.test')?.fixed).toBe('GET /a HTTP/1.1\nHost: a.test')
+  })
+})
+
+describe('otherSource', () => {
+  it('names the site of a response the tab no longer sends to', () => {
+    expect(otherSource('http://127.0.0.1:8198/login', 'http://127.0.0.1:8199')).toBe('http://127.0.0.1:8198')
+    expect(otherSource('http://127.0.0.1:8198/login', 'http://127.0.0.1:8198')).toBeNull()
+    expect(otherSource('https://a.test/x', 'https://a.test:443')).toBeNull()
   })
 })

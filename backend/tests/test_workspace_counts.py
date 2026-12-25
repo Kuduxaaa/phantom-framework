@@ -31,7 +31,7 @@ def test_the_finding_counter_counts_only_open_findings(client: TestClient, works
 def test_a_dangerous_affected_url_is_refused(client: TestClient, workspace: dict) -> None:
     host = target(client, '127.0.0.1')
 
-    for bad in ('javascript:alert(1)', 'JavaScript:alert(1)', ' data:text/html,<script>'):
+    for bad in ('javascript:alert(1)', 'JavaScript:alert(1)', ' data:text/html,<script>', 'not a url'):
         response = client.post(f'{workspace_url()}/findings', json={'target_id': host['id'], 'title': 'XSS', 'affected_url': bad})
 
         assert response.status_code == 422, response.text

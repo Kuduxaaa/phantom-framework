@@ -22,6 +22,7 @@ import { useUiStore } from '@/stores/ui'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { onMenuKey } from '@/utils/menuKey'
 import { requestCollectionMenu, type CollectionRowAction } from '@/utils/menus/collection'
+import { counted } from '@/utils/scanView'
 import PCollectionItems from './PCollectionItems.vue'
 
 const emit = defineEmits<{ opened: [] }>()
@@ -137,7 +138,7 @@ function importFile(event: Event): Promise<void> {
     const row = await collectionsApi.importOne(data)
     openId.value = row.id
     await load()
-    ui.notify(`Imported ${row.item_count.toLocaleString()} requests into ${row.name}`)
+    ui.notify(`Imported ${counted(row.item_count, 'request')} into ${row.name}`)
   })
 }
 
@@ -188,7 +189,7 @@ onUnmounted(stop)
 
       <ul class="p-collections__list" role="listbox" aria-label="Collections">
         <li v-for="row in collections" :key="row.id">
-          <PRowConfirm v-if="confirming === row.id" :message="`Delete ${row.name} and its ${row.item_count} requests?`" @keep="confirming = null" @confirm="remove(row)" />
+          <PRowConfirm v-if="confirming === row.id" :message="`Delete ${row.name} and its ${counted(row.item_count, 'request')}?`" @keep="confirming = null" @confirm="remove(row)" />
           <input
             v-else-if="renaming === row.id"
             v-model="renameText"
@@ -236,7 +237,7 @@ onUnmounted(stop)
         <header class="p-collections__head">
           <div>
             <h1>{{ detail.name }}</h1>
-            <p>{{ detail.description || `${detail.item_count} requests. Open one to send it from a new Repeater tab.` }}</p>
+            <p>{{ detail.description || `${counted(detail.item_count, 'request')}. Open one to send it from a new Repeater tab.` }}</p>
           </div>
           <PButton variant="accent" size="sm" :disabled="!canSave" :title="canSave ? '' : 'Open a Repeater tab first'" @click="saveTab">Save Repeater tab here</PButton>
         </header>

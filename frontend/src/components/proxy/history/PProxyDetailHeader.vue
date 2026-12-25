@@ -105,7 +105,7 @@ async function copyCurl(): Promise<void> {
   <header class="p-detail__head">
     <div class="p-detail__url" :title="maskUrl(`${request.scheme}://${request.host}${request.path}`)">
       <span class="tok-method" :class="`tok-method-${request.method.toLowerCase()}`">{{ request.method }}</span>
-      <span class="p-detail__host">{{ request.host }}</span><span class="p-detail__path">{{ maskUrl(request.path) }}</span>
+      <span class="p-detail__host">{{ [80, 443].includes(request.port) ? request.host : `${request.host}:${request.port}` }}</span><span class="p-detail__path">{{ maskUrl(request.path) }}</span>
     </div>
 
     <div v-if="inline || flags.length" class="p-detail__meta">

@@ -13,11 +13,15 @@
  * that is also highlighted or diffed.
  */
 
+import { formFields } from './httpFormat'
+
 export interface SecretSpan {
   start: number
   end:   number
   kind:  string
 }
+
+export type SecretFinder = (text: string) => SecretSpan[]
 
 const SENSITIVE_HEADER = /^(authorization|proxy-authorization|cookie|set-cookie)$|(token|secret|session|password|passwd|api[-_]?key|auth|credential|signature)/i
 
@@ -165,6 +169,29 @@ export function findSecrets(text: string): SecretSpan[] {
   return mergeSpans(spans)
 }
 
+/**
+ * Credential spans in the Pretty text of a form body. Its `name = value`
+ * lines are decoded, so they are found from the fields themselves: a value
+ * may hold a line break.
+ */
+export function findFormSecrets(body: string): SecretSpan[] {
+  const spans: SecretSpan[] = []
+
+  let offset = 0
+
+  for (const { name, value } of formFields(body)) {
+    const start = offset + name.length + 3
+
+    if (isSensitiveName(name)) {
+      push(spans, start, start + value.length, 'parameter')
+    }
+
+    offset = start + value.length + 1
+  }
+
+  return spans
+}
+
 function decodeSafe(value: string): string {
   try {
     return decodeURIComponent(value.replace(/\+/g, ' '))
@@ -173,7 +200,7 @@ function decodeSafe(value: string): string {
   }
 }
 
-function mergeSpans(spans: SecretSpan[]): SecretSpan[] {
+export function mergeSpans(spans: SecretSpan[]): SecretSpan[] {
   const sorted = [...spans].sort((a, b) => a.start - b.start || b.end - a.end)
   const merged: SecretSpan[] = []
 
@@ -191,10 +218,11 @@ function mergeSpans(spans: SecretSpan[]): SecretSpan[] {
 }
 
 /**
- * Replace every secret in a text with its placeholder.
+ * Replace every secret in a text with its placeholder. `find` replaces
+ * how they are found.
  */
-export function maskText(text: string): string {
-  const spans = findSecrets(text)
+export function maskText(text: string, find: SecretFinder = findSecrets): string {
+  const spans = find(text)
 
   if (!spans.length) {
     return text
