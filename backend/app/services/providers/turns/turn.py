@@ -85,12 +85,12 @@ def standing(token: Any, conversation: Any, role: Any) -> List[str]:
     asks first.
 
     A model given everything runs without asking by default, so its user
-    chose to be asked in this conversation, and nothing is exempt. Team
-    and scan work keeps the exemptions: nobody made that choice there.
+    chose to be asked in this conversation, and nothing is exempt. A
+    scan's work keeps the exemptions: nobody made that choice there.
     """
 
     kept = list(token.auto_approve or [])
-    chosen = role is None and conversation.team_run_id is None and conversation.scan_id is None
+    chosen = role is None and conversation.scan_id is None
 
     if chosen and not conversation.bypass_approvals and matching_preset(GrantSet.parse(token.grants or {})) == 'full_access':
         return []

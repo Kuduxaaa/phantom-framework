@@ -79,7 +79,7 @@ export const sidebar: DefaultTheme.Sidebar = [
     text      : 'Agents and MCP',
     collapsed : false,
     items     : [
-      { text: 'Agent team',               link: '/en/agents/team' },
+      { text: 'Your agents',              link: '/en/agents/team' },
       { text: 'MCP server',               link: '/en/agents/mcp' },
       { text: 'Claude Code',              link: '/en/agents/claude-code' },
       { text: 'Claude Code: troubleshooting', link: '/en/agents/claude-code-troubleshooting' },

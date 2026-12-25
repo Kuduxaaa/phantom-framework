@@ -44,7 +44,7 @@ class ConversationRepository(BaseRepository[AgentConversation]):
         Conversations of a workspace: pinned first, then by last activity.
         """
 
-        query = select(AgentConversation).where(AgentConversation.team_run_id.is_(None), AgentConversation.scan_id.is_(None), AgentConversation.parent_id.is_(None))
+        query = select(AgentConversation).where(AgentConversation.scan_id.is_(None), AgentConversation.parent_id.is_(None))
 
         if criteria.agent_id is not None:
             query = query.where(AgentConversation.agent_id == criteria.agent_id)

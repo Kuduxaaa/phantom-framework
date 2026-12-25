@@ -5,7 +5,7 @@
  */
 
 import { computed, ref, watch } from 'vue'
-import type { Duty, TeamAgent, TeamAgentInput } from '@/api/teamTypes'
+import type { TeamAgent, TeamAgentInput } from '@/api/teamTypes'
 import { skillsApi } from '@/api/resources'
 import type { SkillSummary } from '@/api/skillTypes'
 import PButton from '@/components/atoms/PButton.vue'
@@ -43,13 +43,12 @@ const search = ref<string>('')
 const busy = ref<boolean>(false)
 const error = ref<string | null>(null)
 
-const duty = computed(() => DUTIES.find((item) => item.value === form.value.duty)!)
 const offered = computed(() => {
   const words = search.value.trim().toLowerCase()
 
   return skills.value.filter((skill) => !form.value.skills.includes(skill.id) && `${skill.name} ${skill.summary}`.toLowerCase().includes(words)).slice(0, 40)
 })
-const places = computed(() => [{ value: '', label: 'Same as the team' }, ...providers.items.filter((item) => item.enabled).map((item) => ({ value: String(item.id), label: item.display_name }))])
+const places = computed(() => [{ value: '', label: 'Same as the conversation' }, ...providers.items.filter((item) => item.enabled).map((item) => ({ value: String(item.id), label: item.display_name }))])
 const models = computed(() => {
   const id = form.value.provider_id
   const known = id === null ? [] : providers.models[id] ?? []
@@ -78,14 +77,6 @@ watch(() => form.value.provider_id, (id) => id !== null && void providers.discov
 
 function nameOf(id: string): string {
   return skills.value.find((skill) => skill.id === id)?.name ?? id
-}
-
-function setDuty(value: string): void {
-  form.value.duty = value as Duty
-
-  if (!duty.value.access.includes(form.value.access)) {
-    form.value.access = 'read'
-  }
 }
 
 async function save(): Promise<void> {
@@ -120,7 +111,7 @@ async function save(): Promise<void> {
 
     <PFormField label="Role">
       <div class="p-agent-edit__duties" role="radiogroup" aria-label="Role">
-        <button v-for="item in DUTIES" :key="item.value" type="button" role="radio" :aria-checked="form.duty === item.value" @click="setDuty(item.value)">
+        <button v-for="item in DUTIES" :key="item.value" type="button" role="radio" :aria-checked="form.duty === item.value" @click="form.duty = item.value">
           <strong>{{ item.label }}</strong><span>{{ item.text }}</span>
         </button>
       </div>
@@ -148,8 +139,7 @@ async function save(): Promise<void> {
 
     <div class="p-composer-row">
       <PFormField label="Access" :hint="form.access === 'test' ? 'Read the workspace and send requests in scope. Still asks you first.' : 'Look, but not touch.'">
-        <PSegmented v-if="duty.access.length > 1" v-model="form.access" :options="[{ value: 'read', label: 'Only read' }, { value: 'test', label: 'Read and test' }]" label="Access" />
-        <span v-else class="p-agent-edit__fixed">Only read</span>
+        <PSegmented v-model="form.access" :options="[{ value: 'read', label: 'Only read' }, { value: 'test', label: 'Read and test' }]" label="Access" />
       </PFormField>
       <PFormField label="Model">
         <div class="p-agent-edit__model">
@@ -163,7 +153,7 @@ async function save(): Promise<void> {
 
     <template #footer>
       <PButton variant="ghost" @click="emit('update:open', false)">Cancel</PButton>
-      <PButton variant="accent" :disabled="busy || !form.name.trim()" @click="save">{{ agent ? 'Save' : 'Add to the team' }}</PButton>
+      <PButton variant="accent" :disabled="busy || !form.name.trim()" @click="save">{{ agent ? 'Save' : 'Add agent' }}</PButton>
     </template>
   </PComposer>
 </template>
@@ -245,11 +235,6 @@ async function save(): Promise<void> {
   background: none;
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--fg-subtle);
-}
-
-.p-agent-edit__fixed {
-  font-size: 13.5px;
-  line-height: 32px;
 }
 
 .p-agent-edit__model {

@@ -1110,7 +1110,6 @@ export interface ConversationRead {
   sharing_confirmed_at?: string | null
   allowed_tools?: string[] | null
   bypass_approvals?: boolean
-  team_run_id?: number | null
   scan_id?: number | null
   parent_id?: number | null
   created_by: Participant
@@ -4725,7 +4724,7 @@ export type TaskState = 'queued' | 'delivered' | 'running' | 'awaiting_approval'
 
 export interface TeamAgentCreate {
   name: string
-  duty?: 'coordinator' | 'researcher' | 'verifier' | 'reporter'
+  duty?: 'researcher' | 'verifier'
   about?: string
   prompt?: string
   icon?: string
@@ -4740,7 +4739,7 @@ export interface TeamAgentRead {
   id: number
   key?: string | null
   name: string
-  duty: 'coordinator' | 'researcher' | 'verifier' | 'reporter'
+  duty: 'researcher' | 'verifier'
   about: string
   prompt: string
   icon: string
@@ -4753,7 +4752,7 @@ export interface TeamAgentRead {
 
 export interface TeamAgentUpdate {
   name?: string | null
-  duty?: 'coordinator' | 'researcher' | 'verifier' | 'reporter' | null
+  duty?: 'researcher' | 'verifier' | null
   about?: string | null
   prompt?: string | null
   icon?: string | null
@@ -4762,100 +4761,6 @@ export interface TeamAgentUpdate {
   provider_id?: number | null
   model?: string | null
   enabled?: boolean | null
-}
-
-export interface TeamClaimRead {
-  id: number
-  step_id: number
-  title: string
-  detail: string
-  severity: string
-  steps: string
-  url?: string | null
-  evidence: (Record<string, unknown>)[]
-  state: 'open' | 'confirmed' | 'refuted' | 'inconclusive'
-  reason?: string | null
-  verdict_evidence: (Record<string, unknown>)[]
-  verified_by?: number | null
-  finding_id?: number | null
-}
-
-export interface TeamFinding {
-  finding_id: number
-}
-
-export interface TeamMessageRead {
-  id: number
-  step_id?: number | null
-  sender: string
-  recipient: string
-  text: string
-  created_at: string
-}
-
-export interface TeamRunCreate {
-  goal: string
-  provider_id: number
-  model?: string | null
-  agents?: number[] | null
-  token_limit?: number | null
-  unattended?: boolean
-  confirm_sharing?: boolean
-}
-
-export interface TeamRunRead {
-  id: number
-  goal: string
-  status: 'waiting' | 'running' | 'completed' | 'stopped' | 'failed'
-  phase: string
-  confirmed?: number
-  error?: string | null
-  created_at: string
-  finished_at?: string | null
-  agents: number[]
-  unattended: boolean
-  token_limit: number | null
-  tokens: number
-  report?: string | null
-  steps: TeamStepRead[]
-  claims: TeamClaimRead[]
-  messages: TeamMessageRead[]
-  approvals: ApprovalRead[]
-}
-
-export interface TeamRunSummary {
-  id: number
-  goal: string
-  status: 'waiting' | 'running' | 'completed' | 'stopped' | 'failed'
-  phase: string
-  confirmed?: number
-  error?: string | null
-  created_at: string
-  finished_at?: string | null
-}
-
-export interface TeamSay {
-  text: string
-  to?: string
-}
-
-export interface TeamStepRead {
-  id: number
-  agent_id?: number | null
-  agent_name: string
-  duty: 'coordinator' | 'researcher' | 'verifier' | 'reporter'
-  icon: string
-  kind: 'plan' | 'research' | 'answer' | 'review' | 'verify' | 'report'
-  title: string
-  status: 'waiting' | 'running' | 'completed' | 'stopped' | 'failed'
-  conversation_id?: number | null
-  result?: string | null
-  error?: string | null
-  tokens?: number
-  calls?: number
-  doing?: string | null
-  started_at?: string | null
-  finished_at?: string | null
 }
 
 export interface TestResult {

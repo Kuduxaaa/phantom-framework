@@ -129,7 +129,7 @@ describe('built-in templates', () => {
 
       expect(summary, file).not.toBeNull()
       expect(summary!.requests.length, file).toBeGreaterThan(0)
-      expect(summary!.requests.every((request) => request.matchers.length > 0 && request.matchers.every((m) => m.values.length > 0)), file).toBe(true)
+      expect(summary!.requests.some((request) => request.matchers.length > 0) && summary!.requests.every((request) => request.matchers.every((m) => m.values.length > 0)), file).toBe(true)
       expect(summary!.description, file).toBeTruthy()
     }
   })

@@ -28,7 +28,6 @@ from app.runtime.files import FilesRuntime
 from app.runtime.access import AccessRuntime
 from app.runtime.research import ResearchRuntime
 from app.runtime.recon import ReconRuntime
-from app.runtime.team import TeamRuntime
 from app.runtime.intruder import IntruderRuntime
 from app.runtime.providers import ProviderRuntime
 from app.runtime.proxy_runtime import ProxyRuntime
@@ -68,7 +67,6 @@ class Container:
         browser: The research browser.
         drive: Their sessions, and who drives them.
         recon: The recon runs being carried out.
-        team: Agents working on a goal together.
         oob: Out-of-band callback tokens and the interactions they got.
     """
 
@@ -81,7 +79,6 @@ class Container:
     intruder:        IntruderRuntime
     access:          AccessRuntime
     recon:           ReconRuntime
-    team:            TeamRuntime
     repeater:        RepeaterRuntime
     agents:          AgentRuntime
     bridge:          BridgeRuntime
@@ -188,7 +185,6 @@ class Container:
             agents          = agents,
             bridge          = bridge,
             providers       = providers,
-            team            = TeamRuntime(session_factory, bus, providers, agents),
             files           = FilesRuntime(settings, session_factory, bus),
             safety          = safety,
             engagement      = engagement,
@@ -228,7 +224,6 @@ class Container:
         await self.intruder.recover()
         await self.access.recover()
         await self.recon.recover()
-        await self.team.recover()
         await self.bridge.start()
         await self.providers.start()
 
@@ -239,7 +234,6 @@ class Container:
 
         await self.drive.close()
         await self.browser.close()
-        await self.team.close()
         await self.providers.stop()
         await self.bridge.stop()
         await self.repeater.close()

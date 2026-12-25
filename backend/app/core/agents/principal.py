@@ -45,8 +45,8 @@ class Principal:
             conversation run without asking; set by Phantom per call.
         prompted: Phantom asks the user itself when a call needs approval
             (the built-in agent), so no request is left in Settings.
-        work: Ids of the team work it acts in (`team_run_id`,
-            `team_step_id`), written to the audit with every call.
+        work: Ids of the work it acts in (a called agent, a scan), written
+            to the audit with every call.
     """
 
     kind:        PrincipalKind

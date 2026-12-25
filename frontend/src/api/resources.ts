@@ -22,7 +22,7 @@ import type { BrowserCapture, BrowserCaptureRead, BrowserPage, BrowserSession, B
 import type { BrowserAction, BrowserDrive, BrowserEvidence, BrowserInputEvent, BrowserProof, BrowserResult, BrowserSeat, BrowserStep } from './driveTypes'
 import type { ResearchModel, ResearchModelInput, ScanResearch } from './researchTypes'
 import type { ScanTraffic } from './trafficTypes'
-import type { TeamAgent, TeamAgentInput, TeamRun, TeamRunInput, TeamRunSummary } from './teamTypes'
+import type { TeamAgent, TeamAgentInput } from './teamTypes'
 import type { Observations, TokenChecks } from './observationTypes'
 import type { AssetCounts, AssetDetail, AssetGraph, AssetGraphQuery, AssetImportInput, AssetImportResult, AssetPage, AssetQuery, AssetReview, GraphView, GraphViewState, AssetProvider, ProviderLookupResult, RecheckPlan, RecheckRead } from './assetTypes'
 import type { CollectionDetail, CollectionExport, CollectionItem, CollectionItemInput, RequestCollection } from './collectionTypes'
@@ -238,13 +238,6 @@ export const teamApi = {
   saveAgent: (id: number, input: Partial<TeamAgentInput>) => http.patch<TeamAgent>(`/team/agents/${id}`, input),
   removeAgent: (id: number) => http.delete(`/team/agents/${id}`),
   restore: () => http.post<TeamAgent[]>('/team/agents/restore'),
-  runs: () => http.get<TeamRunSummary[]>(`/team/runs`),
-  start: (input: TeamRunInput) => http.post<TeamRun>(`/team/runs`, input),
-  run: (id: number) => http.get<TeamRun>(`/team/runs/${id}`),
-  stop: (id: number) => http.post<TeamRun>(`/team/runs/${id}/stop`),
-  say: (id: number, text: string, to: string) => http.post<TeamRun>(`/team/runs/${id}/messages`, { text, to }),
-  record: (id: number, claimId: number) => http.post<{ finding_id: number }>(`/team/runs/${id}/claims/${claimId}/finding`),
-  remove: (id: number) => http.delete(`/team/runs/${id}`),
 }
 
 /**

@@ -18,7 +18,6 @@ const shell = {
     findings:   'Findings',
     assets:     'Assets',
     recon:      'Recon',
-    team:       'Team',
     browser:    'Browser',
     signatures: 'Signatures',
     skills:     'Skills',

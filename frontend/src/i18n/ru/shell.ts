@@ -17,7 +17,6 @@ const shell: ShellMessages = {
     findings:   'Находки',
     assets:     'Активы',
     recon:      'Разведка',
-    team:       'Команда',
     browser:    'Браузер',
     signatures: 'Сигнатуры',
     skills:     'Навыки',

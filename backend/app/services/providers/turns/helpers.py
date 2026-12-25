@@ -54,7 +54,7 @@ NEWS = 'The user wrote something new in the conversation that called you. Stop h
 
 class Called:
     """
-    What a turn is for when an agent was called (see `runtime.team.Role`).
+    What a turn is for when an agent was called.
     """
 
     specs: Tuple[ToolSpec, ...] = ()

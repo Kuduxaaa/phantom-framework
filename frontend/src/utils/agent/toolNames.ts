@@ -88,18 +88,12 @@ function verbOf(name: string): { verb: Verb; rest: string[] } | null {
 }
 
 /**
- * Names whose plain words the verb/noun rule would not get right: team
- * functions and calling one of the user's agents.
+ * Names whose plain words the verb/noun rule would not get right, such
+ * as calling one of the user's agents.
  */
 const NAMED: Record<string, { label: string; icon: IconName }> = {
   agent_call:            { label: 'Call agent', icon: 'agent' },
   jwt_check:             { label: 'Check token', icon: 'key' },
-  team_assign:           { label: 'Hand out tasks', icon: 'agent' },
-  team_board:            { label: 'Read the board', icon: 'layers' },
-  claim_submit:          { label: 'Hand in a claim', icon: 'bug' },
-  claim_verdict:         { label: 'Decide on a claim', icon: 'shield' },
-  team_message:          { label: 'Message the team', icon: 'compose' },
-  team_ask:              { label: 'Ask a teammate', icon: 'agent' },
   flow_replay:           { label: 'Send request', icon: 'send' },
   flow_clear:            { label: 'Clear captured traffic', icon: 'trash' },
   flow_prune_apply:      { label: 'Delete old traffic', icon: 'trash' },

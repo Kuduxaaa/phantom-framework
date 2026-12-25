@@ -9,6 +9,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Agent
 
+- **The Team page is gone.** Goals belong in a conversation, where you call an agent with `@` ([Your agents](../agents/team.md)). Researcher and Verifier stay; Coordinator and Reporter, which only worked on that page, go unless you changed them, and an agent of yours with one of those roles becomes a researcher that only reads. Updating deletes past team runs with their claims and reports; their conversations move to the archive, and recorded findings stay. `/api/v1/team/runs` no longer exists.
 - The message field has more room: whether the agent runs without asking is an amber shield instead of a wide chip (hover for the words, click to be asked again), and the model's name takes less width. A model Phantom runs is called Phantom in the conversation, not by the name of its connection.
 - When the agent confirms a vulnerability and is allowed to record findings, it now saves it with its proof and links the requests that show it, so what it proves joins the findings and reports instead of staying in the conversation.
 
@@ -373,7 +374,7 @@ migrations by itself; see the [release process](./releases.md).
   already had rules it stays on ([Scope](../guides/workspace.md#scope-rules)).
 - **Agent team**: agents with a role, a prompt and skills of your choosing
   split a goal, check each other's claims and write the report. Call one
-  from any conversation with `@` ([Agent team](../agents/team.md)).
+  from any conversation with `@` ([Your agents](../agents/team.md)).
 - **An agent can use the browser.** Watch it live, take over when you like,
   and approve anything that submits, buys or deletes
   ([Research browser](../guides/research-browser.md)).

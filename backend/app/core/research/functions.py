@@ -9,7 +9,6 @@ from pydantic import BaseModel, Field, StringConstraints, ValidationError, model
 
 from app.agents.providers.types import ToolSpec
 from app.core.research.proof import Expect
-from app.core.team.functions import flattened
 
 
 LOOK = 'look'
@@ -29,6 +28,26 @@ Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max
 HeaderName = Annotated[str, StringConstraints(min_length=1, max_length=256, pattern=r'^[A-Za-z0-9!#$%&\'*+.^_`|~-]+$')]
 
 HeaderValue = Annotated[str, StringConstraints(max_length=8192, pattern=r'^[^\r\n]*$')]
+
+
+def flattened(model: type) -> Dict[str, Any]:
+    """
+    A model's JSON schema without `$ref`, which some providers refuse.
+    """
+
+    schema = model.model_json_schema()
+    shared = schema.pop('$defs', {})
+
+    def walk(value: Any) -> Any:
+        if isinstance(value, dict):
+            if '$ref' in value:
+                return walk(shared[value['$ref'].rsplit('/', 1)[-1]])
+
+            return {key: ({name: walk(item) for name, item in part.items()} if key == 'properties' else walk(part)) for key, part in value.items() if key != 'title' or not isinstance(part, str)}
+
+        return [walk(item) for item in value] if isinstance(value, list) else value
+
+    return {'properties': {}, **walk(schema)}
 
 
 class Basis(BaseModel):

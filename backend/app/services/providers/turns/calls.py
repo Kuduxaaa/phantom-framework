@@ -213,7 +213,7 @@ async def run_call(context: CallContext, call: ToolCall) -> Tuple[str, bool]:
         return await publish_plan(context, call), False
 
     if context.role is not None and context.role.takes(call.name):
-        return await team_call(context, call)
+        return await role_call(context, call)
 
     if context.helpers is not None and context.helpers.takes(call.name):
         return await context.helpers.call(call.arguments or {})
@@ -296,10 +296,10 @@ async def run_call(context: CallContext, call: ToolCall) -> Tuple[str, bool]:
     return await record(context, call.name, outcome), not outcome.ok
 
 
-async def team_call(context: CallContext, call: ToolCall) -> Tuple[str, bool]:
+async def role_call(context: CallContext, call: ToolCall) -> Tuple[str, bool]:
     """
-    A call to the team: it changes the team's board only, so nobody is
-    asked; it is shown and audited like any other call.
+    A function that belongs to the work itself (a scan's research), so
+    nobody is asked; it is shown and audited like any other call.
     """
 
     await context.bridge.post(context.conversation, MessageType.TOOL_CALL, f'{call.name} {shown(call.arguments or {})}', context.task_id)

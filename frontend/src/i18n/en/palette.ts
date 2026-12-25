@@ -28,7 +28,6 @@ const palette = {
     targets:    'Go to Targets',
     findings:   'Go to Findings',
     recon:      'Go to Recon',
-    team:       'Go to Team',
     programs:   'Go to Programs',
     browser:    'Go to Browser',
     scans:      'Go to Scans',

@@ -225,7 +225,6 @@ export type ViewKey =
   | 'assets'
   | 'recon'
   | 'browser'
-  | 'team'
   | 'programs'
   | 'scans'
   | 'signatures'

@@ -39,7 +39,6 @@ def conversation_read(conversation: AgentConversation, public: Dict[int, str]) -
         sharing_confirmed_at = conversation.sharing_confirmed_at,
         allowed_tools        = conversation.allowed_tools,
         bypass_approvals     = bool(conversation.bypass_approvals),
-        team_run_id          = conversation.team_run_id,
         scan_id              = conversation.scan_id,
         parent_id            = conversation.parent_id,
         created_by           = participant(conversation.created_by_kind, conversation.created_by_agent_id, public),

@@ -1,7 +1,7 @@
 """
 The user's agents called from a conversation: with `@` by the user, by the
 model itself, never with more rights than the caller, approvals in the
-calling conversation, and stopping both together.
+calling conversation, stopping both together, and the agents' settings.
 """
 
 import asyncio
@@ -13,12 +13,20 @@ import pytest
 
 from fastapi.testclient import TestClient
 
+from app.agents.providers.types import DoneEvent, TextDelta, ToolCall, ToolCallEvent, UsageEvent
 from app.core.team.mentions import mentioned
 from tests.provider_support import BRIDGE, ScriptedAdapter, approvals, create_provider, install, set_grants, workspace_of, wait_for
-from tests.test_team import call, say
 
 
-NAMES = ('Coordinator', 'Researcher', 'Verifier', 'Reporter')
+NAMES = ('Researcher', 'Verifier')
+
+
+def say(text: str) -> List[Any]:
+    return [TextDelta(text), UsageEvent(10, 5), DoneEvent()]
+
+
+def call(name: str, **arguments: Any) -> List[Any]:
+    return [ToolCallEvent(ToolCall(f'call-{name}', name, arguments)), UsageEvent(10, 5), DoneEvent()]
 
 
 class Chat(ScriptedAdapter):
@@ -151,3 +159,17 @@ def test_stopping_the_conversation_stops_the_agent(client: TestClient) -> None:
     assert client.post(f'{BRIDGE}/tasks/{turns[talk_id].task_id}/cancel', json={}).status_code == 200
 
     wait_for(lambda: not turns or None, timeout=25)
+
+
+def test_agents_can_be_made_changed_and_removed(client: TestClient) -> None:
+    base = '/api/v1/team/agents'
+    starters = client.get(base).json()
+
+    assert [item['name'] for item in starters] == ['Researcher', 'Verifier']
+    assert client.post(base, json={'name': 'researcher'}).status_code == 422 and client.post(base, json={'name': 'Ana', 'duty': 'reporter'}).status_code == 422
+
+    changed = client.patch(f'{base}/{starters[0]["id"]}', json={'name': 'Mira', 'icon': 'bug', 'access': 'read'}).json()
+
+    assert (changed['name'], changed['icon'], changed['access']) == ('Mira', 'bug', 'read')
+    assert client.delete(f'{base}/{starters[1]["id"]}').status_code == 204
+    assert sorted(item['name'] for item in client.post(f'{base}/restore').json()) == ['Researcher', 'Verifier']

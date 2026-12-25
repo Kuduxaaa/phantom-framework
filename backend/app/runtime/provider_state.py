@@ -32,7 +32,7 @@ class TurnHandle:
         task_id: The Bridge task tracking it, once created.
         wake: Set whenever the Bridge changes (approvals, cancellation).
         job: The asyncio task running it.
-        role: What the turn is for when it is one step of a team.
+        role: What the turn is for when a called agent or a scan works in it.
         answer: The text the turn ended with.
         failure: Why it ended without one.
     """

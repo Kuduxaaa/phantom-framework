@@ -29,7 +29,6 @@ const palette: PaletteMessages = {
     targets:    'Открыть цели',
     findings:   'Открыть находки',
     recon:      'Открыть разведку',
-    team:       'Открыть команду',
     programs:   'Открыть программы',
     browser:    'Открыть браузер',
     scans:      'Открыть сканирования',

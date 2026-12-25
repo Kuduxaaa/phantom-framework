@@ -89,7 +89,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
     text      : 'Агенты и MCP',
     collapsed : false,
     items     : [
-      { text: 'Команда агентов',           link: '/ru/agents/team' },
+      { text: 'Ваши агенты',               link: '/ru/agents/team' },
       { text: 'MCP-сервер',                        link: '/ru/agents/mcp' },
       { text: 'Claude Code',                       link: '/ru/agents/claude-code' },
       { text: 'Claude Code: устранение неполадок', link: '/ru/agents/claude-code-troubleshooting' },

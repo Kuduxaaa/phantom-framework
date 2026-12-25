@@ -183,10 +183,6 @@ export const useAgentConversationsStore = defineStore('agentConversations', () =
    * Put a created or changed conversation where it belongs.
    */
   function upsert(conversation: Conversation): void {
-    if (conversation.team_run_id) {
-      return
-    }
-
     items.value = items.value.filter((item) => item.id !== conversation.id)
     archived.value = archived.value.filter((item) => item.id !== conversation.id)
 

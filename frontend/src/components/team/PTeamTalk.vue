@@ -15,7 +15,6 @@ import { maskText } from '@/utils/secrets'
 
 interface Props {
   conversationId: number | null
-  error?:         string | null
 }
 
 const props = defineProps<Props>()
@@ -89,7 +88,7 @@ onBeforeUnmount(off)
       <p v-if="row.call" class="p-talk__call"><PIcon name="chevron-right" :size="11" /><strong>{{ row.call }}</strong><span>{{ maskText(row.text) }}</span></p>
       <PProseText v-else :text="row.text" />
     </template>
-    <p v-if="loaded && !shown.length" class="p-talk__none">{{ error ?? 'Not a word yet.' }}</p>
+    <p v-if="loaded && !shown.length" class="p-talk__none">Not a word yet.</p>
   </div>
 </template>
 

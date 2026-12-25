@@ -852,23 +852,19 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
-        name   = 'Agent team',
+        name   = 'Your agents',
         rest   = (
             'GET /team/agents', 'POST /team/agents', 'POST /team/agents/restore', 'PATCH /team/agents/{agent_id}', 'DELETE /team/agents/{agent_id}',
-            'GET /team/runs', 'POST /team/runs', 'GET /team/runs/{run_id}',
-            'POST /team/runs/{run_id}/stop', 'POST /team/runs/{run_id}/messages',
-            'POST /team/runs/{run_id}/claims/{claim_id}/finding', 'DELETE /team/runs/{run_id}',
         ),
         gui    = (
             'teamApi.agents', 'teamApi.addAgent', 'teamApi.restore', 'teamApi.saveAgent', 'teamApi.removeAgent',
-            'teamApi.runs', 'teamApi.start', 'teamApi.run', 'teamApi.stop', 'teamApi.say', 'teamApi.record', 'teamApi.remove',
         ),
-        tests  = ('test_team.py',),
+        tests  = ('test_called_agents.py',),
         policy = (
-            'User-only: agents never create, change or start other agents. Inside a run each agent holds the least of the model grants, the ceiling of its duty and the access '
-            'the user chose; approvals, scope, engagement rules and the emergency stop hold as in a chat, and every call is audited with its run and step'
+            'User-only: agents never create or change other agents. A called agent holds the least of its caller\'s grants, the ceiling of its duty and the access '
+            'the user chose; approvals wait in the calling conversation, scope, engagement rules and the emergency stop hold as in a chat, and every call is audited'
         ),
-        notes  = (('mcp', 'agents of a run talk through functions of their own (team_assign, claim_submit, claim_verdict, ...)'), ('gui', 'Team page; Settings > AI & Agents > Team')),
+        notes  = (('mcp', 'called from a conversation with agent_call'), ('gui', '@ in a conversation; Settings > AI & Agents > Agents')),
     ),
     Capability(
         name   = 'Observations (what recorded traffic shows)',

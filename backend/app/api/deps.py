@@ -313,10 +313,10 @@ def observation_service(session: SessionDep, container: ContainerDep) -> Observa
 
 def team_service(session: SessionDep, container: ContainerDep) -> TeamService:
     """
-    Provide the agent team service.
+    Provide the service of the user's agents.
     """
 
-    return TeamService(session, container.bus, container.team)
+    return TeamService(session, container.bus)
 
 
 def comparer_service(session: SessionDep, container: ContainerDep) -> ComparerService:

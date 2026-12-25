@@ -76,12 +76,6 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/ProgramsView.vue'),
   },
   {
-    path: '/team/:id(\\d+)?',
-    name: 'team',
-    meta: { title: 'Team' },
-    component: () => import('@/views/TeamView.vue'),
-  },
-  {
     path: '/browser',
     name: 'browser',
     meta: { title: 'Browser' },

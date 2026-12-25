@@ -181,7 +181,7 @@ class ProviderRuntime:
             select(AgentConversation.id, AiProvider.id)
             .join(AgentMessage, AgentMessage.conversation_id == AgentConversation.id)
             .join(AiProvider, AiProvider.agent_id == AgentConversation.agent_id)
-            .where(AgentMessage.sender_kind == 'user', AgentMessage.delivery == Delivery.QUEUED.value, AgentMessage.type.in_(TURN_TYPES), AgentConversation.team_run_id.is_(None), AgentConversation.scan_id.is_(None), AgentConversation.parent_id.is_(None))
+            .where(AgentMessage.sender_kind == 'user', AgentMessage.delivery == Delivery.QUEUED.value, AgentMessage.type.in_(TURN_TYPES), AgentConversation.scan_id.is_(None), AgentConversation.parent_id.is_(None))
             .distinct()
         )
 
@@ -204,7 +204,7 @@ class ProviderRuntime:
 
     def launch(self, conversation_id: int, provider_id: int, role: Optional[Any] = None) -> TurnHandle:
         """
-        Run one turn in the background, as one step of a team with `role`.
+        Run one turn in the background, as an agent's or a scan's work with `role`.
         """
 
         handle = TurnHandle(conversation_id=conversation_id, provider_id=provider_id, role=role)

@@ -14,19 +14,16 @@
 - [x] Add model selection, token budgets, usage metrics, per-task cost estimation and opt-out controls. — Per-conversation model, per-conversation and per-day token budgets (`budget_exceeded` before the model is called), usage by provider, day and conversation with estimated cost in Settings, and providers can be disabled or removed (`test_provider_runtime.py`, `test_provider_api.py`).
 - [x] Make AI optional: the core workspace remains usable without a model connection. — Every module works with no provider or agent connected; agents and providers are added from AI & Agents only when wanted, and the backend and interface suites run without any model.
 
-### TEAM — Specialised agents on one investigation [P1]
+### TEAM — Agents called for one piece of work [P1]
 
-Several agents work on one research goal, each with a role, its own
-permissions and its own conversation with the model.
+An agent is called from a conversation with `@`, or by the model that
+answers it. A separate page where several agents split a goal was built and
+removed: it repeated the conversation with a second set of controls.
 
-- [x] Coordinator: turns the user's goal into tasks, assigns them and decides what is done. — [Agent team](../agents/team.md) (`app/runtime/team.py`, `test_team.py`).
-- [x] Researcher: investigates with the proxy history, the browser, recon and testing tools. — `test_team.py`.
-- [x] Verifier: reproduces each result from its evidence alone, without seeing the Researcher's reasoning, and confirms or rejects it. — A fresh conversation with the claim, its evidence and its steps only (`test_team.py`).
-- [x] Reporter: writes the report from verified evidence only, and cannot send traffic. — `test_team.py`.
-- [x] A shared research context: goal, scope, assets, evidence, findings and open questions, readable by every role. — The board of a run: tasks, claims, verdicts and messages (`test_team.py`).
-- [x] Permissions isolated per role and never wider than the user's grant; no agent can widen its own or another's. — The least of the grant, the role and the chosen access (`app/core/team/duties.py`, `test_team.py`).
-- [x] One audit trail of the investigation: who did what, with which permission, on what evidence, and who approved it. — Every step keeps its calls, approvals and evidence, and calls are in the agent audit (`test_team.py`).
-- [ ] Budgets for the whole investigation, a visible plan, and pause, redirect and stop at any time, including the emergency stop. — *Progress:* an optional token limit, the visible plan, messages to the team, stop and the emergency stop are done; pausing a run is not.
+- [x] Researcher: investigates with the proxy history, the browser, recon and testing tools. — [Your agents](../agents/team.md) (`app/services/providers/turns/helpers.py`, `test_called_agents.py`).
+- [x] Verifier: takes a claim, repeats it and tries to disprove it. — `test_called_agents.py`.
+- [x] Permissions isolated per role and never wider than the caller's; no agent can widen its own or another's. — The least of the caller, the role and the chosen access (`app/core/team/duties.py`, `test_called_agents.py`).
+- [x] One audit trail: every call is audited, its work is kept in a conversation shown inside the step that called it, and approvals wait in the calling conversation. — `test_called_agents.py`.
 
 ### AGENT-UX — Workspace [P2]
 

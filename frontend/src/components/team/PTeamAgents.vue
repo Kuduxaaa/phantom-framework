@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The agents, as cards: open one to change it, switch it off, or remove
- * it. The four starters can be brought back.
+ * it. The starters can be brought back.
  */
 
 import { onMounted, ref } from 'vue'
@@ -50,11 +50,11 @@ onMounted(() => void act(team.loadAgents))
 <template>
   <section class="p-crew">
     <header>
-      <p>They split the work, argue about it and check each other. You set who they are.</p>
+      <p>Call one in a conversation with @. The agent you talk to can call them too.</p>
       <div>
         <PButton variant="secondary" size="md" @click="edit(null)"><template #icon><PIcon name="plus" :size="13" /></template>New agent</PButton>
         <PMoreMenu label="More">
-          <DropdownMenuItem @select="act(team.restore)">Reset the four starters</DropdownMenuItem>
+          <DropdownMenuItem @select="act(team.restore)">Reset the starters</DropdownMenuItem>
         </PMoreMenu>
       </div>
     </header>

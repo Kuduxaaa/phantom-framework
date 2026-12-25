@@ -3,7 +3,7 @@
  * Settings → AI & Agents: everything AI in one module. A fixed head
  * (title, the Add connection action, the tabs) over a body that is the
  * only thing that scrolls. Tabs: Connections (what needs the user, then
- * model providers and external agents in one list), Agents (the team the user set up), Access (what each may do, and the rules no grant overrides)
+ * model providers and external agents in one list), Agents (the ones a conversation can call), Access (what each may do, and the rules no grant overrides)
  * and Activity (audit trail and model usage).
  *
  * AI access is global: providers and agents work across every workspace.

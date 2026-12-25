@@ -57,7 +57,6 @@ class SafetyService(BaseService):
         """
 
         stopped = {
-            'team':     await self.container.team.cancel_all(),
             'scans':    await self.container.runner.cancel_all(),
             'attacks':  await self.pause_attacks(),
             'repeater': self.container.repeater.cancel_all(),

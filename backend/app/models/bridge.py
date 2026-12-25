@@ -14,8 +14,7 @@ the request. `sender_key` (`user`, `agent:<id>`, `provider:<id>`,
 With a model provider (Phase D) the conversation also keeps the model
 chosen for it and when the user confirmed what is shared with the
 provider; a message's `share_sensitive` records that the user approved
-sending its sensitive references. `team_run_id` marks the conversation of
-one agent of a team (`docs/agents/team.md`); it is listed with its run.
+sending its sensitive references.
 `parent_id` marks the work of an agent called from another conversation,
 which shows it. `scan_id` marks a turn of a scan's research
 (`docs/guides/scan-research.md`); it is listed with its scan.
@@ -45,7 +44,6 @@ class AgentConversation(BaseModel):
     allowed_tools = Column(JSON, nullable=True)
     bypass_approvals = Column(Boolean, nullable=False, default=False, server_default=false())
 
-    team_run_id = Column(Integer, nullable=True)
     scan_id = Column(Integer, nullable=True)
     parent_id = Column(Integer, ForeignKey('agent_conversations.id', ondelete='CASCADE'), nullable=True)
 
