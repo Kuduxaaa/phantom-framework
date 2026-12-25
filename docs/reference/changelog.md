@@ -20,11 +20,13 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
-- **Four more detections, each held to the benchmark.** The signature set
+- **Seven more detections, each held to the benchmark.** The signature set
   gains CORS that reflects a foreign origin while allowing credentials, an
-  exposed `.git/config`, an exposed `.env`, and server directory listings.
-  Every built-in must fire on the deliberately vulnerable test lab and match
-  nothing on the hardened one, so a new check cannot add false positives.
+  exposed `.git/config`, an exposed `.env`, server directory listings, an
+  exposed `phpinfo()` page, a served OpenAPI or Swagger specification, and an
+  open Spring Boot Actuator. Every built-in must fire on the deliberately
+  vulnerable test lab and match nothing on the hardened one, so a new check
+  cannot add false positives.
 - **A time-based finding is confirmed before it is reported.** A check that
   reports an injection because one request was slow would report a slow page
   the same way. The scanner now asks a second time: it sends the same request

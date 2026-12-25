@@ -1,0 +1,46 @@
+id: exposed-phpinfo
+name: Exposed phpinfo() Page
+version: 1.0
+author: Phantom Team
+severity: medium
+info:
+  cwe-id: CWE-200
+  confidence: firm
+  limitations: >
+    Finds a reachable phpinfo() page; it does not judge which of the disclosed settings are sensitive in context.
+description: >
+  Requests common phpinfo() paths. The page discloses the PHP version,
+  loaded modules, paths and environment, which helps an attacker tailor
+  further attacks.
+
+tags:
+  - exposure
+  - disclosure
+  - php
+
+references:
+  - https://owasp.org/www-community/attacks/Forced_browsing
+
+requests:
+  - method: GET
+    path:
+      - "/phpinfo.php"
+      - "/info.php"
+      - "/php_info.php"
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status: [200]
+
+      - type: regex
+        part: body
+        regex:
+          - "(?i)<title>\\s*phpinfo\\(\\)"
+
+      - type: regex
+        part: body
+        regex:
+          - "(?i)PHP Version\\s"
+
+stop-at-first-match: true

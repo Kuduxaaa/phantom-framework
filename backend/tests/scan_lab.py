@@ -64,6 +64,18 @@ def answer(lab: Lab, request: web.Request) -> web.Response:
         listing = '<html><head><title>Index of /files</title></head><body><h1>Index of /files</h1><pre><a href="../">Parent Directory</a>\n<a href="backup.zip">backup.zip</a>\n<a href="notes.txt">notes.txt</a>\n</pre></body></html>'
         return web.Response(text=listing, content_type='text/html', headers=headers)
 
+    if vulnerable and request.path in ('/phpinfo.php', '/info.php'):
+        info = '<html><head><title>phpinfo()</title></head><body><h1 class="p">PHP Version 5.4.1</h1><table><tr><td>System</td><td>Linux lab 5.4.0</td></tr><tr><td>Loaded Configuration File</td><td>/etc/php/php.ini</td></tr></table></body></html>'
+        return web.Response(text=info, content_type='text/html', headers=headers)
+
+    if vulnerable and request.path in ('/openapi.json', '/swagger.json', '/v2/api-docs'):
+        spec = '{"openapi": "3.0.1", "info": {"title": "Lab API", "version": "1.0"}, "paths": {"/api/user": {"get": {"summary": "User"}}}}'
+        return web.Response(text=spec, content_type='application/json', headers=headers)
+
+    if vulnerable and request.path.rstrip('/') == '/actuator':
+        links = '{"_links": {"self": {"href": "http://lab/actuator"}, "health": {"href": "http://lab/actuator/health"}, "env": {"href": "http://lab/actuator/env"}, "beans": {"href": "http://lab/actuator/beans"}}}'
+        return web.Response(text=links, content_type='application/json', headers=headers)
+
     if request.path == '/api/user':
         body: Dict[str, Any] = {'user': {'id': 7, 'name': 'lab'}}
 

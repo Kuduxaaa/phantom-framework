@@ -1,0 +1,48 @@
+id: exposed-spring-actuator
+name: Exposed Spring Boot Actuator
+version: 1.0
+author: Phantom Team
+severity: medium
+info:
+  cwe-id: CWE-200
+  confidence: firm
+  limitations: >
+    Finds a reachable actuator index; individual endpoints (env, heapdump, beans) should be checked for what each one discloses.
+description: >
+  Requests the Spring Boot Actuator base. An open actuator exposes health,
+  environment, beans and sometimes a heap dump, disclosing configuration
+  and secrets.
+
+tags:
+  - exposure
+  - spring
+  - disclosure
+
+references:
+  - https://owasp.org/www-community/attacks/Forced_browsing
+
+requests:
+  - method: GET
+    path:
+      - "/actuator"
+      - "/actuator/"
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status: [200]
+
+      - type: word
+        part: body
+        words:
+          - "\"_links\""
+
+      - type: word
+        part: body
+        words:
+          - "actuator/health"
+          - "actuator/env"
+          - "actuator/beans"
+        condition: or
+
+stop-at-first-match: true

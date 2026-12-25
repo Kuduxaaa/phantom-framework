@@ -1,0 +1,48 @@
+id: exposed-openapi-spec
+name: Exposed API Specification
+version: 1.0
+author: Phantom Team
+severity: info
+info:
+  cwe-id: CWE-200
+  confidence: firm
+  limitations: >
+    Reports a reachable OpenAPI or Swagger document; whether exposing it matters depends on the endpoints it describes.
+description: >
+  Requests common OpenAPI and Swagger paths. A served specification maps
+  the API's endpoints, parameters and schemas, which is valuable for
+  mapping attack surface.
+
+tags:
+  - exposure
+  - api
+  - recon
+
+references:
+  - https://owasp.org/www-project-api-security/
+
+requests:
+  - method: GET
+    path:
+      - "/openapi.json"
+      - "/swagger.json"
+      - "/v2/api-docs"
+      - "/api-docs"
+      - "/swagger/v1/swagger.json"
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status: [200]
+
+      - type: regex
+        part: body
+        regex:
+          - "\"(openapi|swagger)\"\\s*:"
+
+      - type: word
+        part: body
+        words:
+          - "\"paths\""
+
+stop-at-first-match: true
