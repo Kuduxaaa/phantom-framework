@@ -54,7 +54,27 @@ const TYPE_OPTIONS = [
   { value: 'OTHER', label: 'Other' },
 ]
 
-const canSubmit = computed<boolean>(() => identifier.value.trim() !== '' && !submitting.value)
+const canSubmit = computed<boolean>(() => identifier.value.trim() !== '' && !submitting.value && duplicate.value === null)
+
+/**
+ * The target this would only duplicate, named as it would be stored, or
+ * null. Adding a new port to the scope of a host that is already a target
+ * is a real change, so it is not a duplicate.
+ */
+const duplicate = computed<string | null>(() => {
+  const host = hostOfUrl(identifier.value.trim())
+  const known = host ? targets.items.find((target) => target.identifier === host) : undefined
+
+  if (!known) {
+    return null
+  }
+
+  if (onlyPort.value && limit.value && !workspace.current?.scope_rules.in.includes(limit.value)) {
+    return null
+  }
+
+  return (onlyPort.value && limit.value) || known.identifier
+})
 
 const hostLevel = computed<boolean>(() => {
   const value = identifier.value.trim()
@@ -191,7 +211,7 @@ async function submit(): Promise<void> {
     @update:open="(v: boolean) => emit('update:open', v)"
   >
     <div class="p-composer-row p-composer-row--wide-first">
-      <PFormField label="Identifier" required :hint="hint">
+      <PFormField label="Identifier" required :hint="hint" :problem="duplicate ? `${duplicate} is already a target` : undefined">
         <PInput v-model="identifier" placeholder="api.example.com" mono autofocus @keydown.enter.prevent="submit" />
       </PFormField>
 

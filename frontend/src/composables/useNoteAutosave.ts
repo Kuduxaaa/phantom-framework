@@ -23,11 +23,36 @@ export type SaveState = 'idle' | 'saving' | 'saved' | 'error' | 'conflict'
 const NO_TITLE = 'Untitled'
 
 /**
- * A note without a title of its own is stored as Untitled; its field is
- * empty, so what is typed there becomes the title.
+ * The first line that carries text, without a leading Markdown heading,
+ * list or quote marker, cut to the title limit. Empty when the body has
+ * none.
  */
-function shown(title: string): string {
-  return title === NO_TITLE ? '' : title
+function firstLine(body: string): string {
+  for (const line of body.split('\n')) {
+    const text = line.replace(/^\s*(?:#{1,6}\s+|[-*+]\s+|>\s?)/, '').trim()
+
+    if (text) {
+      return text.slice(0, 200)
+    }
+  }
+
+  return ''
+}
+
+/**
+ * The title a note is stored with: the one typed, else its first body
+ * line, else Untitled.
+ */
+function derived(title: string, body: string): string {
+  return title.trim() || firstLine(body) || NO_TITLE
+}
+
+/**
+ * The title to show in the field: empty when none was typed, so a title
+ * taken from the first line still reads as a placeholder and follows it.
+ */
+function shown(title: string, body: string): string {
+  return title === NO_TITLE || title === firstLine(body) ? '' : title
 }
 
 export function useNoteAutosave() {
@@ -45,9 +70,9 @@ export function useNoteAutosave() {
   const dirty = computed<boolean>(() => Boolean(synced.value && (title.value !== synced.value.title || body.value !== synced.value.body)))
 
   function adopt(note: Note | null): void {
-    synced.value = note ? { id: note.id, title: shown(note.title), body: note.body, updatedAt: note.updated_at ?? null } : null
+    synced.value = note ? { id: note.id, title: shown(note.title, note.body), body: note.body, updatedAt: note.updated_at ?? null } : null
     conflict.value = null
-    title.value = shown(note?.title ?? '')
+    title.value = shown(note?.title ?? '', note?.body ?? '')
     body.value = note?.body ?? ''
   }
 
@@ -60,7 +85,7 @@ export function useNoteAutosave() {
       return
     }
 
-    const next = { title: title.value.trim() || NO_TITLE, body: body.value }
+    const next = { title: derived(title.value, body.value), body: body.value }
     const current = resolve ? store.active?.updated_at ?? base.updatedAt : base.updatedAt
 
     state.value = 'saving'

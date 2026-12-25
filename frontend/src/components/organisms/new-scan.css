@@ -268,16 +268,6 @@
   text-decoration: underline;
 }
 
-.p-new-scan__error {
-  margin: 0;
-  padding: 10px 12px;
-  font-size: var(--t-sm);
-  line-height: 1.5;
-  color: var(--err);
-  background: var(--sev-critical-bg);
-  border-radius: var(--r-3);
-}
-
 @media (max-width: 639.98px) {
   .p-new-scan__profiles,
   .p-new-scan__grid {

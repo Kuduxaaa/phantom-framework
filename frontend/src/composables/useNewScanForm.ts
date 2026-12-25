@@ -253,7 +253,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
    */
   const needsModel = computed<boolean>(() => researches.value && (research.loading.value || (research.models.value.length > 0 && !research.choice.value)))
 
-  const canSubmit = computed<boolean>(() => host.value !== '' && !wrongRate.value && !Object.keys(wrongNumbers.value).length && selectedEngines.value.length > 0 && !needsModel.value && !submitting.value)
+  const canSubmit = computed<boolean>(() => host.value !== '' && !wrongAddress.value && !wrongRate.value && !Object.keys(wrongNumbers.value).length && selectedEngines.value.length > 0 && !needsModel.value && !submitting.value)
 
   /**
    * The user has yet to agree that the chosen provider sees what the scan
