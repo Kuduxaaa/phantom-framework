@@ -27,6 +27,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- The "allowed without asking" count on a connection's access no longer reads more than the total (it counted inert entries, such as Bridge plumbing, that have no switch).
 - The research browser screen now says plainly that your own browsing goes straight to History, and that staying in scope and asking before a side effect is the agent's part — your manual navigation is not held to scope.
 - The top of a scan's page takes less room: pages and time stand in the line under its address, and risk beside the findings. The latest run on the Scans page is shorter the same way.
 - While Phantom starts, a page shows its outline instead of an empty space.

@@ -3,7 +3,7 @@ import type { AgentRead } from '@/api/connectionsTypes'
 import type { Conversation } from '@/api/bridgeTypes'
 import type { ProviderPreset } from '@/api/providerTypes'
 import { confirmReason, isProviderAgent, sensitiveRefs } from '../agent/sharing'
-import { askingGrants, draftFrom, draftProblem, endpointOf, formatEstimate, formatTokens, modeOf, numberOrNull, secretRequired, testLine } from '../connections/providers'
+import { askingGrants, autoApproveShown, draftFrom, draftProblem, endpointOf, formatEstimate, formatTokens, modeOf, numberOrNull, secretRequired, testLine } from '../connections/providers'
 
 const OLLAMA: ProviderPreset = {
   kind:         'ollama',
@@ -64,6 +64,15 @@ describe('provider status and usage', () => {
   it('offers only granted actions beyond reading without asking', () => {
     expect(askingGrants({ notes: ['read', 'create'], findings: ['read', 'update'], bridge: ['read', 'create'] })).toEqual(['findings.update', 'notes.create'])
     expect(askingGrants({ notes: ['read'] })).toEqual([])
+  })
+
+  it('counts only the shown switches, so a stored list with Bridge entries never exceeds the total', () => {
+    const grants = { notes: ['read', 'create'], findings: ['read', 'update'], bridge: ['read', 'create', 'update', 'delete', 'execute'] }
+    const autoApprove = ['notes.create', 'findings.update', 'bridge.create', 'bridge.update', 'bridge.delete', 'bridge.execute']
+
+    expect(autoApproveShown(autoApprove, grants)).toBe(2)
+    expect(autoApproveShown(autoApprove, grants)).toBeLessThanOrEqual(askingGrants(grants).length)
+    expect(autoApproveShown(['bridge.create'], grants)).toBe(0)
   })
 })
 

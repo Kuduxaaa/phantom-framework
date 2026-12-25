@@ -14,7 +14,7 @@ import { useConnectionsStore } from '@/stores/connections'
 import { useProvidersStore } from '@/stores/providers'
 import { useUiStore } from '@/stores/ui'
 import { normalize, sameGrants } from '@/utils/connections/grants'
-import { askingGrants } from '@/utils/connections/providers'
+import { askingGrants, autoApproveShown } from '@/utils/connections/providers'
 import { type ConnectionRow, KIND_LABELS } from '@/utils/connections/unified'
 import PConnGrantMatrix from '../connections/PConnGrantMatrix.vue'
 import PConnPresetPick from '../connections/PConnPresetPick.vue'
@@ -49,7 +49,11 @@ const applicable = computed<Grants>(() => {
   return rest
 })
 
-const autoNote = computed<string>(() => (autoApprove.value.length ? t('ai.autoApprove.count', { on: autoApprove.value.length, total: askingGrants(grants.value).length }) : t('ai.autoApprove.none')))
+const autoNote = computed<string>(() => {
+  const on = autoApproveShown(autoApprove.value, grants.value)
+
+  return on ? t('ai.autoApprove.count', { on, total: askingGrants(grants.value).length }) : t('ai.autoApprove.none')
+})
 
 const changed = computed<boolean>(() => !sameGrants(stored.value, grants.value) || [...storedAuto.value].sort().join() !== [...autoApprove.value].sort().join())
 

@@ -244,3 +244,15 @@ export function askingGrants(grants: Grants): string[] {
     .flatMap(([resource, actions]) => actions.filter((action) => action !== 'read').map((action) => `${resource}.${action}`))
     .sort()
 }
+
+/**
+ * How many "allowed without asking" entries a provider actually shows as
+ * switches: only those that are askable (`askingGrants`), so a stored list
+ * that also carries inert entries — Bridge plumbing, say — never counts
+ * above the total offered.
+ */
+export function autoApproveShown(autoApprove: string[], grants: Grants): number {
+  const askable = new Set(askingGrants(grants))
+
+  return autoApprove.filter((key) => askable.has(key)).length
+}
