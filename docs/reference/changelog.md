@@ -23,13 +23,14 @@ migrations by itself; see the [release process](./releases.md).
 - **A failed agent step always opens to its reason.** A tool call that
   failed or was denied now expands to show its state and message, even when
   the tool returned no detail, so a failure is never just a silent red dot.
-- **Seven more detections, each held to the benchmark.** The signature set
+- **Ten more detections, each held to the benchmark.** The signature set
   gains CORS that reflects a foreign origin while allowing credentials, an
   exposed `.git/config`, an exposed `.env`, server directory listings, an
-  exposed `phpinfo()` page, a served OpenAPI or Swagger specification, and an
-  open Spring Boot Actuator. Every built-in must fire on the deliberately
-  vulnerable test lab and match nothing on the hardened one, so a new check
-  cannot add false positives.
+  exposed `phpinfo()` page, a served OpenAPI or Swagger specification, an
+  open Spring Boot Actuator, a served private key, an exposed SQL dump, and
+  an open Apache server-status page. Every built-in must fire on the
+  deliberately vulnerable test lab and match nothing on the hardened one, so
+  a new check cannot add false positives.
 - **A time-based finding is confirmed before it is reported.** A check that
   reports an injection because one request was slow would report a slow page
   the same way. The scanner now asks a second time: it sends the same request

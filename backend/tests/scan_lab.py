@@ -76,6 +76,18 @@ def answer(lab: Lab, request: web.Request) -> web.Response:
         links = '{"_links": {"self": {"href": "http://lab/actuator"}, "health": {"href": "http://lab/actuator/health"}, "env": {"href": "http://lab/actuator/env"}, "beans": {"href": "http://lab/actuator/beans"}}}'
         return web.Response(text=links, content_type='application/json', headers=headers)
 
+    if vulnerable and request.path in ('/id_rsa', '/.ssh/id_rsa'):
+        key = '-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gt\nAAAAC2V4YW1wbGUtbGFiAAAAAA==\n-----END OPENSSH PRIVATE KEY-----\n'
+        return web.Response(text=key, content_type='text/plain', headers=headers)
+
+    if vulnerable and request.path in ('/backup.sql', '/dump.sql', '/database.sql'):
+        dump = '-- MySQL dump 10.13\nDROP TABLE IF EXISTS `users`;\nCREATE TABLE `users` (`id` int, `name` varchar(64), `pass` varchar(64)) ENGINE=InnoDB;\nINSERT INTO `users` VALUES (1,\'admin\',\'5f4dcc3b5aa765d61d8327deb882cf99\');\n'
+        return web.Response(text=dump, content_type='text/plain', headers=headers)
+
+    if vulnerable and request.path == '/server-status':
+        status = '<html><head><title>Apache Status</title></head><body><h1>Apache Server Status for lab</h1><dl><dt>Server Version: Apache/2.2.15</dt><dt>Total accesses: 4211</dt></dl></body></html>'
+        return web.Response(text=status, content_type='text/html', headers=headers)
+
     if request.path == '/api/user':
         body: Dict[str, Any] = {'user': {'id': 7, 'name': 'lab'}}
 

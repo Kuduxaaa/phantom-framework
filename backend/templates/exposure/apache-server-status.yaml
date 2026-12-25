@@ -1,0 +1,37 @@
+id: exposed-apache-server-status
+name: Exposed Apache Server Status
+version: 1.0
+author: Phantom Team
+severity: medium
+info:
+  cwe-id: CWE-200
+  confidence: firm
+  limitations: >
+    Finds a reachable mod_status page; what it discloses depends on how much request detail the server includes.
+description: >
+  Requests /server-status. An open Apache status page discloses the server
+  version, active requests with their URLs and clients, and load, which
+  aids reconnaissance.
+
+tags:
+  - exposure
+  - apache
+  - recon
+
+references:
+  - https://httpd.apache.org/docs/current/mod/mod_status.html
+
+requests:
+  - method: GET
+    path:
+      - "/server-status"
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status: [200]
+
+      - type: regex
+        part: body
+        regex:
+          - "(?i)Apache Server Status"

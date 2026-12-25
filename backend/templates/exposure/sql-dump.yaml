@@ -1,0 +1,43 @@
+id: exposed-sql-dump
+name: Exposed SQL Dump
+version: 1.0
+author: Phantom Team
+severity: high
+info:
+  cwe-id: CWE-538
+  confidence: firm
+  limitations: >
+    Matches a served SQL dump with schema and rows at a common path; a compressed or differently named dump is not covered.
+description: >
+  Requests common database-dump paths. A served dump discloses the schema
+  and the stored rows, often including credentials and personal data.
+
+tags:
+  - exposure
+  - database
+  - disclosure
+
+references:
+  - https://owasp.org/www-community/attacks/Forced_browsing
+
+requests:
+  - method: GET
+    path:
+      - "/backup.sql"
+      - "/dump.sql"
+      - "/database.sql"
+      - "/db.sql"
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status: [200]
+
+      - type: regex
+        part: body
+        regex:
+          - "(?i)CREATE TABLE"
+          - "(?i)INSERT INTO"
+        condition: and
+
+stop-at-first-match: true

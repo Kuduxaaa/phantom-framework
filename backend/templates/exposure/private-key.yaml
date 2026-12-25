@@ -1,0 +1,42 @@
+id: exposed-private-key
+name: Exposed Private Key
+version: 1.0
+author: Phantom Team
+severity: high
+info:
+  cwe-id: CWE-538
+  confidence: firm
+  limitations: >
+    Matches a served PEM or OpenSSH private key at a common path; a key behind authentication or under a different name is not covered.
+description: >
+  Requests common private-key paths. A served private key lets an attacker
+  impersonate the host or decrypt its traffic, and the key must be treated
+  as compromised.
+
+tags:
+  - exposure
+  - secrets
+  - disclosure
+
+references:
+  - https://owasp.org/www-community/attacks/Forced_browsing
+
+requests:
+  - method: GET
+    path:
+      - "/id_rsa"
+      - "/.ssh/id_rsa"
+      - "/server.key"
+      - "/privkey.pem"
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status: [200]
+
+      - type: regex
+        part: body
+        regex:
+          - "-----BEGIN (RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----"
+
+stop-at-first-match: true
