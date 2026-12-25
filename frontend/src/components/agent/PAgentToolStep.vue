@@ -34,7 +34,8 @@ const called = computed<number | null>(() => {
 
 const args = computed<string>(() => maskText(props.step.args))
 const result = computed<string>(() => (props.step.result === null ? '' : maskText(pretty(props.step.result))))
-const more = computed<boolean>(() => Boolean(args.value || result.value || props.step.refs.length))
+const problem = computed<boolean>(() => props.step.status === 'failed' || props.step.status === 'denied')
+const more = computed<boolean>(() => Boolean(args.value || result.value || props.step.refs.length || problem.value))
 const took = computed<string>(() => duration(props.step.durationMs))
 
 const STATUS: Record<ToolStep['status'], MessageKey> = {
@@ -95,6 +96,13 @@ async function copy(text: string, done: MessageKey): Promise<void> {
           <button type="button" class="p-step__copy" :aria-label="t('agent.tools.copyResult')" @click="copy(result, 'agent.tools.resultDone')"><PIcon name="copy" :size="12" /></button>
         </header>
         <pre>{{ result }}</pre>
+      </section>
+
+      <section v-else-if="problem" class="p-step__block">
+        <header>
+          <span>{{ step.state && step.state !== 'ok' ? t('agent.tools.resultState', { state: step.state.replace(/_/g, ' ') }) : t(STATUS[step.status]) }}</span>
+        </header>
+        <pre>{{ t('agent.tools.noDetail') }}</pre>
       </section>
 
       <div v-if="step.refs.length" class="p-step__refs">

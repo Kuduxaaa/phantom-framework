@@ -22,6 +22,7 @@ const tools: AgentToolsMessages = {
     copyResult:  'Копировать результат',
     resultDone:  'Результат скопирован',
     resultState: 'Результат · {state}',
+    noDetail:    'Инструмент не вернул подробностей.',
 
     status: {
       running: 'Выполняется',

@@ -21,6 +21,7 @@ const tools = {
     copyResult:  'Copy result',
     resultDone:  'Result copied',
     resultState: 'Result · {state}',
+    noDetail:    'The tool reported no detail.',
 
     status: {
       running: 'Running',

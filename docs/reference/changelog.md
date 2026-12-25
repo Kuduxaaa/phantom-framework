@@ -20,6 +20,9 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- **A failed agent step always opens to its reason.** A tool call that
+  failed or was denied now expands to show its state and message, even when
+  the tool returned no detail, so a failure is never just a silent red dot.
 - **Seven more detections, each held to the benchmark.** The signature set
   gains CORS that reflects a foreign origin while allowing credentials, an
   exposed `.git/config`, an exposed `.env`, server directory listings, an
