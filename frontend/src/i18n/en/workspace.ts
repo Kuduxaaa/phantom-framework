@@ -15,6 +15,7 @@ const workspace = {
     turnedOff:    'Scope is off',
     inScope:      'In scope',
     outOfScope:   'Out of scope',
+    add:          'Add',
     addTo:        'Add to {side}',
     already:      'Already listed',
     freeHint:     'Kept as written; URL entries cover only their path, app and other entries authorise no traffic',

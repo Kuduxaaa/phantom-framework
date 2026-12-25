@@ -174,7 +174,7 @@ function onKey(event: KeyboardEvent, entry: ScopeEntry): void {
     <form class="p-scope-list__add" :class="{ 'is-invalid': invalid }" @submit.prevent="add">
       <PIcon name="plus" :size="12" />
       <input v-model="draft" type="text" spellcheck="false" autocomplete="off" :placeholder="placeholder" :aria-label="t('workspace.scope.addTo', { side: title })" />
-      <kbd v-if="draft.trim() && !invalid">↵</kbd>
+      <button v-if="draft.trim()" type="submit" :disabled="invalid || busy">{{ t('workspace.scope.add') }}</button>
     </form>
 
     <p v-if="hint" class="p-scope-list__hint">{{ hint }}</p>

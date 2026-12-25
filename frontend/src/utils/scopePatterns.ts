@@ -18,8 +18,12 @@ function isIp(value: string): boolean {
   return IPV4.test(value) || (value.includes(':') && IPV6.test(value) && value.split('::').length <= 2)
 }
 
+/**
+ * A DNS name; one ending in a number is not, clients read it as an IPv4
+ * address.
+ */
 function validName(name: string): boolean {
-  return name.length > 0 && name.length <= 253 && name.split('.').every((label) => LABEL.test(label))
+  return name.length > 0 && name.length <= 253 && !/(^|\.)\d+$/.test(name) && name.split('.').every((label) => LABEL.test(label))
 }
 
 function cidr(value: string): string | null {
@@ -103,15 +107,15 @@ export function checkScopePattern(input: string): ScopeCheck {
  */
 export function describePattern(pattern: string): string {
   if (pattern.includes('/')) {
-    return 'Every address in this range'
+    return 'Covers every address in this range'
   }
 
   const { host, port } = splitPort(pattern)
   const where = port === null ? '' : `, port ${port}`
 
   if (host.startsWith('*.')) {
-    return `Every subdomain of ${host.slice(2)}${where}, not ${host.slice(2)} itself`
+    return `Covers every subdomain of ${host.slice(2)}${where}, not ${host.slice(2)} itself`
   }
 
-  return `${isIp(host.replace(/^\[|\]$/g, '')) ? 'This address' : 'This host'}${where} only`
+  return `${isIp(host.replace(/^\[|\]$/g, '')) ? 'Covers this address' : 'Covers this host'}${where} only`
 }

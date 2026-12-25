@@ -34,7 +34,7 @@ def test_accepted_patterns_are_canonical(pattern: str, canonical: str) -> None:
     assert normalize_scope_pattern(pattern) == canonical
 
 
-@pytest.mark.parametrize('pattern', ['', '*example.com', 'a.*.example.com', '*', 'https://example.com', 'example.com:0', 'example.com:70000', '10.0.0.0/24:80', 'example.com/path', '*.10.0.0.1'])
+@pytest.mark.parametrize('pattern', ['', '*example.com', 'a.*.example.com', '*', 'https://example.com', 'example.com:0', 'example.com:70000', '10.0.0.0/24:80', 'example.com/path', '*.10.0.0.1', '127.0.0.1127.0.0.1', '10.0.0', 'host.42'])
 def test_wider_or_malformed_patterns_are_refused(pattern: str) -> None:
     """
     Patterns that could match more than written are refused.

@@ -127,10 +127,25 @@
   color: var(--fg-faint);
 }
 
-.p-scope-list__add kbd {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--fg-subtle);
+.p-scope-list__add button {
+  padding: 2px 8px;
+  margin-right: -4px;
+  border-radius: var(--r-1);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.p-scope-list__add button:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.p-scope-list__add button:focus-visible {
+  outline: 2px solid var(--focus);
+}
+
+.p-scope-list__add button:disabled {
+  color: var(--fg-faint);
 }
 
 .p-scope-list__hint {

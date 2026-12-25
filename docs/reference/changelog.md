@@ -63,10 +63,15 @@ migrations by itself; see the [release process](./releases.md).
   no captured traffic and no port to go on, the start URL now fills in as
   http:// for this machine or a bare IP and https:// for a name, matching how
   a typed address is read, instead of always defaulting to https://.
-- **A scope entry is only called an IP when it is one.** A value like
-  127.0.0.1127.0.0.1 is no longer mislabelled as an IP address; the kind is
-  decided by actually parsing the address, so an entry's kind always matches
-  what it is.
+- **A scope entry that can match nothing is refused.** Numbers joined by
+  dots that are not a real IPv4 address, such as 127.0.0.1127.0.0.1, and
+  names ending in a number are no longer saved as scope entries.
+- **Adding to the scope has a button.** The scope fields show Add while you
+  type, and the line below says what the entry covers, so it no longer reads
+  as a suggestion to pick.
+- **A scan starts from the address you added.** A target added with a scheme
+  or a port, such as 127.0.0.1:8098, still covers its whole host, but the
+  first scan now starts at that address. It is kept in this browser.
 - **Cross-site scripting is reported where it can run.** Signatures read a
   page the way a browser does, so a payload that comes back encoded, in a
   comment or inside a text field is no longer a finding. Signatures can use

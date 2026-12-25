@@ -119,7 +119,8 @@ def normalize_host(host: str) -> str:
 
 def _valid_name(name: str) -> bool:
     """
-    Whether every label of a DNS name is valid.
+    Whether every label of a DNS name is valid. A name cannot end in a
+    number: clients read one that does as an IPv4 address.
 
     Args:
         name: Normalized name.
@@ -128,7 +129,9 @@ def _valid_name(name: str) -> bool:
         True for a well-formed name.
     """
 
-    return bool(name) and len(name) <= MAX_PATTERN_LENGTH and all(LABEL.match(label) for label in name.split('.'))
+    labels = name.split('.')
+
+    return bool(name) and len(name) <= MAX_PATTERN_LENGTH and not labels[-1].isdigit() and all(LABEL.match(label) for label in labels)
 
 
 def _network(value: str) -> Optional[Network]:

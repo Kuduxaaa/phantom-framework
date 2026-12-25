@@ -24,6 +24,7 @@ import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
 import type { Target } from '@/types'
 import { defaultUrl, hostOfUrl, parseHeaders, scopedPort, startUrl, toInt } from '@/utils/scanForm'
+import { typedAddress } from '@/utils/typedAddress'
 import { DEFAULT_PROFILE, SCAN_PROFILES, profileOf, type ScanProfileId } from '@/utils/scanProfiles'
 import { t } from '@/i18n'
 import { useResearchModel } from './useResearchModel'
@@ -157,17 +158,19 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
   }
 
   /**
-   * Fill in the start URL: the one last scanned, else a guess whose scheme
+   * Fill in the start URL: the one last scanned, else the address the
+   * target was added with when it named a port, else a guess whose scheme
    * and port are then corrected from the target's last captured request
    * unless the user has typed meanwhile.
    */
   async function suggestUrl(chosen: Target | undefined): Promise<void> {
     const last = scans.items.filter((scan) => scan.target_id === chosen?.id).sort((left, right) => right.id - left.id)[0]
-    const guess = last?.url ?? defaultUrl(chosen, undefined, chosen ? scopedPort(chosen.identifier, workspace.current?.scope_rules.in ?? []) : null)
+    const known = last?.url ?? (chosen ? typedAddress(chosen.identifier) : null)
+    const guess = known ?? defaultUrl(chosen, undefined, chosen ? scopedPort(chosen.identifier, workspace.current?.scope_rules.in ?? []) : null)
 
     url.value = guess
 
-    if (last || !chosen || !workspace.ready) {
+    if (known || !chosen || !workspace.ready) {
       return
     }
 

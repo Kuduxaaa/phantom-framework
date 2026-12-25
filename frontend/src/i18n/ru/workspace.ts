@@ -17,6 +17,7 @@ const workspace: WorkspaceMessages = {
     turnedOff:    'Скоуп выключен',
     inScope:      'В скоупе',
     outOfScope:   'Вне скоупа',
+    add:          'Добавить',
     addTo:        'Добавить: {side}',
     already:      'Уже в списке',
     freeHint:     'Сохраняется как написано; записи URL покрывают только свой путь, приложения и прочее не разрешают трафик',

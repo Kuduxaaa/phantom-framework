@@ -17,7 +17,6 @@ from app.core.scope_entries import ScopeEntry, detect_kind, effective_rules, ent
     ('*.example.com', 'wildcard'),
     ('10.0.0.5', 'ip'),
     ('2001:db8::1', 'ip'),
-    ('127.0.0.1127.0.0.1', 'host'),
     ('10.0.0.0/24', 'cidr'),
     ('https://app.example.com/api/', 'url'),
     ('com.example.app', 'host'),
@@ -118,7 +117,7 @@ def test_a_broken_pattern_is_refused_not_kept_as_text(value: str) -> None:
     assert entry_from({'value': 'Our iOS app'}).kind == 'other'
 
 
-@pytest.mark.parametrize('value', ['999.1.1.1', '256.0.0.1', '::::', 'http://[bad', 'https://'])
+@pytest.mark.parametrize('value', ['999.1.1.1', '256.0.0.1', '127.0.0.1127.0.0.1', '10.0.0', '1.2.3.4.5:80', '::::', 'http://[bad', 'https://'])
 def test_an_impossible_address_is_refused_not_kept_as_text(value: str) -> None:
     """
     A value that plainly tries to be an IP address or a URL but cannot be

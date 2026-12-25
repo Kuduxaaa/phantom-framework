@@ -132,10 +132,10 @@ def pattern_problem(value: str) -> str:
     return f'{value!r} is not a scope pattern'
 
 
-IPV4_SHAPE = re.compile(r'^\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?$')
+IPV4_SHAPE = re.compile(r'^\d+(?:\.\d+)+(?::\d+)?$')
 """
-A dotted-decimal value: it must be a real IPv4 address or it is refused,
-never read as a host name.
+Numbers joined by dots, however many: they must be a real IPv4 address
+or are refused, never read as a host name.
 """
 
 

@@ -15,6 +15,7 @@ import PButton from '../atoms/PButton.vue'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
 import type { TargetType } from '@/types'
+import { rememberAddress } from '@/utils/typedAddress'
 
 interface Props {
   open:        boolean
@@ -85,6 +86,7 @@ async function submit(): Promise<void> {
       description: description.value.trim() || null,
     })
 
+    rememberAddress(target.identifier, identifier.value)
     ui.notify(`Target ${target.identifier} added`)
     reset()
     close()
@@ -114,7 +116,7 @@ async function submit(): Promise<void> {
     </div>
 
     <p v-if="hostLevel" class="p-new-target__note">
-      A target covers the whole host, so the scheme and port here are dropped — 127.0.0.1 covers every port of 127.0.0.1. Restrict ports under Scope.
+      A target covers the whole host, on every port. New scans start from the address you typed; to restrict ports, use Scope.
     </p>
 
     <PFormField label="Description" hint="Optional. Notes about scope or testing constraints.">

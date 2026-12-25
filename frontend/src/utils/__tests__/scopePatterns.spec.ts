@@ -18,7 +18,7 @@ describe('checkScopePattern', () => {
     expect(checkScopePattern(input)).toEqual({ pattern })
   })
 
-  it.each(['', '*example.com', 'a.*.example.com', '*', 'example.com:0', 'example.com:70000', '*.10.0.0.1', '10.0.0.0/33', 'bad host.com'])('refuses %j', (input) => {
+  it.each(['', '*example.com', 'a.*.example.com', '*', 'example.com:0', 'example.com:70000', '*.10.0.0.1', '10.0.0.0/33', 'bad host.com', '127.0.0.1127.0.0.1', '10.0.0', 'host.42'])('refuses %j', (input) => {
     expect(checkScopePattern(input)).toHaveProperty('error')
   })
 })
@@ -27,7 +27,7 @@ describe('describePattern', () => {
   it('explains coverage', () => {
     expect(describePattern('*.example.com')).toContain('not example.com itself')
     expect(describePattern('10.0.0.0/24')).toContain('range')
-    expect(describePattern('example.com')).toBe('This host only')
-    expect(describePattern('127.0.0.1:8098')).toBe('This address, port 8098 only')
+    expect(describePattern('example.com')).toBe('Covers this host only')
+    expect(describePattern('127.0.0.1:8098')).toBe('Covers this address, port 8098 only')
   })
 })
