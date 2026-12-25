@@ -121,6 +121,16 @@
   container-type: inline-size;
 }
 
+.p-dialog__error {
+  flex-shrink: 0;
+  margin: 0 24px 16px;
+  padding: 8px 10px;
+  border-radius: var(--r-1);
+  font-size: 12.5px;
+  color: var(--err);
+  background: color-mix(in srgb, var(--err) 10%, transparent);
+}
+
 .p-dialog__footer {
   display: flex;
   justify-content: flex-end;

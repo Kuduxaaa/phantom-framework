@@ -12,7 +12,7 @@ import type { ComparerPart } from '@/api/comparerTypes'
 import type { FlowDetail, HeaderPair, MessageBody } from '@/api/types'
 import { inlineDiff, type DiffRow, type InlinePart } from '@/utils/diff'
 import { requestTarget, wireVersion } from '@/utils/httpMessage'
-import { prettyJson } from '@/utils/httpSyntax'
+import { detectLanguage, prettyJson, prettyMarkup } from '@/utils/httpSyntax'
 import { findSecrets, maskText, maskUrl } from '@/utils/secrets'
 
 export type { ComparerPart }
@@ -92,8 +92,8 @@ export function toggleHeader(ignored: string[], name: string): string[] {
 }
 
 /**
- * Body as diffed text: binary bodies become a placeholder, JSON is
- * formatted when `pretty` is on.
+ * Body as diffed text: binary bodies become a placeholder, JSON, HTML
+ * and XML are put on lines when `pretty` is on.
  */
 export function comparerBody(body: MessageBody | null, pretty: boolean): string {
   if (!body?.content) {
@@ -104,7 +104,11 @@ export function comparerBody(body: MessageBody | null, pretty: boolean): string 
     return `[binary body · ${body.size} bytes]`
   }
 
-  return pretty ? (prettyJson(body.content) ?? body.content) : body.content
+  if (!pretty) {
+    return body.content
+  }
+
+  return prettyJson(body.content) ?? (detectLanguage(null, body.content) === 'markup' ? prettyMarkup(body.content) : body.content)
 }
 
 /**

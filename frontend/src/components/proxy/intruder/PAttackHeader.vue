@@ -17,6 +17,7 @@ import { useUiStore } from '@/stores/ui'
 interface Props {
   attack:   Attack
   estimate: AttackEstimate | null
+  ready:    () => Promise<string | null>
 }
 
 const props = defineProps<Props>()
@@ -26,6 +27,7 @@ const ui = useUiStore()
 
 const name = ref<string>(props.attack.name)
 const confirming = ref<boolean>(false)
+const starting = ref<boolean>(false)
 
 watch(() => props.attack.name, (value) => (name.value = value))
 
@@ -50,7 +52,27 @@ async function rename(): Promise<void> {
   }
 }
 
-function act(action: 'start' | 'pause' | 'resume' | 'cancel'): void {
+/**
+ * Start with what the setup shows: the last edits are saved first, and
+ * nothing is sent when they are not.
+ */
+async function start(): Promise<void> {
+  starting.value = true
+
+  try {
+    const problem = await props.ready()
+
+    if (problem) {
+      ui.notify(problem, 'danger')
+    } else {
+      await intruder.control(props.attack.id, 'start')
+    }
+  } finally {
+    starting.value = false
+  }
+}
+
+function act(action: 'pause' | 'resume' | 'cancel'): void {
   void intruder.control(props.attack.id, action)
 }
 </script>
@@ -80,7 +102,7 @@ function act(action: 'start' | 'pause' | 'resume' | 'cancel'): void {
         <PButton v-if="ended" variant="secondary" title="Opens a new draft with the same request, payloads and options" @click="intruder.again(attack)"><template #icon><PIcon name="refresh" :size="12" /></template>Run again…</PButton>
         <PButton v-if="attack.status === 'paused'" variant="primary" :disabled="attack.active" @click="act('resume')"><template #icon><PIcon name="play" :size="12" /></template>Resume</PButton>
         <span v-if="attack.status === 'draft'" :title="startBlocked ?? 'Send the requests'">
-          <PButton variant="primary" :disabled="Boolean(startBlocked) || !estimate" @click="act('start')"><template #icon><PIcon name="play" :size="12" /></template>Start</PButton>
+          <PButton variant="primary" :disabled="Boolean(startBlocked) || !estimate || starting" @click="start"><template #icon><PIcon name="play" :size="12" /></template>Start</PButton>
         </span>
       </div>
     </div>

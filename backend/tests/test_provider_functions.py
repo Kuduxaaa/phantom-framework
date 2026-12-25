@@ -403,6 +403,25 @@ def test_always_allow_is_for_one_tool_in_one_conversation(client):
     assert wait_for(pending)[0]['operation'] == 'note_create'
 
 
+def test_a_request_the_scope_refuses_is_not_asked_about(client):
+    adapter = install(client, [call('flow_replay', method='GET', url='http://elsewhere.test/'), final(), call('flow_replay', method='GET', url='http://127.0.0.1:1/'), final()])
+    provider = create_provider(client)
+
+    set_grants(client, provider['id'], grants=FULL_ACCESS.to_json())
+    client.patch('/api/v1/workspace', json={'scope_enabled': True, 'scope_rules': {'in': ['127.0.0.1'], 'out': []}})
+
+    chat = conversation(client, provider, bypass_approvals=False)
+
+    send(client, chat['id'], 'fetch it')
+    wait_for(lambda: task_done(client))
+
+    assert approvals(client) == [] and 'out_of_scope' in adapter.requests[1].messages[-1].text
+
+    send(client, chat['id'], 'and this one')
+
+    assert wait_for(lambda: approvals(client))[0]['operation'] == 'flow_replay'
+
+
 def test_a_model_given_everything_works_on_its_own(client):
     provider = create_provider(client)
     asking = conversation(client, provider)

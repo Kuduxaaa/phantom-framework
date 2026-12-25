@@ -4,15 +4,18 @@
  * A draft is edited locally and saved to the backend shortly after the
  * last change (only drafts accept configuration changes); every save is
  * followed by a fresh estimate, so totals, warnings and the reasons an
- * attack cannot start always come from the backend. Attacks that already
- * ran are shown read-only.
+ * attack cannot start always come from the backend. `ready` saves what is
+ * still waiting, so an attack starts with what the screen shows. Attacks
+ * that already ran are shown read-only.
  */
 
-import { computed, reactive, ref, watch, type Ref } from 'vue'
+import { computed, nextTick, reactive, ref, watch, type Ref } from 'vue'
 import { intruderApi } from '@/api/resources'
 import type { Attack, AttackEstimate, AttackMatcher, AttackOptions, AttackStrategy, PayloadSet } from '@/api/intruderTypes'
 import { useIntruderStore } from '@/stores/intruder'
+import { useUiStore } from '@/stores/ui'
 import { scanTemplate, sharedSet } from '@/utils/intruder'
+import { followHost } from '@/utils/repeaterTarget'
 
 const SAVE_DELAY_MS = 600
 
@@ -42,6 +45,7 @@ function draftOf(attack: Attack): AttackDraft {
 
 export function useAttackDraft(attack: Ref<Attack | null>) {
   const intruder = useIntruderStore()
+  const ui = useUiStore()
 
   const draft = reactive<AttackDraft>({
     scheme: 'https', host: '', port: 443, template: '', strategy: 'sniper', payload_sets: [], matchers: [],
@@ -58,6 +62,9 @@ export function useAttackDraft(attack: Ref<Attack | null>) {
   let loadedId: number | null = null
   let timer: number | null = null
   let syncing = false
+  let edits = 0
+  let stored = 0
+  let writing: Promise<void> = Promise.resolve()
 
   async function refreshEstimate(): Promise<void> {
     if (!attack.value) {
@@ -71,8 +78,18 @@ export function useAttackDraft(attack: Ref<Attack | null>) {
     }
   }
 
-  async function save(): Promise<void> {
+  function save(): Promise<void> {
+    writing = writing.then(write)
+
+    return writing
+  }
+
+  /**
+   * Write the draft once; `stored` tells whether edits came after it.
+   */
+  async function write(): Promise<void> {
     const current = attack.value
+    const taken = edits
 
     if (!current || !editable.value) {
       return
@@ -88,6 +105,7 @@ export function useAttackDraft(attack: Ref<Attack | null>) {
 
     try {
       await intruder.update(current.id, JSON.parse(JSON.stringify(draft)))
+      stored = taken
       saveState.value = 'saved'
       saveError.value = null
       await refreshEstimate()
@@ -97,14 +115,48 @@ export function useAttackDraft(attack: Ref<Attack | null>) {
     }
   }
 
+  function stopTimer(): void {
+    if (timer !== null) {
+      window.clearTimeout(timer)
+      timer = null
+    }
+  }
+
+  /**
+   * Save every edit made so far and read a fresh estimate.
+   *
+   * Returns:
+   *     Why the attack cannot start as it is on screen, or null.
+   */
+  async function ready(): Promise<string | null> {
+    await nextTick()
+    stopTimer()
+    await writing
+
+    if (stored < edits) {
+      await save()
+    }
+
+    if (stored < edits) {
+      return saveState.value === 'error' ? `The last change was not saved: ${saveError.value}` : 'Choose a payload collection first'
+    }
+
+    await refreshEstimate()
+
+    if (!estimate.value) {
+      return 'Could not check the attack. Try again.'
+    }
+
+    return estimate.value.can_start ? null : estimate.value.problems.join(' · ') || 'Cannot start yet'
+  }
+
   function schedule(): void {
     if (syncing || !editable.value) {
       return
     }
 
-    if (timer !== null) {
-      window.clearTimeout(timer)
-    }
+    edits += 1
+    stopTimer()
 
     timer = window.setTimeout(() => {
       timer = null
@@ -141,7 +193,13 @@ export function useAttackDraft(attack: Ref<Attack | null>) {
     }
 
     if (value.id !== loadedId || !editable.value) {
+      if (loadedId !== null && value.id !== loadedId && stored < edits) {
+        void intruderApi.update(loadedId, JSON.parse(JSON.stringify(draft))).catch((error) => ui.fail(error))
+      }
+
       syncing = true
+      stopTimer()
+      stored = edits
       Object.assign(draft, draftOf(value))
       loadedId = value.id
 
@@ -149,7 +207,8 @@ export function useAttackDraft(attack: Ref<Attack | null>) {
         alignSets()
       }
       saveState.value = 'idle'
-      void refreshEstimate().finally(() => (syncing = false))
+      void refreshEstimate()
+      void nextTick(() => (syncing = false))
     }
   }, { immediate: true })
 
@@ -161,7 +220,16 @@ export function useAttackDraft(attack: Ref<Attack | null>) {
 
   watch(draft, schedule, { deep: true })
 
-  return { draft, estimate, editable, positions, saveState, saveError, save, refreshEstimate }
+  /**
+   * The template's Host header follows the address while it names it.
+   */
+  watch(() => ({ scheme: draft.scheme, host: draft.host, port: draft.port }), (next, before) => {
+    if (editable.value && !syncing && next.host) {
+      draft.template = followHost({ ...before, raw: draft.template }, next)
+    }
+  })
+
+  return { draft, estimate, editable, positions, saveState, saveError, save, ready, refreshEstimate }
 }
 
 export type AttackDraftState = ReturnType<typeof useAttackDraft>

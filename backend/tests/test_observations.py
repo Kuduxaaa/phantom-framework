@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 
 from app.core.passive.checks import Exchange, observe
 from app.core.passive.tokens import masked, signing_secret, tokens_in
-from tests.annotations_support import seed_flows
+from tests.annotations_support import seed_flows, target
 
 
 def token(secret: str, alg: str = 'HS256', **claims) -> str:
@@ -86,3 +86,24 @@ def test_observations_are_grouped_and_recorded_once(client: TestClient) -> None:
     checked = client.post(f'{base}/tokens', json={'flow_id': ids[0]}).json()
 
     assert checked['tokens'][0]['weak_secret'] == 's••••t' and checked['tokens'][0]['claims'] == ['sub'] and len(checked['tokens'][0]['problems']) == 2
+
+
+def test_what_a_scan_recorded_is_not_suggested_again(client: TestClient) -> None:
+    client.patch('/api/v1/workspace', json={'name': 'Shop', 'target_domain': 'app.test'})
+
+    seed_flows(client, [{
+        'scheme': 'https', 'port': 443, 'host': 'app.test', 'in_scope': True, 'path': '/a', 'status_code': 500,
+        'response_headers': [['Content-Type', 'text/html']], 'response_body': b'Traceback (most recent call last):\n  File "/srv/app.py"',
+    }])
+
+    suggested = lambda: next(item for item in client.get('/api/v1/observations').json()['items'] if item['kind'] == 'trace')['finding_id']
+    target_id = target(client, 'app.test')['id']
+    finding = lambda address: client.post('/api/v1/findings', json={'target_id': target_id, 'title': 'Detailed error message', 'severity': 'medium', 'cwe_id': 'CWE-209', 'affected_url': address}).json()['id']
+
+    finding('https://app.test:8443/a')
+
+    assert suggested() is None
+
+    recorded = finding('https://app.test/a')
+
+    assert suggested() == recorded

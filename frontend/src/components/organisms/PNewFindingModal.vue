@@ -151,6 +151,7 @@ async function submit(): Promise<void> {
     :open="open"
     title="Record finding"
     description="Log an issue you found by hand. It joins the triage queue next to scan results."
+    :error="error"
     @update:open="(v: boolean) => emit('update:open', v)"
   >
     <PFormField label="Title" required>
@@ -182,8 +183,6 @@ async function submit(): Promise<void> {
     <PFormField label="Proof of concept" hint="Optional. Request, payload, or steps to reproduce.">
       <PTextarea v-model="poc" :rows="4" mono />
     </PFormField>
-
-    <p v-if="error" class="p-new-finding__error">{{ error }}</p>
 
     <template #footer>
       <PButton variant="ghost" @click="close">Cancel</PButton>

@@ -92,6 +92,30 @@ export function parseSearch(search: string): SearchTerms {
   return terms
 }
 
+const EXPECTED: Record<string, string> = {
+  status: 'a code such as 404, or a class such as 4xx',
+  port:   'a number up to 65535',
+  since:  'a date such as 2026-01-31',
+  until:  'a date such as 2026-01-31',
+  source: 'browser, repeater, intruder, scan or import',
+}
+
+/**
+ * Says which operator of a search holds a value it cannot use (the
+ * search then looks for it as a word), or null when there is none.
+ */
+export function searchProblem(search: string): string | null {
+  for (const match of search.matchAll(TOKEN)) {
+    const key = (match[1] ?? match[3] ?? '').toLowerCase()
+
+    if (key in EXPECTED && parseSearch(match[0]).text !== null) {
+      return `"${match[0]}" was searched as text. ${key}: takes ${EXPECTED[key]}.`
+    }
+  }
+
+  return null
+}
+
 /**
  * Whether a live row passes a search; a `body:` search never does here,
  * since rows carry no body: the row appears once the list reloads.

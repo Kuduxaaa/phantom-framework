@@ -15,6 +15,9 @@
  * `.p-composer-row` (fields side by side, stacked when the dialog is
  * narrow) from `composer-content.css`.
  *
+ * `error` says why an action was refused, between the body and the
+ * actions, so it is in view however far the body is scrolled.
+ *
  * Two-way bound via `v-model:open`; the default slot is the body, the
  * `icon` slot puts a picture beside the title, the `actions` slot sits
  * beside the close button and the `footer` slot gets a `close` function.
@@ -32,9 +35,10 @@ interface Props {
   title:        string
   description?: string
   size?:        'md' | 'wide' | 'lg'
+  error?:       string
 }
 
-const props = withDefaults(defineProps<Props>(), { description: undefined, size: 'md' })
+const props = withDefaults(defineProps<Props>(), { description: undefined, size: 'md', error: '' })
 
 const emit = defineEmits<{ 'update:open': [value: boolean] }>()
 
@@ -105,6 +109,8 @@ function backdrop(): void {
         <div class="p-dialog__body">
           <slot />
         </div>
+
+        <p v-if="error" class="p-dialog__error" role="alert">{{ error }}</p>
 
         <footer v-if="$slots.footer" class="p-dialog__footer">
           <slot name="footer" :close="close" />

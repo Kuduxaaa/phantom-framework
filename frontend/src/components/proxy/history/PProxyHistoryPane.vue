@@ -32,6 +32,7 @@ import PHistoryToolbar from './PHistoryToolbar.vue'
 import type { HistoryViewQuery } from '@/api/annotationTypes'
 import { useDetailGrid } from '@/composables/useDetailLayout'
 import { useHistoryFilters } from '@/composables/useHistoryFilters'
+import { searchProblem } from '@/utils/historySearch'
 import { useHistoryRowActions } from '@/composables/useHistoryRowActions'
 import { useContextPart } from '@/composables/useWorkspaceContext'
 import { isTyping, useHistorySelection } from '@/composables/useHistorySelection'
@@ -40,7 +41,6 @@ import { useHistoryStore } from '@/stores/history'
 import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
 import type { ProxyEntry } from '@/types'
-import { tagIdsFromQuery } from '@/utils/annotationObjects'
 import { flowItem, historyFilters } from '@/utils/agent/contextParts'
 import { isLayoutShortcut, TABLE_SPLIT } from '@/utils/detailLayout'
 import type { HistoryScope } from '@/utils/historyQuery'
@@ -81,16 +81,17 @@ const { search, methods, statuses, tagIds, kinds, filters, filtered, activeFilte
   scope:       () => props.scope,
   viewQuery:   () => props.viewQuery,
   clearHost:   () => emit('update:host', null),
-  initialTags: tagIdsFromQuery(route.query.tag),
 })
 
 watch(() => route.query.search, (value) => {
   if (typeof value === 'string') {
     search.value = value
   }
-}, { immediate: true })
+})
 
 const selection = useHistorySelection(filtered)
+
+const ignored = computed<string | null>(() => searchProblem(search.value))
 
 const { repeat, compare } = useHistoryRowActions({
   repeat:   (send) => emit('repeat', send),
@@ -196,7 +197,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       </div>
 
       <div v-else-if="!filtered.length" class="p-history__none">
-        {{ scope === 'bookmarked' ? 'No bookmarked requests yet. Press B on a request to bookmark it.' : 'No requests match these filters.' }}
+        {{ scope === 'bookmarked' ? 'No bookmarked requests yet. Press B on a request to bookmark it.' : ignored ?? 'No requests match these filters.' }}
         <button v-if="activeFilters || scope !== 'all'" type="button" @click="showAll">Show all traffic</button>
       </div>
 

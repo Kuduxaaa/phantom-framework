@@ -16,7 +16,8 @@ from app.core.agents.principal import Principal
 from app.core.bridge.protocol import Delivery, EventType, MessageType
 from app.core.bridge.refs import Ref
 from app.core.events import EventBus
-from app.models import AgentApproval, AgentMessage, AgentTask
+from app.core.exceptions import ScopeViolationError
+from app.models import AgentApproval, AgentMessage, AgentTask, Workspace
 from app.runtime.agents import AgentRuntime
 from app.runtime.bridge_state import BridgeState
 from app.schemas.bridge import ApprovalCreate, TaskCreate, TaskError
@@ -108,6 +109,19 @@ class TurnBridge:
 
         async with self.services() as bridge:
             return bool(await bridge.approvals.approvals.standing(conversation_id, operation))
+
+    async def out_of_scope(self, address: str) -> Optional[str]:
+        """
+        What the scope says against an address, None when it is allowed.
+        """
+
+        async with self.session_factory() as session:
+            workspace = (await session.execute(select(Workspace).limit(1))).scalar_one_or_none()
+
+            if workspace is None or workspace.scope.allows(address):
+                return None
+
+            return ScopeViolationError(workspace.scope.refused_name(address), workspace.name).message
 
     async def fail_messages(self, rows: List[AgentMessage], reason: str) -> None:
         """

@@ -47,11 +47,17 @@ async function auto(): Promise<void> {
   }
 }
 
-function setPort(value: string): void {
-  const port = Number(value)
+/**
+ * Take a typed port; one that is not a port goes back to the saved one.
+ */
+function setPort(field: HTMLInputElement): void {
+  const port = Number(field.value)
 
   if (Number.isInteger(port) && port >= 1 && port <= 65535) {
     props.state.draft.port = port
+  } else {
+    ui.notify('A port is a number from 1 to 65535', 'danger')
+    field.value = String(props.state.draft.port)
   }
 }
 </script>
@@ -66,7 +72,7 @@ function setPort(value: string): void {
       <span>://</span>
       <input v-model.trim="state.draft.host" :readonly="!state.editable.value" spellcheck="false" aria-label="Host" placeholder="host" />
       <span>:</span>
-      <input class="is-port" :value="state.draft.port" :readonly="!state.editable.value" inputmode="numeric" aria-label="Port" @change="setPort(($event.target as HTMLInputElement).value)" />
+      <input class="is-port" :value="state.draft.port" :readonly="!state.editable.value" inputmode="numeric" aria-label="Port" @change="setPort($event.target as HTMLInputElement)" />
     </div>
 
     <div class="p-attack-template__bar">

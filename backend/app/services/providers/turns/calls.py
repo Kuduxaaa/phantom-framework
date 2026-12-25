@@ -34,6 +34,8 @@ VALUE_LIMITS = (600, 200, 60)
 
 WAIT_SECONDS = 5.0
 
+SENDS = frozenset({'flow_replay', 'browser_open', 'scan_start'})
+
 ID_KINDS = {f'{kind}_id': kind for kind in KIND_RESOURCES}
 
 
@@ -240,6 +242,11 @@ async def run_call(context: CallContext, call: ToolCall) -> Tuple[str, bool]:
             outcome = Outcome(False, json.dumps({'error': {'code': 'denied', 'message': 'You already proposed this exact call and the user denied it. Do not propose it again; continue without it or give your answer.'}}), 'denied')
 
             return await record(context, call.name, outcome), True
+
+        refused = await context.bridge.out_of_scope(str(arguments['url'])) if capability.name in SENDS and arguments.get('url') else None
+
+        if refused is not None:
+            return await record(context, call.name, Outcome(False, json.dumps({'error': {'code': 'out_of_scope', 'message': refused}}), 'out_of_scope')), True
 
         approval_id = await asker.bridge.ask(
             asker.principal,

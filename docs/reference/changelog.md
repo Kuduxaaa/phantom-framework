@@ -9,6 +9,18 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **Intruder starts with what is on screen.** An edit made just before Start
+  was left out: an attack could go to the old port, with the old payloads or
+  the old rate. Start now saves first, checks again, and sends nothing when
+  the last edit cannot be saved. The Host header follows the address.
+- **A target's description saves itself**, like notes do.
+- **History keeps its search and filters** while you use another proxy tool,
+  and says when an operator such as `status:` holds a value it cannot use.
+- **Reports notice contradictions**: a finding outside the scope the report
+  names, and a finding number it does not have.
+- An agent's request that the scope refuses is refused at once instead of
+  asking you first. Comparer puts HTML and XML on lines. Why a finding could
+  not be recorded is shown above the button.
 - **Always allow is for one tool.** It used to stop every question in the
   conversation. Now it approves the call and later calls of that tool there;
   everything else still asks. A chip under the draft names what is allowed,

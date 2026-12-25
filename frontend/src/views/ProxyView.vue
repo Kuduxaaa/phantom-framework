@@ -29,6 +29,7 @@ import PProxyAccessPane from '@/components/proxy/access/PProxyAccessPane.vue'
 import PProxyRepeaterPane from '@/components/proxy/repeater/PProxyRepeaterPane.vue'
 import PProxySettings from '@/components/proxy/settings/PProxySettings.vue'
 import PProxyTimelinePane from '@/components/proxy/timeline/PProxyTimelinePane.vue'
+import { openHistoryFrom } from '@/composables/useHistoryFilters'
 import { useProxyContext } from '@/composables/useProxyContext'
 import { useProxyTools, type ProxyScope, type ProxyTool } from '@/composables/useProxyTools'
 import { useAnnotationsStore } from '@/stores/annotations'
@@ -40,6 +41,7 @@ import { useProxyStore } from '@/stores/proxy'
 import { useRoute, useRouter } from 'vue-router'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { viewIdOf } from '@/utils/historyQuery'
+import { tagIdsFromQuery } from '@/utils/annotationObjects'
 import { idParam } from '@/utils/tagPage'
 import type { HistoryViewQuery } from '@/api/annotationTypes'
 import type { FlowDetail } from '@/api/types'
@@ -63,6 +65,12 @@ const tool = ref<ProxyTool>(TOOLS.includes(requested) ? requested : 'history')
 useProxyContext(() => tool.value)
 const scope = ref<ProxyScope>('all')
 const hostFilter = ref<string | null>(typeof route.query.host === 'string' ? route.query.host : null)
+openHistoryFrom({
+  host:   hostFilter.value,
+  tags:   tagIdsFromQuery(route.query.tag),
+  search: typeof route.query.search === 'string' ? route.query.search : null,
+})
+
 const repeater = ref<InstanceType<typeof PProxyRepeaterPane> | null>(null)
 
 const viewQuery = computed<HistoryViewQuery | null>(() => {

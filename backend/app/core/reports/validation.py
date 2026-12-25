@@ -17,10 +17,14 @@ are shown but never block. Each issue names the section it concerns.
 | `missing_evidence` | error | An evidence request was deleted from history |
 | `missing_note` | error | An embedded note was deleted |
 | `broken_reference` | error | A `[[kind:id]]` names an object that is gone |
+| `unknown_number` | warning | The text names a finding number (`F-09`) the report does not have |
+| `outside_scope` | warning | A finding's address is outside the workspace's scope |
 | `secrets` | warning, error when exports reveal | Credentials found in the rendered text |
 | `starter_text` | warning | A written section still holds the template's text |
 | `open_comments` | warning | Reviewer comments are unresolved |
 """
+
+import re
 
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
@@ -32,6 +36,7 @@ from app.core.reports.kinds import SectionKind
 from app.core.reports.markdown import RenderOptions, header, render_section
 from app.core.reports.references import broken
 from app.core.reports.spec import TemplateSpec
+from app.core.scope import ScopePolicy
 
 
 GENERATED = frozenset({SectionKind.FINDINGS.value, SectionKind.RETEST.value, SectionKind.APPENDIX.value, SectionKind.EVIDENCE.value})
@@ -40,6 +45,8 @@ Kinds that render generated tables, so they are never blank.
 """
 
 UNVALIDATED = frozenset({'new', 'triaging'})
+
+NUMBERED = re.compile(r'(?<![\w-])F-(\d{1,4})\b')
 
 REJECTED = frozenset({'false_positive', 'duplicate'})
 
@@ -164,6 +171,45 @@ def finding_checks(document: ReportDocument, spec: TemplateSpec, issues: List[Is
             issues.append(Issue('warning', 'no_evidence', f'"{finding.title}" has no evidence requests, files or steps to reproduce', section.id))
 
 
+def scope_checks(document: ReportDocument, issues: List[Issue]) -> None:
+    """
+    Findings at an address the agreed scope leaves out: the report would
+    say it was not tested.
+    """
+
+    if not document.scope.get('in'):
+        return
+
+    policy = ScopePolicy.from_rules(document.scope)
+
+    for section in document.sections:
+        address = section.finding.affected_url if section.included and section.finding else None
+
+        if address and '://' in address and not policy.allows(address):
+            issues.append(Issue('warning', 'outside_scope', f'"{section.finding.title}" is at {address}, which is outside the scope this report names', section.id, {'affected_url': address}))
+
+
+def number_checks(document: ReportDocument, issues: List[Issue]) -> None:
+    """
+    Finding numbers in written text that no finding of the report has.
+    """
+
+    total = sum(1 for section in document.sections if section.included and section.kind == SectionKind.FINDING.value)
+
+    if not total:
+        return
+
+    for section in document.sections:
+        if not section.included or section.kind == SectionKind.FINDING.value:
+            continue
+
+        unknown = sorted({match for match in NUMBERED.findall(section.body) if not 1 <= int(match) <= total})
+
+        if unknown:
+            names = ', '.join(f'F-{number}' for number in unknown)
+            issues.append(Issue('warning', 'unknown_number', f'"{section.title}" names {names}, but the report has {total} finding{"" if total == 1 else "s"}', section.id, {'numbers': unknown}))
+
+
 def reference_checks(document: ReportDocument, issues: List[Issue]) -> None:
     """
     Evidence requests, embedded notes and `[[kind:id]]` references that
@@ -241,6 +287,8 @@ def validate(document: ReportDocument, spec: TemplateSpec, open_comments: int = 
         issues.append(Issue('error', 'missing_metadata', 'Report details are missing: ' + ', '.join(name.replace('_', ' ') for name in missing), details={'fields': missing}))
 
     finding_checks(document, spec, issues)
+    scope_checks(document, issues)
+    number_checks(document, issues)
     reference_checks(document, issues)
     secret_checks(document, reveals, issues)
 

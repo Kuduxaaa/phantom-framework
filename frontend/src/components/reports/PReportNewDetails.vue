@@ -34,7 +34,7 @@ const fields = computed(() => [...META_FIELDS].sort((a, b) => Number(required.va
       <label v-for="field in fields" :key="field.key" class="p-new-details__field" :class="{ 'has-problem': form.problems.value[field.key] }">
         <span>
           {{ field.label }}
-          <em v-if="required.has(field.key)" class="p-new-details__req">needed to export</em>
+          <em v-if="required.has(field.key) && !String(form.meta[field.key] ?? '').trim()" class="p-new-details__req">needed to export</em>
         </span>
         <input v-model="form.meta[field.key]" :type="field.type" :placeholder="field.placeholder" :aria-invalid="Boolean(form.problems.value[field.key])" />
         <small v-if="form.problems.value[field.key]" role="alert">{{ form.problems.value[field.key] }}</small>

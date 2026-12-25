@@ -91,7 +91,7 @@ function copy(): void {
 <template>
   <div class="p-intruder">
     <template v-if="attack">
-      <PAttackHeader :attack="attack" :estimate="draft.estimate.value" />
+      <PAttackHeader :attack="attack" :estimate="draft.estimate.value" :ready="draft.ready" />
 
       <nav class="p-intruder__tabs" aria-label="Attack">
         <button type="button" :class="{ 'is-on': tab === 'setup' }" @click="tab = 'setup'">Setup</button>

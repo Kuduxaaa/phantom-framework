@@ -46,6 +46,8 @@ CACHE = 400
 
 SUSPECTED = frozenset({'serialized', 'token-none', 'cors'})
 
+ALONE = frozenset(kind for kind, item in KINDS.items() if item.cwe and [other.cwe for other in KINDS.values()].count(item.cwe) == 1)
+
 ORDER = {'critical': 0, 'high': 1, 'medium': 2, 'low': 3, 'info': 4}
 
 _seen: 'OrderedDict[Tuple[int, int], Dict[int, Any]]' = OrderedDict()
@@ -122,7 +124,7 @@ class ObservationService(BaseService):
         items = [
             ObservationRead(
                 kind=kind, host=host, title=KINDS[kind].title, severity=KINDS[kind].severity, cwe=KINDS[kind].cwe, text=KINDS[kind].text, fix=KINDS[kind].fix,
-                count=group['count'], examples=group['examples'], finding_id=recorded.get((title_of(kind, host)).lower()),
+                count=group['count'], examples=group['examples'], finding_id=recorded.get((title_of(kind, host)).lower()) or recorded.get((host.lower(), KINDS[kind].cwe) if kind in ALONE else None),
             )
             for (host, kind), group in groups.items()
         ]
@@ -170,14 +172,25 @@ class ObservationService(BaseService):
 
         return result
 
-    async def _recorded(self) -> Dict[str, int]:
+    async def _recorded(self) -> Dict[Any, int]:
         """
-        The workspace's open findings by title.
+        The workspace's open findings by title, and by the host and
+        weakness they name, whatever a scan or the user called them.
         """
 
-        rows = await self.session.execute(select(Finding.id, Finding.title, Finding.status).join(Target, Target.id == Finding.target_id))
+        rows = await self.session.execute(select(Finding.id, Finding.title, Finding.status, Finding.cwe_id, Finding.affected_url).join(Target, Target.id == Finding.target_id))
+        found: Dict[Any, int] = {}
 
-        return {title.lower(): finding_id for finding_id, title, status in rows if status not in CLOSED}
+        for finding_id, title, status, cwe, address in rows:
+            if status in CLOSED:
+                continue
+
+            found[title.lower()] = finding_id
+
+            if cwe and address:
+                found.setdefault((urlsplit(address).netloc.lower(), cwe.upper()), finding_id)
+
+        return found
 
     async def record(self, payload: ObservationPick) -> ObservationFinding:
         """

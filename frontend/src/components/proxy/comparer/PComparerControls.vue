@@ -53,7 +53,7 @@ const reveal = defineModel<boolean>('reveal', { required: true })
     </div>
 
     <button type="button" class="p-compare__toggle" :class="{ 'is-on': bodyOnly }" :aria-pressed="bodyOnly" @click="bodyOnly = !bodyOnly">Body only</button>
-    <button type="button" class="p-compare__toggle" :class="{ 'is-on': pretty }" :aria-pressed="pretty" :disabled="bytes" @click="pretty = !pretty">Format JSON</button>
+    <button type="button" class="p-compare__toggle" :class="{ 'is-on': pretty }" :aria-pressed="pretty" :disabled="bytes" @click="pretty = !pretty">Format body</button>
     <button type="button" class="p-compare__toggle" :class="{ 'is-on': ignoreWhitespace }" :aria-pressed="ignoreWhitespace" :disabled="bytes" @click="ignoreWhitespace = !ignoreWhitespace">Ignore whitespace</button>
     <button type="button" class="p-compare__toggle" :class="{ 'is-on': collapse }" :aria-pressed="collapse" :disabled="bytes" @click="collapse = !collapse">Fold unchanged</button>
 

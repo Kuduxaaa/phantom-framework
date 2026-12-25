@@ -54,16 +54,24 @@ const FIELDS: NumberField[] = [
   { key: 'auth_failures', label: 'Pause after', unit: '401s in a row (0: never)', min: 0, max: 1000, step: 1 },
 ]
 
-function setNumber(field: NumberField, value: string): void {
-  const number = Number(value)
+/**
+ * Take a typed number, clamped to its range; the field shows what was taken.
+ */
+function setNumber(field: NumberField, input: HTMLInputElement): void {
+  const number = Number(input.value)
 
-  if (!Number.isFinite(number)) {
+  if (!input.value.trim() || !Number.isFinite(number)) {
+    input.value = String(props.state.draft.options[field.key])
+
     return
   }
 
   const clamped = Math.min(field.max, Math.max(field.min, number))
 
-  props.state.draft.options = { ...props.state.draft.options, [field.key]: field.key === 'rate' ? clamped : Math.round(clamped) }
+  const taken = field.key === 'rate' ? clamped : Math.round(clamped)
+
+  props.state.draft.options = { ...props.state.draft.options, [field.key]: taken }
+  input.value = String(taken)
 }
 
 function setFlag(key: keyof Pick<AttackOptions, 'follow_redirects' | 'update_content_length' | 'baseline'>, value: boolean): void {
@@ -85,7 +93,7 @@ function setFlag(key: keyof Pick<AttackOptions, 'follow_redirects' | 'update_con
           :step="field.step"
           :value="state.draft.options[field.key]"
           :readonly="!state.editable.value"
-          @change="setNumber(field, ($event.target as HTMLInputElement).value)"
+          @change="setNumber(field, $event.target as HTMLInputElement)"
         />
         <small>{{ field.unit }}</small>
       </label>

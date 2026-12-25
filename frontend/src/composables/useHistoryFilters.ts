@@ -1,8 +1,9 @@
 /**
  * Filters of the HTTP history pane.
  *
- * Search, type (HTTP or WebSocket), method, status and tag filters are
- * local to the pane; the scope
+ * Search, type (HTTP or WebSocket), method, status and tag filters stay
+ * while another proxy tool is open; a link that names a host or a tag
+ * starts from them alone. The scope
  * view (all, in scope, bookmarked or a saved view) and the host filter
  * come from the proxy sidebar as getters. The backend evaluates every
  * filter (see `stores/history.ts` and `utils/historyQuery.ts`); the
@@ -10,11 +11,12 @@
  */
 
 import { computed, ref, watch } from 'vue'
-import { watchDebounced } from '@vueuse/core'
+import { createGlobalState as createSharedState, watchDebounced } from '@vueuse/core'
 import type { HistoryViewQuery } from '@/api/annotationTypes'
 import type { FlowKind } from '@/api/websocketTypes'
 import { useFlowTablePrefs } from '@/composables/useFlowTablePrefs'
 import { useHistoryStore } from '@/stores/history'
+import { useWorkspaceStore } from '@/stores/workspace'
 import type { HttpMethod, ProxyEntry } from '@/types'
 import { sortQuery } from '@/utils/historySort'
 import {
@@ -34,7 +36,6 @@ export interface HistoryFilterOptions {
   scope:        () => HistoryScope
   viewQuery:    () => HistoryViewQuery | null
   clearHost:    () => void
-  initialTags?: number[]
 }
 
 export const HISTORY_METHODS: HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD']
@@ -55,6 +56,54 @@ export const HISTORY_STATUSES: { id: StatusClass; label: string }[] = [
 const SEARCH_DEBOUNCE_MS = 250
 
 /**
+ * What History is narrowed to, kept while another proxy tool is open.
+ * Another workspace starts without filters.
+ */
+const useHistoryFilterStore = createSharedState(() => {
+  const search = ref<string>('')
+  const typed = ref<string>('')
+  const methods = ref<Set<string>>(new Set())
+  const statuses = ref<Set<StatusClass>>(new Set())
+  const tagIds = ref<Set<number>>(new Set())
+  const kinds = ref<Set<FlowKind>>(new Set())
+
+  function reset(): void {
+    search.value = ''
+    typed.value = ''
+    methods.value = new Set()
+    statuses.value = new Set()
+    tagIds.value = new Set()
+    kinds.value = new Set()
+  }
+
+  const workspace = useWorkspaceStore()
+
+  watch(() => workspace.ready, (ready) => {
+    if (!ready) {
+      reset()
+    }
+  })
+
+  return { search, typed, methods, statuses, tagIds, kinds, reset }
+})
+
+/**
+ * Start History from what a link names (a host, tags, a search) instead
+ * of the filters kept from before. A link that names nothing keeps them.
+ */
+export function openHistoryFrom(link: { host: string | null; tags: number[]; search: string | null }): void {
+  if (link.host === null && !link.tags.length && link.search === null) {
+    return
+  }
+
+  const kept = useHistoryFilterStore()
+
+  kept.reset()
+  kept.tagIds.value = new Set(link.tags)
+  kept.search.value = kept.typed.value = link.search ?? ''
+}
+
+/**
  * A copy of `set` with `value` added, or removed if it was there.
  */
 export function toggled<T>(set: Set<T>, value: T): Set<T> {
@@ -73,9 +122,8 @@ export function toggled<T>(set: Set<T>, value: T): Set<T> {
  * Create the filter state of one history pane.
  *
  * Args:
- *     options: Getters for the sidebar's host, scope and open view, how
- *         to clear the host filter, and tags to filter by from the start
- *         (a `?tag=` link from a target or finding).
+ *     options: Getters for the sidebar's host, scope and open view and how
+ *         to clear the host filter.
  *
  * Returns:
  *     The search text, type, method, status and tag sets, the rows to show, the
@@ -86,12 +134,7 @@ export function useHistoryFilters(options: HistoryFilterOptions) {
   const history = useHistoryStore()
   const prefs = useFlowTablePrefs()
 
-  const search = ref<string>('')
-  const typed = ref<string>('')
-  const methods = ref<Set<string>>(new Set())
-  const statuses = ref<Set<StatusClass>>(new Set())
-  const tagIds = ref<Set<number>>(new Set(options.initialTags ?? []))
-  const kinds = ref<Set<FlowKind>>(new Set())
+  const { search, typed, methods, statuses, tagIds, kinds, reset } = useHistoryFilterStore()
 
   const filters = computed<HistoryFilters>(() => ({
     search:   typed.value,
@@ -122,12 +165,7 @@ export function useHistoryFilters(options: HistoryFilterOptions) {
   )
 
   function clearFilters(): void {
-    search.value = ''
-    typed.value = ''
-    methods.value = new Set()
-    statuses.value = new Set()
-    tagIds.value = new Set()
-    kinds.value = new Set()
+    reset()
     options.clearHost()
   }
 
