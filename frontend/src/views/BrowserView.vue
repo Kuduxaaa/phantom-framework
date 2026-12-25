@@ -97,7 +97,7 @@ function saveAccount(): void {
         <section v-if="!drive.drive.running" class="p-bview__closed">
           <span class="p-bview__glyph"><PIcon name="browser" :size="26" /></span>
           <h2>One browser, two pairs of hands</h2>
-          <p>A real browser opens on your screen, with its own profile. Look around yourself, or let the agent click through the app while you watch. It stays in scope, and asks before it submits, deletes or pays for anything.</p>
+          <p>A real browser opens on your screen, with its own profile. Look around yourself — your own browsing goes straight to History — or let the agent click through the app while you watch: it stays in scope, and asks before it submits, deletes or pays for anything.</p>
           <PButton variant="primary" size="md" :disabled="busy" @click="act(drive.launch)">{{ proxy.capturingHere ? 'Open the browser' : 'Start capture and open it' }}</PButton>
         </section>
 

@@ -27,4 +27,15 @@ export default defineConfig({
       },
     },
   },
+  // `vite preview` does not read server.proxy, so the realtime WebSocket at
+  // /api/v1/ws must be forwarded here too, or it fails over and over.
+  preview: {
+    proxy: {
+      '/api': {
+        target: process.env.PHANTOM_API_URL ?? 'http://127.0.0.1:8000',
+        changeOrigin: true,
+        ws: true,
+      },
+    },
+  },
 })
