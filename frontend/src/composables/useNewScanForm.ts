@@ -23,7 +23,7 @@ import { useWorkspaceStore } from '@/stores/workspace'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
 import type { Target } from '@/types'
-import { defaultUrl, hostOfUrl, limitOf, MAX_RATE, outside, parseHeaders, scopedPort, startUrl, toInt } from '@/utils/scanForm'
+import { defaultUrl, headerIssues, hostOfUrl, limitOf, MAX_RATE, outside, parseHeaders, scopedPort, startUrl, toInt } from '@/utils/scanForm'
 import { typedAddress } from '@/utils/typedAddress'
 import { DEFAULT_PROFILE, SCAN_PROFILES, profileOf, type ScanProfileId } from '@/utils/scanProfiles'
 import { t } from '@/i18n'
@@ -258,6 +258,8 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
 
   const headerCount = computed<number>(() => Object.keys(parseHeaders(headers.value)).length)
 
+  const headerIssueCount = computed<number>(() => headerIssues(headers.value))
+
   /**
    * Access control is on but no account is saved to replay requests as, so
    * that stage will not run. The form warns and points to where accounts
@@ -401,6 +403,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     researches,
     asksToShare,
     headerCount,
+    headerIssueCount,
     runScripts,
     profile,
     useProfile,

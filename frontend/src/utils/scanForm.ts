@@ -81,6 +81,32 @@ export function parseHeaders(text: string): Record<string, string> {
 }
 
 /**
+ * How many non-empty lines of a headers field are not a `Name: value`
+ * pair, so the form can tell the user those lines were ignored rather
+ * than drop them in silence.
+ *
+ * @param text The headers field, one header a line.
+ * @returns The count of lines that carry no usable name and colon.
+ */
+export function headerIssues(text: string): number {
+  let count = 0
+
+  for (const line of text.split('\n')) {
+    if (!line.trim()) {
+      continue
+    }
+
+    const index = line.indexOf(':')
+
+    if (index <= 0 || !line.slice(0, index).trim()) {
+      count += 1
+    }
+  }
+
+  return count
+}
+
+/**
  * The limit a field holds: a whole number from 1 to `max`, null for none
  * when it is empty, undefined when it is neither.
  */

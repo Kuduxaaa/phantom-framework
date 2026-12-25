@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hostOfUrl, startUrl, defaultUrl, parseHeaders, scopedPort, toInt } from '../scanForm'
+import { hostOfUrl, startUrl, defaultUrl, headerIssues, parseHeaders, scopedPort, toInt } from '../scanForm'
 
 describe('scan form helpers', () => {
   it('builds the default start URL', () => {
@@ -38,6 +38,12 @@ describe('scan form helpers', () => {
 
   it('parses header lines and skips malformed ones', () => {
     expect(parseHeaders('Authorization: Bearer x\nbad line\n: empty\nX-A:  1 ')).toEqual({ Authorization: 'Bearer x', 'X-A': '1' })
+  })
+
+  it('counts header lines that are not a Name: value pair', () => {
+    expect(headerIssues('Authorization: Bearer x\nbad line\n: empty\n\n  \nX-A: 1')).toBe(2)
+    expect(headerIssues('Authorization: Bearer x\nX-A: 1')).toBe(0)
+    expect(headerIssues('')).toBe(0)
   })
 
   it('reads integers with a fallback', () => {

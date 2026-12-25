@@ -63,6 +63,7 @@ const scans = {
     optional: 'Optional',
     hint:     'One per line as Name: value. Sent with every request.',
     count:    '{count} header | {count} headers',
+    ignored:  '{count} line has no "Name: value" and will be ignored. | {count} lines have no "Name: value" and will be ignored.',
   },
   share: {
     text:    'To dig deeper, the scan shows {provider} what it reads, requests included. Credentials stay masked unless you allowed them.',

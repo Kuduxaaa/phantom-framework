@@ -59,6 +59,7 @@ const {
   researches,
   asksToShare,
   headerCount,
+  headerIssueCount,
   runScripts,
   profile,
   useProfile,
@@ -171,6 +172,7 @@ watch([researches, loading], () => {
 
         <div>
           <PTextarea v-model="headers" :rows="3" mono placeholder="Authorization: Bearer …" :aria-label="t('scans.headers.title')" />
+          <p v-if="headerIssueCount" class="p-new-scan__warn" role="alert">{{ tn('scans.headers.ignored', headerIssueCount) }}</p>
           <p class="p-new-scan__note">{{ t('scans.headers.hint') }}</p>
         </div>
       </details>
