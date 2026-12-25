@@ -8,6 +8,7 @@ inputs. Used by the signature engine.
 """
 
 from typing import Any, Dict, Iterable, List
+from urllib.parse import urlsplit
 
 
 def uses_param_injection(paths: Iterable[str]) -> bool:
@@ -24,15 +25,18 @@ def uses_param_injection(paths: Iterable[str]) -> bool:
     return any('?' in path and '={{' in path for path in paths)
 
 
-def expand_injection_paths(signature: Dict[str, Any], injection_paths: List[str]) -> Dict[str, Any]:
+def expand_injection_paths(signature: Dict[str, Any], injection_paths: List[str], base_url: str = '') -> Dict[str, Any]:
     """
     Append discovered injection paths to payload-driven requests.
 
-    The signature dictionary is modified in place.
+    The signature dictionary is modified in place. Template paths are joined
+    to the address a scan starts from, while discovered ones are whole paths
+    of the site, so they are tied to its root when the scan starts deeper.
 
     Args:
         signature: Normalized signature definition.
         injection_paths: Paths like `/search?q={{payload}}` from the crawler.
+        base_url: Address the scan starts from.
 
     Returns:
         The same signature dictionary.
@@ -40,6 +44,9 @@ def expand_injection_paths(signature: Dict[str, Any], injection_paths: List[str]
 
     if not injection_paths:
         return signature
+
+    if urlsplit(base_url).path.strip('/'):
+        injection_paths = ['{{RootURL}}' + path for path in injection_paths]
 
     for request in signature.get('requests', []):
         paths = request.get('path') or []

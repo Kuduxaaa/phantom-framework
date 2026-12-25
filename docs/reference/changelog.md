@@ -7,6 +7,13 @@ migrations by itself; see the [release process](./releases.md).
 
 ## Unreleased (since `edfb9b9`, 28 November 2026)
 
+### Scans
+
+- **A scan that starts on a page inside a site tests the parameters it found.**
+  Started from `/orders`, it asked `/orders/search?q=` for a parameter found on
+  `/search`, so nothing it had discovered was really tested. Scans started from
+  the root of a site were right.
+
 ### Interface
 
 - **Intruder says when it changes a number.** A rate or another option outside

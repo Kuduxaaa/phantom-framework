@@ -123,7 +123,7 @@ class SignatureEngine(Engine):
             """
 
             async with semaphore:
-                definition = expand_injection_paths(copy.deepcopy(entry['definition']), endpoints)
+                definition = expand_injection_paths(copy.deepcopy(entry['definition']), endpoints, context.base_url)
                 scanner = SignatureScanner(http_client=context.http, concurrency=concurrency, oob=context.inputs.get('oob'))
 
                 try:
