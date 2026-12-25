@@ -20,6 +20,12 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- **The agent no longer offers to exclude a host you asked to include.**
+  An agent may only narrow the scope, so its one scope-entry tool adds an
+  exclusion; asked to add a host to scope it could reach for that tool and
+  propose the opposite. The tool now says plainly that it excludes, that
+  widening is yours alone, and that it must send you to Overview -> Scope
+  instead — and the refusal you see if it still tries says the same.
 - **A target's line in the list no longer lags its scope.** The name shows
   the host and the ports the scope covers; the line beneath it now shows the
   target's own description, and falls back to the scanned origins only when

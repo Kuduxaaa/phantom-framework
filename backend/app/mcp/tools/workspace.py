@@ -82,12 +82,17 @@ def register(toolkit: Toolkit) -> None:
 
         scope_in and scope_out replace that side of the scope (out-of-scope
         patterns win) and re-evaluate the history and assets against it.
-        Read the current scope with workspace_get first.
+        Read the current scope with workspace_get first. scope_in lists the
+        hosts in scope; scope_out lists hosts kept out of testing, so a
+        pattern there excludes that host, the opposite of allowing it.
 
-        You may only narrow the scope: drop an in-scope pattern or add an
-        out-of-scope one. Adding an in-scope pattern, lifting an out-of-scope
-        one or turning the scope off is the user's alone and is refused, so
-        do not propose such a change; ask the user to make it by hand.
+        You may only narrow the scope: drop a pattern from scope_in, or add
+        one to scope_out. Widening -- adding to scope_in, dropping from
+        scope_out, or turning the scope off -- is the user's alone and is
+        refused. So when the user asks to add, include or allow a host,
+        never put it in scope_out: that would exclude it, the opposite of
+        what they asked. You cannot widen the scope yourself; tell the user
+        to add the host by hand in Overview -> Scope.
 
         Returns:
             The updated workspace.

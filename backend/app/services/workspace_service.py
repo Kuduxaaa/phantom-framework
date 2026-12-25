@@ -40,7 +40,7 @@ def refuse_agent_widening(before: Dict[str, Any], after: Dict[str, Any]) -> None
 
     if added or lifted:
         raise PermissionDeniedError(
-            'Only the user can widen a workspace scope; agents may narrow it',
+            'Only the user can widen a workspace scope; agents may narrow it. Ask the user to add the host in Overview -> Scope, and do not exclude it instead.',
             details = {'added_in': sorted(added), 'removed_out': sorted(lifted)},
         )
 

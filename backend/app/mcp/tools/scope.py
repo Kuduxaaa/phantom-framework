@@ -38,11 +38,13 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('scope_exclude', requires=(Resource.ENGAGEMENT, Action.UPDATE))
     async def scope_exclude(
-        value:    Annotated[str, Field(min_length=1, max_length=2048, description='Host, *.suffix, IP, CIDR or URL prefix to take out of scope.')],
+        value:    Annotated[str, Field(min_length=1, max_length=2048, description='Host, *.suffix, IP, CIDR or URL prefix to exclude from testing (take out of scope).')],
         note:     Annotated[Optional[str], Field(max_length=1000, description='Why, in a sentence.')] = None,
     ) -> Dict[str, Any]:
         """
         Take something out of the workspace's scope (narrowing is all an agent may do). Recorded with actor "agent".
+
+        This excludes the host from testing. When the user asks to add, include or allow a host -- that is widening the scope, which only the user can do -- never call this tool: it does the opposite. Tell the user to add the host by hand in Overview -> Scope.
 
         Returns:
             The entry as scope_entries lists it.

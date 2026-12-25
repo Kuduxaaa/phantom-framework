@@ -190,6 +190,10 @@ def test_lists_every_tool_with_schema_and_hints(client: TestClient) -> None:
     assert tools['flow_delete'].annotations.destructive_hint is True
     assert tools['target_create'].input_schema['required'] == ['identifier']
 
+    for name in ('scope_exclude', 'workspace_update'):
+        text = tools[name].description.lower()
+        assert 'add, include or allow' in text and 'opposite' in text
+
 
 def test_http_endpoint_handshake_and_origin_guard(client: TestClient) -> None:
     """
