@@ -12,6 +12,7 @@ const tools: AgentToolsMessages = {
     label:       '{verb} {noun}',
     running:     '{label} · {target}',
     used:        'Использован {count} инструмент | Использовано {count} инструмента | Использовано {count} инструментов',
+    earlier:     'Ещё {count} шаг раньше | Ещё {count} шага раньше | Ещё {count} шагов раньше',
     usedFailed:  '{used} · с ошибкой: {count}',
     statusWith:  '{status}: {state}',
     arguments:   'Аргументы',

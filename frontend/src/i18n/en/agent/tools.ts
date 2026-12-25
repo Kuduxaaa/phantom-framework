@@ -11,6 +11,7 @@ const tools = {
     label:       '{verb} {noun}',
     running:     '{label} · {target}',
     used:        'Used {count} tool | Used {count} tools',
+    earlier:     '{count} earlier step | {count} earlier steps',
     usedFailed:  '{used} · {count} failed',
     statusWith:  '{status}: {state}',
     arguments:   'Arguments',

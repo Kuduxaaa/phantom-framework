@@ -1,5 +1,5 @@
 /*
- * Tool steps and reasoning: quiet, compact, collapsed by default. A
+ * Tool steps and reasoning: quiet, compact, collapsed once done. A
  * group is one line of text ("Used 3 tools") that opens to one 28px row per
  * step; a row opens to mono blocks bounded at 220px. Status dots: faint
  * when done, red on failure, a neutral pulse while running.
@@ -106,14 +106,20 @@
   margin-left: 3px;
 }
 
+.p-tools__earlier {
+  align-self: flex-start;
+  height: 26px;
+  font-size: 12px;
+  color: var(--fg-faint);
+}
+
+.p-tools__earlier:hover {
+  color: var(--fg);
+}
+
 .p-step {
   width: 100%;
   min-width: 0;
-}
-
-.p-tools.is-single .p-step {
-  width: auto;
-  max-width: 100%;
 }
 
 .p-step__line {

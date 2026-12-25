@@ -9,6 +9,9 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **An agent's steps are in view while it works.** The newest ones show as
+  they happen, each with what it sends and how it went, and fold into one line
+  when the answer is there.
 - **Taking an address out of scope stops a scan of it.** The scope was read
   only when a scan started. It is now followed until the end: an excluded
   host gets no further request, a scan whose own address is excluded stops

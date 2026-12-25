@@ -169,7 +169,7 @@ function shortened(text: string, limit: number): string {
  * A short target from a call's arguments: its URL, else the first `<kind>_id`
  * ("request #812"), else a query or name, shortened.
  */
-export function toolTarget(args: Record<string, unknown> | null, limit = 48): string {
+export function toolTarget(args: Record<string, unknown> | null, limit = 160): string {
   if (!args) {
     return ''
   }
