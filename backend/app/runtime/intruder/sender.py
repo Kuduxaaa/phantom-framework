@@ -39,7 +39,7 @@ from app.core.network_errors import network_failure
 from app.core.proxy.capture import BodyBuffer
 from app.core.proxy.capture_budget import MemoryBudget
 from app.core.redirects import not_followed, send_following
-from app.core.tls import UpstreamTLSPolicy, tls_failure_message
+from app.core.tls import UpstreamTLSPolicy, scheme_mismatch_message, tls_failure_message
 from app.core.upstream_proxy import current_upstream
 from app.core.upstream_transport import upstream_transport
 from app.core.wire_url import as_typed, raw_pairs, send_as_typed, sendable, wire_target
@@ -263,7 +263,7 @@ class Sender:
 
             except (httpx.TransportError, ExactError, OSError) as error:
                 buffer.release()
-                failure = tls_failure_message(error, request.host)
+                failure = tls_failure_message(error, request.host) or scheme_mismatch_message(error, request.host)
 
                 if failure is not None or attempts > self._options.retries:
                     return Exchange(error=failure or network_failure(error, self._options.timeout), attempts=attempts, duration_ms=elapsed(started))

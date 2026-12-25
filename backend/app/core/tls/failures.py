@@ -105,3 +105,50 @@ def tls_failure_message(error: BaseException, host: str) -> Optional[str]:
     found = verification_error(error)
 
     return None if found is None else describe_failure(found, host)
+
+
+def plaintext_error(error: BaseException) -> bool:
+    """
+    Whether the failure is a TLS handshake against a server that answered
+    in plaintext, the sign of sending HTTPS to an HTTP listener.
+
+    Args:
+        error: Exception raised while connecting.
+
+    Returns:
+        True when `WRONG_VERSION_NUMBER` appears in the exception chain.
+    """
+
+    seen = set()
+    current: Optional[BaseException] = error
+
+    while current is not None and id(current) not in seen and len(seen) < MAX_CHAIN:
+        seen.add(id(current))
+
+        if isinstance(current, ssl.SSLError) and 'WRONG_VERSION_NUMBER' in (getattr(current, 'reason', None) or str(current)):
+            return True
+
+        current = current.__cause__ or current.__context__
+
+    return False
+
+
+def scheme_mismatch_message(error: BaseException, host: str) -> Optional[str]:
+    """
+    Describe an exception if it is HTTPS sent to a plaintext server.
+
+    Args:
+        error: Exception raised while connecting.
+        host: Upstream host.
+
+    Returns:
+        The message, or None for any other failure.
+    """
+
+    if not plaintext_error(error):
+        return None
+
+    return (
+        f'{host} answered without TLS. The request was sent over HTTPS but the server speaks plain HTTP. '
+        f'Switch this request to http:// (the scheme control sits by the address) and send it again.'
+    )

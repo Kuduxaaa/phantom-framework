@@ -17,6 +17,7 @@ from app.core.tls import (
     insecure_context,
     matches,
     normalize_pattern,
+    scheme_mismatch_message,
     tls_failure_message,
     verification_error,
 )
@@ -199,3 +200,25 @@ def test_verification_error_is_found_in_wrapped_exceptions() -> None:
     assert verification_error(original) is original
     assert verification_error(ConnectionRefusedError()) is None
     assert tls_failure_message(ConnectionRefusedError(), 'x') is None
+
+
+def test_scheme_mismatch_is_named_for_a_plaintext_server() -> None:
+    """
+    Sending HTTPS to a plain HTTP server (WRONG_VERSION_NUMBER), found
+    through the exception chain, is described with the http:// fix; a
+    verification failure and an unrelated error are left to others.
+    """
+
+    original = ssl.SSLError(1, '[SSL: WRONG_VERSION_NUMBER] wrong version number')
+
+    try:
+        raise ConnectionError('connect failed') from original
+
+    except ConnectionError as chained:
+        message = scheme_mismatch_message(chained, '127.0.0.1:8198')
+
+    assert message is not None
+    assert '127.0.0.1:8198' in message
+    assert 'http://' in message
+    assert scheme_mismatch_message(ssl.SSLCertVerificationError(1, 'certificate verify failed'), 'x') is None
+    assert scheme_mismatch_message(ConnectionRefusedError(), 'x') is None

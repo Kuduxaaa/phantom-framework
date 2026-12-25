@@ -21,7 +21,7 @@ from typing import Any, Dict, Optional
 
 import httpx
 
-from app.core.tls import DEFAULT_POLICY, UpstreamTLSPolicy, insecure_context, tls_failure_message
+from app.core.tls import DEFAULT_POLICY, UpstreamTLSPolicy, insecure_context, scheme_mismatch_message, tls_failure_message
 from app.core.upstream_proxy import current_upstream
 from app.core.upstream_transport import upstream_transport
 from app.core.wire_url import as_typed, send_as_typed
@@ -234,7 +234,7 @@ class HTTPClient:
         except (httpx.InvalidURL, TypeError):
             host = url
 
-        failure = tls_failure_message(error, host)
+        failure = tls_failure_message(error, host) or scheme_mismatch_message(error, host)
 
         if failure is not None:
             self.tls_failures.setdefault(host, failure)

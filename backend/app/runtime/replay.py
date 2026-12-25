@@ -35,7 +35,7 @@ from app.core.network_errors import network_failure
 from app.core.proxy.capture import BodyBuffer, CapturedExchange
 from app.core.redirects import not_followed, send_following
 from app.core.repeater.limits import MAX_REDIRECTS
-from app.core.tls import UpstreamTLSPolicy, tls_failure_message
+from app.core.tls import UpstreamTLSPolicy, scheme_mismatch_message, tls_failure_message
 from app.core.upstream_proxy import current_upstream
 from app.core.upstream_transport import upstream_transport
 from app.core.wire_url import as_typed, raw_pairs, send_as_typed, sendable, split_target, wire_target
@@ -160,7 +160,7 @@ async def perform_exact(call: ReplayCall, exchange: CapturedExchange, policy: Up
         return exchange.finish(str(error))
 
     except (ExactError, OSError) as error:
-        return exchange.finish(tls_failure_message(error, exchange.host) or network_failure(error, call.timeout))
+        return exchange.finish(tls_failure_message(error, exchange.host) or scheme_mismatch_message(error, exchange.host) or network_failure(error, call.timeout))
 
 
 async def perform(call: ReplayCall, exchange: CapturedExchange, policy: UpstreamTLSPolicy) -> CapturedExchange:
@@ -215,6 +215,6 @@ async def perform(call: ReplayCall, exchange: CapturedExchange, policy: Upstream
         exchange.finish(str(error))
 
     except (httpx.HTTPError, httpx.InvalidURL, h11.ProtocolError) as error:
-        exchange.finish(tls_failure_message(error, exchange.host) or network_failure(error, call.timeout))
+        exchange.finish(tls_failure_message(error, exchange.host) or scheme_mismatch_message(error, exchange.host) or network_failure(error, call.timeout))
 
     return exchange

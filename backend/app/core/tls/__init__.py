@@ -6,7 +6,7 @@ by the intercepting proxy, the replay tool and the scan HTTP client.
 """
 
 from app.core.tls.failures import PREFIX as TLS_FAILURE_PREFIX
-from app.core.tls.failures import describe_failure, tls_failure_message, verification_error
+from app.core.tls.failures import describe_failure, scheme_mismatch_message, tls_failure_message, verification_error
 from app.core.tls.patterns import matches, normalize_pattern
 from app.core.tls.policy import (
     DEFAULT_POLICY,
@@ -27,6 +27,7 @@ __all__ = [
     'insecure_context',
     'matches',
     'normalize_pattern',
+    'scheme_mismatch_message',
     'tls_failure_message',
     'verification_error',
     'verified_context',
