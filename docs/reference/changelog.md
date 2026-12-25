@@ -63,6 +63,10 @@ migrations by itself; see the [release process](./releases.md).
   no captured traffic and no port to go on, the start URL now fills in as
   http:// for this machine or a bare IP and https:// for a name, matching how
   a typed address is read, instead of always defaulting to https://.
+- **A scope entry is only called an IP when it is one.** A value like
+  127.0.0.1127.0.0.1 is no longer mislabelled as an IP address; the kind is
+  decided by actually parsing the address, so an entry's kind always matches
+  what it is.
 - **Cross-site scripting is reported where it can run.** Signatures read a
   page the way a browser does, so a payload that comes back encoded, in a
   comment or inside a text field is no longer a finding. Signatures can use

@@ -17,6 +17,7 @@ from app.core.scope_entries import ScopeEntry, detect_kind, effective_rules, ent
     ('*.example.com', 'wildcard'),
     ('10.0.0.5', 'ip'),
     ('2001:db8::1', 'ip'),
+    ('127.0.0.1127.0.0.1', 'host'),
     ('10.0.0.0/24', 'cidr'),
     ('https://app.example.com/api/', 'url'),
     ('com.example.app', 'host'),

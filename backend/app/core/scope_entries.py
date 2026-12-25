@@ -194,10 +194,13 @@ def detect_kind(value: str) -> str:
     if '/' in pattern:
         return 'cidr'
 
-    if pattern.replace('.', '').isdigit() or ':' in pattern:
+    try:
+        ipaddress.ip_address(pattern.strip('[]'))
+
         return 'ip'
 
-    return 'host'
+    except ValueError:
+        return 'host'
 
 
 @dataclass(frozen=True)
