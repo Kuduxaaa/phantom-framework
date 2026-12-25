@@ -59,7 +59,15 @@ function outcome(name: string, summary: ScanRecord['summary'], progress: Progres
     return `${counted(crawled, 'address', 'addresses')} read`
   }
 
-  return name === 'signature' && checks !== undefined ? `${counted(checks, 'check')} run` : null
+  if (name === 'signature' && checks !== undefined) {
+    const skipped = ran?.skipped ?? 0
+
+    return ran?.signatures !== undefined && skipped > 0
+      ? `${checks.toLocaleString()} of ${counted(ran.signatures, 'check')} run`
+      : `${counted(checks, 'check')} run`
+  }
+
+  return null
 }
 
 const NEEDS_SETUP = 'Needs saved accounts and requests'

@@ -21,7 +21,13 @@ describe('scanStages', () => {
   it('says what a finished stage did', () => {
     const stages = scanStages(scan('COMPLETED', { crawler: { pages_crawled: 1 }, signature: { signatures: 27, skipped: 1 }, access: {} }), {})
 
-    expect(stages.map((stage) => stage.text)).toEqual(['1 address read', '26 checks run', 'Repeats requests as your other accounts'])
+    expect(stages.map((stage) => stage.text)).toEqual(['1 address read', '26 of 27 checks run', 'Repeats requests as your other accounts'])
+  })
+
+  it('does not show a planned total when none were skipped', () => {
+    const stages = scanStages(scan('COMPLETED', { crawler: { pages_crawled: 1 }, signature: { signatures: 15, skipped: 0 } }), {})
+
+    expect(stages[1]!.text).toBe('15 checks run')
   })
 
   it('says when the pages were the same with and without the session', () => {
