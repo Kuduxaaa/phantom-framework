@@ -177,7 +177,8 @@ class HTTPClient:
 
         Returns:
             Response dictionary with url, status_code, headers, body, raw,
-            elapsed and `truncated`; on failure status_code is 0 and `error`
+            elapsed, `truncated` and `sent_headers` (what went out, with the
+            client's own); on failure status_code is 0 and `error`
             describes the problem (`tls_error` is True for a certificate
             verification failure).
         """
@@ -211,6 +212,7 @@ class HTTPClient:
                     'raw':         content.decode('utf-8', errors='ignore'),
                     'elapsed':     response.elapsed.total_seconds() if hasattr(response, '_elapsed') else 0.0,
                     'truncated':   truncated,
+                    'sent_headers': [(name.decode('latin-1'), value.decode('latin-1')) for name, value in response.request.headers.raw],
                 }
 
         except Exception as error:

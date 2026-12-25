@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Set, Tuple
 from urllib.parse import urlsplit
 
+from app.core.pacing import Pace
 from app.core.exceptions import PhantomError
 from app.core.intruder.request import host_of
 from app.core.redaction import redact_flow, redact_text
@@ -53,6 +54,7 @@ class Site:
     Attributes:
         bounds: Hosts the scan may reach.
         gate: Waits while the scan is paused.
+        pace: Waits for the scan's requests-a-second limit, if it has one.
         profile_id: The account the scan signs in with.
         headers: The user's extra headers.
         agent: An agent started the scan, not the user.
@@ -69,6 +71,7 @@ class Site:
     agent:      bool = False
     unattended: bool = False
     seen:       Optional[Callable[[FlowDetail], Awaitable[None]]] = None
+    pace:       Optional[Pace] = None
 
 
 def shown(flow: FlowDetail) -> Dict[str, Any]:
@@ -188,6 +191,10 @@ class Sender:
         """
 
         url = await self.check(request)
+
+        if self.site.pace is not None:
+            await self.site.pace()
+
         await self.site.gate()
 
         if self.sent >= self.limit or (not reserve and not self.left):

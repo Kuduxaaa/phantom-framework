@@ -47,6 +47,7 @@ under the same policy as the proxy.
 | `research.unattended` | `false` | Approve the research's data-changing test requests automatically, so a scan finishes with nobody watching ([Research](./scan-research.md#your-say-in-it)) |
 | `access.enabled` | `true` | After the signatures, repeat the workspace's captured requests as your other accounts and signed out ([Access check](access-check.md)) |
 | `http.concurrency` | `10` (1 to 200) | Parallel requests |
+| `http.requests_per_second` | none (1 to 1000) | The most requests the scan sends in a second, over all its stages. A page opened in a browser counts once; what the page loads by itself is not spaced out |
 | `http.timeout` | `15` s (1 to 300) | Per request |
 | `http.follow_redirects` | `true` | Follow redirects |
 | `http.record_history` | `true` | Keep the requests the scan sends in the HTTP history, see below |

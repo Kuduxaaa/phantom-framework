@@ -23,6 +23,7 @@ import PTargetProperties from './PTargetProperties.vue'
 import PTargetSurface from './PTargetSurface.vue'
 import { useTargetDetail } from '@/composables/useTargetDetail'
 import { useTargetSurface } from '@/composables/useTargetSurface'
+import { useTargetPort } from '@/composables/useTargetPort'
 import type { Target } from '@/types'
 import { isOpenFinding } from '@/utils/findingView'
 import { fmtRel } from '@/utils/time'
@@ -39,6 +40,7 @@ const detail = useTargetDetail(toRef(props, 'target'))
 const { origins, total, state, cut, load } = useTargetSurface(toRef(props, 'target'))
 
 const router = useRouter()
+const port = useTargetPort(toRef(props, 'target'))
 
 const open = computed(() => detail.targetFindings.value.filter(isOpenFinding))
 
@@ -65,7 +67,7 @@ const scans = computed(() => (all.value ? detail.targetScans.value : detail.targ
     <div class="p-target__inner">
       <PBackLink class="p-target__back" to="/targets" label="Targets" />
       <header class="p-target__head">
-        <h1 :title="target.identifier">{{ target.identifier }}</h1>
+        <h1 :title="target.identifier">{{ target.identifier }}<template v-if="port.only.value">:{{ port.only.value }}</template><span v-else-if="port.every.value" class="p-any-port">any port</span></h1>
         <PTargetActions
           :target="target"
           :can-open="Boolean(detail.openUrl.value)"

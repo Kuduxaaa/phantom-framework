@@ -27,6 +27,7 @@ from typing import Any, Dict, Optional, Sequence
 import httpx
 
 from app.core.environments import allows
+from app.core.pacing import pace_of
 from app.core.scope import ScopePolicy, extract_host
 from app.engines import FindingReport, ScanContext
 from app.engines.http import MAX_REDIRECTS, ScopedHTTPClient
@@ -170,6 +171,7 @@ async def run_scan(server: Server, claim: Dict[str, Any]) -> None:
         timeout          = int(options.get('timeout', 15)),
         follow_redirects = bool(options.get('follow_redirects', False)),
         headers          = dict(options.get('headers', {})),
+        pace             = pace_of(options.get('requests_per_second')),
     )
     context = ScanContext(scan_id=scan_id, base_url=claim['base_url'], config=config, http=http, on_log=on_log, on_progress=on_progress, on_finding=on_finding)
     context.inputs['signatures'] = claim.get('signatures') or []

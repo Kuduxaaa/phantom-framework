@@ -23,7 +23,7 @@ import { useWorkspaceStore } from '@/stores/workspace'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
 import type { Target } from '@/types'
-import { defaultUrl, hostOfUrl, parseHeaders, scopedPort, startUrl, toInt } from '@/utils/scanForm'
+import { defaultUrl, hostOfUrl, limitOf, MAX_RATE, parseHeaders, scopedPort, startUrl, toInt } from '@/utils/scanForm'
 import { typedAddress } from '@/utils/typedAddress'
 import { DEFAULT_PROFILE, SCAN_PROFILES, profileOf, type ScanProfileId } from '@/utils/scanProfiles'
 import { t } from '@/i18n'
@@ -54,6 +54,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
   const depth = ref<string>('3')
   const maxPages = ref<string>('100')
   const concurrency = ref<string>('10')
+  const rate = ref<string>('')
   const timeout = ref<number>(15)
   const followRedirects = ref<boolean>(true)
   const recordHistory = ref<boolean>(true)
@@ -110,6 +111,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
       depth.value = String(config.crawl.depth)
       maxPages.value = String(config.crawl.max_pages)
       concurrency.value = String(config.http.concurrency)
+      rate.value = String(config.http.requests_per_second ?? '')
       timeout.value = config.http.timeout
       followRedirects.value = config.http.follow_redirects
       recordHistory.value = Boolean(config.http.record_history)
@@ -211,6 +213,11 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
   const host = computed<string>(() => hostOfUrl(url.value))
 
   /**
+   * A limit that is no whole number would otherwise start a scan without one.
+   */
+  const wrongRate = computed<boolean>(() => limitOf(rate.value, MAX_RATE) === undefined)
+
+  /**
    * Something is typed that is no address, once past the scheme.
    */
   const wrongAddress = computed<boolean>(() => host.value === '' && !/^(?:h|ht|htt|https?|https?:\/{0,2})?$/i.test(url.value.trim()))
@@ -222,7 +229,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
    */
   const needsModel = computed<boolean>(() => researches.value && (research.loading.value || (research.models.value.length > 0 && !research.choice.value)))
 
-  const canSubmit = computed<boolean>(() => host.value !== '' && selectedEngines.value.length > 0 && !needsModel.value && !submitting.value)
+  const canSubmit = computed<boolean>(() => host.value !== '' && !wrongRate.value && selectedEngines.value.length > 0 && !needsModel.value && !submitting.value)
 
   /**
    * The user has yet to agree that the chosen provider sees what the scan
@@ -331,6 +338,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
           },
           http: {
             concurrency: toInt(concurrency.value, 10),
+            requests_per_second: limitOf(rate.value, MAX_RATE) ?? null,
             timeout: timeout.value,
             follow_redirects: followRedirects.value,
             record_history:   recordHistory.value,
@@ -366,6 +374,8 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     depth,
     maxPages,
     wrongAddress,
+    rate,
+    wrongRate,
     concurrency,
     followRedirects,
     recordHistory,

@@ -15,6 +15,7 @@ as the raw answer the check compares.
 from typing import List, Optional, Tuple
 from urllib.parse import urlsplit
 
+from app.core.pacing import Pace
 from app.core.access.content import Answer
 from app.core.access.credentials import sendable, without_credentials
 from app.core.exceptions import EngagementRefusedError, PermissionDeniedError, ScopeViolationError
@@ -44,13 +45,14 @@ class Sender:
         api_prefix: REST prefix, for the agent control-plane guard.
     """
 
-    def __init__(self, session_factory, bus, safety, engagement, api_prefix: str, agent: bool, extra_headers: List[str]):
+    def __init__(self, session_factory, bus, safety, engagement, api_prefix: str, agent: bool, extra_headers: List[str], pace: Optional[Pace] = None):
         self._session_factory = session_factory
         self._bus = bus
         self._safety = safety
         self._engagement = engagement
         self._api_prefix = api_prefix
         self._agent = agent
+        self._pace = pace
         self._extra = [name.lower() for name in extra_headers]
 
     def request_for(self, flow: ProxyFlow, label: str, values: Optional[ProfileValues]) -> Tuple[str, str, List[Tuple[str, str]], Optional[str]]:
@@ -88,6 +90,9 @@ class Sender:
 
             except (PermissionDeniedError, ValueError) as error:
                 return None, Answer(status=None, error=getattr(error, 'message', str(error)))
+
+        if self._pace is not None:
+            await self._pace()
 
         async with self._session_factory() as session:
             service = ProxyService(session, self._bus, self._safety, self._engagement)

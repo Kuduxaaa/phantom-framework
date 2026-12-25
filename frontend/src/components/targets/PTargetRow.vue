@@ -14,6 +14,7 @@ import PSeverityMix from '@/components/molecules/PSeverityMix.vue'
 import PTargetTypeGlyph from '@/components/molecules/PTargetTypeGlyph.vue'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { useTargetDetail } from '@/composables/useTargetDetail'
+import { useTargetPort } from '@/composables/useTargetPort'
 import { useObjectMenu } from '@/composables/useObjectMenu'
 import { useTargetsStore } from '@/stores/targets'
 import type { Target } from '@/types'
@@ -31,6 +32,7 @@ const emit = defineEmits<{ open: [id: number] }>()
 
 const targets = useTargetsStore()
 const menu = useObjectMenu()
+const port = useTargetPort(computed(() => props.target))
 const detail = useTargetDetail(computed(() => props.target))
 
 const about = computed<string>(() => (props.target.status === 'ARCHIVED' ? 'Archived' : [detail.sites.value.join(', '), props.target.description].filter(Boolean).join(' · ')))
@@ -116,7 +118,7 @@ function keep(): void {
           <span class="p-trow__name">
             <PTargetTypeGlyph :type="target.target_type" />
             <span>
-              <strong>{{ target.identifier }}</strong>
+              <strong>{{ target.identifier }}<template v-if="port.only.value">:{{ port.only.value }}</template><span v-else-if="port.every.value" class="p-any-port">any port</span></strong>
               <small v-if="about" :title="about">{{ about }}</small>
             </span>
           </span>

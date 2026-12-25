@@ -15,6 +15,7 @@ from typing import Any, Dict, Optional
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.core.pacing import Pace
 from app.core.events import EventBus
 from app.repositories import AccessCheckRepository
 from app.runtime.access.run import AccessRun
@@ -76,7 +77,7 @@ class AccessRuntime:
         run.start()
         run.task.add_done_callback(lambda _task: self._forget(run))
 
-    async def run_blocking(self, check_id: int, agent: bool) -> None:
+    async def run_blocking(self, check_id: int, agent: bool, pace: Optional[Pace] = None) -> None:
         """
         Run a check to completion in the caller's task, rather than in a
         background task. Used when a scan runs an authorization sweep and
@@ -84,6 +85,7 @@ class AccessRuntime:
         """
 
         run = AccessRun(self._session_factory, self._bus, self.settings, self.safety, self.engagement, self._api_prefix, check_id, agent)
+        run.pace = pace
         self._runs[check_id] = run
 
         try:

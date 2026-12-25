@@ -32,6 +32,10 @@
   color: var(--fg-faint);
 }
 
+.p-new-scan__rate {
+  max-width: 160px;
+}
+
 .p-new-scan__depth h3 {
   margin: 0 0 8px;
   font-size: var(--t-sm);

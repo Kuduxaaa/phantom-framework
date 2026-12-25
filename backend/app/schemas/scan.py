@@ -6,6 +6,7 @@ from typing import Annotated, Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field, StringConstraints
 
+from app.core.pacing import MAX_RATE
 from app.models import ScanStatus, ScanType, Severity
 from app.schemas.common import ReadSchema, Schema, UTCDateTime
 
@@ -57,10 +58,12 @@ class HttpOptions(Schema):
 
     `session_profile_id` signs every request in as one of the workspace's
     session accounts (its headers and cookie jar, applied like in
-    Repeater); `headers` are added on top.
+    Repeater); `headers` are added on top. `requests_per_second` spaces out
+    what every stage sends; None sends as fast as `concurrency` allows.
     """
 
     concurrency:      int = Field(default=10, ge=1, le=200)
+    requests_per_second: Optional[int] = Field(default=None, ge=1, le=MAX_RATE)
     timeout:          int = Field(default=15, ge=1, le=300)
     follow_redirects: bool = True
     record_history:   bool = True

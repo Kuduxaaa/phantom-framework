@@ -58,7 +58,7 @@ class ScanHistoryRecorder:
 
     async def record(self, exchange: Dict[str, Any]) -> None:
         """
-        Queue one sent exchange: method, url, request headers and body,
+        Queue one sent exchange: method, url, request header pairs and body,
         and the response dictionary of the scan client.
         """
 
@@ -87,7 +87,7 @@ class ScanHistoryRecorder:
             path               = url.path or '/',
             query              = url.query or None,
             http_version       = 'HTTP/1.1',
-            request_headers    = [[name, str(value)] for name, value in (exchange.get('headers') or {}).items()],
+            request_headers    = [[name, str(value)] for name, value in exchange.get('headers') or []],
             request_body       = body.encode('utf-8') if isinstance(body, str) else body,
             request_size       = len(body or ''),
             status_code        = response.get('status_code') or None,

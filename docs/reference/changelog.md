@@ -9,6 +9,14 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **A scan can be limited to so many requests a second.** The new-scan form
+  has a Requests per second field, and scan defaults keep one. The crawl,
+  signatures, access control and research all keep to it.
+- **Requests a scan sends are recorded whole.** History now has their Host,
+  User-Agent and other headers; before, only those the scan added.
+- **A typed port stays with the target.** Adding `127.0.0.1:8098` limits
+  testing to that port unless you untick it, and the target is shown as
+  `127.0.0.1:8098`. A target meant on every port says so.
 - **The crawler follows API calls made through a base address.** When a
   script calls `fetch('/api' + path)` or sets a `baseURL`, its paths are
   also tried under that base, so the API of a single-page application is

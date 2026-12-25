@@ -125,6 +125,10 @@ async function save(): Promise<void> {
         <PInput :model-value="String(draft.http.concurrency)" type="number" @update:model-value="(value) => draft && (draft.http.concurrency = number(value, 10, 1, 200))" />
       </PFormField>
 
+      <PFormField label="Requests per second" hint="1 to 1000, empty for no limit">
+        <PInput :model-value="String(draft.http.requests_per_second ?? '')" type="number" placeholder="No limit" @update:model-value="(value) => draft && (draft.http.requests_per_second = value.trim() ? number(value, 1, 1, 1000) : null)" />
+      </PFormField>
+
       <PFormField label="Timeout (seconds)" hint="1 to 300">
         <PInput :model-value="String(draft.http.timeout)" type="number" @update:model-value="(value) => draft && (draft.http.timeout = number(value, 15, 1, 300))" />
       </PFormField>

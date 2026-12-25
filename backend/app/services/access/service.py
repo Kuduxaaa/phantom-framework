@@ -18,6 +18,7 @@ from urllib.parse import urlsplit
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.pacing import Pace
 from app.core.access.content import Answer, read_content
 from app.core.access.credentials import carries_credentials, credentials_of, matching_owner
 from app.core.access.judge import ALARMING, row_facts, row_score, row_state, state_counts
@@ -294,7 +295,7 @@ class AccessService(BaseService):
 
         return await self.get(check.id)
 
-    async def sweep(self, hosts: Optional[set] = None, agent: bool = False, scan_id: Optional[int] = None) -> Optional[Dict[str, Any]]:
+    async def sweep(self, hosts: Optional[set] = None, agent: bool = False, scan_id: Optional[int] = None, pace: Optional[Pace] = None) -> Optional[Dict[str, Any]]:
         """
         Run an authorization sweep as part of a scan: replay the workspace's
         in-scope captured requests across every saved account and record a
@@ -355,7 +356,7 @@ class AccessService(BaseService):
         await self.commit()
         await self.session.refresh(check)
 
-        await self.runtime.run_blocking(check.id, agent)
+        await self.runtime.run_blocking(check.id, agent, pace)
         await self.session.refresh(check)
         finding_ids = await self._record_alarming(check.id, scan_id)
 

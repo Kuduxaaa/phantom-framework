@@ -42,6 +42,7 @@ from app.core.signatures.compiler import compile_signature
 from app.core.signatures.payload_refs import MAX_VALUES as MAX_REF_VALUES, collection_refs, resolve
 from app.engines import FindingReport, ScanContext
 from app.core.exceptions import NotFoundError
+from app.core.pacing import pace_of
 from app.core.scope import extract_host
 from app.core.sessions.profile import ProfileValues
 from app.engines.http import ScanStopped, ScopedHTTPClient, SessionRejected, TestingRefused
@@ -499,11 +500,20 @@ class ScanRunner:
         if history is not None:
             history.written = lambda pairs: traffic.linked((exchange['row'], flow_id) for exchange, flow_id in pairs)
 
+        pace = pace_of(http_options.get('requests_per_second'))
+
+        async def turn() -> None:
+            if pace is not None:
+                await pace()
+
+            await state.go.wait()
+
         http = ScopedHTTPClient(
             bounds,
             admission        = admission,
             recorder         = sent,
             gate             = state.go.wait,
+            pace             = pace,
             profile          = profile,
             timeout          = int(http_options.get('timeout', 15)),
             follow_redirects = bool(http_options.get('follow_redirects', False)),
@@ -534,7 +544,7 @@ class ScanRunner:
 
             if self.pages is not None and await asyncio.to_thread(self.pages.available):
                 context.inputs['browse'] = lambda start, limit: self.pages.crawl(
-                    start, bounds, limit, record=history is not None, headers=dict(http_options.get('headers', {})), profile=profile, admission=admission, gate=state.go.wait,
+                    start, bounds, limit, record=history is not None, headers=dict(http_options.get('headers', {})), profile=profile, admission=admission, gate=turn,
                 )
 
             engines = self._registry.pipeline(sorted(config.get('engines', []), key=lambda name: name == 'research'))
@@ -546,6 +556,7 @@ class ScanRunner:
                     url        = config['url'],
                     bounds     = bounds,
                     gate       = state.go.wait,
+                    pace       = pace,
                     profile_id = int(profile_id) if profile_id else None,
                     headers    = dict(http_options.get('headers', {})),
                     timeout    = int(http_options.get('timeout', 15)),
@@ -902,7 +913,7 @@ class ScanRunner:
         try:
             async with self._session_factory() as session:
                 prior = {row for (row,) in (await session.execute(select(Finding.id).where(Finding.target_id == target.id))).all()}
-                result = await AccessService(session, self._bus, runtime).sweep(hosts={target.identifier}, scan_id=state.scan_id)
+                result = await AccessService(session, self._bus, runtime).sweep(hosts={target.identifier}, scan_id=state.scan_id, pace=pace_of(config.get('http', {}).get('requests_per_second')))
 
         except Exception as error:
             logger.exception('Authorization sweep failed for scan %s', state.scan_id)

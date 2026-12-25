@@ -20,6 +20,7 @@ import asyncio
 
 from typing import Any, Dict, List, Optional
 
+from app.core.pacing import Pace
 from app.core.access.content import Answer, Content, read_content
 from app.core.access.judge import difference, judge, owner_unknown, row_change, row_score, row_state, state_counts, usable
 from app.core.access.limits import RATE_LIMIT_WAIT, ROW_CONCURRENCY
@@ -44,6 +45,8 @@ class AccessRun:
         check_id: Check primary key.
         task: The run's task.
         reason: Why it stops (`cancel`, `shutdown`, `halted`), or None.
+        pace: Waited for before every request, when a scan it belongs to
+            is limited to so many a second.
     """
 
     def __init__(self, session_factory, bus, settings, safety, engagement, api_prefix: str, check_id: int, agent: bool):
@@ -58,6 +61,7 @@ class AccessRun:
         self.check_id = check_id
         self.task: Optional[asyncio.Task] = None
         self.reason: Optional[str] = None
+        self.pace: Optional[Pace] = None
 
     def start(self) -> None:
         self.task = asyncio.create_task(self._main(), name=f'access-{self.check_id}')
@@ -125,7 +129,7 @@ class AccessRun:
         trusted = check.options.get('trusted') or []
         rate = float(check.options.get('rate') or 5.0)
         bucket = TokenBucket(rate)
-        sender = Sender(self._session_factory, self._bus, self._safety, self._engagement, self._api_prefix, self._agent, extra)
+        sender = Sender(self._session_factory, self._bus, self._safety, self._engagement, self._api_prefix, self._agent, extra, self.pace)
         waiting = [row for row in rows if row.state == 'waiting']
         done = len(rows) - len(waiting)
 

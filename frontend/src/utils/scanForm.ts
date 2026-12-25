@@ -8,6 +8,11 @@ import { splitPort } from './scopePatterns'
 
 const DEFAULT_PORTS: Record<string, number> = { http: 80, https: 443 }
 
+/**
+ * The most requests a second a scan can be limited to.
+ */
+export const MAX_RATE = 1000
+
 const PLAIN_HOST = /^(localhost|\d{1,3}(\.\d{1,3}){3}|\[[0-9a-f:]+\])(?=[:/?#]|$)/i
 
 /**
@@ -80,6 +85,20 @@ export function parseHeaders(text: string): Record<string, string> {
   }
 
   return result
+}
+
+/**
+ * The limit a field holds: a whole number from 1 to `max`, null for none
+ * when it is empty, undefined when it is neither.
+ */
+export function limitOf(text: string, max: number): number | null | undefined {
+  const value = text.trim()
+
+  if (!value) {
+    return null
+  }
+
+  return /^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= max ? Number(value) : undefined
 }
 
 /**

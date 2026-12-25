@@ -211,7 +211,7 @@ export function scanSetup(scan: ScanRecord): SetupLine[] {
     { label: 'Runs',       value: enginesText(scan.engines) },
     { label: 'Crawl',      value: scan.engines.includes('crawler') && crawl ? `${crawl.depth} deep, up to ${counted(crawl.max_pages, 'page')}` : '' },
     { label: 'Signatures', value: scan.engines.includes('signature') ? chosen : '' },
-    { label: 'Speed',      value: http?.concurrency ? `${http.concurrency} at a time` : '' },
+    { label: 'Speed',      value: http?.concurrency ? `${http.concurrency} at a time${http.requests_per_second ? `, at most ${counted(http.requests_per_second, 'request')} a second` : ''}` : '' },
     { label: 'Signed in',  value: http?.session_profile_id ? 'With a saved session' : '' },
     { label: 'History',    value: historyText(scan) },
   ].filter((line) => line.value)

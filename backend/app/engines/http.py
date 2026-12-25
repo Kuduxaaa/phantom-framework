@@ -15,6 +15,7 @@ third-party address.
 from typing import Any, Awaitable, Callable, Dict, Optional, Set
 from urllib.parse import urljoin, urlsplit
 
+from app.core.pacing import Pace
 from app.core.scanners.http_client import HTTPClient
 from app.core.sessions.profile import ProfileValues, apply_profile
 from app.core.scope import ScopePolicy, extract_host
@@ -98,6 +99,8 @@ class ScopedHTTPClient(HTTPClient):
             reaching `SESSION_LIMIT` stops the scan (`SessionRejected`).
         gate: Awaited before every request; a paused scan waits here
             until it is resumed or cancelled.
+        pace: Awaited before every request and redirect hop when the scan
+            is limited to so many a second.
         profile: Session account every request signs in as (headers and
             the cookies of its jar matching the request), or None.
     """
@@ -110,6 +113,7 @@ class ScopedHTTPClient(HTTPClient):
         recorder:         Optional[Callable[[Dict[str, Any]], Awaitable[None]]] = None,
         gate:             Optional[Callable[[], Awaitable[None]]] = None,
         profile:          Optional[ProfileValues] = None,
+        pace:             Optional[Pace] = None,
         **kwargs:         Any,
     ):
         super().__init__(follow_redirects=False, **kwargs)
@@ -121,6 +125,7 @@ class ScopedHTTPClient(HTTPClient):
         self.follow = follow_redirects
         self.admission = admission
         self.gate = gate
+        self.pace = pace
         self.profile = profile
         self.refusal: Optional[str] = None
         self.blocked_hosts: Set[str] = set()
@@ -134,9 +139,10 @@ class ScopedHTTPClient(HTTPClient):
 
         headers = self._signed(url, headers)
         response = await super().request(method, url, headers=headers, body=body)
+        sent = response.pop('sent_headers', None) or list({**self.default_headers, **(headers or {})}.items())
 
         if self.recorder is not None and not response.get('blocked'):
-            await self.recorder({'method': method, 'url': url, 'headers': {**self.default_headers, **(headers or {})}, 'body': body, 'response': response})
+            await self.recorder({'method': method, 'url': url, 'headers': sent, 'body': body, 'response': response})
 
         self._watch_session(response.get('status_code'))
 
@@ -176,6 +182,17 @@ class ScopedHTTPClient(HTTPClient):
 
         if self.auth_streak >= SESSION_LIMIT:
             raise SessionRejected(f'Stopped after {self.auth_streak} answers in a row of {status}: the session in the scan\'s headers is not accepted. Renew it, then re-run the scan.')
+
+    async def _turn(self) -> None:
+        """
+        Wait for the scan's pace, then while it is paused.
+        """
+
+        if self.pace is not None:
+            await self.pace()
+
+        if self.gate is not None:
+            await self.gate()
 
     def _admit(self) -> None:
         """
@@ -246,15 +263,13 @@ class ScopedHTTPClient(HTTPClient):
             TestingRefused: The engagement rules refuse the request.
         """
 
-        if self.gate is not None:
-            await self.gate()
-
         if not self.policy.allows(url):
             return self._blocked(url)
 
         if await resolved_refusal(self.policy, extract_host(url)):
             return self._blocked(url)
 
+        await self._turn()
         self._admit()
 
         response = await self._sent(method, url, headers, body)
@@ -281,6 +296,7 @@ class ScopedHTTPClient(HTTPClient):
             if response['status_code'] == 303 or (response['status_code'] in (301, 302) and method.upper() == 'POST'):
                 method, body = 'GET', None
 
+            await self._turn()
             self._admit()
 
             response = await self._sent(method, target, headers=headers, body=body)

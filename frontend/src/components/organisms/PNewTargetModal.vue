@@ -39,7 +39,7 @@ const workspace = useWorkspaceStore()
 const identifier = ref<string>(props.identifier ?? '')
 const targetType = ref<TargetType>(props.type ?? 'WEB')
 const description = ref<string>('')
-const onlyPort = ref<boolean>(false)
+const portChoice = ref<boolean | null>(null)
 const submitting = ref<boolean>(false)
 const error = ref<string | null>(null)
 
@@ -82,6 +82,18 @@ const limit = computed<string | null>(() => {
 })
 
 /**
+ * A typed port is the one meant, so testing is limited to it unless the
+ * user says otherwise. It is only offered when that would switch the
+ * scope on over targets that are not listed in it.
+ */
+const onlyPort = computed<boolean>({
+  get: () => portChoice.value ?? Boolean(workspace.current?.scope_enabled || !targets.items.length),
+  set: (value) => {
+    portChoice.value = value
+  },
+})
+
+/**
  * Put one port in the scope and switch the scope on.
  */
 async function restrict(pattern: string): Promise<void> {
@@ -111,7 +123,7 @@ function reset(): void {
   identifier.value = ''
   targetType.value = 'WEB'
   description.value = ''
-  onlyPort.value = false
+  portChoice.value = null
   error.value = null
 }
 

@@ -3,6 +3,7 @@
  * the week in order, and the editable copy of read rules.
  */
 
+import { limitOf } from './scanForm'
 import type { DayName, Engagement, EngagementRules, EngagementWindow } from '@/api/types'
 
 const MAX_BUDGET = 100_000_000
@@ -35,13 +36,7 @@ export function editable(engagement: Engagement): EngagementRules {
  * limit when it is empty, undefined when it is neither.
  */
 export function budgetOf(text: string): number | null | undefined {
-  const value = text.trim()
-
-  if (!value) {
-    return null
-  }
-
-  return /^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= MAX_BUDGET ? Number(value) : undefined
+  return limitOf(text, MAX_BUDGET)
 }
 
 /**

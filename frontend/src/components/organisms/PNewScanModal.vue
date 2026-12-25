@@ -49,6 +49,8 @@ const {
   depth,
   maxPages,
   wrongAddress,
+  rate,
+  wrongRate,
   concurrency,
   followRedirects,
   recordHistory,
@@ -118,6 +120,10 @@ watch([researches, loading], () => {
       </div>
       <p v-if="!profile">{{ t('scans.create.own') }}</p>
     </div>
+
+    <PFormField :label="t('scans.create.rate')" :hint="t('scans.create.rateHint')" :problem="wrongRate ? t('scans.create.rateWrong') : undefined">
+      <PInput v-model="rate" class="p-new-scan__rate" inputmode="numeric" :placeholder="t('scans.create.noRate')" mono />
+    </PFormField>
 
     <PFormField v-if="researches && !loading" :label="t('scans.more.model')" :hint="models.length ? t('scans.more.modelHint') : t('scans.more.needsModel')">
       <PSelect v-if="models.length" v-model="choice" :options="models" />

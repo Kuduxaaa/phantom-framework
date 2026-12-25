@@ -164,3 +164,11 @@ button.p-line:hover {
 .p-props button[data-state='open'] {
   background: var(--hover);
 }
+
+.p-any-port {
+  margin-left: 8px;
+  font-size: var(--t-xs);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--fg-faint);
+}
