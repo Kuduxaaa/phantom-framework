@@ -78,6 +78,25 @@ def split_target(url: str) -> Tuple[str, str]:
     return path, query
 
 
+def sent_target(url: str) -> Tuple[str, str]:
+    """
+    The path and the query of an address that was sent with its target as
+    typed. A `#` was part of that target, so it is kept.
+
+    Args:
+        url: Absolute URL.
+
+    Returns:
+        (path, query); the query is empty when there is none.
+    """
+
+    rest = url.split('://', 1)[-1]
+    cuts = [index for index in (rest.find(mark) for mark in '/?#') if index >= 0]
+    path, _, query = (rest[min(cuts):] if cuts else '/').partition('?')
+
+    return path or '/', query
+
+
 class WrittenURL(httpx.URL):
     """
     A URL whose request target is the written one.

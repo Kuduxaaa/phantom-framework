@@ -2,7 +2,8 @@
 /**
  * One payload set: which position it feeds, where its values come from
  * (a payload collection, an inline list, a number range or empty
- * payloads) and the processing steps applied to each value.
+ * payloads) and the processing steps applied to each value. A typed `#`
+ * in the address (`address`) is pointed out, since it cuts the address.
  */
 
 import { computed, ref, watch } from 'vue'
@@ -10,16 +11,18 @@ import PSegmented from '@/components/atoms/PSegmented.vue'
 import PCollectionPicker from './PCollectionPicker.vue'
 import PProcessingSteps from './PProcessingSteps.vue'
 import type { PayloadSet, PayloadSource } from '@/api/intruderTypes'
-import { SOURCE_KINDS, listValues, sourceOfKind } from '@/utils/intruderSteps'
+import { SOURCE_KINDS, cutsAddress, listValues, sourceOfKind } from '@/utils/intruderSteps'
 
 interface Props {
   label:     string
   count:     number | null
   hint?:     string
+  address?:  boolean
   disabled?: boolean
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
+  address:  false,
   hint:     '',
   disabled: false,
 })
@@ -53,6 +56,12 @@ watch(listText, (value) => {
     set.value = { ...set.value, source: { kind: 'list', values: listValues(value) } }
   }
 })
+
+const cut = computed<boolean>(() => props.address && cutsAddress(set.value))
+
+function encode(): void {
+  set.value = { ...set.value, processing: [...(set.value.processing ?? []), { op: 'url_encode', all: false }] }
+}
 
 function patchSource(field: string, value: string | number): void {
   set.value = { ...set.value, source: { ...set.value.source, [field]: value } as PayloadSource }
@@ -90,6 +99,11 @@ function patchSource(field: string, value: string | number): void {
     <div v-else class="p-set__fields">
       <label>Count <input type="number" min="1" :value="set.source.count" :readonly="disabled" @change="patchSource('count', Math.max(1, Number(($event.target as HTMLInputElement).value) || 1))" /></label>
     </div>
+
+    <p v-if="cut" class="p-set__note">
+      A # is sent as written, and most servers ignore the address from there on.
+      <button v-if="!disabled" type="button" @click="encode">URL-encode the payloads</button>
+    </p>
 
     <PProcessingSteps v-model="set.processing" :disabled="disabled" />
   </div>
@@ -139,6 +153,18 @@ function patchSource(field: string, value: string | number): void {
   font-size: 12px;
   line-height: 1.6;
   color: var(--fg);
+}
+
+.p-set__note {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--warn);
+}
+
+.p-set__note button {
+  color: var(--fg);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .p-set__fields {

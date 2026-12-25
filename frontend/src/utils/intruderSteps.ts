@@ -3,7 +3,7 @@
  * defaults for the Intruder editor.
  */
 
-import type { PayloadSource, ProcessingStep } from '@/api/intruderTypes'
+import type { PayloadSet, PayloadSource, ProcessingStep } from '@/api/intruderTypes'
 
 export const STEP_CHOICES: { label: string; step: ProcessingStep }[] = [
   { label: 'Prefix',          step: { op: 'prefix', value: '' } },
@@ -45,6 +45,14 @@ export function stepLabel(step: ProcessingStep): string {
     default:
       return STEP_CHOICES.find((choice) => choice.step.op === step.op)?.label ?? step.op
   }
+}
+
+/**
+ * Whether a typed payload carries a `#` that goes out as written. In the
+ * address most servers read nothing from there on.
+ */
+export function cutsAddress(set: PayloadSet): boolean {
+  return set.source.kind === 'list' && set.source.values.some((value) => value.includes('#')) && !(set.processing ?? []).some((step) => step.op === 'url_encode')
 }
 
 export const SOURCE_KINDS: { value: PayloadSource['kind']; label: string }[] = [

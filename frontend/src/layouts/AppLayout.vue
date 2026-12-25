@@ -28,6 +28,7 @@ import { realtime } from '@/api/realtime'
 import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import PPageWait from '@/components/shell/PPageWait.vue'
 import PSidebar from '@/components/shell/PSidebar.vue'
 import PCommandPalette from '@/components/organisms/PCommandPalette.vue'
 import PToastStack from '@/components/organisms/PToastStack.vue'
@@ -239,7 +240,7 @@ function skipToContent(): void {
             </template>
             <RouterView v-slot="{ Component }">
               <component :is="Component" v-if="workspace.ready" />
-              <main v-else id="main" class="p-app__wait" aria-busy="true" />
+              <PPageWait v-else />
             </RouterView>
             <PAgentPanel v-if="routed && !onAgentPage" />
           </template>
@@ -440,11 +441,6 @@ function skipToContent(): void {
   .p-app__nav.is-drawer.is-open {
     transition: none;
   }
-}
-
-.p-app__wait {
-  flex: 1;
-  min-width: 0;
 }
 
 .p-app__offline {

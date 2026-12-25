@@ -8,12 +8,25 @@ import type { Attack, AttackResult, AttackResultDetail } from '@/api/intruderTyp
 import type { FlowDetail } from '@/api/types'
 
 /**
+ * Path and query of a sent address exactly as they went out. `URL` would
+ * resolve dot segments and split off everything from a `#`, so a payload
+ * would not show as it was sent.
+ */
+export function targetParts(address: string): [path: string, query: string | null] {
+  const target = address.replace(/^[a-z][a-z0-9+.-]*:\/\/[^/?#]*/i, '') || '/'
+  const mark = target.indexOf('?')
+
+  return mark < 0 ? [target, null] : [target.slice(0, mark) || '/', target.slice(mark + 1) || null]
+}
+
+/**
  * A result shaped like a history flow, so Repeater and the Comparer can
  * show it. It is not saved; `id` is negative to keep it apart from real
  * flows.
  */
 export function resultAsFlow(result: AttackResultDetail, attack: Attack): FlowDetail {
   const url = new URL(result.url, `${attack.scheme}://${attack.host}:${attack.port}`)
+  const [path, query] = targetParts(result.url)
 
   return {
     id:               -(attack.id * 1_000_000 + result.index),
@@ -22,9 +35,9 @@ export function resultAsFlow(result: AttackResultDetail, attack: Attack): FlowDe
     scheme:           url.protocol.replace(':', ''),
     host:             url.hostname,
     port:             Number(url.port) || (url.protocol === 'https:' ? 443 : 80),
-    path:             url.pathname,
-    query:            url.search ? url.search.slice(1) : null,
-    url:              url.toString(),
+    path,
+    query,
+    url:              result.url,
     status_code:      result.status_code || null,
     response_size:    result.length,
     mime_type:        result.mime_type,

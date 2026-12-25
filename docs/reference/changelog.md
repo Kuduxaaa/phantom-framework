@@ -9,6 +9,9 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- Phantom stays responsive during a scan. Each request of a scan or an attack searched for a missing package on disk; `sniffio` is now a requirement. After updating, run `python -m pip install -r backend/requirements.txt`.
+- Intruder shows and saves the address exactly as it was sent: everything from a `#`, and `../` in a path, used to be missing from the result. A typed payload with a `#` in the address now offers URL-encoding, since most servers ignore what follows it.
+- Intruder's results say when no row matches the filters and when a status is not a status code.
 - **A scan that starts on a page inside a site tests the parameters it found.**
   Started from `/orders`, it asked `/orders/search?q=` for a parameter found on
   `/search`, so nothing it had discovered was really tested. Scans started from
@@ -16,6 +19,8 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- While Phantom starts, a page shows its outline instead of an empty space.
+- Settings says that Russian covers part of the interface so far.
 - Overview and its tabs share one layout. The figures are one strip, a finding shows its severity as bars and its host with the port, the scope's two lists stand side by side, rules and data policy are rows with their control on the right, and their save buttons appear once something is changed. Summary shows how the open findings divide by severity.
 - With no AI connected, **Settings → AI & Agents** offers the two ways to connect as plain rows named by what they do.
 - **A scan's progress is one quiet line.** Each stage fills its part of it and

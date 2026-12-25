@@ -359,7 +359,7 @@ const settings = {
 
   language: {
     title:   'Language',
-    text:    'The language of menus, labels and messages. Requests, payloads, code and your own notes are never translated.',
+    text:    'The language of the interface. Russian covers part of it so far; the rest stays in English. Requests, payloads, code and your own notes are never translated.',
     label:   'Interface language',
     en:      'Interface in English',
     ru:      'Interface in Russian',

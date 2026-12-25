@@ -12,6 +12,7 @@ import { useRowWindow } from '@/composables/useRowWindow'
 import type { AttackResult, ResultSort } from '@/api/intruderTypes'
 import type { AttackResultsState } from '@/composables/useAttackResults'
 import type { ResultActions } from '@/composables/useResultActions'
+import { EMPTY_FILTERS, isFiltered } from '@/utils/intruderQuery'
 import { diffLabel, payloadSummary } from '@/utils/intruderResults'
 
 interface Props {
@@ -118,7 +119,10 @@ function arrow(key: ResultSort | null): string {
             </div>
           </div>
 
-          <p v-if="!state.rows.value.length && !state.loading.value" class="p-results__empty">No results yet.</p>
+          <p v-if="!state.rows.value.length && !state.loading.value" class="p-results__empty">
+            <template v-if="isFiltered(state.filters.value)">No results match these filters. <button type="button" @click="state.filters.value = { ...EMPTY_FILTERS }">Clear filters</button></template>
+            <template v-else>No results yet.</template>
+          </p>
         </div>
       </div>
     </PResultRowMenu>

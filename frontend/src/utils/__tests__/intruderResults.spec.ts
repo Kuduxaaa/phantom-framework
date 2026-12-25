@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { diffLabel, payloadSummary, resultLabel } from '../intruderResults'
+import { diffLabel, payloadSummary, resultLabel, targetParts } from '../intruderResults'
 import type { AttackResult } from '@/api/intruderTypes'
 
 const row = (over: Partial<AttackResult>): AttackResult => ({
@@ -14,6 +14,15 @@ describe('diffLabel', () => {
     expect(diffLabel(100, 100)).toBe('')
     expect(diffLabel(100, null)).toBe('')
     expect(diffLabel(null, 100)).toBe('')
+  })
+})
+
+describe('targetParts', () => {
+  it('keeps the address as it was sent', () => {
+    expect(targetParts('http://a.test:80/search?q=before#after')).toEqual(['/search', 'q=before#after'])
+    expect(targetParts('http://a.test/files/../../etc/passwd')).toEqual(['/files/../../etc/passwd', null])
+    expect(targetParts('http://a.test/a#b?c')).toEqual(['/a#b', 'c'])
+    expect(targetParts('http://a.test')).toEqual(['/', null])
   })
 })
 

@@ -80,6 +80,8 @@ const emit = defineEmits<{ copy: [] }>()
 }
 
 .p-attack-setup__locked button {
+  flex-shrink: 0;
+  white-space: nowrap;
   height: 28px;
   padding: 0 12px;
   border-radius: var(--r-2);

@@ -250,6 +250,7 @@ packages named in `requirements*.txt`. Not installed in that environment:
 | regex (direct) | 2026.11.25 | Apache-2.0 AND CNRI-Python | Matthew Barnett | https://github.com/mrabarnett/mrab-regex |
 | rpds-py | 2026.9.1 | MIT | Julian Berman | https://github.com/crate-py/rpds |
 | SQLAlchemy (direct) | 2.1.9 | MIT | Mike Bayer | https://www.sqlalchemy.org |
+| sniffio (direct) | 1.3.1 | MIT OR Apache-2.0 | Nathaniel J. Smith | https://github.com/python-trio/sniffio |
 | sse-starlette | 3.7.1 | BSD-3-Clause | sysid | https://github.com/sysid/sse-starlette |
 | starlette | 1.10.0 | BSD-3-Clause | Tom Christie | https://github.com/Kludex/starlette |
 | truststore | 0.10.5 | MIT | Seth Michael Larson, David Gli | https://github.com/sethmlarson/truststore |

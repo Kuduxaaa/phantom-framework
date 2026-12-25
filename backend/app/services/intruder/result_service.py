@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import EventBus
 from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundError
+from app.core.wire_url import sent_target
 from app.models import AttackResult, FlowSource, ProxyFlow
 from app.repositories import AttackResultRepository, ProxyFlowRepository, ResultFilter
 from app.runtime.flows import detail, summary
@@ -142,6 +143,7 @@ class AttackResultService(AttackService):
 
         url = urlsplit(result.url)
         host = (url.hostname or '').lower()
+        path, query = sent_target(result.url)
 
         flow = await ProxyFlowRepository(self.session).add(ProxyFlow(
             source             = FlowSource.INTRUDER,
@@ -149,8 +151,8 @@ class AttackResultService(AttackService):
             scheme             = url.scheme,
             host               = host[:255],
             port               = url.port or (443 if url.scheme == 'https' else 80),
-            path               = url.path or '/',
-            query              = url.query or None,
+            path               = path,
+            query              = query or None,
             http_version       = 'HTTP/1.1',
             request_headers    = [list(pair) for pair in result.request_headers or []],
             request_body       = result.request_body,

@@ -24,6 +24,20 @@ export function parseStatuses(input: string): number[] {
 }
 
 /**
+ * What was typed as a status but is not one ("abc", "999").
+ */
+export function wrongStatuses(input: string): string[] {
+  return input.split(/[\s,]+/).filter((part) => part && !parseStatuses(part).length)
+}
+
+/**
+ * Whether any filter narrows the results.
+ */
+export function isFiltered(filters: ResultFilters): boolean {
+  return Boolean(parseStatuses(filters.status).length || filters.matched || filters.errors || filters.search.trim())
+}
+
+/**
  * Query of `GET .../results` for the filters and sort.
  */
 export function resultQuery(filters: ResultFilters, sort: ResultSort, order: 'asc' | 'desc'): ResultQuery {

@@ -6,10 +6,12 @@
  * policy allows it. The `layout` slot holds the detail layout switch.
  */
 
+import { computed } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import type { AttackResultsState } from '@/composables/useAttackResults'
 import type { ResultActions } from '@/composables/useResultActions'
+import { wrongStatuses } from '@/utils/intruderQuery'
 
 interface Props {
   state:   AttackResultsState
@@ -17,6 +19,8 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+
+const wrong = computed<string[]>(() => wrongStatuses(props.state.filters.value.status))
 
 function exportAs(format: 'csv' | 'jsonl', reveal: boolean): void {
   void props.actions.exportResults(format, props.state.query.value, reveal)
@@ -26,7 +30,8 @@ function exportAs(format: 'csv' | 'jsonl', reveal: boolean): void {
 <template>
   <div class="p-results-bar">
     <input v-model.trim="state.filters.value.search" class="p-results-bar__search" placeholder="Search payloads" spellcheck="false" aria-label="Search payloads" />
-    <input v-model.trim="state.filters.value.status" class="p-results-bar__status" placeholder="Status, e.g. 200 302" spellcheck="false" aria-label="Status codes" />
+    <input v-model.trim="state.filters.value.status" class="p-results-bar__status" placeholder="Status, e.g. 200" spellcheck="false" aria-label="Status codes" :aria-invalid="wrong.length > 0 || undefined" />
+    <span v-if="wrong.length" class="p-results-bar__wrong" role="alert">{{ wrong[0] }} is not a status code</span>
 
     <button type="button" class="p-results-bar__toggle" :class="{ 'is-on': state.filters.value.matched }" :aria-pressed="state.filters.value.matched" @click="state.filters.value.matched = !state.filters.value.matched">Matched</button>
     <button type="button" class="p-results-bar__toggle" :class="{ 'is-on': state.filters.value.errors }" :aria-pressed="state.filters.value.errors" @click="state.filters.value.errors = !state.filters.value.errors">Errors</button>
@@ -82,6 +87,19 @@ function exportAs(format: 'csv' | 'jsonl', reveal: boolean): void {
 .p-results-bar__status {
   width: 150px;
   font-family: var(--font-mono);
+}
+
+.p-results-bar__status[aria-invalid='true'] {
+  box-shadow: inset 0 0 0 1px var(--err);
+}
+
+.p-results-bar__wrong {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  color: var(--err);
 }
 
 .p-results-bar__toggle,

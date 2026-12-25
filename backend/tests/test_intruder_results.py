@@ -127,6 +127,17 @@ def test_detail_and_save_to_history(client: TestClient, workspace: dict) -> None
     assert [flow['source'] for flow in history] == ['intruder']
 
 
+def test_saved_result_keeps_the_address_as_sent(client: TestClient, workspace: dict) -> None:
+    """
+    A `#` and dot segments went out as typed, so history shows them too.
+    """
+
+    attack_id = seed_results(client, [{'idx': 0, 'sent': True, 'url': 'http://127.0.0.1/a/../b?q=before#after'}])
+    saved = client.post(f'{attacks_url()}/{attack_id}/results/0/save').json()
+
+    assert (saved['path'], saved['query']) == ('/a/../b', 'q=before#after')
+
+
 def export(client: TestClient, attack_id: int, **query: Any):
     """
     Request an export.

@@ -42,6 +42,16 @@ function countOf(index: number): number | null {
   return props.state.estimate.value?.sets[index]?.count ?? null
 }
 
+/**
+ * Whether a set feeds a position in the request line.
+ */
+function inAddress(position: string | null | undefined): boolean {
+  const end = props.state.draft.template.search(/\r?\n/)
+  const fed = props.state.positions.value.filter((item) => sharedSet(strategy.value) || !position || item.name === position)
+
+  return fed.some((item) => end < 0 || item.start < end)
+}
+
 function hintOf(position: string | null | undefined): string {
   const positions = props.state.positions.value
 
@@ -71,6 +81,7 @@ function hintOf(position: string | null | undefined): string {
       :label="labelOf(set.position)"
       :count="countOf(index)"
       :hint="hintOf(set.position)"
+      :address="inAddress(set.position)"
       :disabled="!state.editable.value"
     />
   </section>
