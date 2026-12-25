@@ -53,6 +53,10 @@ const hostLevel = computed<boolean>(() => {
   return value.includes('://') || /:\d+(\/|$)/.test(value)
 })
 
+const hint = computed<string>(() => (hostLevel.value
+  ? 'Covers the whole host, on every port. Scans start from the address you typed; restrict ports under Scope.'
+  : 'Domain, URL, or wildcard. e.g., api.example.com or *.example.com'))
+
 watch(() => props.open, (open) => {
     if (open) {
       error.value = null
@@ -106,8 +110,8 @@ async function submit(): Promise<void> {
     @update:open="(v: boolean) => emit('update:open', v)"
   >
     <div class="p-composer-row p-composer-row--wide-first">
-      <PFormField label="Identifier" required hint="Domain, URL, or wildcard. e.g., api.example.com or *.example.com">
-        <PInput v-model="identifier" placeholder="api.example.com" mono autofocus />
+      <PFormField label="Identifier" required :hint="hint">
+        <PInput v-model="identifier" placeholder="api.example.com" mono autofocus @keydown.enter.prevent="submit" />
       </PFormField>
 
       <PFormField label="Type">
@@ -115,12 +119,8 @@ async function submit(): Promise<void> {
       </PFormField>
     </div>
 
-    <p v-if="hostLevel" class="p-new-target__note">
-      A target covers the whole host, on every port. New scans start from the address you typed; to restrict ports, use Scope.
-    </p>
-
     <PFormField label="Description" hint="Optional. Notes about scope or testing constraints.">
-      <PInput v-model="description" placeholder="Public REST API used by the mobile app" />
+      <PInput v-model="description" placeholder="Public REST API used by the mobile app" @keydown.enter.prevent="submit" />
     </PFormField>
 
     <div v-if="error" class="p-new-target__error" role="alert">{{ error }}</div>
@@ -141,10 +141,4 @@ async function submit(): Promise<void> {
   line-height: 1.5;
 }
 
-.p-new-target__note {
-  font-size: var(--t-sm);
-  color: var(--fg-subtle);
-  line-height: 1.5;
-  margin: 0;
-}
 </style>

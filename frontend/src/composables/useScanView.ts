@@ -60,7 +60,7 @@ export function useScanView() {
     }
 
     if (isLive.value) {
-      return `${formatDuration((now.value - current.started_at.getTime()) / 1000)} so far`
+      return `${formatDuration(Math.max(0, now.value - current.started_at.getTime()) / 1000)} so far`
     }
 
     return `${outcome(current.status)} ${fmtRel(current.completed_at ?? current.started_at)}`

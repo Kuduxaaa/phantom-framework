@@ -72,6 +72,9 @@ migrations by itself; see the [release process](./releases.md).
 - **A scan starts from the address you added.** A target added with a scheme
   or a port, such as 127.0.0.1:8098, still covers its whole host, but the
   first scan now starts at that address. It is kept in this browser.
+- **Enter adds a target.** Pressing Enter in the New target dialog adds it,
+  as in the other quick forms.
+- **A scan that just started no longer shows a negative time.**
 - **Cross-site scripting is reported where it can run.** Signatures read a
   page the way a browser does, so a payload that comes back encoded, in a
   comment or inside a text field is no longer a finding. Signatures can use
