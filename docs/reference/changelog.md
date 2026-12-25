@@ -7,6 +7,10 @@ migrations by itself; see the [release process](./releases.md).
 
 ## Unreleased (since `edfb9b9`, 28 November 2026)
 
+### Agent
+
+- When the agent confirms a vulnerability and is allowed to record findings, it now saves it with its proof, so what it proves joins the findings and reports instead of staying in the conversation.
+
 ### Scans
 
 - Phantom stays responsive during a scan. Each request of a scan or an attack searched for a missing package on disk; `sniffio` is now a requirement. After updating, run `python -m pip install -r backend/requirements.txt`.

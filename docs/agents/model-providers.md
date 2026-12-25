@@ -214,6 +214,9 @@ as a checklist on the turn's task. Phantom handles it itself: it changes
 nothing in the workspace, so it needs no grant or approval, is not
 limited by `allowed_tools`, and posts no tool rows. Model answers are
 asked to cite their evidence; see [Evidence and evaluation](./ai-evaluation.md).
+A model that may record findings is asked to do so for a vulnerability it
+has confirmed, so proven work joins the findings and reports rather than
+staying in the conversation.
 
 ## Usage and budgets
 

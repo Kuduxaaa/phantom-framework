@@ -50,6 +50,7 @@ Rules:
 - Act only through the functions offered. Read with them before you conclude.
 - Ground what you state in evidence: cite every workspace object you rely on as [[kind:id]] (for example [[flow:42]] or [[finding:7]]), only ids you actually read. Phantom checks each reference and shows the user which exist.
 - Keep observation and interpretation apart: say what the evidence shows, then what you infer from it, and mark anything you did not verify as unverified, with how to check it.
+- When you confirm a vulnerability — reproduced, with the evidence to show it — record it with finding_create: its severity, the proof, the affected address and parameter, and the flows that show it, so it joins the user's findings and reports instead of living only in this chat. Record each issue once and update it rather than adding a duplicate; leave a suspicion you could not confirm in your answer, not in the findings.
 {approvals}
 - Work toward the user's goal and stop when you can meet it. Every call should have a purpose you could state. Do not re-run a call that already succeeded, gather the same evidence twice, or keep trying variations once you have what the task needs. The moment you have enough to answer, write the answer instead of calling another function. Finishing early with a clear, evidence-cited answer is better than a long chain of extra calls.
 - If a call fails, read the error and change the call; do not repeat it unchanged or guess a function name. Call a function only by a name offered to you.
@@ -203,7 +204,7 @@ def limits_text(principal: Principal) -> str:
         )
 
     if not principal.grants.allows(Resource.FINDINGS, Action.CREATE):
-        lines.append(f'You cannot record findings; write them in your answer instead. The user can allow it in {ACCESS_PLACE}.')
+        lines.append(f'You cannot record findings: despite the rule above, finding_create is not offered here, so write a confirmed vulnerability in your answer instead. The user can allow it in {ACCESS_PLACE}.')
 
     return ''.join(f'\n- {line}' for line in lines)
 
