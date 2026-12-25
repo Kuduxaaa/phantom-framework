@@ -45,6 +45,31 @@ def is_timing_signature(definition: Dict[str, Any]) -> bool:
     return any(reads_duration(request.get('matchers')) for request in definition.get('requests', []))
 
 
+def timing_candidate(matches: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """
+    The match of a place worth confirming with a control request: the one
+    whose own response was slow enough to look time-based.
+
+    A timing signature can also carry error matchers, so a place may have
+    matched because an error showed in a quick answer, not because of a
+    delay. Returning None for such a place leaves its finding untouched,
+    so a valid error-based match is never dropped by a timing check.
+
+    Args:
+        matches: The matches of one place.
+
+    Returns:
+        The slowest match when it answered slowly, else None.
+    """
+
+    if not matches:
+        return None
+
+    slow = max(matches, key=lambda match: match.get('elapsed') or 0.0)
+
+    return slow if (slow.get('elapsed') or 0.0) >= CONFIRM_MIN else None
+
+
 def control_url(url: str, payload: Any) -> Optional[str]:
     """
     The matched URL with the delaying payload replaced by a harmless

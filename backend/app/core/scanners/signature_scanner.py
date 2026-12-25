@@ -691,6 +691,7 @@ class SignatureScanner:
             'url': url,
             'method': request_config.get('method', 'GET'),
             'status_code': response.get('status_code'),
+            'elapsed': response.get('elapsed', 0.0),
             'extracted': extracted,
             'reflection': self._reflection(response) or self._matched_text(response, request_matchers or signature.get('matchers', [])),
             'metadata': signature.get('metadata', {}),

@@ -69,6 +69,16 @@ WEAKNESSES: Dict[str, Weakness] = {
         'The response shows an internal error. It tells an attacker about the software, its paths or its queries, and often marks a place where input is handled badly.',
         'Show a general error page, keep the details in the server log, and fix the cause of the error.',
     ),
+    'CWE-538': Weakness(
+        'Sensitive file exposed',
+        'A file that was not meant to be reachable is served, such as a version-control config or an environment file. It can disclose source, credentials or configuration.',
+        'Block the path at the server, keep such files out of the web root, and rotate any secret the file held.',
+    ),
+    'CWE-548': Weakness(
+        'Directory listing enabled',
+        'The server returns a generated index of a directory, so files that are not linked anywhere can be found and read.',
+        'Turn off automatic directory indexes, and serve an index file or a 403 instead.',
+    ),
     'CWE-601': Weakness(
         'Open redirect',
         'The address to redirect to comes from the request, so a link to this site can lead to a site of the attacker\'s choosing.',
@@ -93,6 +103,11 @@ WEAKNESSES: Dict[str, Weakness] = {
         'Server-side request forgery',
         'The server fetches an address taken from the request, so it can be made to reach internal services or cloud metadata.',
         'Allow only the hosts the feature needs, resolve and check the address before connecting, and refuse private and link-local networks, also after a redirect.',
+    ),
+    'CWE-942': Weakness(
+        'Permissive cross-origin policy',
+        'The server reflects a foreign origin in its CORS headers while allowing credentials, so a site the victim visits can read their authenticated responses.',
+        'Reflect only origins from a fixed list, and never return allow-credentials together with a reflected or wildcard origin.',
     ),
     'CWE-1336': Weakness(
         'Template injection',

@@ -19,7 +19,7 @@ from urllib.parse import urlsplit, urlunsplit
 from app.core.findings.weakness import weakness_of
 from app.core.scanners.injection import expand_injection_paths
 from app.core.scanners.signature_scanner import SignatureScanner
-from app.core.scanners.timing import control_url, is_timing_signature, reproduced
+from app.core.scanners.timing import control_url, is_timing_signature, reproduced, timing_candidate
 from app.engines.base import Engine, FindingReport, ScanContext
 from app.engines.http import ScanStopped
 from app.engines.registry import engine_registry
@@ -160,24 +160,29 @@ class SignatureEngine(Engine):
 
                     for matches in places[:MAX_PLACES]:
                         if timing:
-                            try:
-                                keep, confirmation = await self._confirm_timing(context, matches)
+                            slow = timing_candidate(matches)
 
-                            except ScanStopped:
-                                await context.report(self._finding(entry, matches))
+                            if slow is not None:
+                                try:
+                                    keep, confirmation = await self._confirm_timing(context, slow)
 
-                                raise
+                                except ScanStopped:
+                                    await context.report(self._finding(entry, matches))
 
-                            if not keep:
-                                await context.log(f'{definition.get("id")}: the delay did not follow the payload at {strip_query(str(matches[0].get("url")))}; not reported', 'info')
+                                    raise
 
-                                continue
+                                if not keep:
+                                    await context.log(f'{definition.get("id")}: the delay did not follow the payload at {strip_query(str(slow.get("url")))}; not reported', 'info')
 
-                            if confirmation is not None:
-                                matches[0]['timing'] = confirmation
+                                    continue
 
-                                if confirmation.get('reproduced'):
-                                    matches[0]['confidence'] = 'firm'
+                                if confirmation is not None:
+                                    slow['timing'] = confirmation
+
+                                    if confirmation.get('reproduced'):
+                                        slow['confidence'] = 'firm'
+
+                                matches = [slow, *(match for match in matches if match is not slow)]
 
                         await context.report(self._finding(entry, matches))
 
@@ -201,31 +206,32 @@ class SignatureEngine(Engine):
             'skipped':    state['skipped'],
         }
 
-    async def _confirm_timing(self, context: ScanContext, matches: List[Dict[str, Any]]) -> Tuple[bool, Optional[Dict[str, Any]]]:
+    async def _confirm_timing(self, context: ScanContext, match: Dict[str, Any]) -> Tuple[bool, Optional[Dict[str, Any]]]:
         """
-        Time a matched place with the payload and with a harmless control,
+        Time a slow match with its payload and with a harmless control,
         and decide whether the delay follows the payload.
 
         A control cannot always be built (the payload went to a header or
         a body, or the method is not GET) and a request may not answer; in
-        those cases the finding is kept as it stands, unconfirmed.
+        those cases the finding is kept as it stands, unconfirmed. The
+        caller only reaches here for a match whose own response was slow,
+        so a match that fired on an error signature instead of the delay
+        is never second-guessed by a timing check.
 
         Args:
             context: Shared scan context, for its paced and scoped client.
-            matches: The matches of one place.
+            match: The slowest match of one place.
 
         Returns:
             Whether to keep the finding, and the timing of the two
             requests when they were made (None when none was).
         """
 
-        first = matches[0]
-
-        if str(first.get('method') or 'GET').upper() != 'GET':
+        if str(match.get('method') or 'GET').upper() != 'GET':
             return True, None
 
-        url = str(first.get('url') or '')
-        control = control_url(url, first.get('payload'))
+        url = str(match.get('url') or '')
+        control = control_url(url, match.get('payload'))
 
         if control is None:
             return True, None
