@@ -74,6 +74,8 @@ withDefaults(defineProps<Props>(), { hint: undefined, as: 'div' })
 }
 
 .p-empty-torii__action {
+  display: flex;
+  gap: 8px;
   margin-top: var(--s-3);
 }
 </style>

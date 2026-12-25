@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkScopePattern, describePattern } from '../scopePatterns'
+import { checkScopePattern, describePattern, portsOf } from '../scopePatterns'
 
 describe('checkScopePattern', () => {
   it.each([
@@ -29,5 +29,18 @@ describe('describePattern', () => {
     expect(describePattern('10.0.0.0/24')).toContain('range')
     expect(describePattern('example.com')).toBe('Covers this host only')
     expect(describePattern('127.0.0.1:8098')).toBe('Covers this address, port 8098 only')
+  })
+})
+
+describe('portsOf', () => {
+  it('names a limit only when nothing wider covers the host', () => {
+    expect(portsOf('127.0.0.1', ['127.0.0.1:8098', '127.0.0.1:80', 'a.test'])).toEqual([80, 8098])
+    expect(portsOf('127.0.0.1', ['127.0.0.1:8098', '127.0.0.1'])).toBe('every')
+    expect(portsOf('10.0.0.7', ['10.0.0.7:80', '10.0.0.0/24'])).toBe('every')
+    expect(portsOf('10.0.1.7', ['10.0.1.7:80', '10.0.0.0/24'])).toEqual([80])
+    expect(portsOf('api.a.test', ['*.a.test:443'])).toEqual([443])
+    expect(portsOf('api.a.test', ['*.a.test', 'api.a.test:1'])).toBe('every')
+    expect(portsOf('::1', ['[::1]:8000', '2001:db8::/32'])).toBe('every')
+    expect(portsOf('b.test', ['a.test'])).toEqual([])
   })
 })

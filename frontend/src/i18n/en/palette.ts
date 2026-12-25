@@ -21,6 +21,10 @@ const palette = {
 
   go: {
     overview:   'Go to Overview',
+    scope:      'Go to Scope',
+    scopeSub:   'What may be tested: hosts, ports and exclusions',
+    rules:      'Go to Engagement rules',
+    rulesSub:   'Limits, test accounts and data policy',
     targets:    'Go to Targets',
     findings:   'Go to Findings',
     recon:      'Go to Recon',

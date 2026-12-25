@@ -25,6 +25,7 @@ import { useTemplatesStore } from '@/stores/templates'
 import { useUiStore } from '@/stores/ui'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { enumLabel } from '@/utils/menus/finding'
+import { SCOPE_PATH } from '@/utils/navItems'
 import { tagPath } from '@/utils/tagPage'
 
 export interface Command {
@@ -104,6 +105,8 @@ export function usePaletteCommands(query: Ref<string>) {
 
     const list: Command[] = [
       { id: 'go-overview', group: 'Navigate', label: t('palette.go.overview'), kbd: 'G V', icon: 'grid', run: nav('/overview') },
+      { id: 'go-scope', group: 'Navigate', label: t('palette.go.scope'), sub: t('palette.go.scopeSub'), icon: 'target', run: nav(SCOPE_PATH) },
+      { id: 'go-rules', group: 'Navigate', label: t('palette.go.rules'), sub: t('palette.go.rulesSub'), icon: 'settings', run: nav('/overview?tab=rules') },
       { id: 'go-targets', group: 'Navigate', label: t('palette.go.targets'), kbd: 'G T', icon: 'target', run: nav('/targets') },
       { id: 'go-findings', group: 'Navigate', label: t('palette.go.findings'), kbd: 'G F', icon: 'bug', run: nav('/findings') },
       { id: 'go-recon', group: 'Navigate', label: t('palette.go.recon'), kbd: 'G C', icon: 'crosshair', run: nav('/recon') },

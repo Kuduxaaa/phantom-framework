@@ -3,10 +3,12 @@
  * The overview of the research. Overview says where it stands and what
  * to look at first; Scope holds what may be tested; Rules the limits,
  * sessions and data policy; Summary the risk figures for a status
- * update. Every figure comes from the backend.
+ * update. The open tab is in the address (`?tab=scope`), so other pages
+ * link to it. Every figure comes from the backend.
  */
 
-import { ref } from 'vue'
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
@@ -25,6 +27,8 @@ import { useWorkspacePulse } from '@/composables/useWorkspacePulse'
 import { useWorkspaceStore } from '@/stores/workspace'
 
 const workspace = useWorkspaceStore()
+const route = useRoute()
+const router = useRouter()
 
 type WorkspaceTab = 'overview' | 'scope' | 'rules' | 'summary'
 
@@ -35,7 +39,10 @@ const TABS: TargetTab<WorkspaceTab>[] = [
   { id: 'summary',  label: 'Summary' },
 ]
 
-const tab = ref<WorkspaceTab>('overview')
+const tab = computed<WorkspaceTab>({
+  get: () => TABS.find((item) => item.id === route.query.tab)?.id ?? 'overview',
+  set: (next) => void router.replace({ query: next === 'overview' ? {} : { tab: next } }),
+})
 
 const pulse = useWorkspacePulse()
 </script>

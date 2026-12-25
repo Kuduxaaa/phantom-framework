@@ -8,6 +8,7 @@
  */
 
 import { computed, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
@@ -18,7 +19,10 @@ import type { FlowDetail } from '@/api/types'
 import { useAttackDraft } from '@/composables/useAttackDraft'
 import { useIntruderStore } from '@/stores/intruder'
 import { useWorkspaceStore } from '@/stores/workspace'
+import { useStartingHosts } from '@/composables/useStartingHosts'
 import { BLANK_TEMPLATE } from '@/utils/intruderSteps'
+import { SCOPE_PATH } from '@/utils/navItems'
+import { authorityOf, newRequest } from '@/utils/repeaterTarget'
 
 const emit = defineEmits<{
   repeat:   [flow: FlowDetail]
@@ -27,11 +31,13 @@ const emit = defineEmits<{
 
 const intruder = useIntruderStore()
 const workspace = useWorkspaceStore()
+const router = useRouter()
+const startingHosts = useStartingHosts()
 
 const hint = computed(() =>
   workspace.current?.scope_enabled
     ? 'Send a request here from History, the request panel or Repeater, mark where payloads go, and compare the responses. Every request stays inside your scope and its rate limits.'
-    : 'Send a request here from History, the request panel or Repeater, mark where payloads go, and compare the responses. Scope is off, so requests can reach any host — turn it on in Overview to confine them. Rate limits still apply.',
+    : 'Send a request here from History, the request panel or Repeater, mark where payloads go, and compare the responses. Scope is off, so requests can reach any host. Rate limits still apply.',
 )
 
 const attack = computed(() => intruder.current)
@@ -56,8 +62,18 @@ watch(() => intruder.activeId, (id) => {
   }
 }, { immediate: true })
 
+/**
+ * A blank attack on the first host of the scope or the newest target.
+ */
 function blank(): void {
-  void intruder.create({ scheme: 'https', host: 'example.com', port: 443, template: BLANK_TEMPLATE })
+  const target = newRequest(null, startingHosts.value) ?? { scheme: 'https' as const, host: 'example.com', port: null }
+
+  void intruder.create({
+    scheme:   target.scheme,
+    host:     target.host,
+    port:     target.port ?? (target.scheme === 'http' ? 80 : 443),
+    template: BLANK_TEMPLATE.replace('example.com', authorityOf(target)),
+  })
 }
 
 function copy(): void {
@@ -101,6 +117,7 @@ function copy(): void {
     >
       <template #action>
         <PButton variant="accent" @click="blank"><template #icon><PIcon name="plus" :size="12" /></template>Blank attack</PButton>
+        <PButton v-if="!workspace.current?.scope_enabled" variant="ghost" @click="router.push(SCOPE_PATH)">Set scope</PButton>
       </template>
     </PEmptyTorii>
   </div>

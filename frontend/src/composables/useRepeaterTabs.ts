@@ -12,7 +12,7 @@ import type { FlowDetail } from '@/api/types'
 import type { TabCreate, TabRead, TabSettings } from '@/api/repeaterTypes'
 import { useRepeaterStore } from '@/stores/repeater'
 import { useUiStore } from '@/stores/ui'
-import { useWorkspaceStore } from '@/stores/workspace'
+import { useStartingHosts } from '@/composables/useStartingHosts'
 import { flowToRaw, moveTab, NEW_REQUEST, nextActive } from '@/utils/repeater'
 import { followHost, newRequest, type TargetInput } from '@/utils/repeaterTarget'
 
@@ -21,7 +21,7 @@ const renamingId = ref<number | null>(null)
 export function useRepeaterTabs() {
   const store = useRepeaterStore()
   const ui = useUiStore()
-  const workspace = useWorkspaceStore()
+  const startingHosts = useStartingHosts()
 
   async function adopt(created: TabRead): Promise<TabRead> {
     store.details = { ...store.details, [created.id]: created }
@@ -43,10 +43,10 @@ export function useRepeaterTabs() {
 
   /**
    * Open a tab with given text, or an empty request to the address of
-   * the tab in front or, without one, of the workspace's scope.
+   * the tab in front or, without one, of the scope or the newest target.
    */
   function newTab(raw?: string): Promise<TabRead | null> {
-    return create(raw === undefined ? newRequest(store.activeDetail, workspace.current?.scope_rules.in ?? []) ?? { raw: NEW_REQUEST } : { raw })
+    return create(raw === undefined ? newRequest(store.activeDetail, startingHosts.value) ?? { raw: NEW_REQUEST } : { raw })
   }
 
   /**

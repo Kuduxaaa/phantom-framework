@@ -119,3 +119,51 @@ export function describePattern(pattern: string): string {
 
   return `${isIp(host.replace(/^\[|\]$/g, '')) ? 'Covers this address' : 'Covers this host'}${where} only`
 }
+
+/**
+ * Whether a range covers an address. An IPv6 range is taken to, so a
+ * limit is never claimed that may not hold.
+ */
+function rangeCovers(range: string, address: string): boolean {
+  if (range.includes(':') || !IPV4.test(address)) {
+    return range.includes(':') === address.includes(':')
+  }
+
+  const [base = '', bits = '32'] = range.split('/')
+  const number = (value: string): number => value.split('.').reduce((sum, part) => sum * 256 + Number(part), 0)
+  const size = 2 ** (32 - Number(bits))
+
+  return Math.floor(number(base) / size) === Math.floor(number(address) / size)
+}
+
+/**
+ * The ports of a host these patterns let through: `every` when one names
+ * it without a port, else the ports named, none when it is not covered.
+ */
+export function portsOf(host: string, patterns: string[]): 'every' | number[] {
+  const name = host.toLowerCase()
+  const ports = new Set<number>()
+
+  for (const pattern of patterns) {
+    if (pattern.includes('/')) {
+      if (rangeCovers(pattern, name)) {
+        return 'every'
+      }
+
+      continue
+    }
+
+    const entry = splitPort(pattern)
+    const listed = entry.host.replace(/^\[|\]$/g, '')
+
+    if (listed === name || (listed.startsWith('*.') && name.endsWith(listed.slice(1)))) {
+      if (entry.port === null) {
+        return 'every'
+      }
+
+      ports.add(entry.port)
+    }
+  }
+
+  return [...ports].sort((left, right) => left - right)
+}

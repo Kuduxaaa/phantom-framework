@@ -75,6 +75,16 @@ migrations by itself; see the [release process](./releases.md).
 - **Enter adds a target.** Pressing Enter in the New target dialog adds it,
   as in the other quick forms.
 - **A scan that just started no longer shows a negative time.**
+- **Scope is one step away.** The command palette finds Scope and Engagement
+  rules, a target shows what the scope lets through and links to it, and the
+  empty Intruder and Access check pages open it. Each Overview tab has its
+  own address.
+- **A new target can be limited to its port.** When the address names a port,
+  the New target dialog offers to test only that port: it adds the port to
+  Scope and turns Scope on.
+- **Blank requests start at your target.** A new Repeater tab or blank
+  Intruder attack uses the first host in Scope or the newest target instead
+  of example.com.
 - **Cross-site scripting is reported where it can run.** Signatures read a
   page the way a browser does, so a payload that comes back encoded, in a
   comment or inside a text field is no longer a finding. Signatures can use

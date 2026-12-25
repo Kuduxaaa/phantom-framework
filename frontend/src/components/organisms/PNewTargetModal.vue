@@ -4,7 +4,8 @@
  *
  * Can open with an `identifier` and `type` filled in, for an asset Phantom
  * discovered. Submits via the targets store and shows backend errors (such as a target
- * outside the workspace scope) inline. Two-way bound via `v-model:open`.
+ * outside the workspace scope) inline. An address with a port can also
+ * limit testing to that port, which writes it to the scope. Two-way bound via `v-model:open`.
  */
 import { computed, ref, watch } from 'vue'
 import PComposer from './PComposer.vue'
@@ -12,9 +13,13 @@ import PFormField from '../atoms/PFormField.vue'
 import PInput from '../atoms/PInput.vue'
 import PSelect from '../atoms/PSelect.vue'
 import PButton from '../atoms/PButton.vue'
+import { scopeApi } from '@/api/resources'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
+import { useWorkspaceStore } from '@/stores/workspace'
 import type { TargetType } from '@/types'
+import { hostOfUrl, startUrl } from '@/utils/scanForm'
+import { checkScopePattern, portsOf } from '@/utils/scopePatterns'
 import { rememberAddress } from '@/utils/typedAddress'
 
 interface Props {
@@ -29,10 +34,12 @@ const emit = defineEmits<{ 'update:open': [value: boolean] }>()
 
 const targets = useTargetsStore()
 const ui = useUiStore()
+const workspace = useWorkspaceStore()
 
 const identifier = ref<string>(props.identifier ?? '')
 const targetType = ref<TargetType>(props.type ?? 'WEB')
 const description = ref<string>('')
+const onlyPort = ref<boolean>(false)
 const submitting = ref<boolean>(false)
 const error = ref<string | null>(null)
 
@@ -54,8 +61,40 @@ const hostLevel = computed<boolean>(() => {
 })
 
 const hint = computed<string>(() => (hostLevel.value
-  ? 'Covers the whole host, on every port. Scans start from the address you typed; restrict ports under Scope.'
+  ? `${limit.value && onlyPort.value ? '' : 'Covers the whole host, on every port. '}Scans start from the address you typed.`
   : 'Domain, URL, or wildcard. e.g., api.example.com or *.example.com'))
+
+/**
+ * The `host:port` testing can be limited to: the address names a port,
+ * and no scope entry already lets the whole host through.
+ */
+const limit = computed<string | null>(() => {
+  const value = identifier.value.trim()
+  const host = hostOfUrl(value)
+
+  if (!host || !new URL(startUrl(value)).port || portsOf(host, workspace.current?.scope_rules.in ?? []) === 'every') {
+    return null
+  }
+
+  const checked = checkScopePattern(startUrl(value))
+
+  return 'pattern' in checked ? checked.pattern : null
+})
+
+/**
+ * Put one port in the scope and switch the scope on.
+ */
+async function restrict(pattern: string): Promise<void> {
+  if (!workspace.current?.scope_rules.in.includes(pattern)) {
+    await scopeApi.add({ value: pattern, effect: 'include' })
+  }
+
+  if (!workspace.current?.scope_enabled) {
+    await workspace.update({ scope_enabled: true })
+  }
+
+  await workspace.refresh()
+}
 
 watch(() => props.open, (open) => {
     if (open) {
@@ -72,6 +111,7 @@ function reset(): void {
   identifier.value = ''
   targetType.value = 'WEB'
   description.value = ''
+  onlyPort.value = false
   error.value = null
 }
 
@@ -84,6 +124,10 @@ async function submit(): Promise<void> {
   error.value = null
 
   try {
+    if (onlyPort.value && limit.value) {
+      await restrict(limit.value)
+    }
+
     const target = await targets.create({
       identifier: identifier.value.trim(),
       target_type: targetType.value,
@@ -119,6 +163,14 @@ async function submit(): Promise<void> {
       </PFormField>
     </div>
 
+    <label v-if="limit" class="p-new-target__limit">
+      <input v-model="onlyPort" type="checkbox" />
+      <span>
+        Test only {{ limit }}
+        <small>{{ workspace.current?.scope_enabled ? 'Adds it to Scope.' : 'Adds it to Scope and turns Scope on, so anything not listed there is refused.' }}</small>
+      </span>
+    </label>
+
     <PFormField label="Description" hint="Optional. Notes about scope or testing constraints.">
       <PInput v-model="description" placeholder="Public REST API used by the mobile app" @keydown.enter.prevent="submit" />
     </PFormField>
@@ -135,6 +187,27 @@ async function submit(): Promise<void> {
 </template>
 
 <style scoped>
+.p-new-target__limit {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--fg);
+}
+
+.p-new-target__limit input {
+  margin: 2px 0 0;
+  accent-color: var(--fg);
+}
+
+.p-new-target__limit small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--fg-subtle);
+}
+
 .p-new-target__error {
   font-size: var(--t-sm);
   color: var(--err);

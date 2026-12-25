@@ -1,16 +1,20 @@
 <script setup lang="ts">
 /**
  * What is known about a target, one line each: status and type (changed
- * in place and saved at once), address, when it was added and
- * the technology scans detected. Lines without a value are left out.
+ * in place and saved at once), what the scope lets through, where scans
+ * start, address, when it was added and the technology scans detected. Lines without a value are left out.
  */
 
 import { computed, ref } from 'vue'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
+import { useWorkspaceStore } from '@/stores/workspace'
 import type { Target, TargetStatus, TargetType } from '@/types'
+import { SCOPE_PATH } from '@/utils/navItems'
+import { portsOf } from '@/utils/scopePatterns'
 import { fmtRel } from '@/utils/time'
+import { typedAddress } from '@/utils/typedAddress'
 
 interface Props {
   target: Target
@@ -21,6 +25,7 @@ const props = defineProps<Props>()
 
 const targets = useTargetsStore()
 const ui = useUiStore()
+const workspace = useWorkspaceStore()
 
 const saving = ref<boolean>(false)
 
@@ -45,7 +50,24 @@ const choices = computed(() => [
   { key: 'target_type' as const, label: 'Type',   value: props.target.target_type, options: TYPES as Record<string, string> },
 ])
 
+/**
+ * What the scope means for this target; a port limit is named only when
+ * nothing wider lets the host through.
+ */
+const scope = computed<string>(() => {
+  const current = workspace.current
+
+  if (!current?.scope_enabled) {
+    return 'Off, any port'
+  }
+
+  const ports = portsOf(props.target.identifier, current.scope_rules.in)
+
+  return ports === 'every' || !ports.length ? 'On' : `Only port ${ports.join(', ')}`
+})
+
 const facts = computed(() => [
+  { label: 'Starts at', value: typedAddress(props.target.identifier)?.replace(/\/$/, '') ?? '' },
   { label: 'Scanned',   value: props.sites.join(', ') },
   { label: 'Address',   value: props.target.ip_address && props.target.ip_address !== props.target.identifier ? props.target.ip_address : '' },
   { label: 'Added',     value: props.target.created_at ? fmtRel(props.target.created_at) : '' },
@@ -81,6 +103,10 @@ async function change(key: 'status' | 'target_type', value: string): Promise<voi
           </DropdownMenuContent>
         </DropdownMenu>
       </dd>
+    </div>
+    <div>
+      <dt>Scope</dt>
+      <dd><RouterLink :to="SCOPE_PATH">{{ scope }}</RouterLink></dd>
     </div>
     <div v-for="fact in facts" :key="fact.label">
       <dt>{{ fact.label }}</dt>

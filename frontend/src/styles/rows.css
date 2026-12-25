@@ -146,6 +146,13 @@ button.p-line:hover {
   overflow-wrap: anywhere;
 }
 
+.p-props a {
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
 .p-props button {
   margin: -4px -8px;
   padding: 4px 8px;

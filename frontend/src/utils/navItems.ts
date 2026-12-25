@@ -12,6 +12,11 @@ import type { ViewKey } from '@/types'
  */
 export const OVERVIEW_PATH = '/overview'
 
+/**
+ * The scope, a tab of the overview.
+ */
+export const SCOPE_PATH = `${OVERVIEW_PATH}?tab=scope`
+
 export interface NavItem {
   id:       ViewKey
   icon:     IconName
