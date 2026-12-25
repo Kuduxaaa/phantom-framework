@@ -127,6 +127,37 @@ async def execute(kind: str, context: StepContext, params: Dict[str, Any], input
     raise InvalidValueError(f'Unknown node {kind!r}')
 
 
+def outcome(kind: str, title: str, params: Dict[str, Any], inputs: Dict[str, Any], produced: Dict[str, Any], tried: bool) -> str:
+    """
+    What a step did, or in a dry run would do, for the run log.
+    """
+
+    def counted(ids: Any) -> str:
+        return f'{len(ids or [])} finding{"" if len(ids or []) == 1 else "s"}'
+
+    if kind == 'notify':
+        text = ': '.join(str(part) for part in (params.get('title'), inputs.get('text')) if part)
+
+        return f'{title}: {"would send" if tried else "sent"} "{text}"'
+
+    if kind == 'findings.set_status':
+        return f'{title}: {"would set" if tried else "set"} {counted(inputs.get("findings"))} to {params.get("status")}'
+
+    if kind == 'report.create':
+        return f'{title}: {"would write" if tried else "wrote"} a report on {counted(inputs.get("findings"))}'
+
+    if kind == 'scan.start':
+        return f'{title}: {"would scan" if tried else "started on"} {params.get("url") or params.get("target")}'
+
+    if produced.get('text'):
+        return f'{title}: {produced["text"]}'
+
+    if 'findings' in produced:
+        return f'{title}: {counted(produced["findings"])}'
+
+    return f'{title} done'
+
+
 async def simulate(kind: str, context: StepContext, params: Dict[str, Any], inputs: Dict[str, Any]) -> Dict[str, Any]:
     """
     What a node that changes data would hand on, without changing

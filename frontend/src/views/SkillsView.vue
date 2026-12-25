@@ -110,6 +110,11 @@ watch(() => skills.activeId, () => {
   <PSkillSidebar @select="select" @create="create" @import="importFile" />
 
   <PMainPanel>
+    <div v-if="!skills.creating && !skill && !(skills.loaded && !skills.items.length)" class="p-skill p-skill--loading" role="status" aria-busy="true">
+      <span class="phantom-skeleton" aria-hidden="true" />
+      <span class="phantom-skeleton" aria-hidden="true" />
+    </div>
+
     <Transition name="p-skill-swap" mode="out-in">
       <div v-if="skills.creating" key="new" class="p-skill p-page">
         <div class="p-page__head p-page__head--rule">
@@ -179,11 +184,6 @@ watch(() => skills.activeId, () => {
           </PButton>
         </template>
       </PEmptyTorii>
-
-      <div v-else key="loading" class="p-skill p-skill--loading" role="status" aria-busy="true">
-        <span class="phantom-skeleton" aria-hidden="true" />
-        <span class="phantom-skeleton" aria-hidden="true" />
-      </div>
     </Transition>
   </PMainPanel>
 </template>

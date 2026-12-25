@@ -95,10 +95,13 @@ const onlyPort = computed<boolean>({
 })
 
 /**
- * Put one port in the scope and switch the scope on.
+ * Put one port in the scope and switch the scope on. Resolves to whether
+ * the scope did not have it yet.
  */
-async function restrict(pattern: string): Promise<void> {
-  if (!workspace.current?.scope_rules.in.includes(pattern)) {
+async function restrict(pattern: string): Promise<boolean> {
+  const added = !workspace.current?.scope_rules.in.includes(pattern)
+
+  if (added) {
     await scopeApi.add({ value: pattern, effect: 'include' })
   }
 
@@ -107,6 +110,8 @@ async function restrict(pattern: string): Promise<void> {
   }
 
   await workspace.refresh()
+
+  return added
 }
 
 watch(() => props.open, (open) => {
@@ -137,11 +142,15 @@ async function submit(): Promise<void> {
   error.value = null
 
   try {
-    if (onlyPort.value && limit.value) {
-      await restrict(limit.value)
-    }
+    const added = onlyPort.value && limit.value ? await restrict(limit.value) : false
 
     const known = onlyPort.value && limit.value ? targets.items.find((target) => target.identifier === hostOfUrl(identifier.value.trim())) : undefined
+
+    if (known && !added) {
+      error.value = `${limit.value} is already a target`
+
+      return
+    }
 
     if (known) {
       ui.notify(`${limit.value} added to the scope of ${known.identifier}`)
@@ -158,7 +167,7 @@ async function submit(): Promise<void> {
     })
 
     rememberAddress(target.identifier, identifier.value)
-    ui.notify(`Target ${target.identifier} added`)
+    ui.notify(`Target ${(onlyPort.value && limit.value) || target.identifier} added`)
     reset()
     close()
   } catch (failure) {

@@ -4,7 +4,7 @@ Finding use cases: manual recording, triage and engine-produced findings.
 
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set
 
 from sqlalchemy import select
 
@@ -96,10 +96,11 @@ def cvss_text(vector: Optional[str], score: Optional[str]) -> Optional[str]:
     return f'{score or "?"} {vector or ""}'.strip()
 
 
-def history_rows(finding: Finding, changes: Dict[str, Any]) -> List[FindingEvent]:
+def history_rows(finding: Finding, changes: Dict[str, Any], asked: Optional[Set[str]] = None) -> List[FindingEvent]:
     """
     The history rows of applying `changes` to `finding`, before it is
-    changed: one per tracked field whose value really changes.
+    changed: one per tracked field whose value really changes. A due date
+    that is not in `asked` was set by Phantom, not by whoever saved.
     """
 
     actor = 'agent' if in_agent_call() else 'user'
@@ -116,7 +117,8 @@ def history_rows(finding: Finding, changes: Dict[str, Any]) -> List[FindingEvent
             before, after = shown(getattr(finding, column)), shown(changes[column])
 
         if before != after:
-            rows.append(FindingEvent(finding_id=finding.id, field=field, before=before, after=after, actor=actor))
+            automatic = field == 'due' and asked is not None and column not in asked
+            rows.append(FindingEvent(finding_id=finding.id, field=field, before=before, after=after, actor='phantom' if automatic else actor))
 
     return rows
 
@@ -264,7 +266,7 @@ class FindingService(BaseService):
             if due is not None:
                 changes['remediation_due'] = due
 
-        self.session.add_all(history_rows(finding, changes))
+        self.session.add_all(history_rows(finding, changes, asked=payload.model_fields_set))
         await self.findings.update(finding, changes)
         await self.commit()
 

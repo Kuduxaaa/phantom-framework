@@ -41,6 +41,12 @@ watch(id, (next) => {
 const hint = computed<string>(() => (scans.running.length ? `${scans.running.length} running` : counted(scans.items.length, 'run')))
 
 /**
+ * Nothing to show yet. The empty page stands outside the transition, which
+ * would otherwise wait for it to leave before it shows the scan.
+ */
+const loading = computed<boolean>(() => (id.value !== null ? state.scan.value?.id !== id.value : !scans.ready && !scans.items.length))
+
+/**
  * The scan the page opens with: the one that runs, or else the newest.
  */
 const latest = computed(() => scans.running[0] ?? scans.items[0])
@@ -49,6 +55,8 @@ const earlier = computed(() => scans.items.filter((item) => item.id !== latest.v
 
 <template>
   <PMainPanel>
+    <div v-if="loading" class="p-page" role="status" aria-busy="true" aria-label="Loading" />
+
     <Transition name="p-scan-swap" mode="out-in">
       <PScanPage v-if="id !== null && state.scan.value?.id === id" :key="id" :scan="state.scan.value" :state="state" />
 
@@ -74,10 +82,8 @@ const earlier = computed(() => scans.items.filter((item) => item.id !== latest.v
         </div>
       </div>
 
-      <div v-else-if="id !== null || !scans.ready" key="loading" class="p-page" role="status" aria-busy="true" aria-label="Loading" />
-
       <PEmptyTorii as="h1"
-        v-else
+        v-else-if="!loading"
         title="No scans yet"
         hint="Paste a URL, pick what to run, and go. Output streams here live."
       >
@@ -88,7 +94,6 @@ const earlier = computed(() => scans.items.filter((item) => item.id !== latest.v
           </PButton>
         </template>
       </PEmptyTorii>
-
     </Transition>
   </PMainPanel>
 </template>

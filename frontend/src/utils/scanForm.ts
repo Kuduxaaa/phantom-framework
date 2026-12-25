@@ -102,6 +102,16 @@ export function limitOf(text: string, max: number): number | null | undefined {
 }
 
 /**
+ * Whether form text is no whole number between two limits; empty is fine
+ * and means the default.
+ */
+export function outside(text: string | number, min: number, max: number): boolean {
+  const value = String(text).trim()
+
+  return value !== '' && !(/^\d+$/.test(value) && Number(value) >= min && Number(value) <= max)
+}
+
+/**
  * An integer from form text, or the fallback.
  */
 export function toInt(value: string, fallback: number): number {

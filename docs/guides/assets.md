@@ -183,7 +183,8 @@ response headers, never bodies. Syncs run one at a time.
 
 **From a flow**: the host (and domain + `contains`), the service, the
 endpoint (static media and stylesheets skipped; scripts kept) with the
-query's parameter names (never values), WebSocket handshakes, GraphQL
+query's parameter names (never values; not from the requests of a scan
+or Intruder, which also carry guesses and payloads), WebSocket handshakes, GraphQL
 and OpenAPI entry points by path, and technologies from headers
 (`Server`, `X-Powered-By`, presence headers such as `CF-Ray`, cookie
 names such as `PHPSESSID`, `JSESSIONID`, `laravel_session`), table in
@@ -192,7 +193,7 @@ names such as `PHPSESSID`, `JSESSIONID`, `laravel_session`), table in
 
 **From records**: a target names its host (`accepted`, `belongs_to`),
 its IP (`resolves_to`) and tech stack; a scan its URL (`crawler` when
-the crawler ran; the engines keep only counts, so no crawled endpoints);
+the crawler ran) and the pages it found with parameters;
 a finding its affected URL (host, service, endpoint `affected_by` it,
 source `signature` when it came from a template). Edges to deleted
 findings and targets are dropped at the next sync.
@@ -204,6 +205,8 @@ evidence `removed` (inactive), keeps reviews, custom fields, notes,
 imports and manual entries; evidence that returns `restored` them.
 Scope states are recomputed on every sync and when the workspace's scope
 changes (history `scoped`, event `asset.updated` action `scoped`).
+When an update of Phantom reads evidence differently, the next sync is a
+rebuild by itself (`READING` in `sync_service.py`).
 
 **Bounds**: 50,000 assets per workspace, 2,000 endpoints per host (past
 them: `skipped_limit`).
@@ -535,6 +538,4 @@ asset's `links.notes`.
 ## Not yet
 
 - Graph: edge details in the canvas.
-- Crawler endpoints are not persisted by the scanner, so scans add only
-  their base URL.
 - Registrable domains use a built-in suffix list, not the full PSL.

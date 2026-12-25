@@ -14,7 +14,7 @@ import time
 
 from collections import deque
 from typing import Any, Deque, Dict, Iterable, List, Optional, Tuple
-from urllib.parse import parse_qsl, urlsplit
+from urllib.parse import parse_qsl, urljoin, urlsplit
 
 from app.core.events import EventBus
 from app.core.redaction.text import redact_text
@@ -153,6 +153,26 @@ class ScanTraffic:
             page['params'] = list(dict.fromkeys([*page['params'], *names]))[:MAX_PARAMS]
 
         self._changed[address] = page
+
+    def takes(self, base_url: str, paths: Iterable[str]) -> None:
+        """
+        Add the parameters the crawler found, forms included, to the
+        pages that take them.
+
+        Args:
+            base_url: Where the scan started.
+            paths: Its injection paths, such as `/search?q={{payload}}`.
+        """
+
+        for path in paths:
+            parts = urlsplit(urljoin(base_url, path))
+            address = redact_text(f'{parts.scheme}://{parts.netloc.rpartition("@")[2]}{parts.path or "/"}')[:URL_SHOWN]
+            page = self._pages.get(address)
+
+            if page is not None:
+                names = (name[:60] for name, _value in parse_qsl(parts.query, keep_blank_values=True))
+                page['params'] = list(dict.fromkeys([*page['params'], *names]))[:MAX_PARAMS]
+                self._changed[address] = page
 
     def _soon(self) -> None:
         """

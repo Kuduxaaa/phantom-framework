@@ -96,11 +96,12 @@ class AssetSourceRepository(BaseRepository[AssetSyncState]):
 
     async def scans(self) -> List[Any]:
         """
-        (id, target_id, config, created_at) of a workspace's scans.
+        (id, target_id, config, pages, created_at) of a workspace's scans;
+        `pages` is the site as the scan recorded it.
         """
 
         result = await self.session.execute(
-            select(Scan.id, Scan.target_id, Scan.config, Scan.created_at)
+            select(Scan.id, Scan.target_id, Scan.config, Scan.result_summary[('traffic', 'pages')].label('pages'), Scan.created_at)
             .join(Target, Scan.target_id == Target.id).order_by(Scan.id)
         )
 

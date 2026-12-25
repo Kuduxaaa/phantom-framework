@@ -41,6 +41,13 @@ Flows one sync call reads; a rebuild reads them all.
 LOCK = asyncio.Lock()
 
 
+READING = 2
+"""
+How the evidence is read. Raise it when the same records should give other
+facts: the next sync then rebuilds an inventory read the earlier way.
+"""
+
+
 def record_items(targets: List, scans: List, findings: List) -> Tuple[List[Tuple[Source, Evidence]], List[Tuple[Source, Evidence]]]:
     """
     (target items, scan and finding items) of a workspace's records.
@@ -55,7 +62,7 @@ def record_items(targets: List, scans: List, findings: List) -> Tuple[List[Tuple
     for row in scans:
         config = row.config or {}
         kind = SourceKind.CRAWLER if 'crawler' in (config.get('engines') or []) else SourceKind.SCAN
-        others.append((Source(kind, str(row.id), row.id, utc(row.created_at)), scan_evidence(config.get('url'), row.target_id)))
+        others.append((Source(kind, str(row.id), row.id, utc(row.created_at)), scan_evidence(config.get('url'), row.target_id, row.pages)))
 
     for row in findings:
         kind = SourceKind.SIGNATURE if row.signature_id else SourceKind.FINDING
@@ -97,6 +104,7 @@ class AssetSyncService(AssetAccess):
         started = time.monotonic()
         state = await self.sources.state()
         policy = workspace.scope
+        rebuild = rebuild or bool(state.synced_at and (state.stats or {}).get('reading') != READING)
 
         if rebuild:
             await reset_derived(self.session)
@@ -155,7 +163,7 @@ class AssetSyncService(AssetAccess):
         result.synced_at = now
         state.synced_at = now
         state.rebuilt_at = now if rebuild else state.rebuilt_at
-        state.stats = result.model_dump(mode='json')
+        state.stats = {**result.model_dump(mode='json'), 'reading': READING}
 
         await self.commit()
 

@@ -69,6 +69,12 @@ const filtered = computed(() => {
 
 <template>
   <PMainPanel>
+    <div v-if="!shown && workspace.current && !(targets.ready && id === null)" class="p-targets__loading" role="status" aria-busy="true" aria-label="Loading">
+      <span class="phantom-skeleton is-title" aria-hidden="true" />
+      <span class="phantom-skeleton is-row" aria-hidden="true" />
+      <span class="phantom-skeleton is-card" aria-hidden="true" />
+    </div>
+
     <Transition name="p-targets-swap" mode="out-in">
       <PTargetPage v-if="shown" :key="shown.id" :target="shown" />
 
@@ -106,11 +112,6 @@ const filtered = computed(() => {
         title="Nothing here yet"
         hint="Set up a target in Overview first."
       />
-      <div v-else class="p-targets__loading" role="status" aria-busy="true" aria-label="Loading">
-        <span class="phantom-skeleton is-title" aria-hidden="true" />
-        <span class="phantom-skeleton is-row" aria-hidden="true" />
-        <span class="phantom-skeleton is-card" aria-hidden="true" />
-      </div>
     </Transition>
   </PMainPanel>
 

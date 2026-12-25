@@ -9,8 +9,10 @@ bodies:
 - the service (`host:port/scheme`, `serves`);
 - the endpoint (method and path template, `exposes`), unless the request
   is static media or a stylesheet (`app.core.capture.preset`; scripts
-  are kept), with the query's
-  parameter names;
+  are kept), with the query's parameter names. The requests of a scan
+  and of Intruder also carry guessed names and payloads, so theirs are
+  not read; a scan's come from its own record of the site instead
+  (`record_evidence.scan_evidence`);
 - a WebSocket endpoint for upgrade handshakes;
 - GraphQL and OpenAPI entry points recognised by their path;
 - technologies from the response headers (`uses`, the version on the
@@ -134,7 +136,7 @@ def flow_evidence(flow: FlowFacts) -> Evidence:
 
     elif not is_static(path, flow.mime_type) and not guessed_wrong(flow):
         endpoint = endpoint_draft(flow.method or 'GET', scheme, host.key, flow.port, path, confidence=0.9)
-        endpoint.attributes['parameters'] = parameter_names(flow.query or '', MAX_PARAMETERS_PER_ENDPOINT)
+        endpoint.attributes['parameters'] = [] if flow.source in GUESSING_SOURCES else parameter_names(flow.query or '', MAX_PARAMETERS_PER_ENDPOINT)
         endpoint.details = {'status': flow.status_code}
         endpoint = evidence.add(endpoint)
         evidence.link(host, RelationKind.EXPOSES, endpoint, 0.9)

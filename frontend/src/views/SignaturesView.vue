@@ -77,6 +77,11 @@ async function restored(): Promise<void> {
   <PSignatureSidebar @select="select" />
 
   <PMainPanel>
+    <div v-if="!templates.active && !templates.loaded" class="p-sig p-sig--loading" role="status" aria-busy="true" aria-label="Loading">
+      <span class="phantom-skeleton" aria-hidden="true" />
+      <span class="phantom-skeleton" aria-hidden="true" />
+    </div>
+
     <Transition name="p-sig-swap" mode="out-in">
       <div v-if="templates.active" :key="templates.active.id" class="p-sig p-page">
         <div class="p-page__head">
@@ -157,11 +162,6 @@ async function restored(): Promise<void> {
           </PButton>
         </template>
       </PEmptyTorii>
-
-      <div v-else class="p-sig p-sig--loading" role="status" aria-busy="true" aria-label="Loading">
-        <span class="phantom-skeleton" aria-hidden="true" />
-        <span class="phantom-skeleton" aria-hidden="true" />
-      </div>
     </Transition>
   </PMainPanel>
 </template>

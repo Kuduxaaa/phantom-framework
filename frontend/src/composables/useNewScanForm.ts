@@ -23,11 +23,21 @@ import { useWorkspaceStore } from '@/stores/workspace'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
 import type { Target } from '@/types'
-import { defaultUrl, hostOfUrl, limitOf, MAX_RATE, parseHeaders, scopedPort, startUrl, toInt } from '@/utils/scanForm'
+import { defaultUrl, hostOfUrl, limitOf, MAX_RATE, outside, parseHeaders, scopedPort, startUrl, toInt } from '@/utils/scanForm'
 import { typedAddress } from '@/utils/typedAddress'
 import { DEFAULT_PROFILE, SCAN_PROFILES, profileOf, type ScanProfileId } from '@/utils/scanProfiles'
 import { t } from '@/i18n'
 import { useResearchModel } from './useResearchModel'
+
+/** The limits of `schemas/scan.py`. */
+const NUMBERS = {
+  depth:       [0, 10],
+  maxPages:    [1, 5_000],
+  concurrency: [1, 200],
+  requests:    [20, 5_000],
+  minutes:     [1, 1_440],
+  tokens:      [10_000, 50_000_000],
+} as const
 
 interface NewScanProps {
   open:      boolean
@@ -222,6 +232,20 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
    */
   const wrongAddress = computed<boolean>(() => host.value === '' && !/^(?:h|ht|htt|https?|https?:\/{0,2})?$/i.test(url.value.trim()))
 
+  /**
+   * What is wrong with the numbers of More options, by field, within the
+   * limits the backend accepts.
+   */
+  const wrongNumbers = computed<Partial<Record<keyof typeof NUMBERS, string>>>(() => {
+    const values = { depth, maxPages, concurrency, ...(researches.value ? { requests, minutes, tokens } : {}) }
+
+    return Object.fromEntries(Object.entries(values).flatMap(([name, field]) => {
+      const [min, max] = NUMBERS[name as keyof typeof NUMBERS]
+
+      return outside(field.value, min, max) ? [[name, t('scans.more.between', { min: min.toLocaleString(), max: max.toLocaleString() })]] : []
+    }))
+  })
+
   const researches = computed<boolean>(() => selectedEngines.value.includes('research') && !environment.value)
 
   /**
@@ -229,7 +253,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
    */
   const needsModel = computed<boolean>(() => researches.value && (research.loading.value || (research.models.value.length > 0 && !research.choice.value)))
 
-  const canSubmit = computed<boolean>(() => host.value !== '' && !wrongRate.value && selectedEngines.value.length > 0 && !needsModel.value && !submitting.value)
+  const canSubmit = computed<boolean>(() => host.value !== '' && !wrongRate.value && !Object.keys(wrongNumbers.value).length && selectedEngines.value.length > 0 && !needsModel.value && !submitting.value)
 
   /**
    * The user has yet to agree that the chosen provider sees what the scan
@@ -366,6 +390,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
   }
 
   return {
+    wrongNumbers,
     SEVERITIES,
     url,
     selectedEngines,

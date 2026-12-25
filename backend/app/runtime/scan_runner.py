@@ -574,6 +574,9 @@ class ScanRunner:
                 await self._log(state, 'info', f'Stage: {engine.title}')
                 summary[engine.name] = await engine.run(context)
 
+                if engine.name == 'crawler':
+                    traffic.takes(context.base_url, context.consume('endpoints'))
+
             if history is not None:
                 await history.flush()
 

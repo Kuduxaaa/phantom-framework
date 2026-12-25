@@ -30,13 +30,20 @@ const latest = computed<SentRequest[]>(() => props.requests.slice(-SHOWN).revers
 const rows = computed<SentRequest[]>(() => held.value ?? latest.value)
 const waiting = computed<number>(() => (held.value ? props.requests.filter((row) => row.n > (held.value?.[0]?.n ?? 0)).length : 0))
 
+/**
+ * Stop the list for reading, once there is something to read.
+ */
+function hold(): void {
+  held.value = latest.value.length ? latest.value : null
+}
+
 const clock = (row: SentRequest): string => new Date(row.ts * 1000).toLocaleTimeString('en-GB')
 const reason = (row: SentRequest): string | undefined => (row.flow_id === null ? undefined : props.why.get(row.flow_id))
 const stage = (row: SentRequest): string => (['crawler', 'signature', 'research'].includes(row.stage) ? t(`scans.live.stage.${row.stage as 'crawler' | 'signature' | 'research'}`) : row.stage)
 </script>
 
 <template>
-  <div class="p-scan-sent" @pointerenter="held = latest" @pointerleave="held = null" @focusin="held ??= latest" @focusout="held = null">
+  <div class="p-scan-sent" @pointerenter="hold" @pointermove.passive="held ?? hold()" @pointerleave="held = null" @focusin="held ?? hold()" @focusout="held = null">
     <p v-if="!rows.length" class="p-scan-sent__empty">{{ t('scans.live.noRequests') }}</p>
     <component
       :is="row.flow_id === null ? 'div' : 'button'"

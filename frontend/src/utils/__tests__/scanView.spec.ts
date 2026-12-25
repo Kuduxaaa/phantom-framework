@@ -30,10 +30,18 @@ const SCAN = {
 describe('scanFacts', () => {
   it('says what the scan covered and what could not run', () => {
     expect(scanFacts(SCAN)).toEqual([
-      { label: 'Pages crawled', value: '3', hint: '7 endpoints, 1 form' },
+      { label: 'Pages found', value: '3', hint: '1 form' },
       { label: 'Signatures run', value: '25', hint: '1 failed', warn: true },
       { label: 'Took', value: '1m 5s' },
     ])
+  })
+
+  it('counts pages and parameters like the Site tab, not addresses', () => {
+    const page = (url: string, params: string[]) => ({ url, params, status: 200, mime: 'text/html', hits: 1, stage: 'crawler' })
+    const site = [page('http://a.test/', ['sort']), page('http://a.test/product', ['id']), page('http://a.test/%0a', [])]
+    const facts = scanFacts({ ...SCAN, summary: { crawler: { pages_crawled: 31, addresses_tried: 36, parameters: 7 } } } as unknown as ScanRecord, site)
+
+    expect(facts[0]).toEqual({ label: 'Pages found', value: '2', hint: '2 parameters, 36 addresses tried' })
   })
 
   it('does not count a skipped signature as run, nor warn about it', () => {

@@ -9,7 +9,7 @@
  * Backend refusals (an out-of-scope start URL, for instance) are shown
  * inline. Two-way bound via `v-model:open`.
  */
-import { watch } from 'vue'
+import { ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import PComposer from './PComposer.vue'
 import PFormField from '../atoms/PFormField.vue'
@@ -21,6 +21,7 @@ import PFilterChip from '../atoms/PFilterChip.vue'
 import PIcon from '../atoms/PIcon.vue'
 import PButton from '../atoms/PButton.vue'
 import { useNewScanForm } from '@/composables/useNewScanForm'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { t, tn } from '@/i18n'
 import { toggle } from '@/utils/scanForm'
 import { SCAN_PROFILES } from '@/utils/scanProfiles'
@@ -49,6 +50,7 @@ const {
   depth,
   maxPages,
   wrongAddress,
+  wrongNumbers,
   rate,
   wrongRate,
   concurrency,
@@ -82,6 +84,11 @@ const {
 
 const { choice, loading, models, provider } = research
 
+const workspace = useWorkspaceStore()
+const refusal = ref<HTMLElement | null>(null)
+
+watch(refusal, (shown) => shown?.scrollIntoView({ block: 'nearest' }))
+
 const STEPS = { full: 3, standard: 2, quick: 1 } as const
 
 watch([researches, loading], () => {
@@ -99,7 +106,7 @@ watch([researches, loading], () => {
     :description="t('scans.create.description')"
     @update:open="(v: boolean) => emit('update:open', v)"
   >
-    <PFormField :label="t('scans.create.address')" :hint="t('scans.create.addressHint')" :problem="wrongAddress ? t('scans.create.addressWrong', { address: url.trim() }) : undefined">
+    <PFormField :label="t('scans.create.address')" :hint="t(workspace.current?.scope_enabled ? 'scans.create.addressScoped' : 'scans.create.addressHint')" :problem="wrongAddress ? t('scans.create.addressWrong', { address: url.trim() }) : undefined">
       <label class="p-new-scan__address">
         <PIcon name="globe" :size="17" />
         <input v-model="url" type="url" inputmode="url" spellcheck="false" autocomplete="off" autofocus :aria-label="t('scans.create.address')" placeholder="https://example.com" @keydown.enter.prevent="submit">
@@ -146,9 +153,9 @@ watch([researches, loading], () => {
 
         <div>
           <div v-if="researches && choice" class="p-new-scan__grid">
-            <PFormField :label="t('scans.more.requests')"><PInput v-model="requests" type="number" mono /></PFormField>
-            <PFormField :label="t('scans.more.minutes')"><PInput v-model="minutes" type="number" mono /></PFormField>
-            <PFormField :label="t('scans.more.tokens')"><PInput v-model="tokens" type="number" mono /></PFormField>
+            <PFormField :label="t('scans.more.requests')" :problem="wrongNumbers.requests"><PInput v-model="requests" type="number" mono /></PFormField>
+            <PFormField :label="t('scans.more.minutes')" :problem="wrongNumbers.minutes"><PInput v-model="minutes" type="number" mono /></PFormField>
+            <PFormField :label="t('scans.more.tokens')" :problem="wrongNumbers.tokens"><PInput v-model="tokens" type="number" mono /></PFormField>
           </div>
 
           <label v-if="researches && choice" class="p-new-scan__unattended">
@@ -180,9 +187,9 @@ watch([researches, loading], () => {
           </PFormField>
 
           <div class="p-new-scan__grid">
-            <PFormField :label="t('scans.more.crawlDepth')"><PInput v-model="depth" type="number" mono /></PFormField>
-            <PFormField :label="t('scans.more.maxPages')"><PInput v-model="maxPages" type="number" mono /></PFormField>
-            <PFormField :label="t('scans.more.concurrency')"><PInput v-model="concurrency" type="number" mono /></PFormField>
+            <PFormField :label="t('scans.more.crawlDepth')" :problem="wrongNumbers.depth"><PInput v-model="depth" type="number" mono /></PFormField>
+            <PFormField :label="t('scans.more.maxPages')" :problem="wrongNumbers.maxPages"><PInput v-model="maxPages" type="number" mono /></PFormField>
+            <PFormField :label="t('scans.more.concurrency')" :problem="wrongNumbers.concurrency"><PInput v-model="concurrency" type="number" mono /></PFormField>
           </div>
 
           <div class="p-new-scan__toggles">
@@ -208,7 +215,7 @@ watch([researches, loading], () => {
       </details>
     </div>
 
-    <p v-if="error" class="p-new-scan__error" role="alert">{{ error }}</p>
+    <p v-if="error" ref="refusal" class="p-new-scan__error" role="alert">{{ error }}</p>
 
     <template #footer>
       <p v-if="asksToShare && provider" class="p-new-scan__share">

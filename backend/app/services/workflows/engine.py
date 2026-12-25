@@ -28,7 +28,7 @@ from app.core.exceptions import InvalidStateError, NotFoundError, PhantomError
 from app.core.workflows import NODES, problems
 from app.models.research_workflow import ResearchWorkflow, WorkflowRun, WorkflowVersion
 from app.services.notifications import notify
-from app.services.workflows.steps import StepContext, execute, simulate
+from app.services.workflows.steps import StepContext, execute, outcome, simulate
 from app.utils.logger import logger
 
 
@@ -260,7 +260,7 @@ class WorkflowEngine:
 
                 outputs[ident] = produced
                 state[ident] = {'status': 'succeeded', 'attempts': attempts, 'outputs': produced, 'approved': current.get('approved')}
-                entries.append(line('info', f'{spec.title}{" (dry run)" if dry_run and spec.writes else ""} done', ident))
+                entries.append(line('info', outcome(kind, spec.title, step.get('params') or {}, inputs, produced, dry_run and spec.writes), ident))
                 break
 
             if await self.save(run_id, state, entries) is None:

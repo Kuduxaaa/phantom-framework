@@ -5,9 +5,9 @@ What targets, scans and findings say about the attack surface.
   domain), which `belongs_to` the target; its recorded IP address is an
   `ip` the host `resolves_to`; its technology stack becomes `uses`
   edges.
-- A scan names the URL it ran against: the host and service. The
-  crawler and signature engines keep only counts, so the scan's URL is
-  all a scan contributes (`docs/guides/assets.md`).
+- A scan names the URL it ran against (the host and service) and the
+  pages it found with parameters: the endpoints that take them
+  (`docs/guides/assets.md`).
 - A finding names its affected URL (or, without one, its target's
   host): the host, the service and the endpoint, each `affected_by` the
   finding.
@@ -117,14 +117,29 @@ def target_evidence(target_id: int, identifier: str, ip_address: Optional[str], 
     return evidence
 
 
-def scan_evidence(url: Optional[str], target_id: int) -> Evidence:
+def scan_evidence(url: Optional[str], target_id: int, pages: Any = None) -> Evidence:
     """
-    The host and service a scan ran against.
+    The host and service a scan ran against, and the endpoints whose
+    parameters it found. Names it only guessed are not among them.
+
+    Args:
+        url: Where the scan started.
+        target_id: Its target.
+        pages: The site as the scan recorded it (`scan_traffic.py`).
     """
 
     evidence = Evidence()
     drafts = url_assets(evidence, url or '', 0.9, endpoint=False)
     peer(evidence, drafts[:1], RelationKind.BELONGS_TO, PeerKind.TARGET, target_id, 0.9)
+
+    for page in pages if isinstance(pages, list) else []:
+        if not page.get('params'):
+            continue
+
+        found = url_assets(evidence, str(page.get('url') or ''), 0.9)
+
+        if found:
+            found[-1].attributes['parameters'] = list(page['params'])
 
     return evidence
 

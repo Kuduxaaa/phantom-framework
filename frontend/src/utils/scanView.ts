@@ -3,8 +3,10 @@
  */
 
 import type { Fact } from '@/components/molecules/PFactStrip.vue'
+import type { SitePage } from '@/api/trafficTypes'
 import type { IconName } from '@/components/icons/icon-paths'
 import type { ScanRecord, ScanStatus } from '@/types'
+import { isNamed } from './scanSite'
 
 export interface StageProgress {
   name:  string
@@ -106,18 +108,22 @@ export function outcomeText(scan: ScanRecord): string {
 }
 
 /**
- * What a scan covered, as the few numbers its page opens with. An engine
- * that did not run has none.
+ * What a scan covered, as the few numbers its page opens with. Pages and
+ * parameters are counted as the Site tab shows them: a page once, however
+ * many addresses lead to it. An engine that did not run has none.
+ *
+ * @param site - Pages of the scan's traffic, once they are read.
  */
-export function scanFacts(scan: ScanRecord): Fact[] {
+export function scanFacts(scan: ScanRecord, site: SitePage[] = []): Fact[] {
   const facts: Fact[] = []
   const crawler = scan.summary.crawler as Record<string, number> | undefined
   const signature = scan.summary.signature as Record<string, number> | undefined
 
   if (crawler) {
+    const pages = site.length ? site.filter((page) => isNamed(page.url)) : undefined
+    const parameters = pages ? pages.reduce((sum, page) => sum + page.params.length, 0) : crawler.parameters
     const inputs = [
-      crawler.endpoints ? counted(crawler.endpoints, 'endpoint') : '',
-      crawler.parameters ? counted(crawler.parameters, 'parameter') : '',
+      parameters ? counted(parameters, 'parameter') : '',
       crawler.forms ? counted(crawler.forms, 'form') : '',
     ].filter(Boolean)
 
@@ -127,11 +133,11 @@ export function scanFacts(scan: ScanRecord): Fact[] {
 
     const tried = crawler.addresses_tried ?? 0
 
-    if (tried > (crawler.pages_crawled ?? 0)) {
+    if (tried > (pages?.length ?? crawler.pages_crawled ?? 0)) {
       inputs.push(`${counted(tried, 'address', 'addresses')} tried`)
     }
 
-    facts.push({ label: 'Pages crawled', value: (crawler.pages_crawled ?? 0).toLocaleString(), hint: inputs.join(', ') || undefined })
+    facts.push({ label: 'Pages found', value: (pages?.length ?? crawler.pages_crawled ?? 0).toLocaleString(), hint: inputs.join(', ') || undefined })
   }
 
   if (signature) {

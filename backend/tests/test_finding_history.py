@@ -32,7 +32,7 @@ def test_changes_are_kept_with_who_made_them(client: TestClient, workspace: dict
     assert events == [
         ('status', 'new', 'validated', 'user'),
         ('severity', 'info', 'medium', 'user'),
-        ('due', None, (date.today() + timedelta(days=90)).isoformat(), 'user'),
+        ('due', None, (date.today() + timedelta(days=90)).isoformat(), 'phantom'),
         ('cvss', None, f'6.1 {XSS}', 'user'),
         ('rationale', None, 'Stored for every visitor of the profile page', 'user'),
         ('severity', 'medium', 'high', 'agent'),

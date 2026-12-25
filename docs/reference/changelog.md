@@ -9,6 +9,19 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **A scan counts what it shows.** Its page and its Site tab now give the
+  same number of pages and parameters; addresses that were only tried are
+  in the hint.
+- **Targets list real parameters only.** Names a scan guessed and pieces of
+  its payloads no longer count as a site's parameters. The first sync after
+  the update clears those already there.
+- **New scan checks its numbers where you type them**, in plain words, and
+  says when the address has to be in scope.
+- **A workflow's log says what each step did**, and **Try it** what it would
+  do, with the counts and the text of the notification.
+- A new note's title field starts empty; a due date set by Phantom is no
+  longer logged as yours; pages open without waiting for an animation.
+
 - **Ask first asks.** With a model that was given everything, a conversation
   set to Ask first still ran the calls allowed for good in its settings. It
   now waits for every one, and new conversations keep asking once you chose

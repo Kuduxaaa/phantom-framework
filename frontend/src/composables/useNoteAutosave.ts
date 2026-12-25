@@ -20,6 +20,16 @@ const DELAY_MS = 700
 
 export type SaveState = 'idle' | 'saving' | 'saved' | 'error' | 'conflict'
 
+const NO_TITLE = 'Untitled'
+
+/**
+ * A note without a title of its own is stored as Untitled; its field is
+ * empty, so what is typed there becomes the title.
+ */
+function shown(title: string): string {
+  return title === NO_TITLE ? '' : title
+}
+
 export function useNoteAutosave() {
   const store = useNotesStore()
 
@@ -35,9 +45,9 @@ export function useNoteAutosave() {
   const dirty = computed<boolean>(() => Boolean(synced.value && (title.value !== synced.value.title || body.value !== synced.value.body)))
 
   function adopt(note: Note | null): void {
-    synced.value = note ? { id: note.id, title: note.title, body: note.body, updatedAt: note.updated_at ?? null } : null
+    synced.value = note ? { id: note.id, title: shown(note.title), body: note.body, updatedAt: note.updated_at ?? null } : null
     conflict.value = null
-    title.value = note?.title ?? ''
+    title.value = shown(note?.title ?? '')
     body.value = note?.body ?? ''
   }
 
@@ -50,7 +60,7 @@ export function useNoteAutosave() {
       return
     }
 
-    const next = { title: title.value.trim() || 'Untitled', body: body.value }
+    const next = { title: title.value.trim() || NO_TITLE, body: body.value }
     const current = resolve ? store.active?.updated_at ?? base.updatedAt : base.updatedAt
 
     state.value = 'saving'
@@ -59,7 +69,7 @@ export function useNoteAutosave() {
       const saved = await store.update(base.id, { title: next.title, body: next.body, base_updated_at: current, resolve_conflict: resolve })
 
       if (synced.value?.id === base.id) {
-        synced.value = { id: base.id, title: title.value.trim() ? title.value : next.title, body: next.body, updatedAt: saved.updated_at ?? null }
+        synced.value = { id: base.id, title: title.value, body: next.body, updatedAt: saved.updated_at ?? null }
       }
 
       conflict.value = null

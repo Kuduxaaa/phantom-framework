@@ -109,12 +109,19 @@ def test_a_run_logs_retries_fails_resumes_and_dry_runs(client: TestClient, works
 
     assert dry['status'] == 'succeeded' and dry['state']['severe']['outputs'] == {'findings': [high['id']]}
     assert client.get(f'/api/v1/findings/{high["id"]}').json()['status'] == 'new'
+    assert [entry['message'] for entry in dry['log'] if entry['step']] == [
+        'Select findings: 2 findings',
+        'Keep severe ones: 1 finding',
+        'Set status: would set 1 finding to triaging',
+        'Summarize: 1 finding: 1 high',
+        'Notify me: would send "Severe findings: 1 finding: 1 high"',
+    ]
 
     real = wait(client, client.post(runs, json={}).json()['id'])
 
     assert real['status'] == 'succeeded' and real['state']['count']['outputs']['text'] == '1 finding: 1 high'
     assert client.get(f'/api/v1/findings/{high["id"]}').json()['status'] == 'triaging'
-    assert [entry['step'] for entry in real['log'] if entry['message'].endswith('done')] == ['new', 'severe', 'triage', 'count', 'tell']
+    assert [entry['step'] for entry in real['log'] if entry['step']] == ['new', 'severe', 'triage', 'count', 'tell']
     assert any(item['kind'] == 'workflow' and item['body'] == '1 finding: 1 high' for item in client.get('/api/v1/notifications').json())
 
     report = client.post(base(), json={'name': 'Report', 'steps': [

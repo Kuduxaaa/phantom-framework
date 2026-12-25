@@ -44,6 +44,20 @@ describe('note edit conflicts', () => {
     store.active = { id: 7, title: 'Plan', body: 'first', updated_at: 't1' }
   })
 
+  it('gives a note without a title an empty title field', async () => {
+    store.stale = false
+    store.active = { id: 7, title: 'Untitled', body: '', updated_at: 't1' }
+
+    const editor = host()
+
+    expect(editor.title.value).toBe('')
+
+    editor.title.value = 'Login flow'
+    await editor.save()
+
+    expect(calls[0]).toMatchObject({ title: 'Login flow' })
+  })
+
   it('stops on a stale save and keeps mine as a resolution', async () => {
     const editor = host()
 

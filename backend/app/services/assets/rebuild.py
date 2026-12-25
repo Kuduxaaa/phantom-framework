@@ -23,7 +23,8 @@ DERIVED = {kind.value for kind in DERIVED_SOURCES}
 async def reset_derived(session: AsyncSession) -> None:
     """
     Remove derived observations, and derived counts from assets and
-    edges; edges only derived evidence supported are deleted.
+    edges; edges only derived evidence supported are deleted, and so are
+    parameter names nobody imported, to be read again.
 
     Args:
         session: Unit of work (flushed, not committed).
@@ -38,6 +39,9 @@ async def reset_derived(session: AsyncSession) -> None:
         asset.sources = kept
         asset.observation_count = sum(int(entry.get('count', 0)) for entry in kept.values())
         asset.confidence = source_confidence(kept)
+
+        if not kept and 'parameters' in (asset.attributes or {}):
+            asset.attributes = {name: value for name, value in asset.attributes.items() if name != 'parameters'}
 
     relations = AssetRelationRepository(session)
     dropped = []
