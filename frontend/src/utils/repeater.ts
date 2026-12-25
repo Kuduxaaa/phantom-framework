@@ -76,18 +76,61 @@ export function parseRepeaterRequest(raw: string, scheme: string, fallbackHost: 
   }
 }
 
-/**
- * What looks like a slip in a request line that is still sent as written:
- * a missing HTTP version, or one glued to the path. Null when it is fine.
- */
-export function requestLineWarning(raw: string): string | null {
-  const line = (raw.split('\n').find((item) => item.trim()) ?? '').trim()
+export interface LineIssue {
+  text:  string
+  label: string
+  fixed: string
+}
 
-  if (!line || /\sHTTP\/\d(\.\d)?$/i.test(line)) {
+const VERSION = String.raw`HTTP\/\d(?:\.\d)?`
+const GLUED_HEADER = new RegExp(String.raw`^(.*\s${VERSION})\s*([A-Za-z][\w-]*:.*)$`, 'i')
+const GLUED_VERSION = new RegExp(String.raw`^(.*\S)(${VERSION})$`, 'i')
+const REQUEST_LINE = new RegExp(String.raw`^(\S+\s+)(.*?)(\s+${VERSION})$`, 'i')
+
+const UNSAFE = /[\s"<>`]/g
+
+/**
+ * What looks like a slip in the request line, with the raw text a click
+ * would replace it with. Nothing changes on its own: the request is still
+ * sent as written, since a broken line can be the test. Null when the
+ * line is fine.
+ */
+export function requestLineIssue(raw: string): LineIssue | null {
+  const lines = raw.split('\n')
+  const index = lines.findIndex((item) => item.trim())
+
+  if (index < 0) {
     return null
   }
 
-  return /\SHTTP\/\d(\.\d)?$/i.test(line) ? 'There is no space before HTTP/1.1, so it counts as part of the path' : 'The first line does not end with HTTP/1.1'
+  const line = lines[index]!.trim()
+  const issue = (text: string, label: string, ...fixed: string[]): LineIssue => ({
+    text,
+    label,
+    fixed: [...lines.slice(0, index), ...fixed, ...lines.slice(index + 1)].join('\n'),
+  })
+
+  const header = GLUED_HEADER.exec(line)
+
+  if (header) {
+    return issue(`${header[2]!.split(':')[0]} is on the first line`, 'Split the line', header[1]!, header[2]!)
+  }
+
+  const parts = REQUEST_LINE.exec(line)
+
+  if (parts) {
+    return /\s/.test(parts[2]!)
+      ? issue('Spaces in the path', 'Encode', `${parts[1]}${parts[2]!.replace(UNSAFE, encodeURIComponent)}${parts[3]}`)
+      : null
+  }
+
+  const version = GLUED_VERSION.exec(line)
+
+  if (version) {
+    return issue('No space before HTTP/1.1', 'Add a space', `${version[1]} ${version[2]}`)
+  }
+
+  return issue('No HTTP/1.1 at the end', 'Add it', `${line} HTTP/1.1`)
 }
 
 /**

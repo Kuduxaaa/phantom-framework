@@ -9,7 +9,7 @@
 
 import { computed, nextTick, ref } from 'vue'
 import { markSelection, scanTemplate } from '@/utils/intruder'
-import { selectWord } from '@/utils/textSelection'
+import { selectLine, selectWord } from '@/utils/textSelection'
 
 interface Props {
   readonly?: boolean
@@ -95,6 +95,7 @@ defineExpose({ mark })
       :readonly="readonly"
       @scroll="syncScroll"
       @keydown="onKeydown"
+      @click="selectLine"
       @dblclick="selectWord"
     />
   </div>

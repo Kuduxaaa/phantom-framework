@@ -22,7 +22,7 @@ from app.core.bridge.plan import PLAN_FUNCTION, parse_plan
 from app.core.bridge.protocol import MessageType
 from app.core.bridge.refs import KIND_RESOURCES
 from app.core.bridge.tasks import FINAL
-from app.core.redaction import redact_text
+from app.core.redaction import redact_data, redact_text
 from app.runtime.provider_state import TurnHandle
 from app.services.providers.turns.bridge_ops import TurnBridge
 from app.services.providers.turns.framing import untrusted_result
@@ -30,6 +30,7 @@ from app.services.providers.turns.tools import Capability, Outcome, ProviderTool
 
 
 SHOWN = 1500
+VALUE_LIMITS = (600, 200, 60)
 
 WAIT_SECONDS = 5.0
 
@@ -82,12 +83,45 @@ def shown(value: Any, mask: bool = True) -> str:
     """
     Arguments (masked: they come from the model) or a result (already
     disclosed under the MCP policy) as shown in the conversation, bounded.
+
+    Data is masked and shortened value by value, so what is shown is still
+    the JSON a card can summarise, not JSON cut in the middle.
     """
 
-    text = value if isinstance(value, str) else json.dumps(value, separators=(',', ':'), default=str)
-    text = redact_text(text) if mask else text
+    if isinstance(value, str):
+        text = redact_text(value) if mask else value
+    else:
+        data = redact_data(value) if mask else value
+        text = compact(data)
+
+        for limit in VALUE_LIMITS:
+            if len(text) <= SHOWN:
+                break
+
+            text = compact(shortened(data, limit))
 
     return text if len(text) <= SHOWN else text[:SHOWN] + '…'
+
+
+def compact(value: Any) -> str:
+    return json.dumps(value, separators=(',', ':'), default=str)
+
+
+def shortened(value: Any, limit: int) -> Any:
+    """
+    The same data with every string cut to `limit` characters.
+    """
+
+    if isinstance(value, str):
+        return value if len(value) <= limit else value[:limit] + '…'
+
+    if isinstance(value, dict):
+        return {name: shortened(item, limit) for name, item in value.items()}
+
+    if isinstance(value, (list, tuple)):
+        return [shortened(item, limit) for item in value]
+
+    return value
 
 
 def refs_of(arguments: Dict[str, Any]) -> List[Dict[str, Any]]:

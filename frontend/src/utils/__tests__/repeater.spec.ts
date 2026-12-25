@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { flowToRaw, moveTab, NEW_REQUEST, nextActive, parseRepeaterRequest, sendOutcome, tabInfo, tabStatusClass, targetHost } from '../repeater'
+import { flowToRaw, moveTab, NEW_REQUEST, nextActive, parseRepeaterRequest, requestLineIssue, sendOutcome, tabInfo, tabStatusClass, targetHost } from '../repeater'
 import type { FlowDetail } from '@/api/types'
 import type { SendSummary } from '@/api/repeaterTypes'
 
@@ -113,5 +113,32 @@ describe('flowToRaw', () => {
 
     expect(flowToRaw(binary).note).toBe('The captured body is binary and was not loaded.')
     expect(flowToRaw(binary).raw.endsWith('\n\n')).toBe(true)
+  })
+})
+
+describe('requestLineIssue', () => {
+  const rest = '\nUser-Agent: Phantom\n\n'
+
+  it('says nothing about a line that is fine', () => {
+    expect(requestLineIssue(`GET /search?q=%3Cb%3E HTTP/1.1${rest}`)).toBeNull()
+    expect(requestLineIssue(NEW_REQUEST)).toBeNull()
+    expect(requestLineIssue('')).toBeNull()
+  })
+
+  it('splits a header that was pulled up into the first line, then encodes the path', () => {
+    const split = requestLineIssue(`GET /search?q=<b>' OR '1'='1 HTTP/1.1Host: a.test:8098${rest}`)
+
+    expect(split?.text).toContain('Host is on the first line')
+    expect(split?.fixed).toBe(`GET /search?q=<b>' OR '1'='1 HTTP/1.1\nHost: a.test:8098${rest}`)
+
+    const encoded = requestLineIssue(split!.fixed)
+
+    expect(encoded?.fixed).toBe(`GET /search?q=%3Cb%3E'%20OR%20'1'='1 HTTP/1.1\nHost: a.test:8098${rest}`)
+    expect(requestLineIssue(encoded!.fixed)).toBeNull()
+  })
+
+  it('completes or separates the version', () => {
+    expect(requestLineIssue('GET /aHTTP/1.1\nHost: a.test')?.fixed).toBe('GET /a HTTP/1.1\nHost: a.test')
+    expect(requestLineIssue('GET /a\nHost: a.test')?.fixed).toBe('GET /a HTTP/1.1\nHost: a.test')
   })
 })

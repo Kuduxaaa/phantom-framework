@@ -1,7 +1,8 @@
 /**
  * Selections in raw text editors. A double click on Windows takes the
  * space after a word too, which would become part of a payload or of a
- * replaced value.
+ * replaced value. A triple click takes the line break, so typing over a
+ * request line would pull the next header up into it.
  */
 
 /**
@@ -22,5 +23,21 @@ export function selectWord(event: MouseEvent): void {
 
   if (end !== area.selectionEnd) {
     area.setSelectionRange(area.selectionStart, end)
+  }
+}
+
+/**
+ * Leave the line break out of a line selected with a triple click.
+ */
+export function selectLine(event: MouseEvent): void {
+  if (event.detail !== 3) {
+    return
+  }
+
+  const area = event.target as HTMLTextAreaElement
+  const { selectionStart, selectionEnd, value } = area
+
+  if (selectionEnd > selectionStart + 1 && value[selectionEnd - 1] === '\n') {
+    area.setSelectionRange(selectionStart, selectionEnd - 1)
   }
 }

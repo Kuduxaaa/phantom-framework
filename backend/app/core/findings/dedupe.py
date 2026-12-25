@@ -8,8 +8,9 @@ both carry one, so a signature and the agent reporting one bug under
 different titles still group; without a CWE it falls back to the same
 signature, or to the same title once case and spacing are ignored. The
 place is the same URL once scheme and host case, default ports, a trailing
-slash and query values are ignored (query parameter names still count),
-and the same parameter. Nothing is merged on this basis alone; a person
+slash and query values are ignored (query parameter names still count,
+except the affected parameter's own, since one tool records
+`/product?id=1` and another `/product`), and the same parameter. Nothing is merged on this basis alone; a person
 confirms every merge.
 """
 
@@ -76,11 +77,12 @@ def normal_title(title: str) -> str:
     return re.sub(r'\s+', ' ', title or '').strip().lower()
 
 
-def normal_url(url: Optional[str]) -> str:
+def normal_url(url: Optional[str], without: str = '') -> str:
     """
     A URL with what does not change the place it names removed: scheme
     and host case, a default port, a trailing slash, query values and
-    the fragment. Parameter names are kept, sorted and unique.
+    the fragment. Parameter names are kept, sorted and unique, but for
+    the one in `without` (compared without case).
     """
 
     if not url:
@@ -103,7 +105,7 @@ def normal_url(url: Optional[str]) -> str:
     if len(path) > 1:
         path = path.rstrip('/') or '/'
 
-    names = sorted({name for name, _ in parse_qsl(parts.query, keep_blank_values=True)})
+    names = sorted({name for name, _ in parse_qsl(parts.query, keep_blank_values=True) if not without or name.lower() != without})
     query = '?' + '&'.join(names) if names else ''
 
     return f'{scheme}://{host}{path}{query}'
@@ -129,4 +131,6 @@ def duplicate_key(target_id: int, signature_id: Optional[int], title: str, url: 
     else:
         source = f'title:{normal_title(title)}'
 
-    return DuplicateKey(target_id=target_id, source=source, place=normal_url(url), parameter=(parameter or '').strip().lower())
+    named = (parameter or '').strip().lower()
+
+    return DuplicateKey(target_id=target_id, source=source, place=normal_url(url, without=named), parameter=named)

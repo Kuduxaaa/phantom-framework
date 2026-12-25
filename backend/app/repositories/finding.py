@@ -160,6 +160,23 @@ class FindingRepository(BaseRepository[Finding]):
 
         return result.scalars().first()
 
+    async def of_weakness(self, target_id: int, cwe_id: Optional[str]) -> List[Finding]:
+        """
+        The findings of one weakness on a target that are not merged into
+        another, the oldest first.
+
+        Args:
+            target_id: The target.
+            cwe_id: Normalised CWE, or None for findings without one.
+
+        Returns:
+            Matching findings.
+        """
+
+        query = select(Finding).where(Finding.target_id == target_id, Finding.cwe_id == cwe_id, Finding.is_duplicate.is_(False)).order_by(Finding.id)
+
+        return list((await self.session.execute(query)).scalars().all())
+
     async def find_weakness_duplicate(
         self,
         target_id:          int,

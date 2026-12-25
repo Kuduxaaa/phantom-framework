@@ -186,6 +186,10 @@ Proxy → Repeater (`frontend/src/components/proxy/repeater/`, state in
   Repeater" opens a tab from the flow (`flow_id`); a body the backend
   cannot copy (binary, cut by the capture limit) falls back to the text
   the interface has, with a note.
+- **The first line**: when a header slipped onto it, the path has spaces, or
+  the version is missing, the line under the request says so and a button
+  corrects it. Without a click it is sent as written, since a broken line
+  can be the test.
 - **Raw and Fields**: the switch under the request edits it as text
   (Raw) or as rows (Fields): method, path, query parameters and headers,
   written back into the raw text on each change. The body stays in the

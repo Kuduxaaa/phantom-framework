@@ -139,7 +139,8 @@ def register(toolkit: Toolkit) -> None:
         The finding starts in status "new". Use finding_update to triage it.
 
         Returns:
-            The created finding.
+            The created finding, and `possible_duplicates`: ids of findings
+            already recorded for the same weakness and place, if any.
         """
 
         payload = FindingCreate.model_validate({
@@ -166,7 +167,10 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            return disclosure.finding(await services.findings.create(payload))
+            created = await services.findings.create(payload)
+            alike = await services.findings.alike(created.id)
+
+        return {**disclosure.finding(created), **({'possible_duplicates': alike} if alike else {})}
 
     @toolkit.tool('finding_update', requires=(Resource.FINDINGS, Action.UPDATE), idempotent=True)
     async def finding_update(

@@ -3,19 +3,21 @@
  * Request card of the Repeater: the raw HTTP editor, or the Fields view
  * (method, path, query parameters and headers as rows, written back into
  * the raw text), and a footer with the view switch, the address it is
- * sent to, what is wrong with it if anything, the tab's note about a
+ * sent to, what is wrong with it if anything (a slip in the first line
+ * with a button that corrects it), the tab's note about a
  * partially loaded body, and whether the draft is saved on the backend. Ctrl/⌘+Enter anywhere in the card
  * emits `send`.
  */
 
 import { computed, ref } from 'vue'
+import PButton from '@/components/atoms/PButton.vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
 import PMessageView from '@/components/proxy/message/PMessageView.vue'
 import PRepeaterFields from './PRepeaterFields.vue'
 import PRepeaterTarget from './PRepeaterTarget.vue'
 import type { TabRead } from '@/api/repeaterTypes'
 import type { DraftState } from '@/composables/useRepeaterDraft'
-import { requestLineWarning } from '@/utils/repeater'
+import { requestLineIssue, type LineIssue } from '@/utils/repeater'
 import type { TargetInput } from '@/utils/repeaterTarget'
 
 interface Props {
@@ -47,7 +49,7 @@ const VIEWS: { value: 'raw' | 'fields'; label: string }[] = [
 ]
 
 const view = ref<'raw' | 'fields'>('raw')
-const warning = computed<string | null>(() => requestLineWarning(props.raw))
+const issue = computed<LineIssue | null>(() => requestLineIssue(props.raw))
 
 const model = computed<string>({
   get: () => props.raw,
@@ -63,7 +65,8 @@ const model = computed<string>({
     <footer class="p-repeater__foot">
       <PSegmented v-model="view" :options="VIEWS" label="Request view" />
       <PRepeaterTarget :tab="tab" @change="emit('target', $event)" />
-      <span class="p-repeater__hint" :class="{ 'is-err': error, 'is-warn': !error && warning }" :title="error ?? warning ?? note ?? undefined">{{ error ?? warning ?? note }}</span>
+      <span class="p-repeater__hint" :class="{ 'is-err': error, 'is-warn': !error && issue }" :title="error ?? issue?.text ?? note ?? undefined">{{ error ?? issue?.text ?? note }}</span>
+      <PButton v-if="issue" variant="ghost" size="sm" @click="model = issue.fixed">{{ issue.label }}</PButton>
       <span class="p-repeater__save" :class="`is-${state}`">{{ STATE_LABEL[state] }}</span>
     </footer>
   </section>
@@ -73,7 +76,6 @@ const model = computed<string>({
 .p-repeater__foot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
   padding: 8px 14px;
   border-top: 1px solid var(--line-soft);
@@ -82,7 +84,7 @@ const model = computed<string>({
 }
 
 .p-repeater__hint {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -99,6 +101,7 @@ const model = computed<string>({
 
 .p-repeater__save {
   flex-shrink: 0;
+  margin-left: auto;
   font-size: 11.5px;
   transition: color var(--dur) var(--ease);
 }

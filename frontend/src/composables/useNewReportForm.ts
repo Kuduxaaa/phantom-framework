@@ -7,7 +7,7 @@
  */
 
 import { computed, reactive, ref } from 'vue'
-import { notesApi } from '@/api/resources'
+import { findingsApi, notesApi } from '@/api/resources'
 import type { NoteSummary } from '@/api/notesTypes'
 import type { MetaField, ReportMeta, ReportTemplate, ReportTemplateName } from '@/api/reportTypes'
 import { useFindingsStore } from '@/stores/findings'
@@ -39,6 +39,7 @@ export function useNewReportForm() {
   const autoEvidence = ref<boolean>(true)
   const evidence = ref<Map<number, Set<number>>>(new Map())
   const opened = ref<Set<number>>(new Set())
+  const alike = ref<number[][]>([])
   const title = ref<string>('')
   const meta = reactive<ReportMeta>(emptyMeta())
   const submitting = ref<boolean>(false)
@@ -82,6 +83,24 @@ export function useNewReportForm() {
     Object.assign(meta, emptyMeta())
     error.value = ''
     void loadNotes()
+    void loadAlike()
+  }
+
+  /**
+   * Groups of findings that look like one bug recorded twice.
+   */
+  async function loadAlike(): Promise<void> {
+    alike.value = workspace.ready ? (await findingsApi.duplicates().catch(() => [])).map((group) => group.findings.map((finding) => finding.id)) : []
+  }
+
+  /**
+   * Titles of the other chosen findings a chosen one looks the same as, so one bug
+   * is not reported twice unnoticed.
+   */
+  function repeats(id: number): string[] {
+    const group = selected.value.has(id) ? alike.value.find((ids) => ids.includes(id)) : undefined
+
+    return group ? ordered.value.filter((finding) => finding.id !== id && group.includes(finding.id) && selected.value.has(finding.id)).map((finding) => finding.title) : []
   }
 
   async function loadNotes(): Promise<void> {
@@ -164,7 +183,7 @@ export function useNewReportForm() {
   return {
     step, templateName, template, selected, search, notes, noteIds, autoEvidence, evidence, opened, title, meta, submitting, error,
     ordered, visible, counts, flagged, missing, problems, canCreate,
-    reset, toggle, toggleSeverity, toggleVisible, setEvidence, submit,
+    reset, repeats, toggle, toggleSeverity, toggleVisible, setEvidence, submit,
   }
 }
 

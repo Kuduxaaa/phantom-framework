@@ -4,7 +4,8 @@
  * chip per severity that selects (or clears) all of it, "Select shown",
  * and the list most severe first with severity, status and target.
  * False positives and duplicates are flagged, since a report including
- * them cannot be exported or finalised without forcing. **Evidence** on
+ * them cannot be exported or finalised without forcing. Two chosen
+ * findings that look like one bug say so. **Evidence** on
  * a chosen finding picks which of its linked requests the report shows.
  */
 
@@ -78,6 +79,9 @@ const allShown = computed<boolean>(() => props.form.visible.value.length > 0 && 
               </span>
               <span v-if="findingReview(finding.status) === 'rejected'" class="p-finding-pick__flag">
                 Marked {{ finding.status.toLowerCase().replace('_', ' ') }}: blocks export and finalising
+              </span>
+              <span v-if="form.repeats(finding.id).length" class="p-finding-pick__flag">
+                Looks the same as {{ form.repeats(finding.id).map((title) => `“${title}”`).join(', ') }}, also chosen
               </span>
             </span>
 

@@ -27,6 +27,17 @@ def test_urls_and_keys_ignore_what_does_not_change_the_place() -> None:
     assert duplicate_key(1, None, ' Reflected  XSS', 'https://a.test/x?q=1', 'Q') == duplicate_key(1, None, 'reflected xss', 'https://A.test/x/?q=2', 'q')
     assert duplicate_key(1, 4, 'A', 'https://a.test/x', None) != duplicate_key(1, None, 'A', 'https://a.test/x', None)
     assert duplicate_key(1, 4, 'Local file read', 'https://a.test/x', 'file', 'CWE-22') == duplicate_key(1, None, 'Path traversal in file', 'https://a.test/x', 'file', 'cwe-22')
+    assert duplicate_key(1, 4, 'A', 'https://a.test/x', 'id', 'CWE-89') == duplicate_key(1, None, 'B', 'https://a.test/x?ID=1', 'id', 'CWE-89')
+    assert duplicate_key(1, 4, 'A', 'https://a.test/x', 'id', 'CWE-89') != duplicate_key(1, None, 'B', 'https://a.test/x?page=1', 'id', 'CWE-89')
+
+
+def test_an_agent_is_told_what_looks_the_same(client: TestClient, workspace: dict) -> None:
+    host = target(client, '127.0.0.1')
+    first = record(client, host['id'], affected_url='http://127.0.0.1/product', affected_parameter='id', cwe_id='CWE-89')
+    fields = {'target_id': host['id'], 'severity': 'high', 'cwe_id': 'CWE-89', 'affected_parameter': 'id'}
+
+    assert tool(client, 'finding_create', title='SQL injection', affected_url='http://127.0.0.1/product?id=1', **fields)['possible_duplicates'] == [first['id']]
+    assert 'possible_duplicates' not in tool(client, 'finding_create', title='SQL injection', affected_url='http://127.0.0.1/other', **fields)
 
 
 def test_same_weakness_groups_across_engines(client: TestClient, workspace: dict) -> None:

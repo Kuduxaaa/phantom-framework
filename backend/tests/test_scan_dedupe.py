@@ -165,3 +165,30 @@ def test_the_surviving_finding_keeps_the_proof_bytes(client: TestClient, workspa
     assert len(xss) == 1
     assert xss[0]['title'] == 'Reflected XSS - Tag Injection'
     assert any(match.get('reflection') for match in (xss[0].get('evidence') or {}).get('matches') or [])
+
+
+def test_a_scan_confirms_what_an_agent_recorded_with_a_value_in_the_url(client: TestClient, workspace: dict) -> None:
+    """
+    An agent records `/search?q=1`, a scan `/search`: one bug, one finding,
+    in the words and with the severity it was written with.
+    """
+
+    host = target(client, '127.0.0.1')
+    base = f'{workspace_url()}/findings'
+    url = 'http://127.0.0.1:8097/search'
+    fields = {'target_id': host['id'], 'title': 'XSS in search', 'severity': 'medium', 'cwe_id': 'CWE-79', 'affected_parameter': 'q'}
+
+    written = client.post(base, json={**fields, 'affected_url': f'{url}?q=1'}).json()
+    scan_id = make_scan(client, host['id'])
+    seen = record(client, host['id'], 10, 'XSS: GET /search', 'CWE-79', url, evidence={'matches': [{'reflection': '<b>'}]}, scan_id=scan_id)
+
+    assert not seen.created and seen.confirmed and seen.finding.id == written['id']
+
+    kept = client.get(f'{base}/{written["id"]}').json()
+
+    assert (kept['title'], kept['severity'].lower()) == ('XSS in search', 'medium')
+    assert kept['evidence']['matches']
+
+    other = record(client, host['id'], 10, 'XSS: GET /other', 'CWE-79', 'http://127.0.0.1:8097/other', scan_id=scan_id)
+
+    assert other.created

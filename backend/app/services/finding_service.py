@@ -12,6 +12,7 @@ from app.core.findings.remediation import CLOSED, MAX_ACCEPTANCE_DAYS, STARTS_CL
 from app.config import settings
 from app.core.agents.context import in_agent_call
 from app.core.exceptions import InvalidValueError, NotFoundError, PermissionDeniedError
+from app.core.findings.dedupe import duplicate_key
 from app.core.findings.cvss import VectorError, score_vector, severity_of
 from app.core.findings.normalize import CONFIDENCE, normal_cwe, normal_title
 from app.core.reports.severity import rank
@@ -424,6 +425,30 @@ class FindingService(BaseService):
 
         return any(match.get('reflection') for match in (evidence or {}).get('matches') or [])
 
+    async def _same_place(self, target_id: int, weakness: str, values: Dict[str, Any]) -> Optional[Finding]:
+        """
+        The finding that already holds a weakness in the same parameter of
+        the same page, however its URL was written: what an agent recorded
+        as `/product?id=1` is what a scan finds as `/product`.
+        """
+
+        key = duplicate_key(target_id, None, '', values.get('affected_url'), values.get('affected_parameter'), weakness)
+        rows = await self.findings.of_weakness(target_id, weakness)
+
+        return next((row for row in rows if key == duplicate_key(target_id, None, '', row.affected_url, row.affected_parameter, weakness)), None)
+
+    async def alike(self, finding_id: int) -> List[int]:
+        """
+        Ids of the other findings that look like this one (the same
+        duplicate key), for whoever just recorded it.
+        """
+
+        finding = await self.get(finding_id)
+        rows = await self.findings.of_weakness(finding.target_id, finding.cwe_id)
+        keys = {row.id: duplicate_key(row.target_id, row.signature_id, row.title, row.affected_url, row.affected_parameter, row.cwe_id) for row in [finding, *rows]}
+
+        return [row.id for row in rows if row.id != finding_id and keys[row.id] == keys[finding_id]]
+
     async def _merge_weakness(self, existing: Finding, values: Dict[str, Any]) -> None:
         """
         Fold a fresh report of a weakness already found at one place into the
@@ -431,22 +456,27 @@ class FindingService(BaseService):
         the strongest the scan saw: the highest severity, and the report
         that actually shows the response bytes (its evidence, title and
         description, which belong together) over one that only names the
-        issue.
+        issue. A finding a person or an agent wrote keeps its own words and
+        severity; it only gains the evidence and the fix it lacks.
         """
+
+        written = existing.source != 'scan'
 
         changed = False
         new_severity = str(values.get('severity') or 'info')
 
-        if rank(new_severity) < rank(existing.severity.value):
+        if not written and rank(new_severity) < rank(existing.severity.value):
             existing.severity = Severity(new_severity)
             changed = True
 
         if not self._has_reflection(existing.evidence) and self._has_reflection(values.get('evidence')):
             existing.evidence = values.get('evidence')
-            existing.title = values.get('title') or existing.title
-            existing.description = values.get('description') or existing.description
-            existing.affected_parameter = values.get('affected_parameter') or existing.affected_parameter
             changed = True
+
+            if not written:
+                existing.title = values.get('title') or existing.title
+                existing.description = values.get('description') or existing.description
+                existing.affected_parameter = values.get('affected_parameter') or existing.affected_parameter
 
         if not existing.remediation and values.get('remediation'):
             existing.remediation = values['remediation']
@@ -504,6 +534,9 @@ class FindingService(BaseService):
                 affected_parameter = values.get('affected_parameter'),
                 any_parameter      = signature_id is not None,
             )
+
+            if same_weakness is None and values.get('affected_parameter'):
+                same_weakness = await self._same_place(target_id, weakness, values)
 
             if same_weakness is not None:
                 if same_weakness.status not in CLOSED:

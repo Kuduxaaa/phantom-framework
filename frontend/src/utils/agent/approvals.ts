@@ -125,8 +125,10 @@ export function approvalChange(reason: string | null): { args: string | null; te
 }
 
 /**
- * A call's arguments on one line: `title: Checklist · tags: [2]`. Lists
- * and objects show only their size. Null when there is nothing to show.
+ * A call's arguments on one line: `title: Checklist · tags: [2]`, a
+ * request starting with its method and URL whatever order they came in.
+ * Lists and objects show only their size. Null when there is nothing to
+ * show.
  */
 export function argumentLine(args: string | null): string | null {
   if (!args) return null
@@ -134,7 +136,10 @@ export function argumentLine(args: string | null): string | null {
   try {
     const size = (value: unknown) => (Array.isArray(value) ? `[${value.length}]` : value !== null && typeof value === 'object' ? '{…}' : String(value))
 
-    return Object.entries(JSON.parse(args) as Record<string, unknown>).map(([key, value]) => `${key}: ${size(value)}`).join(' · ').replace(/\s+/g, ' ') || null
+    const { method, url, ...rest } = JSON.parse(args) as Record<string, unknown>
+    const address = [method, url].filter((item) => typeof item === 'string' && item).join(' ')
+
+    return [address, ...Object.entries(rest).map(([key, value]) => `${key}: ${size(value)}`)].filter(Boolean).join(' · ').replace(/\s+/g, ' ') || null
   } catch {
     return args
   }

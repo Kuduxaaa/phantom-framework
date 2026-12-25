@@ -9,6 +9,17 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **A bug an agent recorded is not recorded again by a scan.** `/product?id=1`
+  and `/product` with the parameter `id` are now the same place: the scan
+  confirms the finding and adds its proof. A new report says when two chosen
+  findings look the same.
+- **Repeater helps with the first line.** When a header slipped onto it, or
+  the path has spaces, a button splits the line or encodes the path; without
+  a click it is still sent as written. Selecting a line with a triple click
+  no longer takes its line break.
+- **Approval cards always read the same**: method and address first, then the
+  rest. A masked password or a long body no longer turned the card into raw
+  JSON.
 - **Nuclei templates can be imported**, one file or a zip of thousands. You
   see first what comes in, what is left out and why, and how many requests
   it adds. See [Nuclei templates](./signatures/nuclei.md).

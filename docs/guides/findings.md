@@ -239,12 +239,21 @@ recording by hand.
 Findings are duplicate candidates when they are on the same target, are
 the same weakness, point at the same URL (scheme and host case, a default
 port, a trailing slash, query values and the fragment ignored; query
-parameter names still count) and name the same parameter. The weakness is
+parameter names still count, except the affected parameter's own) and
+name the same parameter. The weakness is
 the CWE when both findings carry one, so a signature and the assistant
 reporting one bug under different titles still group; without a CWE it is
 the same signature, or the same title once case and spacing are ignored.
 The key is computed the same way every time
-(`app/core/findings/dedupe.py`); nothing is merged on its basis alone.
+(`app/core/findings/dedupe.py`); two recorded findings are never merged on
+its basis alone.
+
+A scan does not record a second finding for a weakness that is already
+recorded in the same parameter of the same page. It confirms the one
+that is there, adds its proof if there was none, and leaves the title,
+description and severity a person or an agent wrote. When an agent
+records something a scan already found, it is told which finding looks the
+same. A new report says when two chosen findings look the same.
 
 When candidates exist, the Findings header shows how many groups there
 are. The panel lists each group with the reason; the oldest finding is
