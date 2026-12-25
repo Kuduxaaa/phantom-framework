@@ -14,7 +14,14 @@ describe('scanStages', () => {
     const stages = scanStages(scan('RUNNING'), { crawler: { done: 11, total: 11 }, signature: { done: 5, total: 20 } })
 
     expect(states(stages)).toEqual(['done', 'running', 'waiting'])
+    expect(stages[0]!.text).toBe('11 addresses read')
     expect(stages[1]).toMatchObject({ text: '5 of 20 checks', share: 0.25 })
+  })
+
+  it('says what a finished stage did', () => {
+    const stages = scanStages(scan('COMPLETED', { crawler: { pages_crawled: 1 }, signature: { signatures: 27, skipped: 1 }, access: {} }), {})
+
+    expect(stages.map((stage) => stage.text)).toEqual(['1 address read', '26 checks run', 'Repeats requests as your other accounts'])
   })
 
   it('reads a finished scan from its summary and says why access was left out', () => {

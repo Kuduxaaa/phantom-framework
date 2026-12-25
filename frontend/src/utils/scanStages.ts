@@ -43,6 +43,21 @@ export function researchNote(summary: Pick<ScanRecord, 'summary'>['summary']): s
   return t((kept.status === 'failed' ? 'scans.stage.failed' : `scans.stage.${kept.reason === 'agent' || kept.reason === 'model_off' ? kept.reason : 'no_model'}`) as MessageKey)
 }
 
+/**
+ * What a finished stage did, in numbers, where it kept any.
+ */
+function outcome(name: string, summary: ScanRecord['summary'], progress: Progress): string | null {
+  const crawled = (summary?.crawler as { pages_crawled?: number } | undefined)?.pages_crawled ?? progress.crawler?.total
+  const ran = summary?.signature as { signatures?: number; skipped?: number } | undefined
+  const checks = ran?.signatures === undefined ? progress.signature?.total : ran.signatures - (ran.skipped ?? 0)
+
+  if (name === 'crawler' && crawled !== undefined) {
+    return `${counted(crawled, 'address', 'addresses')} read`
+  }
+
+  return name === 'signature' && checks !== undefined ? `${counted(checks, 'check')} run` : null
+}
+
 const NEEDS_SETUP = 'Needs saved accounts and captured requests'
 
 export function scanStages(scan: Pick<ScanRecord, 'status' | 'engines' | 'config' | 'summary'>, progress: Progress): ScanStage[] {
@@ -68,7 +83,7 @@ export function scanStages(scan: Pick<ScanRecord, 'status' | 'engines' | 'config
     }
 
     if (scan.summary?.[kept] || (live && (later || share === 1))) {
-      return stage('done')
+      return stage('done', outcome(name, scan.summary, progress) ?? text)
     }
 
     if (scan.status === 'COMPLETED') {

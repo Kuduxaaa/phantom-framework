@@ -51,9 +51,24 @@ export const useScansStore = defineStore('scans', () => {
 
       items.value = list.map(toScan)
       engines.value = available
+      void Promise.all(running.value.filter((scan) => !progress.value[scan.id]).map((scan) => catchUp(scan.id)))
     } finally {
       loading.value = false
       ready.value = true
+    }
+  }
+
+  /**
+   * Read how far a scan under way has come: live messages only tell what
+   * happens from now on, and a paused scan sends none.
+   */
+  async function catchUp(id: number): Promise<void> {
+    try {
+      const detail = await scansApi.get(id)
+
+      progress.value[id] = { ...detail.progress, ...(progress.value[id] ?? {}) }
+    } catch {
+      return
     }
   }
 

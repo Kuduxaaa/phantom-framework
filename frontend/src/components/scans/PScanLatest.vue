@@ -8,9 +8,8 @@
 import { computed } from 'vue'
 import PRiskMeter from '@/components/atoms/PRiskMeter.vue'
 import PRunningPulse from '@/components/atoms/PRunningPulse.vue'
-import PSeverityBar from '@/components/molecules/PSeverityBar.vue'
 import PScanRowMenu from './PScanRowMenu.vue'
-import PScanStages from './PScanStages.vue'
+import PScanProgress from './PScanProgress.vue'
 import { LIVE } from '@/composables/useScanView'
 import { useFindingsStore } from '@/stores/findings'
 import { useScansStore } from '@/stores/scans'
@@ -63,10 +62,9 @@ const line = computed<string>(() => {
         <PRiskMeter v-if="found.length || scan.status === 'COMPLETED'" :findings="found" />
       </header>
 
-      <PScanStages :stages="stages" />
+      <PScanProgress :stages="stages" :findings="found" :paused="scan.status === 'PAUSED'" />
 
-      <PSeverityBar v-if="found.length || scan.status === 'COMPLETED'" class="p-latest__found" :findings="found" />
-      <p v-else-if="scan.error_message" class="p-latest__error">{{ scan.error_message }}</p>
+      <p v-if="scan.error_message && !found.length" class="p-latest__error">{{ scan.error_message }}</p>
     </article>
   </PScanRowMenu>
 </template>
@@ -147,12 +145,6 @@ const line = computed<string>(() => {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   color: var(--fg-faint);
-}
-
-.p-latest__found {
-  margin-top: 24px;
-  padding-top: 24px;
-  border-top: 1px solid var(--line-soft);
 }
 
 .p-latest .p-latest__error {

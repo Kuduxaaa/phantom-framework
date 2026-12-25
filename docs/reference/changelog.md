@@ -16,6 +16,9 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **A scan's progress is one quiet line.** Each stage fills its part of it and
+  then says what it did, with the findings by severity beside it. The Scans
+  page also shows the right stage of a paused scan after a reload.
 - **Intruder says when it changes a number.** A rate or another option outside
   its range still becomes the nearest allowed value, now with the range shown.
 - **An agent's steps are in view while it works.** The newest ones show as

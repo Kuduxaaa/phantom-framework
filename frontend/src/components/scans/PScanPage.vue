@@ -13,7 +13,6 @@ import { useRoute } from 'vue-router'
 import PBackLink from '@/components/atoms/PBackLink.vue'
 import PRiskMeter from '@/components/atoms/PRiskMeter.vue'
 import PFindingSplit from '@/components/findings/PFindingSplit.vue'
-import PSeverityBar from '@/components/molecules/PSeverityBar.vue'
 import PTargetTabs from '@/components/targets/PTargetTabs.vue'
 import PScanChanges from './PScanChanges.vue'
 import PScanHero from './PScanHero.vue'
@@ -23,7 +22,7 @@ import PScanNotes from './PScanNotes.vue'
 import PScanAsks from './PScanAsks.vue'
 import PScanResearch from './PScanResearch.vue'
 import PScanSetup from './PScanSetup.vue'
-import PScanStages from './PScanStages.vue'
+import PScanProgress from './PScanProgress.vue'
 import { useScanResearch } from '@/composables/useScanResearch'
 import { useScanTraffic } from '@/composables/useScanTraffic'
 import type { ScanViewState } from '@/composables/useScanView'
@@ -120,10 +119,7 @@ function read(id: number): void {
         </div>
       </dl>
 
-      <section class="p-scan__card">
-        <PScanStages :stages="stages" />
-        <PSeverityBar v-if="found.length" class="p-scan__mix" :findings="found" />
-      </section>
+      <PScanProgress class="p-scan__progress" :stages="stages" :findings="found" :paused="state.isPaused.value" />
 
       <PScanNotes :scan="scan" :state="state" />
       <PScanAsks v-if="research.data.value?.live" :research="research" />
@@ -199,16 +195,8 @@ function read(id: number): void {
   margin-left: auto;
 }
 
-.p-scan__card {
-  padding: 24px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-4);
-}
-
-.p-scan__mix {
-  margin-top: 24px;
-  padding-top: 20px;
-  border-top: 1px solid var(--line-soft);
+.p-scan__progress {
+  margin: 8px 0;
 }
 
 .p-scan__log {
@@ -230,10 +218,6 @@ function read(id: number): void {
   .p-scan__inner {
     gap: 22px;
     padding: 20px 16px 32px;
-  }
-
-  .p-scan__card {
-    padding: 18px 16px;
   }
 }
 </style>
