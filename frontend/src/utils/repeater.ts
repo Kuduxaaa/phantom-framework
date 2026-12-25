@@ -199,6 +199,19 @@ export function nextActive(ids: number[], closed: number, active: number | null)
 }
 
 /**
+ * The tab the pane shows: the active one while it is still open, otherwise
+ * the last open tab, so tabs that arrive from an agent or another window
+ * show at once instead of behind the empty state; null when none are open.
+ */
+export function shownTab(ids: number[], active: number | null): number | null {
+  if (active !== null && ids.includes(active)) {
+    return active
+  }
+
+  return ids.length ? ids[ids.length - 1]! : null
+}
+
+/**
  * One-line outcome of a send: status code, failure or cancellation.
  */
 export function sendOutcome(send: SendSummary): string {

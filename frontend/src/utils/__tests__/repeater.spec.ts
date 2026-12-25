@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { flowToRaw, moveTab, NEW_REQUEST, nextActive, otherSource, parseRepeaterRequest, requestLineIssue, sendOutcome, tabInfo, tabStatusClass, targetHost } from '../repeater'
+import { flowToRaw, moveTab, NEW_REQUEST, nextActive, otherSource, parseRepeaterRequest, requestLineIssue, sendOutcome, shownTab, tabInfo, tabStatusClass, targetHost } from '../repeater'
 import type { FlowDetail } from '@/api/types'
 import type { SendSummary } from '@/api/repeaterTypes'
 
@@ -80,6 +80,24 @@ describe('moveTab', () => {
     expect(moveTab([1, 2, 3, 4], 4, 2)).toEqual([1, 4, 2, 3])
     expect(moveTab([1, 2, 3, 4], 1, null)).toEqual([2, 3, 4, 1])
     expect(moveTab([1, 2, 3], 2, 9)).toEqual([1, 2, 3])
+  })
+})
+
+describe('shownTab', () => {
+  it('keeps the active tab while it is open', () => {
+    expect(shownTab([1, 2, 3], 2)).toBe(2)
+  })
+
+  it('shows the last tab when none is active, so new tabs are not left behind the empty state', () => {
+    expect(shownTab([1, 2, 3], null)).toBe(3)
+  })
+
+  it('falls back to the last tab when the active one is gone', () => {
+    expect(shownTab([1, 2], 9)).toBe(2)
+  })
+
+  it('shows nothing when there are no tabs', () => {
+    expect(shownTab([], 9)).toBeNull()
   })
 })
 

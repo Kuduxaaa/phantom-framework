@@ -1,7 +1,9 @@
 /**
  * Repeater tabs of the active workspace, kept by the backend
  * (`docs/guides/repeater.md`): the open tabs in order, recently closed tabs, the
- * active tab with its draft, and the last response shown per tab.
+ * active tab with its draft, and the last response shown per tab. A tab
+ * that arrives from an agent or another window while none is active is
+ * shown at once, not left behind the empty state.
  *
  * Summaries come from the list and from `repeater.updated` events (other
  * windows and agents); a tab's draft text is loaded when it is opened and
@@ -18,6 +20,7 @@ import type { FlowDetail } from '@/api/types'
 import type { RepeaterEvent, SendSummary, TabRead, TabSummary } from '@/api/repeaterTypes'
 import { useUiStore } from '@/stores/ui'
 import { useWorkspaceStore } from '@/stores/workspace'
+import { shownTab } from '@/utils/repeater'
 
 export interface TabResult {
   flow:  FlowDetail | null
@@ -200,6 +203,18 @@ export const useRepeaterStore = defineStore('repeater', () => {
   })
 
   watch(() => workspace.ready, () => void load(), { immediate: true })
+
+  watch([tabs, activeId], () => {
+    if (loading.value) {
+      return
+    }
+
+    const next = shownTab(tabs.value.map((tab) => tab.id), activeId.value)
+
+    if (next !== activeId.value) {
+      void select(next).catch(() => undefined)
+    }
+  })
 
   return {
     tabs, closed, activeId, details, results, dirty, loading, active, activeDetail, load, loadClosed, select, refreshDetail, showSend, setResult, upsert, forget,
