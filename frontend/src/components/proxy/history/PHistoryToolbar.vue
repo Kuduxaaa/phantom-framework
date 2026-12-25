@@ -32,14 +32,17 @@ interface Props {
   total:         number
   selectedIds:   number[]
   forced:        boolean
+  paused:        boolean
+  held:          number
 }
 
 const props = defineProps<Props>()
 
 const emit = defineEmits<{
-  clearHost: []
-  clear:     []
-  saved:     [id: number]
+  clearHost:  []
+  clear:      []
+  toggleHold: []
+  saved:      [id: number]
 }>()
 
 const search = defineModel<string>('search', { required: true })
@@ -82,6 +85,19 @@ defineExpose({ focusSearch })
     <button v-if="activeFilters" type="button" class="p-history__clear" @click="emit('clear')">Clear</button>
 
     <span class="p-history__spacer" />
+
+    <button
+      type="button"
+      class="p-history__hold"
+      :class="{ 'is-paused': paused }"
+      :aria-pressed="paused"
+      :title="paused ? 'Resume live capture' : 'Hold the list so new rows do not shift it while you work'"
+      @click="emit('toggleHold')"
+    >
+      <PIcon :name="paused ? 'play' : 'pause'" :size="12" />
+      <span v-if="paused && held">{{ held.toLocaleString() }} new</span>
+      <span v-else>{{ paused ? 'Resume' : 'Pause' }}</span>
+    </button>
 
     <PSaveViewButton v-if="activeFilters || filters.scope !== 'all'" :filters="filters" :view-query="viewQuery" @saved="(id: number) => emit('saved', id)" />
 
@@ -134,6 +150,28 @@ defineExpose({ focusSearch })
 
 .p-history__spacer {
   flex: 1;
+}
+
+.p-history__hold {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--r-2);
+  font-size: 12.5px;
+  color: var(--fg-subtle);
+}
+
+.p-history__hold:hover {
+  color: var(--fg);
+  background: var(--hover);
+}
+
+.p-history__hold.is-paused {
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
 }
 
 .p-history__count {

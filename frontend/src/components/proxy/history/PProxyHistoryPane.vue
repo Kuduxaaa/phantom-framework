@@ -32,6 +32,7 @@ import PHistoryToolbar from './PHistoryToolbar.vue'
 import type { HistoryViewQuery } from '@/api/annotationTypes'
 import { useDetailGrid } from '@/composables/useDetailLayout'
 import { useHistoryFilters } from '@/composables/useHistoryFilters'
+import { useLiveHold } from '@/composables/useLiveHold'
 import { searchProblem } from '@/utils/historySearch'
 import { useHistoryRowActions } from '@/composables/useHistoryRowActions'
 import { useContextPart } from '@/composables/useWorkspaceContext'
@@ -89,7 +90,15 @@ watch(() => route.query.search, (value) => {
   }
 })
 
-const selection = useHistorySelection(filtered)
+const { paused, display, held, resume, toggle: toggleHold } = useLiveHold(filtered)
+
+watch([search, () => props.host, () => props.scope, methods, statuses, tagIds, kinds], () => {
+  if (paused.value) {
+    resume()
+  }
+})
+
+const selection = useHistorySelection(display)
 
 const ignored = computed<string | null>(() => searchProblem(search.value))
 
@@ -182,28 +191,31 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       :filters="filters"
       :view-query="viewQuery"
       :active-filters="activeFilters"
-      :shown="narrowed ? filtered.length : total"
+      :shown="narrowed ? display.length : total"
       :more="narrowed && !history.exhausted"
       :total="total"
       :selected-ids="selection.multi.value ? [...selection.ids.value] : []"
+      :paused="paused"
+      :held="held"
       @clear-host="emit('update:host', null)"
       @clear="clearFilters"
+      @toggle-hold="toggleHold"
       @saved="(id: number) => emit('update:scope', `view:${id}`)"
     />
 
     <div class="p-history__body" :class="{ 'is-bottom': below }" :style="rows">
-      <div v-if="!filtered.length && history.loading" class="p-history__none">
+      <div v-if="!display.length && history.loading" class="p-history__none">
         <span class="p-history__spinner" />
       </div>
 
-      <div v-else-if="!filtered.length" class="p-history__none">
+      <div v-else-if="!display.length" class="p-history__none">
         {{ scope === 'bookmarked' ? 'No bookmarked requests yet. Press B on a request to bookmark it.' : ignored ?? 'No requests match these filters.' }}
         <button v-if="activeFilters || scope !== 'all'" type="button" @click="showAll">Show all traffic</button>
       </div>
 
       <PFlowTable
         v-else
-        :rows="filtered"
+        :rows="display"
         :selected-id="proxy.selectedId"
         :selected-ids="selection.ids.value"
         @select="selection.select"
