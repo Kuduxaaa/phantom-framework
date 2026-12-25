@@ -67,17 +67,10 @@ async function submit(text: string): Promise<void> {
 }
 
 /**
- * Approve this call and let the conversation run without asking.
+ * What this conversation always allows, read when it opens and when
+ * asking is turned on or off.
  */
-async function allowAlways(approvalId: number): Promise<void> {
-  const id = session.conversations.activeId
-
-  if (id !== null) {
-    await session.conversations.update(id, { bypass_approvals: true })
-  }
-
-  await work.decide(approvalId, 'approve')
-}
+watch(() => [session.conversations.activeId, session.active.value?.bypass_approvals] as const, ([id]) => void work.loadStanding(id), { immediate: true })
 
 defineExpose({ focus: () => composer.value?.focus() })
 </script>
@@ -102,7 +95,7 @@ defineExpose({ focus: () => composer.value?.focus() })
       </PAgentThread>
 
       <div v-if="waiting.length" class="p-agent-ws__waiting" :class="{ 'is-compact': compact }">
-        <PAgentApproval v-for="item in waiting" :key="item.id" :approval="item" :fallback="item.operation" :always="isProviderAgent(session.agent.value)" :stop="refused" @decide="(decision) => decide(item.id, decision)" @always="allowAlways(item.id)" @stop="session.stop" />
+        <PAgentApproval v-for="item in waiting" :key="item.id" :approval="item" :fallback="item.operation" :always="isProviderAgent(session.agent.value)" :stop="refused" @decide="(decision) => decide(item.id, decision)" @always="work.decide(item.id, 'approve', true)" @stop="session.stop" />
       </div>
 
       <p v-if="session.active.value?.archived_at" class="p-agent-ws__archived">

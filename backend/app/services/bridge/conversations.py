@@ -204,6 +204,9 @@ class ConversationService(BridgeAccess):
         if 'bypass_approvals' in fields and payload.bypass_approvals is not None:
             changes['bypass_approvals'] = payload.bypass_approvals
 
+            if not payload.bypass_approvals:
+                await self.approvals.ask_again(conversation.id)
+
         if not changes:
             return await self.read(conversation)
 

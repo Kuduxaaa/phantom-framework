@@ -128,6 +128,9 @@ class TaskRepository(BaseRepository[AgentTask]):
         return await self.list(*conditions, order_by=(AgentTask.id,))
 
 
+STANDING = 'always'
+
+
 class ApprovalRepository(BaseRepository[AgentApproval]):
     """
     Data access for approvals.
@@ -188,3 +191,37 @@ class ApprovalRepository(BaseRepository[AgentApproval]):
         )
 
         return result.rowcount == 1
+
+    async def standing(self, conversation_id: int, operation: Optional[str] = None) -> List[AgentApproval]:
+        """
+        Approvals the user gave for every later call of the same
+        operation in a conversation, newest first.
+        """
+
+        conditions = [
+            AgentApproval.conversation_id == conversation_id,
+            AgentApproval.state == 'approved',
+            AgentApproval.decided_by == STANDING,
+        ]
+
+        if operation is not None:
+            conditions.append(AgentApproval.operation == operation)
+
+        return await self.list(*conditions, order_by=(AgentApproval.id.desc(),))
+
+    async def ask_again(self, conversation_id: int) -> int:
+        """
+        Turn a conversation's standing approvals back into single ones.
+
+        Returns:
+            How many changed.
+        """
+
+        result = await self.session.execute(
+            update(AgentApproval)
+            .where(AgentApproval.conversation_id == conversation_id, AgentApproval.decided_by == STANDING)
+            .values(decided_by='user')
+            .execution_options(synchronize_session=False)
+        )
+
+        return result.rowcount

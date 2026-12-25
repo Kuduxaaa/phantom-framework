@@ -68,7 +68,7 @@ BRIDGE: Tuple[Capability, ...] = (
             'POST /bridge/approvals/{approval_id}',
         ),
         mcp    = ('task_claim', 'task_update'),
-        gui    = ('bridgeApi.tasks', 'bridgeApi.cancelTask', 'bridgeApi.pauseTask', 'bridgeApi.resumeTask', 'bridgeApi.approvals', 'bridgeApi.decide'),
+        gui    = ('bridgeApi.tasks', 'bridgeApi.cancelTask', 'bridgeApi.pauseTask', 'bridgeApi.resumeTask', 'bridgeApi.approvals', 'bridgeApi.standing', 'bridgeApi.decide'),
         tests  = ('test_bridge_tasks.py', 'test_bridge_approvals.py', 'test_mcp_bridge.py', 'test_bridge_client.py', 'agentRefs.spec.ts'),
         policy = 'Leases by conditional update (409 on duplicate claim or stale lease); bounded retries; sensitive tasks paused on restart; approvals decided by the user only; authorization changes cancel open work',
         notes  = (

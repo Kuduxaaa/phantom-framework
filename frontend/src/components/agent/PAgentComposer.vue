@@ -8,7 +8,8 @@
  * one round button: Send (Enter), which becomes Stop (Escape) while the agent works
  * and the field is empty; what is sent meanwhile redirects a model on its next step. Skills are not picked here: the agent finds
  * the ones that fit with `skill_suggest`. Sharing lives in the header's chips.
- * While approvals are bypassed a chip says so, and turns it off.
+ * While approvals are bypassed a chip says so, and turns it off; tools
+ * that are always allowed here have a quieter one.
  * Files dropped or pasted here upload into the workspace (`useChatFiles`).
  * The `hint` slot is one faint line under it, on the page only. The
  * draft lives in the composer store, so it follows the conversation between the Agent page and the panel.
@@ -22,8 +23,10 @@ import { activeLocale, t } from '@/i18n'
 import { useAgentComposerStore } from '@/stores/agentComposer'
 import { useAgentConversationsStore } from '@/stores/agentConversations'
 import { useAgentRosterStore } from '@/stores/agentRoster'
+import { useAgentWorkStore } from '@/stores/agentWork'
 import { useChatFiles } from '@/composables/useChatFiles'
 import { isProviderAgent } from '@/utils/agent/sharing'
+import { toolLabel } from '@/utils/agent/toolNames'
 import PAgentApprovalMode from './PAgentApprovalMode.vue'
 import PAgentComposerEditor from './PAgentComposerEditor.vue'
 import PAgentModelPick from './PAgentModelPick.vue'
@@ -45,6 +48,7 @@ const emit = defineEmits<{ submit: [text: string]; stop: [] }>()
 const composer = useAgentComposerStore()
 const conversations = useAgentConversationsStore()
 const roster = useAgentRosterStore()
+const work = useAgentWorkStore()
 const { uploading, add } = useChatFiles()
 
 const ONE_LINE = 34
@@ -62,6 +66,7 @@ const text = computed<string>({
 const agent = computed(() => roster.byId(conversations.agentId))
 const provider = computed<boolean>(() => isProviderAgent(agent.value))
 const bypass = computed<boolean>(() => (conversations.active ? conversations.active.bypass_approvals === true : conversations.draftBypass))
+const standing = computed<string>(() => (provider.value && !bypass.value ? work.standing.map(toolLabel).join(', ') : ''))
 const empty = computed<boolean>(() => !text.value.trim() && !composer.draft.refs.length)
 const stoppable = computed<boolean>(() => props.running && empty.value)
 const placeholder = computed<string>(() => (props.running && provider.value ? t('agent.composer.placeholderRun') : agent.value ? t('agent.composer.placeholder', { name: props.agentName }) : t('agent.composer.placeholderAny')))
@@ -80,6 +85,18 @@ function ask(): void {
     void conversations.update(conversations.active.id, { bypass_approvals: false })
   } else {
     conversations.draftBypass = false
+  }
+}
+
+/**
+ * Ask again for the tools this conversation always allows.
+ */
+async function askAgain(): Promise<void> {
+  const id = conversations.activeId
+
+  if (id !== null) {
+    await conversations.update(id, { bypass_approvals: false })
+    await work.loadStanding(id)
   }
 }
 
@@ -209,6 +226,11 @@ defineExpose({ focus: () => editor.value?.focus() })
         <span class="p-composer__tools">
           <button v-if="provider && bypass" type="button" class="p-composer__bypass" :title="t('agent.mode.bypassHint')" :aria-label="t('agent.mode.stopBypass')" @click="ask">
             {{ t('agent.mode.bypass') }}
+            <PIcon name="close" :size="11" />
+          </button>
+
+          <button v-else-if="standing" type="button" class="p-composer__bypass is-standing" :title="`${t('agent.mode.allowedChip', { tools: standing })}. ${t('agent.mode.askAgain')}`" :aria-label="t('agent.mode.askAgain')" @click="askAgain">
+            <span>{{ t('agent.mode.allowedChip', { tools: standing }) }}</span>
             <PIcon name="close" :size="11" />
           </button>
 

@@ -129,11 +129,15 @@ async def list_approvals(
     caller:   Caller,
     bridge:   Bridge,
     state:    Optional[List[Literal['pending', 'approved', 'denied', 'expired']]] = Query(default=None),
+    standing: Optional[int] = Query(default=None, description='Only what is always allowed in this conversation'),
     limit:    int = Query(default=DEFAULT_PAGE, ge=1, le=MAX_PAGE),
 ) -> List[ApprovalRead]:
     """
     Approvals of a workspace, newest first; an agent sees its own.
     """
+
+    if standing is not None:
+        return await bridge.approvals.standing(caller, standing)
 
     return await bridge.approvals.page(caller, tuple(state or ()), limit)
 
@@ -162,4 +166,4 @@ async def decide_approval(approval_id: int, payload: ApprovalDecision, caller: C
     Approve or deny (user only).
     """
 
-    return await bridge.approvals.decide(caller, approval_id, payload.decision == 'approve', payload.note)
+    return await bridge.approvals.decide(caller, approval_id, payload.decision == 'approve', payload.note, payload.always)

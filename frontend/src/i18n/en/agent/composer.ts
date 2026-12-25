@@ -24,14 +24,17 @@ const composer = {
   },
 
   mode: {
-    title:      'Approvals',
-    stopBypass: 'Ask before changes again',
-    aria:       'Approvals: {mode}',
-    ask:        'Ask first',
-    askHint:    'Anything beyond reading waits for your approval.',
-    standing:   'Except {count} kind of call you allowed for this model in Settings. | Except {count} kinds of calls you allowed for this model in Settings.',
-    bypass:     'Runs without asking',
-    bypassHint: 'Runs everything the agent is granted without asking, scans and attacks too. Scope and limits still apply.',
+    title:       'Approvals',
+    stopBypass:  'Ask before changes again',
+    aria:        'Approvals: {mode}',
+    ask:         'Ask first',
+    askHint:     'Anything beyond reading waits for your approval.',
+    standing:    'Except {count} kind of call you allowed for this model in Settings. | Except {count} kinds of calls you allowed for this model in Settings.',
+    allowed:     'Not asked for here: {tools}. Choose this to ask again.',
+    allowedChip: 'Always: {tools}',
+    askAgain:    'Ask for these again',
+    bypass:      'Runs without asking',
+    bypassHint:  'Runs everything the agent is granted without asking, scans and attacks too. Scope and limits still apply.',
   },
 
   picker: {

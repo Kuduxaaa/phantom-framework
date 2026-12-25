@@ -202,8 +202,10 @@ decision: approve runs the call, deny answers the model with
 asking" grants skip the approval; tools annotated destructive always
 ask. A provider given **Everything** (the `full_access` preset) works on
 its own: its new conversations start with `bypass_approvals` on and ask
-nothing, unless the user switches it off. Scope and engagement rules hold
-either way. Results go back marked `[UNTRUSTED DATA from <tool>…]` and are
+nothing, unless the user switches it off. **Always allow this tool** on a
+request covers that tool in that conversation only (`always` on the
+decision, `GET /bridge/approvals?standing=<conversation>`), until the user
+chooses to be asked again. Scope and engagement rules hold either way. Results go back marked `[UNTRUSTED DATA from <tool>…]` and are
 posted (masked, bounded) as tool result messages.
 
 Every model that supports function calling is also offered `show_plan`:

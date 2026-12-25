@@ -9,6 +9,14 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **Always allow is for one tool.** It used to stop every question in the
+  conversation. Now it approves the call and later calls of that tool there;
+  everything else still asks. A chip under the draft names what is allowed,
+  and one click asks again. Running everything without asking is still a
+  choice in the approvals menu.
+- The conversation's header says "1 running" while the agent works and
+  "1 waiting" only when it needs you, the sharing switch says what it shares,
+  and a stray bracket is no longer shown as an answer.
 - **Passwords in a form are hidden in Pretty too.** The formatted view of a
   sign-in request showed them; every other view already hid them.
 - **Repeater says where an answer came from.** After the address of a tab

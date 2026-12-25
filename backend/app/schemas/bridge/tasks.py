@@ -5,7 +5,7 @@ Bridge task and approval schemas.
 from datetime import datetime
 from typing import Any, Dict, List, Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.core.bridge.plan import MAX_STEPS, PlanStep
 from app.core.bridge.protocol import DEFAULT_MAX_ATTEMPTS, MAX_CONTENT, MAX_INSTRUCTIONS, MAX_LEASE_SECONDS, MAX_REFS
@@ -151,11 +151,24 @@ class ApprovalCreate(BridgeBody):
 
 class ApprovalDecision(BridgeBody):
     """
-    The user's decision.
+    The user's decision. `always` approves later calls of the same
+    operation in this conversation too, until asking is turned on again.
     """
 
     decision: Literal['approve', 'deny']
+    always:   bool = False
     note:     Optional[str] = Field(default=None, max_length=2000)
+
+    @model_validator(mode='after')
+    def only_approvals_stand(self) -> 'ApprovalDecision':
+        """
+        A denial is for one call.
+        """
+
+        if self.always and self.decision != 'approve':
+            raise ValueError('only an approval can be given for later calls')
+
+        return self
 
 
 class ApprovalRead(BaseModel):

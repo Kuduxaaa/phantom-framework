@@ -42,11 +42,27 @@ RETRY_WITHIN = 60.0
 PLACEHOLDERS = frozenset({'(empty reply)', '(empty response)', '(empty message)', '(no content)', '(no response)'})
 
 
+LEFTOVERS = frozenset('{}[]()<>`\'",;:|/\\')
+
+
+def is_leftover(text: str) -> bool:
+    """
+    Whether a text is blank or only brackets, quotes and separators:
+    what is left when a server cuts a tool call out of the answer.
+    """
+
+    return all(character.isspace() or character in LEFTOVERS for character in text)
+
+
 def may_be_placeholder(text: str) -> bool:
     """
-    Whether an answer so far is blank, or could still turn out to be only
-    what some servers send in place of an answer that has no text.
+    Whether an answer so far is blank, is the leftover of a tool call, or
+    could still turn out to be only what some servers send in place of an
+    answer that has no text.
     """
+
+    if is_leftover(text):
+        return True
 
     said = text.strip().lower()
 
@@ -206,7 +222,7 @@ async def once(adapter: Adapter, request: ChatRequest, stream: RoundStream) -> C
 
             break
 
-    if not got.text.strip() or got.text.strip().lower() in PLACEHOLDERS:
+    if is_leftover(got.text) or got.text.strip().lower() in PLACEHOLDERS:
         got.text = ''
 
     elif held:

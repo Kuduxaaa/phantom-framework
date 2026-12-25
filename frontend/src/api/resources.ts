@@ -690,7 +690,8 @@ export const bridgeApi = {
   pauseTask: (id: number) => http.post<Task>(`/bridge/tasks/${id}/pause`),
   resumeTask: (id: number) => http.post<Task>(`/bridge/tasks/${id}/resume`),
   approvals: () => http.get<Approval[]>('/bridge/approvals', { limit: 200 }),
-  decide: (id: number, decision: 'approve' | 'deny', note?: string) => http.post<Approval>(`/bridge/approvals/${id}`, { decision, note }),
+  standing: (conversationId: number) => http.get<Approval[]>('/bridge/approvals', { standing: conversationId }),
+  decide: (id: number, decision: 'approve' | 'deny', always = false) => http.post<Approval>(`/bridge/approvals/${id}`, { decision, always }),
 }
 
 /**

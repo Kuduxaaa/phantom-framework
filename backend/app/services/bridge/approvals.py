@@ -22,6 +22,7 @@ from app.core.bridge.refs import stored_refs
 from app.core.bridge.tasks import TaskState
 from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundError
 from app.models import AgentApproval, AgentConversation
+from app.repositories.bridge_task import STANDING
 from app.schemas.bridge import ApprovalCreate, ApprovalRead, MessageCreate
 from app.services.agents.status import utc_now
 from app.services.bridge.access import BridgeAccess, is_user, sender_key
@@ -125,20 +126,26 @@ class ApprovalService(BridgeAccess):
 
         return await self.read(approval)
 
-    async def decide(self, principal: Optional[Principal], approval_id: int, approve: bool, note: Optional[str] = None) -> ApprovalRead:
+    async def decide(self, principal: Optional[Principal], approval_id: int, approve: bool, note: Optional[str] = None, always: bool = False) -> ApprovalRead:
         """
-        Approve or deny (user only).
+        Approve or deny (user only). `always` lets later calls of the
+        same operation in the conversation run without asking.
 
         Raises:
             InvalidStateError: The approval is not pending any more.
+            InvalidValueError: `always` outside a model's conversation.
         """
 
         self.user_only(principal, 'decide an approval')
 
         approval = await self.approval(principal, approval_id)
         state = 'approved' if approve else 'denied'
+        conversation = await self.conversations.get(approval.conversation_id) if approval.conversation_id else None
 
-        if not await self.approvals.decide(approval.id, {'state': state, 'decided_at': utc_now(), 'decided_by': 'user', 'note': note}):
+        if always and (conversation is None or conversation.provider_id is None):
+            raise InvalidValueError('Only a conversation with a model can always allow a call', details={'field': 'always'})
+
+        if not await self.approvals.decide(approval.id, {'state': state, 'decided_at': utc_now(), 'decided_by': STANDING if always else 'user', 'note': note}):
             raise InvalidStateError(f'Approval {approval_id} is {approval.state}', details={'approval_id': approval_id, 'state': approval.state})
 
         await self.session.refresh(approval)
@@ -149,8 +156,7 @@ class ApprovalService(BridgeAccess):
         if task is not None and task.state == TaskState.AWAITING_APPROVAL.value:
             await tasks.transition(task, TaskState.RUNNING, {'lease_expires_at': tasks.lease_until(None)}, state)
 
-        conversation = await self.conversations.get(approval.conversation_id) if approval.conversation_id else None
-        text = f'{"Approved" if approve else "Denied"}: {approval.operation}' + (f'\n\n{note}' if note else '')
+        text = f'{"Approved" if approve else "Denied"}: {approval.operation}' + (' (always in this conversation)' if always else '') + (f'\n\n{note}' if note else '')
 
         await self.post(principal, conversation, MessageType.APPROVAL_RESPONSE, text, approval)
         await self.recorded(EventType.APPROVAL_DECIDED, approval)
@@ -181,6 +187,15 @@ class ApprovalService(BridgeAccess):
         """
 
         return await self.read(await self.approval(principal, approval_id))
+
+    async def standing(self, principal: Optional[Principal], conversation_id: int) -> List[ApprovalRead]:
+        """
+        What the user always allows in a conversation.
+        """
+
+        conversation = await self.conversation(principal, conversation_id, Action.READ)
+
+        return [await self.read(row) for row in await self.approvals.standing(conversation.id)]
 
     async def page(self, principal: Optional[Principal], states: tuple = (), limit: int = 50) -> List[ApprovalRead]:
         """

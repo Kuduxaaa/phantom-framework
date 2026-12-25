@@ -213,6 +213,22 @@
   background: color-mix(in srgb, var(--warn) 12%, transparent);
 }
 
+.p-composer__bypass.is-standing {
+  max-width: 240px;
+  color: var(--fg-muted);
+  background: var(--active);
+}
+
+.p-composer__bypass.is-standing span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.p-composer__bypass svg {
+  flex-shrink: 0;
+}
+
 .p-composer__editor .cm-placeholder {
   max-width: 100%;
   overflow: hidden;

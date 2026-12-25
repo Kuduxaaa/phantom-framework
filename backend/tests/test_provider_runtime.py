@@ -10,6 +10,7 @@ import asyncio
 import pytest
 
 from app.agents.providers.types import DoneEvent, ErrorEvent, TextDelta, UsageEvent
+from app.services.providers.turns.rounds import is_leftover, may_be_placeholder
 from tests.provider_support import (
     BRIDGE,
     PROVIDERS,
@@ -312,6 +313,16 @@ def test_the_user_is_told_when_no_answer_comes(client):
     assert len(adapter.requests) == 3
     assert [row['content'] for row in provider_texts(client, chat['id'])] == []
     assert 'without an answer' in provider_texts(client, chat['id'], 'error')[0]['content']
+
+
+def test_what_is_left_of_a_cut_out_tool_call_is_not_an_answer():
+    """
+    A lone bracket is held back; anything that says something is not.
+    """
+
+    assert is_leftover('') and is_leftover(' }\n') and is_leftover('```\n}')
+    assert not is_leftover('} done') and not is_leftover('?') and not is_leftover('42')
+    assert may_be_placeholder('}') and not may_be_placeholder('} done')
 
 
 def test_text_that_only_starts_like_a_stand_in_is_kept(client):

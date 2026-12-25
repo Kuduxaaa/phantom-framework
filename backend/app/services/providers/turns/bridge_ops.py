@@ -100,6 +100,15 @@ class TurnBridge:
 
             return conversation is not None and bool(conversation.bypass_approvals)
 
+    async def always_allows(self, conversation_id: int, operation: str) -> bool:
+        """
+        Whether the user allowed every call of one operation in the
+        conversation, read fresh like `bypasses`.
+        """
+
+        async with self.services() as bridge:
+            return bool(await bridge.approvals.approvals.standing(conversation_id, operation))
+
     async def fail_messages(self, rows: List[AgentMessage], reason: str) -> None:
         """
         Fail user messages a turn could not take.

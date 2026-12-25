@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The open conversation's open work as a small header indicator: shown
- * only while tasks run or approvals wait ("2 open" with a small pulse),
+ * only while tasks run ("1 running") or approvals wait ("1 waiting"),
  * opening a popover that lists them.
  * A task stopped at an approval counts once, as the approval.
  * The tasks and approval cards themselves stay inline in the thread.
@@ -29,7 +29,7 @@ const count = computed<number>(() => open.value.length + waiting.value.length)
     <PopoverTrigger as-child>
       <button type="button" class="p-open-work" :aria-label="tn('agent.openWork.aria', count)">
         <PRunningPulse />
-        {{ tn('agent.openWork.count', count) }}
+        {{ waiting.length ? tn('agent.openWork.count', waiting.length) : tn('agent.openWork.running', open.length) }}
       </button>
     </PopoverTrigger>
 

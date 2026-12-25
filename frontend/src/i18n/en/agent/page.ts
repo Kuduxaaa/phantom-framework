@@ -72,8 +72,8 @@ const page = {
     notShared:   'Not shared with the agent',
     notUpdated:  'not updated',
     pausedTitle: 'The agent cannot read this window while sharing is paused',
-    sharing:     'Sharing',
-    paused:      'Paused',
+    sharing:     'Sharing this view',
+    paused:      'View not shared',
     hintNew:     'New conversations share the view; pause it once the conversation exists',
     hintOn:      'The agent reads what this window shows, by reference. Click to pause.',
     hintOff:     'Sharing is paused: the agent cannot read this window. Click to share.',
@@ -166,9 +166,10 @@ const page = {
   },
 
   openWork: {
-    aria:     '{count} waiting: tasks and approvals',
+    aria:     '{count} open: tasks and approvals',
     count:    '{count} waiting',
-    title:    'Waiting',
+    running:  '{count} running',
+    title:    'Open work',
     approval: 'Approval: {operation}',
   },
 

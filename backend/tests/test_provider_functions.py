@@ -364,6 +364,45 @@ def test_a_bypassed_conversation_runs_without_asking(client):
     assert notes_of(client) == ['Bypassed']
 
 
+def test_always_allow_is_for_one_tool_in_one_conversation(client):
+    allow = lambda row, **extra: client.post(f'{BRIDGE}/approvals/{row["id"]}', json={'decision': 'approve', **extra})
+    pending = lambda: [row for row in approvals(client) if row['state'] == 'pending']
+
+    install(client, [
+        call('note_create', title='First'), call('note_create', title='Second'), call('target_create', identifier='other.test', target_type='domain'), final(),
+        call('note_create', title='Third'), final(),
+    ])
+    provider = create_provider(client)
+
+    set_grants(client, provider['id'], grants=FULL_ACCESS.to_json())
+
+    chat = conversation(client, provider, bypass_approvals=False)
+
+    send(client, chat['id'], 'write notes')
+
+    first = wait_for(pending)[0]
+
+    assert client.post(f'{BRIDGE}/approvals/{first["id"]}', json={'decision': 'deny', 'always': True}).status_code == 422
+    assert allow(first, always=True).status_code == 200
+
+    second = wait_for(pending)[0]
+
+    assert second['operation'] == 'target_create' and sorted(notes_of(client)) == ['First', 'Second']
+    assert client.get(f'{BRIDGE}/conversations/{chat["id"]}').json()['bypass_approvals'] is False
+    assert [row['operation'] for row in client.get(f'{BRIDGE}/approvals', params={'standing': chat['id']}).json()] == ['note_create']
+
+    allow(second)
+    wait_for(lambda: task_done(client))
+
+    client.patch(f'{BRIDGE}/conversations/{chat["id"]}', json={'bypass_approvals': False})
+
+    assert client.get(f'{BRIDGE}/approvals', params={'standing': chat['id']}).json() == []
+
+    send(client, chat['id'], 'one more')
+
+    assert wait_for(pending)[0]['operation'] == 'note_create'
+
+
 def test_a_model_given_everything_works_on_its_own(client):
     provider = create_provider(client)
     asking = conversation(client, provider)

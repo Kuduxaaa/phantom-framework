@@ -17,9 +17,11 @@ import { useWorkspaceStore } from './workspace'
 export const useAgentWorkStore = defineStore('agentWork', () => {
   const tasks = ref<Task[]>([])
   const approvals = ref<Approval[]>([])
+  const standing = ref<string[]>([])
   const loaded = ref<boolean>(false)
 
   let wanted = false
+  let standingOf: number | null = null
 
   const workspace = useWorkspaceStore()
   const ui = useUiStore()
@@ -94,11 +96,40 @@ export const useAgentWorkStore = defineStore('agentWork', () => {
   }
 
   /**
-   * Approve or deny a request.
+   * Read which tools the user always allows in a conversation.
    */
-  async function decide(id: number, decision: 'approve' | 'deny'): Promise<void> {
+  async function loadStanding(conversationId: number | null): Promise<void> {
+    standingOf = conversationId
+    standing.value = []
+
+    if (conversationId === null) {
+      return
+    }
+
     try {
-      upsertApproval(await bridgeApi.decide(id, decision))
+      const rows = await bridgeApi.standing(conversationId)
+
+      if (standingOf === conversationId) {
+        standing.value = [...new Set(rows.map((row) => row.operation))]
+      }
+    } catch (error) {
+      ui.fail(error)
+    }
+  }
+
+  /**
+   * Approve or deny a request; `always` also approves later calls of the
+   * same tool in its conversation.
+   */
+  async function decide(id: number, decision: 'approve' | 'deny', always = false): Promise<void> {
+    try {
+      const approval = await bridgeApi.decide(id, decision, always)
+
+      upsertApproval(approval)
+
+      if (always) {
+        await loadStanding(approval.conversation_id)
+      }
     } catch (error) {
       ui.fail(error)
     }
@@ -113,6 +144,7 @@ export const useAgentWorkStore = defineStore('agentWork', () => {
 
     tasks.value = []
     approvals.value = []
+    standing.value = []
     loaded.value = false
 
     if (reload) {
@@ -120,5 +152,5 @@ export const useAgentWorkStore = defineStore('agentWork', () => {
     }
   })
 
-  return { tasks, approvals, loaded, load, tasksOf, openTasksOf, approvalFor, cancel, pause, resume, stop, decide }
+  return { tasks, approvals, standing, loaded, loadStanding, load, tasksOf, openTasksOf, approvalFor, cancel, pause, resume, stop, decide }
 })

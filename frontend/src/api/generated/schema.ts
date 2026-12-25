@@ -5505,6 +5505,7 @@ export interface app__schemas__bridge__events__EventRead {
 
 export interface app__schemas__bridge__tasks__ApprovalDecision {
   decision: 'approve' | 'deny'
+  always?: boolean
   note?: string | null
 }
 

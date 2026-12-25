@@ -4,7 +4,7 @@ user's approval when the policy says so (the task waits in
 `awaiting_approval`), run it through the registry under the provider
 principal, record the result and hand it back to the model marked as
 untrusted data. A conversation the user lets run without asking
-(`bypass_approvals`) skips the question; grants, scope, engagement rules
+(`bypass_approvals`), or a tool the user always allows in it, skips the question; grants, scope, engagement rules
 and budgets hold either way. A denied call answers the model with `denied`; an
 expired approval, or a task cancelled meanwhile, ends the turn.
 """
@@ -232,7 +232,7 @@ async def run_call(context: CallContext, call: ToolCall) -> Tuple[str, bool]:
 
     signature = f'{call.name}:{json.dumps(arguments, sort_keys=True, default=str)}'
 
-    if await context.bridge.bypasses(asker.conversation):
+    if await context.bridge.bypasses(asker.conversation) or await context.bridge.always_allows(asker.conversation, call.name[:120]):
         principal = replace(principal, cleared=True)
 
     elif capability.asks(context.auto_approve):

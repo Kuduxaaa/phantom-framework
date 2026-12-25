@@ -14,10 +14,13 @@ import PIcon from '@/components/atoms/PIcon.vue'
 import { DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from '@/components/ui/dropdown-menu'
 import { t, tn } from '@/i18n'
 import { useAgentConversationsStore } from '@/stores/agentConversations'
+import { useAgentWorkStore } from '@/stores/agentWork'
 import { useProvidersStore } from '@/stores/providers'
+import { toolLabel } from '@/utils/agent/toolNames'
 
 const conversations = useAgentConversationsStore()
 const providers = useProvidersStore()
+const work = useAgentWorkStore()
 
 const bypass = computed<boolean>(() => (conversations.active ? conversations.active.bypass_approvals === true : conversations.draftBypass))
 
@@ -31,14 +34,22 @@ const standing = computed<number>(() => {
   return provider && provider.preset !== 'full_access' ? provider.auto_approve.length : 0
 })
 
+const allowed = computed<string>(() => (conversations.active ? work.standing.map(toolLabel).join(', ') : ''))
+
 const MODES = [
   { key: 'ask',    on: false },
   { key: 'bypass', on: true },
 ] as const
 
-function choose(on: boolean): void {
+/**
+ * Set how the conversation asks. Ask first asks for everything again.
+ */
+async function choose(on: boolean): Promise<void> {
   if (conversations.active) {
-    void conversations.update(conversations.active.id, { bypass_approvals: on })
+    const id = conversations.active.id
+
+    await conversations.update(id, { bypass_approvals: on })
+    await work.loadStanding(id)
   } else {
     conversations.draftBypass = on
   }
@@ -56,7 +67,7 @@ function choose(on: boolean): void {
       <DropdownMenuItem v-for="mode in MODES" :key="mode.key" @select="choose(mode.on)">
         <span class="p-mode__text">
           <strong>{{ t(`agent.mode.${mode.key}`) }}</strong>
-          <span>{{ t(`agent.mode.${mode.key}Hint`) }}{{ !mode.on && standing ? ` ${tn('agent.mode.standing', standing)}` : '' }}</span>
+          <span>{{ t(`agent.mode.${mode.key}Hint`) }}{{ !mode.on && standing ? ` ${tn('agent.mode.standing', standing)}` : '' }}{{ !mode.on && !bypass && allowed ? ` ${t('agent.mode.allowed', { tools: allowed })}` : '' }}</span>
         </span>
         <PIcon v-if="mode.on === bypass" name="check" :size="14" />
       </DropdownMenuItem>
