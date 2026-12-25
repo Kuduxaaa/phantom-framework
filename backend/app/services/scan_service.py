@@ -20,6 +20,7 @@ from app.models.session_profile import SessionProfile
 from app.services.scan_research_model import ensure_model
 from app.services.scan_defaults import defaults as scan_defaults
 from app.repositories import ScanRepository
+from app.runtime.engagement import scope_checked
 from app.runtime.safety import refuse_if_halted
 from app.schemas.scan import EngineInfo, ScanCreate, ScanDetail, ScanLogLine, ScanRead, ScanTrafficRead
 from app.services.base import BaseService
@@ -201,7 +202,11 @@ class ScanService(BaseService):
                 f'{target.identifier} is a wildcard; add a concrete host as a target to scan it'
             )
 
-        url = self.admit(payload.url or f'https://{target.identifier}', workspace)
+        address = payload.url or f'https://{target.identifier}'
+        engagement = getattr(self.runner, 'engagement', None)
+
+        async with scope_checked(engagement, workspace, 'scan', address):
+            url = self.admit(address, workspace)
 
         self.registry.validate(payload.config.engines)
 
@@ -210,8 +215,6 @@ class ScanService(BaseService):
 
         if 'research' in payload.config.engines and payload.environment_id is None and not agent:
             await ensure_model(self.session)
-
-        engagement = getattr(self.runner, 'engagement', None)
 
         if engagement is not None:
             await engagement.authorize(workspace, 'scan', url)

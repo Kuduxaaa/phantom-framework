@@ -34,6 +34,12 @@ GRAPHQL_PATHS = ('/graphql', '/graphiql', '/api/graphql', '/v1/graphql', '/query
 OPENAPI_NAMES = ('openapi.json', 'openapi.yaml', 'swagger.json', 'swagger.yaml', 'api-docs', 'v2/api-docs', 'v3/api-docs')
 
 
+GUESSING_SOURCES = ('scan', 'intruder')
+"""
+Flow sources that try paths nobody has seen.
+"""
+
+
 @dataclass
 class FlowFacts:
     """
@@ -50,6 +56,7 @@ class FlowFacts:
         status_code: Response status, if any.
         mime_type: Response media type, if any.
         kind: `http` or `websocket`.
+        source: How the flow entered the history (`proxy`, `scan`...).
         response_headers: (name, value) pairs.
     """
 
@@ -63,6 +70,7 @@ class FlowFacts:
     status_code:      Optional[int] = None
     mime_type:        Optional[str] = None
     kind:             str = 'http'
+    source:           str = 'proxy'
     response_headers: Sequence[Sequence[Any]] = field(default_factory=list)
 
 
@@ -81,6 +89,15 @@ def api_kind(path: str) -> Optional[str]:
         return 'openapi'
 
     return None
+
+
+def guessed_wrong(flow: FlowFacts) -> bool:
+    """
+    Whether a scan or an attack tried a path that is not there: a guess
+    that got no answer, or 404 or 410, shows no endpoint.
+    """
+
+    return flow.source in GUESSING_SOURCES and flow.status_code in (None, 0, 404, 410)
 
 
 def flow_evidence(flow: FlowFacts) -> Evidence:
@@ -115,7 +132,7 @@ def flow_evidence(flow: FlowFacts) -> Evidence:
         socket = evidence.add(websocket_draft(scheme, host.key, flow.port, path, confidence=0.95))
         evidence.link(host, RelationKind.EXPOSES, socket, 0.95)
 
-    elif not is_static(path, flow.mime_type):
+    elif not is_static(path, flow.mime_type) and not guessed_wrong(flow):
         endpoint = endpoint_draft(flow.method or 'GET', scheme, host.key, flow.port, path, confidence=0.9)
         endpoint.attributes['parameters'] = parameter_names(flow.query or '', MAX_PARAMETERS_PER_ENDPOINT)
         endpoint.details = {'status': flow.status_code}
@@ -157,6 +174,7 @@ def facts_of(row: Any) -> FlowFacts:
         status_code      = row.status_code,
         mime_type        = row.mime_type,
         kind             = row.kind or 'http',
+        source           = str(getattr(row.source, 'value', row.source) or 'proxy').lower(),
         response_headers = row.response_headers or [],
     )
 

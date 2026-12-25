@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * Form field wrapper — label, optional hint, and the bound input as a slot.
+ * Form field wrapper — label, optional hint (or the problem with what was
+ * typed, shown in its place), and the bound input as a slot.
  *
  * Use inside modal bodies and editor cards for consistent label/spacing rhythm.
  * The label names the input atoms inside (`useFieldLabel`).
@@ -11,6 +12,7 @@ import { provideFieldLabel } from '@/composables/useFieldLabel'
 interface Props {
   label: string
   hint?: string
+  problem?: string
   required?: boolean
 }
 
@@ -30,7 +32,8 @@ const labelId = provideFieldLabel()
       </span>
     </div>
     <slot />
-    <span v-if="hint" class="p-form-field__hint">{{ hint }}</span>
+    <span v-if="problem" class="p-form-field__hint is-problem" role="alert">{{ problem }}</span>
+    <span v-else-if="hint" class="p-form-field__hint">{{ hint }}</span>
   </div>
 </template>
 
@@ -62,5 +65,9 @@ const labelId = provideFieldLabel()
   font-size: var(--t-xs);
   color: var(--fg-faint);
   line-height: 1.5;
+}
+
+.p-form-field__hint.is-problem {
+  color: var(--err);
 }
 </style>

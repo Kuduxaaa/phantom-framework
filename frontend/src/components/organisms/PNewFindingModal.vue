@@ -16,6 +16,8 @@ import { useFindingsStore } from '@/stores/findings'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
 import type { Severity, Target } from '@/types'
+import { hostOfUrl } from '@/utils/scanForm'
+import { onTarget } from '@/utils/targetSurface'
 
 interface Props {
   open:      boolean
@@ -53,6 +55,16 @@ const targetOptions = computed(() =>
 )
 
 const target = computed<Target | undefined>(() => targets.items.find((t) => String(t.id) === targetId.value))
+
+/**
+ * Said before saving when the address is on another host than the target:
+ * the report names that address, and its host joins Discovered.
+ */
+const elsewhere = computed<string | undefined>(() => {
+  const host = hostOfUrl(affectedUrl.value)
+
+  return target.value && host && !onTarget(host, target.value.identifier) ? `${host} is not the target ${target.value.identifier}. Check the address, or choose the target it belongs to.` : undefined
+})
 
 const canSubmit = computed<boolean>(() => !!target.value && title.value.trim() !== '' && !submitting.value)
 
@@ -159,7 +171,7 @@ async function submit(): Promise<void> {
       </PFormField>
     </div>
 
-    <PFormField label="Affected URL">
+    <PFormField label="Affected URL" :problem="elsewhere">
       <PInput v-model="affectedUrl" placeholder="https://api.example.com/v2/users" mono type="url" />
     </PFormField>
 

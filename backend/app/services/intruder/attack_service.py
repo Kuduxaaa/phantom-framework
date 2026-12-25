@@ -160,6 +160,21 @@ class AttackService(BaseService):
 
         return attack_read(attack)
 
+    @staticmethod
+    def own_name(config: Dict[str, Any]) -> Optional[str]:
+        """
+        The name a configuration gets by itself, or None when it is no
+        longer acceptable.
+        """
+
+        try:
+            plan = plan_of(config)
+
+        except InvalidValueError:
+            return None
+
+        return default_name(plan.template.text, plan.endpoint.host)
+
     async def update(self, attack_id: int, payload: AttackUpdate) -> AttackRead:
         """
         Rename an attack, or change a draft's configuration.
@@ -183,6 +198,9 @@ class AttackService(BaseService):
 
             config = {**config_of(attack), **config_changes}
             compiled = await self.compiler.compile(config)
+
+            if 'name' not in changes and attack.name == self.own_name(config_of(attack)):
+                changes['name'] = default_name(compiled.plan.template.text, compiled.plan.endpoint.host)
 
             changes.update(config)
             changes['host'] = str(config['host']).lower()

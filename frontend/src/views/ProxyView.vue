@@ -37,7 +37,7 @@ import { useInterceptStore } from '@/stores/intercept'
 import { useIntruderStore } from '@/stores/intruder'
 import { useAccessStore } from '@/stores/access'
 import { useProxyStore } from '@/stores/proxy'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { viewIdOf } from '@/utils/historyQuery'
 import { idParam } from '@/utils/tagPage'
@@ -55,6 +55,7 @@ const workspace = useWorkspaceStore()
 const TOOLS: ProxyTool[] = ['history', 'intercept', 'repeater', 'intruder', 'access', 'comparer', 'decoder', 'sequencer', 'oob', 'collections', 'timeline', 'settings']
 
 const route = useRoute()
+const router = useRouter()
 
 const requested = String(route.query.tool ?? '') as ProxyTool
 const tool = ref<ProxyTool>(TOOLS.includes(requested) ? requested : 'history')
@@ -111,6 +112,15 @@ watch(() => route.query.tool, (value) => {
 
   if (TOOLS.includes(next)) {
     tool.value = next
+  }
+})
+
+/**
+ * The open tool stays in the address, so a reload or a bookmark opens it.
+ */
+watch(tool, (value) => {
+  if (route.path.startsWith('/proxy') && String(route.query.tool ?? 'history') !== value) {
+    void router.replace({ query: { ...route.query, tool: value === 'history' ? undefined : value } })
   }
 })
 

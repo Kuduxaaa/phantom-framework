@@ -48,6 +48,7 @@ const {
   tags,
   depth,
   maxPages,
+  wrongAddress,
   concurrency,
   followRedirects,
   recordHistory,
@@ -96,7 +97,7 @@ watch([researches, loading], () => {
     :description="t('scans.create.description')"
     @update:open="(v: boolean) => emit('update:open', v)"
   >
-    <PFormField :label="t('scans.create.address')" :hint="t('scans.create.addressHint')">
+    <PFormField :label="t('scans.create.address')" :hint="t('scans.create.addressHint')" :problem="wrongAddress ? t('scans.create.addressWrong', { address: url.trim() }) : undefined">
       <label class="p-new-scan__address">
         <PIcon name="globe" :size="17" />
         <input v-model="url" type="url" inputmode="url" spellcheck="false" autocomplete="off" autofocus :aria-label="t('scans.create.address')" placeholder="https://example.com" @keydown.enter.prevent="submit">

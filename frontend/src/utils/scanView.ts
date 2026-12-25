@@ -125,6 +125,12 @@ export function scanFacts(scan: ScanRecord): Fact[] {
       inputs.push(`${counted(crawler.browser_urls, 'address', 'addresses')} from the browser`)
     }
 
+    const tried = crawler.addresses_tried ?? 0
+
+    if (tried > (crawler.pages_crawled ?? 0)) {
+      inputs.push(`${counted(tried, 'address', 'addresses')} tried`)
+    }
+
     facts.push({ label: 'Pages crawled', value: (crawler.pages_crawled ?? 0).toLocaleString(), hint: inputs.join(', ') || undefined })
   }
 

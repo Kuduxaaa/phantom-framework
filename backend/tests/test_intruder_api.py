@@ -142,6 +142,23 @@ def test_only_drafts_are_reconfigured_but_any_attack_is_renamed(client: TestClie
     assert refused.status_code == 409
 
 
+def test_an_own_name_follows_the_request_and_a_given_one_stays(client: TestClient, workspace: dict) -> None:
+    """
+    A draft named after its request is renamed when the request changes;
+    a name the user gave is kept.
+    """
+
+    attack = create(client, None, scheme='http', host='127.0.0.1', port=9, template=template('/§a§'), payload_sets=[values('x')])
+    url = f'{attacks_url()}/{attack["id"]}'
+    moved = client.patch(url, json={'host': 'localhost'}).json()
+
+    assert '127.0.0.1' in attack['name'] and moved['name'] == attack['name'].replace('127.0.0.1', 'localhost')
+
+    client.patch(url, json={'name': 'Mine'})
+
+    assert client.patch(url, json={'host': '127.0.0.1'}).json()['name'] == 'Mine'
+
+
 def test_positions_endpoint_parses_and_suggests(client: TestClient, workspace: dict) -> None:
     """
     Parsing returns positions, suggestions with their values, and the

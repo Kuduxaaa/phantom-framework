@@ -18,7 +18,7 @@ import { t } from '@/i18n'
 import { formatDateTime } from '@/i18n/format'
 import { useUiStore } from '@/stores/ui'
 import { useWorkspaceStore } from '@/stores/workspace'
-import { DAYS, editable, newWindow, toggleDay, zones } from '@/utils/engagement'
+import { budgetOf, DAYS, editable, newWindow, toggleDay, zones } from '@/utils/engagement'
 
 const ui = useUiStore()
 const workspace = useWorkspaceStore()
@@ -27,6 +27,9 @@ const current = ref<Engagement | null>(null)
 const draft = ref<EngagementRules | null>(null)
 const recent = ref<AuthorizationDecision[]>([])
 const saving = ref<boolean>(false)
+const budget = ref<string>('')
+
+const budgetWrong = computed<boolean>(() => budgetOf(budget.value) === undefined)
 
 const dirty = computed<boolean>(() => current.value !== null && draft.value !== null && JSON.stringify(editable(current.value)) !== JSON.stringify(draft.value))
 const usage = computed<number>(() => {
@@ -38,12 +41,20 @@ const usage = computed<number>(() => {
 
 let timer: number | undefined
 
+/**
+ * Start editing from what is saved.
+ */
+function edit(engagement: Engagement): void {
+  draft.value = editable(engagement)
+  budget.value = String(engagement.daily_budget ?? '')
+}
+
 async function load(): Promise<void> {
   try {
     const [engagement, decisions] = await Promise.all([engagementApi.get(), engagementApi.decisions(undefined, 8)])
 
-    if (!dirty.value) {
-      draft.value = editable(engagement)
+    if (!dirty.value && !budgetWrong.value) {
+      edit(engagement)
     }
 
     current.value = engagement
@@ -54,7 +65,7 @@ async function load(): Promise<void> {
 }
 
 async function save(): Promise<void> {
-  if (!draft.value) {
+  if (!draft.value || budgetWrong.value) {
     return
   }
 
@@ -62,7 +73,7 @@ async function save(): Promise<void> {
 
   try {
     current.value = await engagementApi.update(draft.value)
-    draft.value = editable(current.value)
+    edit(current.value)
     ui.notify(t('workspace.engagement.saved', { version: current.value.policy_version }))
   } catch (error) {
     ui.fail(error)
@@ -72,10 +83,14 @@ async function save(): Promise<void> {
 }
 
 function budgetInput(event: Event): void {
-  if (draft.value) {
-    const value = Number((event.target as HTMLInputElement).value)
+  const field = event.target as HTMLInputElement
 
-    draft.value.daily_budget = Number.isFinite(value) && value >= 1 ? Math.round(value) : null
+  budget.value = field.value
+
+  const value = budgetOf(field.value)
+
+  if (draft.value && value !== undefined) {
+    draft.value.daily_budget = value
   }
 }
 
@@ -85,6 +100,7 @@ const stop = realtime.on('engagement.updated', () => {
 
 watch(() => workspace.ready, () => {
   draft.value = null
+  budget.value = ''
   void load()
 }, { immediate: true })
 
@@ -122,8 +138,9 @@ onBeforeUnmount(() => {
           <strong>{{ t('workspace.engagement.budget') }}</strong>
           <small>{{ t('workspace.engagement.used', { used: current.today.used.toLocaleString() }) }}<template v-if="current.daily_budget"> / {{ current.daily_budget.toLocaleString() }}</template></small>
         </span>
-        <input class="p-engagement__number" type="number" min="1" :value="draft.daily_budget ?? ''" :placeholder="t('workspace.engagement.noLimit')" :aria-label="t('workspace.engagement.budget')" @input="budgetInput" />
+        <input class="p-engagement__number" type="text" inputmode="numeric" autocomplete="off" :value="budget" :aria-invalid="budgetWrong || undefined" :placeholder="t('workspace.engagement.noLimit')" :aria-label="t('workspace.engagement.budget')" @input="budgetInput" />
       </div>
+      <p v-if="budgetWrong" class="p-engagement__wrong" role="alert">{{ t('workspace.engagement.budgetWrong') }}</p>
       <div v-if="current.daily_budget" class="p-engagement__meter" :aria-hidden="true"><span :style="{ width: `${usage * 100}%` }" /></div>
 
       <div class="p-engagement__row">
@@ -171,8 +188,8 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="p-engagement__actions">
-        <PButton variant="ghost" size="sm" :disabled="!dirty || saving" @click="draft = editable(current)">{{ t('workspace.engagement.discard') }}</PButton>
-        <PButton variant="accent" size="sm" :disabled="!dirty || saving" @click="save">{{ saving ? t('workspace.engagement.saving') : t('workspace.engagement.save') }}</PButton>
+        <PButton variant="ghost" size="sm" :disabled="(!dirty && !budgetWrong) || saving" @click="edit(current)">{{ t('workspace.engagement.discard') }}</PButton>
+        <PButton variant="accent" size="sm" :disabled="!dirty || budgetWrong || saving" @click="save">{{ saving ? t('workspace.engagement.saving') : t('workspace.engagement.save') }}</PButton>
       </div>
 
       <div v-if="recent.length" class="p-engagement__log">

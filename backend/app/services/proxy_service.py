@@ -19,6 +19,7 @@ from app.models import AnnotationKind, FlowKind, FlowSource, ProxyFlow
 from app.repositories import AnnotationMarkRepository, AnnotationRepository, FlowFilter, ProxyFlowRepository, WsSessionRepository
 from app.runtime.flows import BodyContent, body_content, detail, flow_values, summary
 from app.runtime.replay import ReplayCall, perform, start_exchange
+from app.runtime.engagement import scope_checked
 from app.runtime.safety import SafetyRuntime, refuse_if_halted
 from app.schemas.proxy import BodyPart, FlowClearResult, FlowDetail, FlowSummary, HostSummary, ReplayRequest
 from app.services.annotations import SavedViewService
@@ -281,16 +282,17 @@ class ProxyService(BaseService):
         if not extract_host(url):
             raise InvalidValueError('The URL names no valid host', details={'field': 'url'})
 
-        if not workspace.scope.allows(url):
-            raise ScopeViolationError(workspace.scope.refused_name(url), workspace.name)
+        async with scope_checked(self.engagement, workspace, 'replay', url):
+            if not workspace.scope.allows(url):
+                raise ScopeViolationError(workspace.scope.refused_name(url), workspace.name)
 
-        named = next((value for name, value in payload.headers if name.strip().lower() == 'host' and not workspace.scope.covers_host(host_of(value) or value)), None)
+            named = next((value for name, value in payload.headers if name.strip().lower() == 'host' and not workspace.scope.covers_host(host_of(value) or value)), None)
 
-        if named is not None:
-            raise ScopeViolationError(named, workspace.name)
+            if named is not None:
+                raise ScopeViolationError(named, workspace.name)
 
-        if await resolved_refusal(workspace.scope, extract_host(url)):
-            raise ScopeViolationError(extract_host(url) or url, workspace.name)
+            if await resolved_refusal(workspace.scope, extract_host(url)):
+                raise ScopeViolationError(extract_host(url) or url, workspace.name)
 
         if self.engagement is not None:
             await self.engagement.authorize(workspace, 'replay', url, count=1)

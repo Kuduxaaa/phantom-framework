@@ -5,6 +5,8 @@
 
 import type { DayName, Engagement, EngagementRules, EngagementWindow } from '@/api/types'
 
+const MAX_BUDGET = 100_000_000
+
 export const DAYS: DayName[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
 
 /**
@@ -26,6 +28,20 @@ export function editable(engagement: Engagement): EngagementRules {
     ends_on:        engagement.ends_on,
     daily_budget:   engagement.daily_budget,
   }
+}
+
+/**
+ * The daily budget a field holds: a whole number from 1, null for no
+ * limit when it is empty, undefined when it is neither.
+ */
+export function budgetOf(text: string): number | null | undefined {
+  const value = text.trim()
+
+  if (!value) {
+    return null
+  }
+
+  return /^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= MAX_BUDGET ? Number(value) : undefined
 }
 
 /**

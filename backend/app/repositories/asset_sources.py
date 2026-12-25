@@ -26,6 +26,7 @@ FLOW_COLUMNS = (
     ProxyFlow.status_code,
     ProxyFlow.mime_type,
     ProxyFlow.kind,
+    ProxyFlow.source,
     ProxyFlow.response_headers,
     ProxyFlow.created_at,
 )

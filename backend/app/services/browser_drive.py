@@ -30,6 +30,7 @@ from app.core.scope import extract_host
 from app.core.scope_resolve import resolved_refusal
 from app.models import BrowserStep, Finding, ProxyFlow, SessionProfile, Workspace, current_workspace
 from app.runtime.browser_drive import MAIN, BrowserDriveRuntime, Seat
+from app.runtime.engagement import scope_checked
 from app.runtime.safety import refuse_if_halted
 from app.repositories.reach import own_policy
 from app.schemas.browser_drive import (
@@ -433,8 +434,9 @@ class BrowserDriveService(BaseService):
         url = own_url(payload.url)
         workspace = await self.workspace()
 
-        if in_agent_call() and (not workspace.scope.allows(url) or await resolved_refusal(workspace.scope, extract_host(url))):
-            raise ScopeViolationError(extract_host(url), workspace.name)
+        async with scope_checked(self.container.engagement, workspace, 'browse', url):
+            if in_agent_call() and (not workspace.scope.allows(url) or await resolved_refusal(workspace.scope, extract_host(url))):
+                raise ScopeViolationError(extract_host(url), workspace.name)
 
         seat = await self._seat(name, create=True)
 
@@ -700,8 +702,9 @@ class BrowserDriveService(BaseService):
 
         workspace = await self.workspace()
 
-        if not workspace.scope.allows(url):
-            raise ScopeViolationError(extract_host(url), workspace.name)
+        async with scope_checked(self.container.engagement, workspace, 'browse', url):
+            if not workspace.scope.allows(url):
+                raise ScopeViolationError(extract_host(url), workspace.name)
 
         name = f'{PROOF_SESSION} {finding_id}'
 

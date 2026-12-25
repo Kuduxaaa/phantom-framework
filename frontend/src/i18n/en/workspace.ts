@@ -72,6 +72,7 @@ const workspace = {
     budget:       'Daily request budget',
     used:         '{used} sent today',
     noLimit:      'No limit',
+    budgetWrong:  'Use a whole number from 1, or leave it empty for no limit.',
     timezone:     'Time zone',
     dates:        'Engagement dates',
     startsOn:     'First day',

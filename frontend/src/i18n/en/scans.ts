@@ -7,6 +7,7 @@ const scans = {
     title:        'New scan',
     description:  'Paste an address and go. Scan only what you own or are allowed to test.',
     address:      'Address',
+    addressWrong: '{address} is not a web address. Use a host such as example.com, or a full http:// or https:// address.',
     addressHint:  'The scan stays on this site. A new host is added to Targets by itself.',
     where:        'Where to run',
     whereHint:    'An execution environment runs the scan in its own network, within the networks it is approved for.',

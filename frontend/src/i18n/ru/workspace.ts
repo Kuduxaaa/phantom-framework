@@ -74,6 +74,7 @@ const workspace: WorkspaceMessages = {
     budget:       'Дневной лимит запросов',
     used:         'Сегодня отправлено: {used}',
     noLimit:      'Без лимита',
+    budgetWrong:  'Укажите целое число от 1 или оставьте поле пустым: тогда лимита нет.',
     timezone:     'Часовой пояс',
     dates:        'Даты проекта',
     startsOn:     'Первый день',

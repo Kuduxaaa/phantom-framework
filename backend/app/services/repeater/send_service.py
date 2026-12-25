@@ -39,6 +39,7 @@ from app.repositories import ProxyFlowRepository
 from app.runtime.flows import detail, flow_values, summary
 from app.runtime.intruder.checks import Destinations, normalized
 from app.runtime.replay import ReplayCall, perform, start_exchange
+from app.runtime.engagement import scope_checked
 from app.runtime.safety import refuse_if_halted
 from app.schemas.repeater import CancelResult, SendRequest, SendResult
 from app.services.capture import CaptureService
@@ -173,13 +174,14 @@ class RepeaterSendService(RepeaterAccess):
         if profile is not None:
             request = replace(request, headers=apply_profile(request.headers, request.host, wire_target(request.url), profile[1]))
 
-        self.refuse(workspace, request, agent)
+        async with scope_checked(self.runtime.engagement, workspace, 'repeater', request.url):
+            self.refuse(workspace, request, agent)
 
-        if await resolved_refusal(workspace.scope, request.host):
-            raise ScopeViolationError(request.host, workspace.name)
+            if await resolved_refusal(workspace.scope, request.host):
+                raise ScopeViolationError(request.host, workspace.name)
 
         if self.runtime.engagement is not None:
-            await self.runtime.engagement.authorize(workspace, 'repeater', request.host, count=1)
+            await self.runtime.engagement.authorize(workspace, 'repeater', request.url, count=1)
 
         call = ReplayCall(
             method           = request.method,

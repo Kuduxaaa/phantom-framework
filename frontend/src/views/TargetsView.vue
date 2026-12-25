@@ -32,6 +32,7 @@ const { view, group } = useShellPlace()
 const { id, open } = useRouteObject('/targets', {
   exists: (targetId) => targets.byId(targetId) !== undefined,
   ready:  () => targets.ready,
+  missing: (targetId) => `Target ${targetId} was not found`,
 })
 
 watch(id, (next) => targets.setActive(next), { immediate: true })

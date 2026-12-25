@@ -12,16 +12,18 @@ the middle of a day keeps counting from where it was.
 
 import asyncio
 
+from contextlib import asynccontextmanager
 from datetime import date, datetime, timezone
-from typing import Any, Callable, Dict, Optional, Set
+from typing import Any, AsyncIterator, Callable, Dict, Optional, Set
 
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.agents.context import current_principal
 from app.core.engagement import EngagementRules, Refusal, rules_from
-from app.core.exceptions import ApprovalRequiredError, EngagementRefusedError
-from app.core.scope import extract_host
+from app.core.exceptions import ApprovalRequiredError, EngagementRefusedError, ScopeViolationError
+from app.core.scope import DEFAULT_PORTS, extract_host, extract_port
+from app.core.scope_patterns import join_port
 from app.models import AuthorizationDecision, EngagementUsage, Workspace
 from app.runtime.safety import EngagementHaltedError, SafetyRuntime
 from app.services.agent_approvals import gate
@@ -33,6 +35,39 @@ FLUSH_SECONDS = 5.0
 DECISIONS_KEPT = 50_000
 
 PRUNE_EVERY = 500
+
+
+def destination(address: Optional[str]) -> Optional[str]:
+    """
+    What the decision log calls an address: its host, with the port unless
+    it is a web default.
+    """
+
+    host = extract_host(address) if address else None
+
+    if not host:
+        return None
+
+    port = extract_port(address)
+
+    return join_port(host, None if port in DEFAULT_PORTS.values() else port)
+
+
+@asynccontextmanager
+async def scope_checked(engagement: Optional['EngagementRuntime'], workspace: Workspace, operation: str, address: str) -> AsyncIterator[None]:
+    """
+    Around the scope checks of active work: a refusal joins the decision
+    log, next to those of the engagement rules, and is raised on.
+    """
+
+    try:
+        yield
+
+    except ScopeViolationError as error:
+        if engagement is not None:
+            await engagement.record(workspace, operation, address, Refusal(error.code, error.message))
+
+        raise
 
 
 class EngagementRuntime:
@@ -198,7 +233,7 @@ class EngagementRuntime:
                     actor          = 'agent' if agent else 'user',
                     agent_id       = principal.agent_id if agent else None,
                     operation      = operation,
-                    host           = (extract_host(host) if host else None) or None,
+                    host           = destination(host),
                     policy_version = workspace.policy_version or 1,
                     outcome        = 'refused' if refused else 'allowed',
                     reason         = refused.code if refused else None,

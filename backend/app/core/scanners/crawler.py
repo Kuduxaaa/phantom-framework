@@ -112,6 +112,7 @@ class Crawler:
         self._api_documents = 0
 
         self._visited: Set[str] = set()
+        self._answered = 0
         self._seen_params: Set[tuple] = set()
         self._injection_paths: List[str] = []
         self._forms: List[Dict[str, Any]] = []
@@ -192,6 +193,7 @@ class Crawler:
                 if response.get('error') or status == 0 or status >= 400:
                     continue
 
+                self._answered += 1
                 self._extract_params(url)
 
                 content_type = self._get_header(response, 'content-type').lower()
@@ -253,7 +255,8 @@ class Crawler:
         self._extract_form_params()
 
         return {
-            'pages_crawled': len(self._visited),
+            'pages_crawled': self._answered,
+            'addresses_tried': len(self._visited),
             'parameters': len(self._seen_params),
             'forms_found': len(self._forms),
             'api_documents': self._api_documents,

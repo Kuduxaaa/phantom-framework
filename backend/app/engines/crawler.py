@@ -56,13 +56,14 @@ class CrawlerEngine(Engine):
 
         await context.progress(self.name, result['pages_crawled'], result['pages_crawled'])
         await context.log(
-            f'Crawled {result["pages_crawled"]} pages, found {result["parameters"]} parameters '
+            f'Crawled {result["pages_crawled"]} pages of {result["addresses_tried"]} addresses tried, found {result["parameters"]} parameters '
             f'and {result["forms_found"]} forms'
             + (f'; read {result["api_documents"]} API description(s)' if result.get('api_documents') else '')
         )
 
         return {
             'pages_crawled': result['pages_crawled'],
+            'addresses_tried': result['addresses_tried'],
             'parameters':    result['parameters'],
             'forms':         result['forms_found'],
             'endpoints':     len(endpoints),

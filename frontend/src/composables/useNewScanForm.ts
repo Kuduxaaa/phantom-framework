@@ -210,6 +210,11 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
 
   const host = computed<string>(() => hostOfUrl(url.value))
 
+  /**
+   * Something is typed that is no address, once past the scheme.
+   */
+  const wrongAddress = computed<boolean>(() => host.value === '' && !/^(?:h|ht|htt|https?|https?:\/{0,2})?$/i.test(url.value.trim()))
+
   const researches = computed<boolean>(() => selectedEngines.value.includes('research') && !environment.value)
 
   /**
@@ -360,6 +365,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     tags,
     depth,
     maxPages,
+    wrongAddress,
     concurrency,
     followRedirects,
     recordHistory,

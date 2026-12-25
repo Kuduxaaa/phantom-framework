@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from app.core.agents.presets import FULL_ACCESS
 from tests.agent_support import issue_token
 from tests.annotations_support import target
-from tests.intruder_support import action, create, get, template, target_server, wait_for
+from tests.intruder_support import action, attacks_url, create, get, template, target_server, values, wait_for
 from tests.repeater_support import target_tab
 from tests.test_agent_permissions import call
 
@@ -68,8 +68,35 @@ def test_active_testing_off_refuses_and_records(client: TestClient, workspace: d
     rows = decisions(client)
 
     assert [(row['operation'], row['outcome'], row['reason']) for row in rows[:2]] == [('repeater', 'allowed', None), ('repeater', 'refused', 'active_testing_off')]
-    assert rows[0]['actor'] == 'user' and rows[0]['host'] == '127.0.0.1' and rows[0]['policy_version'] > rows[1]['policy_version']
+    assert rows[0]['actor'] == 'user' and rows[0]['host'] == f'127.0.0.1:{server.port}' and rows[0]['policy_version'] > rows[1]['policy_version']
     assert [row['outcome'] for row in decisions(client, outcome='refused')] == ['refused']
+
+
+def test_scope_refusals_join_the_decision_log(client: TestClient, workspace: dict) -> None:
+    """
+    A Repeater send, a scan and an attack the scope refuses are listed
+    with the address and port they asked for, and count nothing.
+    """
+
+    with target_server() as server:
+        tab = target_tab(client, server)
+        target_id = target(client, '127.0.0.1')['id']
+        attack = create(client, server, template=template('/§a§'), payload_sets=[values('x')])
+        client.patch('/api/v1/workspace', json={'scope_enabled': True, 'scope_rules': {'in': ['127.0.0.1:1'], 'out': []}})
+
+        address = f'127.0.0.1:{server.port}'
+        answers = [
+            client.post(f'/api/v1/repeater/tabs/{tab["id"]}/send'),
+            client.post('/api/v1/scans', json={'target_id': target_id, 'url': f'http://{address}/', 'config': {'engines': ['crawler']}}),
+            client.post(f'{attacks_url()}/{attack["id"]}/start'),
+        ]
+
+        assert [answer.json()['error']['code'] for answer in answers] == ['out_of_scope'] * 3
+        assert not server.received
+
+    rows = decisions(client, outcome='refused')
+
+    assert [(row['operation'], row['host'], row['reason']) for row in rows] == [(name, address, 'out_of_scope') for name in ('attack', 'scan', 'repeater')]
 
 
 def test_windows_refuse_outside_their_hours(client: TestClient, workspace: dict) -> None:

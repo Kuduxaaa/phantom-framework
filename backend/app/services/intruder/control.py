@@ -21,6 +21,7 @@ from app.core.redaction import in_agent_call
 from app.core.scope_patterns import join_port
 from app.models import AttackStatus
 from app.runtime.intruder import IntruderRuntime
+from app.runtime.engagement import scope_checked
 from app.runtime.safety import refuse_if_halted
 from app.schemas.intruder import AttackRead
 from app.services.intruder.attack_service import AttackService
@@ -87,8 +88,11 @@ class AttackControl(AttackService):
 
             workspace = await self.workspace.get()
 
-            if not workspace.scope.covers_host(join_port(attack.host, attack.port)):
-                raise ScopeViolationError(attack.host, workspace.name)
+            address = join_port(attack.host, attack.port)
+
+            async with scope_checked(self.runtime.engagement, workspace, 'attack', address):
+                if not workspace.scope.covers_host(address):
+                    raise ScopeViolationError(address, workspace.name)
 
             compiled = await self.compiler.compile(config_of(attack))
             total = compiled.total
@@ -104,7 +108,7 @@ class AttackControl(AttackService):
                 )
 
             if self.runtime.engagement is not None:
-                await self.runtime.engagement.authorize(workspace, 'attack', attack.host)
+                await self.runtime.engagement.authorize(workspace, 'attack', address)
 
             values = {'total': total, 'error': None, 'finished_at': None}
 

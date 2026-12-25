@@ -101,6 +101,13 @@
   text-align: right;
 }
 
+.p-engagement__wrong {
+  margin: 0;
+  font-size: var(--t-xs);
+  color: var(--err);
+  text-align: right;
+}
+
 .p-engagement__select {
   max-width: 220px;
 }

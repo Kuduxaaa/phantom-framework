@@ -6,6 +6,7 @@ rebuild and scope state.
 
 from fastapi.testclient import TestClient
 
+from app.models import FlowSource
 from tests.annotations_support import seed_flows
 from tests.assets_support import assets_url, by_key, detail, scoped_workspace, shop_flows, sync
 from tests.comparer_support import call
@@ -35,6 +36,23 @@ def test_sync_derives_typed_assets_from_flows(client: TestClient) -> None:
     assert users['value'] == 'GET https://api.shop.test/users/{id}' and 'secret' not in str(assets)
     assert assets['technology php']['attributes']['versions'] == ['8.2.1']
     assert all(item['review'] == 'discovered' for item in assets.values())
+
+
+def test_paths_a_scan_only_guessed_are_no_endpoints(client: TestClient) -> None:
+    """
+    A path a scan tried is an endpoint once something answers there; the
+    same 404 seen by the proxy was asked for by the application and stays.
+    """
+
+    seed_flows(client, [
+        {'host': 'api.shop.test', 'path': '/.dummy', 'source': FlowSource.SCAN, 'status_code': 404},
+        {'host': 'api.shop.test', 'path': '/silent', 'source': FlowSource.SCAN, 'status_code': None},
+        {'host': 'api.shop.test', 'path': '/config', 'source': FlowSource.SCAN, 'status_code': 401},
+        {'host': 'api.shop.test', 'path': '/stale-link', 'status_code': 404},
+    ])
+    sync(client)
+
+    assert {key.rpartition('/')[2] for key in by_key(client) if key.startswith('endpoint')} == {'config', 'stale-link'}
 
 
 def test_sync_is_idempotent_and_incremental(client: TestClient) -> None:

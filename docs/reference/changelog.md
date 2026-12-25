@@ -9,6 +9,24 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **A wrong daily budget never lifts the limit.** A negative number, zero
+  or text in Daily request budget is refused with the reason, and the saved
+  limit stays; before, it was saved as no limit.
+- **Scope refusals are in the decision log.** A Repeater send, scan, attack,
+  replay or browser visit the scope refuses is listed under Recent
+  decisions, and every row names the port.
+- **Guessed paths are no longer endpoints.** A path a scan or an attack
+  tried that answered 404 or 410, or not at all, stays out of Discovered.
+  Rebuild the inventory once to drop those already there.
+- **A scanned target shows its endpoints at once.** The target page reads new
+  traffic into the inventory itself instead of waiting for a visit to
+  Discovered.
+- **A finding on another host is pointed out.** Record finding says when the
+  affected address does not belong to the chosen target.
+- **Smaller fixes.** Pages crawled counts the pages that answered, with the
+  addresses tried beside it; the open proxy tool stays in the address; New
+  scan says why an address is not accepted; an unknown target says so; an
+  attack named after its request follows it.
 - **The assistant tests behind the login without the password.** It replays
   a captured authenticated request, and Phantom restores the real session
   for it, so it checks authenticated endpoints, broken object access (IDOR)

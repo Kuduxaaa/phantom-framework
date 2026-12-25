@@ -1,6 +1,7 @@
 /**
  * The endpoints known for a target, read page by page from the asset
- * inventory, and again when a scan of it ends.
+ * inventory, and again once the inventory has read what was captured since
+ * (nothing else does after a scan, so a scanned target would look empty).
  */
 
 import { computed, ref, watch, type Ref } from 'vue'
@@ -63,7 +64,23 @@ export function useTargetSurface(target: Ref<Target>) {
     }
   }
 
-  watch(() => [target.value.id, scans.items.filter((scan) => scan.target_id === target.value.id && scan.completed_at).length], () => void load(), { immediate: true })
+  async function refresh(): Promise<void> {
+    const asked = target.value.id
+
+    await load()
+
+    try {
+      const synced = await assetsApi.sync()
+
+      if (asked === target.value.id && synced.flows_read) {
+        await load()
+      }
+    } catch {
+      return
+    }
+  }
+
+  watch(() => [target.value.id, scans.items.filter((scan) => scan.target_id === target.value.id && scan.completed_at).length], () => void refresh(), { immediate: true })
 
   return { origins, total, state, cut, load }
 }

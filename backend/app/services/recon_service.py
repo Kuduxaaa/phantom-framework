@@ -21,6 +21,7 @@ from app.core.scope_patterns import join_port
 from app.models import FindingStatus, ReconRun, ReconStatus
 from app.repositories import ReconRunRepository
 from app.runtime.recon import EVENT, STEPS, ReconRuntime
+from app.runtime.engagement import scope_checked
 from app.runtime.safety import refuse_if_halted
 from app.schemas.finding import FindingCreate, FindingUpdate
 from app.schemas.recon import ReconCreate, ReconFindingCreate, ReconFindingRead, ReconRead, ReconSummary
@@ -103,8 +104,9 @@ class ReconService(BaseService):
         workspace = await WorkspaceService(self.session, self.bus).get()
         host, port = host_and_port(payload.host)
 
-        if not workspace.scope.covers_host(join_port(host, port)):
-            raise ScopeViolationError(host, workspace.name)
+        async with scope_checked(self.runtime.engagement, workspace, 'scan', join_port(host, port)):
+            if not workspace.scope.covers_host(join_port(host, port)):
+                raise ScopeViolationError(host, workspace.name)
 
         async with self.runtime.lock:
             if await self.runs.running() >= MAX_RUNNING:

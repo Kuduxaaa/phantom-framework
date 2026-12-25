@@ -159,7 +159,7 @@ export const assetsApi = {
   update: (id: number, input: { review?: AssetReview; custom_fields?: Record<string, string>; note?: string | null; ownership?: string; ownership_method?: string | null; ownership_note?: string | null }) =>
     http.patch<AssetDetail>(`/assets/${id}`, input),
   remove: (id: number) => http.delete(`/assets/${id}`),
-  sync: () => http.post<{ created: number; pending_flows: number }>(`/assets/sync`),
+  sync: () => http.post<{ created: number; flows_read: number; pending_flows: number }>(`/assets/sync`),
   graph: (query: AssetGraphQuery = {}) => http.get<AssetGraph>(`/assets/graph`, { ...query }),
   graphViews: () => http.get<GraphView[]>(`/assets/graph/views`),
   saveGraphView: (input: { name: string; state: GraphViewState }) => http.post<GraphView>(`/assets/graph/views`, input),
