@@ -197,6 +197,25 @@ def test_allowed_without_asking_skips_the_approval(client):
     assert notes_of(client) == ['Auto note']
 
 
+def test_asking_first_overrules_what_a_full_access_model_may_do(client):
+    install(client, [call('note_create', title='Asked note'), final()])
+    provider = create_provider(client)
+
+    set_grants(client, provider['id'], preset='full_access', auto_approve=['notes.create'])
+
+    chat = conversation(client, provider)
+    client.patch(f'{BRIDGE}/conversations/{chat["id"]}', json={'bypass_approvals': False})
+    send(client, chat['id'], 'write a note')
+    pending = wait_for(lambda: [row for row in approvals(client) if row['state'] == 'pending'])
+
+    assert notes_of(client) == []
+
+    client.post(f'{BRIDGE}/approvals/{pending[0]["id"]}', json={'decision': 'approve'})
+    wait_for(lambda: task_done(client))
+
+    assert notes_of(client) == ['Asked note']
+
+
 def test_scope_changes_follow_the_grants(client):
     adapter = install(client, [call('workspace_update', scope_out=['blocked.test']), final()])
     provider = create_provider(client)

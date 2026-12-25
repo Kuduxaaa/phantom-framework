@@ -54,6 +54,33 @@ function remember(id: number | null): void {
   }
 }
 
+const ASK_KEY = 'phantom.agent.ask'
+
+/**
+ * The user turned "Runs without asking" off last time, so new
+ * conversations ask as well, until it is turned on for a new one. Always
+ * allow, in one conversation, does not change that.
+ */
+function asksByChoice(): false | null {
+  try {
+    return localStorage.getItem(ASK_KEY) === '1' ? false : null
+  } catch {
+    return null
+  }
+}
+
+function keepChoice(bypass: boolean): void {
+  try {
+    if (bypass) {
+      localStorage.removeItem(ASK_KEY)
+    } else {
+      localStorage.setItem(ASK_KEY, '1')
+    }
+  } catch {
+    return
+  }
+}
+
 export const useAgentConversationsStore = defineStore('agentConversations', () => {
   const items = ref<Conversation[]>([])
   const archived = ref<Conversation[]>([])
@@ -65,7 +92,7 @@ export const useAgentConversationsStore = defineStore('agentConversations', () =
   const activeId = ref<number | null>(null)
   const draftAgentId = ref<string | null>(null)
   const draftModel = ref<string | null>(null)
-  const draftChoice = ref<boolean | null>(null)
+  const draftChoice = ref<boolean | null>(asksByChoice())
 
   const workspace = useWorkspaceStore()
   const roster = useAgentRosterStore()
@@ -81,20 +108,23 @@ export const useAgentConversationsStore = defineStore('agentConversations', () =
 
   /**
    * Whether a new conversation runs without asking: the user's choice for
-   * it, else on for a model that was given everything.
+   * it (asking is kept for the next ones), else on for a model that was
+   * given everything.
    */
   const draftBypass = computed<boolean>({
     get: () => draftChoice.value ?? providers.items.some((item) => item.agent_id === agentId.value && item.preset === 'full_access'),
     set: (value) => {
       draftChoice.value = value
+      keepChoice(value)
     },
   })
 
   /**
-   * Back to what the model's access says, for the next new conversation.
+   * Back to the kept choice, else what the model's access says, for the
+   * next new conversation.
    */
   function resetDraft(): void {
-    draftChoice.value = null
+    draftChoice.value = asksByChoice()
   }
 
   /**
@@ -187,6 +217,11 @@ export const useAgentConversationsStore = defineStore('agentConversations', () =
   async function update(id: number, input: ConversationUpdate): Promise<void> {
     try {
       upsert(await bridgeApi.updateConversation(id, input))
+
+      if (input.bypass_approvals === false) {
+        keepChoice(false)
+        resetDraft()
+      }
     } catch (error) {
       ui.fail(error)
     }

@@ -5,18 +5,31 @@
  * default asks for each call; Bypass runs what the agent is granted at
  * once, scans and attacks included. Scope, engagement limits and the
  * emergency stop hold either way. It is kept per conversation; a new one
- * starts by asking, unless the model was given everything.
+ * starts by asking, unless the model was given everything and the user
+ * has not chosen to be asked.
  */
 
 import { computed } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import { DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from '@/components/ui/dropdown-menu'
-import { t } from '@/i18n'
+import { t, tn } from '@/i18n'
 import { useAgentConversationsStore } from '@/stores/agentConversations'
+import { useProvidersStore } from '@/stores/providers'
 
 const conversations = useAgentConversationsStore()
+const providers = useProvidersStore()
 
 const bypass = computed<boolean>(() => (conversations.active ? conversations.active.bypass_approvals === true : conversations.draftBypass))
+
+/**
+ * What the model may still do in "Ask first": the calls the user allowed
+ * for good in its settings. A model given everything has none.
+ */
+const standing = computed<number>(() => {
+  const provider = providers.items.find((item) => item.agent_id === conversations.agentId)
+
+  return provider && provider.preset !== 'full_access' ? provider.auto_approve.length : 0
+})
 
 const MODES = [
   { key: 'ask',    on: false },
@@ -43,7 +56,7 @@ function choose(on: boolean): void {
       <DropdownMenuItem v-for="mode in MODES" :key="mode.key" @select="choose(mode.on)">
         <span class="p-mode__text">
           <strong>{{ t(`agent.mode.${mode.key}`) }}</strong>
-          <span>{{ t(`agent.mode.${mode.key}Hint`) }}</span>
+          <span>{{ t(`agent.mode.${mode.key}Hint`) }}{{ !mode.on && standing ? ` ${tn('agent.mode.standing', standing)}` : '' }}</span>
         </span>
         <PIcon v-if="mode.on === bypass" name="check" :size="14" />
       </DropdownMenuItem>

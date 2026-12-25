@@ -9,6 +9,12 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **Ask first asks.** With a model that was given everything, a conversation
+  set to Ask first still ran the calls allowed for good in its settings. It
+  now waits for every one, and new conversations keep asking once you chose
+  so. For other models the menu says how many kinds of calls are exempt.
+- **Agents can say why a severity was chosen** when they record a finding,
+  not only when they update it.
 - **Re-test sends the finding's request again.** It says whether the recorded
   proof came back, links to the new request and keeps the outcome in History.
   A new scan of the target is a separate item, Scan the target again.

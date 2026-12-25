@@ -259,10 +259,12 @@ def test_workspace_target_finding_workflow_matches_rest(client: TestClient) -> N
         target_id    = target['id'],
         title        = 'Reflected XSS',
         severity     = 'high',
+        severity_rationale = 'Runs script in the session of whoever opens the link.',
         affected_url = 'http://127.0.0.1/search?q=x',
     )
 
     assert finding['status'] == 'new'
+    assert finding['severity_rationale'].startswith('Runs script')
     assert finding['target_identifier'] == '127.0.0.1'
 
     listed = tool(client, 'finding_list', severity=['high'], status=['new'])

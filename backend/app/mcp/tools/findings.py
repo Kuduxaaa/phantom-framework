@@ -131,6 +131,7 @@ def register(toolkit: Toolkit) -> None:
         cwe_id:             Annotated[Optional[str], Field(description='CWE id, e.g. "CWE-79".')] = None,
         cve_id:             Annotated[Optional[str], Field(description='CVE id, e.g. "CVE-2024-12345".')] = None,
         confidence:         Annotated[Optional[Literal['tentative', 'firm', 'certain']], Field(description='How sure the evidence is; default firm.')] = None,
+        severity_rationale: Annotated[Optional[str], Field(description='Why this severity: the evidence and impact it rests on.', max_length=100_000)] = None,
     ) -> Dict[str, Any]:
         """
         Record a finding manually on a target of the workspace.
@@ -157,6 +158,7 @@ def register(toolkit: Toolkit) -> None:
                 'cwe_id':             cwe_id,
                 'cve_id':             cve_id,
                 'confidence':         confidence,
+                'severity_rationale': severity_rationale,
             }.items()
             if value is not None
         })

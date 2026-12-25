@@ -32,6 +32,8 @@ from typing import Any, Callable, List, Optional, Tuple
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.agents.providers.types import ChatMessage, ChatRequest, ToolSpec
+from app.core.agents.permissions import GrantSet
+from app.core.agents.presets import matching_preset
 from app.core.bridge.plan import PLAN_DESCRIPTION, PLAN_FUNCTION, PLAN_SCHEMA
 from app.core.bridge.protocol import Delivery, MessageType
 from app.core.events import Event, EventBus
@@ -75,6 +77,25 @@ HARD_WRAPUP_NOTE = (
 )
 
 MAX_EMPTY_ANSWERS = 2
+
+
+def standing(token: Any, conversation: Any, role: Any) -> List[str]:
+    """
+    The calls the user allowed for good, which run in a conversation that
+    asks first.
+
+    A model given everything runs without asking by default, so its user
+    chose to be asked in this conversation, and nothing is exempt. Team
+    and scan work keeps the exemptions: nobody made that choice there.
+    """
+
+    kept = list(token.auto_approve or [])
+    chosen = role is None and conversation.team_run_id is None and conversation.scan_id is None
+
+    if chosen and not conversation.bypass_approvals and matching_preset(GrantSet.parse(token.grants or {})) == 'full_access':
+        return []
+
+    return kept
 
 
 def wrapup_note(elapsed: int) -> str:
@@ -355,7 +376,7 @@ class Turn:
             task_id      = task_id,
             lease_id     = lease_id,
             provider     = provider.display_name,
-            auto_approve = list(token.auto_approve or []),
+            auto_approve = standing(token, conversation, role),
             offered      = offered_map(capabilities),
             role         = role,
         )
