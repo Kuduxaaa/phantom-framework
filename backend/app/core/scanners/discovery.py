@@ -14,6 +14,21 @@ from urllib.parse import urlparse
 
 QUOTED = re.compile(r"""(["'`])((?:https?://[A-Za-z0-9.\-:]+)?/[A-Za-z0-9_\-./~%]*(?:\?[A-Za-z0-9_\-.~%=&]*)?)\1""")
 
+ADDRESS = r"""((?:https?://[A-Za-z0-9.\-:]+)?/[A-Za-z0-9_\-./~%]*[A-Za-z0-9_\-~%])"""
+
+BASES = (
+    re.compile(r"""\b(?:fetch|axios(?:\.[a-z]+)?|request|ajax)\(\s*["']""" + ADDRESS + r"""["']\s*\+"""),
+    re.compile(r"""\b(?:fetch|axios(?:\.[a-z]+)?|request|ajax)\(\s*`""" + ADDRESS + r"""\$\{"""),
+    re.compile(r"""\.open\(\s*[^,()]{1,40},\s*["']""" + ADDRESS + r"""["']\s*\+"""),
+    re.compile(r"""\b(?:base_?(?:url|path)|api_?(?:url|base|root|prefix|path)|(?:url|api)_?prefix)["']?\s*[:=]\s*["'`]""" + ADDRESS + r"""/?["'`]""", re.IGNORECASE),
+)
+"""
+Where a script names the address its API calls start with: the literal a
+request function joins its argument to, or a setting such as `baseURL`.
+"""
+
+MAX_BASES = 3
+
 API_DOCUMENTS = ('/openapi.json', '/swagger.json', '/v3/api-docs')
 
 MAX_SCRIPT_PATHS = 200
@@ -23,14 +38,42 @@ MAX_API_PATHS = 500
 ASSET_SUFFIXES = ('.png', '.jpg', '.jpeg', '.gif', '.svg', '.ico', '.webp', '.css', '.woff', '.woff2', '.ttf', '.map', '.mp4', '.mp3')
 
 
+def script_bases(body: str, origin: str) -> List[str]:
+    """
+    The same-origin paths a script puts in front of the ones it calls:
+    `/api` of `fetch('/api' + path)` or of `baseURL: '/api'`.
+    """
+
+    found: List[str] = []
+
+    for pattern in BASES:
+        for match in pattern.finditer(body or ''):
+            value = match.group(1)
+
+            if value.startswith('http'):
+                parsed = urlparse(value)
+
+                if f'{parsed.scheme}://{parsed.netloc}' != origin:
+                    continue
+
+                value = parsed.path
+
+            if len(value) > 1 and '//' not in value and value not in found:
+                found.append(value)
+
+    return found[:MAX_BASES]
+
+
 def script_paths(body: str, origin: str) -> List[str]:
     """
     Same-origin paths written as string literals in a script: `/api/x`,
-    `"/route"`, or a full URL on `origin` (`scheme://host[:port]`).
-    Templated strings, protocol-relative URLs, other hosts and static
-    assets are left out.
+    `"/route"`, or a full URL on `origin` (`scheme://host[:port]`). When the
+    script joins its calls to a base, each path is given under it too,
+    since a literal may be a call or a client route. Templated strings,
+    protocol-relative URLs, other hosts and static assets are left out.
     """
 
+    bases = script_bases(body, origin)
     found: List[str] = []
     seen = set()
 
@@ -51,13 +94,17 @@ def script_paths(body: str, origin: str) -> List[str]:
         if len(value) < 2 or value.lower().split('?')[0].endswith(ASSET_SUFFIXES) or value in seen:
             continue
 
-        seen.add(value)
-        found.append(value)
+        under = [] if any(value == base or value.startswith(f'{base}/') for base in bases) else [f'{base}{value}' for base in bases]
+
+        for path in (value, *under):
+            if path not in seen:
+                seen.add(path)
+                found.append(path)
 
         if len(found) >= MAX_SCRIPT_PATHS:
             break
 
-    return found
+    return found[:MAX_SCRIPT_PATHS]
 
 
 def api_document(body: str) -> Optional[Dict[str, Any]]:

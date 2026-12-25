@@ -9,6 +9,10 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **The crawler follows API calls made through a base address.** When a
+  script calls `fetch('/api' + path)` or sets a `baseURL`, its paths are
+  also tried under that base, so the API of a single-page application is
+  found and its parameters are tested.
 - **A wrong daily budget never lifts the limit.** A negative number, zero
   or text in Daily request budget is refused with the reason, and the saved
   limit stays; before, it was saved as no limit.
