@@ -236,7 +236,7 @@ function record(): void {
           </div>
         </PTableStatus>
 
-        <PObservations v-if="workspace.ready" @recorded="(id) => findings.load().then(() => findings.inspect(id)).catch(ui.fail)" />
+        <PObservations v-if="workspace.ready" :query="query" @recorded="(id) => findings.load().then(() => findings.inspect(id)).catch(ui.fail)" />
       </div>
     </div>
   </PMainPanel>

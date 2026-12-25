@@ -16,9 +16,10 @@ import PSeverityMark from '@/components/atoms/PSeverityMark.vue'
 import { useUiStore } from '@/stores/ui'
 
 interface Props {
+  query?: string
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { query: '' })
 const emit = defineEmits<{ recorded: [id: number] }>()
 
 const router = useRouter()
@@ -29,7 +30,21 @@ const open = ref<string | null>(null)
 const busy = ref<boolean>(false)
 const answer = ref<{ bad: boolean; text: string } | null>(null)
 
-const waiting = computed<Observation[]>(() => (found.value?.items ?? []).filter((item) => item.finding_id === null))
+/**
+ * Whether a haystack matches the findings search, so the passive section
+ * narrows with the list above it instead of always showing.
+ */
+function matches(...parts: (string | null | undefined)[]): boolean {
+  const needle = props.query.trim().toLowerCase()
+
+  return !needle || parts.some((part) => (part ?? '').toLowerCase().includes(needle))
+}
+
+const waiting = computed<Observation[]>(() =>
+  (found.value?.items ?? []).filter((item) => item.finding_id === null && matches(item.title, item.host, item.kind, item.text)),
+)
+
+const showTokens = computed<boolean>(() => Boolean(found.value?.tokens.length) && matches('Signed tokens in use', 'jwt', 'token'))
 
 async function load(): Promise<void> {
   found.value = await observationsApi.list().catch(() => null)
@@ -76,7 +91,7 @@ onMounted(load)
 </script>
 
 <template>
-  <section v-if="found && (waiting.length || found.tokens.length)" class="p-observed">
+  <section v-if="found && (waiting.length || showTokens)" class="p-observed">
     <header>
       <h2>Already in your traffic</h2>
       <p>Spotted in the last {{ found.read.toLocaleString() }} requests. Nothing was sent.</p>
@@ -101,7 +116,7 @@ onMounted(load)
           <p><b>Fix.</b> {{ item.fix }}</p>
         </div>
       </li>
-      <li v-if="found.tokens.length">
+      <li v-if="showTokens">
         <div class="p-observed__row">
           <span class="p-observed__open"><PIcon name="lock" :size="14" /><span class="p-observed__title">Signed tokens in use</span><span class="p-observed__host" :class="{ 'is-bad': answer?.bad }">{{ answer?.text ?? 'Worth a try with secrets everybody knows. Stays on this machine.' }}</span></span>
           <PButton :disabled="busy" @click="tryTokens">Try them</PButton>
