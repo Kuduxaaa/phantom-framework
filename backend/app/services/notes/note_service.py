@@ -14,7 +14,7 @@ from app.models import Note
 from app.repositories import NoteFilter
 from app.schemas.notes import NoteCreate, NotePage, NoteRead, NoteRef, NoteUpdate, TemplateRead
 from app.services.notes.access import DELETED_EVENT, current_actor, current_agent_id
-from app.services.notes.backing import attach_file
+from app.services.notes.backing import UNTITLED, attach_file, name_after_title
 from app.services.notes.content import NoteContent
 from app.services.notes.folder_service import TREE_LOCK, NoteFolderService
 from app.services.notes.link_service import NoteLinkService
@@ -137,7 +137,7 @@ class NoteService(NoteContent):
 
         now = utcnow()
         actor = current_actor()
-        start = TEMPLATES[payload.template].render(now) if payload.template else {'title': 'Untitled', 'body': ''}
+        start = TEMPLATES[payload.template].render(now) if payload.template else {'title': UNTITLED, 'body': ''}
 
         note = Note(
             folder_id  = payload.folder_id,
@@ -211,10 +211,20 @@ class NoteService(NoteContent):
         note.actor = actor
         note.updated_at = now
 
+        first_title = note.title == UNTITLED
+
         await self.write(note, payload.title or note.title, body, actor, now, force=payload.resolve_conflict)
         await self.session.flush()
         await self.follow_files(note)
-        await self.commit()
+
+        if first_title and note.title != UNTITLED:
+            async with TREE_LOCK:
+                self.followed += await name_after_title(self.session, note, now)
+                await self.commit()
+
+        else:
+            await self.commit()
+
         await self.changed('updated', note)
 
         return await self.read(note)

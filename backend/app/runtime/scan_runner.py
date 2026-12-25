@@ -33,10 +33,11 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.services.scan_notices import notice_scan
+from app.runtime.live_scope import LiveScope, ended, follow
 from app.runtime.research import Site
 from app.runtime.scan_history import ScanHistoryRecorder
 from app.runtime.scan_traffic import STORED_REQUESTS, ScanTraffic
-from app.core.engagement import rules_from
+from app.core.engagement import Refusal, rules_from
 from app.core.events import EventBus
 from app.core.signatures.compiler import compile_signature
 from app.core.signatures.payload_refs import MAX_VALUES as MAX_REF_VALUES, collection_refs, resolve
@@ -489,9 +490,17 @@ class ScanRunner:
         profile_id = http_options.get('session_profile_id')
         profile, missing = await self._profile(session, profile_id)
 
-        history = ScanHistoryRecorder(self._session_factory, self._bus, workspace.scope) if http_options.get('record_history') else None
+        site = extract_host(config['url'])
+        scope = LiveScope(workspace.scope)
+        bounds = LiveScope(scan_policy(workspace.scope, site))
 
-        bounds = scan_policy(workspace.scope, extract_host(config['url']))
+        async def reread() -> None:
+            async with self._session_factory() as fresh:
+                scope.policy = (await current_workspace(fresh)).scope
+
+            bounds.policy = scan_policy(scope.policy, site)
+
+        history = ScanHistoryRecorder(self._session_factory, self._bus, scope) if http_options.get('record_history') else None
 
         traffic = state.traffic = ScanTraffic(self._bus, scan.id)
 
@@ -514,6 +523,7 @@ class ScanRunner:
 
         http = ScopedHTTPClient(
             bounds,
+            start            = config['url'],
             admission        = admission,
             recorder         = sent,
             gate             = state.go.wait,
@@ -538,6 +548,7 @@ class ScanRunner:
         summary: Dict[str, Any] = {}
         interrupted = False
         completed = False
+        following = asyncio.create_task(follow(self._bus, reread))
 
         try:
             if missing:
@@ -614,10 +625,14 @@ class ScanRunner:
             scan.fail(str(error) or error.__class__.__name__)
             await self._log(state, 'error', f'Scan failed: {error}')
 
+            if isinstance(error, TestingRefused) and self.engagement is not None:
+                await self.engagement.record(workspace, 'scan', config['url'], Refusal('scan_stopped', f'Stopped a running scan: {error.reason}'))
+
             if isinstance(error, SessionRejected) and profile is not None:
                 await self._expire_profile(profile_id, str(error))
 
         finally:
+            await ended(following)
             await http.close()
 
             if history is not None:
@@ -1010,7 +1025,7 @@ class ScanRunner:
             state.matched_signatures.add(report.signature_pk)
 
         if len(state.observed) < MAX_OBSERVED:
-            state.observed.append({'signature_pk': report.signature_pk, 'title': record.finding.title if record.finding is not None else report.title, 'severity': record.finding.severity if record.finding is not None else report.severity, 'url': report.affected_url, 'finding_id': record.finding.id if record.finding is not None else None})
+            state.observed.append({'signature_pk': report.signature_pk, 'title': record.finding.title if record.finding is not None else report.title, 'severity': record.finding.severity if record.finding is not None else report.severity, 'url': report.affected_url, 'finding_id': record.finding_id})
 
         if record.finding is not None:
             state.confirmed_ids.add(record.finding.id)

@@ -9,7 +9,8 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from sqlalchemy import func, select, update
 
-from app.models import AssetRelation, ResearchAsset
+from app.core.findings.remediation import CLOSED
+from app.models import AssetRelation, Finding, ResearchAsset
 from app.repositories.asset_query import AssetFilter, after_cursor, conditions, order_by
 from app.repositories.base import BaseRepository
 
@@ -132,7 +133,7 @@ class AssetRepository(BaseRepository[ResearchAsset]):
 
     async def finding_counts(self, asset_ids: Iterable[int]) -> Dict[int, int]:
         """
-        Finding edges per asset.
+        Open findings per asset; closed ones are left out.
         """
 
         found: Dict[int, int] = {}
@@ -140,7 +141,8 @@ class AssetRepository(BaseRepository[ResearchAsset]):
         for part in chunks(sorted(set(asset_ids))):
             result = await self.session.execute(
                 select(AssetRelation.source_asset_id, func.count())
-                .where(AssetRelation.source_asset_id.in_(part), AssetRelation.peer_kind == 'finding')
+                .join(Finding, Finding.id == AssetRelation.peer_id)
+                .where(AssetRelation.source_asset_id.in_(part), AssetRelation.peer_kind == 'finding', Finding.status.not_in(CLOSED))
                 .group_by(AssetRelation.source_asset_id)
             )
             found.update({int(asset_id): int(count) for asset_id, count in result.all()})

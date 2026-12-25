@@ -130,6 +130,9 @@ class SignatureEngine(Engine):
                     result = await scanner.scan_with_signature(definition, context.base_url)
 
                 except ScanStopped:
+                    for matches in by_place(scanner.found)[:MAX_PLACES]:
+                        await context.report(self._finding(entry, matches))
+
                     raise
 
                 except Exception as error:
@@ -160,7 +163,13 @@ class SignatureEngine(Engine):
 
                 await context.progress(self.name, state['done'], total)
 
-        await asyncio.gather(*(execute(entry) for entry in signatures))
+        # Every signature is waited for, also when the scan is stopped: one
+        # that has already matched still records what it found.
+        ended = await asyncio.gather(*(execute(entry) for entry in signatures), return_exceptions=True)
+        stopped = next((error for error in ended if isinstance(error, BaseException)), None)
+
+        if stopped is not None:
+            raise stopped
 
         return {
             'signatures': total,

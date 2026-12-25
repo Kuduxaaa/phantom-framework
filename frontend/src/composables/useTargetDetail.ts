@@ -1,6 +1,6 @@
 /**
  * Everything the target page derives from one target: its findings and
- * scans, the severity mix, whether it can be opened in a browser, and
+ * scans, the severity mix of the open ones, whether it can be opened in a browser, and
  * the actions that start or open research on it.
  */
 
@@ -10,6 +10,7 @@ import { useFindingsStore } from '@/stores/findings'
 import { useScansStore } from '@/stores/scans'
 import { useUiStore } from '@/stores/ui'
 import type { Target } from '@/types'
+import { isOpenFinding } from '@/utils/findingView'
 import { scannedSites } from '@/utils/scanView'
 
 export const SEVERITIES = ['critical', 'high', 'medium', 'low', 'info'] as const
@@ -57,11 +58,12 @@ export function useTargetDetail(target: Ref<Target>) {
   )
 
   const mix = computed(() => {
-    const total = targetFindings.value.length
+    const open = targetFindings.value.filter(isOpenFinding)
+    const total = open.length
 
     return SEVERITIES
       .map((sev) => {
-        const count = targetFindings.value.filter((finding) => finding.severity.toLowerCase() === sev).length
+        const count = open.filter((finding) => finding.severity.toLowerCase() === sev).length
 
         return { sev, count, share: total ? (count / total) * 100 : 0 }
       })

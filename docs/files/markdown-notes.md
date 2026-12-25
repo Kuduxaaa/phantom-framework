@@ -42,7 +42,8 @@ note-backed file is refused.
 ## Names and titles
 
 A file has a **name** (`Login bypass.md`); a note has a **title**. The
-note starts with the name without its extension; after that they are
+note starts with the name without its extension, and a note made in Notes
+names its file with its first title; after that they are
 independent: renaming the file does not retitle the note and the other
 way round. References use ids, so renames and moves never break them.
 

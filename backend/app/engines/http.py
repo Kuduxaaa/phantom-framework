@@ -77,6 +77,7 @@ class TestingRefused(ScanStopped):
     __test__ = False
 
     def __init__(self, reason: str):
+        self.reason = reason
         super().__init__(f'Stopped early: {reason}. What was found until then is kept, but the scan did not cover everything.')
 
 
@@ -86,7 +87,11 @@ class ScopedHTTPClient(HTTPClient):
 
     Attributes:
         policy: Where this scan may send: the workspace's scope, or the
-            scanned site while the scope is off.
+            scanned site while the scope is off. It may change under way.
+        start: The address being scanned; a scope that no longer allows it
+            stops the scan (`TestingRefused`).
+        stopped: What stopped the scan; every later request raises it too,
+            so signatures still running end at once.
         blocked_hosts: Hosts that were refused during this scan.
         follow: Whether redirects should be followed (scope-checked).
         admission: Engagement gate asked before every request and
@@ -114,6 +119,7 @@ class ScopedHTTPClient(HTTPClient):
         gate:             Optional[Callable[[], Awaitable[None]]] = None,
         profile:          Optional[ProfileValues] = None,
         pace:             Optional[Pace] = None,
+        start:            Optional[str] = None,
         **kwargs:         Any,
     ):
         super().__init__(follow_redirects=False, **kwargs)
@@ -127,6 +133,8 @@ class ScopedHTTPClient(HTTPClient):
         self.gate = gate
         self.pace = pace
         self.profile = profile
+        self.start = start
+        self.stopped: Optional[ScanStopped] = None
         self.refusal: Optional[str] = None
         self.blocked_hosts: Set[str] = set()
         self.with_session = profile is not None or any(name.lower() in ('authorization', 'cookie') for name in self.default_headers)
@@ -181,7 +189,9 @@ class ScopedHTTPClient(HTTPClient):
         self.auth_streak += 1
 
         if self.auth_streak >= SESSION_LIMIT:
-            raise SessionRejected(f'Stopped after {self.auth_streak} answers in a row of {status}: the session in the scan\'s headers is not accepted. Renew it, then re-run the scan.')
+            self.stopped = SessionRejected(f'Stopped after {self.auth_streak} answers in a row of {status}: the session in the scan\'s headers is not accepted. Renew it, then re-run the scan.')
+
+            raise self.stopped
 
     async def _turn(self) -> None:
         """
@@ -207,7 +217,24 @@ class ScopedHTTPClient(HTTPClient):
             self.refusal = self.admission()
 
         if self.refusal is not None:
-            raise TestingRefused(self.refusal)
+            self.stopped = self.stopped or TestingRefused(self.refusal)
+
+            raise self.stopped
+
+    def _still_allowed(self) -> None:
+        """
+        Refuse to go on once the scan was stopped, or when the scanned
+        address itself has left the scope.
+
+        Raises:
+            ScanStopped: The scan ended for that reason.
+        """
+
+        if self.stopped is None and self.start is not None and not self.policy.allows(self.start):
+            self.stopped = TestingRefused(f'{self.policy.refused_name(self.start)} is no longer in the scope')
+
+        if self.stopped is not None:
+            raise self.stopped
 
     def _blocked(self, url: str) -> Dict[str, Any]:
         """
@@ -263,6 +290,8 @@ class ScopedHTTPClient(HTTPClient):
             TestingRefused: The engagement rules refuse the request.
         """
 
+        self._still_allowed()
+
         if not self.policy.allows(url):
             return self._blocked(url)
 
@@ -270,6 +299,11 @@ class ScopedHTTPClient(HTTPClient):
             return self._blocked(url)
 
         await self._turn()
+        self._still_allowed()
+
+        if not self.policy.allows(url):
+            return self._blocked(url)
+
         self._admit()
 
         response = await self._sent(method, url, headers, body)
@@ -297,6 +331,11 @@ class ScopedHTTPClient(HTTPClient):
                 method, body = 'GET', None
 
             await self._turn()
+            self._still_allowed()
+
+            if not self.policy.allows(target):
+                return response
+
             self._admit()
 
             response = await self._sent(method, target, headers=headers, body=body)

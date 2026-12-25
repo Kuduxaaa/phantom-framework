@@ -9,6 +9,17 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **Taking an address out of scope stops a scan of it.** The scope was read
+  only when a scan started. It is now followed until the end: an excluded
+  host gets no further request, a scan whose own address is excluded stops
+  and says why, and the stop is listed under Recent decisions.
+- **A scan keeps what it found.** A finding you resolved or dismissed
+  disappeared from the record of scans that saw it again and showed several
+  times as new in their Changes tab, and a scan stopped half way lost matches
+  it already had.
+- A note's file takes the note's first title instead of staying
+  `Untitled.md`; a target's severity breakdown and its endpoints count open findings only; the
+  Scope page no longer says there are no rules while it is reading them.
 - **A login recipe can repeat a sign-in through another service.** Drafted
   steps kept the state, CSRF token and redirect address of the day they were
   captured. They are now taken from each new answer, and a value such as a

@@ -9,6 +9,7 @@ const workspace = {
     state: {
       off:   'Off. Test whatever you point Phantom at. Switch it on when a client or a program gives you limits.',
       on:    'On. Phantom refuses anything these rules leave out. Exclusions win.',
+      loading: 'On. Reading the rules…',
       empty: 'On, with nothing in it, so every request is refused. Add what you may test, or switch it off.',
     },
     turnedOn:     'Scope is on',

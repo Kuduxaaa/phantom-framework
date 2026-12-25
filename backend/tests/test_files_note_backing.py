@@ -162,3 +162,16 @@ def test_plain_files_are_graph_nodes(client: TestClient, workspace: dict) -> Non
     nodes = {node['key']: node for node in graph['nodes']}
 
     assert nodes[f'file:{plain["id"]}']['label'] == 'dump.bin' and nodes['file:99999']['exists'] is False
+
+
+def test_the_first_title_names_the_file_and_later_ones_do_not(client: TestClient, workspace: dict) -> None:
+    note = client.post(notes_url(), json={}).json()
+    named = lambda: next(item['name'] for item in files_of(client) if item['note_id'] == note['id'])
+
+    assert named() == 'Untitled.md'
+
+    client.patch(f'{notes_url()}/{note["id"]}', json={'title': 'Login bypass'})
+    assert named() == 'Login bypass.md'
+
+    client.patch(f'{notes_url()}/{note["id"]}', json={'title': 'Something else'})
+    assert named() == 'Login bypass.md'

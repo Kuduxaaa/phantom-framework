@@ -26,4 +26,10 @@ describe('scanFindings', () => {
     expect(scanFindings({ id: 5, summary: { observed: [{ finding_id: 2 }, { finding_id: null }] } }, items).map((item) => item.id)).toEqual([1, 2])
     expect(scanFindings({ id: 4, summary: {} }, items).map((item) => item.id)).toEqual([2, 3])
   })
+
+  it('finds a dismissed finding an older scan kept without its number', () => {
+    const items = [{ id: 1, scan_id: 6, title: 'SQL injection', affected_url: 'http://a.test/' }, { id: 2, scan_id: 6, title: 'SQL injection', affected_url: 'http://a.test/b' }] as never
+
+    expect(scanFindings({ id: 5, summary: { observed: [{ finding_id: null, title: 'SQL injection', url: 'http://a.test/' }] } }, items).map((item) => item.id)).toEqual([1])
+  })
 })

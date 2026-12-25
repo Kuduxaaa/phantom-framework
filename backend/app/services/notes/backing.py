@@ -15,9 +15,10 @@ is room.
 """
 
 import hashlib
+import re
 
 from datetime import datetime
-from typing import Optional
+from typing import Any, Dict, List, Optional
 
 from sqlalchemy.exc import OperationalError, ProgrammingError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -33,6 +34,10 @@ from app.utils.logger import logger
 BACKFILL_BATCH = 500
 
 SOURCE = 'note'
+
+UNTITLED = 'Untitled'
+
+PLACEHOLDER = re.compile(rf'{UNTITLED}(?: \(\d+\))?\.md')
 
 
 async def attach_file(session: AsyncSession, note: Note, agent_id: Optional[int] = None, now: Optional[datetime] = None) -> Optional[ResearchFile]:
@@ -86,6 +91,35 @@ async def attach_file(session: AsyncSession, note: Note, agent_id: Optional[int]
     await session.flush()
 
     return file
+
+
+async def name_after_title(session: AsyncSession, note: Note, now: datetime) -> List[Dict[str, Any]]:
+    """
+    Name the file of a note that has just got its first title after it,
+    unless the user already renamed the file. Call it under `TREE_LOCK`.
+
+    Returns:
+        {id, note_id, version} of every renamed file.
+    """
+
+    files = ResearchFileRepository(session)
+    renamed = []
+
+    for file in await files.for_note(note.id):
+        await session.refresh(file)
+
+        if PLACEHOLDER.fullmatch(file.name) is None:
+            continue
+
+        file.name = note_file_name(note.title, await files.keys_in(file.folder_id, exclude_id=file.id))
+        file.name_key = name_key(file.name)
+        file.version += 1
+        file.updated_at = now
+        renamed.append({'id': file.id, 'note_id': note.id, 'version': file.version})
+
+    await session.flush()
+
+    return renamed
 
 
 async def backfill_note_files(session_factory: async_sessionmaker[AsyncSession]) -> int:

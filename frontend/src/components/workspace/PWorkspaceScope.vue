@@ -8,7 +8,8 @@
  * version. The switch turns the whole scope on or off: off, the rules
  * are kept and nothing is refused; on, only what they list may be
  * tested, so an empty one refuses everything. Follows changes made
- * elsewhere live.
+ * elsewhere live. Until the entries are read it says so, never that
+ * there are none.
  */
 
 import { computed, onBeforeUnmount, ref } from 'vue'
@@ -32,17 +33,19 @@ const ui = useUiStore()
 const store = useWorkspaceStore()
 
 const entries = ref<ScopeEntry[]>([])
+const loaded = ref<boolean>(false)
 const saving = ref<boolean>(false)
 
 const included = computed<ScopeEntry[]>(() => entries.value.filter((entry) => entry.effect === 'include'))
 const excluded = computed<ScopeEntry[]>(() => entries.value.filter((entry) => entry.effect === 'exclude'))
 
 async function load(): Promise<void> {
-  entries.value = await scopeApi.list().catch((error) => {
+  try {
+    entries.value = await scopeApi.list()
+    loaded.value = true
+  } catch (error) {
     ui.fail(error)
-
-    return entries.value
-  })
+  }
 }
 
 async function saved(work: () => Promise<unknown>, message: string): Promise<void> {
@@ -71,7 +74,7 @@ function remove(entry: ScopeEntry): void {
   void saved(() => scopeApi.remove(entry.id), t('workspace.scope.removed', { value: entry.value }))
 }
 
-const state = computed<'off' | 'empty' | 'on'>(() => (!props.workspace.scope_enabled ? 'off' : included.value.some((entry) => entry.in_effect && entry.kind !== 'app' && entry.kind !== 'other') ? 'on' : 'empty'))
+const state = computed<'off' | 'loading' | 'empty' | 'on'>(() => (!props.workspace.scope_enabled ? 'off' : !loaded.value ? 'loading' : included.value.some((entry) => entry.in_effect && entry.kind !== 'app' && entry.kind !== 'other') ? 'on' : 'empty'))
 
 function toggle(enabled: boolean): void {
   void saved(() => store.update({ scope_enabled: enabled }), t(enabled ? 'workspace.scope.turnedOn' : 'workspace.scope.turnedOff'))
@@ -101,7 +104,7 @@ onBeforeUnmount(() => stops.forEach((stop) => stop()))
       <PToggle :model-value="workspace.scope_enabled" :disabled="saving" :aria-label="t('workspace.scope.switch')" @update:model-value="toggle" />
     </header>
 
-    <div class="p-workspace-scope__lists" :class="{ 'is-off': state === 'off' }">
+    <div v-if="loaded" class="p-workspace-scope__lists" :class="{ 'is-off': state === 'off' }">
       <PScopeList
         :title="t('workspace.scope.inScope')"
         tone="in"

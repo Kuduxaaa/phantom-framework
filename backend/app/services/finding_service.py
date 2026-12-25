@@ -36,11 +36,14 @@ class EngineRecord:
         created: True only when a brand-new finding was persisted.
         confirmed: True when the scan observed a live weakness this run,
             whether it was created now or already tracked and still open.
+        finding_id: The finding the match belongs to, a dismissed one too,
+            so the scan keeps saying what it saw.
     """
 
-    finding:   Optional[FindingRead]
-    created:   bool
-    confirmed: bool
+    finding:    Optional[FindingRead]
+    created:    bool
+    confirmed:  bool
+    finding_id: int
 
 
 def rated(score: Optional[str], otherwise: Severity) -> Severity:
@@ -563,7 +566,7 @@ class FindingService(BaseService):
 
         created = await self._announce_created(finding.id)
 
-        return EngineRecord(finding=created, created=True, confirmed=True)
+        return EngineRecord(finding=created, created=True, confirmed=True, finding_id=created.id)
 
     async def _confirm_existing(self, existing: Finding, scan_id: int) -> EngineRecord:
         """
@@ -593,9 +596,9 @@ class FindingService(BaseService):
         fresh = await self.get(finding_id)
 
         if fresh.status in CLOSED:
-            return EngineRecord(finding=None, created=False, confirmed=False)
+            return EngineRecord(finding=None, created=False, confirmed=False, finding_id=finding_id)
 
-        return EngineRecord(finding=self.serialize(fresh), created=False, confirmed=True)
+        return EngineRecord(finding=self.serialize(fresh), created=False, confirmed=True, finding_id=finding_id)
 
     async def _announce_created(self, finding_id: int) -> FindingRead:
         """

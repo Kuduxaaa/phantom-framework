@@ -42,7 +42,7 @@ const line = computed<string>(() => {
   return [
     `#${scan.id}`,
     live.value ? '' : fmtRel(scan.completed_at ?? scan.created_at),
-    crawler ? `${counted(crawler.pages_crawled ?? 0, 'page')} crawled` : '',
+    crawler ? `${counted(crawler.pages_crawled ?? 0, 'address', 'addresses')} read` : '',
     scan.duration_seconds === null ? '' : formatDuration(scan.duration_seconds),
   ].filter(Boolean).join(' · ')
 })

@@ -58,6 +58,7 @@ class SignatureScanner:
         self.executor = SignatureExecutor(self.dsl_engine)
         self.cookies = {}
         self.variables = {}
+        self.found: List[Dict[str, Any]] = []
     
     async def scan_with_yaml(self, yaml_signature: str, target_url: str) -> Dict[str, Any]:
         """
@@ -133,7 +134,7 @@ class SignatureScanner:
         if not requests:
             requests = [{'method': 'GET', 'path': ['/']}]
         
-        all_results = []
+        all_results = self.found = []
         stop_at_first = signature.get('stop_at_first_match', False)
         
         for idx, request_config in enumerate(requests):
@@ -349,10 +350,14 @@ class SignatureScanner:
                     max_redirects=request_config.get('max_redirects'),
                 )
 
-        responses = await asyncio.gather(*[_fire(s) for s in specs])
+        responses = await asyncio.gather(*[_fire(s) for s in specs], return_exceptions=True)
+        stopped = next((item for item in responses if isinstance(item, BaseException)), None)
 
         results = []
         for spec, response in zip(specs, responses):
+            if isinstance(response, BaseException):
+                continue
+
             self._update_context(response)
             result = self._process_response(
                 response, request_config, signature, spec['url']
@@ -366,6 +371,11 @@ class SignatureScanner:
                 own = [spec.get('payload'), *(spec.get('payloads') or {}).values()]
                 result['reflection'] = self._reflection(response, own) or result['reflection']
                 results.append(result)
+
+        if stopped is not None:
+            self.found.extend(results)
+
+            raise stopped
 
         return results
 

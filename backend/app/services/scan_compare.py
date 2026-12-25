@@ -87,7 +87,7 @@ class ScanCompareService(ScanService):
             raise NotFoundError('Scan of the same target', other.id)
 
         findings = await self.findings_of(scan.target_id)
-        recorded = {key_of({'signature_pk': row.signature_id, 'title': row.title, 'url': row.affected_url}): row.id for row in findings.values()}
+        recorded = {key_of({**({'signature_pk': row.signature_id} if signed else {}), 'title': row.title, 'url': row.affected_url}): row.id for signed in (False, True) for row in findings.values()}
 
         def issues(observed: List[Dict[str, Any]]) -> Dict[Key, Dict[str, Any]]:
             """
@@ -100,7 +100,7 @@ class ScanCompareService(ScanService):
             found: Dict[Key, Dict[str, Any]] = {}
 
             for item in observed:
-                known = item.get('finding_id') if item.get('finding_id') in findings else recorded.get(key_of(item))
+                known = item.get('finding_id') if item.get('finding_id') in findings else recorded.get(key_of(item)) or recorded.get(key_of({**item, 'signature_pk': None}))
                 row = findings.get(known) if known is not None else None
 
                 if row is None:
