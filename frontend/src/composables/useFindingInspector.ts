@@ -1,11 +1,13 @@
 /**
  * State and triage actions of the finding inspector: the inspected
- * finding, severity and status changes, re-test, opening its scan or
+ * finding, severity and status changes, re-test, a new scan, opening its scan or
  * signature, and delete confirmed in place.
  */
 
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { findingsApi } from '@/api/resources'
+import type { FindingRetest } from '@/api/types'
 import { useFindingsStore, type FindingPatch } from '@/stores/findings'
 import { useScansStore } from '@/stores/scans'
 import { useTemplatesStore } from '@/stores/templates'
@@ -21,11 +23,14 @@ export function useFindingInspector() {
 
   const busy = ref<boolean>(false)
   const confirmingDelete = ref<boolean>(false)
+  const retested = ref<FindingRetest | null>(null)
+  const retesting = ref<boolean>(false)
 
   const finding = computed<Finding | null>(() => findings.inspected)
 
   watch(() => findings.inspectedId, () => {
     confirmingDelete.value = false
+    retested.value = null
   })
 
   /**
@@ -68,7 +73,34 @@ export function useFindingInspector() {
     findings.inspect(null)
   }
 
-  function retest(): void {
+  /**
+   * Send the finding's recorded request again; the outcome stays with the
+   * finding while it is open.
+   */
+  async function retest(): Promise<void> {
+    const id = finding.value?.id
+
+    if (id === undefined || retesting.value) {
+      return
+    }
+
+    retesting.value = true
+    retested.value = null
+
+    try {
+      const result = await findingsApi.retest(id)
+
+      if (findings.inspectedId === id) {
+        retested.value = result
+      }
+    } catch (error) {
+      ui.fail(error)
+    } finally {
+      retesting.value = false
+    }
+  }
+
+  function rescan(): void {
     if (finding.value) {
       ui.open('scan', { targetId: finding.value.target_id })
     }
@@ -125,7 +157,7 @@ export function useFindingInspector() {
     }
   }
 
-  return { finding, busy, confirmingDelete, patch, setSeverity, setStatus, close, retest, viewSignature, viewScan, remove }
+  return { finding, busy, confirmingDelete, patch, setSeverity, setStatus, close, retest, retested, retesting, rescan, viewSignature, viewScan, remove }
 }
 
 export type FindingInspectorState = ReturnType<typeof useFindingInspector>

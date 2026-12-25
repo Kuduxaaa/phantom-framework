@@ -247,7 +247,7 @@ class FindingEventRead(ReadSchema):
 
     id:         int
     finding_id: int
-    field:      Literal['status', 'severity', 'cvss', 'rationale', 'assignee', 'duplicate', 'confidence', 'due', 'risk']
+    field:      Literal['status', 'severity', 'cvss', 'rationale', 'assignee', 'duplicate', 'confidence', 'due', 'risk', 'retest']
     before:     Optional[str] = None
     after:      Optional[str] = None
     actor:      str

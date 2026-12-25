@@ -481,11 +481,18 @@ export interface RealtimeMessage<T = unknown> {
 export interface FindingChange {
   id:         number
   finding_id: number
-  field:      'status' | 'severity' | 'cvss' | 'rationale' | 'assignee' | 'duplicate' | 'confidence'
+  field:      'status' | 'severity' | 'cvss' | 'rationale' | 'assignee' | 'duplicate' | 'confidence' | 'due' | 'risk' | 'retest'
   before:     string | null
   after:      string | null
   actor:      string
   created_at: string | null
+}
+
+export interface FindingRetest {
+  outcome:     'same' | 'changed' | 'unclear' | 'failed'
+  message:     string
+  flow_id:     number
+  status_code: number | null
 }
 
 export interface DuplicateGroup {

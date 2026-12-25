@@ -51,15 +51,15 @@ const ui = useUiStore()
   align-items: center;
   gap: 10px;
   max-width: min(520px, calc(100vw - 48px));
-  height: 40px;
-  padding: 0 6px 0 8px;
+  min-height: 40px;
+  padding: 6px 6px 6px 8px;
   font-size: 13px;
   font-weight: 500;
   color: var(--fg);
   background: var(--toast-bg);
   backdrop-filter: blur(16px) saturate(140%);
   -webkit-backdrop-filter: blur(16px) saturate(140%);
-  border-radius: var(--r-full);
+  border-radius: 20px;
   box-shadow: var(--shadow-floating);
   pointer-events: auto;
 }
@@ -84,9 +84,8 @@ const ui = useUiStore()
 .p-toast__text {
   flex: 1;
   min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .p-toast__close {

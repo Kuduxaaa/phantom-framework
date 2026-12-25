@@ -16,7 +16,7 @@ export const FINDING_STATUSES: FindingStatus[] = [
 export const SEVERITIES: Severity[] = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO']
 
 export type FindingAction =
-  | 'open' | 'status' | 'severity' | 'retest' | 'link' | 'url' | 'attach' | 'delete'
+  | 'open' | 'status' | 'severity' | 'retest' | 'rescan' | 'link' | 'url' | 'attach' | 'delete'
   | `status:${FindingStatus}` | `severity:${Severity}`
 
 /**
@@ -51,7 +51,8 @@ export function findingMenu(finding: Finding): MenuItem<FindingAction>[] {
         icon:     'shield',
         children: SEVERITIES.map((severity) => ({ id: `severity:${severity}` as const, label: enumLabel(severity), checked: finding.severity === severity })),
       },
-      { id: 'retest', label: t('menus.finding.retest'), icon: 'refresh', handoff: true },
+      { id: 'retest', label: t('menus.finding.retest'), icon: 'refresh' },
+      { id: 'rescan', label: t('menus.finding.rescan'), icon: 'scan', handoff: true },
     ],
     [
       { id: 'link', label: t('menus.common.copyLink'), icon: 'note' },

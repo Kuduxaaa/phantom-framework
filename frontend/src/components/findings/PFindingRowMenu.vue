@@ -9,6 +9,7 @@
  */
 
 import { computed, nextTick, ref } from 'vue'
+import { findingsApi } from '@/api/resources'
 import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
 import PRowConfirm from '@/components/molecules/PRowConfirm.vue'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
@@ -80,6 +81,8 @@ function run(action: FindingAction): void {
   } else if (action === 'open') {
     emit('open')
   } else if (action === 'retest') {
+    void retest()
+  } else if (action === 'rescan') {
     menu.ui.open('scan', { targetId: finding.target_id })
   } else if (action === 'link') {
     void menu.copyLink('finding', finding.id)
@@ -89,6 +92,17 @@ function run(action: FindingAction): void {
     menu.attach('finding', finding.id, finding.title)
   } else if (action === 'delete') {
     confirming.value = true
+  }
+}
+
+/**
+ * Send the finding's recorded request again and say what came back.
+ */
+async function retest(): Promise<void> {
+  try {
+    menu.ui.notify((await findingsApi.retest(props.finding.id)).message)
+  } catch (error) {
+    menu.ui.fail(error)
   }
 }
 

@@ -36,7 +36,8 @@ const menus: MenusMessages = {
   finding: {
     status:   'Статус',
     severity: 'Критичность',
-    retest:   'Перепроверить…',
+    retest:   'Перепроверить',
+    rescan:   'Просканировать цель снова…',
     url:      'Копировать URL',
   },
 

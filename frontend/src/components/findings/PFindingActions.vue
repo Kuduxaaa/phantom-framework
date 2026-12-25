@@ -3,7 +3,7 @@
  * Footer actions of the finding inspector: ask the agent, and the one
  * next step of the finding: mark it validated, then write its report.
  * For script injection, the menu opens the address in the research
- * browser to see the code run. Re-test, mark reported and delete, confirmed in place, are in the ⋯ menu.
+ * browser to see the code run. Re-test (its request sent again), a new scan, mark reported and delete, confirmed in place, are in the ⋯ menu.
  */
 
 import { computed, ref } from 'vue'
@@ -75,7 +75,8 @@ function write(): void {
         <span class="p-finding-actions__spacer" />
 
         <PMoreMenu>
-          <DropdownMenuItem @select="state.retest">Re-test…</DropdownMenuItem>
+          <DropdownMenuItem :disabled="state.retesting.value" @select="state.retest">Re-test</DropdownMenuItem>
+          <DropdownMenuItem @select="state.rescan">Scan the target again…</DropdownMenuItem>
           <DropdownMenuItem v-if="provable" :disabled="proving" @select="prove">Prove it in the browser</DropdownMenuItem>
           <DropdownMenuItem v-if="!validated" @select="write">Write report…</DropdownMenuItem>
           <DropdownMenuItem v-if="finding.status !== 'REPORTED'" @select="state.patch({ status: 'REPORTED' }, 'Finding marked as reported')">Mark reported</DropdownMenuItem>

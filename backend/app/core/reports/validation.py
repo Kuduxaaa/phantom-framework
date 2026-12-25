@@ -238,7 +238,7 @@ def validate(document: ReportDocument, spec: TemplateSpec, open_comments: int = 
     missing = [name for name in spec.required_meta if not str(document.meta.get(name) or '').strip()]
 
     if missing:
-        issues.append(Issue('error', 'missing_metadata', 'Report details are missing: ' + ', '.join(missing), details={'fields': missing}))
+        issues.append(Issue('error', 'missing_metadata', 'Report details are missing: ' + ', '.join(name.replace('_', ' ') for name in missing), details={'fields': missing}))
 
     finding_checks(document, spec, issues)
     reference_checks(document, issues)

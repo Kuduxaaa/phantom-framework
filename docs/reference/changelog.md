@@ -9,6 +9,17 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **Re-test sends the finding's request again.** It says whether the recorded
+  proof came back, links to the new request and keeps the outcome in History.
+  A new scan of the target is a separate item, Scan the target again.
+- **A second port of a host can be added.** Adding `127.0.0.1:8199` when
+  `127.0.0.1:8198` is a target puts the port in the scope of that target,
+  which is shown with both; before, it was refused.
+- **Every match carries its own proof.** A signature that sends several
+  payloads looked for the last one in every answer, so earlier matches had no
+  proof; each now shows the payload it sent.
+- **Messages are shown whole.** A long refusal wraps and stays long enough to
+  be read.
 - **A scan can be limited to so many requests a second.** The new-scan form
   has a Requests per second field, and scan defaults keep one. The crawl,
   signatures, access control and research all keep to it.

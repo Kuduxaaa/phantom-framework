@@ -5,7 +5,8 @@
  * Can open with an `identifier` and `type` filled in, for an asset Phantom
  * discovered. Submits via the targets store and shows backend errors (such as a target
  * outside the workspace scope) inline. An address with a port can also
- * limit testing to that port, which writes it to the scope. Two-way bound via `v-model:open`.
+ * limit testing to that port, which writes it to the scope; when the host is
+ * already a target, the port is added to it. Two-way bound via `v-model:open`.
  */
 import { computed, ref, watch } from 'vue'
 import PComposer from './PComposer.vue'
@@ -138,6 +139,16 @@ async function submit(): Promise<void> {
   try {
     if (onlyPort.value && limit.value) {
       await restrict(limit.value)
+    }
+
+    const known = onlyPort.value && limit.value ? targets.items.find((target) => target.identifier === hostOfUrl(identifier.value.trim())) : undefined
+
+    if (known) {
+      ui.notify(`${limit.value} added to the scope of ${known.identifier}`)
+      reset()
+      close()
+
+      return
     }
 
     const target = await targets.create({

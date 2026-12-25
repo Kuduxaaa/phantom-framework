@@ -35,7 +35,8 @@ const menus = {
   finding: {
     status:   'Status',
     severity: 'Severity',
-    retest:   'Re-test…',
+    retest:   'Re-test',
+    rescan:   'Scan the target again…',
     url:      'Copy URL',
   },
 

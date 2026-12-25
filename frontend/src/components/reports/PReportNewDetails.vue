@@ -34,7 +34,7 @@ const fields = computed(() => [...META_FIELDS].sort((a, b) => Number(required.va
       <label v-for="field in fields" :key="field.key" class="p-new-details__field" :class="{ 'has-problem': form.problems.value[field.key] }">
         <span>
           {{ field.label }}
-          <em v-if="required.has(field.key)" class="p-new-details__req">required</em>
+          <em v-if="required.has(field.key)" class="p-new-details__req">needed to export</em>
         </span>
         <input v-model="form.meta[field.key]" :type="field.type" :placeholder="field.placeholder" :aria-invalid="Boolean(form.problems.value[field.key])" />
         <small v-if="form.problems.value[field.key]" role="alert">{{ form.problems.value[field.key] }}</small>
@@ -42,7 +42,7 @@ const fields = computed(() => [...META_FIELDS].sort((a, b) => Number(required.va
     </div>
 
     <p v-if="form.missing.value.length" class="p-new-details__hint">
-      Missing required details can be filled in later; validation lists them until they are.
+      You can create the draft without these and fill them in before you export.
     </p>
 
     <label class="p-new-details__switch">

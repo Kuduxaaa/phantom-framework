@@ -1604,7 +1604,7 @@ export interface FindingCreate {
 export interface FindingEventRead {
   id: number
   finding_id: number
-  field: 'status' | 'severity' | 'cvss' | 'rationale' | 'assignee' | 'duplicate' | 'confidence' | 'due' | 'risk'
+  field: 'status' | 'severity' | 'cvss' | 'rationale' | 'assignee' | 'duplicate' | 'confidence' | 'due' | 'risk' | 'retest'
   before?: string | null
   after?: string | null
   actor: string
@@ -2019,6 +2019,7 @@ export interface HostSummary {
 
 export interface HttpOptions {
   concurrency?: number
+  requests_per_second?: number | null
   timeout?: number
   follow_redirects?: boolean
   record_history?: boolean
@@ -3688,6 +3689,13 @@ export interface RetentionRun {
 export interface RetentionSettings {
   policy: RetentionPolicy
   last_run?: RetentionRun | null
+}
+
+export interface RetestResult {
+  outcome: 'same' | 'changed' | 'unclear' | 'failed'
+  message: string
+  flow_id: number
+  status_code?: number | null
 }
 
 export interface RevisionSummary {

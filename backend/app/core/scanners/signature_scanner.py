@@ -360,6 +360,9 @@ class SignatureScanner:
                     result['payload'] = spec['payload']
                 if 'payloads' in spec:
                     result['payloads'] = spec['payloads']
+
+                own = [spec.get('payload'), *(spec.get('payloads') or {}).values()]
+                result['reflection'] = self._reflection(response, own) or result['reflection']
                 results.append(result)
 
         return results
@@ -722,12 +725,18 @@ class SignatureScanner:
 
         return ('…' if start > 0 else '') + body[start:end] + ('…' if end < len(body) else '')
 
-    def _reflection(self, response: Dict[str, Any]) -> Optional[str]:
+    def _reflection(self, response: Dict[str, Any], values: Optional[List[Any]] = None) -> Optional[str]:
         """
         Proof that an injected payload came back in the response body
         unescaped: a bounded excerpt around its reflection, so a finding
         carries the response bytes that prove it, not only the request and
         a status code. None when no injected value is reflected verbatim.
+
+        Args:
+            response: The response to look in.
+            values: The payloads this request carried; the current variables
+                when left out. A batch is matched after all its requests
+                were sent, when the variables hold only the last payload.
         """
 
         body = response.get('body')
@@ -735,7 +744,7 @@ class SignatureScanner:
         if not isinstance(body, str) or not body:
             return None
 
-        for value in self.dsl_engine.variables.values():
+        for value in self.dsl_engine.variables.values() if values is None else values:
             if isinstance(value, str) and len(value) >= 4 and value in body:
                 excerpt = self._excerpt(body, value)
 

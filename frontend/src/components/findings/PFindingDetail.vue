@@ -20,6 +20,7 @@ import PFindingActions from './PFindingActions.vue'
 import PFindingEvidence from './PFindingEvidence.vue'
 import PFindingMore from './PFindingMore.vue'
 import PFindingTimeline from './PFindingTimeline.vue'
+import { useOpenObject } from '@/composables/useOpenObject'
 import type { FindingInspectorState } from '@/composables/useFindingInspector'
 import { useFindingsStore } from '@/stores/findings'
 import { useUiStore } from '@/stores/ui'
@@ -36,6 +37,7 @@ const props = defineProps<Props>()
 
 const findings = useFindingsStore()
 const ui = useUiStore()
+const openObject = useOpenObject()
 
 const body = ref<HTMLElement | null>(null)
 const more = ref<boolean>(false)
@@ -100,6 +102,11 @@ async function split(): Promise<void> {
           <PSelect :model-value="finding.confidence" :options="CONFIDENCE_OPTIONS" :disabled="state.busy.value" size="sm" @update:model-value="(value) => state.patch({ confidence: value as Finding['confidence'] }, `Confidence: ${value}`)" />
         </label>
       </section>
+
+      <p v-if="state.retesting.value || state.retested.value" class="p-fdetail__retest" :class="`is-${state.retested.value?.outcome ?? 'busy'}`" role="status">
+        <span>{{ state.retested.value ? state.retested.value.message : 'Sending its request again…' }}</span>
+        <button v-if="state.retested.value" type="button" @click="openObject('flow', state.retested.value.flow_id)">Open request</button>
+      </p>
 
       <section>
         <h3>What it means</h3>
@@ -266,6 +273,36 @@ a.p-fdetail__chip:hover {
 
 .p-fdetail__duplicate button {
   color: var(--fg);
+}
+
+.p-fdetail__retest {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--r-2);
+  background: var(--bg-sunken);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--fg-muted);
+}
+
+.p-fdetail__retest.is-same,
+.p-fdetail__retest.is-failed {
+  color: var(--fg);
+}
+
+.p-fdetail__retest > span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.p-fdetail__retest button {
+  flex-shrink: 0;
+  color: var(--fg);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .p-fdetail__split {

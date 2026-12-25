@@ -154,8 +154,11 @@ last-updated times, newest first (`GET /findings/{id}/history`, MCP
 `finding_history`). A change to the same value adds nothing; the
 history is deleted with the finding.
 
-Retesting a finding starts a new scan of its target from the row menu or
-the inspector (**Re-test**); if the issue is back after it was resolved,
+**Re-test**, in the row menu and the inspector, sends the finding's recorded
+request again under the scope and testing rules, and says whether the
+recorded proof came back (`POST /findings/{id}/retest`). The outcome is kept
+in History; the status stays yours to set, because an answer that changed is
+not proof of a fix. **Scan the target again…** starts a new scan instead. If the issue is back after it was resolved,
 set it to `reopened`. Remediation steps are kept under **How to fix it**.
 
 ## Import and export
@@ -289,7 +292,7 @@ requests, then references, notes and tags. Two folds hold the rest:
 **Details** (origin and CVSS) and **History**. At its foot are the next step and what else you
 can do: **Mark as validated** while the finding is open, then **Write
 report**, which starts a [report](./reports.md) with the finding already
-chosen. ⋯ holds **Re-test…**, **Write report…** before validation, **Mark
+chosen. ⋯ holds **Re-test**, **Scan the target again…**, **Write report…** before validation, **Mark
 reported** and **Delete finding…**, and **Ask agent** puts a ready task
 into the conversation. Every change is saved on the backend and reaches
 other windows as an event.
@@ -299,8 +302,8 @@ per weakness and CWE, which folds, and a row for each place it was found.
 The row above it searches by title and affected URL and filters by
 severity and status; a filter with nothing to choose is hidden.
 Right click a finding row (Findings page or a target's findings, or
-Shift+F10 on it) to open it, set its status or severity, re-test it with a
-new scan, copy its link (`[[finding:id]]`) or URL, attach it to the agent
+Shift+F10 on it) to open it, set its status or severity, re-test it, scan
+its target again, copy its link (`[[finding:id]]`) or URL, attach it to the agent
 conversation, or delete it (Del), confirmed in the row.
 
 **Bulk triage**: Ctrl/Cmd+click toggles findings into a selection and

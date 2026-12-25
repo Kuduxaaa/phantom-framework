@@ -6,7 +6,7 @@ from typing import List, Optional
 
 from fastapi import APIRouter, Query, Request, Response, status
 
-from app.api.deps import ContainerDep, Findings, SessionDep
+from app.api.deps import ContainerDep, Findings, Proxy, SessionDep
 from app.models import FindingStatus, Severity
 from app.repositories import FindingFilter
 from app.schemas.report_drafts import DraftHandoff, DraftRead, DraftUpdate
@@ -17,6 +17,7 @@ from app.config import settings
 from app.schemas.finding_transfer import ExportFormat, ExportReview, FindingImport, FindingImportResult
 from app.services.finding_duplicates import FindingDuplicateService
 from app.services.finding_requests import FindingRequestService
+from app.services.finding_retest import FindingRetestService, RetestResult
 from app.services.finding_transfer import FindingTransferService
 from app.services.cve_enrichment import CveEnrichmentService
 from app.services.finding_bundle import FindingBundleService
@@ -213,6 +214,15 @@ async def unlink_finding_request(finding_id: int, flow_id: int, findings: Findin
     """
 
     return await FindingRequestService(findings.session, findings.bus).unlink(finding_id, flow_id)
+
+
+@router.post('/{finding_id}/retest', response_model=RetestResult)
+async def retest_finding(finding_id: int, findings: Findings, proxy: Proxy) -> RetestResult:
+    """
+    Send the finding's recorded request again and compare the answer.
+    """
+
+    return await FindingRetestService(findings.session, findings.bus).retest(finding_id, proxy)
 
 
 @router.get('/{finding_id}/bundle')

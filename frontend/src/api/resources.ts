@@ -66,7 +66,7 @@ import type {
   PayloadItemPage, PayloadNormalizeInput, PayloadSelection,
 } from './payloadTypes'
 import type {
-  EngineInfo, ScanConfig, Finding, FindingInput, DuplicateGroup, ExportReview, FindingChange, ScanComparison, ScanSchedule, AppNotification, QuietHours, TemplateRepository, RepositoryPending, CveData, SignatureRevision, FindingImportInput, FindingImportResult, FindingPatch, FindingRequestItem, FlowDetail, FlowSummary, HostSummary,
+  EngineInfo, ScanConfig, Finding, FindingInput, DuplicateGroup, ExportReview, FindingChange, FindingRetest, ScanComparison, ScanSchedule, AppNotification, QuietHours, TemplateRepository, RepositoryPending, CveData, SignatureRevision, FindingImportInput, FindingImportResult, FindingPatch, FindingRequestItem, FlowDetail, FlowSummary, HostSummary,
   InterceptEdit, InterceptItemDetail, InterceptReleased, InterceptRule, InterceptState, ProxySettings,
   ProxySettingsInput, RedactionSettings, RedactionSettingsInput, UpstreamTls, UpstreamTlsInput, ProxyStatus, McpSwitch,
   ReplayInput, Scan, ScanDetail, ScanInput, Signature, SignatureDetail,
@@ -309,6 +309,7 @@ export const findingsApi = {
   linkRequest: (id: number, flowId: number, note: string | null) =>
     http.post<FindingRequestItem[]>(`/findings/${id}/requests`, { flow_id: flowId, note }),
   unlinkRequest: (id: number, flowId: number) => http.delete<FindingRequestItem[]>(`/findings/${id}/requests/${flowId}`),
+  retest: (id: number) => http.post<FindingRetest>(`/findings/${id}/retest`),
   duplicates: () => http.get<DuplicateGroup[]>(`/findings/duplicates`),
   merge: (id: number, intoId: number) => http.post<Finding>(`/findings/${id}/merge`, { into_id: intoId }),
   split: (id: number) => http.post<Finding>(`/findings/${id}/split`),

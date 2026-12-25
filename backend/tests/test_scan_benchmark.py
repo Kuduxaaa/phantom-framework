@@ -150,3 +150,32 @@ def test_a_reflected_finding_carries_the_response_bytes() -> None:
     reflections = [match.get('reflection') for match in hit['results']]
 
     assert any(reflections), 'a reflected XSS match should capture an excerpt of the response proving the reflection'
+
+
+SEVERAL = """
+id: own-proof
+name: Own proof
+severity: medium
+requests:
+  - method: GET
+    path: ['/search?q={{payload}}']
+    attack: batteringram
+    payloads:
+      payload: ['<alpha1>', '<bravo2>', '<delta3>']
+    matchers:
+      - type: status
+        status: [200]
+"""
+
+
+def test_each_match_of_a_batch_carries_its_own_proof() -> None:
+    """
+    A batch is matched after all of it was sent; every match shows the
+    payload its own request carried, not the last one.
+    """
+
+    with scan_lab('vulnerable') as lab:
+        hit = scan_one(lab.url, SEVERAL)
+
+    assert len(hit['results']) == 3
+    assert all(match['payload'] in match['reflection'] for match in hit['results'])

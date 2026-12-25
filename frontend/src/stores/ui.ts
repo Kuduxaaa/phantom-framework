@@ -24,6 +24,9 @@ export interface Toast {
 
 const TOAST_MS = 4000
 
+/** Time to read one character, so a long reason is not gone before it is read. */
+const READ_MS = 70
+
 export const useUiStore = defineStore('ui', () => {
   const paletteOpen = ref<boolean>(false)
   const dialog = ref<DialogState | null>(null)
@@ -62,7 +65,7 @@ export const useUiStore = defineStore('ui', () => {
     const id = nextToast++
 
     toasts.value.push({ id, text, tone })
-    window.setTimeout(() => dismiss(id), TOAST_MS)
+    window.setTimeout(() => dismiss(id), Math.max(TOAST_MS, text.length * READ_MS))
   }
 
   function dismiss(id: number): void {

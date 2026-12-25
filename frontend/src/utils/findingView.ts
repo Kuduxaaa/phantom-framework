@@ -163,6 +163,9 @@ const FIELD_LABEL: Record<FindingChange['field'], string> = {
   assignee:  'Assignee',
   duplicate: 'Duplicate of',
   confidence: 'Confidence',
+  due:        'Fix due',
+  risk:       'Risk',
+  retest:     'Re-test',
 }
 
 /**
@@ -172,7 +175,9 @@ export function changeEvent(change: FindingChange): FindingEvent {
   const label = FIELD_LABEL[change.field]
   const text = change.field === 'rationale'
     ? `${label} ${change.before ? 'changed' : 'written'}`
-    : `${label}: ${(change.before ?? '—').replace(/_/g, ' ')} → ${(change.after ?? '—').replace(/_/g, ' ')}`
+    : change.field === 'retest'
+      ? `${label}: ${change.after ?? ''}`
+      : `${label}: ${(change.before ?? '—').replace(/_/g, ' ')} → ${(change.after ?? '—').replace(/_/g, ' ')}`
 
   return { at: change.created_at ? new Date(change.created_at) : new Date(0), who: change.actor, text }
 }
