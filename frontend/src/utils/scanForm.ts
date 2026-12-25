@@ -8,6 +8,16 @@ import { splitPort } from './scopePatterns'
 
 const DEFAULT_PORTS: Record<string, number> = { http: 80, https: 443 }
 
+const PLAIN_HOST = /^(localhost|\d{1,3}(\.\d{1,3}){3}|\[[0-9a-f:]+\])(?=[:/?#]|$)/i
+
+/**
+ * The scheme to assume for a host with no port or capture to go on: http
+ * for this machine and bare IPs, https for names.
+ */
+function schemeFor(host: string): 'http' | 'https' {
+  return PLAIN_HOST.test(host) ? 'http' : 'https'
+}
+
 /**
  * The one port the scope names for a host, or null when it names none or
  * several.
@@ -21,7 +31,7 @@ export function scopedPort(host: string, patterns: string[]): number | null {
 /**
  * Default start URL for a target: where its last captured request went,
  * so the scheme and port are the real ones; else the port its scope
- * names; else https.
+ * names; else http for this machine or a bare IP, https for a name.
  */
 export function defaultUrl(t: Target | undefined, seen?: Pick<FlowSummary, 'scheme' | 'host' | 'port'>, port: number | null = null): string {
   if (!t) {
@@ -29,7 +39,11 @@ export function defaultUrl(t: Target | undefined, seen?: Pick<FlowSummary, 'sche
   }
 
   if (!seen) {
-    return port === null || port === 443 ? `https://${t.identifier}/` : `${port === 8443 ? 'https' : 'http'}://${t.identifier}${port === 80 ? '' : `:${port}`}/`
+    if (port === null) {
+      return `${schemeFor(t.identifier)}://${t.identifier}/`
+    }
+
+    return port === 443 ? `https://${t.identifier}/` : `${port === 8443 ? 'https' : 'http'}://${t.identifier}${port === 80 ? '' : `:${port}`}/`
   }
 
   const suffix = seen.port && seen.port !== DEFAULT_PORTS[seen.scheme] ? `:${seen.port}` : ''
@@ -88,7 +102,7 @@ export function startUrl(text: string): string {
     return raw
   }
 
-  return `${/^(localhost|\d{1,3}(\.\d{1,3}){3}|\[[0-9a-f:]+\])(?=[:/?#]|$)/i.test(raw) ? 'http' : 'https'}://${raw}`
+  return `${schemeFor(raw)}://${raw}`
 }
 
 /**

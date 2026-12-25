@@ -59,6 +59,10 @@ migrations by itself; see the [release process](./releases.md).
   that speaks TLS to a server answering in plain HTTP now returns a clear
   message — the host answered without TLS, switch to http:// — instead of a
   raw "WRONG_VERSION_NUMBER" error, and the Intruder stops retrying it.
+- **A new scan guesses the right scheme for your machine.** When a target has
+  no captured traffic and no port to go on, the start URL now fills in as
+  http:// for this machine or a bare IP and https:// for a name, matching how
+  a typed address is read, instead of always defaulting to https://.
 - **Cross-site scripting is reported where it can run.** Signatures read a
   page the way a browser does, so a payload that comes back encoded, in a
   comment or inside a text field is no longer a finding. Signatures can use

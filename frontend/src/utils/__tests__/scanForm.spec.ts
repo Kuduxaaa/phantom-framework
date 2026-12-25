@@ -9,6 +9,13 @@ describe('scan form helpers', () => {
     expect(scopedPort('a.test', ['a.test:1', 'a.test:2', 'a.test'])).toBeNull()
   })
 
+  it('assumes http for this machine and a bare IP when the port is unknown', () => {
+    expect(defaultUrl({ identifier: '127.0.0.1' } as never)).toBe('http://127.0.0.1/')
+    expect(defaultUrl({ identifier: 'localhost' } as never)).toBe('http://localhost/')
+    expect(defaultUrl({ identifier: '10.0.0.5' } as never)).toBe('http://10.0.0.5/')
+    expect(defaultUrl({ identifier: 'shop.example.com' } as never)).toBe('https://shop.example.com/')
+  })
+
   it('takes the scheme and port of the captured traffic', () => {
     const target = { identifier: '127.0.0.1' } as never
 
