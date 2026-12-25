@@ -4,7 +4,7 @@ Signatures find what someone already described. Research looks at the
 application in front of it, writes down what could be wrong and why, and
 tests each idea. It is part of a **Full** [scan](./scans.md): after the
 crawler and the signatures, before the access check. Standard and Quick
-leave it out, unless you turn the Research stage on under **More options**.
+leave it out.
 
 It needs a [model](../agents/model-providers.md). With none connected the
 scan does everything else and says that this stage was left out.

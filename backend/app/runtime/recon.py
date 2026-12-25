@@ -418,10 +418,15 @@ class Run:
         return found, []
 
     async def ports(self) -> Tuple[Any, List[Check]]:
+        """
+        The common ports of the host, or only the one the run names: a
+        user who points at `host:8443` did not ask for the rest.
+        """
+
         async with self.runtime.sessions() as session:
             scope = (await current_workspace(session)).scope
 
-        wanted = [port for port in sorted({*PORTS, *([self.port] if self.port else [])}) if scope.covers_host(join_port(self.host, port))]
+        wanted = [port for port in ([self.port] if self.port else sorted(PORTS)) if scope.covers_host(join_port(self.host, port))]
 
         if not wanted:
             raise Skip('None of the ports checked is in the scope')

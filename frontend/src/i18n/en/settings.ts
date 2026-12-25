@@ -39,10 +39,12 @@ const settings = {
 
   programs: {
     title: 'Programs',
-    lead:  'Connect HackerOne or Bugcrowd to bring in your programs and their scope. Optional: nothing else needs it.',
+    lead:  'For bug bounty hunters: bring in your programs and their scope. Programs joins the menu once a platform is connected.',
     add: 'Add account',
-    none: 'No account connected yet.',
-    count: '{count} program | {count} programs',
+    off: 'Not connected',
+    connect: 'Connect',
+    checking: 'Checking…',
+    safe: 'The token is encrypted on this machine, and Phantom only reads.',
     sync: 'Sync now',
     syncing: 'Syncing…',
     synced: 'Programs are up to date',

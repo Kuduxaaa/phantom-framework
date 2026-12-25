@@ -7,10 +7,10 @@ Phantom needs it.
 
 ## The Programs page
 
-Open **Programs** under More.
-
-1. Choose HackerOne or Bugcrowd, enter the API username and token, and
-   connect. Your programs are read right away.
+1. In **Settings › Programs**, press **Connect** next to HackerOne or
+   Bugcrowd and enter the API username and token. Your programs are read
+   right away, and **Programs** appears under More. Until a platform is
+   connected the page is in no menu.
 2. Search the list, or show only programs that pay bounties or take
    reports.
 3. Open a program for its scope, what is off limits, and its rules.
@@ -18,8 +18,8 @@ Open **Programs** under More.
    [scope](./workspace.md#scope-rules) on. Entries you added yourself stay.
    One program is followed at a time.
 
-Accounts are managed in **Settings › Programs**: add another, sync, or
-disconnect.
+Sync or disconnect an account in **Settings › Programs** too. The page
+leaves the menu with the last one.
 
 Later, a narrower scope applies by itself; a wider one waits for **Use
 the new scope**. **Stop using it** takes the program's entries out and

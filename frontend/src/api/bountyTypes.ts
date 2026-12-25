@@ -44,6 +44,7 @@ export interface BountyProgram {
   offers_bounties:  boolean | null
   currency:         string | null
   listed:           boolean
+  in_use:           boolean
   scope_fetched_at: string | null
   scope_items:      number
   pending_review:   boolean

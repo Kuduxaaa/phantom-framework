@@ -46,7 +46,7 @@ const tiles = computed<Tile[]>(() => {
   return [
     { tab: 'overview', label: 'Issues', value: issues.length, text: serious ? `${serious} medium or higher` : issues.length ? 'Nothing scary' : 'Suspiciously tidy', warn: serious > 0 },
     { tab: 'names', label: 'Subdomains', value: subdomains?.total ?? null, text: subdomains ? `${live} live` : without('subdomains') },
-    { tab: 'overview', label: 'Open ports', value: ports?.open.length ?? null, text: ports ? `out of ${ports.checked} we tried` : without('ports') },
+    { tab: 'overview', label: 'Open ports', value: ports?.open.length ?? null, text: ports ? (ports.checked === 1 ? 'only the one you named' : `out of ${ports.checked} we tried`) : without('ports') },
     { tab: 'archive', label: 'Old addresses', value: archive?.total ?? null, text: archive ? `${notable} worth a look` : without('archive') },
   ]
 })

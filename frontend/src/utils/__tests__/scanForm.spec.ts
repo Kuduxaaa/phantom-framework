@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hostOfUrl, startUrl, defaultUrl, parseHeaders, scopedPort, toInt, toggle } from '../scanForm'
+import { hostOfUrl, startUrl, defaultUrl, parseHeaders, scopedPort, toInt } from '../scanForm'
 
 describe('scan form helpers', () => {
   it('builds the default start URL', () => {
@@ -34,11 +34,6 @@ describe('scan form helpers', () => {
     for (const text of ['', 'not a host', 'ftp://a.test', '*.example.com', 'javascript:alert(1)']) {
       expect(hostOfUrl(text)).toBe('')
     }
-  })
-
-  it('toggles list membership', () => {
-    expect(toggle(['a', 'b'], 'a')).toEqual(['b'])
-    expect(toggle(['a'], 'c')).toEqual(['a', 'c'])
   })
 
   it('parses header lines and skips malformed ones', () => {

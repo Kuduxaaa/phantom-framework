@@ -184,18 +184,6 @@
   padding: 6px 16px 18px;
 }
 
-.p-new-scan__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  align-items: center;
-}
-
-.p-new-scan__muted {
-  font-size: var(--t-sm);
-  color: var(--fg-subtle);
-}
-
 .p-new-scan__grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

@@ -12,6 +12,7 @@ from app.schemas.common import ReadSchema, Schema, UTCDateTime
 class ReconCreate(Schema):
     """
     A run to start: a host, `host:port` or URL in the workspace's scope.
+    With a port only that port is tried, not the common ones.
     Without `active` nothing is sent to the host; only the DNS and public
     records are asked.
     """

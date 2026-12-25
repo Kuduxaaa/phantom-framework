@@ -57,13 +57,6 @@ export function defaultUrl(t: Target | undefined, seen?: Pick<FlowSummary, 'sche
 }
 
 /**
- * Add or remove a value from a list.
- */
-export function toggle<T>(list: T[], value: T): T[] {
-  return list.includes(value) ? list.filter((item) => item !== value) : [...list, value]
-}
-
-/**
  * Parse "Name: value" lines into a header map.
  */
 export function parseHeaders(text: string): Record<string, string> {

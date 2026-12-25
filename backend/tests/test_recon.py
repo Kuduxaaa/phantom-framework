@@ -110,7 +110,7 @@ def test_a_local_host_is_looked_at_and_never_named_outside(client: TestClient, l
     run = finished(client, base, client.post(base, json={'host': f'127.0.0.1:{port}'}).json()['id'])
 
     assert run['status'] == 'completed' and seen == []
-    assert port in [item['port'] for item in run['result']['ports']['open']]
+    assert run['result']['ports']['checked'] == 1 and [item['port'] for item in run['result']['ports']['open']] == [port]
     assert run['result']['web']['pages'][0]['url'] == f'http://127.0.0.1:{port}/'
     assert states(run)['dns'] == 'skipped' and states(run)['web'] == 'done'
 

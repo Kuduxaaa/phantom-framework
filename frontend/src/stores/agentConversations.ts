@@ -57,8 +57,8 @@ function remember(id: number | null): void {
 const ASK_KEY = 'phantom.agent.ask'
 
 /**
- * The user turned "Runs without asking" off last time, so new
- * conversations ask as well, until it is turned on for a new one. Always
+ * The user turned approvals back on last time, so new
+ * conversations ask as well, until they are turned off for a new one. Always
  * allow, in one conversation, does not change that.
  */
 function asksByChoice(): false | null {

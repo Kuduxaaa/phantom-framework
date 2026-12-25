@@ -45,7 +45,7 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('recon_start', requires=(Resource.TESTING, Action.EXECUTE), open_world=True)
     async def recon_start(
-        host:     Annotated[str, Field(min_length=1, max_length=2048, description='Host name, address, host:port or URL. Must be in scope.')],
+        host:     Annotated[str, Field(min_length=1, max_length=2048, description='Host name, address, host:port or URL. With a port only that port is tried; without one, the common ports are scanned. Must be in scope.')],
         active:   Annotated[bool, Field(description='Also send requests to the host (ports, pages, TLS). False asks only the DNS and public records.')] = True,
     ) -> Dict[str, Any]:
         """

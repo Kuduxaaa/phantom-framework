@@ -225,7 +225,7 @@ defineExpose({ focus: () => editor.value?.focus() })
         <PAgentComposerEditor :key="`${composer.key}-${agentName}-${activeLocale()}`" ref="editor" v-model="text" class="p-composer__editor" :placeholder="placeholder" @submit="submit" @escape="escape" />
 
         <span class="p-composer__tools">
-          <button v-if="provider && bypass" type="button" class="p-composer__bypass" :title="`${t('agent.mode.bypass')}. ${t('agent.mode.bypassHint')} ${t('agent.mode.bypassClick')}`" :aria-label="`${t('agent.mode.bypass')}. ${t('agent.mode.stopBypass')}`" @click="ask">
+          <button v-if="provider && bypass" type="button" class="p-composer__bypass" :title="`${t('agent.mode.title')}: ${t('agent.mode.bypass')}. ${t('agent.mode.bypassHint')} ${t('agent.mode.bypassClick')}`" :aria-label="`${t('agent.mode.title')}: ${t('agent.mode.bypass')}. ${t('agent.mode.stopBypass')}`" @click="ask">
             <PIcon name="shield-off" :size="15" />
           </button>
 

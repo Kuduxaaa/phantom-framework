@@ -1,7 +1,7 @@
 /**
  * State and submission of the new-scan form: the address to scan, whose
  * host is the target (a new one is added by itself),
- * a ready-made profile (`utils/scanProfiles.ts`) or engines, signature severities and tags, crawl and HTTP settings,
+ * a ready-made profile (`utils/scanProfiles.ts`), else the engines, signatures and crawl limits saved in Settings › Scans,
  * the model that researches and how far it may go (`useResearchModel.ts`), and
  * which session account it signs in as (none by default), and where it
  * runs (this workstation or an approved execution environment; a scan on
@@ -31,12 +31,9 @@ import { useResearchModel } from './useResearchModel'
 
 /** The limits of `schemas/scan.py`. */
 const NUMBERS = {
-  depth:       [0, 10],
-  maxPages:    [1, 5_000],
-  concurrency: [1, 200],
-  requests:    [20, 5_000],
-  minutes:     [1, 1_440],
-  tokens:      [10_000, 50_000_000],
+  requests: [20, 5_000],
+  minutes:  [1, 1_440],
+  tokens:   [10_000, 50_000_000],
 } as const
 
 interface NewScanProps {
@@ -54,8 +51,6 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
   const router = useRouter()
 
   const research = useResearchModel()
-
-  const SEVERITIES: Severity[] = ['critical', 'high', 'medium', 'low', 'info']
 
   const url = ref<string>('')
   const selectedEngines = ref<string[]>([])
@@ -237,7 +232,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
    * limits the backend accepts.
    */
   const wrongNumbers = computed<Partial<Record<keyof typeof NUMBERS, string>>>(() => {
-    const values = { depth, maxPages, concurrency, ...(researches.value ? { requests, minutes, tokens } : {}) }
+    const values = researches.value ? { requests, minutes, tokens } : {}
 
     return Object.fromEntries(Object.entries(values).flatMap(([name, field]) => {
       const [min, max] = NUMBERS[name as keyof typeof NUMBERS]
@@ -391,17 +386,10 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
 
   return {
     wrongNumbers,
-    SEVERITIES,
     url,
-    selectedEngines,
-    severities,
-    tags,
-    depth,
-    maxPages,
     wrongAddress,
     rate,
     wrongRate,
-    concurrency,
     followRedirects,
     recordHistory,
     access,
@@ -425,7 +413,6 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     goAddAccounts,
     error,
     submitting,
-    available,
     canSubmit,
     close,
     submit,

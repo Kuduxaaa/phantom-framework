@@ -25,7 +25,7 @@ const work = useAgentWorkStore()
 const bypass = computed<boolean>(() => (conversations.active ? conversations.active.bypass_approvals === true : conversations.draftBypass))
 
 /**
- * What the model may still do in "Ask first": the calls the user allowed
+ * What the model may still do while approvals are required: the calls the user allowed
  * for good in its settings. A model given everything has none.
  */
 const standing = computed<number>(() => {
@@ -42,7 +42,7 @@ const MODES = [
 ] as const
 
 /**
- * Set how the conversation asks. Ask first asks for everything again.
+ * Set how the conversation asks. Required asks for everything again.
  */
 async function choose(on: boolean): Promise<void> {
   if (conversations.active) {
@@ -79,6 +79,7 @@ async function choose(on: boolean): Promise<void> {
 .p-mode__now {
   margin-left: auto;
   font-weight: 400;
+  white-space: nowrap;
   color: var(--fg-faint);
 }
 

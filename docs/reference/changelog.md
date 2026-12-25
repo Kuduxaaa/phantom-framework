@@ -20,6 +20,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- Recon of `host:port` tries only that port. It used to scan the common ports of the host too, so an agent asked to look at one service touched its neighbours ([Recon](../guides/recon.md)).
 - Phantom stays responsive during a scan. Each request of a scan or an attack searched for a missing package on disk; `sniffio` is now a requirement. After updating, run `python -m pip install -r backend/requirements.txt`.
 - Intruder shows and saves the address exactly as it was sent: everything from a `#`, and `../` in a path, used to be missing from the result. A typed payload with a `#` in the address now offers URL-encoding, since most servers ignore what follows it.
 - Intruder's results say when no row matches the filters and when a status is not a status code.
@@ -30,6 +31,9 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **Programs is there when you need it.** HackerOne and Bugcrowd connect in Settings › Programs, and the page joins the menu with the first account ([Programs](../guides/programs.md)). "In use" now marks only the program you follow; it used to mark them all, which hid **Use this scope**.
+- New scan asks for less: stages, severities, tags, crawl depth, page limit and parallel requests come from the profile, or from Settings › Scans, where tags can now be set too.
+- The approvals entry of the message field says **Required** or **Off**.
 - New scan: a refused address (out of scope, for instance) now shows under the Address field instead of at the foot of the dialog, and Start scan stays off until the address is a real one.
 - New target: when the address is already a target, it is said under the field and Add target is off, instead of the button staying active on a blocked add.
 - A note saved with no title of its own takes its first line as the title instead of “Untitled”.

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Scan defaults: the engines, crawl limits, signature severities and
- * HTTP behaviour a new scan starts from. The new-scan form opens with
+ * Scan defaults: the engines, crawl limits, signature severities
+ * and tags, and HTTP behaviour a new scan starts from. The new-scan form opens with
  * them; a scan started through the API or by an agent without its own
  * configuration uses them as saved. Session accounts and extra headers
  * are chosen per scan, never here.
@@ -59,6 +59,12 @@ function number(value: string, fallback: number, min: number, max: number): numb
   return Number.isFinite(parsed) ? Math.min(max, Math.max(min, parsed)) : fallback
 }
 
+function setTags(event: Event): void {
+  if (draft.value) {
+    draft.value.signatures.tags = (event.target as HTMLInputElement).value.split(',').map((tag) => tag.trim()).filter(Boolean)
+  }
+}
+
 async function save(): Promise<void> {
   if (!draft.value) {
     return
@@ -110,6 +116,10 @@ async function save(): Promise<void> {
           {{ severity }}
         </button>
       </div>
+    </PFormField>
+
+    <PFormField label="Tags" hint="Only signatures with one of these, comma separated. Empty runs all of them.">
+      <PInput :model-value="draft.signatures.tags.join(', ')" placeholder="sqli, xss" mono @change="setTags" />
     </PFormField>
 
     <div class="p-scan-defaults__grid">

@@ -44,6 +44,7 @@ import PShortcutsSheet from '@/components/organisms/PShortcutsSheet.vue'
 import PHaltBanner from '@/components/organisms/PHaltBanner.vue'
 import { useSafetyStore } from '@/stores/safety'
 import PAgentPanel from '@/components/agent/PAgentPanel.vue'
+import { useBountyStore } from '@/stores/bounty'
 import { useFindingsStore } from '@/stores/findings'
 import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
@@ -65,6 +66,7 @@ const proxy = useProxyStore()
 const sidebar = useSidebarPanel()
 const agentPanel = useAgentPanel()
 const safety = useSafetyStore()
+const bounty = useBountyStore()
 const route = useRoute()
 const drawer = useNavDrawer()
 const { narrow } = useViewport()
@@ -168,6 +170,7 @@ onMounted(async () => {
   realtime.connect()
 
   void safety.load()
+  void bounty.loadAccounts().catch(() => undefined)
   await workspace.load()
 
   await proxy.loadStatus().catch(() => undefined)

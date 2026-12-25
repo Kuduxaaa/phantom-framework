@@ -13,6 +13,7 @@ import { useRouter } from 'vue-router'
 import PIcon from '@/components/atoms/PIcon.vue'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useGroupTab } from '@/composables/useGroupTab'
+import { isSetUp } from '@/composables/useModules'
 import { useNavPins } from '@/composables/useNavPins'
 import { useShellPlace } from '@/composables/useShellPlace'
 import { t } from '@/i18n'
@@ -100,7 +101,7 @@ function pinLabel(id: string): string {
   <DropdownMenu :open="open" :modal="false" @update:open="setOpen">
     <DropdownMenuTrigger as-child @pointerenter="hover($event, true)" @pointerleave="hover($event, false)"><slot /></DropdownMenuTrigger>
     <DropdownMenuContent :side="side" align="start" :side-offset="8" class="w-60" @pointerenter="hover($event, true)" @pointerleave="hover($event, false)" @close-auto-focus="keepFocus">
-      <template v-for="item in MORE" :key="item.id">
+      <template v-for="item in MORE.filter((entry) => isSetUp(entry.id))" :key="item.id">
         <DropdownMenuItem
           class="p-more__item"
           :class="{ 'is-current': holds(item, place.view.value) && !('tabs' in item) }"

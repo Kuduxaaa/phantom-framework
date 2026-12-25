@@ -2,8 +2,8 @@
 /**
  * Programs: the bug bounty programs of the connected platforms as cards,
  * with their rewards and rules one click away. Optional, nothing else in
- * Phantom needs it. The accounts are managed in Settings › Programs;
- * without one, the page is the form that connects the first.
+ * Phantom needs it. The accounts are managed in Settings › Programs, and
+ * the page is there once one is connected (`useModules`).
  */
 
 import { watchDebounced } from '@vueuse/core'
@@ -15,12 +15,10 @@ import PIcon from '@/components/atoms/PIcon.vue'
 import PListFilter from '@/components/molecules/PListFilter.vue'
 import PPageHead from '@/components/molecules/PPageHead.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
-import PProgramConnect from '@/components/programs/PProgramConnect.vue'
 import PProgramDetail from '@/components/programs/PProgramDetail.vue'
 import PProgramPicture from '@/components/programs/PProgramPicture.vue'
 import { useBountyStore } from '@/stores/bounty'
 import { useUiStore } from '@/stores/ui'
-import { useWorkspaceStore } from '@/stores/workspace'
 import { ACCOUNT_STATUS, platformLabel } from '@/utils/bounty'
 
 const FILTERS = [
@@ -32,7 +30,6 @@ const FILTERS = [
 const SETTINGS = { path: '/settings', query: { section: 'programs' } }
 
 const bounty = useBountyStore()
-const workspace = useWorkspaceStore()
 const ui = useUiStore()
 const router = useRouter()
 
@@ -44,12 +41,10 @@ const loading = ref<boolean>(false)
 const hint = computed<string>(() => (bounty.syncing ? 'Reading your programs…' : `${bounty.total.toLocaleString()} ${bounty.total === 1 ? 'program' : 'programs'}`))
 const broken = computed(() => bounty.accounts.filter((account) => account.status !== 'connected' && account.status !== 'unknown'))
 
-const inUse = (program: BountyProgram): boolean => workspace.ready
-
 /**
  * The programs with the one in use first.
  */
-const cards = computed<BountyProgram[]>(() => [...bounty.programs.filter(inUse), ...bounty.programs.filter((program) => !inUse(program))])
+const cards = computed<BountyProgram[]>(() => [...bounty.programs.filter((program) => program.in_use), ...bounty.programs.filter((program) => !program.in_use)])
 
 async function attempt(work: () => Promise<unknown>): Promise<void> {
   try {
@@ -78,13 +73,6 @@ onMounted(() => attempt(bounty.load))
   <PMainPanel>
     <div v-if="!bounty.ready" class="p-page" role="status" aria-busy="true" aria-label="Loading" />
 
-    <div v-else-if="!bounty.accounts.length" class="p-page">
-      <div class="p-page__body p-programs is-connect">
-        <PPageHead title="Programs" hint="Hunt on HackerOne or Bugcrowd? Bring your programs and their scope here. If not, skip this page, nothing else needs it." />
-        <PProgramConnect class="p-programs__form" />
-      </div>
-    </div>
-
     <div v-else class="p-page">
       <div class="p-page__body p-programs">
         <PPageHead title="Programs" :hint="hint">
@@ -99,10 +87,10 @@ onMounted(() => attempt(bounty.load))
 
         <ul v-if="cards.length" class="p-programs__grid">
           <li v-for="program in cards" :key="program.id">
-            <button type="button" :class="{ 'is-used': inUse(program) }" @click="shown = program.id">
+            <button type="button" :class="{ 'is-used': program.in_use }" @click="shown = program.id">
               <span class="p-programs__top">
                 <PProgramPicture :program="program" :size="44" />
-                <em v-if="inUse(program)"><PIcon name="check" :size="11" /> In use</em>
+                <em v-if="program.in_use"><PIcon name="check" :size="11" /> In use</em>
               </span>
               <strong>{{ program.name }}</strong>
               <small>{{ platformLabel(program.provider) }}</small>
@@ -128,14 +116,6 @@ onMounted(() => attempt(bounty.load))
 <style scoped>
 .p-programs {
   --page-width: 1080px;
-}
-
-.p-programs.is-connect {
-  --page-width: 460px;
-}
-
-.p-programs__form {
-  margin-top: 28px;
 }
 
 .p-programs__broken {

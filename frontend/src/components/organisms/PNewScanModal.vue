@@ -3,8 +3,10 @@
  * "New scan" panel: the address, how deep to go, and start.
  *
  * A profile (Full, Standard, Quick) sets how thorough it is. A scan that
- * researches needs its model, chosen in the open. More options has the
- * stages, the signatures and the limits; Extra headers stand on their own. The first scan with a
+ * researches needs its model, chosen in the open. More options has how far
+ * research may go and a few switches; Extra headers stand on their own. The
+ * stages, signatures and crawl limits come from the profile, or from the
+ * defaults in Settings › Scans. The first scan with a
  * model says what its provider will see, and starting is the agreement.
  * Backend refusals (an out-of-scope start URL, for instance) are shown
  * under the address, where the field is, not at the foot of the dialog.
@@ -18,13 +20,11 @@ import PInput from '../atoms/PInput.vue'
 import PSelect from '../atoms/PSelect.vue'
 import PTextarea from '../atoms/PTextarea.vue'
 import PToggle from '../atoms/PToggle.vue'
-import PFilterChip from '../atoms/PFilterChip.vue'
 import PIcon from '../atoms/PIcon.vue'
 import PButton from '../atoms/PButton.vue'
 import { useNewScanForm } from '@/composables/useNewScanForm'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { t, tn } from '@/i18n'
-import { toggle } from '@/utils/scanForm'
 import { SCAN_PROFILES } from '@/utils/scanProfiles'
 
 interface Props {
@@ -43,18 +43,11 @@ function close(): void {
 }
 
 const {
-  SEVERITIES,
   url,
-  selectedEngines,
-  severities,
-  tags,
-  depth,
-  maxPages,
   wrongAddress,
   wrongNumbers,
   rate,
   wrongRate,
-  concurrency,
   followRedirects,
   recordHistory,
   access,
@@ -78,7 +71,6 @@ const {
   goAddAccounts,
   error,
   submitting,
-  available,
   canSubmit,
   submit,
 } = useNewScanForm(props, close)
@@ -160,35 +152,6 @@ watch([researches, loading], () => {
             <PToggle v-model="unattended" :aria-label="t('scans.more.unattended')" />
             <span>{{ t('scans.more.unattended') }}<small>{{ t('scans.more.unattendedHint') }}</small></span>
           </label>
-
-          <PFormField :label="t('scans.more.engines')">
-            <div class="p-new-scan__chips">
-              <PFilterChip
-                v-for="engine in available"
-                :key="engine.name"
-                :active="selectedEngines.includes(engine.name)"
-                :title="engine.description"
-                @click="selectedEngines = toggle(selectedEngines, engine.name)"
-              >{{ engine.title }}</PFilterChip>
-              <span v-if="!available.length" class="p-new-scan__muted">{{ t('scans.more.noEngines') }}</span>
-            </div>
-          </PFormField>
-
-          <PFormField :label="t('scans.more.severities')" :hint="t('scans.more.severitiesHint')">
-            <div class="p-new-scan__chips">
-              <PFilterChip v-for="sev in SEVERITIES" :key="sev" :active="severities.includes(sev)" @click="severities = toggle(severities, sev)">{{ sev }}</PFilterChip>
-            </div>
-          </PFormField>
-
-          <PFormField :label="t('scans.more.tags')" :hint="t('scans.more.tagsHint')">
-            <PInput v-model="tags" placeholder="sqli, xss" mono />
-          </PFormField>
-
-          <div class="p-new-scan__grid">
-            <PFormField :label="t('scans.more.crawlDepth')" :problem="wrongNumbers.depth"><PInput v-model="depth" type="number" mono /></PFormField>
-            <PFormField :label="t('scans.more.maxPages')" :problem="wrongNumbers.maxPages"><PInput v-model="maxPages" type="number" mono /></PFormField>
-            <PFormField :label="t('scans.more.concurrency')" :problem="wrongNumbers.concurrency"><PInput v-model="concurrency" type="number" mono /></PFormField>
-          </div>
 
           <div class="p-new-scan__toggles">
             <label><PToggle v-model="runScripts" :aria-label="t('scans.more.scripts')" /><span>{{ t('scans.more.scripts') }}</span></label>

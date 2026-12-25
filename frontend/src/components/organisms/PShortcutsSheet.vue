@@ -7,6 +7,7 @@
 
 import { computed, ref } from 'vue'
 import PComposer from './PComposer.vue'
+import { isSetUp } from '@/composables/useModules'
 import { t } from '@/i18n'
 import { SHORTCUT_GROUPS, type Shortcut, type ShortcutGroup, keysText, shortcuts } from '@/utils/shortcuts'
 
@@ -22,7 +23,7 @@ const query = ref<string>('')
 
 const groups = computed<{ id: ShortcutGroup; items: Shortcut[] }[]>(() => {
   const needle = query.value.trim().toLowerCase()
-  const all = shortcuts().filter((item) => !needle || item.label.toLowerCase().includes(needle) || keysText(item.keys).toLowerCase().includes(needle))
+  const all = shortcuts().filter((item) => isSetUp(item.id.replace('go-', ''))).filter((item) => !needle || item.label.toLowerCase().includes(needle) || keysText(item.keys).toLowerCase().includes(needle))
 
   return SHORTCUT_GROUPS.map((id) => ({ id, items: all.filter((item) => item.group === id) })).filter((group) => group.items.length)
 })

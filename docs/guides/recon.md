@@ -5,7 +5,8 @@ names, software, protection and history, on one page.
 
 Open **More › Targets › Recon** (or press `G` then `C`), type a host in
 the scope of the workspace and press **Look up**. A URL or `host:port`
-works too. The steps show while they run, and what each one learned
+works too; with a port, only that port is tried and the others are left
+alone. The steps show while they run, and what each one learned
 appears as soon as it ends.
 
 ## Full, or public records only
@@ -16,7 +17,7 @@ appears as soon as it ends.
 | Registration | No | Registrar, dates and name servers, from RDAP. People's details are left out |
 | Subdomains | No | Names from public certificates and common names that resolve |
 | Archive | No | Addresses public archives remember; ones like backups and configuration files come first |
-| Ports | Yes | Which common ports are open |
+| Ports | Yes | Which common ports are open, or only the port you named |
 | Website | Yes | Status, title, technologies with the versions they show, security headers |
 | TLS | Yes | Whether the certificate is trusted, its names, dates and key, accepted protocol versions, forward secrecy |
 | Live names | Yes | The front page of up to 20 names in scope, and names open to takeover |

@@ -35,7 +35,7 @@ const working = ref<string>('')
 
 const links = new Map()
 
-const used = computed<boolean>(() => program.value !== null && workspace.ready)
+const used = computed<boolean>(() => program.value?.in_use === true)
 const waiting = computed<boolean>(() => used.value && Boolean(latest.value?.widened) && latest.value?.adopted_at === null)
 const inside = computed(() => latest.value?.items.filter((item) => item.in_scope) ?? [])
 const outside = computed(() => latest.value?.items.filter((item) => !item.in_scope) ?? [])

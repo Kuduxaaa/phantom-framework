@@ -56,9 +56,10 @@ under the same policy as the proxy.
 
 ### Profiles
 
-The new-scan form offers three starting points. A profile only fills in
-the settings, which stay open for change under **More options**; the API
-takes the settings themselves.
+The new-scan form offers three starting points. A profile sets the
+stages, signatures and crawl limits; for others of your own, change what
+scans start from in **Settings › Scans**. The API takes the settings
+themselves.
 
 | Profile | What it does |
 |---|---|
@@ -67,7 +68,7 @@ takes the settings themselves.
 | **Quick** | Crawl (depth 2, 25 pages), critical and high signatures |
 
 Only Full uses a [model](./scan-research.md); the other two never ask for
-one. To only map a site, turn the other stages off under **More options**.
+one. To only map a site, leave just the crawler on in **Settings › Scans**.
 Headers for every request have their own field, **Extra headers**.
 
 ### Defaults

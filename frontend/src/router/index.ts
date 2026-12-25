@@ -14,6 +14,8 @@
  */
 
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
+import { programsConnected } from '@/composables/useModules'
+import { useBountyStore } from '@/stores/bounty'
 import { useSetupStore } from '@/stores/setup'
 import { OVERVIEW_PATH } from '@/utils/navItems'
 import { WELCOME_PATH, setupRedirect } from '@/utils/setup/guard'
@@ -73,6 +75,13 @@ const routes: RouteRecordRaw[] = [
     path: '/programs',
     name: 'programs',
     meta: { title: 'Programs' },
+    beforeEnter: async () => {
+      const bounty = useBountyStore()
+
+      await bounty.loadAccounts().catch(() => undefined)
+
+      return programsConnected.value || { path: '/settings', query: { section: 'programs' } }
+    },
     component: () => import('@/views/ProgramsView.vue'),
   },
   {
