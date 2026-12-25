@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * One scan: how it stands in a line of facts, the stages it goes through
+ * One scan: how it stands and what it covered in one line, the stages it goes through
  * with what it found by severity, what its research needs from the user,
  * and under them the scan at work with the site it found, its findings,
  * its research, what changed since an earlier scan, its log and its
@@ -11,7 +11,6 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import PBackLink from '@/components/atoms/PBackLink.vue'
-import PRiskMeter from '@/components/atoms/PRiskMeter.vue'
 import PFindingSplit from '@/components/findings/PFindingSplit.vue'
 import PTargetTabs from '@/components/targets/PTargetTabs.vue'
 import PScanChanges from './PScanChanges.vue'
@@ -105,21 +104,11 @@ function read(id: number): void {
 <template>
   <div class="p-scan">
     <div class="p-scan__inner">
-      <PBackLink to="/scans" label="Scans" />
-      <PScanHero :scan="scan" :state="state" />
-
-      <dl v-if="facts.length" class="p-scan__facts">
-        <div v-for="fact in facts" :key="fact.label" :title="fact.hint">
-          <dt>{{ fact.label }}</dt>
-          <dd>{{ fact.value }}<small v-if="fact.warn">{{ fact.hint }}</small></dd>
-        </div>
-        <div v-if="found.length" class="is-risk">
-          <dt>Risk</dt>
-          <dd><PRiskMeter :findings="found" /></dd>
-        </div>
-      </dl>
-
-      <PScanProgress class="p-scan__progress" :stages="stages" :findings="found" :paused="state.isPaused.value" />
+      <div class="p-scan__top">
+        <PBackLink to="/scans" label="Scans" />
+        <PScanHero :scan="scan" :state="state" :facts="facts" />
+      </div>
+      <PScanProgress :stages="stages" :findings="found" :paused="state.isPaused.value" risk />
 
       <PScanNotes :scan="scan" :state="state" />
       <PScanAsks v-if="research.data.value?.live" :research="research" />
@@ -161,42 +150,15 @@ function read(id: number): void {
 .p-scan__inner {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 18px;
   max-width: 1240px;
   margin: 0 auto;
-  padding: 40px 48px 56px;
+  padding: 24px 48px 56px;
 }
 
-.p-scan__facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px 36px;
-  margin: 0;
-}
-
-.p-scan__facts dt {
-  font-size: 12.5px;
-  color: var(--fg-faint);
-}
-
-.p-scan__facts dd {
-  margin: 4px 0 0;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-}
-
-.p-scan__facts small {
-  margin-left: 8px;
-  font-size: 12.5px;
-  color: var(--warn);
-}
-
-.p-scan__facts .is-risk {
-  margin-left: auto;
-}
-
-.p-scan__progress {
-  margin: 8px 0;
+.p-scan__top {
+  display: grid;
+  gap: 8px;
 }
 
 .p-scan__log {
@@ -206,17 +168,12 @@ function read(id: number): void {
 
 @container (max-width: 820px) {
   .p-scan__inner {
-    padding: 28px 24px 40px;
-  }
-
-  .p-scan__facts .is-risk {
-    margin-left: 0;
+    padding: 20px 24px 40px;
   }
 }
 
 @container (max-width: 480px) {
   .p-scan__inner {
-    gap: 22px;
     padding: 20px 16px 32px;
   }
 }

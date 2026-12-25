@@ -26,8 +26,8 @@ const STAGES = [
 ]
 
 const SKIP_REASON: Record<string, string> = {
-  no_accounts: 'No saved accounts yet — add accounts to test authorization across users',
-  no_requests: 'No captured requests for this target to replay',
+  no_accounts: 'Add saved accounts to test it',
+  no_requests: 'No captured requests to replay',
 }
 
 /**
@@ -58,7 +58,7 @@ function outcome(name: string, summary: ScanRecord['summary'], progress: Progres
   return name === 'signature' && checks !== undefined ? `${counted(checks, 'check')} run` : null
 }
 
-const NEEDS_SETUP = 'Needs saved accounts and captured requests'
+const NEEDS_SETUP = 'Needs saved accounts and requests'
 
 export function scanStages(scan: Pick<ScanRecord, 'status' | 'engines' | 'config' | 'summary'>, progress: Progress): ScanStage[] {
   const planned = STAGES.filter((stage) => (stage.name === 'authorization' ? scan.config?.access?.enabled !== false : scan.engines.includes(stage.name)))

@@ -19,6 +19,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- The top of a scan's page takes less room: pages and time stand in the line under its address, and risk beside the findings.
 - While Phantom starts, a page shows its outline instead of an empty space.
 - Settings says that Russian covers part of the interface so far.
 - Overview and its tabs share one layout. The figures are one strip, a finding shows its severity as bars and its host with the port, the scope's two lists stand side by side, rules and data policy are rows with their control on the right, and their save buttons appear once something is changed. Summary shows how the open findings divide by severity.

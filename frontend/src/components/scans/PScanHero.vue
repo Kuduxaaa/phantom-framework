@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Top of a scan: the target and how it stands, with pause or
+ * Top of a scan: the target, how it stands and what it covered, with pause or
  * resume, cancel, run again with the same settings, repeat, diagnostics download, delete (confirmed in place, findings are
  * kept) and a link to the findings.
  */
@@ -17,10 +17,11 @@ import PIcon from '@/components/atoms/PIcon.vue'
 import PMoreMenu from '@/components/molecules/PMoreMenu.vue'
 import type { ScanViewState } from '@/composables/useScanView'
 import type { ScanRecord } from '@/types'
-import { scanOrigin } from '@/utils/scanView'
+import { type ScanFact, scanOrigin } from '@/utils/scanView'
 
 interface Props {
   scan:  ScanRecord
+  facts: ScanFact[]
   state: ScanViewState
 }
 
@@ -61,7 +62,7 @@ function diagnosticsUrl(scanId: number): string {
   <header class="p-scan-hero">
     <div class="p-scan-hero__text">
       <h1>{{ scanOrigin(scan) || 'Scan' }}</h1>
-      <p :title="`Scan #${scan.id} · ${scan.url}`"><i :class="`is-${scan.status.toLowerCase()}`" />{{ timing }}</p>
+      <p :title="`Scan #${scan.id} · ${scan.url}`"><i :class="`is-${scan.status.toLowerCase()}`" /><span>{{ timing }}</span><span v-for="fact in facts" :key="fact.text" :class="{ 'is-warn': fact.warn }" :title="fact.hint">{{ fact.text }}</span></p>
     </div>
 
     <Transition name="p-scan-hero-swap" mode="out-in">
@@ -132,10 +133,22 @@ function diagnosticsUrl(scanId: number): string {
 .p-scan-hero p {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 6px 0 0;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin: 4px 0 0;
   font-size: 14px;
+  font-variant-numeric: tabular-nums;
   color: var(--fg-subtle);
+}
+
+.p-scan-hero p span + span::before {
+  content: '·';
+  margin-right: 8px;
+  color: var(--fg-faint);
+}
+
+.p-scan-hero p .is-warn {
+  color: var(--warn);
 }
 
 .p-scan-hero p i {

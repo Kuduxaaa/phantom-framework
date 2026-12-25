@@ -32,7 +32,7 @@ function filled(stage: ScanStage): number {
         <span v-else-if="stage.state === 'running'" class="p-stages__state">{{ paused ? 'Paused' : stage.share ? `${Math.floor(stage.share * 100)}%` : SAID.running }}</span>
         <span v-else class="p-stages__state">{{ SAID[stage.state] }}</span>
       </p>
-      <small>{{ stage.text }}</small>
+      <small :title="stage.text">{{ stage.text }}</small>
     </li>
   </ol>
 </template>
@@ -56,7 +56,7 @@ function filled(stage: ScanStage): number {
 .p-stages__track {
   display: block;
   height: 3px;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
   overflow: hidden;
   border-radius: 999px;
   background: var(--fill-2);
@@ -129,8 +129,11 @@ function filled(stage: ScanStage): number {
 
 .p-stages small {
   display: block;
-  margin-top: 3px;
-  padding-right: 14px;
+  margin-top: 2px;
+  margin-right: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 12.5px;
   line-height: 1.45;
   font-variant-numeric: tabular-nums;

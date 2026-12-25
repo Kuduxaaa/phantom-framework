@@ -30,9 +30,9 @@ const SCAN = {
 describe('scanFacts', () => {
   it('says what the scan covered and what could not run', () => {
     expect(scanFacts(SCAN)).toEqual([
-      { label: 'Pages found', value: '3', hint: '1 form' },
-      { label: 'Signatures run', value: '25', hint: '1 failed', warn: true },
-      { label: 'Took', value: '1m 5s' },
+      { text: '3 pages', hint: '1 form' },
+      { text: '1 signature failed', warn: true },
+      { text: '1m 5s', hint: 'How long the scan took' },
     ])
   })
 
@@ -41,17 +41,17 @@ describe('scanFacts', () => {
     const site = [page('http://a.test/', ['sort']), page('http://a.test/product', ['id']), page('http://a.test/%0a', [])]
     const facts = scanFacts({ ...SCAN, summary: { crawler: { pages_crawled: 31, addresses_tried: 36, parameters: 7 } } } as unknown as ScanRecord, site)
 
-    expect(facts[0]).toEqual({ label: 'Pages found', value: '2', hint: '2 parameters, 36 addresses tried' })
+    expect(facts[0]).toEqual({ text: '2 pages', hint: '2 parameters, 36 addresses tried' })
   })
 
-  it('does not count a skipped signature as run, nor warn about it', () => {
+  it('does not warn about a skipped signature', () => {
     const facts = scanFacts({ ...SCAN, summary: { signature: { signatures: 27, errors: 0, skipped: 1 } } } as unknown as ScanRecord)
 
-    expect(facts[0]).toEqual({ label: 'Signatures run', value: '26', hint: '1 skipped', warn: false })
+    expect(facts.map((fact) => fact.text)).toEqual(['1m 5s'])
   })
 
   it('leaves out an engine that did not run', () => {
-    expect(scanFacts({ ...SCAN, summary: {}, duration_seconds: null }).map((fact) => fact.label)).toEqual([])
+    expect(scanFacts({ ...SCAN, summary: {}, duration_seconds: null }).map((fact) => fact.text)).toEqual([])
   })
 })
 

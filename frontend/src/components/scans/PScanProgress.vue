@@ -1,10 +1,12 @@
 <script setup lang="ts">
 /**
  * How far a scan is and what it has found: its stages, and beside them
- * the number of findings with how many there are of each severity.
+ * the number of findings with how many there are of each severity, and
+ * the risk they make when `risk` is set.
  */
 
 import { computed } from 'vue'
+import PRiskMeter from '@/components/atoms/PRiskMeter.vue'
 import PSeverityMark from '@/components/atoms/PSeverityMark.vue'
 import type { Finding } from '@/types'
 import { severityMix } from '@/utils/findingGroups'
@@ -14,8 +16,9 @@ import PScanStages from './PScanStages.vue'
 
 interface Props {
   stages:   ScanStage[]
-  findings: Pick<Finding, 'severity'>[]
+  findings: Pick<Finding, 'severity' | 'status'>[]
   paused?:  boolean
+  risk?:    boolean
 }
 
 const props = defineProps<Props>()
@@ -29,7 +32,10 @@ const mix = computed(() => severityMix(props.findings))
     <PScanStages :stages="stages" :paused="paused" />
 
     <div class="p-progress__found">
-      <p :class="{ 'is-none': !findings.length }">{{ findings.length ? counted(findings.length, 'finding') : underway ? 'No findings yet' : 'No findings' }}</p>
+      <p :class="{ 'is-none': !findings.length }">
+        {{ findings.length ? counted(findings.length, 'finding') : underway ? 'No findings yet' : 'No findings' }}
+        <PRiskMeter v-if="risk && findings.length" :findings="findings" />
+      </p>
       <ul v-if="mix.length">
         <li v-for="part in mix" :key="part.severity">
           <PSeverityMark :level="part.severity" />
@@ -50,10 +56,14 @@ const mix = computed(() => severityMix(props.findings))
 
 .p-progress__found {
   min-width: 132px;
-  padding-top: 17px;
+  padding-top: 13px;
 }
 
 .p-progress__found p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
   margin: 0;
   font-size: 14px;
   font-weight: 500;

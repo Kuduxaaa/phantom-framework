@@ -2,7 +2,6 @@
  * Pure helpers for the scan page: durations, stage progress, what a finished scan covered and what it was asked to do.
  */
 
-import type { Fact } from '@/components/molecules/PFactStrip.vue'
 import type { SitePage } from '@/api/trafficTypes'
 import type { IconName } from '@/components/icons/icon-paths'
 import type { ScanRecord, ScanStatus } from '@/types'
@@ -108,14 +107,24 @@ export function outcomeText(scan: ScanRecord): string {
 }
 
 /**
- * What a scan covered, as the few numbers its page opens with. Pages and
+ * One thing a scan covered, in words, with more of it in `hint`.
+ */
+export interface ScanFact {
+  text:  string
+  hint?: string
+  warn?: boolean
+}
+
+/**
+ * What a scan covered, in a few words beside its state: pages, signatures
+ * that failed and the time it took; its stages say the rest. Pages and
  * parameters are counted as the Site tab shows them: a page once, however
  * many addresses lead to it. An engine that did not run has none.
  *
  * @param site - Pages of the scan's traffic, once they are read.
  */
-export function scanFacts(scan: ScanRecord, site: SitePage[] = []): Fact[] {
-  const facts: Fact[] = []
+export function scanFacts(scan: ScanRecord, site: SitePage[] = []): ScanFact[] {
+  const facts: ScanFact[] = []
   const crawler = scan.summary.crawler as Record<string, number> | undefined
   const signature = scan.summary.signature as Record<string, number> | undefined
 
@@ -137,24 +146,15 @@ export function scanFacts(scan: ScanRecord, site: SitePage[] = []): Fact[] {
       inputs.push(`${counted(tried, 'address', 'addresses')} tried`)
     }
 
-    facts.push({ label: 'Pages found', value: (pages?.length ?? crawler.pages_crawled ?? 0).toLocaleString(), hint: inputs.join(', ') || undefined })
+    facts.push({ text: counted(pages?.length ?? crawler.pages_crawled ?? 0, 'page'), hint: inputs.join(', ') || undefined })
   }
 
-  if (signature) {
-    const failed = signature.errors ?? 0
-    const skipped = signature.skipped ?? 0
-    const missing = [failed ? `${failed} failed` : '', skipped ? `${skipped} skipped` : ''].filter(Boolean)
-
-    facts.push({
-      label: 'Signatures run',
-      value: Math.max((signature.signatures ?? 0) - failed - skipped, 0).toLocaleString(),
-      hint:  missing.join(', ') || undefined,
-      warn:  failed > 0,
-    })
+  if (signature?.errors) {
+    facts.push({ text: `${counted(signature.errors, 'signature')} failed`, warn: true })
   }
 
   if (scan.duration_seconds !== null) {
-    facts.push({ label: 'Took', value: formatDuration(scan.duration_seconds) })
+    facts.push({ text: formatDuration(scan.duration_seconds), hint: 'How long the scan took' })
   }
 
   return facts
