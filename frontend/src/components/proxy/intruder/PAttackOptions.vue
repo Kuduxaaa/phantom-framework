@@ -4,7 +4,8 @@
  * timeout, retries on network errors, how many answers in a row refusing
  * the session pause the attack (0: never), the session account every
  * request signs in as, redirects and Content-Length. The ranges mirror
- * the backend; values outside them are clamped.
+ * the backend; a value outside them becomes the nearest allowed one, and
+ * the field says so.
  */
 
 import { onMounted, ref } from 'vue'
@@ -23,6 +24,7 @@ const props = defineProps<Props>()
 
 const workspace = useWorkspaceStore()
 const accounts = ref<SessionProfile[]>([])
+const corrected = ref<NumberField['key'] | null>(null)
 
 onMounted(async () => {
   try {
@@ -55,10 +57,13 @@ const FIELDS: NumberField[] = [
 ]
 
 /**
- * Take a typed number, clamped to its range; the field shows what was taken.
+ * Take a typed number, clamped to its range; the field shows what was
+ * taken, and its range when that is not what was typed.
  */
 function setNumber(field: NumberField, input: HTMLInputElement): void {
   const number = Number(input.value)
+
+  corrected.value = null
 
   if (!input.value.trim() || !Number.isFinite(number)) {
     input.value = String(props.state.draft.options[field.key])
@@ -72,6 +77,7 @@ function setNumber(field: NumberField, input: HTMLInputElement): void {
 
   props.state.draft.options = { ...props.state.draft.options, [field.key]: taken }
   input.value = String(taken)
+  corrected.value = clamped === number ? null : field.key
 }
 
 function setFlag(key: keyof Pick<AttackOptions, 'follow_redirects' | 'update_content_length' | 'baseline'>, value: boolean): void {
@@ -95,7 +101,8 @@ function setFlag(key: keyof Pick<AttackOptions, 'follow_redirects' | 'update_con
           :readonly="!state.editable.value"
           @change="setNumber(field, $event.target as HTMLInputElement)"
         />
-        <small>{{ field.unit }}</small>
+        <small v-if="corrected === field.key" class="is-corrected" role="status">Allowed: {{ field.min }} to {{ field.max }}</small>
+        <small v-else>{{ field.unit }}</small>
       </label>
     </div>
 
@@ -163,6 +170,10 @@ function setFlag(key: keyof Pick<AttackOptions, 'follow_redirects' | 'update_con
 .p-attack-options__grid small {
   font-size: 11px;
   color: var(--fg-faint);
+}
+
+.p-attack-options__grid small.is-corrected {
+  color: var(--fg);
 }
 
 .p-attack-options__flags {

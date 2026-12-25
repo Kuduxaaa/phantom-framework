@@ -9,6 +9,8 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **Intruder says when it changes a number.** A rate or another option outside
+  its range still becomes the nearest allowed value, now with the range shown.
 - **An agent's steps are in view while it works.** The newest ones show as
   they happen, each with what it sends and how it went, and fold into one line
   when the answer is there.

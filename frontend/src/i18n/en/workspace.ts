@@ -5,7 +5,7 @@
 const workspace = {
   scope: {
     title:        'Scope',
-    switch:       'Scope is on',
+    switch:       'Limit testing to the scope',
     state: {
       off:   'Off. Test whatever you point Phantom at. Switch it on when a client or a program gives you limits.',
       on:    'On. Phantom refuses anything these rules leave out. Exclusions win.',

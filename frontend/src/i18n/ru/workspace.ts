@@ -7,7 +7,7 @@ import type { WorkspaceMessages } from '../en/workspace'
 const workspace: WorkspaceMessages = {
   scope: {
     title:        'Скоуп',
-    switch:       'Скоуп включён',
+    switch:       'Проверять только в скоупе',
     state: {
       off:   'Выключен. Проверяйте всё, на что укажете. Включите, когда клиент или программа задаёт границы.',
       on:    'Включён. Phantom отклоняет всё, чего нет в этих правилах. Исключения важнее.',
