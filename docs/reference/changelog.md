@@ -20,6 +20,11 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- **A hand-set severity reads as an adjustment, not a contradiction.** When
+  a finding's severity differs from what its CVSS score would rate it (a
+  tester or the agent rated it lower or higher on purpose), the CVSS panel
+  now shows the base rating and a line saying the severity was set by hand,
+  so the two numbers no longer look like a mistake.
 - **A failed agent step always opens to its reason.** A tool call that
   failed or was denied now expands to show its state and message, even when
   the tool returned no detail, so a failure is never just a silent red dot.

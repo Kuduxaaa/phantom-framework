@@ -5,7 +5,8 @@
  * the score computed as you choose (`utils/cvss`, `utils/cvss4`); for
  * v4.0, threat and environmental metrics can be added after the base
  * ones (`E:P/CR:H`) and take part in the score. The finding's severity
- * follows the score by itself.
+ * follows the score unless it was set by hand; when the two disagree the
+ * severity is shown as a deliberate adjustment, not a contradiction.
  */
 
 import { computed, ref } from 'vue'
@@ -43,6 +44,18 @@ const editing = ref<boolean>(false)
 const version = ref<CvssVersion>('3.1')
 const metrics = ref<Record<string, string>>({})
 const extras = ref<string>('')
+
+function titled(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase()
+}
+
+const baseRating = computed<string | null>(() => {
+  const score = Number(props.finding.cvss_score)
+
+  return props.finding.cvss_score !== null && props.finding.cvss_score !== undefined && !Number.isNaN(score) ? severityOf(score) : null
+})
+
+const adjusted = computed<boolean>(() => baseRating.value !== null && baseRating.value !== props.finding.severity.toLowerCase())
 
 const draftVector = computed<string>(() => {
   const base = vectorOf(version.value, metrics.value)
@@ -88,12 +101,15 @@ function clear(): void {
     <div v-if="!editing" class="p-cvss__current">
       <template v-if="finding.cvss_vector">
         <strong>{{ finding.cvss_score }}</strong>
+        <span v-if="baseRating" class="p-cvss__rating">{{ titled(baseRating) }}</span>
         <code>{{ finding.cvss_vector }}</code>
         <small>v{{ finding.cvss_version }} · {{ finding.cvss_source === 'computed' ? 'computed from the vector' : 'score as provided' }}</small>
       </template>
       <span v-else class="p-cvss__none">{{ finding.cvss_score ? `${finding.cvss_score} (no vector)` : 'No vector' }}</span>
       <PButton variant="ghost" size="sm" :disabled="busy" @click="start">{{ finding.cvss_vector ? 'Edit' : 'Score' }}</PButton>
     </div>
+
+    <p v-if="!editing && adjusted" class="p-cvss__adjusted">Severity is set to {{ titled(finding.severity) }}; the CVSS base rates it {{ titled(baseRating!) }}.</p>
 
     <form v-else class="p-cvss__editor" @submit.prevent="save" @keydown.esc.stop="editing = false">
       <PSegmented v-model="version" :options="VERSIONS" label="CVSS version" @update:model-value="metrics = {}" />
@@ -130,3 +146,18 @@ function clear(): void {
 </template>
 
 <style scoped src="./finding-cvss.css"></style>
+
+<style scoped>
+.p-cvss__rating {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fg-subtle);
+}
+
+.p-cvss__adjusted {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--fg-faint);
+}
+</style>
