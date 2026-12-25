@@ -71,6 +71,13 @@ and cache headers are dropped; username, email, password, OTP and
 similar fields of a form or JSON body, and an `Authorization` header,
 are moved into the secrets and replaced by references.
 
+Choose every request of the sign-in, in order, including the redirects.
+What one answer gave the next request (the address it redirected to, a
+hidden form field, a JSON value, a token header) is then taken from the
+new answer on each run, so a sign-in through another service (SSO) can
+be repeated. A value is written the way its place needs it: URL-encoded
+in a form, escaped in JSON.
+
 **Save and sign in** (or **Sign in now** in the account's menu) runs the
 recipe through the same path as a Repeater send: scope, engagement rules
 and the emergency stop apply, and every step is recorded in History,

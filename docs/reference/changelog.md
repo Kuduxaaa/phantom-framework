@@ -9,6 +9,10 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **A login recipe can repeat a sign-in through another service.** Drafted
+  steps kept the state, CSRF token and redirect address of the day they were
+  captured. They are now taken from each new answer, and a value such as a
+  password with `&` or `+` is encoded the way the form or JSON body needs.
 - **Intruder starts with what is on screen.** An edit made just before Start
   was left out: an attack could go to the old port, with the old payloads or
   the old rate. Start now saves first, checks again, and sends nothing when

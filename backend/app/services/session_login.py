@@ -23,7 +23,11 @@ from sqlalchemy import select
 from app.core.exceptions import InvalidValueError, NotFoundError, PhantomError
 from app.core.agents.context import in_agent_call
 from app.core.scope_patterns import netloc
-from app.core.sessions.login import Extraction, LoginError, draft_step, extract, merge_jar, references, render, scrub_flow, set_cookies, to_references
+from app.core.proxy.content import decode_content
+from app.core.sessions.correlate import Answer, correlate
+from app.core.sessions.login import (
+    Extraction, LoginError, draft_step, extract, header_value, merge_jar, references, render, render_body, render_url, scrub_flow, set_cookies, to_references,
+)
 from app.core.sessions.profile import JarCookie, ProfileValues, apply_profile
 from app.models import ProxyFlow
 from app.models.session_profile import SessionProfile
@@ -156,7 +160,8 @@ class SessionLoginService(SessionProfileService):
     async def draft(self, profile_id: int, payload: LoginDraft) -> LoginRead:
         """
         Replace the recipe's steps with drafts of captured requests, their
-        credentials lifted into the profile's secrets.
+        credentials lifted into the profile's secrets and the values one
+        answer gave the next request taken from that answer.
 
         Raises:
             NotFoundError: A request is not in the workspace.
@@ -167,7 +172,8 @@ class SessionLoginService(SessionProfileService):
         row = await self.owned(profile_id)
         data = self.decrypt(row)
         values: Dict[str, str] = dict(data.get('vars', {}))
-        steps = []
+        steps: List[Dict[str, Any]] = []
+        answers: List[Answer] = []
 
         for flow_id in payload.flow_ids:
             flow = await self.session.get(ProxyFlow, flow_id)
@@ -186,10 +192,13 @@ class SessionLoginService(SessionProfileService):
 
             query = f'?{flow.query}' if flow.query else ''
             url = f'{flow.scheme}://{netloc(flow.scheme, flow.host, flow.port)}{flow.path}{query}'
-            steps.append(LoginStep(**draft_step(flow.method, url, [tuple(pair) for pair in flow.request_headers or []], body, values)))
+            headers = [tuple(pair) for pair in flow.response_headers or []]
+            steps.append(draft_step(flow.method, url, [tuple(pair) for pair in flow.request_headers or []], body, values))
+            answers.append(Answer(url, headers, decode_content(flow.response_body or b'', header_value(headers, 'content-encoding'), 1_000_000).data.decode('utf-8', 'replace')))
 
         current = LoginRecipe(**row.login) if row.login else None
-        recipe = LoginRecipe(steps=steps, apply=current.apply if current else [], refresh_minutes=current.refresh_minutes if current else None)
+        steps = correlate(steps, answers, [answer.url for answer in answers], [*values, *(item.name for item in current.apply)] if current else list(values))
+        recipe = LoginRecipe(steps=[LoginStep(**step) for step in steps], apply=current.apply if current else [], refresh_minutes=current.refresh_minutes if current else None)
 
         data['vars'] = values
         row.secrets = self.encrypt(data)
@@ -238,11 +247,11 @@ class SessionLoginService(SessionProfileService):
             results.append(result)
 
             try:
-                url = render(step.url, values) or ''
+                url = render_url(step.url, values)
                 parts = urlsplit(url)
                 headers = [(render(pair[0], values) or '', render(pair[1], values) or '') for pair in step.headers]
                 headers = apply_profile(headers, parts.hostname or '', parts.path or '/', ProfileValues(headers=(), cookies=tuple(jar)))
-                flow = await proxy.replay(ReplayRequest(method=step.method, url=url, headers=headers, body=render(step.body, values)), scrub=scrub)
+                flow = await proxy.replay(ReplayRequest(method=step.method, url=url, headers=headers, body=render_body(step.body, header_value(headers, 'content-type') or '', values)), scrub=scrub)
 
             except (LoginError, PhantomError) as error:
                 failure = result.error = str(error)

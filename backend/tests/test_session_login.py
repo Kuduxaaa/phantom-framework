@@ -15,7 +15,7 @@ from aiohttp import web
 from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 
-from app.core.sessions.login import Extraction, draft_step, extract, scrub_flow, set_cookies, to_references
+from app.core.sessions.login import Extraction, draft_step, extract, render_body, render_url, scrub_flow, set_cookies, to_references
 from app.models import ProxyFlow, SessionProfile
 from app.services.session_refresh import refresh_due
 from tests.agent_support import bearer, default_token
@@ -198,3 +198,62 @@ def test_helpers_reference_scrub_extract_and_draft() -> None:
     assert json.loads(step['body']) == {'email': '{{email}}', 'password': '{{password}}', 'remember': True}
     assert step['headers'] == [['Content-Type', 'application/json'], ['Authorization', '{{authorization}}']]
 
+
+
+def test_values_are_written_the_way_the_request_carries_them() -> None:
+    values = {'password': 'p&s+ "x"', 'back': '/authorize?a=1&b=2', 'state': 'a%2Bb'}
+
+    assert render_body('u=a&p={{password}}', 'application/x-www-form-urlencoded', values) == 'u=a&p=p%26s%2B+%22x%22'
+    assert json.loads(render_body('{"p": "{{password}}"}', 'application/json', values)) == {'p': 'p&s+ "x"'}
+    assert render_body('{{password}}', 'application/x-www-form-urlencoded', values) == 'p&s+ "x"'
+    assert render_url('https://a.test{{back}}', values) == 'https://a.test/authorize?a=1&b=2'
+    assert render_url('https://a.test/x?next={{back}}&s={{state}}', values) == 'https://a.test/x?next=/authorize?a=1%26b=2&s=a%2Bb'
+    assert extract(Extraction('b', 'regex', 'value="([^"]+)"'), [('Content-Type', 'text/html')], '<input value="/a?x=1&amp;copy=2&#39;">') == "/a?x=1&copy=2'"
+
+
+async def sso_handler(lab: Lab, request: web.Request) -> web.Response:
+    state = f'state-{len(lab.requests)}'
+    lab.requests.append(request.path)
+
+    if request.path == '/login':
+        response = web.Response(status=302, headers={'Location': f'http://{request.host}/authorize?app=shop&state={state}'})
+        response.set_cookie('st', state)
+
+        return response
+
+    if request.path == '/authorize':
+        return web.Response(content_type='text/html', text=f'<form><input value="/authorize?app=shop&amp;state={request.query["state"]}" type=hidden name=back><input name=password></form>')
+
+    if request.path == '/signin':
+        form = await request.post()
+        state = form['back'].partition('state=')[2]
+
+        return web.Response(status=302 if form['back'].startswith('/authorize?app=shop&state=') else 400, headers={'Location': f'/callback?code=code-{len(lab.requests)}&state={state}'})
+
+    fresh = request.query.get('state') == request.cookies.get('st') and request.query.get('code') == f'code-{len(lab.requests) - 1}'
+
+    return web.json_response({'ok': fresh}, status=200 if fresh else 400)
+
+
+def test_a_drafted_sign_in_through_another_service_can_be_repeated(client: TestClient, workspace: dict) -> None:
+    with serving(Lab(mode='sso'), sso_handler) as lab:
+        send = lambda method, path, headers=(), body=None: client.post('/api/v1/replay', json={'method': method, 'url': f'{lab.url}{path}', 'headers': list(headers), 'body': body}).json()
+        location = lambda flow: next(value for name, value in flow['response_headers'] if name == 'Location')
+
+        start = send('GET', '/login')
+        form = send('GET', location(start).removeprefix(lab.url))
+        signed = send('POST', '/signin', [['Content-Type', 'application/x-www-form-urlencoded']], f'back=%2Fauthorize%3Fapp%3Dshop%26state%3Dstate-0&password={PASSWORD.replace("!", "%21")}')
+        done = send('GET', location(signed), [['Cookie', 'st=state-0']])
+
+        assert done['status_code'] == 200, done
+
+        profile = client.post(profiles(), json={'name': 'Erin'}).json()
+        url = f'{profiles()}/{profile["id"]}/login'
+        steps = client.post(f'{url}/draft', json={'flow_ids': [flow['id'] for flow in (start, form, signed, done)]}).json()['recipe']['steps']
+
+        assert steps[1]['url'] == '{{redirect}}' and steps[3]['url'] == f'{lab.url}{{{{redirect_2}}}}'
+        assert steps[1]['extract'][0]['name'] == 'back' and 'state-0' not in json.dumps(steps)
+
+        run = client.post(f'{url}/run').json()
+
+        assert run['ok'] is True and run['steps'][-1]['status'] == 200, run

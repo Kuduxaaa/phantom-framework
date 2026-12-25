@@ -11,17 +11,20 @@ scrubbing what is recorded, reading answers, and drafting a recipe step
 from a captured request.
 """
 
+import html
 import json
 import re
 
 from dataclasses import dataclass
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 from urllib.parse import parse_qsl, quote, quote_plus, urlencode, urlsplit
 
 from app.core.sessions.profile import JarCookie
 
 
 PLACEHOLDER = re.compile(r'\{\{\s*([A-Za-z_][A-Za-z0-9_]{0,63})\s*\}\}')
+
+ENTITY = re.compile(r'&(?:#\d+|#[xX][0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);')
 
 MIN_SECRET_CHARS = 4
 
@@ -69,9 +72,9 @@ def references(text: Optional[str]) -> List[str]:
     return [match.group(1) for match in PLACEHOLDER.finditer(text or '')]
 
 
-def render(text: Optional[str], values: Mapping[str, str]) -> Optional[str]:
+def render(text: Optional[str], values: Mapping[str, str], encode: Callable[[str], str] = str) -> Optional[str]:
     """
-    Fill `{{name}}` references.
+    Fill `{{name}}` references, each value written as `encode` says.
 
     Raises:
         LoginError: A reference has no value.
@@ -86,9 +89,44 @@ def render(text: Optional[str], values: Mapping[str, str]) -> Optional[str]:
         if name not in values:
             raise LoginError(f'No value named {name}: add it to the profile\'s secrets or take it from an earlier step')
 
-        return values[name]
+        return encode(values[name])
 
     return PLACEHOLDER.sub(fill, text)
+
+
+def render_url(text: str, values: Mapping[str, str]) -> str:
+    """
+    Fill an address. A value that is a whole query parameter is encoded
+    where it would break the query, and what is encoded already stays.
+    """
+
+    address, mark, query = text.partition('?')
+    pairs = []
+
+    for pair in query.split('&'):
+        name, equals, value = pair.partition('=')
+        whole = PLACEHOLDER.fullmatch(value.strip()) is not None
+        pairs.append(f'{render(name, values)}{equals}{render(value, values, lambda item: quote(item, safe="%/:?=,;@!$*()\'")) if whole else render(value, values)}')
+
+    return f'{render(address, values)}{mark}{"&".join(pairs)}'
+
+
+def render_body(text: Optional[str], content_type: str, values: Mapping[str, str]) -> Optional[str]:
+    """
+    Fill a body the way its type writes values: URL-encoded in a form,
+    escaped in JSON. A body that is one reference is sent as it is.
+    """
+
+    if text is None or PLACEHOLDER.fullmatch(text.strip()):
+        return render(text, values)
+
+    if 'x-www-form-urlencoded' in content_type.lower():
+        return render(text, values, quote_plus)
+
+    if 'json' in content_type.lower():
+        return render(text, values, lambda value: json.dumps(value, ensure_ascii=False)[1:-1])
+
+    return render(text, values)
 
 
 def forms(value: str) -> List[str]:
@@ -213,7 +251,12 @@ def extract(rule: Extraction, headers: Sequence[Sequence[str]], body: str) -> Op
     if match is None:
         return None
 
-    return match.group(1) if match.groups() else match.group(0)
+    found = match.group(1) if match.groups() else match.group(0)
+
+    if found is None or 'html' not in (header_value(headers, 'content-type') or '').lower():
+        return found
+
+    return ENTITY.sub(lambda entity: html.unescape(entity.group(0)), found)
 
 
 def set_cookies(headers: Sequence[Sequence[str]], host: str) -> List[JarCookie]:
