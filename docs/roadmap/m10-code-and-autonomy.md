@@ -37,7 +37,8 @@ actions in Assets › Discover stay for work across the whole inventory.
 
 - [x] Static analysis of Python with data flow inside a function, whose results are ordinary findings with a code location as evidence.
 - [x] The same for PHP: functions, methods and pages, with escapes that count only for the use they are made for.
-- [ ] Static analysis across functions, and of JavaScript and Java.
+- [x] The same for JavaScript and TypeScript: DOM-based cross-site scripting and open redirect in the browser, and request data to shell, SQL, files and the response on a server.
+- [ ] Static analysis across functions, and of Java.
 - [ ] Map routes, parameters and permission checks in the code to the endpoints, parameters and requests captured by the proxy and the scanner.
 - [ ] Let static results direct dynamic testing: a suspected sink becomes a targeted check on the endpoint that reaches it.
 - [ ] Let dynamic evidence return to the code: a confirmed finding names the handler and line behind it, and a refuted suspicion is recorded with its reason.

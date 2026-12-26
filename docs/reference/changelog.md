@@ -771,6 +771,7 @@ migrations by itself; see the [release process](./releases.md).
 - A SARIF export takes a `baseline_scan_id`, marking each result new or unchanged against that earlier scan, so a CI pipeline fails only on genuinely new findings.
 - A SARIF export now carries a stable fingerprint per finding (`partialFingerprints`), so a CI pipeline can compare a run against a baseline and fail only on genuinely new findings; tools like GitHub code scanning use it to track a finding across runs.
 - A target's page checks the software versions seen there against NVD and records the known vulnerabilities as suspected findings.
+- **The source code check follows JavaScript and TypeScript.** It reports DOM-based cross-site scripting and open redirect from the address, referrer, cookies or storage, and request data (`req.query`, `req.body`, …) that reaches a shell command, `eval`, a file, a query or the response.
 - **The crawler reads built JavaScript bundles.** It follows a bundle's chunks, puts back together addresses a script builds from pieces, records a data-changing call with its fields without sending it, and notes the files a script links.
 - **Pull requests fail only on what they add.** `phantom_ci.py --new-only` judges new and returned findings without recording them, and `--source` checks the code of a folder.
 - **PHP in the source code check.** Import › Code follows request data through PHP code to SQL, shell commands, `eval`, `unserialize`, `include`, files, outgoing requests, redirects and the page.

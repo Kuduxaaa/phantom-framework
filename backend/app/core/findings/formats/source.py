@@ -1,8 +1,8 @@
 """
 A project's source code as a zip (`docs/guides/findings.md`, "Source
 code"): credentials left in its files, request data that reaches a
-dangerous call in its Python (`pyflow.py`) and PHP (`phpflow.py`) code,
-and its lock files.
+dangerous call in its Python (`pyflow.py`), PHP (`phpflow.py`) and
+JavaScript (`jsflow.py`) code, and its lock files.
 
 The archive is read in memory, entry by entry and within limits; nothing
 is written to disk or run. A found credential is kept only as a hint of
@@ -24,6 +24,7 @@ from pathlib import PurePosixPath
 from typing import Any, Callable, Dict, Iterator, List, Set, Tuple
 
 from app.core.findings.formats.lockfiles import Package, packages_of
+from app.core.findings.formats.jsflow import js_flows
 from app.core.findings.formats.phpflow import php_flows
 from app.core.findings.formats.pyflow import Kind, python_flows
 from app.core.redaction import redact_text
@@ -44,6 +45,12 @@ LOCKS = re.compile(r'(^|/)(package-lock\.json|npm-shrinkwrap\.json|composer\.loc
 
 TESTS = re.compile(r'(^|/)(tests?|__tests__|specs?|fixtures|testdata|mocks?|__mocks__)/|(^|/)test_[^/]*$|[._-](test|spec)\.[^/]*$', re.I)
 
+BUILT = re.compile(r'\.(?:min|bundle|chunk)\.[cm]?jsx?$|[.-][0-9a-f]{8,}\.[cm]?jsx?$', re.I)
+"""
+Built or minified JavaScript, not the source: left out of flow analysis so
+only hand-written code is checked.
+"""
+
 ASSIGNED = re.compile(r'''(?i)["']?\b([a-z0-9_.-]*(?:password|passwd|secret|api_?key|access_?key|private_?key|auth_?token|access_?token))["']?\s*(?::=|=>|[:=])\s*(["'])([^"'\s]{12,200})\2''')
 
 NOT_A_SECRET = re.compile(r'(?i)example|sample|dummy|placeholder|changeme|your[-_]|xxxx|test|fake|\*\*\*|\.\.\.|[<>{}$%()\[\]]|^https?:|^[a-z_]+([./:-][a-z_]+)*$')
@@ -55,6 +62,12 @@ FLOWS: Dict[str, Tuple[str, Callable[[str], List[Dict[str, Any]]]]] = {
     '.php':   ('PHP', php_flows),
     '.phtml': ('PHP', php_flows),
     '.inc':   ('PHP', php_flows),
+    '.js':    ('JavaScript', js_flows),
+    '.jsx':   ('JavaScript', js_flows),
+    '.mjs':   ('JavaScript', js_flows),
+    '.cjs':   ('JavaScript', js_flows),
+    '.ts':    ('JavaScript', js_flows),
+    '.tsx':   ('JavaScript', js_flows),
 }
 
 SEVERITY = {'private key': 'high', 'JWT': 'low', 'Google key': 'low'}
@@ -256,7 +269,7 @@ def read_source(data: bytes) -> Source:
 
                 language, flows = FLOWS.get(PurePosixPath(path.lower()).suffix, ('', None))
 
-                if flows is not None and not TESTS.search(path):
+                if flows is not None and not TESTS.search(path) and not BUILT.search(path):
                     try:
                         found.rows.extend(flow_rows(path[:1000], text, flows))
                         found.analysed[language] += 1

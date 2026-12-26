@@ -1,0 +1,83 @@
+"""
+Request data followed through JavaScript and TypeScript: what reaches a
+dangerous call or assignment is named with its lines, and what an escape
+or a check made safe is not.
+"""
+
+import pytest
+
+from app.core.findings.formats.jsflow import js_flows
+from app.core.findings.formats.source import read_source
+from tests.test_source_check import archive
+
+
+WEAK = {
+    'innerHTML from hash':   ('el.innerHTML = location.hash;', 'CWE-79'),
+    'innerHTML via var':     ('const q = location.search; node.innerHTML = q;', 'CWE-79'),
+    'document.write':        ('document.write(location.href);', 'CWE-79'),
+    'insertAdjacentHTML':    ('e.insertAdjacentHTML("beforeend", document.referrer);', 'CWE-79'),
+    'template literal':      ('el.innerHTML = `<b>${location.hash}</b>`;', 'CWE-79'),
+    'kept through slice':    ('el.innerHTML = location.hash.slice(1);', 'CWE-79'),
+    'cookie':                ('el.outerHTML = document.cookie;', 'CWE-79'),
+    'destructured source':   ('const { hash } = location; el.innerHTML = hash;', 'CWE-79'),
+    'jquery html':           ('$("#out").html(location.hash);', 'CWE-79'),
+    'eval':                  ('eval(location.hash.substring(1));', 'CWE-95'),
+    'new Function':          ('const f = new Function(location.search); f();', 'CWE-95'),
+    'url search params':     ('const u = new URLSearchParams(location.search).get("x"); el.innerHTML = u;', 'CWE-79'),
+    'location assign':       ('window.location = location.hash.slice(1);', 'CWE-601'),
+    'location.replace':      ('location.replace(document.referrer);', 'CWE-601'),
+    'window.open':           ('window.open(location.hash);', 'CWE-601'),
+    'node send':             ('app.get("/x", (req, res) => { res.send("<h1>" + req.query.name + "</h1>"); });', 'CWE-79'),
+    'node exec':             ('const { exec } = require("child_process"); exec("ping " + req.query.ip);', 'CWE-78'),
+    'node redirect':         ('function h(req, res) { res.redirect(req.query.next); }', 'CWE-601'),
+    'node sql':              ('db.query("select * from u where n = " + req.body.name);', 'CWE-89'),
+    'node file':             ('fs.readFile("data/" + req.params.file, cb);', 'CWE-22'),
+    'destructured request':  ('const { name } = req.query; db.query("select " + name);', 'CWE-89'),
+}
+
+SAFE = {
+    'sanitised html':     'el.innerHTML = DOMPurify.sanitize(location.hash);',
+    'text content':       'el.textContent = location.hash;',
+    'numeric':            'el.innerHTML = Number(location.hash);',
+    'encoded redirect':   'location.href = "/go?u=" + encodeURIComponent(location.search);',
+    'escaped':            'el.innerHTML = escapeHtml(req.query.name);',
+    'parsed id':          'const id = parseInt(location.hash, 10); db.query("select " + id);',
+    'fixed literal':      'el.innerHTML = "<b>hello</b>";',
+    'reassigned clean':   'let x = location.hash; x = "safe"; el.innerHTML = x;',
+    'other variable':     'const a = location.hash; el.innerHTML = b;',
+    'boolean check':      'el.innerHTML = location.hash.includes("x");',
+    'not a database':     'xpathClient.query(req.query.x);',
+    'empty response':     'res.end();',
+    'safe text node':     'node.textContent = req.query.n;',
+    'in a comment':       '// el.innerHTML = location.hash;\nconst y = 1;',
+    'in a string':        'const s = "eval(location.hash)"; log(s);',
+    'equality':           'el.innerHTML = location.hash === "#x";',
+    'fixed redirect':     'const u = "/home"; location.href = u;',
+    'unknown cleaner':    'el.innerHTML = clean(location.hash);',
+    'allowed list':       'const p = location.hash; if (!allowed.includes(p)) { return; } location.href = "ok";',
+    'json parse':         'const o = JSON.parse(req.body.raw); handle(o);',
+}
+
+
+@pytest.mark.parametrize('name', WEAK)
+def test_request_data_in_a_dangerous_use_is_found(name: str) -> None:
+    code, cwe = WEAK[name]
+
+    assert cwe in [item['kind'].cwe for item in js_flows(code)]
+
+
+@pytest.mark.parametrize('name', SAFE)
+def test_what_was_made_safe_is_not_reported(name: str) -> None:
+    assert js_flows(SAFE[name]) == []
+
+
+def test_a_typescript_source_is_analysed_and_a_built_bundle_is_left_out() -> None:
+    found = read_source(archive({
+        'src/view.ts':        'export function render(hash: string): void {\n    const q = location.hash;\n\n    document.getElementById("out").innerHTML = q;\n}\n',
+        'dist/app.min.js':    'document.body.innerHTML=location.hash;',
+        'src/vendor-9f3b1c2a.js': 'document.body.innerHTML=location.hash;',
+    }))
+    row, = [item for item in found.rows if item.get('cwe_id') == 'CWE-79']
+
+    assert (row['title'], row['affected_url']) == ('Cross-site scripting in source code', 'src/view.ts')
+    assert 'line 4' in row['description'] and dict(found.analysed) == {'JavaScript': 1}

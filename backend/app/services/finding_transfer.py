@@ -346,7 +346,7 @@ class FindingTransferService(FindingService):
     async def source(self, data: bytes, target_id: int, dry_run: bool) -> FindingImportResult:
         """
         Record what a project archive holds: credentials left in its code,
-        request data in dangerous calls of its Python and PHP, and packages with known vulnerabilities.
+        request data in dangerous calls of its Python, PHP and JavaScript, and packages with known vulnerabilities.
 
         Raises:
             PermissionDeniedError: Inside an agent call.
