@@ -11,7 +11,7 @@ On a server, `req.query`, `req.body`, `req.params`, `req.headers` and
 `req.cookies` reach a shell command, `eval`, a file path, a database
 query or the response.
 
-As with Python (`pyflow.py`) and PHP (`phpflow.py`), only what can be
+As with Python (`pyflow.py`), PHP (`phpflow.py`) and Java (`javaflow.py`), only what can be
 followed is reported. A value turned into a number, checked against a
 list, or passed through an escape (`encodeURIComponent`, a sanitiser,
 `textContent`) for the use it reaches is dropped, so a weakness across
@@ -100,6 +100,8 @@ DB_HINT = re.compile(r'db|sql|conn|connection|pool|client|knex|sequelize|session
 NOT_DB = re.compile(r'xpath|dom|http|axios|fetch|url|element|\$', re.I)
 
 MAX_FINDINGS = 400
+
+MAX_DEPTH = 400
 
 
 class Token(NamedTuple):
@@ -242,6 +244,9 @@ class Script:
 
             if token.value in '([{':
                 waiting.append(index)
+
+                if len(waiting) > MAX_DEPTH:
+                    raise ValueError('nested too deep to read')
             elif token.value in closes:
                 if not waiting or self.code[waiting[-1]].value != closes[token.value]:
                     raise ValueError('not readable JavaScript')

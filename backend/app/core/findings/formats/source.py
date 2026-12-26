@@ -1,8 +1,8 @@
 """
 A project's source code as a zip (`docs/guides/findings.md`, "Source
 code"): credentials left in its files, request data that reaches a
-dangerous call in its Python (`pyflow.py`), PHP (`phpflow.py`) and
-JavaScript (`jsflow.py`) code, and its lock files.
+dangerous call in its Python (`pyflow.py`), PHP (`phpflow.py`),
+JavaScript (`jsflow.py`) and Java (`javaflow.py`) code, and its lock files.
 
 The archive is read in memory, entry by entry and within limits; nothing
 is written to disk or run. A found credential is kept only as a hint of
@@ -24,6 +24,7 @@ from pathlib import PurePosixPath
 from typing import Any, Callable, Dict, Iterator, List, Set, Tuple
 
 from app.core.findings.formats.lockfiles import Package, packages_of
+from app.core.findings.formats.javaflow import java_flows
 from app.core.findings.formats.jsflow import js_flows
 from app.core.findings.formats.phpflow import php_flows
 from app.core.findings.formats.pyflow import Kind, python_flows
@@ -68,6 +69,7 @@ FLOWS: Dict[str, Tuple[str, Callable[[str], List[Dict[str, Any]]]]] = {
     '.cjs':   ('JavaScript', js_flows),
     '.ts':    ('JavaScript', js_flows),
     '.tsx':   ('JavaScript', js_flows),
+    '.java':  ('Java', java_flows),
 }
 
 SEVERITY = {'private key': 'high', 'JWT': 'low', 'Google key': 'low'}

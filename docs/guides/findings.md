@@ -270,7 +270,7 @@ the default target they belong to.
 
 **Import › Code** takes a zip of a project (at most 30 MB) and looks for three
 things: **secrets** left in its files, **unsafe use of input** in its Python,
-PHP and JavaScript code and **libraries** with known vulnerabilities in its lock files. The archive is read in memory: it is not
+PHP, JavaScript and Java code and **libraries** with known vulnerabilities in its lock files. The archive is read in memory: it is not
 kept, unpacked to disk or run, and the code never leaves your computer.
 
 - Known credential formats (private keys, AWS, GitHub, Slack, Stripe, Google
@@ -300,6 +300,15 @@ kept, unpacked to disk or run, and the code never leaves your computer.
   response. An escape for the use it reaches (`encodeURIComponent`,
   `DOMPurify.sanitize`, `textContent`) or a conversion clears it. Built and
   minified bundles are not read; import their source maps or original code.
+- In Java, a parameter bound to the request (`@RequestParam`, `@PathVariable`,
+  `@RequestBody`, `@RequestHeader`, `@CookieValue`) or what a request object
+  yields (`request.getParameter`, `getHeader`, `getQueryString`, `getReader`)
+  is followed to a query (`Statement.executeQuery`, `createQuery`, a
+  `JdbcTemplate` call), a shell command (`Runtime.exec`, `new ProcessBuilder`),
+  a file path (`new File`, `Paths.get`), a redirect (`sendRedirect`), the
+  response writer, a script engine (`eval`) or an outgoing request (`new URL`,
+  a `RestTemplate` call). An escape (`HtmlUtils.htmlEscape`, `Encode.forHtml`),
+  a number (`Integer.parseInt`) or a parameterised query clears it.
 - `node_modules`, `vendor`, `.git`, build output and files over 2 MB are left
   out. The preview says how much was checked and what was not.
 

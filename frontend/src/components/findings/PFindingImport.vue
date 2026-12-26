@@ -142,7 +142,7 @@ async function check(dryRun: boolean): Promise<void> {
         <PSelect v-model="target" :options="targetOptions" size="sm" />
       </label>
 
-      <p v-if="packages" class="p-finding-import__note">A lock file, or a zip of the project: finds vulnerable libraries, secrets and, in Python, PHP and JavaScript, unsafe use of input. Your code stays here; only package names and versions go to OSV.dev.</p>
+      <p v-if="packages" class="p-finding-import__note">A lock file, or a zip of the project: finds vulnerable libraries, secrets and, in Python, PHP, JavaScript and Java, unsafe use of input. Your code stays here; only package names and versions go to OSV.dev.</p>
 
       <p v-if="archive" class="p-finding-import__archive">{{ archive.name }} <small>{{ formatSize(archive.size) }}</small></p>
 
