@@ -114,7 +114,9 @@ def test_the_engine_reports_reflected_xss_end_to_end() -> None:
 
     state = asyncio.run(ReflectionEngine().run(context))
 
-    assert state['checked'] == 3
+    from app.engines.reflection import REQUEST_HEADERS
+
+    assert state['checked'] == 3 + len(REQUEST_HEADERS)
     places = {(report.affected_url, report.affected_parameter, report.severity) for report in found}
 
     assert places == {('http://lab.test/s', 'q', 'medium'), ('http://lab.test/js', 'cb', 'high')}
@@ -153,7 +155,8 @@ class PathReflectLab:
         from urllib.parse import unquote, urlsplit
 
         self.sent.append(url)
-        value = unquote(urlsplit(url).path.split('/')[2])
+        segments = urlsplit(url).path.split('/')
+        value = unquote(segments[2]) if len(segments) > 2 else ''
 
         return {'url': url, 'status_code': 200, 'headers': HTML, 'body': f'<html><body>Profile: {value}</body></html>'}
 
@@ -182,3 +185,40 @@ def test_the_engine_reports_reflected_xss_in_a_path() -> None:
     assert len(found) == 1
     assert found[0].affected_parameter == 'path2' and found[0].cwe_id == 'CWE-79'
     assert found[0].affected_url.startswith('http://lab.test/user/')
+
+
+class HeaderReflectLab:
+    """
+    Echoes the `Referer` header into the page unescaped; every other
+    response is clean, so only the header probe should be a finding.
+    """
+
+    async def request(self, method: str, url: str, headers=None, body=None, **_) -> dict:
+        referer = (headers or {}).get('Referer', '')
+
+        return {'status_code': 200, 'url': url, 'headers': {'Content-Type': 'text/html'}, 'body': f'<html><body><p>Last seen from {referer}</p></body></html>'}
+
+
+def test_the_engine_reports_reflected_xss_from_a_request_header() -> None:
+    import asyncio
+
+    from app.engines.base import FindingReport, ScanContext
+    from app.engines.reflection import ReflectionEngine
+
+    found: list = []
+
+    async def sink(report: FindingReport):
+        found.append(report)
+
+        return len(found)
+
+    context = ScanContext(
+        scan_id=1, base_url='http://lab.test/', config={'http': {'concurrency': 4}},
+        http=HeaderReflectLab(), on_finding=sink,
+        artifacts={'endpoints': [], 'forms': []},
+    )
+
+    asyncio.run(ReflectionEngine().run(context))
+
+    assert [r.affected_parameter for r in found] == ['header:Referer']
+    assert found[0].cwe_id == 'CWE-79'

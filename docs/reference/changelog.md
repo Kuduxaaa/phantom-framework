@@ -40,6 +40,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- The reflected-input engine now also places its marker in request headers an application often echoes (Referer, User-Agent, forwarding headers), catching reflected XSS delivered through a header.
 - The true/false SQL-injection reading now ignores long per-request tokens (a CSRF field, a nonce) when comparing pages, so a real finding is no longer masked on an authenticated or token-heavy page.
 - The crawler now tests identifier-like path segments (UUIDs, hashes, letter-and-digit tokens), not only purely numeric ones, for reflected XSS and SQL injection, while leaving plain route words alone.
 - The security-header engine now checks the flags of every cookie the crawl saw, not only the landing page, so a session cookie set at login is assessed; each cookie is reported once.

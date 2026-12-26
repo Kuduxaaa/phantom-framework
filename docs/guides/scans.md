@@ -70,7 +70,9 @@ each parameter the crawl found and reads the answer: a value that comes back
 unescaped where a browser would run it is reported `high`, one that only
 adds markup `medium`, and a value the application encodes is not reported.
 It also marks identifier-like path segments (a number, UUID, hash or
-letter-and-digit token, as in `/user/7`, not a plain route word). The marker
+letter-and-digit token, as in `/user/7`, not a plain route word), and it
+places the marker in request headers an application often echoes (`Referer`,
+`User-Agent`, `X-Forwarded-For`, `X-Forwarded-Host`, `Origin`). The marker
 carries angle brackets and quotes but nothing that executes, so a hit proves
 the application failed to encode its output.
 

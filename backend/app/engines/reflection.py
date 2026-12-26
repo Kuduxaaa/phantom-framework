@@ -1,9 +1,11 @@
 """
 Reflected-input engine: the scanner's own detection, needing no signature.
 
-For each parameter the crawl found, a benign marker is placed in it and the
-answer is read: a value that comes back unescaped where a browser would run
-it, or build markup from it, is a reflected cross-site scripting hole. The
+For each parameter the crawl found, and for request headers an application
+often echoes (Referer, User-Agent, forwarding headers), a benign marker is
+placed in it and the answer is read: a value that comes back unescaped where
+a browser would run it, or build markup from it, is a reflected cross-site
+scripting hole. The
 marker carries angle brackets and quotes but nothing that executes, so the
 check proves the application failed to encode output, not that code ran.
 The outcome is classified by the same rules signatures use
@@ -20,6 +22,8 @@ from app.engines.registry import engine_registry
 
 
 FORM = {'Content-Type': 'application/x-www-form-urlencoded'}
+
+REQUEST_HEADERS = ('Referer', 'User-Agent', 'X-Forwarded-For', 'X-Forwarded-Host', 'Origin')
 
 KINDS = {
     'runs': {
@@ -61,7 +65,7 @@ class ReflectionEngine(Engine):
 
     name = 'reflection'
     title = 'Reflected input'
-    description = 'Places a harmless marker in each parameter the crawl found and reports where the answer reflects it into the page unescaped.'
+    description = 'Places a harmless marker in each parameter the crawl found, and in request headers such as Referer and User-Agent, and reports where the answer reflects it into the page unescaped.'
     consumes = ('endpoints', 'forms')
 
     async def run(self, context: ScanContext) -> Dict[str, Any]:
@@ -83,6 +87,7 @@ class ReflectionEngine(Engine):
             point['kind'] = 'path'
 
         points += paths
+        points += [{'method': 'GET', 'url': context.base_url, 'body': None, 'kind': 'header', 'header': name, 'parameter': f'header:{name}'} for name in REQUEST_HEADERS]
         concurrency = max(1, int(context.config.get('http', {}).get('concurrency', 10)) // 2)
         semaphore = asyncio.Semaphore(concurrency)
         state = {'checked': 0, 'runs': 0, 'markup': 0}
@@ -92,8 +97,12 @@ class ReflectionEngine(Engine):
 
         async def check(point: Dict[str, Any]) -> None:
             async with semaphore:
-                response = await context.http.request(point['method'], point['url'], headers=FORM if point['body'] is not None else None, body=point['body'])
-                hit = path_verdict(response, probe) if point.get('kind') == 'path' else verdict(point, response, probe)
+                if point.get('kind') == 'header':
+                    response = await context.http.request('GET', point['url'], headers={point['header']: probe})
+                else:
+                    response = await context.http.request(point['method'], point['url'], headers=FORM if point['body'] is not None else None, body=point['body'])
+
+                hit = verdict(point, response, probe) if point.get('kind') not in ('path', 'header') else path_verdict(response, probe)
 
             state['checked'] += 1
             await context.progress(self.name, state['checked'], len(points))
