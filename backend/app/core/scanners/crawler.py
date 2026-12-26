@@ -133,6 +133,7 @@ class Crawler:
         self._injection_paths: List[str] = []
         self._param_values: Dict[tuple, str] = {}
         self._path_points: List[Dict[str, str]] = []
+        self._cookies: Dict[str, str] = {}
         self._forms = FormInventory()
         self._get_forms: List[tuple[str, List[str]]] = []
         self._base_netloc = ""
@@ -202,6 +203,7 @@ class Crawler:
 
             for (url, depth), response in zip(batch, responses):
                 status = response.get('status_code', 0)
+                self._record_cookies(response)
 
                 # Follow redirects manually
                 if status in (301, 302, 303, 307, 308):
@@ -287,7 +289,21 @@ class Crawler:
             'visited_sample': sorted(self._visited)[:40],
             'parameter_values': [{'method': method, 'path': path, 'parameter': name, 'value': value} for (method, path, name), value in self._param_values.items()],
             'path_points': self._path_points,
+            'cookies': list(self._cookies.values()),
         }
+
+    def _record_cookies(self, response: Dict[str, Any]) -> None:
+        """
+        Remember each cookie a response sets, by name, so the security-header
+        engine can check the flags of a cookie set anywhere in the crawl (a
+        session cookie issued at login, say), not only on the landing page.
+        """
+
+        for raw in response.get('set_cookies') or []:
+            name = str(raw).split(';', 1)[0].split('=', 1)[0].strip()
+
+            if name and name not in self._cookies:
+                self._cookies[name] = raw
 
     def _normalize(self, url: str) -> str:
         """

@@ -40,6 +40,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- The security-header engine now checks the flags of every cookie the crawl saw, not only the landing page, so a session cookie set at login is assessed; each cookie is reported once.
 - A new template-injection engine, in the default pipeline, tests each parameter the crawl found for an arithmetic expression the server evaluates, reported from the computed result without a signature.
 - A new path-traversal engine, in the default pipeline, tests each parameter the crawl found for reading a file outside the web root, reported from the disclosed file (`/etc/passwd`, `win.ini`) without a signature.
 - A new open-redirect engine, in the default pipeline, tests each parameter the crawl found for a redirect it controls to an unrelated host, reported from the `Location` header without a signature.

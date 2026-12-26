@@ -81,8 +81,11 @@ provoke an answer. It fetches the target once and reports a missing
 `Strict-Transport-Security` (over HTTPS), a missing `Content-Security-Policy`,
 a response that is not pinned with `X-Content-Type-Options: nosniff`, a page
 with no frame guard (clickjacking), and any cookie set without the `Secure`,
-`HttpOnly` or `SameSite` flag. These are reported `low`, except a session
-cookie missing `Secure` or `HttpOnly`, which is `medium`.
+`HttpOnly` or `SameSite` flag. The cookie check covers not only the landing
+page but every cookie the crawl saw on any response, so a session cookie set
+only at login is checked too; each cookie name is reported once. These are
+reported `low`, except a session cookie missing `Secure` or `HttpOnly`,
+which is `medium`.
 
 ### Database injection
 

@@ -77,7 +77,10 @@
 отсутствии `Strict-Transport-Security` (по HTTPS), об отсутствии
 `Content-Security-Policy`, об ответе без `X-Content-Type-Options: nosniff`, о
 странице без защиты от встраивания в фрейм (clickjacking) и о любой cookie,
-выставленной без флага `Secure`, `HttpOnly` или `SameSite`. Это отмечается
+выставленной без флага `Secure`, `HttpOnly` или `SameSite`. Проверка cookie
+охватывает не только стартовую страницу, но и каждую cookie, которую обход
+увидел в любом ответе, так что сессионная cookie, выставленная только при
+входе, тоже проверяется; каждое имя cookie сообщается один раз. Это отмечается
 как `low`, кроме сессионной cookie без `Secure` или `HttpOnly` — она `medium`.
 
 ### Внедрение в базу данных

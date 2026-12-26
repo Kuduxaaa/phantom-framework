@@ -96,3 +96,44 @@ def test_a_json_api_response_is_not_blamed_for_framing() -> None:
 
     assert 'csp' not in issues and 'clickjacking' not in issues and 'nosniff' not in issues
     assert {'hsts', 'cookie:t'} <= issues
+
+def test_assess_cookies_flags_each_name_once() -> None:
+    from app.core.scanners.headers import assess_cookies
+
+    issues = assess_cookies('https://site.test/', ['auth=1; Path=/', 'auth=2; Secure; HttpOnly; SameSite=Lax', 'csrf=9; Secure; HttpOnly; SameSite=Strict'])
+
+    assert keys(issues) == {'cookie:auth'}
+
+
+class CrawlCookieLab:
+    """
+    The landing page sets only `session`; the crawl saw `auth` set elsewhere
+    (at login), which the base response never shows.
+    """
+
+    async def request(self, method: str, url: str, headers=None, body=None, **_) -> dict:
+        return {
+            'url': 'https://lab.test/',
+            'status_code': 200,
+            'headers': {'Strict-Transport-Security': 'max-age=1', 'Content-Security-Policy': "frame-ancestors 'none'", 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Content-Type': 'text/html'},
+            'set_cookies': ['session=xyz; Secure; HttpOnly; SameSite=Lax'],
+            'body': '<html></html>',
+        }
+
+
+def test_the_engine_checks_cookies_the_crawl_saw_elsewhere() -> None:
+    found: list = []
+
+    async def sink(report: FindingReport):
+        found.append(report)
+
+        return len(found)
+
+    context = ScanContext(
+        scan_id=1, base_url='https://lab.test/', config={}, http=CrawlCookieLab(), on_finding=sink,
+        artifacts={'cookies': ['auth=secret; Path=/', 'session=xyz; Secure; HttpOnly; SameSite=Lax']},
+    )
+
+    asyncio.run(HeadersEngine().run(context))
+
+    assert [(r.affected_parameter, r.cwe_id) for r in found] == [('auth', 'CWE-1004')]

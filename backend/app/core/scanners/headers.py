@@ -77,6 +77,29 @@ def assess(url: str, headers: Dict[str, str], set_cookies: Optional[List[str]] =
     if renders and 'x-frame-options' not in lower and 'frame-ancestors' not in csp.lower():
         issues.append(_issue('clickjacking', 'The page can be framed by any site', 'low', 'CWE-1021', 'Nothing stops another site from loading this page in a hidden frame, so a visitor can be tricked into clicking it (clickjacking). No `X-Frame-Options` and no `frame-ancestors` rule is set.', FRAME))
 
+    issues.extend(assess_cookies(url, set_cookies))
+
+    return issues
+
+
+def assess_cookies(url: str, set_cookies: Optional[List[str]] = None) -> List[Dict[str, Any]]:
+    """
+    Weaknesses in the cookies a response (or a set of responses) sets: a
+    `Secure`, `HttpOnly` or `SameSite` flag that is missing. One record per
+    cookie name, keyed so the same cookie seen on more than one response is
+    reported once.
+
+    Args:
+        url: An address the cookies came from, for its scheme.
+        set_cookies: Every `Set-Cookie` line, kept apart.
+
+    Returns:
+        One record per cookie that is missing a flag.
+    """
+
+    https = urlsplit(url).scheme == 'https'
+    issues: List[Dict[str, Any]] = []
+
     for raw in set_cookies or []:
         cookie = _cookie(raw)
 

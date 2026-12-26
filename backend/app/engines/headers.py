@@ -3,14 +3,16 @@ Security-header engine: the scanner's own reading of a response's safety
 headers and cookies, needing no signature.
 
 It fetches the target once and reports the headers it declares missing or
-off and the cookies it sets without `Secure`, `HttpOnly` or `SameSite`.
-Nothing is sent to provoke the answer, so the check cannot harm the site.
-The reading is done by `app.core.scanners.headers`.
+off and the cookies it sets without `Secure`, `HttpOnly` or `SameSite`. It
+also reads the cookies the crawl saw on every other response, so a session
+cookie set only at login is checked too. Nothing is sent to provoke the
+answer, so the check cannot harm the site. The reading is done by
+`app.core.scanners.headers`.
 """
 
 from typing import Any, Dict
 
-from app.core.scanners.headers import assess
+from app.core.scanners.headers import assess, assess_cookies
 from app.engines.base import Engine, FindingReport, ScanContext
 from app.engines.registry import engine_registry
 
@@ -23,8 +25,8 @@ class HeadersEngine(Engine):
 
     name = 'headers'
     title = 'Security headers'
-    description = 'Reads the target\'s response for missing security headers and cookies set without the Secure, HttpOnly or SameSite flags.'
-    consumes = ()
+    description = 'Reads the target\'s response for missing security headers and cookies set without the Secure, HttpOnly or SameSite flags, across every response the crawl saw.'
+    consumes = ('cookies',)
 
     async def run(self, context: ScanContext) -> Dict[str, Any]:
         """
@@ -48,6 +50,13 @@ class HeadersEngine(Engine):
 
         url = response.get('url') or context.base_url
         issues = assess(url, response.get('headers', {}), response.get('set_cookies', []))
+
+        seen = {issue['key'] for issue in issues}
+
+        for issue in assess_cookies(context.base_url, context.consume('cookies')):
+            if issue['key'] not in seen:
+                seen.add(issue['key'])
+                issues.append(issue)
 
         for issue in issues:
             await context.report(FindingReport(
