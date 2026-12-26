@@ -24,7 +24,6 @@ const thread = {
     checking: 'Checking cited evidence…',
     found:    '{count} cited, found here',
     missing:  '{count} cited, not found here: treat as unverified',
-    none:     'No evidence cited. Check this before you rely on it.',
     failed:   'Cited evidence could not be checked',
   },
 

@@ -9,6 +9,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Agent
 
+- **A reply that cites nothing no longer carries a warning.** The amber line "No evidence cited" above longer replies is gone; the evidence line still marks cited objects as found or not found.
 - **A masked credential stays with the host it was captured for.** An agent that cannot read captured secrets can still resend a request that carries them, but no longer to a host of its choosing: a replay, a held message or a Repeater draft that keeps a stored credential is refused when the agent points it at another host (`permission_denied`, reason `credentials_bound_to_host`). The agent replaces the masked values with its own, or keeps the host.
 - **While the scope is off, an agent sends only to your targets.** Before, an agent could send a request to any host as long as the scope was off, which is how a new installation starts; the rule existed only in its instructions. Now such a request, and an agent adding a target, waits for you in Settings › Privacy › Agent approvals like a scan does; approving adds the host as a target. Your own requests are unchanged, and **Let agents start** still lets agents go on without asking.
 - **An agent can no longer overstate broken access control.** Such a finding is saved as tentative unless a linked request was answered to two different accounts, and the agent is told what would prove it.

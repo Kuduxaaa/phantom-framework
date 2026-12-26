@@ -3,8 +3,8 @@
  * The evidence line under a complete agent or model reply: how many of
  * the `[[kind:id]]` references it cites exist, and how many do not (a
  * fabricated id), so model
- * output never reads as an observation it is not. A long reply that
- * cites nothing says so above its text. The check runs on the backend
+ * output never reads as an observation it is not. A reply that cites
+ * nothing gets no line. The check runs on the backend
  * (`utils/agent/evidence.ts`); the result also labels the references in
  * the reply's text through `links`.
  */
@@ -23,8 +23,6 @@ interface Props {
 const props = defineProps<Props>()
 
 const emit = defineEmits<{ links: [links: NoteLink[]] }>()
-
-const LONG_REPLY = 280
 
 const links = ref<NoteLink[] | null>(null)
 const failed = ref<boolean>(false)
@@ -50,12 +48,8 @@ watch(() => [props.messageId, props.text] as const, async ([messageId, text]) =>
 </script>
 
 <template>
-  <p v-if="cited || text.length > LONG_REPLY" class="p-evidence" :class="{ 'is-none': !cited }" :aria-label="t('agent.evidence.label')" role="note">
-    <template v-if="!cited">
-      <span><PIcon name="shield" :size="13" />{{ t('agent.evidence.none') }}</span>
-    </template>
-
-    <template v-else-if="failed">
+  <p v-if="cited" class="p-evidence" :aria-label="t('agent.evidence.label')" role="note">
+    <template v-if="failed">
       <PIcon name="close" :size="12" />
       <span>{{ t('agent.evidence.failed') }}</span>
     </template>
@@ -88,13 +82,6 @@ watch(() => [props.messageId, props.text] as const, async ([messageId, text]) =>
   display: inline-flex;
   align-items: center;
   gap: 5px;
-}
-
-.p-evidence.is-none {
-  order: -1;
-  margin: 0 0 10px;
-  font-size: 13px;
-  color: var(--warn-text, var(--warn));
 }
 
 .p-evidence__ok {

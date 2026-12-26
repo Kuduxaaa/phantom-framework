@@ -17,14 +17,15 @@ The framing of every provider turn tells the model to:
 
 ## What you see
 
-Under every complete reply on the Agent page, an evidence line checks
-the references the reply cites against the workspace:
+Under every complete reply on the Agent page that cites something, an
+evidence line checks the references against the workspace:
 
 - **found in this workspace:** the object exists; its chip in the text shows
   its current label and opens it;
-- **not found in this workspace:** an id that does not exist. Treat what it supports as unverified;
-- **no evidence cited:** a longer reply that cites nothing is marked as
-  the model's reading rather than an observation.
+- **not found in this workspace:** an id that does not exist. Treat what it supports as unverified.
+
+A reply that cites nothing gets no line: read it as the model's own
+reading rather than an observation.
 
 The check runs on the backend for the workspace the conversation belongs to
 and stores nothing. It applies to model providers and to Bridge agents
