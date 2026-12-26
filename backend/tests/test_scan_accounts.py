@@ -36,7 +36,7 @@ class Recording(BaseHTTPRequestHandler):
         body = b'<html><body><a href="/next">next</a></body></html>'
         kind = 'text/html'
 
-        if self.path == '/api/me':
+        if self.path in ('/api/me', '/api/orders'):
             status, kind = (200 if self.headers.get('Authorization') == TOKEN else 401), 'application/json'
             body = b'{"name": "Dana"}'
 
@@ -179,13 +179,21 @@ def test_an_api_the_user_opened_shows_that_the_session_works(client: TestClient,
 
 
 def test_the_cross_origin_policy_is_asked_at_the_api_the_user_opened(client: TestClient, workspace: dict, site: ThreadingHTTPServer) -> None:
+    """
+    One policy is one finding, however many addresses answer with it, and
+    a second scan finds the same one.
+    """
+
     profile = account(client)
     seed_flows(client, [{
         'scheme': 'http', 'host': '127.0.0.1', 'port': site.server_address[1], 'mime_type': 'application/json',
-        'path': '/api/me', 'request_headers': [['Authorization', TOKEN]],
-    }])
+        'path': path, 'request_headers': [['Authorization', TOKEN]],
+    } for path in ('/api/me', '/api/orders')])
 
-    run(client, workspace, site, profile['id'], ('signature',), access=False, tags=('cors',))
+    for _turn in range(2):
+        run(client, workspace, site, profile['id'], ('signature',), access=False, tags=('cors',))
+
     found = client.get('/api/v1/findings').json()
 
     assert [(item['cwe_id'], item['affected_url'].split('/', 3)[3]) for item in found] == [('CWE-942', 'api/me')]
+    assert len(client.get(f'/api/v1/findings/{found[0]["id"]}').json()['evidence']['matches']) == 2

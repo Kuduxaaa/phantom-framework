@@ -17,7 +17,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urlsplit, urlunsplit
 
 from app.core.findings.weakness import weakness_of
-from app.core.scanners.injection import expand_api_paths, expand_injection_paths, expand_json_injection
+from app.core.scanners.injection import expand_api_paths, expand_injection_paths, expand_json_injection, is_policy_check
 from app.core.scanners.signature_scanner import SignatureScanner
 from app.core.scanners.timing import control_url, is_timing_signature, reproduced, timing_candidate
 from app.engines.base import Engine, FindingReport, ScanContext
@@ -60,6 +60,15 @@ def by_place(matches: List[Dict[str, Any]]) -> List[List[Dict[str, Any]]]:
         places.setdefault(key, []).append(match)
 
     return list(places.values())
+
+
+def answered_first(matches: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """
+    Matches of a site-wide weakness, the addresses that answered with data
+    before those that refused, in an order every scan repeats.
+    """
+
+    return sorted(matches, key=lambda match: (int(match.get('status_code') or 0) >= 400, str(match.get('url') or '')))
 
 
 def parameter_of(matches: List[Dict[str, Any]]) -> Optional[str]:
@@ -157,7 +166,7 @@ class SignatureEngine(Engine):
 
                 elif result.get('matched'):
                     state['matched'] += 1
-                    places = by_place(result.get('results', []))
+                    places = [answered_first(result['results'])] if is_policy_check(definition) else by_place(result.get('results', []))
                     timing = is_timing_signature(definition)
 
                     for matches in places[:MAX_PLACES]:

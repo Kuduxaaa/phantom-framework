@@ -70,6 +70,15 @@ def expand_injection_paths(signature: Dict[str, Any], injection_paths: List[str]
     return signature
 
 
+def is_policy_check(signature: Dict[str, Any]) -> bool:
+    """
+    Whether a signature checks the cross-origin policy (tag `cors`), which
+    is set for a site and not for one address.
+    """
+
+    return 'cors' in [str(tag).lower() for tag in signature.get('tags') or []]
+
+
 def expand_api_paths(signature: Dict[str, Any], addresses: List[str], base_url: str = '') -> Dict[str, Any]:
     """
     Ask a cross-origin check (tag `cors`) at the site's known API too: a
@@ -85,7 +94,7 @@ def expand_api_paths(signature: Dict[str, Any], addresses: List[str], base_url: 
         The same signature dictionary.
     """
 
-    if 'cors' not in [str(tag).lower() for tag in signature.get('tags') or []]:
+    if not is_policy_check(signature):
         return signature
 
     prefix = '{{RootURL}}' if urlsplit(base_url).path.strip('/') else ''
