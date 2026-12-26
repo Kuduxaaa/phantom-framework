@@ -3,6 +3,7 @@ Proxy flow queries.
 """
 
 import json
+import re
 
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
@@ -10,6 +11,7 @@ from urllib.parse import parse_qsl, urlsplit
 
 from sqlalchemy import ColumnElement, and_, delete, func, insert, or_, select, update
 
+from app.core.access.credentials import carries_credentials
 from app.core.scope import ScopePolicy
 from app.core.scope_patterns import netloc
 from app.models import AnnotationKind, ProxyFlow
@@ -20,6 +22,8 @@ from app.repositories.flow_retention import evidence_flow
 from app.repositories.base import BaseRepository
 from app.repositories.flow_match import FlowMatch, match_conditions
 
+
+SIGN_OUT_PATH = re.compile(r'(log|sign)[-_]?(out|off)', re.I)
 
 SORT_KEYS: Dict[str, Any] = {
     'method':   ProxyFlow.method,
@@ -32,6 +36,8 @@ SORT_KEYS: Dict[str, Any] = {
 Columns history can be sorted by besides the id (capture order). Missing
 status codes, sizes and durations sort as 0, as the interface shows them.
 """
+
+API_READ = 200
 
 PAGES_READ = 2000
 """
@@ -269,6 +275,43 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
             pages.append(f'{parts.scheme}://{parts.netloc}{path}' + (f'?{query}' if query else ''))
 
         return pages
+
+    async def signed_in_api_of(self, url: str, limit: int) -> List[str]:
+        """
+        Addresses of a site's API that answered a signed-in GET with JSON,
+        newest first, one for every path. What a page shows may be the
+        same for everybody; these answers depend on who is asking.
+
+        Args:
+            url: Any address of the site.
+            limit: Most addresses to return.
+        """
+
+        parts = urlsplit(url)
+        port = parts.port or (443 if parts.scheme == 'https' else 80)
+
+        result = await self.session.execute(
+            select(ProxyFlow.path, ProxyFlow.query, ProxyFlow.request_headers)
+            .where(
+                ProxyFlow.source.in_((FlowSource.PROXY, FlowSource.IMPORT)),
+                ProxyFlow.method == 'GET',
+                ProxyFlow.scheme == parts.scheme,
+                ProxyFlow.host == (parts.hostname or ''),
+                ProxyFlow.port == port,
+                ProxyFlow.status_code.between(200, 299),
+                ProxyFlow.mime_type.contains('json'),
+            )
+            .order_by(ProxyFlow.id.desc())
+            .limit(API_READ)
+        )
+
+        found: Dict[str, str] = {}
+
+        for path, query, headers in result.all():
+            if len(found) < limit and path not in found and not SIGN_OUT_PATH.search(path) and carries_credentials([tuple(pair) for pair in headers or []]):
+                found[path] = f'{parts.scheme}://{parts.netloc}{path}' + (f'?{query}' if query else '')
+
+        return list(found.values())
 
     async def json_requests_of(self, url: str, limit: int) -> List[Dict[str, Any]]:
         """

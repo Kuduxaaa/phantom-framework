@@ -171,3 +171,19 @@ def test_a_sign_in_page_holds_nobodys_data(path, personal):
     page = read_content(answer(200, b'<form>alice@shop.test<input type="password"></form>', 'text/html'))
 
     assert row_facts('GET', path, None, page, True).personal is personal
+
+
+class TestSignInPages:
+    """
+    A sign-in form printed on the site's front page shows its example
+    addresses to everybody; elsewhere the form in a header excuses nothing.
+    """
+
+    BODY = '<input value="dana@app.test"><input type="password"><p>Demo: dana@app.test</p>'
+
+    @pytest.mark.parametrize('path, personal', [('/', False), ('/index.html', False), ('/login', False), ('/customers', True), ('/admin', True)])
+    def test_only_the_way_in_is_excused(self, path, personal):
+        page = read_content(answer(200, self.BODY, 'text/html'))
+
+        assert page.login_form and page.personal
+        assert row_facts('GET', path, None, page, True).personal is personal

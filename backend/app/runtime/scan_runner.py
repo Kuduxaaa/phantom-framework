@@ -43,7 +43,7 @@ from app.core.events import EventBus
 from app.core.signatures.compiler import compile_signature
 from app.core.signatures.payload_refs import MAX_VALUES as MAX_REF_VALUES, collection_refs, resolve
 from app.engines import FindingReport, ScanContext
-from app.engines.session_watch import SessionWatch
+from app.engines.session_watch import MAX_TRIES, SessionWatch
 from app.core.exceptions import NotFoundError
 from app.core.pacing import pace_of
 from app.core.redaction.patterns import is_sensitive_header
@@ -617,7 +617,7 @@ class ScanRunner:
 
             if watch is not None:
                 context.inputs['watch'] = watch
-                await watch.learn(await self._signed_in_pages(session, profile_id))
+                await watch.learn(await self._signed_in_pages(session, profile_id, config['url']))
 
             for engine in engines:
                 traffic.stage = engine.name
@@ -765,18 +765,17 @@ class ScanRunner:
         except NotFoundError:
             return None, True
 
-    async def _signed_in_pages(self, session: AsyncSession, profile_id: Optional[int]) -> List[str]:
+    async def _signed_in_pages(self, session: AsyncSession, profile_id: Optional[int], url: str) -> List[str]:
         """
-        The address of the account's check request, which only succeeds
-        while signed in.
+        Addresses that are likely to tell a signed-in visitor from a
+        stranger: the account's check request, then what the site's API
+        answered to the user's own signed-in requests.
         """
 
-        if not profile_id:
-            return []
+        row = await session.get(SessionProfile, int(profile_id)) if profile_id else None
+        checked = [row.check['url']] if row is not None and row.check and row.check.get('method', 'GET') == 'GET' else []
 
-        row = await session.get(SessionProfile, int(profile_id))
-
-        return [row.check['url']] if row is not None and row.check and row.check.get('method', 'GET') == 'GET' else []
+        return [*checked, *await ProxyFlowRepository(session).signed_in_api_of(url, MAX_TRIES // 2)]
 
     async def _renewal(self, session: AsyncSession, profile_id: Optional[int]) -> Optional[Callable[[], Any]]:
         """

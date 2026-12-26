@@ -40,6 +40,8 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- A site's front page that prints example addresses beside its sign-in form is no longer reported as broken access control.
+- A scan of an application that signs in with a token learns from its API whether the session works, instead of warning that it may have expired.
 - A new scan's page opens at once instead of showing No scans yet first.
 - **A signed-out scan says what it could not reach.** When addresses answer 401 and the scan had no account, the scan page and its log say how many asked for a sign-in.
 - **A finding shown by headers carries its proof.** Checks such as the cross-origin policy keep the response headers that matched and the header they sent, so the evidence, the report, **Copy as cURL** and **Retest** all repeat the same request.

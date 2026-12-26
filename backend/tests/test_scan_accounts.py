@@ -16,6 +16,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.engines.session_watch import MAX_TRIES
+from tests.annotations_support import seed_flows
 
 
 TOKEN = 'Bearer scan-account-token-9876'
@@ -33,9 +34,14 @@ class Recording(BaseHTTPRequestHandler):
         self.server.seen.append((self.path, self.headers.get('Authorization'), self.headers.get('Cookie')))
         status = 401 if self.server.refuse else 200
         body = b'<html><body><a href="/next">next</a></body></html>'
+        kind = 'text/html'
+
+        if self.path == '/api/me':
+            status, kind = (200 if self.headers.get('Authorization') == TOKEN else 401), 'application/json'
+            body = b'{"name": "Dana"}'
 
         self.send_response(status)
-        self.send_header('Content-Type', 'text/html')
+        self.send_header('Content-Type', kind)
         self.send_header('Content-Length', str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -75,7 +81,8 @@ def account(client: TestClient, ) -> dict:
 
 
 def run(client: TestClient, workspace: dict, server: ThreadingHTTPServer, profile_id: int, engines: tuple = ('crawler',), access: bool = True) -> dict:
-    target = client.post('/api/v1/targets', json={'identifier': '127.0.0.1'}).json()
+    known = client.get('/api/v1/targets').json()
+    target = known[0] if known else client.post('/api/v1/targets', json={'identifier': '127.0.0.1'}).json()
     created = client.post('/api/v1/scans', json={
         'target_id': target['id'],
         'url':       f'http://127.0.0.1:{server.server_address[1]}/',
@@ -141,3 +148,26 @@ def test_an_open_site_asks_for_no_sign_in(client: TestClient, workspace: dict, s
     scan = run(client, workspace, site, None, ['crawler', 'signature'])
 
     assert 'needs_sign_in' not in scan['result_summary']
+
+
+def test_an_api_the_user_opened_shows_that_the_session_works(client: TestClient, workspace: dict, site: ThreadingHTTPServer) -> None:
+    """
+    The pages of a token application are the same for everybody; only its
+    API tells who is asking, so the scan learns from a captured request.
+    """
+
+    profile = account(client)
+
+    assert run(client, workspace, site, profile['id'], access=False)['result_summary']['crawler'].get('session_unsure')
+
+    place = {'scheme': 'http', 'host': '127.0.0.1', 'port': site.server_address[1], 'mime_type': 'application/json'}
+    seed_flows(client, [
+        {**place, 'path': '/api/me', 'request_headers': [['Authorization', TOKEN]]},
+        {**place, 'path': '/api/logout', 'request_headers': [['Authorization', TOKEN]]},
+        {**place, 'path': '/api/news', 'request_headers': []},
+    ])
+    site.seen.clear()
+    summary = run(client, workspace, site, profile['id'], access=False)['result_summary']
+
+    assert not summary['crawler'].get('session_unsure')
+    assert not {path for path, _auth, _cookie in site.seen} & {'/api/logout', '/api/news'}

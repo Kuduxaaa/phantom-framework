@@ -52,6 +52,8 @@ BINARY_TOLERANCE = 0.02
 
 SIGN_IN_PATH = re.compile(r'(log[-_]?in|sign[-_]?in|\bsso\b|oauth|authorize|/auth\b|session/new|/account/begin)', re.I)
 
+FRONT_PAGE = re.compile(r'^/(index\.\w+)?$', re.I)
+
 DENIED = re.compile(
     r'access (is )?denied|permission denied|not authori[sz]ed|unauthori[sz]ed|unauthenticated|forbidden|(do not|don.t|does not|no) have (access|permission|the right)|'
     r'please (log|sign) in|(log ?in|sign ?in|authentication) (is )?required|must (be )?(log|sign)(ged)? ?in|session (has |is )?expired|insufficient (permission|privilege|scope)|'
@@ -98,7 +100,8 @@ class RowFacts:
         specific: The owner's answer holds something that can tell whose
             data it is.
         personal: It holds personal or secret data; what a sign-in page
-            prints is nobody's.
+            prints is nobody's, and so is what the front page prints
+            beside its sign-in form.
         signed_in: The captured request carried a sign-in.
         object_ref: The address names one object (an id).
         admin: The address looks like an administration page.
@@ -341,7 +344,7 @@ def row_facts(method: str, path: str, query: Optional[str], owner: Content, sign
 
     return RowFacts(
         specific   = bool(owner.telling) or (owner.kind == 'binary' and owner.size > 0),
-        personal   = owner.personal and not (owner.login_form and SIGN_IN_PATH.search(path)),
+        personal   = owner.personal and not (owner.login_form and (SIGN_IN_PATH.search(path) or FRONT_PAGE.match(path))),
         signed_in  = signed_in,
         object_ref = any(is_identifier(part) for part in segments(path)) or any(is_identifier(value) for _name, _sep, value in pairs if value),
         admin      = bool(ADMIN_PATH.search(path)),
