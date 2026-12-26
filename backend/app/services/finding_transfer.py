@@ -280,6 +280,10 @@ class FindingTransferService(FindingService):
         values['assignee'] = str(row['assignee']).strip()[:80] if row.get('assignee') else None
         values['source'] = f'import:{row["tool"]}' if row.get('tool') else 'import'
         values['app_version'] = settings.VERSION
+
+        if row.get('code'):
+            values['evidence'] = {'code': {'place': values['affected_url']}}
+
         values['confidence'] = choice(row.get('confidence'), CONFIDENCE, 'firm', 'confidence')
 
         if values['status'] == FindingStatus.REPORTED:
@@ -348,7 +352,7 @@ class FindingTransferService(FindingService):
 
         if not payload.dry_run and fresh:
             for values in fresh:
-                await self.findings.create({**values, **scope_values(workspace, values.get('affected_url'))})
+                await self.findings.create({**values, **scope_values(workspace, None if 'code' in (values.get('evidence') or {}) else values.get('affected_url'))})
 
             await self.commit()
             await self.announce('findings.imported', {'created': len(fresh)})

@@ -96,3 +96,34 @@ def test_sarif_import_previews_then_creates(client: TestClient, workspace: dict)
 
 def test_cwe_spellings_normalise() -> None:
     assert [normal_cwe(value) for value in ('79', 'cwe-79', 'CWE79', 'CWE-79', 'other')] == ['CWE-79', 'CWE-79', 'CWE-79', 'CWE-79', 'other']
+
+
+def test_static_analysis_results_keep_their_line_severity_and_code(client: TestClient, workspace: dict) -> None:
+    """
+    A source code result: two hits of one rule in one file are two
+    findings, the severity comes from the rule, and suppressed ones stay out.
+    """
+
+    host = target(client, '127.0.0.1')
+    base = f'{workspace_url()}/findings'
+
+    def hit(line: int, **extra) -> dict:
+        region = {'startLine': line, 'snippet': {'text': f'db.execute(query{line})'}}
+
+        return {'ruleId': 'py/sql-injection', 'message': {'text': 'This query depends on a [user-provided value](1).'}, 'locations': [{'physicalLocation': {'artifactLocation': {'uri': 'src/app.py'}, 'region': region}}], **extra}
+
+    flow = [{'threadFlows': [{'locations': [{'location': {'physicalLocation': {'artifactLocation': {'uri': 'src/app.py'}, 'region': {'startLine': line}}}} for line in (3, 10)]}]}]
+    rule = {'id': 'py/sql-injection', 'shortDescription': {'text': 'SQL query built from user-controlled sources'}, 'properties': {'security-severity': '8.8', 'tags': ['external/cwe/cwe-089']}}
+    document = {'version': '2.1.0', 'runs': [{'tool': {'driver': {'name': 'CodeQL'}, 'extensions': [{'name': 'python', 'rules': [rule]}]}, 'results': [hit(10, codeFlows=flow), hit(20), hit(30, suppressions=[{'kind': 'inSource'}])]}]}
+    body = {'format': 'sarif', 'content': json.dumps(document), 'target_id': host['id'], 'dry_run': False}
+
+    assert client.post(f'{base}/import', json=body).json()['created'] == 2
+    assert client.post(f'{base}/import', json=body).json()['existing'] == 2
+
+    rows = {row['affected_url']: client.get(f'{base}/{row["id"]}').json() for row in client.get(base).json()}
+    first = rows['src/app.py:10']
+
+    assert set(rows) == {'src/app.py:10', 'src/app.py:20'}
+    assert (first['title'], first['severity'], first['cwe_id'], first['confidence']) == ('SQL query built from user-controlled sources', 'high', 'CWE-89', 'tentative')
+    assert 'depends on a user-provided value.' in first['description'] and 'CodeQL' in first['description']
+    assert 'db.execute(query10)' in first['poc'] and '1. src/app.py:3' in first['poc']

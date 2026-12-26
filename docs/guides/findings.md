@@ -237,6 +237,14 @@ recording by hand.
 | id, target, status, CVSS, CVE, parameter, assignee | `properties` | `properties` (Phantom exports) |
 | description | `message.markdown` | `Imported from TOOL, rule RULE.` |
 
+**Source code results.** A result that points at a file (CodeQL, Semgrep and
+other static analysers) differs: the place is `file:line`, the title is the
+rule, the message goes to the description, and the snippet and data flow to
+the proof of concept. Severity falls back to the rule when the result states
+none. These findings are **tentative**, because code alone does not show that
+a weakness can be reached; results suppressed in the tool are left out. Choose
+the default target they belong to.
+
 ## Duplicates
 
 Findings are duplicate candidates when they are on the same target, are

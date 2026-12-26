@@ -13,11 +13,19 @@ the rule's short description), severity from `properties.severity` or
 `properties.security-severity` (a CVSS-like number) or the level, the
 URL from the first location, CWE from the properties or a rule tag such
 as `external/cwe/cwe-79`.
+
+A result that points into source code (CodeQL, Semgrep and other static
+analysers) keeps its file and line as the place, so two hits of a rule in
+one file stay two findings. Its title is the rule, its message the
+description, and the snippet and data flow the proof. It is tentative:
+code alone does not show that the weakness can be reached. A result
+suppressed in the tool is left out.
 """
 
 import re
 
 from typing import Any, Dict, List, Optional
+from urllib.parse import unquote
 
 from app.core.findings.formats.columns import normal_cwe
 
@@ -27,6 +35,11 @@ SCHEMA = 'https://json.schemastore.org/sarif-2.1.0.json'
 LEVEL = {'critical': 'error', 'high': 'error', 'medium': 'warning', 'low': 'note', 'info': 'note'}
 
 FROM_LEVEL = {'error': 'high', 'warning': 'medium', 'note': 'low', 'none': 'info'}
+
+
+MAX_STEPS = 20
+
+MAX_SNIPPET = 4_000
 
 
 def rule_id(record: Dict[str, Any]) -> str:
@@ -68,7 +81,14 @@ def to_sarif(records: List[Dict[str, Any]], version: str) -> Dict[str, Any]:
     }
 
 
-def severity_of(result: Dict[str, Any]) -> str:
+def severity_of(result: Dict[str, Any], rule: Optional[Dict[str, Any]] = None) -> str:
+    """
+    The severity of a result, from itself first and then from its rule,
+    where static analysers state it.
+    """
+
+    rule = rule or {}
+    stated = rule.get('properties') or {}
     properties = result.get('properties') or {}
     named = str(properties.get('severity') or '').lower()
 
@@ -76,14 +96,14 @@ def severity_of(result: Dict[str, Any]) -> str:
         return named
 
     try:
-        score = float(properties.get('security-severity'))
+        score = float(properties.get('security-severity') or stated.get('security-severity'))
     except (TypeError, ValueError):
         score = None
 
     if score is not None:
         return 'critical' if score >= 9 else 'high' if score >= 7 else 'medium' if score >= 4 else 'low' if score > 0 else 'info'
 
-    return FROM_LEVEL.get(str(result.get('level') or 'warning'), 'medium')
+    return FROM_LEVEL.get(str(result.get('level') or (rule.get('defaultConfiguration') or {}).get('level') or 'warning'), 'medium')
 
 
 def cwe_of(result: Dict[str, Any], rule: Optional[Dict[str, Any]]) -> Optional[str]:
@@ -101,6 +121,53 @@ def cwe_of(result: Dict[str, Any], rule: Optional[Dict[str, Any]]) -> Optional[s
     return None
 
 
+def place_of(location: Any) -> str:
+    """
+    The `file:line` a location names, or an empty text.
+    """
+
+    physical = (location or {}).get('physicalLocation') or {}
+    path = unquote(str((physical.get('artifactLocation') or {}).get('uri') or ''))
+    line = (physical.get('region') or {}).get('startLine')
+
+    return f'{path.removeprefix("file://")}:{line}' if path and line else path
+
+
+def snippet_of(location: Any) -> str:
+    physical = (location or {}).get('physicalLocation') or {}
+
+    return next((text for name in ('contextRegion', 'region') if (text := (((physical.get(name) or {}).get('snippet') or {}).get('text') or '').strip('\n'))), '')[:MAX_SNIPPET]
+
+
+def code_row(result: Dict[str, Any], rule: Optional[Dict[str, Any]], tool: str) -> Dict[str, Any]:
+    """
+    The parts of a row that a result in source code states differently.
+    """
+
+    location = result['locations'][0]
+    name = str(result.get('ruleId') or (rule or {}).get('id') or '')
+    short = str(((rule or {}).get('shortDescription') or {}).get('text') or '')
+    title = short if short and name not in short else re.sub(r'[-_]+', ' ', re.split(r'[./]', name)[-1]).strip().capitalize()
+    message = re.sub(r'\[([^\]]+)\]\(\d+\)', r'\1', str((result.get('message') or {}).get('text') or ''))
+    flows = [step.get('location') for flow in (result.get('codeFlows') or [])[:1] for thread in (flow.get('threadFlows') or [])[:1] for step in thread.get('locations') or []]
+    steps = [place for place in map(place_of, flows) if place][:MAX_STEPS]
+    snippet = snippet_of(location)
+    proof = [f'{place_of(location)}\n\n```\n{snippet}\n```' if snippet else '', 'Data flow:\n\n' + '\n'.join(f'{number}. {step}' for number, step in enumerate(steps, 1)) if steps else '']
+
+    return {
+        'title':        title or message,
+        'affected_url': place_of(location),
+        'description':  '\n\n'.join(part for part in (message, f'Found in the source code by {tool or "a SARIF tool"}, rule {name or "unnamed"}.') if part),
+        'poc':          '\n\n'.join(part for part in proof if part),
+        'confidence':   'tentative',
+        'code':         True,
+    }
+
+
+def suppressed(result: Dict[str, Any]) -> bool:
+    return any((item or {}).get('status', 'accepted') == 'accepted' for item in result.get('suppressions') or [])
+
+
 def from_sarif(document: Dict[str, Any]) -> List[Dict[str, Any]]:
     """
     Flat finding rows from every result of every run.
@@ -115,15 +182,19 @@ def from_sarif(document: Dict[str, Any]) -> List[Dict[str, Any]]:
     rows = []
 
     for run in document['runs']:
-        driver = ((run or {}).get('tool') or {}).get('driver') or {}
-        rules = {rule.get('id'): rule for rule in driver.get('rules') or [] if isinstance(rule, dict)}
+        tool = (run or {}).get('tool') or {}
+        driver = tool.get('driver') or {}
+        rules = {rule.get('id'): rule for part in (*(tool.get('extensions') or []), driver) for rule in (part or {}).get('rules') or [] if isinstance(rule, dict)}
 
         for result in (run or {}).get('results') or []:
             if not isinstance(result, dict):
                 rows.append({})
                 continue
 
-            rule = rules.get(result.get('ruleId'))
+            if suppressed(result):
+                continue
+
+            rule = rules.get(result.get('ruleId') or (result.get('rule') or {}).get('id'))
             properties = result.get('properties') or {}
             message = result.get('message') or {}
             locations = result.get('locations') or [{}]
@@ -132,7 +203,7 @@ def from_sarif(document: Dict[str, Any]) -> List[Dict[str, Any]]:
 
             row = {
                 'title':              title,
-                'severity':           severity_of(result),
+                'severity':           severity_of(result, rule),
                 'affected_url':       uri,
                 'cwe_id':             cwe_of(result, rule),
                 'target':             properties.get('target'),
@@ -144,6 +215,9 @@ def from_sarif(document: Dict[str, Any]) -> List[Dict[str, Any]]:
                 'assignee':           properties.get('assignee'),
                 'description':        f'Imported from {driver.get("name") or "a SARIF tool"}, rule {result.get("ruleId") or "unnamed"}.',
             }
+
+            if uri and not re.match(r'(?i)https?://', str(uri)):
+                row.update(code_row(result, rule, str(driver.get('name') or '')))
 
             rows.append({name: value for name, value in row.items() if value not in (None, '')})
 
