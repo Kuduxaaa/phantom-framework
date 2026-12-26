@@ -182,6 +182,7 @@ migrations by itself; see the [release process](./releases.md).
 - **The scan map shows where the findings are**: each page carries their number in the colour of the worst, and those pages come first. Without research ideas the map is compact and can be read in a narrow window.
 - **Proxy History gives Path more room.** Host takes only what its longest name needs, and the query is quieter than the path.
 - **Pages share one heading size and two widths**, and groups open and close smoothly.
+- **The pages of Targets are open in the sidebar.** Added, Discovered and Recon are listed under Targets from the start; the arrow folds them, and that is remembered.
 - **A signature's check count includes the ones inside each request.** The Signatures editor footer counted only matchers written at the top level, so a signature that keeps its matchers inside a request — as most do — read "0 matchers" while plainly having them. It now counts the matchers wherever they sit.
 - **Saving a renamed signature names the new name.** The success toast showed the name the signature had before the edit; it now names the one you saved.
 - **Exports say they mask known credentials, not every secret.** A report or note export masks the credentials Phantom recognises — captured authorization, cookies, tokens and named secret fields — but it cannot catch a secret you typed into a finding's own text. The export notice and menu now say "known credentials masked" and warn that a secret you typed may not be caught, instead of implying everything is scrubbed.

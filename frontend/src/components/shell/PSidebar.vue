@@ -5,8 +5,9 @@
  * conversation and New scan, the places used all day (Overview, Proxy, Targets and Findings), and
  * the entries pinned from More, and More itself (`PNavMore`), a menu with
  * every other page, naming the one that is open. A place made of several
- * pages (Targets, Library) lists them under its row while one is open, or
- * when its arrow is clicked. Below come the
+ * pages lists them under its row: Targets always, until its arrow folds it,
+ * which is remembered; Library while one is open, or when its arrow is
+ * clicked. Below come the
  * conversations (`PConversationList`). The column is the same on every
  * page: a page's own list sits on the sheet (`PSecondaryNav`), or behind
  * the page's name in a narrow window. In Settings the sections
@@ -21,11 +22,13 @@
  * edge of the sheet beside it resizes it. In a narrow window it is the navigation drawer.
  */
 
+import { useLocalStorage } from '@vueuse/core'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PResizeHandle from '@/components/atoms/PResizeHandle.vue'
 import PNotifications from '@/components/molecules/PNotifications.vue'
+import PUnfold from '@/components/molecules/PUnfold.vue'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useArrowNavigation } from '@/composables/useArrowNavigation'
@@ -89,12 +92,23 @@ const entries = computed<(NavItem | NavGroup)[]>(() => {
 
 const opened = ref<Record<string, boolean>>({})
 
-function isOpen(item: NavItem | NavGroup): item is NavGroup {
-  return 'tabs' in item && (opened.value[item.id] ?? holds(item, place.view.value))
+const closed = useLocalStorage<string[]>('phantom.nav.closed', [])
+
+function isOpen(item: NavItem | NavGroup): boolean {
+  return 'tabs' in item && (MAIN.includes(item) ? !closed.value.includes(item.id) : opened.value[item.id] ?? holds(item, place.view.value))
+}
+
+function twist(group: NavGroup): void {
+  if (!MAIN.includes(group)) {
+    opened.value[group.id] = !isOpen(group)
+  } else {
+    closed.value = isOpen(group) ? [...closed.value, group.id] : closed.value.filter((id) => id !== group.id)
+  }
 }
 
 /**
- * Leaving or entering a group lets its row open and close by itself again.
+ * Leaving or entering a group lets the row of one outside the main places
+ * open and close by itself again.
  */
 watch(() => groupOf(place.view.value)?.id, () => {
   opened.value = {}
@@ -227,14 +241,16 @@ useArrowNavigation(listRoot, 'a.p-side__row')
             </TooltipTrigger>
             <TooltipContent side="right">{{ proxyHint }}</TooltipContent>
           </Tooltip>
-          <button v-if="'tabs' in item" type="button" class="p-side__twist" :class="{ 'is-open': isOpen(item) }" :aria-expanded="isOpen(item)" :aria-label="t('shell.sidebar.pagesOf', { name: labelOf(item) })" @click="opened[item.id] = !isOpen(item)">
+          <button v-if="'tabs' in item" type="button" class="p-side__twist" :class="{ 'is-open': isOpen(item) }" :aria-expanded="isOpen(item)" :aria-label="t('shell.sidebar.pagesOf', { name: labelOf(item) })" @click="twist(item)">
             <PIcon name="chevron-right" :size="12" />
           </button>
-          <div v-if="isOpen(item)" class="p-side__sub">
-            <RouterLink v-for="tab in item.tabs" :key="tab.id" :to="tab.path" class="p-side__row" :class="{ 'is-active': tab.id === place.view.value }" :aria-current="tab.id === place.view.value ? 'page' : undefined">
-              <span class="p-side__label">{{ tab.label }}</span>
-            </RouterLink>
-          </div>
+          <PUnfold v-if="'tabs' in item" :open="isOpen(item)">
+            <div class="p-side__sub">
+              <RouterLink v-for="tab in item.tabs" :key="tab.id" :to="tab.path" class="p-side__row" :class="{ 'is-active': tab.id === place.view.value }" :aria-current="tab.id === place.view.value ? 'page' : undefined">
+                <span class="p-side__label">{{ tab.label }}</span>
+              </RouterLink>
+            </div>
+          </PUnfold>
         </div>
 
         <PNavMore :signals="signals" :side="narrow ? 'bottom' : 'right'">

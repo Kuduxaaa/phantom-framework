@@ -30,7 +30,8 @@ Notes, Files, Reports and the Library. Two of them are several pages
 under one name, with tabs at the top of their list: Targets holds what
 you **added** and what Phantom **discovered** (your assets), and the
 Library holds Signatures, Skills and Payloads. Each opens on the tab you
-left it on, and every page keeps its own address and shortcut. Your
+left it on, and every page keeps its own address and shortcut. The pages
+of Targets are listed under it until you fold them with its arrow. Your
 conversations follow; a red dot marks one that waits for your approval.
 The proxy's state sits at the foot of the sidebar; click it to start or
 stop capture.
