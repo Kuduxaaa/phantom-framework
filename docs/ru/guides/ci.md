@@ -5,6 +5,28 @@
 по адресу `http://127.0.0.1:8000`, с [токеном доступа](../reference/access.md),
 если он задан.
 
+## Одна команда
+
+[`ci/phantom_ci.py`](https://github.com/Kuduxaaa/phantom-framework/blob/main/ci/phantom_ci.py)
+отправляет результаты и проверяет политику за один шаг. Это один файл для
+Python 3.9 или новее без установки зависимостей; скопируйте его в репозиторий.
+
+```bash
+export PHANTOM=https://phantom.example.com PHANTOM_TOKEN=...
+python ci/phantom_ci.py results.sarif --target app.example.com --save --fail-on high
+```
+
+| Код выхода | Значение |
+|---|---|
+| 0 | Сборку можно выпускать |
+| 1 | Политика нарушена; находки перечислены |
+| 2 | Проверка не выполнилась, это никогда не считается успехом |
+
+Без `--save` результаты только просматриваются и на политику не влияют.
+`--target` задаёт цель для результатов, которые её не называют, например по
+исходному коду. Без файла проверяется только политика. Ниже показаны запросы,
+которые команда отправляет.
+
 ## Отправка результатов
 
 Импортируйте SARIF 2.1.0 (его пишет большинство сканеров), отчёты Nuclei
@@ -57,11 +79,8 @@ curl -fsS "$PHANTOM/api/v1/findings/gate?fail_on=high&fail_on_overdue=true" \
 - name: Phantom gate
   env:
     PHANTOM: https://phantom.example.com
-    WORKSPACE: 3
     PHANTOM_TOKEN: ${{ secrets.PHANTOM_TOKEN }}
-  run: |
-    curl -fsS "$PHANTOM/api/v1/findings/gate?fail_on=high" \
-      -H "Authorization: Bearer $PHANTOM_TOKEN" | tee gate.json | jq -e .passed
+  run: python phantom_ci.py results.sarif --target app.example.com --save --fail-on high
 ```
 
 Храните токен как секрет репозитория. Чтобы получать уведомления об

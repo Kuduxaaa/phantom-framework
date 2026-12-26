@@ -4,6 +4,28 @@ A pipeline can send its security results to Phantom and ask whether a
 build may ship. Both use the REST API at `http://127.0.0.1:8000`,
 with the [access token](../reference/access.md) when one is set.
 
+## One command
+
+[`ci/phantom_ci.py`](https://github.com/Kuduxaaa/phantom-framework/blob/main/ci/phantom_ci.py)
+sends results and checks the policy in one step. It is a single file for
+Python 3.9 or newer with nothing to install; copy it into your repository.
+
+```bash
+export PHANTOM=https://phantom.example.com PHANTOM_TOKEN=...
+python ci/phantom_ci.py results.sarif --target app.example.com --save --fail-on high
+```
+
+| Exit code | Meaning |
+|---|---|
+| 0 | The build may ship |
+| 1 | The policy is broken; the findings behind it are listed |
+| 2 | The check could not run, which is never a pass |
+
+Without `--save` the results are only previewed and do not count towards the
+policy. `--target` names the target of results that name none, such as source
+code results. Leave the file out to check the policy alone. The sections below
+show the requests behind it.
+
 ## Sending results
 
 Import SARIF 2.1.0 (most scanners write it), Nuclei or ZAP reports, JSON
@@ -57,11 +79,8 @@ lists the reasons and the findings behind them:
 - name: Phantom gate
   env:
     PHANTOM: https://phantom.example.com
-    WORKSPACE: 3
     PHANTOM_TOKEN: ${{ secrets.PHANTOM_TOKEN }}
-  run: |
-    curl -fsS "$PHANTOM/api/v1/findings/gate?fail_on=high" \
-      -H "Authorization: Bearer $PHANTOM_TOKEN" | tee gate.json | jq -e .passed
+  run: python phantom_ci.py results.sarif --target app.example.com --save --fail-on high
 ```
 
 Store the token as a repository secret. To be told about changes
