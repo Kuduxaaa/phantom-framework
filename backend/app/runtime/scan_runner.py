@@ -578,6 +578,9 @@ class ScanRunner:
             if 'crawler' in config.get('engines', []):
                 context.inputs['known'] = await ProxyFlowRepository(session).pages_of(config['url'], int(config.get('crawl', {}).get('max_pages', 100)) // 2)
 
+            if 'signature' in config.get('engines', []):
+                context.inputs['json_points'] = await ProxyFlowRepository(session).json_requests_of(config['url'], 25)
+
             engines = self._registry.pipeline(sorted(config.get('engines', []), key=lambda name: name == 'research'))
 
             if self.research is not None:

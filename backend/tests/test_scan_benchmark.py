@@ -7,10 +7,12 @@ engine's matcher and extractor kinds keep their behaviour.
 """
 
 import asyncio
+import copy
 
 from pathlib import Path
 from typing import Any, Dict, List
 
+from app.core.scanners.injection import expand_json_injection
 from app.core.scanners.signature_scanner import SignatureScanner
 from app.core.scope import ScopePolicy
 from app.core.signatures.compiler import compile_signature
@@ -64,6 +66,56 @@ def test_builtins_find_the_known_weaknesses_of_the_vulnerable_lab() -> None:
         found = run_all(lab.url, [item for item in builtins() if item['id'] in EXPECTED_ON_VULNERABLE])
 
     assert {name for name, matched in found.items() if matched} == EXPECTED_ON_VULNERABLE
+
+
+def scan_definition(base: str, definition: Dict[str, Any]) -> Dict[str, Any]:
+    async def go() -> Dict[str, Any]:
+        client = ScopedHTTPClient(ScopePolicy.from_rules({'in': ['127.0.0.1']}), timeout=5)
+        scanner = SignatureScanner(http_client=client)
+
+        try:
+            return await scanner.scan_with_signature(definition, base)
+        finally:
+            await scanner.close()
+            await client.close()
+
+    return asyncio.run(go())
+
+
+def json_body_sqli(point: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    The error-based SQLi signature with only its JSON body-injection
+    requests kept, so a match can come only from the body, not from a
+    query parameter the lab also answers.
+    """
+
+    sqli = expand_json_injection(copy.deepcopy(next(item for item in builtins() if item['id'] == 'sqli-error-based')), [point])
+    sqli['requests'] = [request for request in sqli['requests'] if request.get('method') == 'POST']
+
+    return sqli
+
+
+def test_json_body_injection_finds_a_quote_reflected_into_a_database_error() -> None:
+    point = {'method': 'POST', 'path': '/api/search', 'body': {'q': 'shoes', 'page': 1}}
+
+    with scan_lab('vulnerable') as lab:
+        hit = scan_definition(lab.url, json_body_sqli(point))
+
+    with scan_lab('hardened') as lab:
+        miss = scan_definition(lab.url, json_body_sqli(point))
+
+    assert hit.get('matched') is True
+    assert any(result.get('method') == 'POST' and '/api/search' in str(result.get('url')) for result in hit.get('results', []))
+    assert miss.get('matched') is False
+
+
+def test_json_injection_leaves_a_signature_untouched_without_any_points() -> None:
+    sqli = next(item for item in builtins() if item['id'] == 'sqli-error-based')
+    before = copy.deepcopy(sqli)
+
+    expand_json_injection(sqli, [])
+
+    assert sqli == before
 
 
 def scan_one(base: str, template: str) -> Dict[str, Any]:

@@ -17,7 +17,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urlsplit, urlunsplit
 
 from app.core.findings.weakness import weakness_of
-from app.core.scanners.injection import expand_injection_paths
+from app.core.scanners.injection import expand_injection_paths, expand_json_injection
 from app.core.scanners.signature_scanner import SignatureScanner
 from app.core.scanners.timing import control_url, is_timing_signature, reproduced, timing_candidate
 from app.engines.base import Engine, FindingReport, ScanContext
@@ -126,6 +126,7 @@ class SignatureEngine(Engine):
 
             async with semaphore:
                 definition = expand_injection_paths(copy.deepcopy(entry['definition']), endpoints, context.base_url)
+                definition = expand_json_injection(definition, context.inputs.get('json_points') or [], context.base_url)
                 scanner = SignatureScanner(http_client=context.http, concurrency=concurrency, oob=context.inputs.get('oob'))
 
                 try:

@@ -2,6 +2,8 @@
 Proxy flow queries.
 """
 
+import json
+
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 from urllib.parse import parse_qsl, urlsplit
@@ -267,6 +269,67 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
             pages.append(f'{parts.scheme}://{parts.netloc}{path}' + (f'?{query}' if query else ''))
 
         return pages
+
+    async def json_requests_of(self, url: str, limit: int) -> List[Dict[str, Any]]:
+        """
+        Requests of a site the user sent with a JSON body: captured or
+        imported POST, PUT or PATCH requests whose body is a flat JSON
+        object, newest first, one for every path and set of fields. The
+        signature stage fuzzes each field, so a scan also exercises the
+        application's JSON API, not only its query parameters and forms.
+
+        Args:
+            url: Any address of the site.
+            limit: Most requests to return.
+        """
+
+        parts = urlsplit(url)
+        port = parts.port or (443 if parts.scheme == 'https' else 80)
+
+        result = await self.session.execute(
+            select(ProxyFlow)
+            .where(
+                ProxyFlow.source.in_((FlowSource.PROXY, FlowSource.IMPORT)),
+                ProxyFlow.method.in_(('POST', 'PUT', 'PATCH')),
+                ProxyFlow.scheme == parts.scheme,
+                ProxyFlow.host == (parts.hostname or ''),
+                ProxyFlow.port == port,
+            )
+            .order_by(ProxyFlow.id.desc())
+            .limit(PAGES_READ)
+        )
+
+        shapes: Set[Tuple[str, ...]] = set()
+        points: List[Dict[str, Any]] = []
+
+        for flow in result.scalars():
+            content_type = next((value for name, value in flow.request_headers or [] if name.lower() == 'content-type'), '')
+
+            if 'json' not in content_type.lower():
+                continue
+
+            raw = flow.request_body
+
+            if not raw:
+                continue
+
+            try:
+                body = json.loads(raw)
+            except (ValueError, UnicodeDecodeError):
+                continue
+
+            if not isinstance(body, dict) or not body:
+                continue
+
+            shape = (flow.method, flow.path, *sorted(body.keys()))
+
+            if shape in shapes or len(points) >= limit:
+                continue
+
+            shapes.add(shape)
+            points.append({'method': flow.method, 'path': flow.path, 'body': body})
+
+        return points
 
     async def distinct_origins(self) -> List[Tuple[str, int]]:
         """

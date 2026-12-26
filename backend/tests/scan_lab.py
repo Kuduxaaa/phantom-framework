@@ -4,7 +4,8 @@ two modes.
 
 - `vulnerable` answers like a careless application: `/search?q=` and
   the other reflection points echo input unencoded, `/product?id=` with
-  a quote returns a MySQL error, `?url=` pointing at the cloud metadata
+  a quote returns a MySQL error, a `POST /api/search` with a quote in its
+  JSON body returns the same error (an injectable JSON API), `?url=` pointing at the cloud metadata
   address returns the metadata listing (server-side request forgery),
   `/api/user` returns JSON with a token,
   `/.git/config` and `/.env` serve their real contents, `/files/` lists
@@ -33,6 +34,8 @@ from aiohttp import web
 REFLECTION_PARAMS = ('q', 'name', 'id', 'title', 'text', 'cat', 'url', 'redirect', 'next', 'file', 'page')
 
 MYSQL_ERROR = "You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near ''' at line 1"
+
+BODY_TEXT = web.RequestKey('body_text', str)
 
 
 @dataclass
@@ -117,6 +120,12 @@ def answer(lab: Lab, request: web.Request) -> web.Response:
     if request.path == '/product' and "'" in request.query.get('id', '') and vulnerable:
         return web.Response(status=500, text=f'<html><body><b>Warning</b>: {MYSQL_ERROR}</body></html>', content_type='text/html', headers=headers)
 
+    if request.path == '/api/search' and request.method in ('POST', 'PUT', 'PATCH'):
+        if vulnerable and "'" in request.get(BODY_TEXT, ''):
+            return web.Response(status=500, text=f'<html><body><b>Warning</b>: {MYSQL_ERROR}</body></html>', content_type='text/html', headers=headers)
+
+        return web.json_response({'results': []}, headers=headers)
+
     fetched = request.query.get('url', '')
 
     if vulnerable and fetched.startswith('http://169.254.169.254/latest/meta-data'):
@@ -138,9 +147,15 @@ def serving(lab: Lab, handler: Callable[[Lab, web.Request], web.Response]) -> It
     ready = threading.Event()
     state: Dict[str, Any] = {}
 
+    async def route(request: web.Request) -> web.Response:
+        if request.body_exists:
+            request[BODY_TEXT] = await request.text()
+
+        return handler(lab, request)
+
     async def start() -> None:
         app = web.Application()
-        app.router.add_route('*', '/{tail:.*}', lambda request: handler(lab, request))
+        app.router.add_route('*', '/{tail:.*}', route)
         runner = web.AppRunner(app)
         await runner.setup()
         site = web.TCPSite(runner, '127.0.0.1', 0)

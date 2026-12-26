@@ -4,11 +4,20 @@ Injection point expansion.
 Fuzzing templates ship with generic parameter paths such as `/?id={{payload}}`.
 When the crawler discovers real parameters on the target, those paths are
 appended to every payload-driven request so templates test the target's own
-inputs. Used by the signature engine.
+inputs. JSON request bodies seen in traffic are expanded the same way, so a
+template written for query parameters also exercises an application's JSON
+API. Used by the signature engine.
 """
+
+import json
 
 from typing import Any, Dict, Iterable, List
 from urllib.parse import urlsplit
+
+
+MAX_JSON_FIELDS = 15
+
+MAX_JSON_REQUESTS = 120
 
 
 def uses_param_injection(paths: Iterable[str]) -> bool:
@@ -56,5 +65,64 @@ def expand_injection_paths(signature: Dict[str, Any], injection_paths: List[str]
 
         existing = set(paths)
         request['path'] = paths + [path for path in injection_paths if path not in existing]
+
+    return signature
+
+
+def expand_json_injection(signature: Dict[str, Any], points: List[Dict[str, Any]], base_url: str = '') -> Dict[str, Any]:
+    """
+    Add body-injection requests for the JSON endpoints seen in traffic.
+
+    For every payload-driven request already in the signature and every
+    discovered JSON request, one request is appended per injectable
+    top-level field: the same method and path, with that field carrying
+    the payload and the others their observed values, so a template
+    written for query parameters also exercises an application's JSON
+    request bodies. The matchers, payloads and attack kind are carried
+    over from the request it extends. The signature is modified in place;
+    with no points it is returned unchanged.
+
+    Args:
+        signature: Normalized signature definition.
+        points: JSON requests `{method, path, body}`, the body a flat object.
+        base_url: Address the scan starts from.
+
+    Returns:
+        The same signature dictionary.
+    """
+
+    if not points:
+        return signature
+
+    prefix = '{{RootURL}}' if urlsplit(base_url).path.strip('/') else ''
+    appended: List[Dict[str, Any]] = []
+
+    for request in signature.get('requests', []):
+        if not request.get('payloads') or not uses_param_injection(request.get('path') or []):
+            continue
+
+        carried = {key: value for key, value in request.items() if key not in ('path', 'method', 'headers', 'body')}
+
+        for point in points:
+            body = point.get('body')
+
+            if not isinstance(body, dict):
+                continue
+
+            names = [name for name, value in body.items() if isinstance(value, (str, int, float)) and not isinstance(value, bool)]
+
+            for name in names[:MAX_JSON_FIELDS]:
+                if len(appended) >= MAX_JSON_REQUESTS:
+                    break
+
+                appended.append({
+                    **carried,
+                    'method':  point.get('method') or 'POST',
+                    'path':    [f'{prefix}{point["path"]}'],
+                    'headers': {'Content-Type': 'application/json'},
+                    'body':    json.dumps({**body, name: '{{payload}}'}),
+                })
+
+    signature.setdefault('requests', []).extend(appended)
 
     return signature
