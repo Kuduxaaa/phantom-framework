@@ -24,7 +24,7 @@ from app.core.access.credentials import carries_credentials, credentials_of, mat
 from app.core.access.judge import ALARMING, row_facts, row_score, row_state, state_counts
 from app.core.findings.remediation import CLOSED
 from app.core.access.limits import MAX_FLOWS, MAX_ROWS, MAX_RUNNING, MAX_RUNS
-from app.core.access.selection import request_key, skip_reason
+from app.core.access.selection import request_key, sent_by_check, skip_reason
 from app.core.agents.context import require
 from app.core.agents.permissions import Action, Resource
 from app.core.assets.paths import template_path
@@ -88,12 +88,13 @@ def cover_flows(flows: List[ProxyFlow], hosts: Optional[set] = None) -> List[Pro
     capture that was answered without an error is preferred, so there is
     data to compare, then one that carries credentials, so the endpoint's
     owner is known; the engine replays each across every account regardless.
+    Requests an earlier check sent are not captures and are ignored.
     """
 
     chosen: Dict[Any, ProxyFlow] = {}
 
     for flow in flows:
-        if hosts is not None and flow.host not in hosts:
+        if (hosts is not None and flow.host not in hosts) or sent_by_check(flow):
             continue
 
         endpoint = (flow.method, flow.scheme, flow.host, flow.port, flow.path)

@@ -6,9 +6,11 @@ state that follow.
 
 import json
 
+import pytest
+
 from app.core.access.content import Answer, read_content
 from app.core.access.credentials import credentials_of, matching_owner, sign_in_key, without_credentials
-from app.core.access.judge import SIGNED_OUT, judge, row_state
+from app.core.access.judge import SIGNED_OUT, judge, row_facts, row_state
 from app.core.sessions.profile import ProfileValues
 
 
@@ -157,3 +159,15 @@ def test_an_unknown_owner_is_not_reported_as_a_leak():
 
     assert row_state(facts, one, None, [], False) == 'unclear'
     assert row_state(facts, two, None, [], False) == 'exposed'
+
+
+@pytest.mark.parametrize('path, personal', [('/login', False), ('/account', True)])
+def test_a_sign_in_page_holds_nobodys_data(path, personal):
+    """
+    An address printed on a sign-in form is nobody's data; the same on an
+    account page with a password field is.
+    """
+
+    page = read_content(answer(200, b'<form>alice@shop.test<input type="password"></form>', 'text/html'))
+
+    assert row_facts('GET', path, None, page, True).personal is personal

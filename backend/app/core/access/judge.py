@@ -97,7 +97,8 @@ class RowFacts:
     Attributes:
         specific: The owner's answer holds something that can tell whose
             data it is.
-        personal: It holds personal or secret data.
+        personal: It holds personal or secret data; what a sign-in page
+            prints is nobody's.
         signed_in: The captured request carried a sign-in.
         object_ref: The address names one object (an id).
         admin: The address looks like an administration page.
@@ -340,7 +341,7 @@ def row_facts(method: str, path: str, query: Optional[str], owner: Content, sign
 
     return RowFacts(
         specific   = bool(owner.telling) or (owner.kind == 'binary' and owner.size > 0),
-        personal   = owner.personal,
+        personal   = owner.personal and not (owner.login_form and SIGN_IN_PATH.search(path)),
         signed_in  = signed_in,
         object_ref = any(is_identifier(part) for part in segments(path)) or any(is_identifier(value) for _name, _sep, value in pairs if value),
         admin      = bool(ADMIN_PATH.search(path)),

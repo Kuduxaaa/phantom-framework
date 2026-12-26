@@ -14,7 +14,7 @@ import re
 from typing import Optional
 
 from app.core.sign_out import signs_out
-from app.models import ProxyFlow
+from app.models import FlowSource, ProxyFlow
 
 
 SAFE_METHODS = frozenset({'GET', 'HEAD'})
@@ -28,6 +28,10 @@ another account could read. A 401 or 403 is not one of them: the session
 may have ended, and the owner is asked again.
 """
 
+SIGNED_OUT_LABEL = 'signed out'
+
+SENT_LABEL = re.compile(rf'^(p\d+|{SIGNED_OUT_LABEL})$')
+
 ASSET_PATH = re.compile(r'\.(js|mjs|css|map|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf|eot|mp4|webm|mp3)$', re.I)
 
 ASSET_MIME = re.compile(r'^(font/|video/|audio/|text/css|text/javascript|application/(x-)?javascript|application/font)', re.I)
@@ -40,6 +44,15 @@ def request_key(flow: ProxyFlow) -> str:
     """
 
     return hashlib.sha256(f'{flow.method} {flow.url} {flow.request_sha or ""}'.encode('utf-8', 'surrogatepass')).hexdigest()
+
+
+def sent_by_check(flow: ProxyFlow) -> bool:
+    """
+    Whether an access check sent this request itself. Its sign-in was put
+    in by the check, so it says nothing about who the page belongs to.
+    """
+
+    return flow.source == FlowSource.REPLAY and bool(SENT_LABEL.match(flow.session_label or ''))
 
 
 def skip_reason(flow: ProxyFlow, unsafe: bool) -> Optional[str]:

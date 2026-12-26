@@ -11,13 +11,14 @@ import pytest
 
 from fastapi.testclient import TestClient
 
+from app.models import FlowSource
 from app.services.access.service import AccessService, cover_flows
 from tests.access_support import access_url, capture, make_account, practice_app
 
 
-def _flow(id, scheme, port, path, authed=True, method='GET', host='127.0.0.1', status=200):
+def _flow(id, scheme, port, path, authed=True, method='GET', host='127.0.0.1', status=200, source=FlowSource.PROXY, label=None):
     headers = [['Authorization', 'Bearer t']] if authed else []
-    return SimpleNamespace(id=id, method=method, scheme=scheme, host=host, port=port, path=path, request_headers=headers, status_code=status)
+    return SimpleNamespace(id=id, method=method, scheme=scheme, host=host, port=port, path=path, request_headers=headers, status_code=status, source=source, session_label=label)
 
 
 def test_cover_flows_keeps_each_scheme_and_port_but_collapses_repeats() -> None:
@@ -55,6 +56,25 @@ def test_cover_flows_prefers_a_capture_that_was_answered() -> None:
     ]
 
     assert [flow.id for flow in cover_flows(flows)] == [3]
+
+
+@pytest.mark.parametrize('label', ['p1', 'signed out'])
+def test_cover_flows_ignores_what_an_earlier_check_sent(label) -> None:
+    """
+    A public page a check sent as an account would otherwise look like a
+    signed-in page of that account on the next scan.
+    """
+
+    flows = [
+        _flow(1, 'http', 8097, '/contact', authed=False),
+        _flow(2, 'http', 8097, '/contact', source=FlowSource.REPLAY, label=label),
+    ]
+
+    assert [flow.id for flow in cover_flows(flows)] == [1]
+
+
+def test_cover_flows_keeps_a_request_the_user_replayed() -> None:
+    assert [flow.id for flow in cover_flows([_flow(1, 'http', 8097, '/a', source=FlowSource.REPLAY)])] == [1]
 
 
 def test_cover_flows_filters_by_host() -> None:

@@ -18,6 +18,7 @@ from urllib.parse import urlsplit
 from app.core.pacing import Pace
 from app.core.access.content import Answer
 from app.core.access.credentials import sendable, without_credentials
+from app.core.access.selection import SIGNED_OUT_LABEL
 from app.core.exceptions import EngagementRefusedError, PermissionDeniedError, ScopeViolationError
 from app.runtime.safety import EngagementHaltedError
 from app.core.sessions.profile import ProfileValues, apply_profile
@@ -28,7 +29,7 @@ from app.schemas.proxy import ReplayRequest
 from app.services.proxy_service import ProxyService
 
 
-SENT_LABEL = {'signed_out': 'signed out'}
+SENT_LABEL = {'signed_out': SIGNED_OUT_LABEL}
 
 
 class Halted(Exception):

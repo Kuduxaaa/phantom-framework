@@ -18,6 +18,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Proxy
 
+- **A second scan no longer reports public pages as leaked personal data.** The access check read back its own earlier requests as if they were yours, so a public page showing an email address could be recorded as served without signing in. It now ignores what it sent, and an address printed on a sign-in form is not treated as someone's data.
 - **A scan's access check looks at real pages, not at the scanner's own misses.** It used to resend every probe that had answered "not found" as each saved account, which took minutes and filled the matrix with rows that could not be compared. Requests answered with such an error are now left out, here and when you start a check yourself.
 - **Access check no longer misses a leak behind an earlier failed capture.** When a page was first captured with an error or an expired session, the check now uses the capture that was answered, and judges how much the data matters from the owner's current answer. A row that still cannot be compared says why.
 - **The research browser's address bar selects the address when you click it**, so what you type replaces it instead of being added to the end.
