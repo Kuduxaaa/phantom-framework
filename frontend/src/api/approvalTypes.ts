@@ -8,7 +8,7 @@ export type ApprovalStatus = 'pending' | 'approved' | 'denied' | 'used' | 'expir
 
 export interface TestingApproval {
   id:          number
-  operation:   'scan' | 'attack' | 'browser'
+  operation:   'scan' | 'attack' | 'browser' | 'host'
   host:        string
   detail:      string | null
   agent_id:    number | null

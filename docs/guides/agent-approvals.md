@@ -21,7 +21,12 @@ A request names the agent token, the operation and the host. Asking
 again for the same thing while it waits does not add another request.
 
 Single requests (a Repeater send, a replay) do not ask: they stay under
-the scope, the engagement rules and the agent quotas. External report
+the scope, the engagement rules and the agent quotas. There is one
+exception. While the workspace scope is off, every host is allowed for
+you, but an agent's request to a host that is not one of your targets
+waits for you, and so does an agent adding a target. Approving such a
+request adds the host as a target, so the agent's later requests to it
+go on without asking. External report
 submission is never done by an agent at all; handing a report off is
 yours, as described in [Programs](./programs.md).
 

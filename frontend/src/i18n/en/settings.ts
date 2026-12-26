@@ -125,12 +125,12 @@ const settings = {
 
   approvals: {
     title:       'Agent approvals',
-    text:        'Decide whether an agent may start a scan or an Intruder attack on its own, or must ask you first. An approval lets that agent start that one operation against that host, once, within an hour.',
+    text:        'Decide whether an agent may start a scan or an Intruder attack on its own, or must ask you first. While the scope is off, a request to a host that is not a target asks too. An approval lets that agent start that one operation against that host, once, within an hour.',
     label:       'When an agent starts active testing',
     ask:         'Ask me each time',
     askText:     'The agent is told to wait; the request appears here and in notifications.',
     allowed:     'Let agents start',
-    allowedText: 'Agents start scans and attacks within the scope, the engagement rules and their quotas.',
+    allowedText: 'Agents start scans and attacks within the scope, the engagement rules and their quotas. While the scope is off, they also choose the hosts they send to.',
     waiting:     'Waiting for you',
     none:        'No requests are waiting.',
     recent:      'Recent decisions',
@@ -138,6 +138,7 @@ const settings = {
     scan:        'Scan {host}',
     browser:     'In the browser on {host}: {detail}',
     attack:      'Intruder attack against {host}',
+    host:        'Send requests to {host}, which is not a target yet (approving adds it)',
     approve:     'Approve once',
     deny:        'Deny',
     approved:    'Approved: the agent may start it once within an hour',

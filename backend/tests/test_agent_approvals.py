@@ -4,7 +4,8 @@ Agent approvals: with approvals on, an agent's scan waits for the user
 notification); only the user decides and changes the mode; an approval
 is spent by one start; a denial or a spent approval asks again; the
 user's own scans never ask; `allowed` lets agents start within the
-other rules.
+other rules. While the scope is off, an agent's request to a host that is
+not a target waits the same way, and approving it adds the target.
 """
 
 from fastapi.testclient import TestClient
@@ -60,3 +61,34 @@ def test_an_agent_scan_waits_for_the_user(client: TestClient, workspace: dict) -
     client.put(f'{BASE}/mode', json={'mode': 'allowed'})
 
     assert call(client, token, 'scan_start', target_id=target_id).get('status') == 'queued'
+
+
+def test_with_the_scope_off_an_agent_reaches_only_targets(client: TestClient, workspace: dict) -> None:
+    token, _issued = issue_token(client, 'Prober', grants=FULL_ACCESS.to_json())
+    target(client, '127.0.0.1')
+
+    assert client.patch('/api/v1/workspace', json={'scope_enabled': False}).json()['scope_enabled'] is False
+
+    client.put(f'{BASE}/mode', json={'mode': 'ask'})
+
+    known = call(client, token, 'flow_replay', method='GET', url='http://127.0.0.1:9/')
+
+    assert isinstance(known.get('error'), str), known
+
+    for name, arguments in (('flow_replay', {'method': 'GET', 'url': 'http://localhost:9/'}), ('target_create', {'identifier': 'localhost'})):
+        refused = call(client, token, name, **arguments)
+
+        assert refused['error']['code'] == 'approval_required', refused
+        assert refused['error']['details']['operation'] == 'host' and refused['error']['details']['host'] == 'localhost'
+
+    pending = client.get(BASE, params={'status': 'pending'}).json()
+
+    assert [(item['operation'], item['host']) for item in pending] == [('host', 'localhost')]
+    assert client.post(f'{BASE}/{pending[0]["id"]}/decision', json={'approve': True}).json()['status'] == 'approved'
+    assert 'localhost' in [item['identifier'] for item in client.get('/api/v1/targets').json()]
+
+    allowed = call(client, token, 'flow_replay', method='GET', url='http://localhost:9/')
+
+    assert isinstance(allowed.get('error'), str), allowed
+    assert client.get(BASE, params={'status': 'pending'}).json() == []
+

@@ -19,7 +19,7 @@ from app.mcp.disclosure import RevealSecrets
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.flow_views import BODY_CHARS, flow_result
 from app.mcp.tools.params import BodyChars, TabId, TextArgument
-from app.mcp.tools.repeater_views import refuse_masked_raw, restore_raw, send_record, tab_result
+from app.mcp.tools.repeater_views import draft_host, refuse_masked_raw, refuse_moved_draft, restore_raw, send_record, tab_result
 from app.schemas.repeater import SendRequest
 
 
@@ -60,10 +60,18 @@ def register(toolkit: Toolkit) -> None:
             payload = None
 
             if raw is not None:
-                raw = restore_raw(raw, (await services.repeater.tabs.get(tab_id)).raw)
+                current = await services.repeater.tabs.get(tab_id)
+                raw = restore_raw(raw, current.raw)
 
                 if not disclosure.reveal:
                     refuse_masked_raw(raw)
+
+                    refuse_moved_draft(
+                        current.raw,
+                        draft_host(current.raw, current.scheme, current.host, current.port),
+                        raw,
+                        draft_host(raw, current.scheme, current.host, current.port),
+                    )
 
                 payload = SendRequest(raw=raw)
 

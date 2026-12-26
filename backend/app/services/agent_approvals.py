@@ -12,6 +12,11 @@ pending request lapses after `PENDING_FOR`. A call the user already
 approved in the agent's conversation, or one from a conversation that
 runs without asking, does not ask a second time. The user's own actions never
 ask, and only the user can decide a request or change the setting.
+
+While the workspace scope is off, an agent's request to a host that is not
+one of the workspace's targets asks the same way (operation `host`,
+`app/runtime/engagement.py`). Approving it adds the host as a target, so
+the agent's later requests to it go on without asking.
 """
 
 from datetime import datetime, timedelta, timezone
@@ -21,7 +26,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.agents.context import current_principal, in_agent_call
-from app.core.exceptions import ApprovalRequiredError, InvalidStateError, NotFoundError, PermissionDeniedError
+from app.core.exceptions import ApprovalRequiredError, ConflictError, InvalidStateError, InvalidValueError, NotFoundError, PermissionDeniedError, ScopeViolationError
 from app.models.testing_approval import TestingApproval
 from app.schemas.agent_approval import AgentApprovalRead, ApprovalMode
 from app.services.base import BaseService
@@ -31,9 +36,14 @@ from app.services.setting_service import SettingService
 
 SETTING = 'agents.approvals'
 
-OPERATIONS = frozenset({'scan', 'attack', 'browser'})
+OPERATIONS = frozenset({'scan', 'attack', 'browser', 'host'})
 
-VERBS = {'scan': 'scan', 'attack': 'run an Intruder attack against', 'browser': 'change something on'}
+VERBS = {'scan': 'scan', 'attack': 'run an Intruder attack against', 'browser': 'change something on', 'host': 'send requests to'}
+
+WAITING = {
+    'browser': 'This step needs',
+    'host':    'The scope is off and this host is not a target of the workspace, so sending to it needs',
+}
 
 PENDING_FOR = timedelta(hours=24)
 
@@ -126,7 +136,7 @@ async def gate(session_factory: async_sessionmaker[AsyncSession], bus: Any, defa
                 await bus.emit(EVENT, {'id': pending.id, 'status': 'pending'})
 
         raise ApprovalRequiredError(
-            f"{'This step' if operation == 'browser' else f'Starting this {operation}'} needs the user's approval; the request is waiting in Settings > Privacy. Try again once it is approved.",
+            f"{WAITING.get(operation, f'Starting this {operation} needs')} the user's approval; the request is waiting in Settings > Privacy. Try again once it is approved.",
             details = {'approval_id': pending.id, 'operation': operation, 'host': host, 'status': 'pending'},
         )
 
@@ -183,6 +193,22 @@ class AgentApprovalService(BaseService):
 
         return [AgentApprovalRead.model_validate(row) for row in (await self.session.execute(query)).scalars()]
 
+    async def name_target(self, host: str) -> None:
+        """
+        Add an approved host to the workspace's targets; one that is a
+        target already, or that the scope (turned on since) leaves out, is
+        left as it is.
+        """
+
+        from app.schemas.target import TargetCreate
+        from app.services.target_service import TargetService
+
+        try:
+            await TargetService(self.session, self.bus).create(TargetCreate(identifier=host))
+
+        except (ConflictError, InvalidValueError, ScopeViolationError):
+            pass
+
     async def decide(self, approval_id: int, approve: bool) -> AgentApprovalRead:
         """
         Approve or deny a pending request (user only).
@@ -204,7 +230,11 @@ class AgentApprovalService(BaseService):
             raise InvalidStateError(f'This request is {row.status}', details={'status': row.status})
 
         row.status, row.decided_at = ('approved' if approve else 'denied'), now()
+
         await self.session.commit()
+
+        if approve and row.operation == 'host':
+            await self.name_target(row.host)
 
         if self.bus is not None:
             await self.bus.emit(EVENT, {'id': row.id, 'status': row.status})

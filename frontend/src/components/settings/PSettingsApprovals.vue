@@ -81,6 +81,10 @@ function what(item: TestingApproval): string {
     return t('settings.approvals.browser', { host: item.host, detail: item.detail ?? '' })
   }
 
+  if (item.operation === 'host') {
+    return t('settings.approvals.host', { host: item.host })
+  }
+
   return t(item.operation === 'scan' ? 'settings.approvals.scan' : 'settings.approvals.attack', { host: item.host })
 }
 </script>

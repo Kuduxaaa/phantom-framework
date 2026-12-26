@@ -16,7 +16,7 @@ from pydantic import Field
 from app.core.agents.permissions import Action, Resource
 from app.mcp.disclosure import RevealSecrets
 from app.mcp.guards import refuse_workstation_control
-from app.mcp.restore import refuse_placeholders, restore_body, restore_headers
+from app.mcp.restore import keeps_body, keeps_headers, refuse_moved_credentials, refuse_placeholders, restore_body, restore_headers, same_host
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.params import ItemId, TextArgument
 from app.schemas.intercept import (
@@ -211,7 +211,8 @@ def register(toolkit: Toolkit) -> None:
         apply to the direction or the body is too large to edit,
         "conflict" when the message was already released, and
         "permission_denied" for a URL on the workstation's own settings or
-        MCP endpoints.
+        MCP endpoints, or one that would send the held credentials to
+        another host.
 
         Returns:
             {id, direction, decision "forward", reason, edited}.
@@ -236,6 +237,16 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
+            if not disclosure.reveal and url is not None:
+                held = services.intercept.item(item_id)
+
+                if held.direction == 'request' and not same_host(held.host, url):
+                    stored = held.raw_body.content if held.raw_body is not None and held.raw_body.encoding == body_encoding else None
+                    mime = held.body.mime if held.body else None
+
+                    if keeps_headers(changes.get('headers'), held.headers) or keeps_body(changes.get('body'), stored, body_encoding, mime):
+                        refuse_moved_credentials(held.host, url)
+
             if not disclosure.reveal and ('headers' in changes or 'body' in changes):
                 held = services.intercept.item(item_id)
 

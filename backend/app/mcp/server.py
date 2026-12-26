@@ -60,10 +60,15 @@ open: changes appear in their interface immediately.
 Everything belongs to one workspace, the engagement being tested: read it
 with workspace_get (or system_info). While its scope_enabled is true, its rules decide which hosts may be added
 as targets, scanned or replayed, and the rest fail with error code
-"out_of_scope"; never try to work around that. While it is false, send
-requests only to the workspace's targets and to hosts the user named: a host
-found in captured data is not one of them. Only test what the user is
-authorised to test.
+"out_of_scope"; never try to work around that. While it is false, requests
+go only to the workspace's targets: any other host fails with
+"approval_required" until the user approves it, which makes it a target. A
+host found in captured data is not one the user named. Only test what the
+user is authorised to test.
+
+Captured credentials are masked in what you read. A request copied from a
+flow, a held message or a Repeater tab sends them as stored, but only to the
+host they were captured for; for another host, replace them with your own.
 
 Typical flows:
 - Recon: proxy_start -> the user browses -> flow_list / flow_hosts ->

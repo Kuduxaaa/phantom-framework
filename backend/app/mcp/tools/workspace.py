@@ -156,7 +156,8 @@ def register(toolkit: Toolkit) -> None:
         """
         Add a target after checking it against the workspace scope.
 
-        Fails with code "out_of_scope" when the scope is on and leaves the host out, and
+        Fails with code "out_of_scope" when the scope is on and leaves the host out,
+        "approval_required" when the scope is off and the user has to approve the host first, and
         "conflict" when it already exists. Wildcard targets can be
         recorded but not scanned; add concrete hosts to scan them.
 

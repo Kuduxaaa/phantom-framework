@@ -20,17 +20,21 @@ class TargetService(BaseService):
     Manage the targets of a workspace.
     """
 
-    def __init__(self, session: Any, bus: Any, runner: Optional[Any] = None):
+    def __init__(self, session: Any, bus: Any, runner: Optional[Any] = None, engagement: Optional[Any] = None):
         """
         Args:
             session: Unit of work.
             bus: Event bus.
             runner: The scan runner, so deleting a target can first cancel
                 the scans running against it; None where none is wired.
+            engagement: The engagement runtime, so an agent that adds a
+                target while the scope is off waits for the user; None
+                where none is wired.
         """
 
         super().__init__(session, bus)
         self.runner = runner
+        self.engagement = engagement
 
     @property
     def targets(self) -> TargetRepository:
@@ -157,6 +161,8 @@ class TargetService(BaseService):
         Raises:
             ScopeViolationError: If the identifier is out of scope.
             ConflictError: If the workspace already has this target.
+            ApprovalRequiredError: An agent adds it while the scope is
+                off, and the user has not approved the host.
         """
 
         workspace = await WorkspaceService(self.session, self.bus).get()
@@ -164,6 +170,9 @@ class TargetService(BaseService):
 
         if await self.targets.find_by_identifier(host) is not None:
             raise ConflictError(f'{host} is already a target; one target covers every port of its host')
+
+        if self.engagement is not None:
+            await self.engagement.named(workspace, host)
 
         target = await self.targets.create({
             'identifier':  host,

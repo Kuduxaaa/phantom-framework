@@ -22,9 +22,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.agents.context import current_principal
 from app.core.engagement import EngagementRules, Refusal, rules_from
 from app.core.exceptions import ApprovalRequiredError, EngagementRefusedError, ScopeViolationError
-from app.core.scope import DEFAULT_PORTS, extract_host, extract_port
+from app.core.scope import DEFAULT_PORTS, ScopePolicy, extract_host, extract_port
 from app.core.scope_patterns import join_port
-from app.models import AuthorizationDecision, EngagementUsage, Workspace
+from app.models import AuthorizationDecision, EngagementUsage, Target, TargetStatus, Workspace
 from app.runtime.safety import EngagementHaltedError, SafetyRuntime
 from app.services.agent_approvals import gate
 from app.utils.logger import logger
@@ -197,6 +197,7 @@ class EngagementRuntime:
 
         if refused is None:
             try:
+                await self.named(workspace, host)
                 await gate(self._session_factory, self._bus, self._approvals, operation, extract_host(host) if host else None)
 
             except ApprovalRequiredError:
@@ -210,6 +211,39 @@ class EngagementRuntime:
             return rules
 
         await self._refuse(workspace, operation, host, refused)
+
+    async def named(self, workspace: Workspace, host: Optional[str]) -> None:
+        """
+        Hold an agent to the hosts the user named while the scope is off.
+
+        With the scope off every host is allowed, which is the user's own
+        choice for their own requests. An agent's request then goes only
+        to a target of the workspace; any other host waits for the user
+        like a scan does (`app/services/agent_approvals.py`), and an
+        approved host becomes a target.
+
+        Args:
+            workspace: The workspace.
+            host: Destination host or URL.
+
+        Raises:
+            ApprovalRequiredError: The host is not a target and the user
+                has not approved it.
+        """
+
+        principal = current_principal()
+        name = extract_host(host) if host else None
+
+        if workspace.scope_enabled or principal is None or not principal.is_agent or not name:
+            return
+
+        async with self._session_factory() as session:
+            targets = (await session.execute(select(Target.identifier).where(Target.status != TargetStatus.BLACKLISTED))).scalars().all()
+
+        if ScopePolicy(include=tuple(item.lower() for item in targets if item)).covers_host(name):
+            return
+
+        await gate(self._session_factory, self._bus, self._approvals, 'host', name)
 
     async def precheck(self, workspace: Workspace, operation: str, host: Optional[str]) -> None:
         """

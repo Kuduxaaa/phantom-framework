@@ -19,7 +19,7 @@ from app.core.exceptions import PermissionDeniedError
 from app.core.redaction import redact_bytes
 from app.mcp.disclosure import RevealSecrets
 from app.mcp.guards import refuse_workstation_control
-from app.mcp.restore import refuse_placeholders, restore_body, restore_headers
+from app.mcp.restore import keeps_body, keeps_headers, refuse_moved_credentials, refuse_placeholders, restore_body, restore_headers
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.flow_views import BODY_BYTES, BODY_BYTES_MAX, BODY_CHARS, body_mime, flow_result
 from app.mcp.tools.params import BodyChars, FlowId, TextArgument
@@ -215,7 +215,8 @@ def register(toolkit: Toolkit) -> None:
 
         Copy method, URL, headers and body from flow_get to resend a captured
         request, changed or not; pass from_flow_id so masked credentials are
-        sent as stored. Redirects are not followed and TLS certificates are
+        sent as stored; they go only to that flow's host, so with another
+        host in `url` replace them with your own. Redirects are not followed and TLS certificates are
         not verified. Network failures are reported in the flow's `error`
         field, not as a tool error. Fails with "out_of_scope" when the host
         is outside the workspace scope, "invalid_value" when masked placeholders
@@ -238,10 +239,15 @@ def register(toolkit: Toolkit) -> None:
                 source = await services.proxy.get(from_flow_id)
                 original = source.request_body
 
+                text = original.content if original is not None and original.encoding == 'utf-8' else None
+
+                if keeps_headers(pairs, source.request_headers) or (body is not None and keeps_body(body, text, 'utf-8', body_mime(original))):
+                    refuse_moved_credentials(source.host, url)
+
                 pairs = restore_headers(pairs, source.request_headers)
 
-                if original is not None and original.encoding == 'utf-8':
-                    body = restore_body(body, original.content, 'utf-8', body_mime(original))
+                if text is not None:
+                    body = restore_body(body, text, 'utf-8', body_mime(original))
 
             if not disclosure.reveal:
                 refuse_placeholders(pairs, body)

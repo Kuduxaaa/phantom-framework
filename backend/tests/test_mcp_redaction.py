@@ -182,7 +182,8 @@ def test_replay_from_flow_sends_the_stored_credentials(
 ) -> None:
     """
     A replay copied from a redacted flow sends the original credentials
-    when it names the flow, and the recorded result is redacted again.
+    when it names the flow, and the recorded result is redacted again. The
+    stored credentials go only to the flow's own host.
     """
 
     flow_id = capture(client, workspace, echo, settings, pool)['flows'][0]['id']
@@ -212,6 +213,25 @@ def test_replay_from_flow_sends_the_stored_credentials(
     assert refused['code'] == 'invalid_value'
     assert 'headers.Authorization' in refused['details']['fields']
     assert len(echo.received) == count
+
+    elsewhere = echo.url.replace('127.0.0.1', 'localhost')
+    moved = tool_error(
+        client, 'flow_replay',
+        method       = 'POST',
+        url          = f'{elsewhere}/again',
+        headers      = detail['request_headers'],
+        body         = detail['request_body']['content'],
+        from_flow_id = flow_id,
+    )
+
+    assert moved['code'] == 'permission_denied'
+    assert moved['details']['reason'] == 'credentials_bound_to_host'
+    assert len(echo.received) == count
+
+    client.patch('/api/v1/workspace', json={'scope_enabled': False})
+    tool(client, 'flow_replay', method='GET', url=f'{elsewhere}/own', headers=[['Authorization', 'Bearer mine']], from_flow_id=flow_id)
+
+    assert dict(echo.received[-1]['headers'])['Authorization'] == 'Bearer mine'
 
     tool(client, 'proxy_stop')
 

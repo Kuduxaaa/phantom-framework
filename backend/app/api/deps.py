@@ -100,7 +100,7 @@ def target_service(session: SessionDep, container: ContainerDep) -> TargetServic
     Provide a TargetService.
     """
 
-    return TargetService(session, container.bus, container.runner)
+    return TargetService(session, container.bus, container.runner, container.engagement)
 
 
 def finding_service(session: SessionDep, container: ContainerDep) -> FindingService:

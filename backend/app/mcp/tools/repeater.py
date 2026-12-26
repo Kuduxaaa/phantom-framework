@@ -19,7 +19,7 @@ from app.core.repeater.limits import DEFAULT_CLOSED_LIST, MAX_CLOSED_LIST, MAX_T
 from app.mcp.disclosure import RevealSecrets
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.params import FlowId, TabId, TextArgument
-from app.mcp.tools.repeater_views import refuse_masked_raw, restore_raw, tab_result
+from app.mcp.tools.repeater_views import draft_host, refuse_masked_raw, refuse_moved_draft, restore_raw, tab_result
 from app.schemas.repeater import TabCreate, TabSettings, TabSettingsUpdate, TabUpdate
 from app.services.intruder.flow_template import request_text
 
@@ -108,8 +108,16 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            if raw is not None and flow_id is not None:
-                raw = restore_raw(raw, request_text(await services.proxy.owned(flow_id), own_version=True))
+            if flow_id is not None:
+                flow = await services.proxy.owned(flow_id)
+                stored = request_text(flow, own_version=True)
+
+                if raw is not None:
+                    raw = restore_raw(raw, stored)
+
+                if not disclosure.reveal:
+                    kept = stored if raw is None else raw
+                    refuse_moved_draft(stored, flow.host, kept, draft_host(kept, scheme or flow.scheme, host or flow.host, port or flow.port))
 
             if not disclosure.reveal:
                 refuse_masked_raw(raw)
@@ -156,11 +164,23 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             tabs = services.repeater.tabs
 
+            current = await tabs.get(tab_id)
+
             if raw is not None:
-                raw = restore_raw(raw, (await tabs.get(tab_id)).raw)
+                raw = restore_raw(raw, current.raw)
 
                 if not disclosure.reveal:
                     refuse_masked_raw(raw)
+
+            if not disclosure.reveal:
+                kept = current.raw if raw is None else raw
+
+                refuse_moved_draft(
+                    current.raw,
+                    draft_host(current.raw, current.scheme, current.host, current.port),
+                    kept,
+                    draft_host(kept, scheme or current.scheme, host or current.host, port or current.port),
+                )
 
             fields = {'raw': raw, 'scheme': scheme, 'host': host, 'port': port, 'name': name, 'note': note}
             settings = TabSettingsUpdate(follow_redirects=follow_redirects, timeout=timeout, update_content_length=update_content_length)

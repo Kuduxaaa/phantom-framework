@@ -17,8 +17,9 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from app.core.exceptions import InvalidValueError
 from app.core.redaction import redact_body, redact_text, redact_url
+from app.core.repeater.draft import Draft, RequestError, outgoing
 from app.mcp.disclosure import Disclosure
-from app.mcp.restore import PLACEHOLDER
+from app.mcp.restore import PLACEHOLDER, refuse_moved_credentials
 
 
 def split_raw(raw: str) -> Tuple[str, str, str]:
@@ -179,3 +180,51 @@ def tab_result(tab: Any, disclosure: Disclosure) -> Dict[str, Any]:
         record['last_send'] = send_record(record['last_send'], False)
 
     return {**record, **disclosure.marker}
+
+
+def draft_host(raw: str, scheme: Optional[str], host: Optional[str], port: Optional[int]) -> Optional[str]:
+    """
+    The host a draft would be sent to, or None when it names none yet.
+    """
+
+    try:
+        return outgoing(Draft(raw=raw or '', scheme=scheme or 'https', host=host, port=port), False).host or None
+
+    except RequestError:
+        return None
+
+
+def keeps_stored(edited: str, stored: str) -> bool:
+    """
+    Whether a draft still carries a value of the stored draft that is
+    masked for agents: a head line or the body, kept as it was.
+    """
+
+    edited_head, _, edited_body = split_raw(edited)
+    stored_head, _, stored_body = split_raw(stored)
+
+    secret = {line.rstrip('\r') for line in stored_head.split('\n') if redact_line(line) != line}
+
+    if any(line.rstrip('\r') in secret for line in edited_head.split('\n')):
+        return True
+
+    return bool(stored_body) and edited_body == stored_body and redact_body(stored_body, content_type(stored_head)) != stored_body
+
+
+def refuse_moved_draft(stored: str, source: Optional[str], edited: str, destination: Optional[str]) -> None:
+    """
+    Refuse a change that points a draft's stored credentials at another
+    host (`app.mcp.restore.refuse_moved_credentials`).
+
+    Args:
+        stored: The draft, or the flow request, as stored.
+        source: Host it belongs to; None when it names none.
+        edited: The draft after the agent's change, masked values restored.
+        destination: Host it would then go to.
+
+    Raises:
+        PermissionDeniedError: The stored credentials would change host.
+    """
+
+    if source and destination and keeps_stored(edited, stored):
+        refuse_moved_credentials(source, destination)
