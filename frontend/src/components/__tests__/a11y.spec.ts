@@ -14,6 +14,8 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
+import PToggle from '@/components/atoms/PToggle.vue'
+import PIconButton from '@/components/atoms/PIconButton.vue'
 import PAccessSignIn from '@/components/access/PAccessSignIn.vue'
 import PRepeaterFields from '@/components/proxy/repeater/PRepeaterFields.vue'
 import PSessionProfileForm from '@/components/workspace/PSessionProfileForm.vue'
@@ -175,5 +177,20 @@ describe('accessibility (axe)', () => {
     const result = await axe.run(wrapper.element as Element, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } })
 
     expect(result.violations.map((item) => `${item.id}: ${item.nodes.map((node) => node.target.join(' ')).join(', ')}`)).toEqual([])
+  })
+
+  it('an icon-only control carries an accessible name through its label', async () => {
+    expect(await violations(PIconButton, { tooltip: 'Close' })).toEqual([])
+
+    const Toggles = defineComponent(() => () => h('div', [
+      h('label', [h(PToggle, { modelValue: false }), h('span', 'Follow redirects')]),
+      h(PToggle, { modelValue: true, 'aria-label': 'Limit stored bodies' }),
+    ]))
+
+    expect(await violations(Toggles)).toEqual([])
+
+    const Nameless = defineComponent(() => () => h(PToggle, { modelValue: false }))
+
+    expect((await violations(Nameless)).map((line) => line.split(':')[0])).toEqual(['button-name'])
   })
 })
