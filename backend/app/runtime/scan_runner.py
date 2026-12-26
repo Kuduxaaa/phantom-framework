@@ -76,6 +76,8 @@ PROGRESS_INTERVAL = 0.25
 ABANDON_ATTEMPTS = 5
 ABANDON_PAUSE = 0.2
 
+API_ADDRESSES = 10
+
 
 @dataclass
 class RunState:
@@ -591,6 +593,7 @@ class ScanRunner:
 
             if 'signature' in config.get('engines', []):
                 context.inputs['json_points'] = await ProxyFlowRepository(session).json_requests_of(config['url'], 25)
+                context.inputs['api_paths'] = ['/' + address.split('/', 3)[3] for address in await ProxyFlowRepository(session).signed_in_api_of(config['url'], API_ADDRESSES)]
 
             engines = self._registry.pipeline(sorted(config.get('engines', []), key=lambda name: name == 'research'))
 

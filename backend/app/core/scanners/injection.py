@@ -6,7 +6,8 @@ When the crawler discovers real parameters on the target, those paths are
 appended to every payload-driven request so templates test the target's own
 inputs. JSON request bodies seen in traffic are expanded the same way, so a
 template written for query parameters also exercises an application's JSON
-API. Used by the signature engine.
+API. A check of the cross-origin policy is also asked at the API addresses
+seen in traffic, where the policy matters. Used by the signature engine.
 """
 
 import json
@@ -65,6 +66,35 @@ def expand_injection_paths(signature: Dict[str, Any], injection_paths: List[str]
 
         existing = set(paths)
         request['path'] = paths + [path for path in injection_paths if path not in existing]
+
+    return signature
+
+
+def expand_api_paths(signature: Dict[str, Any], addresses: List[str], base_url: str = '') -> Dict[str, Any]:
+    """
+    Ask a cross-origin check (tag `cors`) at the site's known API too: a
+    page and a guessed path say nothing about the policy of an API that
+    lives elsewhere. The signature is modified in place.
+
+    Args:
+        signature: Normalized signature definition.
+        addresses: API paths, with their query.
+        base_url: Address the scan starts from.
+
+    Returns:
+        The same signature dictionary.
+    """
+
+    if 'cors' not in [str(tag).lower() for tag in signature.get('tags') or []]:
+        return signature
+
+    prefix = '{{RootURL}}' if urlsplit(base_url).path.strip('/') else ''
+
+    for request in signature.get('requests', []):
+        paths = request.get('path') or []
+
+        if paths and not request.get('payloads') and str(request.get('method') or 'GET').upper() == 'GET':
+            request['path'] = [*paths, *(prefix + address for address in addresses if address not in paths)]
 
     return signature
 

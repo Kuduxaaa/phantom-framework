@@ -42,6 +42,11 @@ class Recording(BaseHTTPRequestHandler):
 
         self.send_response(status)
         self.send_header('Content-Type', kind)
+
+        if kind == 'application/json' and self.headers.get('Origin'):
+            self.send_header('Access-Control-Allow-Origin', self.headers['Origin'])
+            self.send_header('Access-Control-Allow-Credentials', 'true')
+
         self.send_header('Content-Length', str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -80,13 +85,13 @@ def account(client: TestClient, ) -> dict:
     return created.json()
 
 
-def run(client: TestClient, workspace: dict, server: ThreadingHTTPServer, profile_id: int, engines: tuple = ('crawler',), access: bool = True) -> dict:
+def run(client: TestClient, workspace: dict, server: ThreadingHTTPServer, profile_id: int, engines: tuple = ('crawler',), access: bool = True, tags: tuple = ('xss',)) -> dict:
     known = client.get('/api/v1/targets').json()
     target = known[0] if known else client.post('/api/v1/targets', json={'identifier': '127.0.0.1'}).json()
     created = client.post('/api/v1/scans', json={
         'target_id': target['id'],
         'url':       f'http://127.0.0.1:{server.server_address[1]}/',
-        'config':    {'engines': list(engines), 'signatures': {'tags': ['xss']}, 'http': {'session_profile_id': profile_id}, 'access': {'enabled': access}},
+        'config':    {'engines': list(engines), 'signatures': {'tags': list(tags)}, 'http': {'session_profile_id': profile_id}, 'access': {'enabled': access}},
     })
 
     assert created.status_code == 202, created.text
@@ -171,3 +176,16 @@ def test_an_api_the_user_opened_shows_that_the_session_works(client: TestClient,
 
     assert not summary['crawler'].get('session_unsure')
     assert not {path for path, _auth, _cookie in site.seen} & {'/api/logout', '/api/news'}
+
+
+def test_the_cross_origin_policy_is_asked_at_the_api_the_user_opened(client: TestClient, workspace: dict, site: ThreadingHTTPServer) -> None:
+    profile = account(client)
+    seed_flows(client, [{
+        'scheme': 'http', 'host': '127.0.0.1', 'port': site.server_address[1], 'mime_type': 'application/json',
+        'path': '/api/me', 'request_headers': [['Authorization', TOKEN]],
+    }])
+
+    run(client, workspace, site, profile['id'], ('signature',), access=False, tags=('cors',))
+    found = client.get('/api/v1/findings').json()
+
+    assert [(item['cwe_id'], item['affected_url'].split('/', 3)[3]) for item in found] == [('CWE-942', 'api/me')]

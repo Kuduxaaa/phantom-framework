@@ -40,6 +40,8 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- The cross-origin policy is also checked at the API addresses you opened while signed in, not only at guessed ones.
+- **Run again asks about extra headers.** The old values are filled in, to keep or change before the scan starts.
 - A site's front page that prints example addresses beside its sign-in form is no longer reported as broken access control.
 - A scan of an application that signs in with a token learns from its API whether the session works, instead of warning that it may have expired.
 - A new scan's page opens at once instead of showing No scans yet first.
