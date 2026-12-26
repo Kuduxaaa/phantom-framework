@@ -50,6 +50,26 @@ export function groupFindings(findings: Finding[]): FindingGroup[] {
   return [...groups.values()].sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || b.findings.length - a.findings.length)
 }
 
+const FIRST = 5
+
+/**
+ * The places of a weakness to show before the rest is asked for. One
+ * place is never left out: its own line takes no more room than the
+ * button would.
+ */
+export function shownPlaces(group: FindingGroup, whole: boolean): Finding[] {
+  return whole || group.findings.length <= FIRST + 1 ? group.findings : group.findings.slice(0, FIRST)
+}
+
+/**
+ * The origin every place of a weakness shares, or null when they differ.
+ */
+export function sharedOrigin(group: FindingGroup): string | null {
+  const [first, ...rest] = group.findings.map((finding) => findingPlace(finding).origin)
+
+  return first && rest.every((origin) => origin === first) ? first : null
+}
+
 /**
  * Where a finding is: the path, and the origin that serves it. A
  * package (`pkg:npm/lodash@4.17.11`) or a source file has no origin; its

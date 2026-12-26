@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * One target in the table of targets: type, identifier, risk, open findings by
- * severity, scans, and when it was last scanned. Click opens it; right click (or
+ * One target in the table of targets: type, identifier, risk, its open
+ * findings as a bar measured against the target that has most, scans, and
+ * when it was last scanned. Click opens it; right click (or
  * Shift+F10) opens its menu (`utils/menus/target.ts`); Delete asks to
  * delete it in the row.
  */
@@ -10,7 +11,6 @@ import { computed, nextTick, ref } from 'vue'
 import PRiskMeter from '@/components/atoms/PRiskMeter.vue'
 import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
 import PRowConfirm from '@/components/molecules/PRowConfirm.vue'
-import PSeverityMix from '@/components/molecules/PSeverityMix.vue'
 import PTargetTypeGlyph from '@/components/molecules/PTargetTypeGlyph.vue'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { targetAbout, useTargetDetail } from '@/composables/useTargetDetail'
@@ -19,11 +19,13 @@ import { useObjectMenu } from '@/composables/useObjectMenu'
 import { useTargetsStore } from '@/stores/targets'
 import type { Target } from '@/types'
 import { targetMenu, type TargetAction } from '@/utils/menus/target'
+import { severityMix } from '@/utils/findingGroups'
 import { isOpenFinding } from '@/utils/findingView'
 import { fmtRel } from '@/utils/time'
 
 interface Props {
   target: Target
+  most:   number
 }
 
 const props = defineProps<Props>()
@@ -38,6 +40,9 @@ const detail = useTargetDetail(computed(() => props.target))
 const about = computed<string>(() => targetAbout(props.target, detail.sites.value))
 
 const open = computed(() => detail.targetFindings.value.filter(isOpenFinding))
+
+const mix = computed(() => severityMix(open.value))
+const counts = computed<string>(() => mix.value.map((part) => `${part.count} ${part.severity.toLowerCase()}`).join(', '))
 
 const confirming = ref<boolean>(false)
 const busy = ref<boolean>(false)
@@ -123,7 +128,16 @@ function keep(): void {
             </span>
           </span>
           <span class="is-risk"><PRiskMeter v-if="detail.targetScans.value.length || open.length" :findings="open" /><template v-else>Not tested</template></span>
-          <span><PSeverityMix v-if="open.length" :findings="open" /><template v-else>None open</template></span>
+          <span v-if="open.length" class="p-trow__open" :title="counts">
+            <span class="p-trow__track" aria-hidden="true">
+              <span :style="{ width: `${(open.length / most) * 100}%` }">
+                <i v-for="part in mix" :key="part.severity" :style="{ flexGrow: part.count, background: `var(--sev-${part.severity.toLowerCase()})` }" />
+              </span>
+            </span>
+            <b>{{ open.length }}</b>
+            <span class="sr-only">: {{ counts }}</span>
+          </span>
+          <span v-else>None open</span>
           <span class="is-scans">{{ detail.targetScans.value.length }}</span>
           <span class="is-last">{{ target.last_scanned_at ? fmtRel(target.last_scanned_at) : 'Never' }}</span>
         </button>
@@ -175,6 +189,39 @@ function keep(): void {
 .p-trow__name small {
   font-size: 12px;
   color: var(--fg-faint);
+}
+
+.p-trow__open {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.p-trow__open b {
+  min-width: 28px;
+  margin-right: var(--open-end, 0);
+  font-weight: 500;
+  text-align: right;
+  color: var(--fg);
+}
+
+.p-trow__track {
+  flex: 1;
+  min-width: 72px;
+  height: 5px;
+}
+
+.p-trow__track > span {
+  display: flex;
+  gap: 2px;
+  min-width: 24px;
+  height: 100%;
+}
+
+.p-trow__track i {
+  flex: 1 1 0;
+  min-width: 3px;
+  border-radius: 2px;
 }
 
 .is-archived {

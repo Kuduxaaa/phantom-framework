@@ -121,6 +121,7 @@ const scans = {
   },
   runs:    '{count} run | {count} runs',
   runsNow: '{count} running',
+  failedInRow: 'Failed {count} time in a row | Failed {count} times in a row',
   outcome: {
     completed_no_findings:   'No findings',
     insufficient_coverage:   'Insufficient coverage',

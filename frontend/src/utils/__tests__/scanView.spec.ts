@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { ScanRecord } from '@/types'
-import { formatDuration, nothingFound, outcomeText, scanIcon, scanSetup, scannedSites, stagePercent } from '../scanView'
+import { foldFailures, formatDuration, nothingFound, outcomeText, scanIcon, scanSetup, scannedSites, stagePercent } from '../scanView'
+
+describe('foldFailures', () => {
+  it('joins only failures of one address that follow each other', () => {
+    const scan = (id: number, status: string, url = 'http://a.test/') => ({ id, status, url }) as ScanRecord
+    const runs = foldFailures([scan(6, 'FAILED'), scan(5, 'FAILED'), scan(4, 'FAILED', 'http://b.test/'), scan(3, 'COMPLETED'), scan(2, 'COMPLETED'), scan(1, 'FAILED')])
+
+    expect(runs.map((run) => [run.scan.id, run.times])).toEqual([[6, 2], [4, 1], [3, 1], [2, 1], [1, 1]])
+  })
+})
 
 describe('formatDuration', () => {
   it('scales units', () => {

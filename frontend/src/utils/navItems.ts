@@ -111,14 +111,14 @@ export const GROUPS: NavGroup[] = [TARGETS, SHELF]
 
 /**
  * The places always in the sidebar, beside the agent's conversations:
- * captured traffic with its tools, the targets and the findings.
+ * the overview, captured traffic with its tools, the targets and the findings.
  */
-export const MAIN: (NavItem | NavGroup)[] = [...pick('proxy'), TARGETS, ...pick('findings')]
+export const MAIN: (NavItem | NavGroup)[] = [...pick('workspace', 'proxy'), TARGETS, ...pick('findings')]
 
 /**
  * What "More" lists, in order.
  */
-export const MORE: (NavItem | NavGroup)[] = [...pick('workspace', 'scans', 'browser', 'programs', 'workflows', 'notes', 'files', 'reports'), SHELF]
+export const MORE: (NavItem | NavGroup)[] = [...pick('scans', 'browser', 'programs', 'workflows', 'notes', 'files', 'reports'), SHELF]
 
 /**
  * The group a module belongs to, if any.

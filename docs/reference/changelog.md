@@ -173,6 +173,9 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Interface
 
+- **A long group of findings no longer pushes the rest off the screen.** Findings and a target show the first five places of a weakness and the rest on request. A heading carries the colour of its severity, and names the site once when every place is on it.
+- **Targets lists the riskiest first**, and shows open findings as one bar with their total. The counts could run over the next column before.
+- **Overview is in the sidebar itself**, not behind More. It shows open findings by severity and the worst weaknesses instead of single findings, and joins repeated failed scans of one address into one line.
 - **A signature's check count includes the ones inside each request.** The Signatures editor footer counted only matchers written at the top level, so a signature that keeps its matchers inside a request — as most do — read "0 matchers" while plainly having them. It now counts the matchers wherever they sit.
 - **Saving a renamed signature names the new name.** The success toast showed the name the signature had before the edit; it now names the one you saved.
 - **Exports say they mask known credentials, not every secret.** A report or note export masks the credentials Phantom recognises — captured authorization, cookies, tokens and named secret fields — but it cannot catch a secret you typed into a finding's own text. The export notice and menu now say "known credentials masked" and warn that a secret you typed may not be caught, instead of implying everything is scrubbed.

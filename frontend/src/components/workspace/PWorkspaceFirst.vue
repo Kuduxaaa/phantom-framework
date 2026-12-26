@@ -1,24 +1,24 @@
 <script setup lang="ts">
 /**
- * What to look at first in the workspace: its open findings, most severe
- * first, then the latest scans. An empty workspace says how to begin
+ * What to look at first in the workspace: its open findings by
+ * severity and their worst weaknesses, then the latest scans. An empty workspace says how to begin
  * instead.
  */
 
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import PFindingLines from '@/components/findings/PFindingLines.vue'
+import PFindingGroups from '@/components/findings/PFindingGroups.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import PSeverityBar from '@/components/molecules/PSeverityBar.vue'
 import PScanLines from '@/components/scans/PScanLines.vue'
 import { useFindingsStore } from '@/stores/findings'
 import { useProxyStore } from '@/stores/proxy'
 import { useScansStore } from '@/stores/scans'
 import { useUiStore } from '@/stores/ui'
-import type { Severity } from '@/types'
 import { isOpenFinding } from '@/utils/findingView'
 
-const ORDER: Severity[] = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO']
-const LIMIT = 6
+const WEAKNESSES = 5
+const SCANS = 4
 
 const router = useRouter()
 const findings = useFindingsStore()
@@ -26,11 +26,7 @@ const scans = useScansStore()
 const proxy = useProxyStore()
 const ui = useUiStore()
 
-const open = computed(() => findings.items
-  .filter(isOpenFinding)
-  .sort((a, b) => ORDER.indexOf(a.severity) - ORDER.indexOf(b.severity) || b.created_at.getTime() - a.created_at.getTime()))
-
-const latest = computed(() => scans.items.slice(0, 4))
+const open = computed(() => findings.items.filter(isOpenFinding))
 
 function openFinding(id: number): void {
   findings.inspect(id)
@@ -43,7 +39,7 @@ function openScan(id: number): void {
 </script>
 
 <template>
-  <section v-if="!open.length && !latest.length" class="p-block">
+  <section v-if="!open.length && !scans.items.length" class="p-block">
     <header class="p-block__head"><h2>Start here</h2></header>
     <ol class="p-lines">
       <li>
@@ -65,17 +61,24 @@ function openScan(id: number): void {
     <section v-if="open.length" class="p-block">
       <header class="p-block__head">
         <h2>Open findings</h2>
-        <button type="button" @click="router.push('/findings')">{{ open.length > LIMIT ? `See all ${open.length}` : 'See all' }}</button>
+        <button type="button" @click="router.push('/findings')">{{ `See all ${open.length}` }}</button>
       </header>
-      <PFindingLines :findings="open.slice(0, LIMIT)" place @open="openFinding" />
+      <PSeverityBar class="p-first__mix" :findings="open" />
+      <PFindingGroups :findings="open" :limit="WEAKNESSES" @open="openFinding" />
     </section>
 
-    <section v-if="latest.length" class="p-block">
+    <section v-if="scans.items.length" class="p-block">
       <header class="p-block__head">
         <h2>Latest scans</h2>
         <button type="button" @click="router.push('/scans')">See all</button>
       </header>
-      <PScanLines :scans="latest" @open="openScan" />
+      <PScanLines :scans="scans.items" :limit="SCANS" @open="openScan" />
     </section>
   </template>
 </template>
+
+<style scoped>
+.p-first__mix {
+  margin: 8px 0 14px;
+}
+</style>

@@ -89,6 +89,31 @@ export function scanOrigin(scan: Pick<ScanRecord, 'url' | 'target_identifier'>):
   }
 }
 
+export interface ScanRun {
+  scan:  ScanRecord
+  times: number
+}
+
+/**
+ * Scans, newest first, with failures of one address in a row as one entry
+ * that holds the latest of them.
+ */
+export function foldFailures(scans: ScanRecord[]): ScanRun[] {
+  const runs: ScanRun[] = []
+
+  for (const scan of scans) {
+    const last = runs[runs.length - 1]
+
+    if (last && scan.status === 'FAILED' && last.scan.status === 'FAILED' && scanOrigin(scan) === scanOrigin(last.scan)) {
+      last.times += 1
+    } else {
+      runs.push({ scan, times: 1 })
+    }
+  }
+
+  return runs
+}
+
 /**
  * The sites scans of one target began at, latest first: a host can serve a
  * different application on every port.

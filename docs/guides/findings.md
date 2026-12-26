@@ -426,6 +426,8 @@ other windows as an event.
 
 The findings list is grouped by weakness, most severe first: one heading
 per weakness and CWE, which folds, and a row for each place it was found.
+A weakness in many places shows the first five; **Show more places** opens
+the rest.
 The row above it searches by title and affected URL and filters by
 severity and status; a filter with nothing to choose is hidden.
 Right click a finding row (Findings page or a target's findings, or

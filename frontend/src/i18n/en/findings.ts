@@ -9,6 +9,8 @@ const findings = {
     none:    'Nothing matches.',
     back:    'All findings',
     places:  '{count} place | {count} places',
+    more:    'Show {count} more place | Show {count} more places',
+    fewer:   'Show fewer',
   },
 
   confidence: {

@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { scanFindings } from '../scanFindings'
-import { riskOf } from '../risk'
+import { compareRisk, riskOf } from '../risk'
 
 const finding = (severity: string, status = 'NEW') => ({ severity, status }) as never
+
+describe('compareRisk', () => {
+  it('puts one worse finding before many lesser ones, then counts', () => {
+    const sets = [[], Array.from({ length: 9 }, () => finding('MEDIUM')), [finding('HIGH')], [finding('HIGH'), finding('LOW')]]
+
+    expect([...sets].sort(compareRisk)).toEqual([sets[3], sets[2], sets[1], sets[0]])
+  })
+})
 
 describe('riskOf', () => {
   it('takes its level from the worst open finding', () => {
