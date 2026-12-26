@@ -4,21 +4,23 @@
  * tree of the site beside the requests as they go out, and the map from the
  * site to what was proved. The map can fill the screen or have a window
  * of its own. Choosing a page in the tree or the map narrows the requests to it.
- * A finished scan keeps the site and its last requests.
+ * A finished scan keeps the site and its last requests; those of a chosen
+ * page come from the history too.
  */
 
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import type { ScanTraffic } from '@/api/trafficTypes'
+import type { ScanTraffic, SentRequest } from '@/api/trafficTypes'
 import type { ScanLogLine } from '@/api/types'
 import type { ScanResearch } from '@/api/researchTypes'
+import { scansApi } from '@/api/resources'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PRunningPulse from '@/components/atoms/PRunningPulse.vue'
 import { useScanSite } from '@/composables/useScanSite'
 import { t } from '@/i18n'
 import { useUiStore } from '@/stores/ui'
 import { doingNow, plainRefs } from '@/utils/scanResearch'
-import { nearest, pace } from '@/utils/scanSite'
+import { keyOf, nearest, pace, placeOf, withHistory } from '@/utils/scanSite'
 import type { ScanStage } from '@/utils/scanStages'
 import PScanMap from './PScanMap.vue'
 import PScanRequests from './PScanRequests.vue'
@@ -72,13 +74,65 @@ const bars = computed<number[]>(() => pace(props.traffic.requests, now.value))
 const peak = computed<number>(() => Math.max(1, ...bars.value))
 const inputs = computed<number>(() => pages.value.reduce((sum, page) => sum + page.params.length, 0))
 
+const recorded = shallowRef<SentRequest[]>([])
+const reading = ref<boolean>(false)
+const unread = ref<boolean>(false)
+
 const shown = computed(() => (picked.value === null
   ? props.traffic.requests
-  : props.traffic.requests.filter((row) => {
+  : withHistory(recorded.value, props.traffic.requests.filter((row) => {
       const key = nearest(row.url, places.value)
 
       return key === picked.value || key?.startsWith(`${picked.value}/`)
-    })))
+    }))))
+
+/**
+ * What an empty list means: a page in the tree was always asked for, so
+ * for one of those it is never that nothing was sent.
+ */
+const empty = computed<string>(() => {
+  if (picked.value === null) {
+    return t(props.traffic.sent ? 'scans.live.notKept' : 'scans.live.noRequests')
+  }
+
+  if (reading.value || unread.value) {
+    return t(reading.value ? 'scans.live.reading' : 'scans.live.unread')
+  }
+
+  const page = pages.value.find((item) => keyOf(placeOf(item.url)) === picked.value)
+  return page?.status
+    ? t('scans.live.summaryOnly', { count: page.hits, status: page.status })
+    : t('scans.live.notKept')
+})
+
+watch([picked, () => props.scanId], async ([place, id], _previous, onCleanup) => {
+  recorded.value = []
+  unread.value = false
+  reading.value = place !== null
+
+  if (place === null) {
+    return
+  }
+
+  let current = true
+  onCleanup(() => { current = false })
+
+  try {
+    const found = await scansApi.pageRequests(id, place)
+
+    if (current) {
+      recorded.value = found
+    }
+  } catch {
+    if (current) {
+      unread.value = true
+    }
+  } finally {
+    if (current) {
+      reading.value = false
+    }
+  }
+})
 
 const why = computed<Map<number, string>>(() => new Map((props.research?.steps ?? []).filter((step) => step.flow_id !== null).map((step) => [step.flow_id!, plainRefs(step.why)])))
 
@@ -155,7 +209,7 @@ onBeforeUnmount(() => {
           {{ t('scans.live.stream') }}
           <button v-if="picked" type="button" @click="picked = null">{{ picked }}<PIcon name="close" :size="11" /><span class="sr-only">{{ t('scans.live.clear') }}</span></button>
         </h3>
-        <PScanRequests :requests="shown" :why="why" />
+        <PScanRequests :key="picked ?? ''" :requests="shown" :why="why" :empty="empty" />
       </section>
     </div>
 

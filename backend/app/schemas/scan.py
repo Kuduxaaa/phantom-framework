@@ -197,7 +197,8 @@ class ScanDetail(ScanRead):
 class SentRequest(ReadSchema):
     """
     A request a scan sent. `flow_id` is its place in the history, when it
-    was recorded there.
+    was recorded there. One read back from the history does not know its
+    `stage`.
     """
 
     n:           int

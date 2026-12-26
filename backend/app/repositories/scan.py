@@ -2,9 +2,10 @@
 Scan queries.
 """
 
+from datetime import datetime
 from typing import List, Optional
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import selectinload
 
 from app.models import Scan, ScanStatus, Target
@@ -76,6 +77,16 @@ class ScanRepository(BaseRepository[Scan]):
         result = await self.session.execute(query)
 
         return result.scalars().first()
+
+    async def overlaps(self, scan_id: int, since: datetime, until: datetime) -> bool:
+        """Whether another run could have written history in this time window."""
+
+        query = select(Scan.id).where(
+            Scan.id != scan_id,
+            Scan.started_at < until,
+            or_(Scan.completed_at.is_(None), Scan.completed_at >= since),
+        ).limit(1)
+        return await self.session.scalar(query) is not None
 
     async def session_enders(self, target_id: int) -> List[str]:
         """

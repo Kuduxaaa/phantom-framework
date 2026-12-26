@@ -206,7 +206,8 @@ has finished) that shows it at work:
   it takes and an answer that was not a plain success. Point at something
   to light its path, zoom with the wheel and drag to move around, or open
   the map in full screen or in its own window. Choosing a page narrows the
-  request list to it.
+  request list to it, with its earlier requests from the history when the
+  scan records them.
 - **The requests** as they go out, newest first: the stage, the method and
   path, the answer, its size and how long it took, and for the research why
   it was sent. A recorded request opens in the history. The list holds
@@ -215,7 +216,15 @@ has finished) that shows it at work:
 A scan keeps its site and its last requests after it finishes; one run on an
 execution environment has no live view. This is served by
 `GET /api/v1/scans/{scan_id}/traffic` and streamed as
-`scan.traffic`.
+`scan.traffic`; `GET /api/v1/scans/{scan_id}/traffic/page?place=shop.test/cart`
+gives up to 150 requests for the selected page and its subpaths. New runs
+remember which history entries belong to them. If history is off or full,
+the scan keeps a redacted summary of the first request that established
+each page. This summary contains no headers or bodies.
+
+Older runs use the scan time window to find history entries when no other
+run overlapped. If only the page summary remains, the view shows the
+response count and HTTP status.
 
 ## Run history
 

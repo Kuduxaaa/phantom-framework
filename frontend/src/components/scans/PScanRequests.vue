@@ -17,6 +17,7 @@ import { checkTitle, isBuiltIn } from '@/utils/scanStages'
 interface Props {
   requests: SentRequest[]
   why:      Map<number, string>
+  empty:    string
 }
 
 const props = defineProps<Props>()
@@ -45,7 +46,7 @@ const stage = (row: SentRequest): string => (['crawler', 'signature', 'research'
 
 <template>
   <div class="p-scan-sent" @pointerenter="hold" @pointermove.passive="held ?? hold()" @pointerleave="held = null" @focusin="held ?? hold()" @focusout="held = null">
-    <p v-if="!rows.length" class="p-scan-sent__empty">{{ t('scans.live.noRequests') }}</p>
+    <p v-if="!rows.length" class="p-scan-sent__empty">{{ empty }}</p>
     <component
       :is="row.flow_id === null ? 'div' : 'button'"
       v-for="row in rows"
