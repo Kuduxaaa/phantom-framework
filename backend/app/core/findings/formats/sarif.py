@@ -228,7 +228,7 @@ def code_row(result: Dict[str, Any], rule: Optional[Dict[str, Any]], tool: str) 
 
 
 def suppressed(result: Dict[str, Any]) -> bool:
-    return any((item or {}).get('status', 'accepted') == 'accepted' for item in result.get('suppressions') or [])
+    return any(((item or {}).get('status') or 'accepted') == 'accepted' for item in result.get('suppressions') or [])
 
 
 def from_sarif(document: Dict[str, Any]) -> List[Dict[str, Any]]:

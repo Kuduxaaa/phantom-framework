@@ -111,7 +111,7 @@ def names(match: Dict[str, Any], products: Tuple[str, ...], version: str) -> boo
     here = order(version)
     bounds = {name: order(str(match[name])) for name in ('versionStartIncluding', 'versionStartExcluding', 'versionEndIncluding', 'versionEndExcluding') if match.get(name)}
 
-    return any(name.startswith('versionEnd') for name in bounds) and all((
+    return bool(bounds) and all((
         'versionStartIncluding' not in bounds or here >= bounds['versionStartIncluding'],
         'versionStartExcluding' not in bounds or here > bounds['versionStartExcluding'],
         'versionEndIncluding' not in bounds or here <= bounds['versionEndIncluding'],
@@ -124,7 +124,7 @@ def rating(metrics: Dict[str, Any]) -> Tuple[str, float]:
     Severity and score of the newest CVSS version NVD gives.
     """
 
-    for key in ('cvssMetricV31', 'cvssMetricV30', 'cvssMetricV40', 'cvssMetricV2'):
+    for key in ('cvssMetricV40', 'cvssMetricV31', 'cvssMetricV30', 'cvssMetricV2'):
         entries = metrics.get(key) or []
 
         if entries:

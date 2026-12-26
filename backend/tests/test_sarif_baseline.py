@@ -5,7 +5,7 @@ across scans, `new_since` keeps only what a baseline did not hold, and
 `to_sarif` marks each result new or unchanged against one.
 """
 
-from app.core.findings.formats.sarif import FINGERPRINT, baseline_fingerprints, fingerprint, new_since, to_sarif
+from app.core.findings.formats.sarif import FINGERPRINT, baseline_fingerprints, fingerprint, new_since, suppressed, to_sarif
 
 
 XSS = {'title': 'Reflected input adds markup to the page (XSS)', 'affected_url': 'http://site.test/search?q=1', 'affected_parameter': 'q', 'cwe_id': 'CWE-79'}
@@ -46,3 +46,12 @@ def test_without_a_baseline_no_state_is_set() -> None:
     result = to_sarif([XSS], '1.0')['runs'][0]['results'][0]
 
     assert 'baselineState' not in result
+
+
+def test_a_suppression_with_no_usable_status_still_suppresses() -> None:
+    assert suppressed({'suppressions': [{}]}) is True
+    assert suppressed({'suppressions': [{'status': None}]}) is True
+    assert suppressed({'suppressions': [{'status': 'accepted'}]}) is True
+    assert suppressed({'suppressions': [{'status': 'rejected'}]}) is False
+    assert suppressed({'suppressions': []}) is False
+    assert suppressed({}) is False

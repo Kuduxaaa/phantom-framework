@@ -9,7 +9,7 @@ import pytest
 
 from fastapi.testclient import TestClient
 
-from app.core.findings.technologies import PRODUCTS, exact, known_in, order
+from app.core.findings.technologies import PRODUCTS, exact, known_in, names, order, rating
 from app.services import version_check
 from tests.annotations_support import target
 
@@ -44,6 +44,26 @@ def test_only_records_that_name_the_version_count() -> None:
 
     assert [(item.cve_id, item.partly) for item in found] == [('CVE-2020-0003', True), ('CVE-2020-0001', False)]
     assert known_in(RECORDS, PRODUCTS['php'], '8.2.5') == []
+
+
+def test_the_newest_cvss_version_sets_the_rating() -> None:
+    both = {
+        'cvssMetricV40': [{'type': 'Primary', 'cvssData': {'baseScore': 9.3, 'baseSeverity': 'CRITICAL'}}],
+        'cvssMetricV31': [{'type': 'Primary', 'cvssData': {'baseScore': 7.5, 'baseSeverity': 'HIGH'}}],
+    }
+
+    assert rating(both) == ('critical', 9.3)
+    assert rating({'cvssMetricV2': [{'cvssData': {'baseScore': 5.0}, 'baseSeverity': 'MEDIUM'}]}) == ('medium', 5.0)
+
+
+def test_an_open_ended_range_still_names_the_version() -> None:
+    criteria = 'cpe:2.3:a:php:php:*:*:*:*:*:*:*:*'
+    start_only = {'vulnerable': True, 'criteria': criteria, 'versionStartIncluding': '8.0.0'}
+    nameless = {'vulnerable': True, 'criteria': criteria}
+
+    assert names(start_only, PRODUCTS['php'], '9.9.9') is True
+    assert names(start_only, PRODUCTS['php'], '7.0.0') is False
+    assert names(nameless, PRODUCTS['php'], '9.9.9') is False
 
 
 def test_versions_are_compared_as_numbers() -> None:
