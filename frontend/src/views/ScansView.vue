@@ -57,6 +57,20 @@ const earlier = computed(() => scans.items.filter((item) => item.id !== latest.v
   <PMainPanel>
     <div v-if="loading" class="p-page" role="status" aria-busy="true" aria-label="Loading" />
 
+    <PEmptyTorii
+      v-else-if="id === null && !scans.items.length"
+      as="h1"
+      title="No scans yet"
+      hint="Paste a URL, pick what to run, and go. Output streams here live."
+    >
+      <template #action>
+        <PButton variant="accent" @click="ui.open('scan')">
+          <template #icon><PIcon name="scan" :size="12" /></template>
+          Start a scan
+        </PButton>
+      </template>
+    </PEmptyTorii>
+
     <Transition name="p-scan-swap" mode="out-in">
       <PScanPage v-if="id !== null && state.scan.value?.id === id" :key="id" :scan="state.scan.value" :state="state" />
 
@@ -81,19 +95,6 @@ const earlier = computed(() => scans.items.filter((item) => item.id !== latest.v
           </section>
         </div>
       </div>
-
-      <PEmptyTorii as="h1"
-        v-else-if="!loading"
-        title="No scans yet"
-        hint="Paste a URL, pick what to run, and go. Output streams here live."
-      >
-        <template #action>
-          <PButton variant="accent" @click="ui.open('scan')">
-            <template #icon><PIcon name="scan" :size="12" /></template>
-            Start a scan
-          </PButton>
-        </template>
-      </PEmptyTorii>
     </Transition>
   </PMainPanel>
 </template>

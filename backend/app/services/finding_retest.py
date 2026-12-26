@@ -50,6 +50,24 @@ def text_of(flow: FlowDetail) -> str:
     return body.content if body is not None and body.encoding == 'utf-8' else ''
 
 
+def shows(flow: FlowDetail, proof: str) -> bool:
+    """
+    Whether an answer holds a recorded proof: an excerpt of the body, or
+    whole header lines.
+    """
+
+    if proof in text_of(flow):
+        return True
+
+    headers = {f'{name}: {value}'.lower() for name, value in flow.response_headers}
+
+    return all(line.strip().lower() in headers for line in proof.splitlines())
+
+
+def proof_of(match: Optional[Dict[str, Any]]) -> str:
+    return str((match or {}).get('reflection') or '').strip('…').strip()
+
+
 def compared(match: Optional[Dict[str, Any]], before: Optional[FlowDetail], after: FlowDetail) -> Tuple[str, str]:
     """
     The outcome of a retest and the sentence that explains it.
@@ -58,10 +76,10 @@ def compared(match: Optional[Dict[str, Any]], before: Optional[FlowDetail], afte
     if after.error or after.status_code is None:
         return 'failed', f'No answer: {after.error or "the connection closed"}'
 
-    proof = str((match or {}).get('reflection') or '').strip('…').strip()
+    proof = proof_of(match)
 
     if proof:
-        if proof in text_of(after):
+        if shows(after, proof):
             return 'same', f'Still there: the recorded proof came back (HTTP {after.status_code})'
 
         return 'changed', f'The recorded proof did not come back (HTTP {after.status_code}). Compare the two answers before you close it'
@@ -111,7 +129,8 @@ class FindingRetestService(FindingRequestService):
     async def recorded(self, finding_id: int, match: Optional[Dict[str, Any]]) -> Optional[FlowDetail]:
         """
         The stored exchange of the match, or of the first linked request
-        when no signature matched.
+        when no signature matched. Of several with the same address and
+        status, the one that shows the proof.
         """
 
         if match is None:
@@ -127,9 +146,10 @@ class FindingRetestService(FindingRequestService):
             .order_by(ProxyFlow.id.desc())
             .limit(MAX_CANDIDATES)
         )).scalars()
-        flow = next((row for row in rows if unquote(row.url) == unquote(url)), None)
+        found = [detail(row) for row in rows if unquote(row.url) == unquote(url)]
+        proof = proof_of(match)
 
-        return detail(flow) if flow is not None else None
+        return next((flow for flow in found if proof and shows(flow, proof)), found[0] if found else None)
 
     @staticmethod
     def request(match: Optional[Dict[str, Any]], before: Optional[FlowDetail]) -> ReplayRequest:
@@ -138,7 +158,7 @@ class FindingRetestService(FindingRequestService):
         """
 
         if before is None:
-            return ReplayRequest(method='GET', url=str((match or {})['url']))
+            return ReplayRequest(method='GET', url=str((match or {})['url']), headers=list(((match or {}).get('headers') or {}).items()))
 
         body = before.request_body
 

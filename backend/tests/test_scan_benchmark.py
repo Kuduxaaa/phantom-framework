@@ -231,3 +231,20 @@ def test_each_match_of_a_batch_carries_its_own_proof() -> None:
 
     assert len(hit['results']) == 3
     assert all(match['payload'] in match['reflection'] for match in hit['results'])
+
+
+def test_a_header_finding_carries_the_header_and_what_asked_for_it() -> None:
+    """
+    A weakness shown by headers alone names the answer's headers as proof,
+    and the request's own, without which it cannot be repeated.
+    """
+
+    cors = (TEMPLATES / 'misconfiguration' / 'cors-reflected-origin.yaml').read_text(encoding='utf-8')
+
+    with scan_lab('vulnerable') as lab:
+        match = scan_one(lab.url, cors)['results'][0]
+
+    proof = match['reflection'].lower().splitlines()
+
+    assert proof == ['access-control-allow-origin: https://evil.example', 'access-control-allow-credentials: true']
+    assert match['headers'] == {'Origin': 'https://evil.example'}

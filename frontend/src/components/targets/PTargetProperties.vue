@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * What is known about a target, one line each: status and type (changed
- * in place and saved at once), what the scope lets through, where scans
- * start, address, when it was added and the technology scans detected. Lines without a value are left out.
+ * in place and saved at once), what the scope lets through, where the
+ * first scan will start or what was scanned, address, when it was added and the technology scans detected. Lines without a value are left out.
  */
 
 import { computed, ref } from 'vue'
@@ -67,7 +67,7 @@ const scope = computed<string>(() => {
 })
 
 const facts = computed(() => [
-  { label: 'Starts at', value: typedAddress(props.target.identifier)?.replace(/\/$/, '') ?? '' },
+  { label: 'Starts at', value: props.sites.length ? '' : typedAddress(props.target.identifier)?.replace(/\/$/, '') ?? '' },
   { label: 'Scanned',   value: props.sites.join(', ') },
   { label: 'Address',   value: props.target.ip_address && props.target.ip_address !== props.target.identifier ? props.target.ip_address : '' },
   { label: 'Added',     value: props.target.created_at ? fmtRel(props.target.created_at) : '' },

@@ -219,6 +219,7 @@ export function scanSetup(scan: ScanRecord): SetupLine[] {
     { label: 'Signatures', value: scan.engines.includes('signature') ? chosen : '' },
     { label: 'Speed',      value: http?.concurrency ? `${http.concurrency} at a time${http.requests_per_second ? `, at most ${counted(http.requests_per_second, 'request')} a second` : ''}` : '' },
     { label: 'Signed in',  value: http?.session_profile_id ? 'With a saved session' : '' },
+    { label: 'Headers',    value: Object.keys(http?.headers ?? {}).join(', ') },
     { label: 'History',    value: historyText(scan) },
   ].filter((line) => line.value)
 }

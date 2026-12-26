@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from functools import partial
 from typing import Any, Callable, Deque, Dict, List, Optional, Set, Tuple
+from urllib.parse import urlsplit
 
 from sqlalchemy import select, update
 from sqlalchemy.exc import SQLAlchemyError
@@ -510,9 +511,19 @@ class ScanRunner:
         history = ScanHistoryRecorder(self._session_factory, self._bus, scope) if http_options.get('record_history') else None
 
         traffic = state.traffic = ScanTraffic(self._bus, scan.id)
+        closed: Set[str] = set()
+        answered: Set[str] = set()
 
         async def sent(exchange: Dict[str, Any]) -> None:
             exchange['row'] = traffic.exchange(exchange)
+            status = exchange['response'].get('status_code') or 0
+            path = urlsplit(exchange['url']).path or '/'
+
+            if status == 401:
+                closed.add(path)
+
+            elif 200 <= status < 300:
+                answered.add(path)
 
             if history is not None:
                 await history.record(exchange)
@@ -631,6 +642,10 @@ class ScanRunner:
             if http.blocked_hosts:
                 summary['blocked_hosts'] = sorted(http.blocked_hosts)
                 await self._log(state, 'warn', f'Refused {len(http.blocked_hosts)} host(s) outside this scan')
+
+            if not http.with_session and closed - answered:
+                summary['needs_sign_in'] = len(closed - answered)
+                await self._log(state, 'warn', f'{len(closed - answered)} address(es) asked for a sign-in and this scan had none: choose a saved account in New scan to test behind it')
 
             completed = True
             await self._log(state, 'info', f'Testing done: {len(state.confirmed_ids)} finding(s) so far')

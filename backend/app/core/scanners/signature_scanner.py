@@ -693,9 +693,22 @@ class SignatureScanner:
             'status_code': response.get('status_code'),
             'elapsed': response.get('elapsed', 0.0),
             'extracted': extracted,
+            'headers': self._own_headers(request_config),
             'reflection': self._reflection(response) or self._matched_text(response, request_matchers or signature.get('matchers', [])),
             'metadata': signature.get('metadata', {}),
         }
+
+    @staticmethod
+    def _own_headers(request_config: Dict[str, Any]) -> Dict[str, str]:
+        """
+        The headers the signature itself asks for, such as a foreign
+        `Origin`: without them the request cannot be repeated. One filled
+        in for each request is left out.
+        """
+
+        headers = request_config.get('headers') or {}
+
+        return {str(name): str(value) for name, value in headers.items() if '{{' not in f'{name}{value}'}
 
     @staticmethod
     def _excerpt(body: str, needle: str, radius: int = 90) -> Optional[str]:
@@ -745,14 +758,15 @@ class SignatureScanner:
     def _matched_text(self, response: Dict[str, Any], matchers: List[Dict[str, Any]]) -> Optional[str]:
         """
         The part of the body that a word or regex matcher recognised, such
-        as a database error, with a little text around it. None when the
-        match came from something else, such as a status or a delay.
+        as a database error, with a little text around it; else the header
+        lines it recognised. None when the match came from something else,
+        such as a status or a delay.
         """
 
         body = response.get('body')
 
         if not isinstance(body, str) or not body:
-            return None
+            return self._matched_headers(response, matchers)
 
         for matcher in matchers:
             if matcher.get('negative') or matcher.get('part', 'body') != 'body':
@@ -772,7 +786,35 @@ class SignatureScanner:
                 if isinstance(word, str) and len(word) >= 4 and word in body:
                     return self._excerpt(body, word)[:400]
 
-        return None
+        return self._matched_headers(response, matchers)
+
+    @staticmethod
+    def _matched_headers(response: Dict[str, Any], matchers: List[Dict[str, Any]]) -> Optional[str]:
+        """
+        The response headers that word and regex matchers recognised, one
+        whole line each.
+        """
+
+        lines = [f'{name}: {value}' for name, value in (response.get('headers') or {}).items()]
+        found: List[str] = []
+
+        for matcher in matchers:
+            if matcher.get('negative') or matcher.get('part') != 'header':
+                continue
+
+            for line in lines:
+                try:
+                    hit = any(re.search(pattern, line, re.MULTILINE) for pattern in matcher.get('regex') or [])
+
+                except re.error:
+                    hit = False
+
+                hit = hit or any(isinstance(word, str) and len(word) >= 4 and word in line for word in matcher.get('words') or [])
+
+                if hit and line not in found:
+                    found.append(line)
+
+        return '\n'.join(found)[:400] or None
 
     def _marked(self, spec: Dict[str, Any]) -> Dict[str, Any]:
         """

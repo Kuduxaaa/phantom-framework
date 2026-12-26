@@ -8,7 +8,7 @@ const workspace = {
     switch:       'Limit testing to the scope',
     state: {
       off:   'Off. Test whatever you point Phantom at. Switch it on when a client or a program gives you limits.',
-      on:    'On. Phantom refuses anything these rules leave out. Exclusions win.',
+      on:    'On. Scans, tools and agents refuse anything these rules leave out. Your own browsing is not blocked. Exclusions win.',
       loading: 'On. Reading the rules…',
       empty: 'On, with nothing in it, so every request is refused. Add what you may test, or switch it off.',
     },

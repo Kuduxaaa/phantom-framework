@@ -74,3 +74,12 @@ describe('scanSetup', () => {
     ])
   })
 })
+
+describe('scanSetup headers', () => {
+  it('names the extra headers and never shows their values', () => {
+    const scan = { ...SCAN, config: { ...SCAN.config, http: { ...SCAN.config.http, headers: { 'X-QA': 'secret-value' } } } } as typeof SCAN
+
+    expect(scanSetup(scan)).toContainEqual({ label: 'Headers', value: 'X-QA' })
+    expect(JSON.stringify(scanSetup(scan))).not.toContain('secret-value')
+  })
+})

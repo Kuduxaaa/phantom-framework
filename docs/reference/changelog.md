@@ -9,6 +9,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Agent
 
+- **An agent can no longer overstate broken access control.** Such a finding is saved as tentative unless a linked request was answered to two different accounts, and the agent is told what would prove it.
 - **A finding the agent records now carries a CVSS vector, so its severity is backed by a score** rather than a bare label. The agent sets the vector and the severity follows it, so the finding's rating and its CVSS panel agree and a reviewer sees the reasoning behind the number.
 - **For a cross-user access check, the agent asks you to add the identities** in Proxy › Access check instead of trying to create them itself. Saved accounts hold their own credentials, which stay hidden from the agent, so adding them is yours to do; the agent runs the check once they exist.
 - **The model chip shows where the model runs.** A small chip (a processor) or globe next to the model's name says whether it answers on this machine or over the network, so a model whose own name ends in "(web)" is not mistaken for one your prompts leave the machine to reach. The same local-or-remote line was already in the picker and the hover.
@@ -18,6 +19,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Proxy
 
+- **Any browser session can become a test account.** **Save sign-in** is now beside every session on the Browser page, and Access check offers your open sessions when you add an account, so nothing has to be pasted.
 - **The research browser's address bar follows you.** Clicking a link or sending a form inside the page now updates the address; before, it kept showing the last one you had typed.
 - **Emoji, dictation and input methods type into the page of the research browser.** Such text used to end up in Phantom's address bar.
 - **A notice keeps its shape while it closes** instead of collapsing to one letter per line.
@@ -37,6 +39,11 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- A new scan's page opens at once instead of showing No scans yet first.
+- **A signed-out scan says what it could not reach.** When addresses answer 401 and the scan had no account, the scan page and its log say how many asked for a sign-in.
+- **A finding shown by headers carries its proof.** Checks such as the cross-origin policy keep the response headers that matched and the header they sent, so the evidence, the report, **Copy as cURL** and **Retest** all repeat the same request.
+- **A scan no longer hides what your own browsing showed.** Leads under Already in your traffic read your requests first, and a scan's requests after them.
+- A scan's Setup names the extra headers it sent.
 - **Secrets in a scanner's proof are masked in every export.** The payload and matched text added to reports were masked in Markdown but not in HTML, PDF or Word, nor for an agent reading the report. If you exported a report in one of those formats since that proof was added, check it for credentials before sharing it.
 - **The report editor shows the scanner matches a report will contain**, with secrets masked, so you can review the proof before exporting.
 - **A finding's CVSS editor opens only when you press Edit**, filled with the stored vector. It used to appear empty beneath the score whenever the severity matched it.

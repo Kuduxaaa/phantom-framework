@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Finding } from '@/types'
-import { findingReferences, findingTimeline, findingTotals, matchBody, searchFindings, sortFindings, statusLabel } from '../findingView'
+import { findingReferences, findingTimeline, findingTotals, matchBody, matchCurl, searchFindings, sortFindings, statusLabel } from '../findingView'
 
 function finding(partial: Partial<Finding>): Finding {
   return {
@@ -105,5 +105,15 @@ describe('recorded scope', () => {
 
     expect(recordedScope({ scope_version: 3, scope_in: false })).toBe('When recorded: out of scope (scope as it was then)')
     expect(recordedScope({ scope_version: null, scope_in: null })).toBeNull()
+  })
+})
+
+describe('matchCurl', () => {
+  it('repeats the headers the signature sent', () => {
+    const match = { url: 'http://app.test/api/user', method: 'GET', status_code: 401, payload: null, payloads: null, extracted: null, headers: { Origin: 'https://evil.example' } }
+
+    expect(matchCurl(match)).toBe("curl -H 'Origin: https://evil.example' 'http://app.test/api/user'")
+    expect(matchCurl({ ...match, headers: null })).toBe("curl 'http://app.test/api/user'")
+    expect(matchCurl({ ...match, method: 'POST' })).toBeNull()
   })
 })

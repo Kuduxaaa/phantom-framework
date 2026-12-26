@@ -190,7 +190,7 @@ export function matchTitle(match: EvidenceMatch, index: number): string {
  * Plain-text request summary of one evidence match.
  */
 export function matchBody(match: EvidenceMatch): string {
-  const lines = [`${match.method ?? 'GET'} ${match.url ?? '—'}`]
+  const lines = [`${match.method ?? 'GET'} ${match.url ?? '—'}`, ...Object.entries(match.headers ?? {}).map(([name, value]) => `${name}: ${value}`)]
 
   if (match.status_code !== null && match.status_code !== undefined) {
     lines.push(`HTTP ${match.status_code}`)
@@ -208,11 +208,16 @@ export function matchBody(match: EvidenceMatch): string {
 }
 
 /**
- * A match as a cURL command. Only GET: a match keeps no body or headers,
- * and a command without them would not repeat the request.
+ * A match as a cURL command, with the headers its signature sent. Only
+ * GET: a match keeps no body, and a command without it would not repeat
+ * the request.
  */
 export function matchCurl(match: EvidenceMatch): string | null {
-  return match.url && (match.method ?? 'GET') === 'GET' ? `curl ${shellQuote(match.url)}` : null
+  if (!match.url || (match.method ?? 'GET') !== 'GET') {
+    return null
+  }
+
+  return ['curl', ...Object.entries(match.headers ?? {}).map(([name, value]) => `-H ${shellQuote(`${name}: ${value}`)}`), shellQuote(match.url)].join(' ')
 }
 
 export function extractedEntries(match: EvidenceMatch): [string, string][] {

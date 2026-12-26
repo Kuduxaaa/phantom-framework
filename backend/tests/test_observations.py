@@ -13,6 +13,8 @@ from fastapi.testclient import TestClient
 
 from app.core.passive.checks import Exchange, observe
 from app.core.passive.tokens import masked, signing_secret, tokens_in
+from app.models import FlowSource
+from app.services import observation_service
 from tests.annotations_support import seed_flows, target
 
 
@@ -107,3 +109,20 @@ def test_what_a_scan_recorded_is_not_suggested_again(client: TestClient) -> None
     recorded = finding('https://app.test/a')
 
     assert suggested() == recorded
+
+
+def test_a_scan_does_not_push_the_users_traffic_out(client: TestClient, monkeypatch) -> None:
+    """
+    A scan sends thousands of requests; what the user's own browsing showed
+    stays listed, and the scan's requests fill the room that is left.
+    """
+
+    monkeypatch.setattr(observation_service, 'READ', 3)
+    client.patch('/api/v1/workspace', json={'name': 'Shop', 'target_domain': 'app.test'})
+    ids = seed_flows(client, [
+        {'path': '/mine', 'source': FlowSource.PROXY, 'request_headers': [['Authorization', f'Bearer {token("secret")}']]},
+        *({'path': f'/scan/{number}', 'source': FlowSource.SCAN} for number in range(5)),
+    ])
+    listed = client.get('/api/v1/observations').json()
+
+    assert listed['read'] == 3 and listed['tokens'] == [ids[0]]

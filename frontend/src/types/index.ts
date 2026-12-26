@@ -102,6 +102,7 @@ export interface EvidenceMatch {
   payload: string | null
   payloads: Record<string, string> | null
   extracted: Record<string, unknown> | null
+  headers?: Record<string, string> | null
   reflection?: string | null
 }
 

@@ -24,7 +24,7 @@ from app.core.findings.remediation import CLOSED
 from app.core.passive.checks import KINDS, Exchange, observe
 from app.core.passive.tokens import masked, parsed, signing_secret, tokens_in
 from app.core.proxy.content import decode_content, is_textual, media_type
-from app.models import Finding, FindingStatus, ProxyFlow, Target
+from app.models import Finding, FindingStatus, FlowSource, ProxyFlow, Target
 from app.schemas.finding import FindingCreate, FindingUpdate
 from app.schemas.observation import ObservationExample, ObservationFinding, ObservationPick, ObservationRead, ObservationsRead, TokenCheck, TokenChecks, TokenRead
 from app.schemas.target import TargetCreate
@@ -92,7 +92,9 @@ class ObservationService(BaseService):
 
     async def list(self) -> ObservationsRead:
         """
-        What the newest requests in scope show, worst first.
+        What the newest requests in scope show, worst first. A scan's own
+        requests only fill the room the others leave, so a large scan
+        does not push the user's browsing out.
         """
 
         require(Resource.HTTP_EVIDENCE, Action.READ)
@@ -101,9 +103,13 @@ class ObservationService(BaseService):
         tokens: List[int] = []
         read = 0
 
-        ids = list((await self.session.execute(
-            select(ProxyFlow.id).where(ProxyFlow.in_scope.is_(True), ProxyFlow.status_code.is_not(None)).order_by(ProxyFlow.id.desc()).limit(READ)
-        )).scalars())
+        async def newest(condition: Any, limit: int) -> List[int]:
+            return list((await self.session.execute(
+                select(ProxyFlow.id).where(ProxyFlow.in_scope.is_(True), ProxyFlow.status_code.is_not(None), condition).order_by(ProxyFlow.id.desc()).limit(limit)
+            )).scalars())
+
+        ids = await newest(ProxyFlow.source != FlowSource.SCAN, READ)
+        ids += await newest(ProxyFlow.source == FlowSource.SCAN, READ - len(ids))
 
         for start in range(0, len(ids), BATCH):
             for flow_id, (host, path, seen, token) in (await self._batch(ids[start:start + BATCH])).items():

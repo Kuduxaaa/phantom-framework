@@ -5,6 +5,7 @@ the finding, and the scope still applies.
 """
 
 from typing import Any, Dict
+from urllib.request import urlopen
 
 from fastapi.testclient import TestClient
 
@@ -60,3 +61,19 @@ def test_a_post_without_its_record_is_not_guessed(client: TestClient, workspace:
     url = finding(client, {'method': 'POST', 'url': f'{lab_server}/', 'status_code': 200})
 
     assert client.post(f'{url}/retest').status_code == 422
+
+
+def test_proof_in_a_header_comes_back(client: TestClient, workspace: dict, lab_server: str) -> None:
+    """
+    The header is compared whatever its case, and the request is sent with
+    the headers the signature sent.
+    """
+
+    with urlopen(f'{lab_server}/') as plain:
+        proof = f'CONTENT-TYPE: {plain.headers["Content-Type"]}'
+
+    match = {'method': 'GET', 'url': f'{lab_server}/', 'status_code': 200, 'headers': {'Origin': 'https://evil.example'}, 'reflection': proof}
+    result = client.post(f'{finding(client, match)}/retest').json()
+
+    assert result['outcome'] == 'same', result
+    assert ['Origin', 'https://evil.example'] in client.get(f'{workspace_url()}/flows/{result["flow_id"]}').json()['request_headers']

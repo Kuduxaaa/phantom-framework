@@ -126,6 +126,7 @@ async function copyCurl(match: EvidenceMatch): Promise<void> {
   font-family: var(--font-mono);
   font-size: 12px;
   line-height: 1.55;
+  white-space: pre-line;
   overflow-wrap: anywhere;
 }
 

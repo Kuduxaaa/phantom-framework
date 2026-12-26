@@ -126,3 +126,18 @@ def test_a_refused_account_stops_the_scan_and_is_marked_expired(client: TestClie
     assert scan['status'] == 'failed'
     assert 'not accepted' in scan['error_message']
     assert health['health'] == 'expired'
+
+
+def test_a_signed_out_scan_says_what_asked_for_a_sign_in(client: TestClient, workspace: dict, site: ThreadingHTTPServer) -> None:
+    site.refuse = True
+    scan = run(client, workspace, site, None, ['crawler', 'signature'])
+
+    assert scan['status'] == 'completed', scan.get('error_message')
+    assert scan['result_summary']['needs_sign_in'] >= 1
+    assert any(line['level'] == 'warn' and 'asked for a sign-in' in line['text'] for line in scan['log'])
+
+
+def test_an_open_site_asks_for_no_sign_in(client: TestClient, workspace: dict, site: ThreadingHTTPServer) -> None:
+    scan = run(client, workspace, site, None, ['crawler', 'signature'])
+
+    assert 'needs_sign_in' not in scan['result_summary']
