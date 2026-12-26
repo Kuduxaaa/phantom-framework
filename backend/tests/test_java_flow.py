@@ -51,6 +51,7 @@ SAFE = {
     'length only':          'void f(@RequestParam String q, HttpServletResponse response) throws Exception { response.getWriter().write(String.valueOf(q.length())); }',
     'reassigned clean':     'void f(@RequestParam String q) throws Exception { q = "safe"; st.executeQuery("select " + q); }',
     'logger not response':  'void f(@RequestParam String q) { logger.println(q); }',
+    'console not response':  'void f(@RequestParam String q) { System.out.println(q); }',
     'plain file no input':  'void f() throws Exception { new File("/etc/config"); }',
     'exec fixed':           'void f() throws Exception { Runtime.getRuntime().exec("ls"); }',
     'in a comment':         'void f(@RequestParam String q) throws Exception { /* st.executeQuery(q); */ int x = 1; }',

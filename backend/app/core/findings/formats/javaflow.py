@@ -613,6 +613,9 @@ class Source:
 
         path = self.dotted(start, opened)
 
+        if path.startswith('system.'):
+            return False
+
         return 'getwriter' in path or 'getoutputstream' in path or bool(re.search(r'\b(out|writer|pw|resp|response)\b', path))
 
     def call_open(self, start: int, end: int) -> int:
@@ -660,10 +663,15 @@ class Source:
 
 def java_flows(text: str) -> List[Dict[str, Any]]:
     """
-    Each weak use of request data in a Java file.
+    Each weak use of request data in a Java file. Any runtime error from a
+    pathological file becomes a `ValueError`, like the other analyzers, so
+    one file never aborts the scan of a whole archive.
 
     Raises:
         ValueError: The file cannot be parsed as Java.
     """
 
-    return Source(text).run()
+    try:
+        return Source(text).run()
+    except (ValueError, RecursionError, IndexError, KeyError) as error:
+        raise ValueError('not readable Java') from error

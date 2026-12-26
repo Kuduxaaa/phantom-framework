@@ -622,7 +622,7 @@ class Script:
         `node.innerHTML = value` and `location.href = value`.
         """
 
-        if not self.is_(stop, '=') or self.is_(stop, '==', '===') or self.is_(stop + 1, '='):
+        if not self.is_(stop, '=', '+=', '||=', '&&=', '??=') or self.is_(stop, '==', '===') or self.is_(stop + 1, '='):
             return
 
         members = self.dotted(start, stop).rsplit('.', 1)

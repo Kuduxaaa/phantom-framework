@@ -33,6 +33,8 @@ WEAK = {
     'node sql':              ('db.query("select * from u where n = " + req.body.name);', 'CWE-89'),
     'node file':             ('fs.readFile("data/" + req.params.file, cb);', 'CWE-22'),
     'destructured request':  ('const { name } = req.query; db.query("select " + name);', 'CWE-89'),
+    'innerHTML append':      ('el.innerHTML += location.hash;', 'CWE-79'),
+    'location append':       ('location.href += location.hash;', 'CWE-601'),
 }
 
 SAFE = {
@@ -56,6 +58,7 @@ SAFE = {
     'unknown cleaner':    'el.innerHTML = clean(location.hash);',
     'allowed list':       'const p = location.hash; if (!allowed.includes(p)) { return; } location.href = "ok";',
     'json parse':         'const o = JSON.parse(req.body.raw); handle(o);',
+    'safe append':        'el.innerHTML += "<b>hello</b>";',
 }
 
 
