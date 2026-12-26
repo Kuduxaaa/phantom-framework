@@ -14,7 +14,7 @@ import re
 
 from typing import Any, Dict, FrozenSet, List, NamedTuple, Tuple
 
-from app.core.findings.formats.pyflow import CODE, FETCH, READ, REDIRECT, SQL, Kind
+from app.core.findings.formats.pyflow import CODE, FETCH, READ, REDIRECT, SQL, TEMPLATE, Kind
 
 
 COMMAND = Kind('Command injection in source code', 'CWE-78', 'high', 'Do not build a shell command from input. If one is needed, pass every value through `escapeshellarg`.')
@@ -702,6 +702,8 @@ class Page:
 
             if name in METHODS and not any(NOT_A_DATABASE.search(token.value) for token in before if token.kind != 'op'):
                 self.report(SQL, self.value(*arguments[0], env), line, name)
+            elif name == 'createtemplate' and arguments:
+                self.report(TEMPLATE, self.value(*arguments[0], env), line, name)
 
             return
 

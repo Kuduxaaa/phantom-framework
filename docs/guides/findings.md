@@ -286,11 +286,12 @@ kept, unpacked to disk or run, and the code never leaves your computer.
   what is reported is usually real and a weakness that spans functions is
   missed.
 - In PHP the same is done for each function, method and page, also for
-  `include`, and for output into the page (cross-site scripting). Phantom
-  remembers what an escape is for: `htmlspecialchars` makes a value safe for
-  the page, not for SQL. A cookie or a header written into the page is not
-  reported, since another site cannot set it. Blade, Twig and other template
-  files are not read.
+  `include`, for output into the page (cross-site scripting) and for a
+  template built from request data at run time (`Twig\Environment::createTemplate`;
+  template injection). Phantom remembers what an escape is for:
+  `htmlspecialchars` makes a value safe for the page, not for SQL. A cookie or
+  a header written into the page is not reported, since another site cannot
+  set it. Blade, Twig and other template files are not read.
 - In JavaScript and TypeScript, two kinds of input are followed. In the
   browser, what the address, the referrer, a cookie or storage holds is
   followed to `innerHTML`, `document.write`, `eval`, a jQuery call or
