@@ -10,6 +10,9 @@ matched first. Signatures a user writes keep their own words.
 
 from dataclasses import dataclass
 from typing import Dict, Optional
+from urllib.parse import urlsplit
+
+from app.core.findings.normalize import normal_title
 
 
 @dataclass(frozen=True)
@@ -27,6 +30,36 @@ class Weakness:
 
 
 INJECTED = 'Validate the value against what the page expects as well, but do not rely on that alone.'
+
+# CWE-200 covers several different observations. Only the credential
+# check supplies evidence for the old credential-specific wording.
+DISCLOSURES = {
+    'credentials-disclosure': Weakness(
+        'Credentials or secrets in a response',
+        'The response contains text that looks like a key, password or token. Anyone who can load the address can read it.',
+        'Remove the secret from the response, replace it with a new one, and check where the old one was used.',
+    ),
+    'exposed-phpinfo': Weakness(
+        'PHP diagnostics exposed',
+        'The response contains a PHP diagnostics page. It can reveal runtime settings, installed modules and environment details.',
+        'Remove the diagnostic page from the deployment or restrict it to authorized administrators. Review the settings it displayed.',
+    ),
+    'exposed-apache-server-status': Weakness(
+        'Apache server status exposed',
+        'The response shows Apache status information. It may include request and client details.',
+        'Restrict the status page to authorized monitoring clients or disable it.',
+    ),
+    'exposed-openapi-spec': Weakness(
+        'API specification accessible',
+        'The response contains an API description. Public documentation may be intentional.',
+        'Confirm the intended audience and restrict access to internal documentation.',
+    ),
+    'exposed-spring-actuator': Weakness(
+        'Spring Boot Actuator index accessible',
+        'The response shows the management index. Each linked resource can have its own access policy.',
+        'Review the management access policy and restrict internal diagnostics to authorized operators.',
+    ),
+}
 
 WEAKNESSES: Dict[str, Weakness] = {
     'CWE-22': Weakness(
@@ -60,9 +93,9 @@ WEAKNESSES: Dict[str, Weakness] = {
         'Remove or refuse carriage returns and line feeds in any value written to a header, and set headers through the framework.',
     ),
     'CWE-200': Weakness(
-        'Credentials or secrets in a response',
-        'The response contains text that looks like a key, password or token. Anyone who can load the address can read it.',
-        'Remove the secret from the response, replace it with a new one, and check where the old one was used.',
+        'Information disclosure',
+        'The response contains information that may be intended for a restricted audience.',
+        'Review the disclosed information and limit access to the intended audience.',
     ),
     'CWE-209': Weakness(
         'Detailed error message',
@@ -117,9 +150,44 @@ WEAKNESSES: Dict[str, Weakness] = {
 }
 
 
-def weakness_of(cwe_id: Optional[str]) -> Optional[Weakness]:
-    """
-    The words for a CWE, or None when there are none.
-    """
+def weakness_of(cwe_id: Optional[str], builtin_id: Optional[str] = None) -> Optional[Weakness]:
+    """Choose the most specific wording supported by the reporting check."""
+    key = str(cwe_id or '').strip().upper()
+    if key == 'CWE-200' and isinstance(builtin_id, str) and builtin_id in DISCLOSURES:
+        return DISCLOSURES[builtin_id]
+    return WEAKNESSES.get(key)
 
-    return WEAKNESSES.get(str(cwe_id or '').strip().upper())
+
+@dataclass(frozen=True)
+class FindingText:
+    title: str
+    description: Optional[str]
+    remediation: Optional[str]
+
+    def from_disclosure(self, evidence: dict) -> 'FindingText':
+        """Correct only exact legacy defaults, preserving edits and raw history."""
+        check = evidence.get('signature_id')
+        if not evidence.get('signature') or not isinstance(check, str) or check not in DISCLOSURES:
+            return self
+        old = DISCLOSURES['credentials-disclosure']
+        current = DISCLOSURES[check]
+        if current is old:
+            return self
+
+        title = self.title
+        matches = evidence.get('matches')
+        if isinstance(matches, list) and matches and isinstance(matches[0], dict):
+            match = matches[0]
+            try:
+                path = urlsplit(str(match.get('url') or '')).path or '/'
+            except ValueError:
+                return self
+            place = f'{match.get("method") or "GET"} {path}'
+            if title == normal_title(f'{old.name}: {place}')[:500]:
+                title = normal_title(f'{current.name}: {place}')[:500]
+
+        return FindingText(
+            title,
+            current.meaning if self.description == old.meaning else self.description,
+            current.fix if self.remediation == old.fix else self.remediation,
+        )

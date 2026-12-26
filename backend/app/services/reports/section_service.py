@@ -64,7 +64,7 @@ class ReportSectionService(ReportService):
                 raise InvalidValueError('A finding section needs finding_id', details={'field': 'finding_id'})
 
             finding = (await self.chosen_findings([payload.finding_id]))[payload.finding_id]
-            title = title or finding.title[:200]
+            title = title or finding.report_text.title[:200]
 
         elif payload.finding_id is not None:
             raise InvalidValueError('Only finding sections take finding_id', details={'field': 'finding_id'})
@@ -230,8 +230,9 @@ class ReportSectionService(ReportService):
         evidence = (await self.discover(finding, kept))[:MAX_EVIDENCE_PER_FINDING]
         body = written(section.body)
 
-        await ReportRevisionService(self.session, self.bus).keep(section, finding.title[:200], body)
-        await self.sections.update(section, {'title': finding.title[:200], 'evidence_flow_ids': evidence, 'body': body, 'actor': current_actor()})
+        title = finding.report_text.title[:200]
+        await ReportRevisionService(self.session, self.bus).keep(section, title, body)
+        await self.sections.update(section, {'title': title, 'evidence_flow_ids': evidence, 'body': body, 'actor': current_actor()})
         await self.touched(report)
         await self.commit()
         await self.changed('section_updated', report)

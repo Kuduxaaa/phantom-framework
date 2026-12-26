@@ -164,14 +164,15 @@ class ReportDraftService(BaseService):
             target = await self.session.get(Target, finding.target_id)
             program = await self.program()
             severity = finding.severity.value if hasattr(finding.severity, 'value') else str(finding.severity)
+            text = finding.report_text
             draft = ReportDraft(
                 finding_id = finding.id,
                 program_id = program.id if program is not None else None,
-                title      = finding.title[:300],
+                title      = text.title[:300],
                 asset      = finding.affected_url or (target.identifier if target is not None else None),
                 weakness   = finding.cwe_id,
                 severity   = severity.lower() if severity and severity.lower() != 'info' else 'none',
-                summary    = finding.description,
+                summary    = text.description,
                 steps      = None,
                 impact     = finding.severity_rationale,
             )

@@ -95,9 +95,10 @@ def finding_data(finding_id: int, finding: Optional[Finding]) -> FindingData:
         if isinstance(item, dict)
     ]
 
+    text = finding.report_text
     return FindingData(
         id                 = finding.id,
-        title              = finding.title,
+        title              = text.title,
         severity           = finding.severity.value,
         status             = finding.status.value,
         cvss_score         = finding.cvss_score,
@@ -106,9 +107,9 @@ def finding_data(finding_id: int, finding: Optional[Finding]) -> FindingData:
         target             = finding.target.identifier if finding.target is not None else None,
         affected_url       = finding.affected_url,
         affected_parameter = finding.affected_parameter,
-        description        = finding.description,
+        description        = text.description,
         poc                = finding.poc,
-        remediation        = finding.remediation,
+        remediation        = text.remediation,
         matches            = matches,
     )
 

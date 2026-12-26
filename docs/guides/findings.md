@@ -27,6 +27,13 @@ findings are created, triaged and connected to the rest of the research.
   two different accounts: one account reading an address may be reading its
   own data.
 
+For information disclosure (CWE-200), the finding describes the evidence
+from the specific built-in check. A PHP diagnostics page, server status
+page, API description or management index alone cannot establish that a
+credential leaked. Only the credential check uses the credential label.
+Phantom corrects the old generated wording when reading affected scan
+findings, leaving reviewer edits, raw observations and snapshots intact.
+
 ## Fields
 
 Whichever way a finding arrives (by hand, by an agent, from a scan or an

@@ -16,6 +16,7 @@ from sqlalchemy import (
 )
 
 from sqlalchemy.orm import relationship, backref
+from app.core.findings.weakness import FindingText
 from app.models.base import BaseModel
 
 
@@ -110,6 +111,14 @@ class Finding(BaseModel):
     risk_accepted_until = Column(Date, nullable=True)
     risk_accepted_at = Column(DateTime(timezone=True), nullable=True)
     bounty_amount = Column(Integer, nullable=True)
+
+    @property
+    def report_text(self) -> FindingText:
+        """Read legacy generated disclosures without rewriting the stored finding."""
+        text = FindingText(self.title, self.description, self.remediation)
+        if self.source == 'scan' and self.cwe_id == 'CWE-200' and isinstance(self.evidence, dict):
+            return text.from_disclosure(self.evidence)
+        return text
     
     def __repr__(self) -> str:
         """

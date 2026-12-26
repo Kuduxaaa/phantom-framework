@@ -185,10 +185,16 @@ class FindingService(BaseService):
         """
 
         identifier = finding.target.identifier if finding.target is not None else None
-        read = FindingRead.model_validate(finding).model_copy(update={'target_identifier': identifier})
+        text = finding.report_text
+        read = FindingRead.model_validate(finding).model_copy(update={
+            'target_identifier': identifier, 'title': text.title,
+            'description': text.description, 'remediation': text.remediation,
+        })
 
         if not read.remediation and read.cwe_id:
-            known = weakness_of(read.cwe_id)
+            evidence = read.evidence or {}
+            builtin = evidence.get('signature_id') if read.source == 'scan' and evidence.get('signature') else None
+            known = weakness_of(read.cwe_id, builtin)
 
             if known is not None:
                 read = read.model_copy(update={'remediation': known.fix})

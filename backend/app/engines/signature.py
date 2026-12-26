@@ -338,7 +338,7 @@ class SignatureEngine(Engine):
         title = str(definition.get('name') or definition.get('id'))
         description = (definition.get('description') or '').strip() or None
         remediation = metadata.get('remediation')
-        known = weakness_of(metadata.get('cwe_id'))
+        known = weakness_of(metadata.get('cwe_id'), definition.get('id') if entry.get('builtin') else None)
 
         if known is not None and entry.get('builtin'):
             place = f'{matches[0].get("method") or "GET"} {urlsplit(first_url).path or "/"}' if first_url else 'this host'

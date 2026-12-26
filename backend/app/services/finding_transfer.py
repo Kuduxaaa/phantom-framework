@@ -76,10 +76,11 @@ def record(finding: Finding) -> Dict[str, Any]:
     The flat record of one finding, as every format maps it.
     """
 
+    text = finding.report_text
     return {
         'id':                 finding.id,
         'target':             finding.target.identifier if finding.target is not None else None,
-        'title':              finding.title,
+        'title':              text.title,
         'severity':           finding.severity.value,
         'status':             finding.status.value,
         'cvss_score':         finding.cvss_score,
@@ -88,8 +89,8 @@ def record(finding: Finding) -> Dict[str, Any]:
         'cve_id':             finding.cve_id,
         'affected_url':       finding.affected_url,
         'affected_parameter': finding.affected_parameter,
-        'description':        finding.description,
-        'remediation':        finding.remediation,
+        'description':        text.description,
+        'remediation':        text.remediation,
         'poc':                finding.poc,
         'assignee':           finding.assignee,
         'source':             finding.source,

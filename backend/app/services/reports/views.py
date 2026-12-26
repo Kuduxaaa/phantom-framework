@@ -76,7 +76,7 @@ def finding_live(finding_id: Optional[int], finding: Optional[Finding]) -> Optio
     return FindingLive(
         id         = finding.id,
         exists     = True,
-        title      = finding.title,
+        title      = finding.report_text.title,
         severity   = finding.severity.value,
         status     = finding.status.value,
         cvss_score = finding.cvss_score,

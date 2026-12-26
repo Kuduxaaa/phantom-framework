@@ -106,7 +106,11 @@ class ScanCompareService(ScanService):
                 if row is None:
                     found[key_of(item)] = {**item, 'finding_id': None}
                 else:
-                    found[('finding', duplicate_key(row.target_id, None, row.title, row.affected_url, row.affected_parameter).digest)] = {'title': row.title, 'severity': row.severity.value, 'url': row.affected_url, 'finding_id': row.id}
+                    key = duplicate_key(row.target_id, None, row.title, row.affected_url, row.affected_parameter)
+                    found[('finding', key.digest)] = {
+                        'title': row.report_text.title, 'severity': row.severity.value,
+                        'url': row.affected_url, 'finding_id': row.id,
+                    }
 
             return found
 
