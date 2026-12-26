@@ -129,3 +129,56 @@ def test_a_reflection_survives_a_redirect_that_drops_the_query() -> None:
     result, _ = verdict(point, landed, probe)
 
     assert result == 'markup'
+
+
+def test_a_reflected_path_segment_is_a_finding() -> None:
+    from app.core.scanners.reflection import path_probe_points, path_verdict
+
+    probe = marker()
+    points = path_probe_points([{'method': 'GET', 'template': '/u/{{payload}}', 'parameter': 'path1', 'value': '7'}], 'http://shop.test/', probe)
+
+    assert len(points) == 1 and points[0]['parameter'] == 'path1' and probe.split('<')[0][:6] in points[0]['url']
+
+    result, _ = path_verdict({'url': points[0]['url'], 'headers': HTML, 'body': f'<p>Hello {probe}</p>'}, probe)
+
+    assert result == 'markup'
+    assert path_verdict({'url': points[0]['url'], 'headers': HTML, 'body': f'<p>Hello {escape(probe)}</p>'}, probe) is None
+
+
+class PathReflectLab:
+    def __init__(self) -> None:
+        self.sent: list = []
+
+    async def request(self, method: str, url: str, headers=None, body=None, **_) -> dict:
+        from urllib.parse import unquote, urlsplit
+
+        self.sent.append(url)
+        value = unquote(urlsplit(url).path.split('/')[2])
+
+        return {'url': url, 'status_code': 200, 'headers': HTML, 'body': f'<html><body>Profile: {value}</body></html>'}
+
+
+def test_the_engine_reports_reflected_xss_in_a_path() -> None:
+    import asyncio
+
+    from app.engines.base import FindingReport, ScanContext
+    from app.engines.reflection import ReflectionEngine
+
+    found: list = []
+
+    async def sink(report: FindingReport):
+        found.append(report)
+
+        return len(found)
+
+    context = ScanContext(
+        scan_id=1, base_url='http://lab.test/', config={'http': {'concurrency': 4}},
+        http=PathReflectLab(), on_finding=sink,
+        artifacts={'endpoints': [], 'forms': [], 'path_points': [{'method': 'GET', 'template': '/user/{{payload}}', 'parameter': 'path2', 'value': '7'}]},
+    )
+
+    asyncio.run(ReflectionEngine().run(context))
+
+    assert len(found) == 1
+    assert found[0].affected_parameter == 'path2' and found[0].cwe_id == 'CWE-79'
+    assert found[0].affected_url.startswith('http://lab.test/user/')

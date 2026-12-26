@@ -398,3 +398,24 @@ def reflections(url: str, form: Optional[str], headers: Dict[str, str], body: st
             break
 
     return found
+
+
+def classify(value: str, headers: Dict[str, str], body: str) -> Tuple[str, str]:
+    """
+    What became of a single reflected value, wherever it was sent (a path
+    segment, say), read the same way as a query value.
+
+    Args:
+        value: The value that was placed in the request.
+        headers: Response headers.
+        body: Response body as text.
+
+    Returns:
+        `(result, meaning)`, result one of runs, markup, inert, encoded,
+        text, absent.
+    """
+
+    body = body[:MAX_MARKUP_CHARS]
+    result = _outcome(value, body, is_markup(headers, body))
+
+    return result, f'The value {MEANINGS[result]}.'

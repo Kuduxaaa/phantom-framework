@@ -14,9 +14,9 @@ application failed to encode a value, not that anything was executed.
 import secrets
 
 from typing import Any, Dict, Iterable, List, Optional, Tuple
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 
-from app.core.signatures.markup import reflections
+from app.core.signatures.markup import classify, reflections
 
 
 PLACEHOLDER = '{{payload}}'
@@ -100,6 +100,47 @@ def _absolute(root: Any, path: str) -> str:
     parts = urlsplit(path)
 
     return urlunsplit((root.scheme or 'http', root.netloc, parts.path or '/', parts.query, ''))
+
+
+def path_probe_points(points: Iterable[Dict[str, Any]], base_url: str, probe: str) -> List[Dict[str, Any]]:
+    """
+    One probe per numeric path segment the crawl found: the marker placed
+    in the path, and a name for the segment.
+
+    Args:
+        points: Path segments `{method, template, parameter, value}`, the
+            template a path with `{{payload}}` for the segment.
+        base_url: Address the scan starts from, for host and scheme.
+        probe: The marker to place in the segment.
+
+    Returns:
+        `{method, url, body, parameter}`; body is always None.
+    """
+
+    root = urlsplit(base_url)
+    out: List[Dict[str, Any]] = []
+
+    for point in points or []:
+        path = point['template'].replace(PLACEHOLDER, quote(probe, safe=''))
+        url = urlunsplit((root.scheme or 'http', root.netloc, path, '', ''))
+        out.append({'method': point.get('method', 'GET'), 'url': url, 'body': None, 'parameter': point['parameter']})
+
+    return out
+
+
+def path_verdict(response: Dict[str, Any], probe: str) -> Optional[Tuple[str, str]]:
+    """
+    Whether a path segment reflected the marker as code or markup.
+    """
+
+    body = str(response.get('body') or '')
+
+    if probe not in body:
+        return None
+
+    result, meaning = classify(probe, response.get('headers') or {}, body)
+
+    return (result, meaning) if result in TELLING else None
 
 
 def verdict(point: Dict[str, Any], response: Dict[str, Any], probe: str) -> Optional[Tuple[str, str]]:

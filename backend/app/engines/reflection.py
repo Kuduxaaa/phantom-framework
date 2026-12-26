@@ -14,7 +14,7 @@ import asyncio
 
 from typing import Any, Dict
 
-from app.core.scanners.reflection import marker, probe_points, verdict
+from app.core.scanners.reflection import marker, path_probe_points, path_verdict, probe_points, verdict
 from app.engines.base import Engine, FindingReport, ScanContext
 from app.engines.registry import engine_registry
 
@@ -77,6 +77,12 @@ class ReflectionEngine(Engine):
 
         probe = marker()
         points = probe_points(context.consume('endpoints'), context.consume('forms'), context.base_url, probe)
+        paths = path_probe_points(context.consume('path_points'), context.base_url, probe)
+
+        for point in paths:
+            point['kind'] = 'path'
+
+        points += paths
         concurrency = max(1, int(context.config.get('http', {}).get('concurrency', 10)) // 2)
         semaphore = asyncio.Semaphore(concurrency)
         state = {'checked': 0, 'runs': 0, 'markup': 0}
@@ -87,7 +93,7 @@ class ReflectionEngine(Engine):
         async def check(point: Dict[str, Any]) -> None:
             async with semaphore:
                 response = await context.http.request(point['method'], point['url'], headers=FORM if point['body'] is not None else None, body=point['body'])
-                hit = verdict(point, response, probe)
+                hit = path_verdict(response, probe) if point.get('kind') == 'path' else verdict(point, response, probe)
 
             state['checked'] += 1
             await context.progress(self.name, state['checked'], len(points))
