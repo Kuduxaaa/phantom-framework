@@ -9,7 +9,8 @@ referrer, a cookie or storage holds reaches `innerHTML`, `document.write`,
 `eval` or `location` (DOM-based cross-site scripting and open redirect).
 On a server, `req.query`, `req.body`, `req.params`, `req.headers` and
 `req.cookies` reach a shell command, `eval`, a file path, a database
-query, an outgoing request, an unsafe deserialiser (`unserialize`) or the
+query, an outgoing request, an unsafe deserialiser (`unserialize`), a
+template built at run time (`nunjucks.renderString`, `ejs.render`) or the
 response.
 
 As with Python (`pyflow.py`), PHP (`phpflow.py`) and Java (`javaflow.py`), only what can be
@@ -24,7 +25,7 @@ import re
 from typing import Any, Dict, FrozenSet, List, NamedTuple, Optional, Tuple
 
 from app.core.findings.formats.phpflow import XSS
-from app.core.findings.formats.pyflow import CODE, COMMAND, FETCH, READ, REDIRECT, SQL, UNPACK, Kind
+from app.core.findings.formats.pyflow import CODE, COMMAND, FETCH, READ, REDIRECT, SQL, TEMPLATE, UNPACK, Kind
 
 
 REQUEST_ROOTS = {'req', 'request', 'ctx', 'context'}
@@ -34,6 +35,8 @@ REQUEST_PARTS = {'query', 'body', 'params', 'cookies', 'headers', 'param', 'url'
 FETCH_VERBS = {'get', 'post', 'put', 'patch', 'delete', 'del', 'head', 'request', 'fetch'}
 
 FETCH_OWNERS = {'axios', 'http', 'https', 'got', 'superagent', 'needle', 'request', 'fetch', 'httpclient', 'client'}
+
+TEMPLATE_OWNERS = {'ejs', 'pug', 'jade', 'handlebars', 'hbs', 'eta', 'dot', 'mustache', 'twig', 'swig', 'art', '_', 'lodash', 'underscore'}
 
 DOM_SOURCES = {
     'location', 'location.href', 'location.search', 'location.hash', 'location.pathname', 'location.tostring',
@@ -740,6 +743,8 @@ class Script:
             kind, index, context = FETCH, 0, 'url'
         elif name == 'unserialize':
             kind, index, context = UNPACK, 0, 'code'
+        elif name == 'renderstring' or (name in ('render', 'compile', 'template', 'compilestring') and owner in TEMPLATE_OWNERS):
+            kind, index, context = TEMPLATE, 0, 'code'
 
         if kind is None:
             return

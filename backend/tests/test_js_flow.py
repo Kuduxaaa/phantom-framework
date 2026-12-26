@@ -32,6 +32,9 @@ WEAK = {
     'node exec':             ('const { exec } = require("child_process"); exec("ping " + req.query.ip);', 'CWE-78'),
     'node redirect':         ('function h(req, res) { res.redirect(req.query.next); }', 'CWE-601'),
     'node unserialize':      ('const s = require("node-serialize"); s.unserialize(req.query.x);', 'CWE-502'),
+    'ssti renderString':     ('nunjucks.renderString(req.query.tpl);', 'CWE-1336'),
+    'ssti ejs render':       ('ejs.render(req.body.template);', 'CWE-1336'),
+    'ssti lodash template':  ('_.template(req.query.t);', 'CWE-1336'),
     'node sql':              ('db.query("select * from u where n = " + req.body.name);', 'CWE-89'),
     'db handle with word':   ('dbFeedback.query("select * from u where n = " + req.body.name);', 'CWE-89'),
     'node file':             ('fs.readFile("data/" + req.params.file, cb);', 'CWE-22'),
@@ -74,6 +77,8 @@ SAFE = {
     'fetch constant':     'fetch("/api/users");',
     'browser fetch':      'fetch(location.hash);',
     'not an http client': 'cache.get(req.params.id);',
+    'fixed template data':'ejs.render("<h1><%= name %></h1>", {name: req.query.n});',
+    'express view name':  'res.render(req.query.view);',
 }
 
 

@@ -298,7 +298,8 @@ kept, unpacked to disk or run, and the code never leaves your computer.
   `req.query`, `req.body`, `req.params`, `req.headers` and `req.cookies` are
   followed to a shell command, `eval`, a file path, a database query, an
   outbound request (`fetch`, `axios`, `http`; server-side request forgery),
-  an unsafe deserialiser (`unserialize`) or the
+  an unsafe deserialiser (`unserialize`), a run-time template
+  (`nunjucks.renderString`, `ejs.render`; template injection) or the
   response. An escape for the use it reaches (`encodeURIComponent`,
   `DOMPurify.sanitize`, `textContent`) or a conversion clears it. Built and
   minified bundles are not read; import their source maps or original code.
