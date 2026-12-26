@@ -78,11 +78,21 @@ class InjectionEngine(Engine):
         async def send(point: Dict[str, Any]) -> Dict[str, Any]:
             return await context.http.request(point['method'], point['url'], headers=FORM if point.get('body') is not None else None, body=point.get('body'))
 
+        async def sample(index: int, point: Dict[str, Any]) -> Any:
+            baseline = await send(point)
+            answers = dict(zip(variants, await asyncio.gather(*(send(variants[label][index]) for label in variants))))
+
+            return verdict(baseline, answers, BASE_VALUE)
+
         async def check(index: int, point: Dict[str, Any]) -> None:
             async with semaphore:
-                baseline = await send(point)
-                answers = dict(zip(variants, await asyncio.gather(*(send(variants[label][index]) for label in variants))))
-                hit = verdict(baseline, answers, BASE_VALUE)
+                hit = await sample(index, point)
+
+                if hit is not None and hit[0] == 'boolean':
+                    again = await sample(index, point)
+
+                    if again is None or again[0] != 'boolean':
+                        hit = None
 
             state['checked'] += 1
             await context.progress(self.name, state['checked'], len(base_points))

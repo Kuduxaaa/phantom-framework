@@ -110,6 +110,49 @@ class SqlLab:
         return answer(f'<p>Results for {(query.get("q") or [""])[0]}</p>')
 
 
+class FlakyLab:
+    """
+    `/item?id=` shows a true/false split only the first time the false
+    condition is asked, then answers the same for everything, as a page
+    that varies on its own would. A boolean reading must not survive it.
+    """
+
+    def __init__(self) -> None:
+        self.false_seen = 0
+
+    async def request(self, method: str, url: str, headers=None, body=None, **_) -> dict:
+        from urllib.parse import parse_qs, urlsplit
+
+        value = (parse_qs(urlsplit(url).query, keep_blank_values=True).get('id') or [''])[0]
+
+        if value == "1' AND '1'='2":
+            self.false_seen += 1
+
+            if self.false_seen == 1:
+                return answer('<h1>Not found</h1>')
+
+        return answer('<h1>Widget</h1><p>In stock, ships today</p>')
+
+
+def test_a_one_off_split_is_not_confirmed() -> None:
+    found: list = []
+
+    async def sink(report: FindingReport):
+        found.append(report)
+
+        return len(found)
+
+    context = ScanContext(
+        scan_id=1, base_url='http://lab.test/', config={'http': {'concurrency': 1}},
+        http=FlakyLab(), on_finding=sink,
+        artifacts={'endpoints': ['/item?id={{payload}}'], 'forms': []},
+    )
+
+    asyncio.run(InjectionEngine().run(context))
+
+    assert found == []
+
+
 def test_the_engine_reports_sql_injection_end_to_end() -> None:
     found: list = []
 
