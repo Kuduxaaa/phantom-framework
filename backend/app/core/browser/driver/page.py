@@ -13,7 +13,7 @@ import base64
 import json
 import secrets
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Callable, Literal
 
 from .connection import CDPSession, Connection
 from .errors import (
@@ -45,6 +45,7 @@ class Page:
         viewport_size: Always ``None``: the native window size is never emulated.
         default_timeout: Seconds used when an operation receives no timeout.
         url: The main frame's current URL.
+        moved: Called when the main frame's URL changes, if set.
         closed: Whether the target has been closed or detached.
     """
 
@@ -58,6 +59,7 @@ class Page:
         self.default_timeout = 30.0
         self._main_frame = ""
         self.url = "about:blank"
+        self.moved: Callable[[], None] | None = None
         self._world: int | None = None
         self._world_name = "__" + secrets.token_hex(6)
         self._world_lock = asyncio.Lock()
@@ -91,12 +93,18 @@ class Page:
 
     def _on_frame_navigated(self, params: dict[str, Any]) -> None:
         if params["frame"]["id"] == self._main_frame:
-            self.url = params["frame"]["url"]
             self._world = None  # The isolated world dies with the document.
+            self._move(params["frame"]["url"])
 
     def _on_same_document(self, params: dict[str, Any]) -> None:
         if params["frameId"] == self._main_frame:
-            self.url = params["url"]
+            self._move(params["url"])
+
+    def _move(self, url: str) -> None:
+        changed, self.url = url != self.url, url
+
+        if changed and self.moved is not None:
+            self.moved()
 
     def _on_detached(self, params: dict[str, Any]) -> None:
         if params.get("sessionId") == self.session.session_id:

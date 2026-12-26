@@ -42,6 +42,8 @@ NAME = re.compile(r'^[^\x00-\x1f/\\?#%]{1,64}$')
 
 EVENT = 'browser.updated'
 
+MOVED_SECONDS = 0.2
+
 
 @dataclass
 class Seat:
@@ -154,9 +156,24 @@ class BrowserDriveRuntime:
         self.safety = safety
         self._room: Optional[Room] = None
         self._lock = asyncio.Lock()
+        self._moving: Optional[asyncio.Task] = None
 
     async def announce(self) -> None:
         await self.bus.emit(EVENT, {})
+
+    def _moved(self) -> None:
+        """
+        Tell the live view that a page went to another address, whoever
+        took it there. Moves in quick succession are told once.
+        """
+
+        async def later() -> None:
+            await asyncio.sleep(MOVED_SECONDS)
+            self._moving = None
+            await self.announce()
+
+        if self._moving is None:
+            self._moving = asyncio.create_task(later())
 
     async def room(self, launch: bool = False) -> Room:
         """
@@ -335,6 +352,8 @@ class BrowserDriveRuntime:
             params = {'url': 'about:blank', **({'browserContextId': seat.context_id} if seat.context_id else {})}
             created = await room.connection.send('Target.createTarget', params)
             seat.tab = await Tab.attach(room.connection, created['targetId'])
+
+        seat.tab.page.moved = self._moved
 
         return seat.tab
 

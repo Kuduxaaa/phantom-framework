@@ -7,6 +7,7 @@ and injected code is proven to run (skipped without a browser).
 """
 
 import threading
+import time
 
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -17,6 +18,7 @@ from app.services.browser_drive import clipped
 from tests.agent_support import issue_token
 from tests.annotations_support import target
 from tests.capture_support import start_proxy, stored_flows
+from tests.payloads_support import events
 from tests.test_agent_permissions import call
 from tests.test_research_browser import API, headless  # noqa: F401
 
@@ -206,6 +208,48 @@ def test_accounts_have_sessions_of_their_own(headless) -> None:  # noqa: F811
             assert [item['name'] for item in client.get(f'{base_url}/sessions').json()['sessions']] == ['main', 'Ana', 'Bob']
             assert client.delete(f'{base_url}/sessions/Ana').status_code == 204
             assert client.delete(f'{base_url}/sessions/main').status_code == 409
+
+        finally:
+            client.delete(f'{API}/browser')
+
+
+def test_the_live_view_hears_where_the_user_went(headless) -> None:  # noqa: F811
+    """
+    A page reached by a click inside it is announced, so the address the
+    live view shows is the page on screen.
+    """
+
+    client, _settings = headless
+    client.patch(f'{API}/workspace', json={'name': 'Lab', 'target_domain': '127.0.0.1'})
+    main = f'{API}/browser/sessions/main'
+
+    def address() -> str:
+        return client.get(f'{API}/browser/sessions').json()['sessions'][0]['url']
+
+    with shop() as base:
+        start_proxy(client)
+
+        try:
+            client.post(f'{API}/browser')
+            client.post(f'{main}/control', json={'holder': 'user'})
+            client.post(f'{main}/open', json={'url': f'{base}/echo?q=<a href=/next style=position:fixed;inset:0>Next</a>'})
+            time.sleep(0.6)
+
+            subscription = client.app.state.container.bus.subscribe()
+
+            assert client.post(f'{main}/input', json={'kind': 'click', 'x': 0.5, 'y': 0.5}).status_code == 204
+            deadline = time.monotonic() + 8
+
+            while address() != f'{base}/next' and time.monotonic() < deadline:
+                time.sleep(0.05)
+
+            assert address() == f'{base}/next'
+            time.sleep(0.6)
+
+            heard = [event for event in events(client, subscription) if event['type'] == 'browser.updated']
+            subscription.close()
+
+            assert len(heard) == 1
 
         finally:
             client.delete(f'{API}/browser')

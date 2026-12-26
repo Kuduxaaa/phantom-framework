@@ -18,6 +18,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Proxy
 
+- **The research browser's address bar follows you.** Clicking a link or sending a form inside the page now updates the address; before, it kept showing the last one you had typed.
 - **Emoji, dictation and input methods type into the page of the research browser.** Such text used to end up in Phantom's address bar.
 - **A notice keeps its shape while it closes** instead of collapsing to one letter per line.
 - **A second scan no longer reports public pages as leaked personal data.** The access check read back its own earlier requests as if they were yours, so a public page showing an email address could be recorded as served without signing in. It now ignores what it sent, and an address printed on a sign-in form is not treated as someone's data.
