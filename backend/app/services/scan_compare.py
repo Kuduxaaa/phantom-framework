@@ -140,12 +140,14 @@ class ScanCompareService(ScanService):
     async def rerun(self, scan_id: int, headers: Optional[Dict[str, str]] = None) -> ScanRead:
         """
         Queue the same scan again, checked like a new one. `headers`
-        replaces the extra headers it had.
+        replaces the extra headers it had. A scan from before menus could
+        be opened has no say on them, so it gets the choice a new scan does.
         """
 
         scan = await self.get(scan_id)
         config = dict(scan.config or {})
         url = config.pop('url', None)
+        config['crawl'] = {'menus': True, **(config.get('crawl') or {})}
 
         if headers is not None:
             config['http'] = {**(config.get('http') or {}), 'headers': headers}

@@ -6,9 +6,14 @@ same checks, and the diagnostics document carries the configuration,
 summary and log.
 """
 
+import asyncio
+
+from types import SimpleNamespace
+
 from fastapi.testclient import TestClient
 
 from app.models import Scan, ScanStatus, ScanType
+from app.services.scan_compare import ScanCompareService
 from tests.annotations_support import target, workspace_url
 
 
@@ -118,3 +123,27 @@ def test_an_issue_recorded_again_is_still_present_not_new(client: TestClient, wo
     compared = client.get(f'{workspace_url()}/scans/{second}/compare').json()
 
     assert compared['new'] == [] and [item['title'] for item in compared['persisting']] == ['Reflected XSS'] and compared['gone'] == []
+
+
+def test_a_rerun_of_a_scan_older_than_menus_opens_them() -> None:
+    """
+    A saved scan that never had the setting opens menus like a new scan; one
+    that had it off keeps it off.
+    """
+
+    queued = []
+
+    class Service(ScanCompareService):
+        def __init__(self, crawl: dict) -> None:
+            self.crawl = crawl
+
+        async def get(self, _scan_id: int):
+            return SimpleNamespace(target_id=1, config={'url': 'http://127.0.0.1/', 'crawl': self.crawl})
+
+        async def create(self, payload):
+            queued.append(payload.config.crawl)
+
+    for crawl in ({'depth': 2}, {'depth': 2, 'menus': False}):
+        asyncio.run(Service(crawl).rerun(1))
+
+    assert [(crawl.depth, crawl.menus) for crawl in queued] == [(2, True), (2, False)]

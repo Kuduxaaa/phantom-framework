@@ -289,7 +289,8 @@ finished:
   retest before closing a finding). Each opens its finding when there is
   one. Scans from before this was kept compare by the findings they
   created (`GET /scans/{id}/compare?other_id=`).
-- **Run again** queues the same scan again with the same start URL and
+- **Run again** (a scan from before `crawl.menus` existed also opens menus)
+  queues the same scan again with the same start URL and
   settings. A scan that had extra headers asks first, with the old values
   filled in, because a token among them may have expired; an emptied one is
   left out. Scope, the engagement rules and the emergency stop are
