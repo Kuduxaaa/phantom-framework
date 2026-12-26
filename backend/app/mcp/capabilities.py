@@ -1085,6 +1085,14 @@ CAPABILITIES: Tuple[Capability, ...] = (
         notes  = (('mcp', 'agents read remediation_due, overdue and risk_accepted on findings; accepting or revoking a risk is the user\'s decision'),),
     ),
     Capability(
+        name   = 'CVE library',
+        rest   = ('GET /cves', 'GET /cves/library', 'POST /cves/library'),
+        gui    = ('cvesApi.search', 'cvesApi.status', 'cvesApi.update'),
+        tests  = ('test_cve_library.py',),
+        policy = 'A local copy of CISA KEV and EPSS, read offline; only the user updates it, and a failed update leaves it unchanged',
+        notes  = (('mcp', 'not exposed: agents read the finding'),),
+    ),
+    Capability(
         name   = 'CVE enrichment',
         rest   = ('GET /findings/{finding_id}/cve',),
         gui    = ('findingsApi.cve',),

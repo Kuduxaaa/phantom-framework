@@ -23,6 +23,8 @@ const settings = {
     webhooksSub:   'Webhooks, issue trackers',
     scans:         'Scans',
     scansSub:      'Defaults for new scans',
+    cves:          'CVE library',
+    cvesSub:       'Exploited vulnerabilities',
     environments:  'Execution environments',
     environmentsSub: 'Scan workers in other networks',
     privacy:       'Privacy',
@@ -272,6 +274,19 @@ const settings = {
     lead:  'What a new scan starts from: the form opens with these values, and a scan started through the API or by an agent without its own configuration uses them.',
   },
 
+  cves: {
+    title:    'CVE library',
+    lead:     'Known exploited vulnerabilities from CISA with EPSS scores, kept here for offline use.',
+    empty:    'Nothing here yet. The download is a few megabytes.',
+    download: 'Download',
+    update:   'Update',
+    updating: 'Updating…',
+    updated:  'CVE library updated',
+    search:   'CVE, vendor or product',
+    state:    'Updated {when} · {exploited} exploited · {scored} scored',
+    none:     'Nothing matches',
+    unlisted: 'Not known to be exploited',
+  },
   environments: {
     title:    'Execution environments',
     lead:     'Run scans from another network, such as a client lab. A worker you approve checks every request against your scope and the networks you list, and reports back here.',

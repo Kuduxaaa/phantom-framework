@@ -45,7 +45,7 @@ actions in Assets › Discover stay for work across the whole inventory.
 ### INTEL — Unified vulnerability intelligence [P1]
 
 - [ ] One data model for CVE, CWE, CISA KEV, OSV and EPSS, with the source and date of every value. Per-finding lookups of NVD, EPSS and KEV exist today and move onto it.
-- [ ] Keep a local copy that updates on the user's terms and works offline, showing how old it is.
+- [x] Keep a local copy of KEV and EPSS that updates on the user's terms and works offline, showing how old it is.
 - [ ] Vulnerable vendors: vendors, products and affected versions, matched to the technologies and assets found in a vault.
 - [ ] Read dependencies from lock files and SBOMs of a reviewed source and match them through OSV.
 - [ ] Let the scanner use the model: choose checks by detected product and version, and order work by known exploitation and EPSS.

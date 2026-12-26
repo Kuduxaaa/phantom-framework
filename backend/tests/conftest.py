@@ -131,6 +131,7 @@ def settings(tmp_path: Path, database_url: str) -> Settings:
         CONFIG_KEY_FILE = tmp_path / 'config.key',
         FILES_DIR       = tmp_path / 'files',
         PLUGINS_DIR     = tmp_path / 'plugins',
+        INTEL_DIR       = tmp_path / 'intel',
         AGENT_APPROVALS = 'allowed',
     )
 

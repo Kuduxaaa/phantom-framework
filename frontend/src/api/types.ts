@@ -678,6 +678,28 @@ export interface CveMetric {
   source:   string | null
 }
 
+export interface CveLibrary {
+  updated_at: string | null
+  exploited:  number
+  scored:     number
+  kev_date:   string | null
+  epss_date:  string | null
+}
+
+export interface CveEntry {
+  cve_id:     string
+  exploited:  boolean
+  date_added: string | null
+  due_date:   string | null
+  ransomware: string | null
+  vendor:     string | null
+  product:    string | null
+  name:       string | null
+  action:     string | null
+  epss:       number | null
+  percentile: number | null
+}
+
 export interface CveData {
   cve_id:     string
   nvd:        { cvss_v40: CveMetric | null; cvss_v31: CveMetric | null; published: string | null; status: string | null; description: string | null } | null

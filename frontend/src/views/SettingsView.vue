@@ -24,6 +24,7 @@ import PSettingsDiagnostics from '@/components/settings/PSettingsDiagnostics.vue
 import PSettingsUsage from '@/components/settings/PSettingsUsage.vue'
 import PSettingsEnvironments from '@/components/settings/PSettingsEnvironments.vue'
 import PSettingsScanDefaults from '@/components/settings/PSettingsScanDefaults.vue'
+import PSettingsCves from '@/components/settings/PSettingsCves.vue'
 import PSettingsPrograms from '@/components/settings/PSettingsPrograms.vue'
 import PSettingsPlugins from '@/components/settings/PSettingsPlugins.vue'
 import PPluginPublishers from '@/components/settings/PPluginPublishers.vue'
@@ -101,6 +102,19 @@ watch(() => route.query, (query) => {
       <div class="p-page__body">
         <PSettingsDiagnostics />
         <PSettingsUsage />
+      </div>
+    </div>
+
+    <div v-else-if="place.section === 'cves'" class="p-page p-settings-page">
+      <header class="p-page__head">
+        <div class="p-settings-head">
+          <h1>{{ t('settings.cves.title') }}</h1>
+          <p>{{ t('settings.cves.lead') }}</p>
+        </div>
+      </header>
+
+      <div class="p-page__body">
+        <PSettingsCves />
       </div>
     </div>
 

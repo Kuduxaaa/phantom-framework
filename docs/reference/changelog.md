@@ -742,6 +742,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Findings and reports
 
+- **A CVE library that works offline.** Settings › CVE library keeps CISA's exploited vulnerabilities and every EPSS score on this machine, searchable by CVE, vendor or product. A finding's CVE data falls back to it without a connection.
 - **Results of code scanners import properly.** A SARIF file from CodeQL, Semgrep or another static analyser keeps the file and line, the severity of its rule, the snippet and the data flow. These findings start as tentative, and suppressed results stay out.
 - CVSS v3.1 and v4.0, CVE enrichment (NVD, EPSS, CISA KEV), OWASP Top
   10:2021 and PCI DSS 6.2.4 references from the CWE.

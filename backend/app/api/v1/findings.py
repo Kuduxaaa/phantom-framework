@@ -20,6 +20,7 @@ from app.services.finding_requests import FindingRequestService
 from app.services.finding_retest import FindingRetestService, RetestResult
 from app.services.finding_transfer import FindingTransferService
 from app.services.cve_enrichment import CveEnrichmentService
+from app.services.cve_library import CveLibrary
 from app.services.finding_bundle import FindingBundleService
 from app.services.regression_gate import GateResult, RegressionGate
 
@@ -255,7 +256,7 @@ async def finding_cve(finding_id: int, session: SessionDep, container: Container
     for a day; shown beside the finding's own score, never replacing it.
     """
 
-    return await CveEnrichmentService(session, container.bus, getattr(container, 'cve_transport', None)).enrichment(finding_id, refresh)
+    return await CveEnrichmentService(session, container.bus, getattr(container, 'cve_transport', None), CveLibrary(container.settings.INTEL_DIR)).enrichment(finding_id, refresh)
 
 
 @router.get('/{finding_id}/history', response_model=List[FindingEventRead])

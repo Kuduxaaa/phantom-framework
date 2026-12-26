@@ -100,7 +100,9 @@ This data describes the CVE, not your finding: it never replaces the
 finding's score or severity, and a finding without a CVE gets none. It
 is read once a day and kept per CVE, so findings that name the same CVE
 share it. **Refresh** reads it again. If one source cannot be reached,
-the others are still shown and the missing one is named. Fetching is
+the others are still shown and the missing one is named; EPSS and KEV then
+come from the local copy in **Settings › CVE library**, once you downloaded
+it. Fetching is
 for you only; agents see what was already read
 (`GET /findings/{id}/cve?refresh=`).
 

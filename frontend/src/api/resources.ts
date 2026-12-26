@@ -66,7 +66,7 @@ import type {
   PayloadItemPage, PayloadNormalizeInput, PayloadSelection,
 } from './payloadTypes'
 import type {
-  EngineInfo, ScanConfig, Finding, FindingInput, DuplicateGroup, ExportReview, FindingChange, FindingRetest, ScanComparison, ScanSchedule, AppNotification, QuietHours, TemplateRepository, RepositoryPending, CveData, SignatureRevision, FindingImportInput, FindingImportResult, FindingPatch, FindingRequestItem, FlowDetail, FlowSummary, HostSummary,
+  EngineInfo, ScanConfig, Finding, FindingInput, DuplicateGroup, ExportReview, FindingChange, FindingRetest, ScanComparison, ScanSchedule, AppNotification, QuietHours, TemplateRepository, RepositoryPending, CveData, CveEntry, CveLibrary, SignatureRevision, FindingImportInput, FindingImportResult, FindingPatch, FindingRequestItem, FlowDetail, FlowSummary, HostSummary,
   InterceptEdit, InterceptItemDetail, InterceptReleased, InterceptRule, InterceptState, ProxySettings,
   ProxySettingsInput, RedactionSettings, RedactionSettingsInput, UpstreamTls, UpstreamTlsInput, ProxyStatus, McpSwitch,
   ReplayInput, Scan, ScanDetail, ScanInput, Signature, SignatureBulkAction,
@@ -282,6 +282,12 @@ export const targetsApi = {
   update: (id: number, input: TargetPatch) =>
     http.patch<Target>(`/targets/${id}`, input),
   remove: (id: number) => http.delete(`/targets/${id}`),
+}
+
+export const cvesApi = {
+  search: (q: string) => http.get<CveEntry[]>('/cves', q ? { q } : {}),
+  status: () => http.get<CveLibrary>('/cves/library'),
+  update: () => http.post<CveLibrary>('/cves/library'),
 }
 
 export const findingsApi = {
