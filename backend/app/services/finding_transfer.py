@@ -17,9 +17,10 @@ the same counts without saving.
 import asyncio
 import json
 
+from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 from urllib.parse import urlsplit
 
 from pydantic import ValidationError
@@ -28,12 +29,13 @@ from sqlalchemy import select
 from app.config import settings
 from app.core.agents.context import in_agent_call
 from app.core.exceptions import ConflictError, InvalidStateError, InvalidValueError, PermissionDeniedError
-from app.core.findings.dedupe import duplicate_key
+from app.core.findings.dedupe import DuplicateKey, duplicate_key
 from app.core.findings.formats import from_csv, from_json, from_sarif, to_csv, to_json, to_sarif
 from app.core.findings.formats.sarif import fingerprint as sarif_fingerprint
 from app.core.findings.formats.scanners import ADAPTERS
 from app.core.findings.formats.source import read_source
 from app.core.findings.normalize import CONFIDENCE
+from app.core.findings.remediation import CLOSED
 from app.core.redaction import redact_data, redact_text
 from app.core.redaction.spans import find_secrets
 from app.core.redaction.policy import EXPORT_SETTING, export_decision
@@ -50,6 +52,8 @@ from app.services.version_check import version_rows
 
 
 TEXTS = ('title', 'description', 'remediation', 'poc', 'affected_url', 'affected_parameter', 'assignee')
+
+SEVERITIES = [item.value for item in reversed(Severity)]
 
 MEDIA = {'json': 'application/json', 'csv': 'text/csv; charset=utf-8', 'sarif': 'application/sarif+json'}
 
@@ -431,13 +435,20 @@ class FindingTransferService(FindingService):
                 raise InvalidValueError('The default target is not in this workspace', details={'field': 'target_id'})
 
         workspace = await current_workspace(self.session)
-        known = {
-            duplicate_key(item.target_id, None, item.title, item.affected_url, item.affected_parameter)
-            for item in await self.findings.list_all(FindingFilter())
-        }
+        known: Set[DuplicateKey] = set()
+        standing: Set[DuplicateKey] = set()
+
+        for item in await self.findings.list_all(FindingFilter()):
+            identity = duplicate_key(item.target_id, None, item.title, item.affected_url, item.affected_parameter)
+            known.add(identity)
+
+            if FindingStatus(item.status) != FindingStatus.RESOLVED:
+                standing.add(identity)
+
         errors: List[ImportRowError] = []
         preview: List[ImportPreview] = []
         fresh: List[Dict[str, Any]] = []
+        unknown: List[ImportPreview] = []
         existing = 0
 
         for number, row in enumerate(rows, start=1):
@@ -464,8 +475,14 @@ class FindingTransferService(FindingService):
                 known.add(identity)
                 fresh.append(values)
 
+            shown = ImportPreview(row=number, title=values['title'][:200], severity=values['severity'], target=target.identifier, existing=seen, returned=seen and identity not in standing)
+
+            if identity not in standing and values['status'] not in CLOSED and values['status'] != FindingStatus.SUSPECTED:
+                standing.add(identity)
+                unknown.append(shown)
+
             if len(preview) < 50:
-                preview.append(ImportPreview(row=number, title=values['title'][:200], severity=values['severity'], target=target.identifier, existing=seen))
+                preview.append(shown)
 
         if not dry_run and fresh:
             for values in fresh:
@@ -482,5 +499,7 @@ class FindingTransferService(FindingService):
             errors      = errors[:100],
             error_count = len(errors),
             preview     = preview,
+            fresh       = sorted(unknown, key=lambda item: SEVERITIES.index(item.severity))[:100],
+            fresh_by_severity = dict(Counter(item.severity for item in unknown)),
             dry_run     = dry_run,
         )

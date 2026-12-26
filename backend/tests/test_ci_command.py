@@ -28,8 +28,11 @@ def results(client: TestClient, workspace: dict, tmp_path: Path, monkeypatch: py
     A results file, with the command wired to the test application.
     """
 
-    def ask(_phantom, path: str, body=None):
-        answer = client.post(f'/api/v1{path}', json=body) if body is not None else client.get(f'/api/v1{path}')
+    def ask(_phantom, path: str, body=None, archive=None):
+        if archive is not None:
+            answer = client.post(f'/api/v1{path}', files={'file': ('source.zip', archive)})
+        else:
+            answer = client.post(f'/api/v1{path}', json=body) if body is not None else client.get(f'/api/v1{path}')
 
         if answer.status_code >= 400:
             raise command.CannotRun(command.reason(answer.content))
@@ -59,6 +62,53 @@ def test_the_build_fails_only_once_the_results_are_saved(results: Path, capsys: 
     assert '1 open finding(s) at high or above' in printed
     assert not any(text.startswith('::') for text in printed.splitlines())
     assert command.main(['--fail-on', 'critical']) == command.PASSED
+
+
+def test_a_pull_request_fails_only_on_what_it_adds(client: TestClient, results: Path, capsys: pytest.CaptureFixture) -> None:
+    arguments = [str(results), '--target', '127.0.0.1', '--fail-on', 'high']
+    new_only = [*arguments, '--new-only']
+
+    assert [command.main(new_only), command.main(new_only)] == [command.FAILED, command.FAILED]
+    assert '1 new finding(s) at high or above' in capsys.readouterr().out
+    assert command.main([str(results), '--target', '127.0.0.1', '--fail-on', 'critical', '--new-only']) == command.PASSED
+
+    command.main([*arguments, '--save'])
+
+    assert command.main(new_only) == command.PASSED
+
+    known, = client.get('/api/v1/findings').json()
+    move = lambda state: client.patch(f'/api/v1/findings/{known["id"]}', json={'status': state}).raise_for_status()
+    move('false_positive')
+
+    assert command.main(new_only) == command.PASSED
+
+    move('new')
+    move('resolved')
+    capsys.readouterr()
+
+    assert command.main(new_only) == command.FAILED
+    assert '(was resolved, is back)' in capsys.readouterr().out
+
+    for wrong in (['--new-only'], [*new_only, '--save'], [str(results), '--new-only']):
+        with pytest.raises(SystemExit) as stopped:
+            command.main(wrong)
+
+        assert stopped.value.code == command.BROKEN
+
+
+def test_the_code_of_a_folder_is_checked(client: TestClient, results: Path, tmp_path: Path, capsys: pytest.CaptureFixture) -> None:
+    project = tmp_path / 'project'
+    (project / 'node_modules').mkdir(parents=True)
+    (project / 'node_modules' / 'x.py').write_text('x = 1', encoding='utf-8')
+    (project / 'item.php').write_text("<?php\n$db->query('SELECT 1 WHERE id = ' . $_GET['id']);\n", encoding='utf-8')
+    arguments = ['--source', str(project), '--target', '127.0.0.1', '--fail-on', 'high', '--new-only']
+
+    assert command.main(arguments) == command.FAILED
+    printed = capsys.readouterr().out
+
+    assert '[high] SQL injection in source code' in printed and '1 files checked' in printed
+    assert client.get('/api/v1/findings').json() == []
+    assert command.main(['--source', str(project), '--fail-on', 'high']) == command.BROKEN
 
 
 def test_a_check_that_cannot_run_is_not_a_pass(results: Path, capsys: pytest.CaptureFixture) -> None:

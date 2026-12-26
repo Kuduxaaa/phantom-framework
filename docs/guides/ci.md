@@ -30,6 +30,24 @@ policy. `--target` names the target of results that name none, such as source
 code results. Leave the file out to check the policy alone. The sections below
 show the requests behind it.
 
+### Pull requests: new findings only
+
+```bash
+python ci/phantom_ci.py --source . --target app.example.com --new-only --fail-on high
+```
+
+`--new-only` fails the build only on what its results add to what Phantom
+already knows, or on a finding that was resolved and is back. It records
+nothing, so a build keeps failing until the code is fixed. Record the results
+of the main branch with `--save`; pull requests are compared with those. A
+code result of another tool is known by its file and line, so one that moved
+to another line counts as new.
+
+`--source` checks the code of a folder: secrets, unsafe use of input in Python
+and PHP, and vulnerable libraries ([what is checked](./findings.md#source-code)).
+It sends the files Git tracks to your Phantom as a zip of at most 30 MiB.
+Together with a results file, both are judged.
+
 ## Sending results
 
 Import SARIF 2.1.0 (most scanners write it), Nuclei or ZAP reports, JSON

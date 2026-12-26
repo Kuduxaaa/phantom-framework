@@ -1655,6 +1655,8 @@ export interface FindingImportResult {
   errors?: ImportRowError[]
   error_count?: number
   preview?: app__schemas__finding_transfer__ImportPreview[]
+  fresh?: app__schemas__finding_transfer__ImportPreview[]
+  fresh_by_severity?: Record<string, number>
   notes?: string[]
   dry_run: boolean
 }
@@ -5497,6 +5499,7 @@ export interface app__schemas__finding_transfer__ImportPreview {
   severity: string
   target: string
   existing?: boolean
+  returned?: boolean
 }
 
 export interface app__schemas__intruder__attack__PositionRead {

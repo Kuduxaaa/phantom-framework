@@ -58,9 +58,10 @@ actions in Assets › Discover stay for work across the whole inventory.
 ### CI — CI integrator [P2]
 
 - [x] Send results and check the policy from any CI system through one command.
-- [ ] Start code review, static and dynamic checks from that command.
+- [x] Check source code from that command.
+- [ ] Start a model's code review and dynamic checks from that command.
 - [x] Fail a build by severity, overdue fixes or known exploited vulnerabilities.
-- [ ] Fail a build on new findings only.
+- [x] Fail a build on new findings only.
 - [x] Export SARIF, and compare with a baseline so accepted findings do not return. — SARIF export carries a stable `partialFingerprints` per finding (source, URL without query values, parameter, weakness class); `GET /findings/export?format=sarif&baseline_scan_id=<id>` marks each result `new` or `unchanged` against that earlier scan, so a CI gate fails only on new findings. Tools like GitHub code scanning track a finding across runs by the fingerprint (`app/core/findings/formats/sarif.py`, `app/services/finding_transfer.py`, `test_sarif_baseline.py`, `test_finding_transfer.py`).
 - [ ] Use narrow, expiring tokens for CI, limited to one vault and its scope.
 
