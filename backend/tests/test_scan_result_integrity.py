@@ -3,12 +3,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 from urllib.parse import urlsplit
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
 from app.core.events import InMemoryEventBus
 from app.core.scan_coverage import RequestCoverage, scan_coverage
 from app.core.scope import ScopePolicy
+from app.core.sessions.cookies import SessionCookies
 from app.core.sessions.profile import JarCookie, ProfileValues
 from app.engines.http import ScopedHTTPClient
 from app.runtime.scan_traffic import ScanTraffic
@@ -21,6 +23,16 @@ def coverage_site():
             path = urlsplit(self.path).path
             if path == '/rotate':
                 self.redirect('/members/preferences', cookie='fixture_session=valid; Path=/')
+                return
+            if path == '/expire':
+                self.redirect('/catalog', cookie='fixture_session=; Max-Age=0; Path=/')
+                return
+            if path == '/set-scoped':
+                self.send_response(200)
+                self.send_header('Set-Cookie', 'fixture_session=scoped; Path=/catalog')
+                self.send_header('Set-Cookie', 'secret=secure; Secure; Path=/')
+                self.send_header('Set-Cookie', 'theme=blue; Path=/')
+                self.end_headers()
                 return
             if path == '/private' or (path.startswith('/members/') and self.headers.get('Cookie') != 'fixture_session=valid'):
                 self.redirect('/account')
@@ -142,10 +154,7 @@ def test_saved_session_controls_which_post_forms_are_discovered(client: TestClie
     assert not any(urlsplit(row['url']).path in ('/members/save', '/logout') for row in requests)
 
 
-@pytest.mark.parametrize('saved_cookie', [
-    False,
-    pytest.param(True, marks=pytest.mark.xfail(strict=True, reason='The saved Cookie header overrides the server-rotated cookie on the next hop')),
-])
+@pytest.mark.parametrize('saved_cookie', [False, True])
 async def test_cookie_rotated_on_redirect_is_used_on_the_next_get(coverage_site: str, saved_cookie: bool):
     profile = ProfileValues(cookies=(JarCookie(name='fixture_session', value='stale', domain='127.0.0.1'),)) if saved_cookie else None
     cookies_by_path = {}
@@ -160,9 +169,92 @@ async def test_cookie_rotated_on_redirect_is_used_on_the_next_get(coverage_site:
     finally:
         await client.close()
 
+    assert cookies_by_path['/rotate'] == ('fixture_session=stale' if saved_cookie else None)
     assert cookies_by_path['/members/preferences'] == 'fixture_session=valid'
     assert response['status_code'] == 200
     assert urlsplit(response['url']).path == '/members/preferences'
+
+
+@pytest.mark.parametrize('source', ['profile', 'profile_header', 'default_header'])
+async def test_cookie_updates_expiration_and_session_isolation(coverage_site: str, source: str):
+    saved = 'fixture_session=stale'
+    profile = ProfileValues(cookies=(JarCookie('fixture_session', 'stale', '127.0.0.1', host_only=True),))
+    if source == 'profile_header':
+        profile = ProfileValues(headers=(('cOoKiE', saved),))
+    if source == 'default_header':
+        profile = None
+    defaults = {'Cookie': saved} if profile is None else {}
+    policy = ScopePolicy.from_rules({'in': ['127.0.0.1']})
+    seen = []
+
+    async def observe(exchange):
+        seen.append([value for name, value in exchange['headers'] if name.lower() == 'cookie'])
+
+    client = ScopedHTTPClient(policy, start=coverage_site, headers=defaults, profile=profile, follow_redirects=True, recorder=observe)
+    try:
+        await client.request('GET', f'{coverage_site}/rotate')
+        await client.request('GET', f'{coverage_site}/members/details')
+        await client.request('GET', f'{coverage_site}/expire')
+        await client.request('GET', f'{coverage_site}/catalog')
+        assert seen == [[saved], ['fixture_session=valid'], ['fixture_session=valid'], ['fixture_session=valid'], [], []]
+        client.profile = ProfileValues(cookies=(JarCookie('fixture_session', 'renewed', '127.0.0.1'),))
+        await client.request('GET', f'{coverage_site}/catalog')
+        assert seen[-1] == ['fixture_session=renewed']
+    finally:
+        await client.close()
+
+    other = ScopedHTTPClient(policy, headers=defaults, profile=profile, recorder=observe)
+    try:
+        await other.request('GET', f'{coverage_site}/catalog')
+        assert seen[-1] == [saved]
+    finally:
+        await other.close()
+
+
+async def test_cookie_paths_and_multiple_set_cookie_headers(coverage_site: str):
+    profile = ProfileValues(cookies=(JarCookie('fixture_session', 'initial', '127.0.0.1'),))
+    seen = []
+
+    async def observe(exchange):
+        seen.append([value for name, value in exchange['headers'] if name.lower() == 'cookie'])
+
+    client = ScopedHTTPClient(ScopePolicy.from_rules({'in': ['127.0.0.1']}), profile=profile, recorder=observe)
+    try:
+        await client.request('GET', f'{coverage_site}/set-scoped')
+        await client.request('GET', f'{coverage_site}/catalog', headers={'Cookie': 'extra=x; theme=old'})
+        await client.request('GET', f'{coverage_site}/catalogue')
+    finally:
+        await client.close()
+
+    assert seen == [
+        ['fixture_session=initial'],
+        ['extra=x; fixture_session=scoped; fixture_session=initial; theme=blue'],
+        ['fixture_session=initial; theme=blue'],
+    ]
+
+
+def test_host_only_and_domain_cookies_keep_their_scope_across_rotation():
+    jar = SessionCookies()
+    jar.seed('app.test', 'private=one', ProfileValues(cookies=(JarCookie('shared', 'two', '.app.test'),)))
+    sign = jar.for_request({})
+    parent = httpx.Request('GET', 'https://app.test/')
+    child = httpx.Request('GET', 'https://child.app.test/', headers={'Cookie': 'private=one'})
+    assert sign(parent).headers['cookie'] == 'private=one; shared=two'
+    assert sign(child).headers['cookie'] == 'shared=two'
+    jar.extract_cookies(httpx.Response(200, request=parent, headers={'Set-Cookie': 'shared=three; Domain=app.test; Path=/'}))
+    assert sign(child).headers['cookie'] == 'shared=three'
+    jar.extract_cookies(httpx.Response(200, request=parent, headers={'Set-Cookie': 'shared=; Domain=.app.test; Path=/; Max-Age=0'}))
+    assert 'cookie' not in sign(child).headers
+    assert sign(parent).headers['cookie'] == 'private=one'
+
+
+@pytest.mark.parametrize('host', ['localhost', '[::1]'])
+def test_loopback_cookie_header_is_scoped_to_the_initial_host(host: str):
+    jar = SessionCookies()
+    jar.seed(urlsplit(f'http://{host}/').hostname, 'private=one', None)
+    sign = jar.for_request({})
+    assert sign(httpx.Request('GET', f'http://{host}/')).headers['cookie'] == 'private=one'
+    assert 'cookie' not in sign(httpx.Request('GET', 'http://127.0.0.1/')).headers
 
 
 def test_repeats_status_counts_and_auth_evidence_are_independent():

@@ -21,6 +21,7 @@ from typing import Any, Dict, Optional
 
 import httpx
 
+from app.core.sessions.cookies import SessionCookies
 from app.core.tls import DEFAULT_POLICY, UpstreamTLSPolicy, insecure_context, scheme_mismatch_message, tls_failure_message
 from app.core.upstream_proxy import current_upstream
 from app.core.upstream_transport import upstream_transport
@@ -79,11 +80,13 @@ class HTTPClient:
         headers:          Optional[Dict[str, str]] = None,
         max_body:         int = DEFAULT_MAX_BODY,
         tls:              UpstreamTLSPolicy = DEFAULT_POLICY,
+        session_cookies:  Optional[SessionCookies] = None,
     ):
         self.timeout = timeout
         self.follow_redirects = follow_redirects
         self.max_body = max_body
         self.tls = tls
+        self.session_cookies = session_cookies
         self.tls_failures: Dict[str, str] = {}
 
         self._options: Dict[str, Any] = {
@@ -92,6 +95,7 @@ class HTTPClient:
             'proxy':            proxy,
             'trust_env':        False,
             'headers':          headers or {},
+            'cookies':          session_cookies.jar if session_cookies is not None else None,
             'limits':           httpx.Limits(max_connections=100, max_keepalive_connections=20),
             'event_hooks':      {'request': [send_as_typed]},
         }
@@ -185,6 +189,8 @@ class HTTPClient:
 
         try:
             options = {} if follow is None else {'follow_redirects': follow}
+            if self.session_cookies is not None:
+                options['auth'] = self.session_cookies.for_request(headers or {})
 
             async with self._client_for(url).stream(method, url, headers=headers, content=body, extensions=as_typed(url), **options) as response:
                 chunks = []

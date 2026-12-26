@@ -17,7 +17,8 @@ from urllib.parse import urljoin, urlsplit
 
 from app.core.pacing import Pace
 from app.core.scanners.http_client import HTTPClient
-from app.core.sessions.profile import ProfileValues, apply_profile
+from app.core.sessions.cookies import SessionCookies
+from app.core.sessions.profile import ProfileValues
 from app.core.scope import ScopePolicy, extract_host
 from app.core.scope_resolve import resolved_refusal
 from app.core.sign_out import signs_out
@@ -136,10 +137,13 @@ class ScopedHTTPClient(HTTPClient):
         start:            Optional[str] = None,
         **kwargs:         Any,
     ):
-        super().__init__(follow_redirects=False, **kwargs)
+        defaults = dict(kwargs.pop('headers', None) or {})
+        self._initial_cookie = _header(defaults, 'cookie') or ''
+        self.default_headers = {k: v for k, v in defaults.items() if k.lower() != 'cookie'}
+        self._cookie_host = urlsplit(start).hostname if start else None
+        super().__init__(follow_redirects=False, headers=self.default_headers, session_cookies=SessionCookies(), **kwargs)
 
         self.recorder = recorder
-        self.default_headers: Dict[str, str] = dict(kwargs.get('headers') or {})
 
         self.policy = policy
         self.follow = follow_redirects
@@ -151,7 +155,7 @@ class ScopedHTTPClient(HTTPClient):
         self.stopped: Optional[ScanStopped] = None
         self.refusal: Optional[str] = None
         self.blocked_hosts: Set[str] = set()
-        self.with_session = profile is not None or any(name.lower() in ('authorization', 'cookie') for name in self.default_headers)
+        self.with_session = profile is not None or any(name.lower() in ('authorization', 'cookie') for name in defaults)
         self.auth_streak = 0
         self.avoid: Set[str] = set()
         self.spared: Set[str] = set()
@@ -172,20 +176,29 @@ class ScopedHTTPClient(HTTPClient):
 
         return response
 
+    @property
+    def profile(self) -> Optional[ProfileValues]:
+        return self._profile
+
+    @profile.setter
+    def profile(self, value: Optional[ProfileValues]) -> None:
+        self._profile = value
+        self._seed_cookies = True
+
     def _signed(self, url: str, headers: Optional[Dict[str, str]]) -> Optional[Dict[str, str]]:
-        """
-        The request's headers with the session account applied on top of
-        the scan's own headers.
-        """
+        """Seed once per account, then let the server update the working jar."""
+        if self._seed_cookies:
+            self._cookie_host = self._cookie_host or urlsplit(url).hostname or ''
+            self.session_cookies.seed(self._cookie_host, self._initial_cookie, self.profile)
+            self._seed_cookies = False
 
         if self.profile is None:
             return headers
 
-        parts = urlsplit(url)
-        merged = {**self.default_headers, **(headers or {})}
-        signed = apply_profile(list(merged.items()), parts.hostname or '', parts.path or '/', self.profile)
-
-        return dict(signed)
+        replaced = {k.lower() for k, _ in self.profile.headers}
+        signed = {k: v for k, v in (headers or {}).items() if k.lower() not in replaced}
+        signed.update((k, v) for k, v in self.profile.headers if k.lower() != 'cookie')
+        return signed
 
     def _watch_session(self, status: Optional[int]) -> None:
         """
