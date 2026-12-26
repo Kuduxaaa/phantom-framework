@@ -716,6 +716,8 @@ class Page:
                 self.report(SQL, self.value(*arguments[0], env), line, name)
             elif name == 'createtemplate' and arguments:
                 self.report(TEMPLATE, self.value(*arguments[0], env), line, name)
+            elif name in ('display', 'fetch') and arguments and re.match(r'\s*(?:string|eval):', self.lead(*arguments[0]), re.I):
+                self.report(TEMPLATE, self.value(*arguments[0], env), line, name)
 
             return
 
