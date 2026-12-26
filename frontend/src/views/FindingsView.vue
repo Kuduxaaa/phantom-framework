@@ -244,7 +244,7 @@ function record(): void {
   </PMainPanel>
 
   <PFindingInspector :fill="crowded" />
-  <PFindingImport v-model:open="importOpen" :run="transfer.importText" @done="(created) => { ui.notify(`Imported ${created} ${created === 1 ? 'finding' : 'findings'}`); findings.load() }" />
+  <PFindingImport v-model:open="importOpen" :run="transfer.importText" :source="transfer.checkSource" @done="(created) => { ui.notify(`Imported ${created} ${created === 1 ? 'finding' : 'findings'}`); findings.load() }" />
   <PFindingDuplicates v-model:open="duplicatesOpen" :groups="duplicateGroups" @changed="loadDuplicates" />
 </template>
 

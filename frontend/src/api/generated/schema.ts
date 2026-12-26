@@ -579,6 +579,10 @@ export interface BodyStoreVerify {
   orphans_removed: number
 }
 
+export interface Body_check_source_api_v1_findings_source_post {
+  file: string
+}
+
 export interface Body_import_har_api_v1_flows_import_post {
   file: string
 }
@@ -1651,6 +1655,7 @@ export interface FindingImportResult {
   errors?: ImportRowError[]
   error_count?: number
   preview?: app__schemas__finding_transfer__ImportPreview[]
+  notes?: string[]
   dry_run: boolean
 }
 

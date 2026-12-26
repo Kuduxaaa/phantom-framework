@@ -4,11 +4,12 @@ Finding endpoints.
 
 import asyncio
 
-from typing import List, Optional
+from typing import Annotated, List, Optional
 
-from fastapi import APIRouter, Query, Request, Response, status
+from fastapi import APIRouter, File, Query, Request, Response, UploadFile, status
 
 from app.api.deps import ContainerDep, Findings, Proxy, SessionDep
+from app.core.exceptions import InvalidValueError
 from app.models import FindingStatus, Severity
 from app.repositories import FindingFilter
 from app.schemas.report_drafts import DraftHandoff, DraftRead, DraftUpdate
@@ -25,6 +26,9 @@ from app.services.cve_enrichment import CveEnrichmentService
 from app.services.cve_library import CveLibrary
 from app.services.finding_bundle import FindingBundleService
 from app.services.regression_gate import GateResult, RegressionGate
+
+
+MAX_SOURCE = 30 * 1_048_576
 
 
 router = APIRouter(prefix='/findings', tags=['findings'])
@@ -136,6 +140,28 @@ async def import_findings(payload: FindingImport, findings: Findings) -> Finding
     """
 
     return await FindingTransferService(findings.session, findings.bus).run(payload)
+
+
+@router.post('/source', response_model=FindingImportResult)
+async def check_source(
+    findings:  Findings,
+    file:      Annotated[UploadFile, File(description='The project as a zip, at most 30 MiB.')],
+    target_id: int = Query(description='The target the code belongs to.'),
+    dry_run:   bool = True,
+) -> FindingImportResult:
+    """
+    Check a project's source code for credentials left in it and for
+    packages with known vulnerabilities; `dry_run` previews without
+    saving. The archive is not kept, and only package names and versions
+    leave this machine (OSV.dev).
+    """
+
+    data = await file.read(MAX_SOURCE + 1)
+
+    if len(data) > MAX_SOURCE:
+        raise InvalidValueError('The archive is larger than 30 MiB; leave out what is not source code', details={'field': 'file'})
+
+    return await FindingTransferService(findings.session, findings.bus).source(data, target_id, dry_run)
 
 
 @router.get('/duplicates', response_model=List[DuplicateGroup])

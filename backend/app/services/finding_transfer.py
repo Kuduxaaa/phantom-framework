@@ -14,6 +14,7 @@ workspace is counted as existing and not created again. A dry run reports
 the same counts without saving.
 """
 
+import asyncio
 import json
 
 from dataclasses import dataclass
@@ -30,6 +31,7 @@ from app.core.exceptions import ConflictError, InvalidValueError, PermissionDeni
 from app.core.findings.dedupe import duplicate_key
 from app.core.findings.formats import from_csv, from_json, from_sarif, to_csv, to_json, to_sarif
 from app.core.findings.formats.scanners import ADAPTERS
+from app.core.findings.formats.source import read_source
 from app.core.findings.normalize import CONFIDENCE
 from app.core.redaction import redact_data, redact_text
 from app.core.redaction.spans import find_secrets
@@ -38,7 +40,7 @@ from app.models import Finding, FindingStatus, Severity, Target, current_workspa
 from app.repositories import FindingFilter
 from app.schemas.finding import FindingCreate
 from app.schemas.finding_transfer import MAX_IMPORT_ROWS, ExportReview, ExportReviewItem, FindingImport, FindingImportResult, ImportPreview, ImportRowError
-from app.services.dependency_check import dependency_rows
+from app.services.dependency_check import dependency_rows, package_rows
 from app.services.finding_service import FindingService, cvss_columns, scope_values
 from app.services.setting_service import SettingService
 
@@ -319,11 +321,59 @@ class FindingTransferService(FindingService):
         user_only('Importing findings')
 
         rows = await self.dependencies(payload) if payload.format == 'dependencies' else self.parse(payload)
+
+        return await self.save(rows, payload.target_id, payload.dry_run)
+
+    async def source(self, data: bytes, target_id: int, dry_run: bool) -> FindingImportResult:
+        """
+        Record what a project archive holds: credentials left in its code
+        and packages with known vulnerabilities.
+
+        Raises:
+            PermissionDeniedError: Inside an agent call.
+            InvalidValueError: Not a readable zip archive.
+            InvalidStateError: OSV.dev could not answer.
+        """
+
+        user_only('Checking source code')
+
+        try:
+            found = await asyncio.to_thread(read_source, data)
+        except ValueError as error:
+            raise InvalidValueError(f'Could not check the source code: {error}', details={'field': 'file'}) from error
+
+        rows = [*(await package_rows(sorted(found.packages)) if found.packages else []), *found.rows]
+        notes = [f'{found.checked:,} files checked for secrets, {len(found.packages):,} packages from {found.locks} lock {"file" if found.locks == 1 else "files"}']
+
+        if not found.locks:
+            notes.append('No lock file with exact versions, so libraries were not checked')
+
+        if found.unread:
+            notes.append(f'No exact versions in {", ".join(found.unread[:5])}{" and others" if len(found.unread) > 5 else ""}')
+
+        if found.skipped:
+            notes.append(f'{found.skipped:,} files were too large or unreadable and were not checked')
+
+        if len(rows) > MAX_IMPORT_ROWS:
+            notes.append(f'Only the first {MAX_IMPORT_ROWS:,} of {len(rows):,} results are kept')
+
+        result = await self.save(rows[:MAX_IMPORT_ROWS], target_id, dry_run)
+
+        return result.model_copy(update={'notes': notes})
+
+    async def save(self, rows: List[Dict[str, Any]], target_id: Optional[int], dry_run: bool) -> FindingImportResult:
+        """
+        Create the findings of these rows, or count what would be created.
+
+        Raises:
+            InvalidValueError: The default target is not in the workspace.
+        """
+
         targets = await self.targets()
         default = None
 
-        if payload.target_id is not None:
-            default = next((target for target in targets.values() if target.id == payload.target_id), None)
+        if target_id is not None:
+            default = next((target for target in targets.values() if target.id == target_id), None)
 
             if default is None:
                 raise InvalidValueError('The default target is not in this workspace', details={'field': 'target_id'})
@@ -365,7 +415,7 @@ class FindingTransferService(FindingService):
             if len(preview) < 50:
                 preview.append(ImportPreview(row=number, title=values['title'][:200], severity=values['severity'], target=target.identifier, existing=seen))
 
-        if not payload.dry_run and fresh:
+        if not dry_run and fresh:
             for values in fresh:
                 await self.findings.create({**values, **scope_values(workspace, None if 'code' in (values.get('evidence') or {}) else values.get('affected_url'))})
 
@@ -375,10 +425,10 @@ class FindingTransferService(FindingService):
         return FindingImportResult(
             rows        = len(rows),
             valid       = len(fresh) + existing,
-            created     = 0 if payload.dry_run else len(fresh),
+            created     = 0 if dry_run else len(fresh),
             existing    = existing,
             errors      = errors[:100],
             error_count = len(errors),
             preview     = preview,
-            dry_run     = payload.dry_run,
+            dry_run     = dry_run,
         )

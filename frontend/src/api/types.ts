@@ -530,6 +530,7 @@ export interface FindingImportResult {
   errors:      { row: number; reason: string }[]
   error_count: number
   preview:     { row: number; title: string; severity: string; target: string; existing: boolean }[]
+  notes:       string[]
   dry_run:     boolean
 }
 

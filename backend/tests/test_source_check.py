@@ -1,0 +1,83 @@
+"""
+A project archive checked for credentials and vulnerable packages: the
+credential itself is never kept, other people's code is left out, and
+what could not be checked is said.
+"""
+
+import io
+import json
+import zipfile
+
+import pytest
+
+from fastapi.testclient import TestClient
+
+from app.core.findings.formats import source
+from tests.annotations_support import target
+from tests.test_dependency_check import LOCK, osv
+
+
+__all__ = ['osv']
+
+KEY = 'AKIA' + 'Q7RT2MZX9WLB4KPD'
+
+PASSWORD = 'k9Zq-72vXp!Lw4Rt'
+
+
+def archive(files: dict) -> bytes:
+    data = io.BytesIO()
+
+    with zipfile.ZipFile(data, 'w', zipfile.ZIP_DEFLATED) as made:
+        for name, text in files.items():
+            made.writestr(name, text)
+
+    return data.getvalue()
+
+
+PROJECT = {
+    'app/settings.py':          f"import os\nAWS = '{KEY}'\nDB_PASSWORD = '{PASSWORD}'\nAGAIN = '{KEY}'\nAPI_KEY = os.environ['API_KEY']\nSECRET = 'your-secret-goes-here-1'\n",
+    'app/tests/test_app.py':    f"KEY = '{KEY}'\n",
+    'app/node_modules/x/i.js':  f"const key = '{KEY}'\n",
+    'app/package-lock.json':    LOCK,
+    'app/requirements.txt':     'flask>=2\n',
+    'app/logo.png':             '\0\0' + KEY,
+}
+
+
+def test_a_project_is_checked(client: TestClient, workspace: dict, osv: dict) -> None:
+    host = target(client, '127.0.0.1')['id']
+    send = lambda dry: client.post('/api/v1/findings/source', params={'target_id': host, 'dry_run': dry}, files={'file': ('app.zip', archive(PROJECT))})
+    preview = send(True).json()
+
+    assert (preview['valid'], preview['created']) == (4, 0)
+    assert preview['notes'] == ['4 files checked for secrets, 3 packages from 1 lock file', 'No exact versions in app/requirements.txt']
+    assert client.get('/api/v1/findings').json() == []
+    assert send(False).json()['created'] == 4
+    assert send(False).json()['created'] == 0
+
+    found = client.get('/api/v1/findings').json()
+    secrets = {(item['title'], item['affected_url']): item for item in found if item['cwe_id'] == 'CWE-798'}
+
+    assert {key: item['severity'] for key, item in secrets.items()} == {
+        ('Secret in source code: AWS key', 'app/settings.py'): 'high',
+        ('Secret in source code', 'app/settings.py'): 'medium',
+        ('Secret in source code: AWS key', 'app/tests/test_app.py'): 'info',
+    }
+    assert 'line 2, 4.' in secrets['Secret in source code: AWS key', 'app/settings.py']['description']
+    assert KEY not in json.dumps(found) and PASSWORD not in json.dumps(found) and PASSWORD[:4] not in json.dumps(found)
+
+
+def test_an_archive_that_cannot_be_checked_is_refused(client: TestClient, workspace: dict, osv: dict, monkeypatch: pytest.MonkeyPatch) -> None:
+    host = target(client, '127.0.0.1')['id']
+    send = lambda data: client.post('/api/v1/findings/source', params={'target_id': host}, files={'file': ('a.zip', data)})
+
+    assert send(b'not a zip').status_code == 422
+    assert send(archive({'logo.png': '\0'})).status_code == 422
+
+    monkeypatch.setattr(source, 'MAX_TEXT', 10)
+
+    assert send(archive({'a.py': 'x = 1', 'big.py': 'y' * 11})).json()['notes'][-1] == '1 files were too large or unreadable and were not checked'
+
+    monkeypatch.setattr(source, 'MAX_TOTAL', 6)
+
+    assert send(archive({'a.py': 'x = 1', 'b.py': 'y = 2'})).status_code == 422

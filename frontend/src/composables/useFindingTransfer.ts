@@ -63,5 +63,18 @@ export function useFindingTransfer(filters: () => FindingExportFilters) {
     }
   }
 
-  return { busy, canReveal, exportAs, importText, loadPolicy: () => redaction.ensure() }
+  /**
+   * Check a zip of a project's source code.
+   */
+  async function checkSource(file: File, targetId: number, dryRun: boolean): Promise<FindingImportResult | null> {
+    try {
+      return await findingsApi.checkSource(file, targetId, dryRun)
+    } catch (error) {
+      ui.fail(error)
+
+      return null
+    }
+  }
+
+  return { busy, canReveal, checkSource, exportAs, importText, loadPolicy: () => redaction.ensure() }
 }

@@ -743,8 +743,9 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Findings and reports
 
+- **Check a project's source code.** Import › Code takes a zip and finds secrets left in the files and libraries with known vulnerabilities. The code stays on your computer.
 - **Stop a build on exploited vulnerabilities.** `--fail-on-exploited` fails the pipeline check when an open finding or library has a CVE from CISA's exploited list.
-- **Check a project's libraries for known vulnerabilities.** Import › Lock file reads npm, Composer, Poetry, uv, Cargo and pinned pip files and records each affected package with its advisories and fixed versions.
+- **Check a project's libraries for known vulnerabilities.** Import › Code reads npm, Composer, Poetry, uv, Cargo and pinned pip files and records each affected package with its advisories and fixed versions.
 - **One command for pipelines.** `ci/phantom_ci.py` sends scanner results and fails the build when open findings break the policy ([Pipelines](../guides/ci.md)).
 - **A CVE library that works offline.** Settings › CVE library keeps CISA's exploited vulnerabilities and every EPSS score on this machine, searchable by CVE, vendor or product. A finding's CVE data falls back to it without a connection.
 - **Results of code scanners import properly.** A SARIF file from CodeQL, Semgrep or another static analyser keeps the file and line, the severity of its rule, the snippet and the data flow. These findings start as tentative, and suppressed results stay out.

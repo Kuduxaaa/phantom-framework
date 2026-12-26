@@ -247,9 +247,28 @@ none. These findings are **tentative**, because code alone does not show that
 a weakness can be reached; results suppressed in the tool are left out. Choose
 the default target they belong to.
 
+### Source code
+
+**Import › Code** takes a zip of a project (at most 30 MB) and looks for two
+things: **secrets** left in its files and **libraries** with known
+vulnerabilities in its lock files. The archive is read in memory: it is not
+kept, unpacked to disk or run, and the code never leaves your computer.
+
+- Known credential formats (private keys, AWS, GitHub, Slack, Stripe, Google
+  and OpenAI keys, JWTs) and random-looking values given to a name such as
+  `password` or `api_key`.
+- One finding for each secret in a file, with its lines. Only its first and
+  last characters are kept. A secret in a test is reported as info.
+- `node_modules`, `vendor`, `.git`, build output and files over 2 MB are left
+  out. The preview says how much was checked and what was not.
+
+Whether a secret still works is not checked. This is not a full code
+review: for weaknesses in the code itself, import the SARIF results of Semgrep
+or CodeQL.
+
 ### Dependencies
 
-**Import › Lock file** checks the libraries of a project for known
+**Import › Code** also takes one lock file and checks the libraries of a project for known
 vulnerabilities. It reads `package-lock.json`, `composer.lock`,
 `poetry.lock`, `uv.lock`, `Cargo.lock` and a `requirements.txt` with exact
 versions, and asks [OSV.dev](https://osv.dev) about them. Only package names

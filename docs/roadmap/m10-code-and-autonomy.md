@@ -27,6 +27,7 @@ actions in Assets › Discover stay for work across the whole inventory.
 
 - [ ] Add a source from any Git repository over HTTPS or SSH, not tied to one hosting provider, with a branch, tag or commit to review.
 - [ ] Add a source by uploading a zip archive, with limits on size, file count and paths so an archive cannot write outside its folder.
+- [x] Find secrets left in the code of an uploaded project.
 - [ ] Keep repository credentials encrypted, and never run code, hooks or build scripts from a fetched source.
 - [ ] Review the code with the user's model: entry points, authentication, authorization, data flow and dangerous calls, each claim citing file, line and commit.
 - [ ] Show before the first review which code goes to the model provider, and let the user leave files out.

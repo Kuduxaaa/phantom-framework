@@ -306,6 +306,8 @@ export const findingsApi = {
   remove: (id: number) => http.delete(`/findings/${id}`),
   history: (id: number) => http.get<FindingChange[]>(`/findings/${id}/history`),
   reviewExport: (query: Record<string, string>) => http.get<ExportReview>(`/findings/export/review`, { ...query }),
+  checkSource: (file: File, targetId: number, dryRun: boolean) =>
+    http.post<FindingImportResult>(`/findings/source`, fileForm(file), { target_id: targetId, dry_run: dryRun }),
   importFindings: (input: FindingImportInput) => http.post<FindingImportResult>(`/findings/import`, input),
   requests: (id: number) => http.get<FindingRequestItem[]>(`/findings/${id}/requests`),
   linkRequest: (id: number, flowId: number, note: string | null) =>

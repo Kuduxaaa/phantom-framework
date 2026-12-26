@@ -61,6 +61,7 @@ class FindingImportResult(BaseModel):
         errors: Skipped rows with the reason (first 100).
         error_count: Every skipped row.
         preview: The first 50 valid rows.
+        notes: What a source archive held and what could not be checked.
     """
 
     rows:        int
@@ -70,6 +71,7 @@ class FindingImportResult(BaseModel):
     errors:      List[ImportRowError] = Field(default_factory=list)
     error_count: int = 0
     preview:     List[ImportPreview] = Field(default_factory=list)
+    notes:       List[str] = Field(default_factory=list)
     dry_run:     bool
 
 

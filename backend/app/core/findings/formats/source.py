@@ -1,0 +1,217 @@
+"""
+A project's source code as a zip (`docs/guides/findings.md`, "Source
+code"): credentials left in its files, and its lock files.
+
+The archive is read in memory, entry by entry and within limits; nothing
+is written to disk or run. A found credential is kept only as a hint of
+its first and last characters. One in a test is reported as info, since
+tests are full of made-up ones. Folders that hold other people's or built
+code are left out, and every file that could not be checked is counted.
+"""
+
+import hashlib
+import io
+import math
+import re
+import zipfile
+import zlib
+
+from collections import Counter
+from dataclasses import dataclass, field
+from typing import Any, Dict, Iterator, List, Set, Tuple
+
+from app.core.findings.formats.lockfiles import Package, packages_of
+from app.core.redaction.patterns import FORMATS
+
+
+MAX_FILES = 50_000
+
+MAX_TEXT = 2 * 1_048_576
+
+MAX_LOCK = 20 * 1_048_576
+
+MAX_TOTAL = 400 * 1_048_576
+
+LEFT_OUT = {'node_modules', '.git', 'vendor', 'dist', 'build', '.venv', 'venv', '__pycache__', 'bower_components', 'target'}
+
+LOCKS = re.compile(r'(^|/)(package-lock\.json|npm-shrinkwrap\.json|composer\.lock|poetry\.lock|uv\.lock|cargo\.lock|requirements[^/]*\.txt)$', re.I)
+
+TESTS = re.compile(r'(^|/)(tests?|__tests__|specs?|fixtures|testdata|mocks?|__mocks__)/|(^|/)test_[^/]*$|[._-](test|spec)\.[^/]*$', re.I)
+
+ASSIGNED = re.compile(r'''(?i)["']?\b([a-z0-9_.-]*(?:password|passwd|secret|api_?key|access_?key|private_?key|auth_?token|access_?token))["']?\s*(?::=|=>|[:=])\s*(["'])([^"'\s]{12,200})\2''')
+
+NOT_A_SECRET = re.compile(r'(?i)example|sample|dummy|placeholder|changeme|your[-_]|xxxx|test|fake|\*\*\*|\.\.\.|[<>{}$%()\[\]]|^https?:|^[a-z_]+([./:-][a-z_]+)*$')
+
+MIN_ENTROPY = 3.5
+
+SEVERITY = {'private key': 'high', 'JWT': 'low', 'Google key': 'low'}
+
+HARDCODED_CWE = 'CWE-798'
+
+
+@dataclass
+class Source:
+    """
+    What the archive holds: finding rows, packages and what was checked.
+    """
+
+    rows:      List[Dict[str, Any]] = field(default_factory=list)
+    packages:  Set[Package] = field(default_factory=set)
+    checked:   int = 0
+    skipped:   int = 0
+    locks:     int = 0
+    unread:    List[str] = field(default_factory=list)
+
+
+def entropy(text: str) -> float:
+    return -sum(count / len(text) * math.log2(count / len(text)) for count in Counter(text).values())
+
+
+def hint(secret: str) -> str:
+    """
+    Enough of a credential to recognise it, never to use it.
+    """
+
+    if secret.startswith('-----'):
+        return f'PEM block {hashlib.sha256(secret.encode()).hexdigest()[:8]}'
+
+    if len(secret) < 20:
+        return f'{secret[:2]}… ({len(secret)} characters)'
+
+    return f'{secret[:4]}…{secret[-2:]} ({len(secret)} characters)'
+
+
+def secrets_in(text: str) -> Iterator[Tuple[str, str, int]]:
+    """
+    Kind, value and offset of each credential: the known formats, and
+    literals that look random assigned to a name that says so.
+    """
+
+    taken: List[Tuple[int, int]] = []
+
+    for token in FORMATS:
+        for match in token.pattern.finditer(text):
+            if 'EXAMPLE' not in match.group(0):
+                taken.append(match.span())
+                yield token.kind, match.group(0), match.start()
+
+    for match in ASSIGNED.finditer(text):
+        value = match.group(3)
+        start = match.start(3)
+
+        if any(begin < match.end(3) and start < end for begin, end in taken) or NOT_A_SECRET.search(value):
+            continue
+
+        if entropy(value) >= MIN_ENTROPY and re.search(r'\d', value) and re.search(r'[A-Za-z]', value):
+            yield 'value', value, start
+
+
+def secret_rows(path: str, text: str) -> List[Dict[str, Any]]:
+    """
+    One row for each distinct credential of a file, with every line it is on.
+    """
+
+    found: Dict[Tuple[str, str], List[int]] = {}
+    in_test = TESTS.search(path) is not None
+
+    for kind, value, start in secrets_in(text):
+        found.setdefault((kind, value), []).append(text.count('\n', 0, start) + 1)
+
+    return [{
+        'title':              'Secret in source code' if kind == 'value' else f'Secret in source code: {kind}',
+        'severity':           'info' if in_test else SEVERITY.get(kind, 'medium' if kind == 'value' else 'high'),
+        'affected_url':       path,
+        'affected_parameter': hint(value),
+        'cwe_id':             HARDCODED_CWE,
+        'description':        f'`{path}` holds a credential on line {", ".join(map(str, lines[:20]))}. Everyone who can read the code or its history can use it. Whether it still works was not checked.',
+        'remediation':        'Revoke the credential and issue a new one, then read it from the environment or a secret store. Deleting the line is not enough: it stays in the repository history.',
+        'confidence':         'tentative',
+        'code':               True,
+    } for (kind, value), lines in found.items()]
+
+
+def read_entry(archive: zipfile.ZipFile, entry: zipfile.ZipInfo, limit: int) -> bytes:
+    """
+    An entry's bytes, never more than `limit` whatever its header says.
+
+    Raises:
+        ValueError: It is larger, encrypted or damaged.
+    """
+
+    try:
+        with archive.open(entry) as source:
+            data = source.read(limit + 1)
+    except (RuntimeError, NotImplementedError, EOFError, OSError, zlib.error, zipfile.BadZipFile) as error:
+        raise ValueError('unreadable') from error
+
+    if len(data) > limit:
+        raise ValueError('too large')
+
+    return data
+
+
+def read_source(data: bytes) -> Source:
+    """
+    Check a project archive.
+
+    Raises:
+        ValueError: Not a zip, too many or too large files, or nothing
+            in it could be checked.
+    """
+
+    try:
+        archive = zipfile.ZipFile(io.BytesIO(data))
+    except (zipfile.BadZipFile, ValueError, OSError) as error:
+        raise ValueError('the file is not a zip archive') from error
+
+    found = Source()
+    total = 0
+
+    with archive:
+        entries = [entry for entry in archive.infolist() if not entry.is_dir()]
+
+        if len(entries) > MAX_FILES:
+            raise ValueError(f'the archive has more than {MAX_FILES:,} files')
+
+        for entry in entries:
+            path = entry.filename.replace('\\', '/').lstrip('/')
+
+            if LEFT_OUT & set(path.lower().split('/')[:-1]):
+                continue
+
+            lock = LOCKS.search(path) is not None
+
+            try:
+                content = read_entry(archive, entry, MAX_LOCK if lock else MAX_TEXT)
+            except ValueError:
+                found.skipped += 1
+
+                if lock:
+                    found.unread.append(path)
+
+                continue
+
+            total += len(content)
+
+            if total > MAX_TOTAL:
+                raise ValueError('the archive unpacks to too much data; leave out what is not source code')
+
+            if b'\0' in content[:8000]:
+                continue
+
+            text = content.decode('utf-8', 'replace')
+            found.checked += 1
+
+            if lock:
+                try:
+                    found.packages.update(packages_of(text))
+                    found.locks += 1
+                except (ValueError, TypeError, AttributeError, KeyError, RecursionError):
+                    found.unread.append(path)
+            else:
+                found.rows.extend(secret_rows(path[:1000], text))
+
+    if not found.checked:
+        raise ValueError('no source files could be read in the archive')
+
+    return found

@@ -161,16 +161,13 @@ def row_of(package: Package, known: List[Dict[str, Any]]) -> Optional[Dict[str, 
     }
 
 
-async def dependency_rows(text: str) -> List[Dict[str, Any]]:
+async def package_rows(packages: List[Package]) -> List[Dict[str, Any]]:
     """
-    Finding rows of a lock file's affected packages.
+    Finding rows of the affected ones among these packages.
 
     Raises:
-        ValueError: Not a readable lock file.
         InvalidStateError: OSV.dev could not answer.
     """
-
-    packages = packages_of(text)
 
     try:
         async with osv_client() as client:
@@ -181,3 +178,15 @@ async def dependency_rows(text: str) -> List[Dict[str, Any]]:
         raise InvalidStateError(f'Could not check the packages with OSV.dev ({error.__class__.__name__}); nothing was imported') from error
 
     return [row for row in rows if row is not None]
+
+
+async def dependency_rows(text: str) -> List[Dict[str, Any]]:
+    """
+    Finding rows of a lock file's affected packages.
+
+    Raises:
+        ValueError: Not a readable lock file.
+        InvalidStateError: OSV.dev could not answer.
+    """
+
+    return await package_rows(packages_of(text))

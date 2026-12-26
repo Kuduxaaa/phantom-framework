@@ -1116,6 +1116,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'GET /findings/export',
             'GET /findings/export/review',
             'POST /findings/import',
+            'POST /findings/source',
             'GET /findings/{finding_id}/requests',
             'POST /findings/{finding_id}/requests',
             'DELETE /findings/{finding_id}/requests/{flow_id}',
@@ -1126,8 +1127,8 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'finding_list', 'finding_get', 'finding_create', 'finding_update', 'finding_batch_update', 'finding_history', 'finding_duplicates', 'finding_request_link', 'finding_delete',
             'phantom://findings',
         ),
-        gui    = ('findingsApi.list', 'findingsApi.create', 'findingsApi.update', 'findingsApi.remove', 'findingsApi.batch', 'findingsApi.history', 'findingsApi.duplicates', 'findingsApi.merge', 'findingsApi.split', 'findingsApi.importFindings', 'findingsApi.reviewExport', 'findingsApi.requests', 'findingsApi.linkRequest', 'findingsApi.unlinkRequest', 'findingsApi.retest', 'link:findingExport:/findings/export', 'link:PFindingRequests:/findings/{}/bundle'),
-        tests  = ('test_api.py', 'test_mcp.py', 'test_mcp_redaction.py', 'test_finding_scoring.py', 'test_cvss.py', 'test_finding_history.py', 'test_finding_assignment.py', 'test_finding_duplicates.py', 'test_finding_transfer.py', 'test_finding_normalization.py', 'test_finding_requests.py', 'test_finding_retest.py', 'test_evidence_provenance.py', 'test_finding_bundle.py'),
+        gui    = ('findingsApi.list', 'findingsApi.create', 'findingsApi.update', 'findingsApi.remove', 'findingsApi.batch', 'findingsApi.history', 'findingsApi.duplicates', 'findingsApi.merge', 'findingsApi.split', 'findingsApi.importFindings', 'findingsApi.checkSource', 'findingsApi.reviewExport', 'findingsApi.requests', 'findingsApi.linkRequest', 'findingsApi.unlinkRequest', 'findingsApi.retest', 'link:findingExport:/findings/export', 'link:PFindingRequests:/findings/{}/bundle'),
+        tests  = ('test_api.py', 'test_mcp.py', 'test_mcp_redaction.py', 'test_finding_scoring.py', 'test_cvss.py', 'test_finding_history.py', 'test_finding_assignment.py', 'test_finding_duplicates.py', 'test_finding_transfer.py', 'test_source_check.py', 'test_finding_normalization.py', 'test_finding_requests.py', 'test_finding_retest.py', 'test_evidence_provenance.py', 'test_finding_bundle.py'),
         notes  = (('mcp', 'evidence and PoC redacted; duplicate candidates readable, merge and split are user decisions; import and export are user actions; agents link requests, the interface lists and unlinks them; retest is a user action, agents replay the request'), ('gui', 'CVSS row with a v3.1 metric picker; Ctrl/Shift selection for bulk status and severity; duplicates panel with merge and split')),
     ),
     Capability(
