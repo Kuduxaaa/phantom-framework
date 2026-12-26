@@ -1,0 +1,133 @@
+"""
+Reflected-input detection, the scanner's own (`docs/guides/scans.md`, the
+reflected-input stage): a benign marker is placed in each parameter
+the crawl found, and the answer is read to see whether it comes back into
+the page unescaped. No signature is needed; the classification of what a
+browser would do with the reflection is the one signatures already use
+(`app.core.signatures.markup`).
+
+The marker carries angle brackets and quotes but nothing that runs. It is
+a canary that tests the application's output encoding, so a hit means the
+application failed to encode a value, not that anything was executed.
+"""
+
+import secrets
+
+from typing import Any, Dict, Iterable, List, Optional, Tuple
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+from app.core.signatures.markup import reflections
+
+
+PLACEHOLDER = '{{payload}}'
+
+MAX_POINTS = 400
+
+TELLING = ('runs', 'markup')
+"""
+The outcomes worth a finding: the value came back as code or as markup.
+"""
+
+
+def marker() -> str:
+    """
+    A unique canary with the characters that an unescaped reflection would
+    let through, and nothing that executes.
+    """
+
+    token = secrets.token_hex(6)
+
+    return f'{token}"\'<x{token}>'
+
+
+def _with_marker(query: str, name: str, value: str, probe: str) -> str:
+    pairs = [(key, probe if (key, held) == (name, value) else held) for key, held in parse_qsl(query, keep_blank_values=True)]
+
+    return urlencode(pairs)
+
+
+def probe_points(endpoints: Iterable[str], forms: Iterable[Dict[str, Any]], base_url: str, probe: str) -> List[Dict[str, Any]]:
+    """
+    One probe per parameter the crawl found: the request to send with the
+    marker in that parameter, and the parameter's name. Query parameters
+    come from the crawler's injection paths, body parameters from its GET
+    and POST forms. Each parameter appears once.
+
+    Args:
+        endpoints: Injection paths like `/search?q={{payload}}`.
+        forms: Form inventory entries `{method, action, fields}`.
+        base_url: Address the scan starts from, for the host and scheme.
+        probe: The marker to place in the parameter under test.
+
+    Returns:
+        `{method, url, body, parameter}`; body is None for a query probe.
+    """
+
+    root = urlsplit(base_url)
+    points: List[Dict[str, Any]] = []
+    seen: set = set()
+
+    def add(method: str, path: str, body: Optional[str], name: str) -> None:
+        key = (method, path.split('?', 1)[0], 'body' if body is not None else 'query', name)
+
+        if name and key not in seen and len(points) < MAX_POINTS:
+            seen.add(key)
+            points.append({'method': method, 'url': _absolute(root, path), 'body': body, 'parameter': name})
+
+    for path in endpoints or []:
+        parts = urlsplit(path.replace(PLACEHOLDER, 'PHANTOMMARK'))
+        pairs = parse_qsl(parts.query, keep_blank_values=True)
+        target = next((name for name, value in pairs if value == 'PHANTOMMARK'), None)
+
+        if target is not None:
+            query = urlencode([(name, probe if value == 'PHANTOMMARK' else value) for name, value in pairs])
+            add('GET', urlunsplit(('', '', parts.path, query, '')), None, target)
+
+    for form in forms or []:
+        fields = [str(name) for name in (form.get('fields') or []) if name]
+        method = str(form.get('method') or 'GET').upper()
+        action = str(form.get('action') or form.get('path') or '/')
+
+        for name in fields:
+            body = urlencode([(field, probe if field == name else 'test') for field in fields])
+
+            if method == 'POST':
+                add('POST', action, body, name)
+            else:
+                add('GET', f'{action.split("?", 1)[0]}?{body}', None, name)
+
+    return points
+
+
+def _absolute(root: Any, path: str) -> str:
+    if path.startswith('http://') or path.startswith('https://'):
+        return path
+
+    parts = urlsplit(path)
+
+    return urlunsplit((root.scheme or 'http', root.netloc, parts.path or '/', parts.query, ''))
+
+
+def verdict(point: Dict[str, Any], response: Dict[str, Any], probe: str) -> Optional[Tuple[str, str]]:
+    """
+    Whether the probed parameter reflected the marker as code or markup,
+    and the meaning, or None when it stayed encoded, inert or absent.
+
+    Args:
+        point: The probe point, for its parameter name.
+        response: The answer `{url, headers, body}`.
+        probe: The marker that was sent.
+    """
+
+    body = str(response.get('body') or '')
+
+    if probe not in body:
+        return None
+
+    form = point['body'] if point.get('body') is not None else None
+
+    for item in reflections(response.get('url') or point['url'], form, response.get('headers') or {}, body):
+        if item['parameter'] == point['parameter'] and item['result'] in TELLING:
+            return item['result'], item['meaning']
+
+    return None

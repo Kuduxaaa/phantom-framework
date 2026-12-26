@@ -1,0 +1,117 @@
+"""
+Reflected-input engine: the scanner's own detection, needing no signature.
+
+For each parameter the crawl found, a benign marker is placed in it and the
+answer is read: a value that comes back unescaped where a browser would run
+it, or build markup from it, is a reflected cross-site scripting hole. The
+marker carries angle brackets and quotes but nothing that executes, so the
+check proves the application failed to encode output, not that code ran.
+The outcome is classified by the same rules signatures use
+(`docs/guides/scans.md`; `app.core.signatures.markup`).
+"""
+
+import asyncio
+
+from typing import Any, Dict
+
+from app.core.scanners.reflection import marker, probe_points, verdict
+from app.engines.base import Engine, FindingReport, ScanContext
+from app.engines.registry import engine_registry
+
+
+FORM = {'Content-Type': 'application/x-www-form-urlencoded'}
+
+KINDS = {
+    'runs': {
+        'title':       'Reflected input runs as code (XSS)',
+        'severity':    'high',
+        'confidence':  'firm',
+    },
+    'markup': {
+        'title':       'Reflected input adds markup to the page (XSS)',
+        'severity':    'medium',
+        'confidence':  'tentative',
+    },
+}
+
+REMEDIATION = 'Encode the value for the place it is written: HTML-escape it in page text, escape it for the attribute or script context it lands in, and refuse a `javascript:` address. Encoding on output, not only on input, is what stops this.'
+
+
+def excerpt(body: str, needle: str, radius: int = 90) -> str:
+    """
+    The slice of the body around the reflected marker, trimmed.
+    """
+
+    index = body.find(needle)
+
+    if index < 0:
+        return ''
+
+    start = max(0, index - radius)
+    end = min(len(body), index + len(needle) + radius)
+
+    return ('…' if start > 0 else '') + body[start:end] + ('…' if end < len(body) else '')
+
+
+@engine_registry.register
+class ReflectionEngine(Engine):
+    """
+    Finds reflected cross-site scripting by probing discovered parameters.
+    """
+
+    name = 'reflection'
+    title = 'Reflected input'
+    description = 'Places a harmless marker in each parameter the crawl found and reports where the answer reflects it into the page unescaped.'
+    consumes = ('endpoints', 'forms')
+
+    async def run(self, context: ScanContext) -> Dict[str, Any]:
+        """
+        Probe every discovered parameter and report reflected XSS.
+
+        Args:
+            context: Shared scan context.
+
+        Returns:
+            Parameters checked and findings by kind.
+        """
+
+        probe = marker()
+        points = probe_points(context.consume('endpoints'), context.consume('forms'), context.base_url, probe)
+        concurrency = max(1, int(context.config.get('http', {}).get('concurrency', 10)) // 2)
+        semaphore = asyncio.Semaphore(concurrency)
+        state = {'checked': 0, 'runs': 0, 'markup': 0}
+
+        await context.log(f'Checking {len(points)} parameters for reflected input')
+        await context.progress(self.name, 0, len(points))
+
+        async def check(point: Dict[str, Any]) -> None:
+            async with semaphore:
+                response = await context.http.request(point['method'], point['url'], headers=FORM if point['body'] is not None else None, body=point['body'])
+                hit = verdict(point, response, probe)
+
+            state['checked'] += 1
+            await context.progress(self.name, state['checked'], len(points))
+
+            if hit is None:
+                return
+
+            result, meaning = hit
+            state[result] += 1
+            kind = KINDS[result]
+
+            await context.report(FindingReport(
+                title              = kind['title'],
+                severity           = kind['severity'],
+                affected_url       = point['url'].split('?', 1)[0],
+                affected_parameter = point['parameter'],
+                cwe_id             = 'CWE-79',
+                confidence         = kind['confidence'],
+                description        = f'The parameter `{point["parameter"]}` is reflected into the answer and {meaning[0].lower()}{meaning[1:]} A browser would treat the reflected text as part of the page, so a crafted value could run script in a visitor\'s session. Found by placing a harmless marker in the parameter, not by a signature.',
+                remediation        = REMEDIATION,
+                evidence           = {'reflection': {'parameter': point['parameter'], 'method': point['method'], 'result': result, 'excerpt': excerpt(str(response.get('body') or ''), probe)}},
+            ))
+
+        await asyncio.gather(*(check(point) for point in points), return_exceptions=False)
+        await context.log(f'Reflected input: {state["runs"]} that run, {state["markup"]} that add markup, in {state["checked"]} parameters')
+
+        return state

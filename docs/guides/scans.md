@@ -1,8 +1,9 @@
 # Scans
 
 A scan runs a pipeline of engines against one target: the crawler maps
-the application, then the signature engine sends the checks described by
-signatures and records a finding for every match, and
+the application, then the reflected-input engine probes the parameters it
+found for cross-site scripting, the signature engine sends the checks
+described by signatures and records a finding for every match, and
 [research](./scan-research.md) tests what looks promising beyond them. Scans run inside the
 backend, stay inside the workspace's scope and report their progress live.
 This guide covers starting a scan, its options and lifecycle, and the
@@ -21,7 +22,7 @@ page; the API is
   "target_id": 4,
   "url": "https://app.example.com/",
   "config": {
-    "engines": ["crawler", "signature", "research"],
+    "engines": ["crawler", "reflection", "signature", "research"],
     "crawl": { "depth": 3, "max_pages": 100 },
     "signatures": { "tags": ["sqli"], "severities": ["high", "critical"] },
     "http": { "concurrency": 10, "timeout": 15, "follow_redirects": false }
@@ -37,7 +38,7 @@ under the same policy as the proxy.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `engines` | `crawler`, `signature` | The pipeline, in order (`GET /api/v1/engines` lists what is installed). Add `research` for [research with a model](./scan-research.md) |
+| `engines` | `crawler`, `reflection`, `signature` | The pipeline, in order (`GET /api/v1/engines` lists what is installed). Add `research` for [research with a model](./scan-research.md) |
 | `crawl.depth` | `3` (0 to 10) | Link depth from the start URL |
 | `crawl.max_pages` | `100` (1 to 5000) | Pages the crawler visits at most |
 | `crawl.browser` | `false` | Also open up to `crawl.browser_pages` pages (15) in a headless browser, for addresses that exist only once JavaScript has run. The pages may read, never change data. On in the new-scan form |
@@ -54,6 +55,16 @@ under the same policy as the proxy.
 | `http.headers` | none | Extra headers on every request, for example an authorization header. A scan given a session this way (`Authorization` or `Cookie`) stops with the reason after 25 answers in a row of 401, 407, 419 or 440, instead of going on with a session that is no longer accepted |
 | `http.session_profile_id` | none | Sign in as one of the workspace's [session accounts](session-profiles.md): every request carries the account's headers and the cookies of its jar that match the request, like a Repeater send; `http.headers` are added on top. If the site keeps refusing it (as above) the scan stops and the account is marked expired. **Sign in as** in the new-scan form. Not available for scans on an execution environment |
 
+### Reflected input
+
+The reflected-input engine is the scanner's own check for reflected
+cross-site scripting; it needs no signature. It places a harmless marker in
+each parameter the crawl found and reads the answer: a value that comes back
+unescaped where a browser would run it is reported `high`, one that only
+adds markup `medium`, and a value the application encodes is not reported.
+The marker carries angle brackets and quotes but nothing that executes, so a
+hit proves the application failed to encode its output.
+
 ### Profiles
 
 The new-scan form offers three starting points. A profile sets the
@@ -65,7 +76,7 @@ themselves.
 |---|---|
 | **Full** | Crawl (depth 5, 500 pages), every active signature, research (up to 600 requests), access control |
 | **Standard** | Crawl (depth 3, 100 pages), every active signature, access control |
-| **Quick** | Crawl (depth 2, 25 pages), critical and high signatures |
+| **Quick** | Crawl (depth 2, 25 pages), reflected-input check, critical and high signatures |
 
 Only Full uses a [model](./scan-research.md); the other two never ask for
 one. To only map a site, leave just the crawler on in **Settings › Scans**.

@@ -1,0 +1,122 @@
+"""
+The scanner's own reflected-input check: a benign marker is placed in each
+parameter the crawl found, and the answer is read to see whether it comes
+back as code or markup. Encoded, inert or absent reflections are not
+reported, and each parameter is probed once.
+"""
+
+from html import escape
+
+from app.core.scanners.reflection import marker, probe_points, verdict
+
+
+HTML = {'Content-Type': 'text/html'}
+
+
+def answer(url: str, body: str, headers: dict = HTML) -> dict:
+    return {'url': url, 'headers': headers, 'body': body}
+
+
+def test_the_marker_is_unique_and_benign() -> None:
+    one, two = marker(), marker()
+
+    assert one != two
+    assert '<' in one and '"' in one and "'" in one
+    assert 'script' not in one.lower() and 'onerror' not in one.lower() and 'javascript' not in one.lower()
+
+
+def test_each_found_parameter_is_probed_once() -> None:
+    points = probe_points(
+        ['/search?q={{payload}}', '/search?q={{payload}}', '/item?id={{payload}}'],
+        [{'method': 'POST', 'action': '/login', 'fields': ['user', 'pass']}, {'method': 'GET', 'action': '/f', 'fields': ['term']}],
+        'http://shop.test',
+        'PROBE',
+    )
+    where = {(point['method'], point['parameter']) for point in points}
+
+    assert where == {('GET', 'q'), ('GET', 'id'), ('POST', 'user'), ('POST', 'pass'), ('GET', 'term')}
+    assert all(point['url'].startswith('http://shop.test/') for point in points)
+
+    login = next(point for point in points if point['parameter'] == 'user')
+
+    assert login['body'] == 'user=PROBE&pass=test' and login['url'] == 'http://shop.test/login'
+
+
+def test_a_raw_reflection_is_a_finding() -> None:
+    probe = marker()
+    point = {'method': 'GET', 'url': f'http://shop.test/s?q={probe}', 'body': None, 'parameter': 'q'}
+    result, meaning = verdict(point, answer(point['url'], f'<p>Results for {probe}</p>'), probe)
+
+    assert result == 'markup' and 'unencoded' in meaning
+
+
+def test_an_encoded_reflection_is_not() -> None:
+    probe = marker()
+    point = {'method': 'GET', 'url': f'http://shop.test/s?q={probe}', 'body': None, 'parameter': 'q'}
+
+    assert verdict(point, answer(point['url'], f'<p>Results for {escape(probe)}</p>'), probe) is None
+    assert verdict(point, answer(point['url'], '<p>no echo</p>'), probe) is None
+
+
+def test_a_reflection_in_running_code_is_graver() -> None:
+    probe = marker()
+    point = {'method': 'GET', 'url': f'http://shop.test/s?cb={probe}', 'body': None, 'parameter': 'cb'}
+    result, _ = verdict(point, answer(point['url'], f'<script>var cb = "{probe}";</script>'), probe)
+
+    assert result == 'runs'
+
+
+class ReflectLab:
+    """
+    Reflects `q` of `/s` raw, escapes `safe` of `/ok`, and echoes `cb` of
+    `/js` inside a script string.
+    """
+
+    def __init__(self) -> None:
+        self.sent: list = []
+
+    async def request(self, method: str, url: str, headers=None, body=None, **_) -> dict:
+        from urllib.parse import parse_qs, urlsplit
+
+        self.sent.append((method, url))
+        parts = urlsplit(url)
+        q = parse_qs(parts.query, keep_blank_values=True)
+        value = (q.get('q') or q.get('safe') or q.get('cb') or [''])[0]
+
+        if parts.path == '/s':
+            page = f'<html><body>Results for {value}</body></html>'
+        elif parts.path == '/js':
+            page = f'<html><script>var cb = "{value}";</script></html>'
+        else:
+            page = f'<html><body>Safe: {escape(value)}</body></html>'
+
+        return {'url': url, 'status_code': 200, 'headers': HTML, 'body': page}
+
+
+def test_the_engine_reports_reflected_xss_end_to_end() -> None:
+    import asyncio
+
+    from app.engines.base import FindingReport, ScanContext
+    from app.engines.reflection import ReflectionEngine
+
+    found: list = []
+
+    async def sink(report: FindingReport):
+        found.append(report)
+
+        return len(found)
+
+    context = ScanContext(
+        scan_id=1, base_url='http://lab.test/', config={'http': {'concurrency': 4}},
+        http=ReflectLab(), on_finding=sink,
+        artifacts={'endpoints': ['/s?q={{payload}}', '/ok?safe={{payload}}', '/js?cb={{payload}}'], 'forms': []},
+    )
+
+    state = asyncio.run(ReflectionEngine().run(context))
+
+    assert state['checked'] == 3
+    places = {(report.affected_url, report.affected_parameter, report.severity) for report in found}
+
+    assert places == {('http://lab.test/s', 'q', 'medium'), ('http://lab.test/js', 'cb', 'high')}
+    assert all(report.cwe_id == 'CWE-79' for report in found)
+    assert ('http://lab.test/ok', 'safe', 'medium') not in places
