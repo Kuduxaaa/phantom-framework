@@ -13,6 +13,7 @@ from types import SimpleNamespace
 from fastapi.testclient import TestClient
 
 from app.models import Scan, ScanStatus, ScanType
+from app.schemas.scan import ScanRerun
 from app.services.scan_compare import ScanCompareService
 from tests.annotations_support import target, workspace_url
 
@@ -146,4 +147,6 @@ def test_a_rerun_of_a_scan_older_than_menus_opens_them() -> None:
     for crawl in ({'depth': 2}, {'depth': 2, 'menus': False}):
         asyncio.run(Service(crawl).rerun(1))
 
-    assert [(crawl.depth, crawl.menus) for crawl in queued] == [(2, True), (2, False)]
+    asyncio.run(Service({'depth': 2, 'menus': False, 'max_pages': 100}).rerun(1, ScanRerun(menus=True, max_pages=300)))
+
+    assert [(crawl.depth, crawl.menus, crawl.max_pages) for crawl in queued] == [(2, True, 100), (2, False, 100), (2, True, 300)]

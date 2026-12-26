@@ -118,10 +118,13 @@ class ScanCreate(Schema):
 class ScanRerun(Schema):
     """
     Changes for a repeated scan. `headers`, when given, replaces the extra
-    headers the scan had.
+    headers the scan had; `menus` and `max_pages` replace the crawl
+    settings of the same name.
     """
 
-    headers: Optional[Dict[HeaderName, HeaderValue]] = Field(default=None, max_length=50)
+    headers:   Optional[Dict[HeaderName, HeaderValue]] = Field(default=None, max_length=50)
+    menus:     Optional[bool] = None
+    max_pages: Optional[int] = Field(default=None, ge=1, le=5000)
 
 
 class ScanRead(ReadSchema):

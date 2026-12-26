@@ -170,11 +170,11 @@ async def compare_scan(scan_id: int, scans: Scans, other_id: Optional[int] = Non
 @router.post('/scans/{scan_id}/rerun', response_model=ScanRead, status_code=status.HTTP_202_ACCEPTED)
 async def rerun_scan(scan_id: int, scans: Scans, payload: Optional[ScanRerun] = None) -> ScanRead:
     """
-    Queue the same scan again, with other extra headers when given;
+    Queue the same scan again, with the changes given;
     scope, engagement rules and the emergency stop are checked now.
     """
 
-    return await ScanCompareService(scans.session, scans.bus, scans.runner, scans.registry).rerun(scan_id, payload.headers if payload else None)
+    return await ScanCompareService(scans.session, scans.bus, scans.runner, scans.registry).rerun(scan_id, payload)
 
 
 @router.get('/scans/{scan_id}/diagnostics')

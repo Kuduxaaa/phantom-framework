@@ -3870,6 +3870,8 @@ export interface ScanRead {
 
 export interface ScanRerun {
   headers?: Record<string, unknown> | null
+  menus?: boolean | null
+  max_pages?: number | null
 }
 
 export interface ScanResearch {

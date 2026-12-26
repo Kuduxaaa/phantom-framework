@@ -66,7 +66,7 @@ import type {
   PayloadItemPage, PayloadNormalizeInput, PayloadSelection,
 } from './payloadTypes'
 import type {
-  EngineInfo, ScanConfig, Finding, FindingInput, DuplicateGroup, ExportReview, FindingChange, FindingRetest, ScanComparison, ScanSchedule, AppNotification, QuietHours, TemplateRepository, RepositoryPending, CveData, CveEntry, CveLibrary, SignatureRevision, FindingImportInput, FindingImportResult, FindingPatch, FindingRequestItem, FlowDetail, FlowSummary, HostSummary,
+  EngineInfo, ScanConfig, Finding, FindingInput, DuplicateGroup, ExportReview, FindingChange, FindingRetest, ScanChanges, ScanComparison, ScanSchedule, AppNotification, QuietHours, TemplateRepository, RepositoryPending, CveData, CveEntry, CveLibrary, SignatureRevision, FindingImportInput, FindingImportResult, FindingPatch, FindingRequestItem, FlowDetail, FlowSummary, HostSummary,
   InterceptEdit, InterceptItemDetail, InterceptReleased, InterceptRule, InterceptState, ProxySettings,
   ProxySettingsInput, RedactionSettings, RedactionSettingsInput, UpstreamTls, UpstreamTlsInput, ProxyStatus, McpSwitch,
   ReplayInput, Scan, ScanDetail, ScanInput, Signature, SignatureBulkAction,
@@ -333,7 +333,7 @@ export const scansApi = {
   remove: (id: number) => http.delete(`/scans/${id}`),
   traffic: (id: number) => http.get<ScanTraffic>(`/scans/${id}/traffic`),
   compare: (id: number, otherId?: number) => http.get<ScanComparison>(`/scans/${id}/compare`, { other_id: otherId }),
-  rerun: (id: number, headers?: Record<string, string>) => http.post<Scan>(`/scans/${id}/rerun`, headers && { headers }),
+  rerun: (id: number, changes?: ScanChanges) => http.post<Scan>(`/scans/${id}/rerun`, changes),
   schedules: () => http.get<ScanSchedule[]>(`/scan-schedules`),
   createSchedule: (input: { target_id: number; url?: string | null; config: unknown; every_hours: number; name?: string }) =>
     http.post<ScanSchedule>(`/scan-schedules`, input),

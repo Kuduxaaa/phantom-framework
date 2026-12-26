@@ -10,7 +10,7 @@ import { computed, ref, watch } from 'vue'
 import { toScan } from '@/api/adapters'
 import { realtime } from '@/api/realtime'
 import { scansApi } from '@/api/resources'
-import type { EngineInfo, Scan as ScanDto, ScanInput, ScanLogLine, ScanProgress } from '@/api/types'
+import type { EngineInfo, Scan as ScanDto, ScanChanges, ScanInput, ScanLogLine, ScanProgress } from '@/api/types'
 import type { ScanRecord } from '@/types'
 import { useWorkspaceStore } from './workspace'
 
@@ -91,10 +91,10 @@ export const useScansStore = defineStore('scans', () => {
 
   /**
    * Queue the same scan again (scope and rules checked again) and open
-   * it; `headers` replaces the extra headers it had.
+   * it; `changes` replaces the settings it names.
    */
-  async function rerun(id: number, headers?: Record<string, string>): Promise<ScanRecord> {
-    const scan = toScan(await scansApi.rerun(id, headers))
+  async function rerun(id: number, changes?: ScanChanges): Promise<ScanRecord> {
+    const scan = toScan(await scansApi.rerun(id, changes))
 
     upsert(scan)
     activeId.value = scan.id

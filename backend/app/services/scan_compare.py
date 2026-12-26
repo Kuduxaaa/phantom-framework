@@ -24,7 +24,7 @@ from app.config import settings
 from app.core.exceptions import NotFoundError
 from app.core.findings.dedupe import duplicate_key
 from app.models import Finding, Scan, ScanStatus
-from app.schemas.scan import ScanComparison, ScanConfig, ScanCreate, ScanRead
+from app.schemas.scan import ScanComparison, ScanConfig, ScanCreate, ScanRead, ScanRerun
 from app.services.scan_service import ScanService
 
 
@@ -137,17 +137,19 @@ class ScanCompareService(ScanService):
             partial    = not comparable,
         )
 
-    async def rerun(self, scan_id: int, headers: Optional[Dict[str, str]] = None) -> ScanRead:
+    async def rerun(self, scan_id: int, changes: Optional[ScanRerun] = None) -> ScanRead:
         """
-        Queue the same scan again, checked like a new one. `headers`
-        replaces the extra headers it had. A scan from before menus could
+        Queue the same scan again, checked like a new one. `changes`
+        replaces the settings it names. A scan from before menus could
         be opened has no say on them, so it gets the choice a new scan does.
         """
 
         scan = await self.get(scan_id)
         config = dict(scan.config or {})
         url = config.pop('url', None)
-        config['crawl'] = {'menus': True, **(config.get('crawl') or {})}
+        given = changes.model_dump(exclude_none=True) if changes else {}
+        headers = given.pop('headers', None)
+        config['crawl'] = {'menus': True, **(config.get('crawl') or {}), **given}
 
         if headers is not None:
             config['http'] = {**(config.get('http') or {}), 'headers': headers}

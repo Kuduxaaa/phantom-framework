@@ -72,6 +72,9 @@ const scans = {
     text:   'This scan sent extra headers. Keep the values or change them; an empty one is left out.',
     start:  'Run again',
     queued: 'Scan queued again',
+    menu:     'Open the pages of the menu',
+    menuHint: 'Last time {path} had a menu of {count} choices that was not opened. Its choices are sent as POST forms.',
+    maxPages: 'Pages to read at most',
   },
   share: {
     text:    'To dig deeper, the scan shows {provider} what it reads, requests included. Credentials stay masked unless you allowed them.',

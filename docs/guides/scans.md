@@ -293,7 +293,8 @@ finished:
   queues the same scan again with the same start URL and
   settings. A scan that had extra headers asks first, with the old values
   filled in, because a token among them may have expired; an emptied one is
-  left out. Scope, the engagement rules and the emergency stop are
+  left out. A scan that found a menu and left it closed asks too, with
+  **Open the pages of the menu** on and a page limit that has room for them. Scope, the engagement rules and the emergency stop are
   checked again at that moment, so a re-run of a target that left scope
   is refused (`POST /scans/{id}/rerun`). In the row menu this is
   **Re-run with the same settings**, while **Run again…** there opens the new-scan dialog with the same target and

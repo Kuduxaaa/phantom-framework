@@ -199,6 +199,13 @@ export interface FindingPatch {
   remediation_due?: string | null
 }
 
+/** Settings to replace when a scan runs again. */
+export interface ScanChanges {
+  headers?:   Record<string, string>
+  menus?:     boolean
+  max_pages?: number
+}
+
 export interface ScanConfig {
   engines: string[]
   crawl: { depth: number; max_pages: number; browser?: boolean; menus?: boolean }
