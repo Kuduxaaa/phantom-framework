@@ -302,6 +302,24 @@ def placed(lead: str, pieces: Pieces) -> Pieces:
     return frozenset(Piece(item.line, item.safe | fixed) for item in pieces)
 
 
+def php_anchored(pattern: str) -> bool:
+    """
+    A `preg_match` pattern that pins the end of the value, so what it clears
+    is the whole value and not only its start. An unanchored pattern
+    (`/^[a-z]+/`) leaves the rest under the attacker's control.
+    """
+
+    closer = {'(': ')', '{': '}', '[': ']', '<': '>'}.get(pattern[:1], pattern[:1])
+    close = pattern.rfind(closer)
+
+    if not closer or close < 1:
+        return False
+
+    body = pattern[1:close]
+
+    return body.endswith(('\\z', '\\Z')) or (body.endswith('$') and not body.endswith('\\$'))
+
+
 class Page:
     """
     One file: its tokens, and the weak calls found in them.
@@ -598,6 +616,25 @@ class Page:
 
         return out
 
+    def weak_guard(self, start: int, end: int) -> bool:
+        """
+        A guard call that does not actually clear the value: a `preg_match`
+        whose pattern is not anchored at the end, or a `filter_var` that
+        sanitises rather than validates (no `FILTER_VALIDATE_*`).
+        """
+
+        name = self.word(start)
+
+        if name == 'preg_match':
+            pattern = next((token.value for token in self.code[start:end] if token.kind == 'str'), None)
+
+            return pattern is None or not php_anchored(pattern)
+
+        if name == 'filter_var':
+            return not any(token.kind == 'name' and token.value.lower().startswith('filter_validate') for token in self.code[start:end])
+
+        return False
+
     def guard(self, start: int, end: int, env: Env, holds: bool) -> None:
         """
         Drop the values a test proves harmless when it is `holds`.
@@ -634,7 +671,7 @@ class Page:
                 checked = [name for side in sides for name in self.variables(*side)]
             elif tested and any(token.kind == 'num' and token.value != '0' or token.value.lower() == 'true' for token in self.code[start:end]):
                 checked = self.variables(start, end)
-        elif holds and self.word(start) in GUARDS and self.has(start, end, COMPARES) < 0:
+        elif holds and self.word(start) in GUARDS and self.has(start, end, COMPARES) < 0 and not self.weak_guard(start, end):
             checked = self.variables(start, end)
 
         for name in checked:

@@ -30,6 +30,8 @@ WEAK = {
     'loop':            ("foreach ($_POST['ids'] as $id) { mysqli_query($c, 'DELETE FROM t WHERE id=' . $id); }", 'CWE-89'),
     'default value':   ("$a = isset($_GET['a']) ? $_GET['a'] : '';\necho $a;", 'CWE-79'),
     'alternative':     ("if (isset($_GET['a'])):\n echo $_GET['a'];\nendif;", 'CWE-79'),
+    'unanchored match':("$a = $_GET['a'];\nif (!preg_match('/^[a-z]+/', $a)) { die('no'); }\nmysqli_query($c, 'SELECT ' . $a);", 'CWE-89'),
+    'sanitise filter': ("$a = $_GET['a'];\nif (!filter_var($a, FILTER_SANITIZE_SPECIAL_CHARS)) { die('no'); }\nmysqli_query($c, 'SELECT ' . $a);", 'CWE-89'),
 }
 
 SAFE = {
@@ -40,6 +42,8 @@ SAFE = {
     'shown escaped':   "echo htmlspecialchars($_GET['a'], ENT_QUOTES);",
     'allowed list':    "$p = $_GET['p'];\nif (!in_array($p, ['a', 'b'], true)) { exit; }\nreadfile($p . '.txt');",
     'digits':          "$id = $_GET['id'];\nif (!ctype_digit($id)) { die('no'); }\nmysqli_query($c, 'SELECT ' . $id);",
+    'anchored match':  "$a = $_GET['a'];\nif (!preg_match('/^[a-z]+$/', $a)) { die('no'); }\nmysqli_query($c, 'SELECT ' . $a);",
+    'validate filter': "$id = $_GET['id'];\nif (!filter_var($id, FILTER_VALIDATE_INT)) { die('no'); }\nmysqli_query($c, 'SELECT ' . $id);",
     'switch':          "switch ($_GET['p']) { case 'a': $f = 'a.txt'; break; default: $f = 'b.txt'; }\nreadfile($f);",
     'base name':       "readfile('files/' . basename($_GET['f']));",
     'fixed host':      "header('Location: https://example.org/?q=' . $_GET['q']);",

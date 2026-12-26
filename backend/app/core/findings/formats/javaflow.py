@@ -81,6 +81,8 @@ Methods that run SQL only on a database-like receiver.
 
 DB_HINT = re.compile(r'jdbc|template|statement|connection|conn|session|entitymanager|\bem\b|datasource|db|sql|dsl|dao|repository', re.I)
 
+INCIDENTAL_DB = re.compile(r'feedback|disconnect|carpool|poolside', re.I)
+
 FILE_CLASSES = {'file', 'fileinputstream', 'fileoutputstream', 'filereader', 'filewriter', 'randomaccessfile'}
 
 FETCH_CLASSES = {'url', 'uri'}
@@ -558,7 +560,7 @@ class Source:
 
         if name in SQL_CALLS:
             kind, index, context = SQL, 0, 'sql'
-        elif name in SQL_MAYBE and DB_HINT.search(owner):
+        elif name in SQL_MAYBE and DB_HINT.search(owner) and DB_HINT.search(INCIDENTAL_DB.sub('', owner)):
             kind, index, context = SQL, 0, 'sql'
         elif name == 'exec' and ('runtime' in path or 'getruntime' in path):
             kind, context, any_arg = COMMAND, 'shell', True

@@ -17,6 +17,7 @@ WRAP = 'class C {\n%s\n}\n'
 WEAK = {
     'sql concat param':     ('void f(@RequestParam String name) throws Exception { st.executeQuery("select * from u where n = " + name); }', 'CWE-89'),
     'sql getParameter':     ('void f(HttpServletRequest request) throws Exception { String id = request.getParameter("id"); st.executeQuery("select " + id); }', 'CWE-89'),
+    'db handle with word':  ('void f(@RequestParam String n) throws Exception { dbFeedback.query("select " + n); }', 'CWE-89'),
     'prepareStatement':     ('void f(@RequestParam String q) throws Exception { conn.prepareStatement("select " + q); }', 'CWE-89'),
     'jpa createQuery':      ('void f(@RequestParam String n) { em.createQuery("from User where name = " + n); }', 'CWE-89'),
     'jdbcTemplate query':   ('void f(@RequestParam String n) { jdbcTemplate.query("select " + n); }', 'CWE-89'),
@@ -43,6 +44,8 @@ SAFE = {
     'html escaped':         'void f(@RequestParam String q, HttpServletResponse response) throws Exception { response.getWriter().write(HtmlUtils.htmlEscape(q)); }',
     'owasp encode':         'void f(@RequestParam String q) { out.println(Encode.forHtml(q)); }',
     'fixed query':          'void f(@RequestParam String n) throws Exception { st.executeQuery("select * from users"); }',
+    'feedback not a db':    'void f(@RequestParam String n) throws Exception { feedback.query("select " + n); }',
+    'disconnect not a db':  'void f(@RequestParam String n) throws Exception { disconnect.query("select " + n); }',
     'other variable':       'void f(@RequestParam String n) throws Exception { st.executeQuery("select " + other); }',
     'not a db update':      'void f(@RequestParam String n) { list.update(n); }',
     'equals guard':         'void f(@RequestParam String n) throws Exception { if (n.equals("x")) { go(); } }',
