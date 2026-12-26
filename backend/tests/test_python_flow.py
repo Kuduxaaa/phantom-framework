@@ -69,7 +69,7 @@ def test_frameworks_and_other_requests() -> None:
 def test_a_row_names_both_lines_and_masks_secrets() -> None:
     token = 'ghp_' + 'a1B2' * 9
     text = f'{FLASK}def view():\n    q = request.args["q"]\n    db.execute(q + "{token}")\n    db.execute(q)\n'
-    row, = flow_rows('app/views.py', text)
+    row, = flow_rows('app/views.py', text, python_flows)
 
     assert (row['title'], row['affected_url'], row['affected_parameter'], row['confidence']) == ('SQL injection in source code', 'app/views.py', 'view()', 'tentative')
     assert 'line 4: `db.execute` receives the value read on line 3' in row['description'] and 'line 5' in row['description']

@@ -502,7 +502,7 @@ def python_flows(text: str) -> List[Dict[str, Any]]:
             flow.walk(function.body, flow.env)
 
             for item in flow.found:
-                found.setdefault((item['line'], item['kind']), {**item, 'function': function.name})
+                found.setdefault((item['line'], item['kind']), {**item, 'function': f'{function.name}()'})
     except (SyntaxError, ValueError, RecursionError, MemoryError) as error:
         raise ValueError('not readable Python') from error
 

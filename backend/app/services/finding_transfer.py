@@ -342,7 +342,7 @@ class FindingTransferService(FindingService):
     async def source(self, data: bytes, target_id: int, dry_run: bool) -> FindingImportResult:
         """
         Record what a project archive holds: credentials left in its code,
-        request data in dangerous calls of its Python and packages with known vulnerabilities.
+        request data in dangerous calls of its Python and PHP, and packages with known vulnerabilities.
 
         Raises:
             PermissionDeniedError: Inside an agent call.
@@ -360,11 +360,11 @@ class FindingTransferService(FindingService):
         rows = [*(await package_rows(sorted(found.packages)) if found.packages else []), *found.rows]
         notes = [f'{found.checked:,} files checked for secrets, {len(found.packages):,} packages from {found.locks} lock {"file" if found.locks == 1 else "files"}']
 
-        if found.python:
-            notes.append(f'{found.python:,} Python files checked for injection and unsafe calls')
+        for language, count in found.analysed.items():
+            notes.append(f'{count:,} {language} files checked for injection and unsafe calls')
 
-        if found.unparsed:
-            notes.append(f'{found.unparsed:,} Python files could not be parsed and were not checked for weak code')
+        for language, count in found.unparsed.items():
+            notes.append(f'{count:,} {language} files could not be parsed and were not checked for weak code')
 
         if not found.locks:
             notes.append('No lock file with exact versions, so libraries were not checked')

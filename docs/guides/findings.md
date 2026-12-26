@@ -270,7 +270,7 @@ the default target they belong to.
 
 **Import › Code** takes a zip of a project (at most 30 MB) and looks for three
 things: **secrets** left in its files, **unsafe use of input** in its Python
-code and **libraries** with known vulnerabilities in its lock files. The archive is read in memory: it is not
+and PHP code and **libraries** with known vulnerabilities in its lock files. The archive is read in memory: it is not
 kept, unpacked to disk or run, and the code never leaves your computer.
 
 - Known credential formats (private keys, AWS, GitHub, Slack, Stripe, Google
@@ -285,6 +285,12 @@ kept, unpacked to disk or run, and the code never leaves your computer.
   list or passed through a function Phantom does not know is dropped, so
   what is reported is usually real and a weakness that spans functions is
   missed.
+- In PHP the same is done for each function, method and page, also for
+  `include`, and for output into the page (cross-site scripting). Phantom
+  remembers what an escape is for: `htmlspecialchars` makes a value safe for
+  the page, not for SQL. A cookie or a header written into the page is not
+  reported, since another site cannot set it. Blade, Twig and other template
+  files are not read.
 - `node_modules`, `vendor`, `.git`, build output and files over 2 MB are left
   out. The preview says how much was checked and what was not.
 

@@ -1,7 +1,8 @@
 """
 A project's source code as a zip (`docs/guides/findings.md`, "Source
 code"): credentials left in its files, request data that reaches a
-dangerous call in its Python code (`pyflow.py`), and its lock files.
+dangerous call in its Python (`pyflow.py`) and PHP (`phpflow.py`) code,
+and its lock files.
 
 The archive is read in memory, entry by entry and within limits; nothing
 is written to disk or run. A found credential is kept only as a hint of
@@ -19,9 +20,11 @@ import zlib
 
 from collections import Counter
 from dataclasses import dataclass, field
-from typing import Any, Dict, Iterator, List, Set, Tuple
+from pathlib import PurePosixPath
+from typing import Any, Callable, Dict, Iterator, List, Set, Tuple
 
 from app.core.findings.formats.lockfiles import Package, packages_of
+from app.core.findings.formats.phpflow import php_flows
 from app.core.findings.formats.pyflow import Kind, python_flows
 from app.core.redaction import redact_text
 from app.core.redaction.patterns import FORMATS
@@ -47,6 +50,13 @@ NOT_A_SECRET = re.compile(r'(?i)example|sample|dummy|placeholder|changeme|your[-
 
 MIN_ENTROPY = 3.5
 
+FLOWS: Dict[str, Tuple[str, Callable[[str], List[Dict[str, Any]]]]] = {
+    '.py':    ('Python', python_flows),
+    '.php':   ('PHP', php_flows),
+    '.phtml': ('PHP', php_flows),
+    '.inc':   ('PHP', php_flows),
+}
+
 SEVERITY = {'private key': 'high', 'JWT': 'low', 'Google key': 'low'}
 
 HARDCODED_CWE = 'CWE-798'
@@ -63,8 +73,8 @@ class Source:
     checked:   int = 0
     skipped:   int = 0
     locks:     int = 0
-    python:    int = 0
-    unparsed:  int = 0
+    analysed:  Counter = field(default_factory=Counter)
+    unparsed:  Counter = field(default_factory=Counter)
     unread:    List[str] = field(default_factory=list)
 
 
@@ -135,27 +145,27 @@ def secret_rows(path: str, text: str) -> List[Dict[str, Any]]:
     } for (kind, value), lines in found.items()]
 
 
-def flow_rows(path: str, text: str) -> List[Dict[str, Any]]:
+def flow_rows(path: str, text: str, flows: Callable[[str], List[Dict[str, Any]]]) -> List[Dict[str, Any]]:
     """
-    One row for each kind of weakness in each function of a Python file.
+    One row for each kind of weakness in each function of a file.
 
     Raises:
         ValueError: The file cannot be parsed.
     """
 
-    lines = text.splitlines()
+    lines = text.split('\n')
     found: Dict[Tuple[Kind, str], List[Dict[str, Any]]] = {}
 
-    for item in python_flows(text):
+    for item in flows(text):
         found.setdefault((item['kind'], item['function']), []).append(item)
 
     return [{
         'title':              kind.title,
         'severity':           kind.severity,
         'affected_url':       path,
-        'affected_parameter': f'{function}()',
+        'affected_parameter': function,
         'cwe_id':             kind.cwe,
-        'description':        f'In `{path}`, `{function}()` passes request data to a call that must not receive it as is:\n\n' + '\n'.join(f'- line {item["line"]}: `{item["call"]}` receives the value read on line {item["source"]}' for item in items[:20]) + '\n\nThis was read from the code, not tried on the running application.',
+        'description':        f'In `{path}`, `{function}` passes request data to a call that must not receive it as is:\n\n' + '\n'.join(f'- line {item["line"]}: `{item["call"]}` receives the value read on line {item["source"]}' for item in items[:20]) + '\n\nThis was read from the code, not tried on the running application.',
         'poc':                redact_text('\n'.join(f'{number}: {lines[number - 1].strip()[:300]}' for number in sorted({line for item in items[:20] for line in (item['source'], item['line'])}))),
         'remediation':        kind.remediation,
         'confidence':         'tentative',
@@ -244,12 +254,14 @@ def read_source(data: bytes) -> Source:
             else:
                 found.rows.extend(secret_rows(path[:1000], text))
 
-                if path.endswith('.py') and not TESTS.search(path):
+                language, flows = FLOWS.get(PurePosixPath(path.lower()).suffix, ('', None))
+
+                if flows is not None and not TESTS.search(path):
                     try:
-                        found.rows.extend(flow_rows(path[:1000], text))
-                        found.python += 1
+                        found.rows.extend(flow_rows(path[:1000], text, flows))
+                        found.analysed[language] += 1
                     except ValueError:
-                        found.unparsed += 1
+                        found.unparsed[language] += 1
 
     if not found.checked:
         raise ValueError('no source files could be read in the archive')

@@ -1,0 +1,80 @@
+"""
+Request data followed through PHP code: what reaches a dangerous call is
+named with its lines, and what an escape or a check made safe is not.
+
+Examples that run code or commands from a request are left out on
+purpose: antivirus software takes a file that holds them for a web shell.
+"""
+
+import pytest
+
+from app.core.findings.formats.phpflow import php_flows
+from app.core.findings.formats.source import read_source
+from tests.test_source_check import archive
+
+
+WEAK = {
+    'query':           ("$id = $_GET['id'];\n$db->query('SELECT * FROM t WHERE id = ' . $id);", 'CWE-89'),
+    'inside a text':   ('$n = $_POST["n"];\nmysqli_query($c, "SELECT * FROM t WHERE n = \'$n\'");', 'CWE-89'),
+    'braces':          ("mysqli_query($c, \"SELECT 1 WHERE a = '{$_GET['a']}'\");", 'CWE-89'),
+    'appended':        ("$sql = 'SELECT 1';\n$sql .= ' WHERE a = ' . $_GET['a'];\nmysqli_query($c, $sql);", 'CWE-89'),
+    'heredoc':         ("$a = $_GET['a'];\n$s = <<<SQL\nSELECT 1 WHERE a = '$a'\nSQL;\nmysqli_query($c, $s);", 'CWE-89'),
+    'wrong escape':    ("$a = htmlspecialchars($_GET['a']);\nmysqli_query($c, \"SELECT '$a'\");", 'CWE-89'),
+    'read':            ("echo htmlspecialchars(file_get_contents('files/' . $_GET['f']));", 'CWE-22'),
+    'fetch':           ("$ch = curl_init();\ncurl_setopt($ch, CURLOPT_URL, $_GET['url']);", 'CWE-918'),
+    'redirect':        ("header('Location: ' . $_GET['next']);", 'CWE-601'),
+    'echo':            ("echo 'Hello ' . $_GET['name'];", 'CWE-79'),
+    'short echo':      ("?><p><?= $_GET['name'] ?></p><?php", 'CWE-79'),
+    'method':          ("class A { function show($db) { $x = $_GET['x']; return $db->query(\"SELECT $x\"); } }", 'CWE-89'),
+    'one branch':      ("$a = $_GET['a'];\nif ($b) { $a = (int) $a; }\nmysqli_query($c, 'SELECT ' . $a);", 'CWE-89'),
+    'loop':            ("foreach ($_POST['ids'] as $id) { mysqli_query($c, 'DELETE FROM t WHERE id=' . $id); }", 'CWE-89'),
+    'default value':   ("$a = isset($_GET['a']) ? $_GET['a'] : '';\necho $a;", 'CWE-79'),
+    'alternative':     ("if (isset($_GET['a'])):\n echo $_GET['a'];\nendif;", 'CWE-79'),
+}
+
+SAFE = {
+    'bound':           "$s = $db->prepare('SELECT * FROM t WHERE id = ?');\n$s->execute([$_GET['id']]);",
+    'converted':       "$id = (int) $_GET['id'];\nmysqli_query($c, 'SELECT ' . $id);",
+    'intval':          "mysqli_query($c, 'SELECT ' . intval($_GET['id']));",
+    'escaped':         "$a = mysqli_real_escape_string($c, $_GET['a']);\nmysqli_query($c, \"SELECT '$a'\");",
+    'shown escaped':   "echo htmlspecialchars($_GET['a'], ENT_QUOTES);",
+    'allowed list':    "$p = $_GET['p'];\nif (!in_array($p, ['a', 'b'], true)) { exit; }\nreadfile($p . '.txt');",
+    'digits':          "$id = $_GET['id'];\nif (!ctype_digit($id)) { die('no'); }\nmysqli_query($c, 'SELECT ' . $id);",
+    'switch':          "switch ($_GET['p']) { case 'a': $f = 'a.txt'; break; default: $f = 'b.txt'; }\nreadfile($f);",
+    'base name':       "readfile('files/' . basename($_GET['f']));",
+    'fixed host':      "header('Location: https://example.org/?q=' . $_GET['q']);",
+    'own path':        "header('Location: /search?q=' . $_GET['q']);",
+    'overwritten':     "$a = $_GET['a'];\n$a = 'fixed';\necho $a;",
+    'unknown':         "echo clean($_GET['a']);",
+    'json answer':     "header('Content-Type: application/json');\necho $_GET['a'];",
+    'comment':         "// echo $_GET['a'];\n# echo $_GET['a'];\n/* echo $_GET['a']; */\n$x = 1;",
+    'plain text':      "$x = 'echo $_GET[a]';\necho $x;",
+    'compared':        "echo $_GET['a'] === 'x' ? 'yes' : 'no';",
+    'cookie shown':    "echo $_COOKIE['a'];",
+    'other function':  "function a() { $x = $_GET['x']; }\nfunction b() { echo $x; }",
+}
+
+
+@pytest.mark.parametrize('name', WEAK)
+def test_request_data_in_a_dangerous_call_is_found(name: str) -> None:
+    code, cwe = WEAK[name]
+
+    assert [item['kind'].cwe for item in php_flows(f'<?php\n{code}\n')] == [cwe]
+
+
+@pytest.mark.parametrize('name', SAFE)
+def test_what_was_made_safe_is_not_reported(name: str) -> None:
+    assert [(item['line'], item['kind'].cwe) for item in php_flows(f'<?php\n{SAFE[name]}\n')] == []
+
+
+def test_a_project_names_the_lines_and_counts_what_it_could_not_read() -> None:
+    found = read_source(archive({
+        'web/item.php':   "<h1>Item</h1>\n<?php\nfunction item($db) {\n    $id = $_GET['id'];\n\n    return $db->query('SELECT * FROM t WHERE id = ' . $id);\n}\n",
+        'web/broken.php': '<?php if (',
+        'vendor/x.php':   "<?php echo $_GET['a'];",
+    }))
+    row, = found.rows
+
+    assert (row['title'], row['affected_url'], row['affected_parameter']) == ('SQL injection in source code', 'web/item.php', 'item()')
+    assert row['poc'] == "4: $id = $_GET['id'];\n6: return $db->query('SELECT * FROM t WHERE id = ' . $id);"
+    assert dict(found.analysed) == {'PHP': 1} and dict(found.unparsed) == {'PHP': 1}
