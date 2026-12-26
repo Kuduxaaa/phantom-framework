@@ -117,13 +117,13 @@ class ReflectionEngine(Engine):
             await context.report(FindingReport(
                 title              = kind['title'],
                 severity           = kind['severity'],
-                affected_url       = point['url'].split('?', 1)[0],
+                affected_url       = point.get('place') or point['url'].split('?', 1)[0],
                 affected_parameter = point['parameter'],
                 cwe_id             = 'CWE-79',
                 confidence         = kind['confidence'],
                 description        = f'The parameter `{point["parameter"]}` is reflected into the answer and {meaning[0].lower()}{meaning[1:]} A browser would treat the reflected text as part of the page, so a crafted value could run script in a visitor\'s session. Found by placing a harmless marker in the parameter, not by a signature.',
                 remediation        = REMEDIATION,
-                evidence           = {'reflection': {'parameter': point['parameter'], 'method': point['method'], 'result': result, 'excerpt': excerpt(str(response.get('body') or ''), probe)}},
+                evidence           = {'reflection': {'parameter': point['parameter'], 'method': point['method'], 'url': point['url'], 'result': result, 'excerpt': excerpt(str(response.get('body') or ''), probe)}},
             ))
 
         await asyncio.gather(*(check(point) for point in points), return_exceptions=False)

@@ -13,7 +13,7 @@ third-party address.
 """
 
 from typing import Any, Awaitable, Callable, Dict, Optional, Set
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import unquote, urljoin, urlsplit
 
 from app.core.pacing import Pace
 from app.core.scanners.http_client import HTTPClient
@@ -45,6 +45,22 @@ def _header(headers: Dict[str, str], name: str) -> Optional[str]:
             return value
 
     return None
+
+
+def _names(host: str, url: str, headers: Optional[Dict[str, str]], body: Optional[str]) -> bool:
+    """
+    Whether a request itself named a host, encoded or not.
+
+    Args:
+        host: Lower-case host an answer redirected to.
+        url: Address that was requested.
+        headers: Extra headers it was sent with.
+        body: Body it was sent with.
+    """
+
+    said = '\n'.join([url, *(headers or {}).values(), body or ''])
+
+    return any(host in text.lower() for text in (said, unquote(said), unquote(unquote(said))))
 
 
 AUTH_STATUSES = frozenset({401, 407, 419, 440})
@@ -105,6 +121,8 @@ class ScopedHTTPClient(HTTPClient):
         stopped: What stopped the scan; every later request raises it too,
             so signatures still running end at once.
         blocked_hosts: Hosts that were refused during this scan.
+        outside_hosts: Those of them the site led to, without the ones a
+            request named itself, as a redirect or SSRF check does.
         follow: Whether redirects should be followed (scope-checked).
         admission: Engagement gate asked before every request and
             redirect hop; returns why it is refused, or None.
@@ -155,6 +173,7 @@ class ScopedHTTPClient(HTTPClient):
         self.stopped: Optional[ScanStopped] = None
         self.refusal: Optional[str] = None
         self.blocked_hosts: Set[str] = set()
+        self.outside_hosts: Set[str] = set()
         self.with_session = profile is not None or any(name.lower() in ('authorization', 'cookie') for name in defaults)
         self.auth_streak = 0
         self.avoid: Set[str] = set()
@@ -305,7 +324,11 @@ class ScopedHTTPClient(HTTPClient):
             Response dictionary explaining the refusal.
         """
 
-        self.blocked_hosts.add(extract_host(url))
+        host = extract_host(url)
+        self.blocked_hosts.add(host)
+
+        if host:
+            self.outside_hosts.add(host)
 
         return {
             'url':         url,
@@ -367,6 +390,7 @@ class ScopedHTTPClient(HTTPClient):
 
         self._admit()
 
+        asked, sent_body = url, body
         response = await self._sent(method, url, headers, body)
 
         following = self.follow if follow is None else follow
@@ -384,7 +408,11 @@ class ScopedHTTPClient(HTTPClient):
             target = urljoin(response.get('url') or url, location)
 
             if not self.policy.allows(target) or await resolved_refusal(self.policy, extract_host(target)):
-                self.blocked_hosts.add(extract_host(target))
+                host = extract_host(target)
+                self.blocked_hosts.add(host)
+
+                if host and not _names(host, asked, headers, sent_body):
+                    self.outside_hosts.add(host)
 
                 return response
 

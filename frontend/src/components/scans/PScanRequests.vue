@@ -12,6 +12,7 @@ import { useOpenObject } from '@/composables/useOpenObject'
 import { t } from '@/i18n'
 import { formatBytes } from '@/utils/format'
 import { answerTone, pathOf } from '@/utils/scanSite'
+import { checkTitle, isBuiltIn } from '@/utils/scanStages'
 
 interface Props {
   requests: SentRequest[]
@@ -39,7 +40,7 @@ function hold(): void {
 
 const clock = (row: SentRequest): string => new Date(row.ts * 1000).toLocaleTimeString('en-GB')
 const reason = (row: SentRequest): string | undefined => (row.flow_id === null ? undefined : props.why.get(row.flow_id))
-const stage = (row: SentRequest): string => (['crawler', 'signature', 'research'].includes(row.stage) ? t(`scans.live.stage.${row.stage as 'crawler' | 'signature' | 'research'}`) : row.stage)
+const stage = (row: SentRequest): string => (['crawler', 'signature', 'research'].includes(row.stage) ? t(`scans.live.stage.${row.stage as 'crawler' | 'signature' | 'research'}`) : isBuiltIn(row.stage) ? checkTitle(row.stage) : row.stage)
 </script>
 
 <template>

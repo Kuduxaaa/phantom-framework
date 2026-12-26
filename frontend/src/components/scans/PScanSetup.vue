@@ -41,3 +41,15 @@ const reasons = computed(() => coverageReasons(props.scan))
     </dl>
   </section>
 </template>
+
+<style scoped>
+.p-props {
+  --props-label: 210px;
+}
+
+@container (max-width: 560px) {
+  .p-props {
+    --props-label: 120px;
+  }
+}
+</style>

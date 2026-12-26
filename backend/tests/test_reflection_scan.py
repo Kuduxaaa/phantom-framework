@@ -184,7 +184,7 @@ def test_the_engine_reports_reflected_xss_in_a_path() -> None:
 
     assert len(found) == 1
     assert found[0].affected_parameter == 'path2' and found[0].cwe_id == 'CWE-79'
-    assert found[0].affected_url.startswith('http://lab.test/user/')
+    assert found[0].affected_url == 'http://lab.test/user/7'
 
 
 class HeaderReflectLab:

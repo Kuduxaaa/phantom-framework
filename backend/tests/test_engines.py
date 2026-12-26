@@ -21,6 +21,7 @@ async def test_redirect_to_out_of_scope_host_is_not_followed(lab_server: str) ->
 
     assert response['status_code'] == 302
     assert client.blocked_hosts == {'169.254.169.254'}
+    assert client.outside_hosts == set(), 'the request named the host itself, so the site did not lead there'
 
 
 async def test_in_scope_redirect_is_followed(lab_server: str) -> None:
@@ -56,3 +57,4 @@ async def test_out_of_scope_request_never_leaves() -> None:
 
     assert response['blocked'] is True
     assert client.blocked_hosts == {'example.com.evil.test'}
+    assert client.outside_hosts == {'example.com.evil.test'}

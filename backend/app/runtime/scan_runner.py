@@ -646,9 +646,9 @@ class ScanRunner:
             await self._count_signature_runs(session, context.inputs.get('signatures', []), state)
             await session.commit()
 
-            if http.blocked_hosts:
-                summary['blocked_hosts'] = sorted(http.blocked_hosts)
-                await self._log(state, 'warn', f'Refused {len(http.blocked_hosts)} host(s) outside this scan')
+            if http.outside_hosts:
+                summary['blocked_hosts'] = sorted(http.outside_hosts)
+                await self._log(state, 'warn', f'Refused {len(http.outside_hosts)} host(s) outside this scan')
 
             if not http.with_session and closed - answered:
                 count = summary['needs_sign_in'] = len(closed - answered)

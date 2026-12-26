@@ -40,6 +40,11 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- The built-in checks share one stage on the scan page, which names the one at work and how many ran, so stage names are readable again; the setup of a scan lists them by name instead of `ssti` or `traversal`.
+- The list of refused hosts now holds only hosts the site led to. Hosts a check named itself, as a redirect or SSRF test does, and malformed ones are left out.
+- The site of a scan no longer lists the test values of the built-in checks (`/user/7 AND 1=1`) as pages.
+- Reflected XSS in a path segment is recorded at the address the crawl saw, not at the one with the random marker, so a later scan finds the same finding again.
+- Cookies missing the same flags are now one entry in Findings with a place for each cookie.
 - The reflected-input engine now also places its marker in request headers an application often echoes (Referer, User-Agent, forwarding headers), catching reflected XSS delivered through a header.
 - The true/false SQL-injection reading now ignores long per-request tokens (a CSRF field, a nonce) when comparing pages, so a real finding is no longer masked on an authenticated or token-heavy page.
 - The crawler now tests identifier-like path segments (UUIDs, hashes, letter-and-digit tokens), not only purely numeric ones, for reflected XSS and SQL injection, while leaving plain route words alone.

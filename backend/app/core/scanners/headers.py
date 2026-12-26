@@ -111,11 +111,12 @@ def assess_cookies(url: str, set_cookies: Optional[List[str]] = None) -> List[Di
         if not missing:
             continue
 
+        listed = ' and '.join([', '.join(missing[:-1]), missing[-1]]) if len(missing) > 1 else missing[0]
         severity = 'medium' if ({'Secure', 'HttpOnly'} & set(missing)) else 'low'
         cwe = 'CWE-1004' if 'HttpOnly' in missing else ('CWE-614' if 'Secure' in missing else 'CWE-1275')
         issues.append(_issue(
             f'cookie:{cookie["name"]}',
-            f'Cookie `{cookie["name"]}` is set without {" and ".join(missing)}',
+            f'Cookie without {listed}: {cookie["name"]}',
             severity,
             cwe,
             f'The cookie `{cookie["name"]}` is set without {", ".join(missing)}. ' + (

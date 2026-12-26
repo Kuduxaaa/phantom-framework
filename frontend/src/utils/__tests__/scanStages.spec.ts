@@ -72,6 +72,22 @@ describe('scanStages', () => {
     expect(scanStages(with_('COMPLETED', { status: 'failed', error: 'x' }), {})[1]!.text).toContain('Stopped early')
   })
 
+  it('shows the built-in checks as one stage and names the one at work', () => {
+    const with_ = (status: string, summary = {}) => ({ status, engines: ['crawler', 'reflection', 'headers', 'ssti', 'signature'], config: { access: { enabled: false } }, summary }) as never
+    const crawled = { crawler: { done: 1, total: 1 } }
+
+    const running = scanStages(with_('RUNNING'), { ...crawled, reflection: { done: 4, total: 4 }, headers: { done: 1, total: 2 } })
+
+    expect(running.map((stage) => stage.name)).toEqual(['crawler', 'checks', 'signature'])
+    expect(running[1]).toMatchObject({ state: 'running', text: 'Security headers, 2 of 3', share: 0.5 })
+    expect(states(scanStages(with_('RUNNING'), { ...crawled, ssti: { done: 0, total: 0 }, signature: { done: 1, total: 2 } }))).toEqual(['done', 'done', 'running'])
+
+    const finished = scanStages(with_('COMPLETED', { crawler: {}, reflection: {}, headers: {}, ssti: {}, signature: {} }), {})
+
+    expect(finished[1]).toMatchObject({ state: 'done', text: 'All 3 run', hint: 'Run: Reflected input, Security headers, Template injection' })
+    expect(scanStages(with_('FAILED', { crawler: {}, reflection: {} }), {})[1]!.state).toBe('stopped')
+  })
+
   it('leaves out what was not asked for', () => {
     expect(scanStages(scan('COMPLETED', {}, { access: { enabled: false } }), {}).map((stage) => stage.name)).toEqual(['crawler', 'signature'])
   })

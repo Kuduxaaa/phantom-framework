@@ -39,6 +39,15 @@ Answers that make an address a signature guessed a page of the site.
 """
 
 
+CHECKS = frozenset({'reflection', 'injection', 'redirect', 'traversal', 'ssti'})
+"""
+Stages that only test what the crawl found. An address of theirs that is
+not known yet carries a test value in its path, so it is no page.
+"""
+
+GUESSING = CHECKS | {'signature'}
+
+
 def is_page(status: Optional[int], stage: str) -> bool:
     if not status:
         return False
@@ -143,7 +152,7 @@ class ScanTraffic:
         page = self._pages.get(address)
 
         if page is None:
-            if len(self._pages) >= MAX_PAGES:
+            if self.stage in CHECKS or len(self._pages) >= MAX_PAGES:
                 return
 
             page = {'url': address, 'status': status, 'mime': '', 'hits': 0, 'params': [], 'stage': self.stage}
@@ -151,11 +160,11 @@ class ScanTraffic:
 
         page['hits'] += 1
 
-        if self.stage != 'signature' or page['stage'] == 'signature':
+        if self.stage not in GUESSING or page['stage'] == 'signature':
             page['status'] = status
             page['mime'] = mime.split(';')[0].strip()[:80] or page['mime']
 
-        if self.stage != 'signature':
+        if self.stage not in GUESSING:
             names = (name[:60] for name, _value in parse_qsl(parts.query, keep_blank_values=True))
             page['params'] = list(dict.fromkeys([*page['params'], *names]))[:MAX_PARAMS]
 

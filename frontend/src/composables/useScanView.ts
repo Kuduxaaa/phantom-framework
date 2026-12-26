@@ -42,7 +42,7 @@ export function useScanView() {
   const blockedHosts = computed<string[]>(() => {
     const hosts = scan.value?.summary?.blocked_hosts
 
-    return Array.isArray(hosts) ? (hosts as string[]) : []
+    return Array.isArray(hosts) ? (hosts as string[]).filter(Boolean) : []
   })
 
   const timing = computed<string>(() => {

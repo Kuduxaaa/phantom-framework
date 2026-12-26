@@ -130,7 +130,8 @@ button.p-line:hover {
 
 .p-props > div {
   display: grid;
-  grid-template-columns: 84px minmax(0, 1fr);
+  grid-template-columns: var(--props-label, 84px) minmax(0, 1fr);
+  column-gap: 12px;
   align-items: baseline;
   min-height: 30px;
   font-size: 13px;

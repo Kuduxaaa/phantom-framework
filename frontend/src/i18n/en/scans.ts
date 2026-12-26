@@ -75,7 +75,21 @@ const scans = {
   share: {
     text:    'To dig deeper, the scan shows {provider} what it reads, requests included. Credentials stay masked unless you allowed them.',
   },
+  check: {
+    reflection: 'Reflected input',
+    headers:    'Security headers',
+    injection:  'SQL injection',
+    redirect:   'Open redirect',
+    traversal:  'Path traversal',
+    ssti:       'Template injection',
+  },
   stage: {
+    checks:        'Built-in checks',
+    checksText:    'Tests what the crawl found',
+    checksRunning: '{name}, {at} of {total}',
+    checksDone:    'All {total} run',
+    checksPart:    '{done} of {total} run',
+    checksHint:    'Run: {names}',
     title:     'Research',
     text:      'Tests what looks promising',
     progress:  '{done} of {total} ideas settled',

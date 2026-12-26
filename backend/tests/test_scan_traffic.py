@@ -86,6 +86,25 @@ def test_what_signatures_guess_is_a_page_only_when_it_answers() -> None:
     assert asyncio.run(run()) == ['http://a.test/admin', 'http://a.test/backup.zip']
 
 
+def test_a_built_in_check_adds_no_page_for_its_test_values() -> None:
+    async def run() -> None:
+        traffic = ScanTraffic(Bus(), 1)
+
+        traffic.stage = 'crawler'
+        traffic.add('GET', 'http://shop.test/user/7', 200, 1, 1, 'text/html')
+        traffic.stage = 'injection'
+        traffic.add('GET', 'http://shop.test/user/7%20AND%201%3D1', 200, 1, 1, 'text/html')
+        traffic.add('GET', 'http://shop.test/user/7', 403, 1, 1, 'text/html')
+
+        pages = traffic.snapshot()['pages']
+
+        assert [(page['url'], page['status'], page['hits']) for page in pages] == [('http://shop.test/user/7', 200, 2)]
+
+        await traffic.close()
+
+    asyncio.run(run())
+
+
 def test_credentials_are_masked_and_pages_bounded() -> None:
     async def run() -> dict:
         traffic = ScanTraffic(Bus(), 7)

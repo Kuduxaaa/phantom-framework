@@ -104,7 +104,7 @@ def _absolute(root: Any, path: str) -> str:
 
 def path_probe_points(points: Iterable[Dict[str, Any]], base_url: str, probe: str) -> List[Dict[str, Any]]:
     """
-    One probe per numeric path segment the crawl found: the marker placed
+    One probe per path segment that looks like an identifier: the marker placed
     in the path, and a name for the segment.
 
     Args:
@@ -114,7 +114,9 @@ def path_probe_points(points: Iterable[Dict[str, Any]], base_url: str, probe: st
         probe: The marker to place in the segment.
 
     Returns:
-        `{method, url, body, parameter}`; body is always None.
+        `{method, url, body, parameter, place}`; body is always None, and
+        `place` is the address with the value the crawl saw, so one hole
+        keeps one address from scan to scan.
     """
 
     root = urlsplit(base_url)
@@ -123,7 +125,9 @@ def path_probe_points(points: Iterable[Dict[str, Any]], base_url: str, probe: st
     for point in points or []:
         path = point['template'].replace(PLACEHOLDER, quote(probe, safe=''))
         url = urlunsplit((root.scheme or 'http', root.netloc, path, '', ''))
-        out.append({'method': point.get('method', 'GET'), 'url': url, 'body': None, 'parameter': point['parameter']})
+        seen = point['template'].replace(PLACEHOLDER, quote(str(point.get('value') or ''), safe=''))
+        place = urlunsplit((root.scheme or 'http', root.netloc, seen, '', ''))
+        out.append({'method': point.get('method', 'GET'), 'url': url, 'body': None, 'parameter': point['parameter'], 'place': place})
 
     return out
 

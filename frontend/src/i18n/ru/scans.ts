@@ -77,7 +77,21 @@ const scans: ScansMessages = {
   share: {
     text:    'Чтобы копнуть глубже, сканирование показывает {provider} то, что читает, включая запросы. Учётные данные остаются скрытыми, если вы не разрешили иного.',
   },
+  check: {
+    reflection: 'Отражённый ввод',
+    headers:    'Заголовки безопасности',
+    injection:  'SQL-инъекции',
+    redirect:   'Открытые перенаправления',
+    traversal:  'Обход каталогов',
+    ssti:       'Инъекции в шаблоны',
+  },
   stage: {
+    checks:        'Встроенные проверки',
+    checksText:    'Проверяют найденное при обходе',
+    checksRunning: '{name}, {at} из {total}',
+    checksDone:    'Выполнены все: {total}',
+    checksPart:    'Выполнено {done} из {total}',
+    checksHint:    'Выполнены: {names}',
     title:     'Исследование',
     text:      'Проверяет самое перспективное',
     progress:  'Проверено идей: {done} из {total}',

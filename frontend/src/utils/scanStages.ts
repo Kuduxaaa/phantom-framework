@@ -19,14 +19,28 @@ export interface ScanStage {
 
 type Progress = Record<string, { done: number; total: number }>
 
+const CHECKS = 'checks'
+
+/**
+ * The checks the scanner makes on its own, in the order they run. They
+ * share one stage: each is short, and a column for every one leaves no
+ * room for a name.
+ */
+export const BUILT_IN = ['reflection', 'headers', 'injection', 'redirect', 'traversal', 'ssti'] as const
+
+export type BuiltIn = typeof BUILT_IN[number]
+
+export function isBuiltIn(name: string): name is BuiltIn {
+  return (BUILT_IN as readonly string[]).includes(name)
+}
+
+export function checkTitle(name: BuiltIn): string {
+  return t(`scans.check.${name}`)
+}
+
 const STAGES = [
   { name: 'crawler',       kept: 'crawler',   title: 'Crawling',       text: 'Maps pages, forms and parameters' },
-  { name: 'reflection',    kept: 'reflection', title: 'Reflected input', text: 'Probes found parameters for reflected XSS' },
-  { name: 'headers',       kept: 'headers',    title: 'Security headers', text: 'Reads the target for missing security headers and weak cookies' },
-  { name: 'injection',     kept: 'injection',  title: 'Database injection', text: 'Tests found parameters for SQL injection by how answers differ' },
-  { name: 'redirect',      kept: 'redirect',  title: 'Open redirect',   text: 'Tests found parameters for a redirect to an unrelated host' },
-  { name: 'traversal',     kept: 'traversal', title: 'Path traversal',  text: 'Tests found parameters for reading a file outside the web root' },
-  { name: 'ssti',          kept: 'ssti',      title: 'Template injection', text: 'Tests found parameters for a server-evaluated template expression' },
+  { name: CHECKS,          kept: CHECKS,      get title() { return t('scans.stage.checks') }, get text() { return t('scans.stage.checksText') } },
   { name: 'signature',     kept: 'signature', title: 'Signatures',     text: 'Runs selected signature checks' },
   { name: 'research',      kept: 'research',  get title() { return t('scans.stage.title') }, get text() { return t('scans.stage.text') } },
   { name: 'authorization', kept: 'access',    title: 'Access control', text: 'Repeats requests as your other accounts' },
@@ -99,8 +113,55 @@ function signatureHint(summary: ScanRecord['summary']): string | null {
     : null
 }
 
-export function scanStages(scan: Pick<ScanRecord, 'status' | 'engines' | 'config' | 'summary'>, progress: Progress): ScanStage[] {
-  const planned = STAGES.filter((stage) => (stage.name === 'authorization' ? scan.config?.access?.enabled !== false : scan.engines.includes(stage.name)))
+/**
+ * Where the last check that reported is in the list, -1 for none.
+ */
+function latest(checks: BuiltIn[], progress: Progress): number {
+  return checks.reduce((found, name, index) => (progress[name] ? index : found), -1)
+}
+
+/**
+ * How far the built-in checks are, as one stage. The checks run in order,
+ * so the last one that reported is the one at work.
+ */
+function checksProgress(checks: BuiltIn[], progress: Progress): Progress[string] | undefined {
+  const at = latest(checks, progress)
+
+  if (at < 0) {
+    return undefined
+  }
+
+  const { done, total } = progress[checks[at]!]!
+
+  return { done: at + (total ? Math.min(1, done / total) : 0), total: checks.length }
+}
+
+/**
+ * What the built-in checks are doing or did, with the ones that ran in
+ * the hint.
+ */
+function checksSaid(checks: BuiltIn[], summary: ScanRecord['summary'], progress: Progress, running: boolean): { text: string; hint?: string } {
+  const total = checks.length
+
+  if (running) {
+    const at = latest(checks, progress)
+
+    return { text: at < 0 ? t('scans.stage.checksText') : t('scans.stage.checksRunning', { name: checkTitle(checks[at]!), at: at + 1, total }) }
+  }
+
+  const ran = checks.filter((name) => summary?.[name] || progress[name])
+
+  return {
+    text: ran.length === total ? t('scans.stage.checksDone', { total }) : t('scans.stage.checksPart', { done: ran.length, total }),
+    hint: ran.length ? t('scans.stage.checksHint', { names: ran.map(checkTitle).join(', ') }) : undefined,
+  }
+}
+
+export function scanStages(scan: Pick<ScanRecord, 'status' | 'engines' | 'config' | 'summary'>, reported: Progress): ScanStage[] {
+  const checks = BUILT_IN.filter((name) => scan.engines.includes(name))
+  const together = checksProgress(checks, reported)
+  const progress: Progress = together ? { ...reported, [CHECKS]: together } : reported
+  const planned = STAGES.filter(({ name }) => (name === 'authorization' ? scan.config?.access?.enabled !== false : name === CHECKS ? checks.length > 0 : scan.engines.includes(name)))
   const live = ['QUEUED', 'RUNNING', 'PAUSED'].includes(scan.status)
   let reached = false
 
@@ -125,7 +186,15 @@ export function scanStages(scan: Pick<ScanRecord, 'status' | 'engines' | 'config
       return stage('stopped', 'Access control stopped early')
     }
 
-    if (scan.summary?.[kept] || (live && (later || share === 1))) {
+    const finished = name === CHECKS ? checks.every((check) => scan.summary?.[check]) : scan.summary?.[kept]
+
+    if (finished || (live && (later || share === 1))) {
+      if (name === CHECKS) {
+        const { text: said, hint } = checksSaid(checks, scan.summary, progress, false)
+
+        return { ...stage('done', said), hint }
+      }
+
       const done = stage('done', outcome(name, scan.summary, progress) ?? text)
       const hint = name === 'signature' ? signatureHint(scan.summary) : null
 
@@ -134,7 +203,7 @@ export function scanStages(scan: Pick<ScanRecord, 'status' | 'engines' | 'config
 
     if (scan.status === 'COMPLETED') {
       const accessHint = scan.summary?.coverage?.reasons?.includes('access_not_reported') ? 'No result reported' : NEEDS_SETUP
-      const why = name === 'authorization' ? (SKIP_REASON[String(scan.summary?.access_skipped ?? '')] ?? accessHint) : text
+      const why = name === CHECKS ? checksSaid(checks, scan.summary, progress, false).text : name === 'authorization' ? (SKIP_REASON[String(scan.summary?.access_skipped ?? '')] ?? accessHint) : text
 
       return stage('skipped', why)
     }
@@ -146,6 +215,7 @@ export function scanStages(scan: Pick<ScanRecord, 'status' | 'engines' | 'config
     }
 
     const said = !seen?.total ? text
+      : name === CHECKS ? checksSaid(checks, scan.summary, progress, true).text
       : name === 'signature' ? `${seen.done} of ${counted(seen.total, 'check')}`
       : name === 'research' && seen.done ? t('scans.stage.progress', { done: seen.done, total: seen.total }) : text
 

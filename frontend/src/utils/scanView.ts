@@ -4,6 +4,7 @@
 
 import type { IconName } from '@/components/icons/icon-paths'
 import type { ScanRecord, ScanStatus } from '@/types'
+import { checkTitle, isBuiltIn } from './scanStages'
 
 export interface StageProgress {
   name:  string
@@ -64,7 +65,15 @@ export function counted(value: number, one: string, many = `${one}s`): string {
  * What a scan runs, in words: "Crawl and signatures".
  */
 export function enginesText(engines: string[]): string {
-  const said = new Intl.ListFormat('en', { type: 'conjunction' }).format(engines.map((name) => ENGINES[name] ?? name)) || 'scan'
+  const checks = engines.filter(isBuiltIn)
+  const names = engines.flatMap((name) => {
+    if (!isBuiltIn(name)) {
+      return [ENGINES[name] ?? name]
+    }
+
+    return checks.length === 1 ? [`${checkTitle(name).toLowerCase()} check`] : name === checks[0] ? ['built-in checks'] : []
+  })
+  const said = new Intl.ListFormat('en', { type: 'conjunction' }).format(names) || 'scan'
 
   return said.charAt(0).toUpperCase() + said.slice(1)
 }
@@ -306,6 +315,7 @@ export function scanSetup(scan: ScanRecord): SetupLine[] {
   return [
     { label: 'Start',      value: scan.url },
     { label: 'Runs',       value: enginesText(scan.engines) },
+    { label: 'Checks',     value: scan.engines.filter(isBuiltIn).map(checkTitle).join(', ') },
     { label: 'Crawl',      value: scan.engines.includes('crawler') && crawl ? `${crawl.depth} deep, up to ${counted(crawl.max_pages, 'page')}` : '' },
     { label: 'Signatures', value: scan.engines.includes('signature') ? chosen : '' },
     { label: 'Speed',      value: http?.concurrency ? `${http.concurrency} at a time${http.requests_per_second ? `, at most ${counted(http.requests_per_second, 'request')} a second` : ''}` : '' },
