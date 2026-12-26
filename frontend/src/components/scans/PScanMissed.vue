@@ -45,17 +45,20 @@ const title = computed<string>(() => (props.scan.summary.coverage?.reasons?.leng
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border-top: 1px solid var(--line);
+  margin: 0 12px 12px;
+  border-radius: var(--r-4);
+  background: var(--fill-1);
 }
 
 .p-missed > button {
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
   min-height: 44px;
-  padding: 0 16px 0 24px;
+  padding: 0 14px 0 16px;
+  border-radius: inherit;
   font-size: 13px;
   text-align: left;
 }
@@ -69,9 +72,10 @@ const title = computed<string>(() => (props.scan.summary.coverage?.reasons?.leng
 }
 
 .p-missed i {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   flex-shrink: 0;
+  margin: 0 4px;
   border-radius: 50%;
   background: var(--warn);
 }
@@ -79,17 +83,17 @@ const title = computed<string>(() => (props.scan.summary.coverage?.reasons?.leng
 .p-missed > button strong {
   flex: 1;
   font-weight: 500;
-  color: var(--warn);
 }
 
 .p-missed > button span,
 .p-missed > button svg {
+  font-size: 12.5px;
   color: var(--fg-faint);
 }
 
 .p-missed__gaps {
   min-height: 0;
   overflow: auto;
-  padding: 4px 16px 18px 41px;
+  padding: 6px 16px 18px 42px;
 }
 </style>

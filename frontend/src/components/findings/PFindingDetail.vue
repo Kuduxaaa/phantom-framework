@@ -67,10 +67,10 @@ async function split(): Promise<void> {
 
 <template>
   <div class="p-fdetail">
-    <div ref="body" class="p-fdetail__body">
+    <div ref="body" :key="finding.id" class="p-fdetail__body">
       <header class="p-fdetail__head">
         <div class="p-fdetail__badges">
-          <PSeverityBadge :level="finding.severity" />
+          <PSeverityBadge :level="finding.severity" size="lg" />
           <span v-if="finding.cvss_score" class="p-fdetail__chip">CVSS {{ finding.cvss_score }}</span>
           <span v-if="finding.cwe_id" class="p-fdetail__chip">{{ finding.cwe_id }}</span>
           <a
@@ -176,28 +176,29 @@ async function split(): Promise<void> {
   overflow: auto;
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  padding: 16px 24px 28px;
+  gap: 32px;
+  padding: 20px 32px 40px;
+  animation: p-fdetail-in var(--dur) var(--ease-out);
 }
 
 .p-fdetail__body > * {
   flex-shrink: 0;
   width: 100%;
-  max-width: 880px;
+  max-width: 860px;
 }
 
 .p-fdetail :deep(h3) {
-  margin: 0 0 8px;
-  font-size: 13.5px;
+  margin: 0 0 10px;
+  font-size: 13px;
   font-weight: 500;
-  color: var(--fg);
+  color: var(--fg-subtle);
 }
 
 .p-fdetail__badges {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 14px;
   min-height: 28px;
 }
 
@@ -216,12 +217,9 @@ async function split(): Promise<void> {
 }
 
 .p-fdetail__chip {
-  padding: 2px 7px;
-  border-radius: var(--r-2);
-  box-shadow: inset 0 0 0 1px var(--line);
-  font-size: 12px;
+  font-size: 12.5px;
   text-decoration: none;
-  color: var(--fg-muted);
+  color: var(--fg-faint);
 }
 
 a.p-fdetail__chip:hover {
@@ -229,12 +227,12 @@ a.p-fdetail__chip:hover {
 }
 
 .p-fdetail__head h2 {
-  margin: 10px 0 0;
+  margin: 14px 0 0;
   overflow-wrap: anywhere;
-  font-size: 19px;
+  font-size: 24px;
   font-weight: 500;
-  letter-spacing: -0.015em;
-  line-height: 1.3;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
 }
 
 .p-fdetail__badges time {
@@ -247,7 +245,7 @@ a.p-fdetail__chip:hover {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 18px;
-  margin: 6px 0 0;
+  margin: 8px 0 0;
   font-size: 12.5px;
   color: var(--fg-faint);
 }
@@ -261,7 +259,15 @@ a.p-fdetail__chip:hover {
 
 .p-fdetail__prose {
   display: grid;
-  gap: 24px 36px;
+  gap: 32px 40px;
+}
+
+.p-fdetail__prose :deep(.p-prose p:last-of-type) {
+  margin-bottom: 0;
+}
+
+.p-fdetail__prose :deep(.p-prose) {
+  font-size: 14px;
 }
 
 .p-fdetail__duplicate {
@@ -346,8 +352,14 @@ a.p-fdetail__chip:hover {
 .p-fdetail__folds {
   display: grid;
   gap: 4px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line-soft);
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+@keyframes p-fdetail-in {
+  from {
+    opacity: 0.3;
+  }
 }
 
 @container finding (min-width: 660px) {
@@ -358,7 +370,8 @@ a.p-fdetail__chip:hover {
 
 @container finding (max-width: 480px) {
   .p-fdetail__body {
-    padding-inline: 16px;
+    gap: 28px;
+    padding: 16px 16px 28px;
   }
 }
 </style>

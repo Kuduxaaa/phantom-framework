@@ -25,11 +25,22 @@ const emit = defineEmits<{ activity: [] }>()
 
 const ICONS: Record<ScanStage['state'], IconName> = { done: 'check', running: 'dot', waiting: 'clock', stopped: 'close', skipped: 'dot' }
 
+const HEADLINE = ['read', 'inputs', 'exchanges', 'succeeded']
+
 const numbers = computed(() => coverageNumbers(props.scan))
+const headline = computed(() => numbers.value.filter((row) => HEADLINE.includes(row.key)))
+const rest = computed(() => numbers.value.filter((row) => !HEADLINE.includes(row.key)))
 </script>
 
 <template>
   <div class="p-coverage">
+    <dl v-if="headline.length" class="p-coverage__headline">
+      <div v-for="row in headline" :key="row.key">
+        <dt>{{ row.label }}</dt>
+        <dd>{{ row.value }}</dd>
+      </div>
+    </dl>
+
     <div class="p-coverage__main">
       <section class="p-block">
         <header class="p-block__head"><h2>{{ gaps.length ? t('coverage.missed') : t('coverage.whole') }}</h2></header>
@@ -50,10 +61,10 @@ const numbers = computed(() => coverageNumbers(props.scan))
       </section>
     </div>
 
-    <section v-if="numbers.length" class="p-block">
+    <section v-if="rest.length" class="p-block">
       <header class="p-block__head"><h2>{{ t('coverage.numbers') }}</h2></header>
       <dl class="p-props">
-        <div v-for="row in numbers" :key="row.label">
+        <div v-for="row in rest" :key="row.key">
           <dt>{{ row.label }}</dt>
           <dd>{{ row.value }}</dd>
         </div>
@@ -67,13 +78,60 @@ const numbers = computed(() => coverageNumbers(props.scan))
   display: grid;
   grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
   align-items: start;
-  gap: 32px 64px;
+  gap: 40px 72px;
   max-width: 1120px;
+}
+
+.p-coverage__headline {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 20px 56px;
+  margin: 0;
+}
+
+.p-coverage__headline dt {
+  font-size: 12.5px;
+  color: var(--fg-faint);
+}
+
+.p-coverage__headline dd {
+  margin: 2px 0 0;
+  font-size: 28px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+
+.p-coverage__main :deep(.p-gaps) {
+  gap: 0;
+}
+
+.p-coverage__main :deep(.p-gaps li) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 32px;
+  padding: 14px 0;
+}
+
+.p-coverage__main :deep(.p-gaps li + li) {
+  border-top: 1px solid var(--line-soft);
+}
+
+.p-coverage__main :deep(.p-gaps li > :not(button)) {
+  grid-column: 1;
+}
+
+.p-coverage__main :deep(.p-gaps button) {
+  grid-area: 1 / 2 / span 2;
+  align-self: center;
+  margin: 0;
 }
 
 .p-coverage__main {
   display: grid;
-  gap: 32px;
+  gap: 40px;
 }
 
 .p-coverage__stages {
@@ -150,6 +208,10 @@ const numbers = computed(() => coverageNumbers(props.scan))
 }
 
 @container (max-width: 560px) {
+  .p-coverage__headline {
+    gap: 16px 32px;
+  }
+
   .p-coverage__stages {
     grid-template-columns: 13px minmax(0, 1fr) auto;
   }

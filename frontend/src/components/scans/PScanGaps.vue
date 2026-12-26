@@ -5,6 +5,7 @@
  */
 
 import { useRouter } from 'vue-router'
+import PIcon from '@/components/atoms/PIcon.vue'
 import { t } from '@/i18n'
 import { useUiStore } from '@/stores/ui'
 import type { ScanRecord } from '@/types'
@@ -49,7 +50,7 @@ function act(action: GapAction): void {
     <li v-for="gap in gaps" :key="gap.key">
       <strong>{{ gap.title }}</strong>
       <p v-if="gap.text">{{ gap.text }}</p>
-      <button v-if="gap.action" type="button" @click="act(gap.action)">{{ t(`coverage.action.${gap.action}`) }}</button>
+      <button v-if="gap.action" type="button" @click="act(gap.action)">{{ t(`coverage.action.${gap.action}`) }}<PIcon name="arrow-right" :size="11" /></button>
     </li>
   </ul>
 </template>
@@ -57,7 +58,7 @@ function act(action: GapAction): void {
 <style scoped>
 .p-gaps {
   display: grid;
-  gap: 16px;
+  gap: 18px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -71,24 +72,30 @@ function act(action: GapAction): void {
 }
 
 .p-gaps p {
-  margin: 2px 0 0;
+  margin: 3px 0 0;
   font-size: 12.5px;
-  line-height: 1.5;
+  line-height: 1.55;
   overflow-wrap: anywhere;
   color: var(--fg-subtle);
 }
 
 .p-gaps button {
-  margin-top: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 7px;
   font-size: 12.5px;
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-  text-underline-offset: 3px;
+  font-weight: 500;
   color: var(--fg);
-  transition: text-decoration-color var(--dur-fast) var(--ease);
 }
 
-.p-gaps button:hover {
-  text-decoration-color: currentColor;
+.p-gaps button svg {
+  color: var(--fg-faint);
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.p-gaps button:hover svg {
+  color: var(--fg);
+  transform: translateX(2px);
 }
 </style>

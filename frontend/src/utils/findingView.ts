@@ -222,7 +222,9 @@ export function matchCurl(match: EvidenceMatch): string | null {
 }
 
 export function extractedEntries(match: EvidenceMatch): [string, string][] {
-  return Object.entries(match.extracted ?? {}).map(([key, value]) => [key, typeof value === 'string' ? value : JSON.stringify(value)])
+  const said = (value: unknown): string => (typeof value === 'string' ? value : JSON.stringify(value))
+
+  return Object.entries(match.extracted ?? {}).map(([key, value]) => [key, Array.isArray(value) ? value.map(said).join('\n') : said(value)])
 }
 
 /**

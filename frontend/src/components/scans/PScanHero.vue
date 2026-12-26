@@ -33,6 +33,15 @@ const router = useRouter()
 const workspace = useWorkspaceStore()
 const ui = useUiStore()
 
+/**
+ * The address in two parts, so the scheme can stand back.
+ */
+const address = computed<string[]>(() => {
+  const [, scheme = '', rest = ''] = scanOrigin(props.scan).match(/^(https?:\/\/)?(.*)$/) ?? []
+
+  return [scheme, rest || `#${props.scan.id}`]
+})
+
 const timing = computed<string>(() => (props.state.isLive.value && props.scan.started_at ? t('scans.page.runningFor', { timing: props.state.timing.value }) : props.state.timing.value))
 const took = computed<string>(() => (props.state.isFinished.value && props.scan.duration_seconds !== null ? t('scans.page.took', { time: formatDuration(props.scan.duration_seconds) }) : ''))
 
@@ -66,7 +75,7 @@ function diagnosticsUrl(scanId: number): string {
     <RouterLink to="/scans" class="p-scan-hero__back" :aria-label="t('scans.page.back')" :title="t('scans.page.back')"><PIcon name="chevron-left" :size="16" /></RouterLink>
 
     <div class="p-scan-hero__text">
-      <h1>{{ scanOrigin(scan) || `#${scan.id}` }}</h1>
+      <h1><span>{{ address[0] }}</span>{{ address[1] }}</h1>
       <p :title="`#${scan.id} · ${scan.url}`">
         <i :class="limited ? 'is-limited' : `is-${scan.status.toLowerCase()}`" />
         <span>{{ timing }}</span>

@@ -19,6 +19,7 @@ export interface ScanGap {
 }
 
 export interface CoverageNumber {
+  key:   string
   label: string
   value: string
 }
@@ -156,5 +157,5 @@ export function coverageNumbers(scan: ScanRecord): CoverageNumber[] {
 
   return rows
     .filter((row): row is [string, number | string] => row[1] !== undefined && row[1] !== null && row[1] !== false && row[1] !== '')
-    .map(([name, value]) => ({ label: t(`coverage.number.${name}` as MessageKey), value: value.toLocaleString() }))
+    .map(([name, value]) => ({ key: name, label: t(`coverage.number.${name}` as MessageKey), value: value.toLocaleString() }))
 }

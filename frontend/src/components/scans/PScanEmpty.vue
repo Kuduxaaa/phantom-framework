@@ -50,9 +50,9 @@ const done = computed(() => (props.working ? [] : props.stages.filter((stage) =>
 
 .p-scan-empty h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: 24px;
   font-weight: 500;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.025em;
 }
 
 .p-scan-empty > p {
@@ -63,7 +63,8 @@ const done = computed(() => (props.working ? [] : props.stages.filter((stage) =>
 }
 
 .p-scan-empty__gaps {
-  padding-left: 16px;
-  border-left: 2px solid var(--warn);
+  padding: 18px 20px 20px;
+  border-radius: var(--r-4);
+  background: var(--fill-1);
 }
 </style>

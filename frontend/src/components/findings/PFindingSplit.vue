@@ -84,7 +84,7 @@ onBeforeUnmount(() => store.inspect(null))
 
 .p-fsplit.is-wide {
   display: grid;
-  grid-template-columns: clamp(300px, 32%, 420px) minmax(0, 1fr);
+  grid-template-columns: clamp(312px, 31%, 420px) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
 }
 
@@ -114,7 +114,7 @@ onBeforeUnmount(() => store.inspect(null))
   align-self: flex-start;
   gap: 5px;
   height: 32px;
-  margin: 8px 0 -4px 20px;
+  margin: 10px 0 -8px 22px;
   font-size: 13px;
   color: var(--fg-subtle);
 }

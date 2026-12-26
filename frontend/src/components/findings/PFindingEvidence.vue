@@ -88,7 +88,7 @@ function toggle(index: number, on: boolean): void {
 .p-finding-evidence {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 32px;
 }
 
 .p-finding-evidence h3 span {
@@ -98,29 +98,32 @@ function toggle(index: number, on: boolean): void {
   color: var(--fg-faint);
 }
 
-.p-finding-evidence__matches {
-  display: grid;
-  gap: 6px;
+.p-finding-evidence__matches,
+.p-finding-evidence__observed {
+  overflow: hidden;
+  border-radius: var(--r-4);
+  background: var(--fill-1);
 }
 
 .p-finding-evidence__more {
-  justify-self: start;
-  padding: 6px 0;
-  font-size: 13px;
+  width: 100%;
+  padding: 12px 18px 12px 42px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  text-align: left;
   color: var(--fg-subtle);
 }
 
 .p-finding-evidence__more:hover {
   color: var(--fg);
+  background: var(--hover);
 }
 
 .p-finding-evidence__observed {
   display: grid;
   gap: 6px;
   margin: 0;
-  padding: 11px 14px;
-  border-radius: var(--r-3);
-  background: var(--surface-2);
+  padding: 14px 18px;
 }
 
 .p-finding-evidence__observed > div {
@@ -151,7 +154,7 @@ function toggle(index: number, on: boolean): void {
 }
 
 .p-finding-evidence__limits {
-  margin: 10px 0 0;
+  margin: 12px 0 0;
   font-size: 12.5px;
   line-height: 1.55;
   color: var(--fg-subtle);

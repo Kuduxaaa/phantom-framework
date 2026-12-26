@@ -120,7 +120,7 @@ function write(): void {
 <style scoped>
 .p-finding-actions {
   flex-shrink: 0;
-  padding: 10px 24px;
+  padding: 10px 24px 10px 20px;
   box-shadow: inset 0 1px 0 var(--line);
 }
 
@@ -134,7 +134,7 @@ function write(): void {
 .p-finding-actions__triage {
   display: flex;
   flex: 1 1 188px;
-  gap: 8px;
+  gap: 2px;
 }
 
 .p-finding-actions__triage label {
@@ -147,7 +147,18 @@ function write(): void {
 }
 
 .p-finding-actions__triage :deep(select) {
+  border-color: transparent;
+  background: transparent;
   text-overflow: ellipsis;
+  field-sizing: content;
+}
+
+.p-finding-actions__triage :deep(select:hover) {
+  background: var(--hover);
+}
+
+.p-finding-actions__triage :deep(option) {
+  background: var(--surface-2);
 }
 
 .p-finding-actions__next {

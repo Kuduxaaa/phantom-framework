@@ -3,7 +3,7 @@
  * The findings to read, worst first: a search and the count of each
  * severity to narrow by once there are more than a few, then one row per
  * finding. A weakness found in several places is one heading with its
- * places under it; in a long list only the first one starts open. The
+ * places under it, each marked only where it is less severe; in a long list only the first one starts open. The
  * arrow keys walk the rows, left and right fold a heading.
  */
 
@@ -140,6 +140,9 @@ watch(() => groups.value[0]?.findings[0]?.id ?? null, (id) => emit('first', id),
   <div ref="root" class="p-findex">
     <div v-if="findings.length > FEW" class="p-findex__tools">
       <PSearchInput v-model="query" :placeholder="t('findings.list.search')" :aria-label="t('findings.list.search')" />
+      <span v-if="mix.length > 1" class="p-findex__bar" aria-hidden="true">
+        <i v-for="part in mix" :key="part.severity" :class="{ 'is-off': severity && severity !== part.severity }" :style="{ flexGrow: part.count, background: `var(--sev-${part.severity.toLowerCase()})` }" />
+      </span>
       <div v-if="mix.length > 1" class="p-findex__mix">
         <button v-for="part in mix" :key="part.severity" type="button" :aria-pressed="severity === part.severity" :title="enumLabel(part.severity)" @click="severity = severity === part.severity ? null : part.severity">
           <PSeverityMark :level="part.severity" />{{ part.count }}<span class="sr-only">{{ enumLabel(part.severity) }}</span>
@@ -157,7 +160,7 @@ watch(() => groups.value[0]?.findings[0]?.id ?? null, (id) => emit('first', id),
         </button>
 
         <template v-if="group.findings.length === 1 || isOpen(group)">
-          <PFindingRowMenu v-for="finding in group.findings" :key="finding.id" v-slot="{ onKey }" :finding="finding" :height="group.findings.length > 1 ? 34 : 56" @open="emit('open', finding.id)">
+          <PFindingRowMenu v-for="finding in group.findings" :key="finding.id" v-slot="{ onKey }" :finding="finding" :height="group.findings.length > 1 ? 34 : 58" @open="emit('open', finding.id)">
             <button
               type="button"
               class="p-findex__row"
@@ -170,7 +173,7 @@ watch(() => groups.value[0]?.findings[0]?.id ?? null, (id) => emit('first', id),
               @click="emit('open', finding.id)"
               @keydown="onKey"
             >
-              <PSeverityMark :level="finding.severity" />
+              <PSeverityMark v-if="group.findings.length === 1 || finding.severity !== group.severity" :level="finding.severity" />
               <span>
                 <strong v-if="group.findings.length === 1">{{ group.name }}</strong>
                 <small><code>{{ address(finding) }}</code>{{ more(finding) }}</small>

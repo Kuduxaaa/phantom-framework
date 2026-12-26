@@ -72,19 +72,17 @@ async function copyCurl(): Promise<void> {
 </template>
 
 <style scoped>
-.p-match {
-  overflow: hidden;
-  border-radius: var(--r-3);
-  background: var(--surface-2);
+.p-match + .p-match {
+  border-top: 1px solid var(--line);
 }
 
 .p-match__head {
   display: grid;
   grid-template-columns: 12px auto minmax(0, 1fr) auto;
   align-items: baseline;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
-  padding: 10px 14px;
+  padding: 12px 18px;
   font-family: var(--font-mono);
   font-size: 12px;
   line-height: 1.55;
@@ -97,7 +95,7 @@ async function copyCurl(): Promise<void> {
 
 .p-match__head:focus-visible {
   outline-offset: -2px;
-  border-radius: var(--r-3);
+  border-radius: var(--r-4);
 }
 
 .p-match__head svg {
@@ -133,9 +131,9 @@ async function copyCurl(): Promise<void> {
 
 .p-match dl {
   display: grid;
-  gap: 8px;
+  gap: 10px;
   margin: 0;
-  padding: 4px 14px 10px 36px;
+  padding: 6px 18px 12px 42px;
 }
 
 .p-match dl > div {
@@ -164,17 +162,16 @@ async function copyCurl(): Promise<void> {
 
 .p-match mark {
   padding: 1px 3px;
-  border-radius: 4px;
+  border-radius: 5px;
   color: inherit;
-  background: var(--sev-medium-bg);
-  box-shadow: inset 0 0 0 1px var(--sev-medium-bd);
+  background: var(--accent-strong);
 }
 
 .p-match footer {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
-  padding: 0 14px 11px 36px;
+  gap: 4px 18px;
+  padding: 2px 18px 16px 42px;
 }
 
 .p-match footer button {
@@ -195,7 +192,7 @@ async function copyCurl(): Promise<void> {
 @container finding (max-width: 480px) {
   .p-match dl,
   .p-match footer {
-    padding-left: 14px;
+    padding-left: 18px;
   }
 
   .p-match dl > div {
