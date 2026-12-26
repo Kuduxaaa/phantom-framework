@@ -27,6 +27,7 @@ migrations by itself; see the [release process](./releases.md).
 ### Scans
 
 - **Scans test an application's JSON API, not only its query parameters and forms.** When you have browsed a site through the proxy, the signature stage now fuzzes the fields of the JSON request bodies it saw: injection in a `POST` or `PUT` body — how a modern API takes its input — is found the same way, with the same matchers and the same low rate of false alarms. The request bodies come from traffic you captured, so the scan exercises endpoints you have already reached rather than guessing at new ones.
+- **A scan says why it ran fewer checks than it has.** A blind out-of-band check — for SSRF or XXE, where the target has to call back to prove itself — is left out until you set a callback address. The Signatures stage now says so on hover and points to Proxy › Callbacks to turn it on, instead of only reading "40 of 41 checks run"; the scan log names the check the same way.
 - **The scanner looks for four more exposed secrets.** A scan now flags a
   served AWS credentials file, an `.npmrc` with an auth token, an Apache
   `.htpasswd`, and an IIS `web.config` — each matched by its own contents,

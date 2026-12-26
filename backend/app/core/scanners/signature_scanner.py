@@ -121,7 +121,7 @@ class SignatureScanner:
                 return {
                     'success': False,
                     'skipped': True,
-                    'error': 'Needs an address for callbacks (Proxy > Callbacks); skipped',
+                    'error': 'A blind out-of-band check (the target calls back to prove it): set a callback address in Proxy > Callbacks to run it; skipped',
                 }
 
             token = self.oob.mint(str(signature.get('id') or ''))

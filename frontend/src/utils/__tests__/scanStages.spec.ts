@@ -30,6 +30,15 @@ describe('scanStages', () => {
     expect(stages[1]!.text).toBe('15 checks run')
   })
 
+  it('says in a hint why a check was left out, and names where to enable it', () => {
+    const skipped = scanStages(scan('COMPLETED', { crawler: { pages_crawled: 1 }, signature: { signatures: 27, skipped: 1 } }), {})
+    const whole = scanStages(scan('COMPLETED', { crawler: { pages_crawled: 1 }, signature: { signatures: 15, skipped: 0 } }), {})
+
+    expect(skipped[1]!.hint).toBe('1 blind out-of-band check skipped: set a callback address in Proxy › Callbacks to run it')
+    expect(scanStages(scan('COMPLETED', { crawler: {}, signature: { signatures: 27, skipped: 2 } }), {})[1]!.hint).toContain('2 blind out-of-band checks skipped')
+    expect(whole[1]!.hint).toBeUndefined()
+  })
+
   it('says when the pages were the same with and without the session', () => {
     expect(scanStages(scan('COMPLETED', { crawler: { pages_crawled: 13, session_unsure: true }, signature: {} }), {})[0]!.text).toBe('The session changed nothing')
   })

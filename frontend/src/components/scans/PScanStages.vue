@@ -32,7 +32,7 @@ function filled(stage: ScanStage): number {
         <span v-else-if="stage.state === 'running'" class="p-stages__state">{{ paused ? 'Paused' : stage.share ? `${Math.floor(stage.share * 100)}%` : SAID.running }}</span>
         <span v-else class="p-stages__state">{{ SAID[stage.state] }}</span>
       </p>
-      <small :title="stage.text">{{ stage.text }}</small>
+      <small :title="stage.hint ?? stage.text">{{ stage.text }}</small>
     </li>
   </ol>
 </template>

@@ -12,6 +12,7 @@ export interface ScanStage {
   name:  string
   title: string
   text:  string
+  hint?: string
   state: 'done' | 'running' | 'waiting' | 'stopped' | 'skipped'
   share: number
 }
@@ -72,6 +73,20 @@ function outcome(name: string, summary: ScanRecord['summary'], progress: Progres
 
 const NEEDS_SETUP = 'Needs saved accounts and requests'
 
+/**
+ * Why the signature stage ran fewer checks than it has, where it did: a
+ * blind out-of-band check (SSRF, XXE) waits on a callback address, so it
+ * is left out until one is set. Shown as a tooltip beside the count.
+ */
+function signatureHint(summary: ScanRecord['summary']): string | null {
+  const ran = summary?.signature as { signatures?: number; skipped?: number } | undefined
+  const skipped = ran?.skipped ?? 0
+
+  return ran?.signatures !== undefined && skipped > 0
+    ? `${counted(skipped, 'blind out-of-band check')} skipped: set a callback address in Proxy › Callbacks to run ${skipped === 1 ? 'it' : 'them'}`
+    : null
+}
+
 export function scanStages(scan: Pick<ScanRecord, 'status' | 'engines' | 'config' | 'summary'>, progress: Progress): ScanStage[] {
   const planned = STAGES.filter((stage) => (stage.name === 'authorization' ? scan.config?.access?.enabled !== false : scan.engines.includes(stage.name)))
   const live = ['QUEUED', 'RUNNING', 'PAUSED'].includes(scan.status)
@@ -95,7 +110,10 @@ export function scanStages(scan: Pick<ScanRecord, 'status' | 'engines' | 'config
     }
 
     if (scan.summary?.[kept] || (live && (later || share === 1))) {
-      return stage('done', outcome(name, scan.summary, progress) ?? text)
+      const done = stage('done', outcome(name, scan.summary, progress) ?? text)
+      const hint = name === 'signature' ? signatureHint(scan.summary) : null
+
+      return hint ? { ...done, hint } : done
     }
 
     if (scan.status === 'COMPLETED') {
