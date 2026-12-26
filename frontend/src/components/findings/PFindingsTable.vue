@@ -85,7 +85,7 @@ function fold(key: string): void {
             @click="click(finding, $event)"
             @keydown="onKey"
           >
-            <span class="p-findings-table__path">{{ findingPlace(finding).path || '—' }}</span>
+            <span class="p-findings-table__path">{{ findingPlace(finding).path || '—' }}<small v-if="findingDetail(finding)" class="is-near"> · {{ findingDetail(finding) }}</small></span>
             <span class="p-findings-table__quiet is-extra">{{ findingDetail(finding) }}</span>
             <span class="p-findings-table__quiet is-origin">{{ findingPlace(finding).origin }}</span>
             <span class="is-status"><PStatusPill :status="finding.status" /></span>
@@ -204,7 +204,17 @@ function fold(key: string): void {
   text-align: right;
 }
 
+.is-near {
+  display: none;
+  font-size: inherit;
+  color: var(--fg-faint);
+}
+
 @container (max-width: 760px) {
+  .is-near {
+    display: inline;
+  }
+
   .p-findings-table__row {
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 92px 40px;
   }

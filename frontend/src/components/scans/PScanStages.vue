@@ -6,6 +6,7 @@
  */
 
 import PIcon from '@/components/atoms/PIcon.vue'
+import { t } from '@/i18n'
 import type { ScanStage } from '@/utils/scanStages'
 
 interface Props {
@@ -14,8 +15,6 @@ interface Props {
 }
 
 defineProps<Props>()
-
-const SAID: Record<ScanStage['state'], string> = { done: 'Done', running: 'Running', waiting: 'Waiting', stopped: 'Stopped', skipped: 'Not run' }
 
 function filled(stage: ScanStage): number {
   return stage.state === 'done' ? 1 : stage.state === 'running' ? Math.max(stage.share, 0.02) : stage.share
@@ -28,9 +27,9 @@ function filled(stage: ScanStage): number {
       <i class="p-stages__track" aria-hidden="true"><b :style="{ transform: `scaleX(${filled(stage)})` }" /></i>
       <p class="p-stages__head">
         <strong>{{ stage.title }}</strong>
-        <span v-if="stage.state === 'done'" class="p-stages__state"><PIcon name="check" :size="13" /><span class="sr-only">{{ SAID.done }}</span></span>
-        <span v-else-if="stage.state === 'running'" class="p-stages__state">{{ paused ? 'Paused' : stage.share ? `${Math.floor(stage.share * 100)}%` : SAID.running }}</span>
-        <span v-else class="p-stages__state">{{ SAID[stage.state] }}</span>
+        <span v-if="stage.state === 'done'" class="p-stages__state"><PIcon name="check" :size="13" /><span class="sr-only">{{ t('scans.stage.done') }}</span></span>
+        <span v-else-if="stage.state === 'running'" class="p-stages__state">{{ paused ? t('scans.stage.paused') : stage.share ? `${Math.floor(stage.share * 100)}%` : t('scans.stage.running') }}</span>
+        <span v-else class="p-stages__state">{{ t(`scans.stage.${stage.state}`) }}</span>
       </p>
       <small :title="stage.hint ?? stage.text">{{ stage.text }}</small>
     </li>

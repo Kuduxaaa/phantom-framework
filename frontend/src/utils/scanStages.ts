@@ -5,8 +5,7 @@
  */
 
 import type { ScanRecord } from '@/types'
-import { t, type MessageKey } from '@/i18n'
-import { counted } from './scanView'
+import { t, tn, type MessageKey } from '@/i18n'
 
 export interface ScanStage {
   name:  string
@@ -39,17 +38,17 @@ export function checkTitle(name: BuiltIn): string {
 }
 
 const STAGES = [
-  { name: 'crawler',       kept: 'crawler',   title: 'Crawling',       text: 'Maps pages, forms and parameters' },
+  { name: 'crawler',       kept: 'crawler',   get title() { return t('scans.stage.crawl') }, get text() { return t('scans.stage.crawlText') } },
   { name: CHECKS,          kept: CHECKS,      get title() { return t('scans.stage.checks') }, get text() { return t('scans.stage.checksText') } },
-  { name: 'signature',     kept: 'signature', title: 'Signatures',     text: 'Runs selected signature checks' },
+  { name: 'signature',     kept: 'signature', get title() { return t('scans.stage.signatures') }, get text() { return t('scans.stage.signaturesText') } },
   { name: 'research',      kept: 'research',  get title() { return t('scans.stage.title') }, get text() { return t('scans.stage.text') } },
-  { name: 'authorization', kept: 'access',    title: 'Access control', text: 'Repeats requests as your other accounts' },
+  { name: 'authorization', kept: 'access',    get title() { return t('scans.stage.access') }, get text() { return t('scans.stage.accessText') } },
 ]
 
-const SKIP_REASON: Record<string, string> = {
-  no_accounts: 'Add saved accounts to test it',
-  no_requests: 'No captured requests to replay',
-  runtime_unavailable: 'Access control is unavailable for this run',
+const SKIP_REASON: Record<string, MessageKey> = {
+  no_accounts:         'scans.stage.accessNoAccounts',
+  no_requests:         'scans.stage.accessNoRequests',
+  runtime_unavailable: 'scans.stage.accessUnavailable',
 }
 
 /**
@@ -74,25 +73,23 @@ function outcome(name: string, summary: ScanRecord['summary'], progress: Progres
   const checks = ran?.signatures === undefined ? progress.signature?.total : ran.signatures - (ran.skipped ?? 0)
 
   if ((summary?.crawler as { session_unsure?: boolean } | undefined)?.session_unsure && name === 'crawler') {
-    return 'The session changed nothing'
+    return t('scans.stage.sessionUnsure')
   }
 
   if (name === 'crawler' && crawled !== undefined) {
-    return `${counted(crawled, 'address', 'addresses')} read`
+    return tn('scans.stage.read', crawled)
   }
 
   if (name === 'signature' && checks !== undefined) {
     const skipped = ran?.skipped ?? 0
 
     return ran?.signatures !== undefined && skipped > 0
-      ? `${checks.toLocaleString()} of ${counted(ran.signatures, 'check')} run`
-      : `${counted(checks, 'check')} run`
+      ? tn('scans.stage.ranPart', ran.signatures, { done: checks })
+      : tn('scans.stage.ran', checks)
   }
 
   return null
 }
-
-const NEEDS_SETUP = 'Needs saved accounts and requests'
 
 /**
  * Why the signature stage ran fewer checks than it has, where it did: a
@@ -105,11 +102,11 @@ function signatureHint(summary: ScanRecord['summary']): string | null {
   const named = Object.keys(ran?.skip_reasons ?? {})
 
   if (named.length && (named.length > 1 || named[0] !== 'callback_unconfigured')) {
-    return `${counted(skipped, 'check')} skipped. See Setup for reasons.`
+    return tn('scans.stage.skippedMany', skipped)
   }
 
   return ran?.signatures !== undefined && skipped > 0
-    ? `${counted(skipped, 'blind out-of-band check')} skipped: set a callback address in Proxy › Callbacks to run ${skipped === 1 ? 'it' : 'them'}`
+    ? tn('scans.stage.skippedBlind', skipped)
     : null
 }
 
@@ -183,7 +180,7 @@ export function scanStages(scan: Pick<ScanRecord, 'status' | 'engines' | 'config
     }
 
     if (name === 'authorization' && scan.summary?.access?.status === 'stopped') {
-      return stage('stopped', 'Access control stopped early')
+      return stage('stopped', t('scans.stage.accessStopped'))
     }
 
     const finished = name === CHECKS ? checks.every((check) => scan.summary?.[check]) : scan.summary?.[kept]
@@ -202,8 +199,9 @@ export function scanStages(scan: Pick<ScanRecord, 'status' | 'engines' | 'config
     }
 
     if (scan.status === 'COMPLETED') {
-      const accessHint = scan.summary?.coverage?.reasons?.includes('access_not_reported') ? 'No result reported' : NEEDS_SETUP
-      const why = name === CHECKS ? checksSaid(checks, scan.summary, progress, false).text : name === 'authorization' ? (SKIP_REASON[String(scan.summary?.access_skipped ?? '')] ?? accessHint) : text
+      const accessHint = scan.summary?.coverage?.reasons?.includes('access_not_reported') ? t('scans.stage.accessNoResult') : t('scans.stage.accessNeeds')
+      const reason = SKIP_REASON[String(scan.summary?.access_skipped ?? '')]
+      const why = name === CHECKS ? checksSaid(checks, scan.summary, progress, false).text : name === 'authorization' ? (reason ? t(reason) : accessHint) : text
 
       return stage('skipped', why)
     }
@@ -216,7 +214,7 @@ export function scanStages(scan: Pick<ScanRecord, 'status' | 'engines' | 'config
 
     const said = !seen?.total ? text
       : name === CHECKS ? checksSaid(checks, scan.summary, progress, true).text
-      : name === 'signature' ? `${seen.done} of ${counted(seen.total, 'check')}`
+      : name === 'signature' ? tn('scans.stage.ranSoFar', seen.total, { done: seen.done })
       : name === 'research' && seen.done ? t('scans.stage.progress', { done: seen.done, total: seen.total }) : text
 
     return live ? stage('running', said) : stage('stopped')

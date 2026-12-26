@@ -46,7 +46,7 @@ class InjectionEngine(Engine):
     """
 
     name = 'injection'
-    title = 'Database injection'
+    title = 'SQL injection'
     description = 'Sends each parameter the crawl found, and each JSON body field seen in traffic, a quote-closing value and always-true against always-false conditions, and reports where the answers show the value reaching a SQL query.'
     consumes = ('endpoints', 'forms')
 
@@ -117,6 +117,6 @@ class InjectionEngine(Engine):
             ))
 
         await asyncio.gather(*(check(item) for item in items))
-        await context.log(f'Database injection: {state["error"]} by error, {state["boolean"]} by true/false, in {state["checked"]} parameters')
+        await context.log(f'SQL injection: {state["error"]} by error, {state["boolean"]} by true/false, in {state["checked"]} parameters')
 
         return state

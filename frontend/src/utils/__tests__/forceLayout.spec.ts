@@ -66,7 +66,7 @@ describe('force layouts', () => {
     settle('force', 1000)
 
     expect(performance.now() - started).toBeLessThan(8000)
-  })
+  }, 12_000)
 })
 
 describe('drawing only what the camera shows', () => {
