@@ -23,7 +23,7 @@ import re
 
 from difflib import SequenceMatcher
 from typing import Any, Dict, List, Optional, Tuple
-from urllib.parse import quote_plus, urlsplit
+from urllib.parse import quote, quote_plus, urlsplit, urlunsplit
 
 from app.core.scanners.reflection import probe_points
 
@@ -100,7 +100,14 @@ def _fill(point: Dict[str, Any], value: str) -> Dict[str, Any]:
     }
 
 
-def plan(endpoints: Any, forms: Any, base_url: str, values: Dict[Tuple[str, str, str], str], limit: int) -> List[Dict[str, Any]]:
+def _path_url(base_url: str, template: str, value: str) -> str:
+    root = urlsplit(base_url)
+    path = template.replace(SENTINEL, quote(value, safe=''))
+
+    return urlunsplit((root.scheme or 'http', root.netloc, path, '', ''))
+
+
+def plan(endpoints: Any, forms: Any, base_url: str, values: Dict[Tuple[str, str, str], str], limit: int, path_points: Any = ()) -> List[Dict[str, Any]]:
     """
     One test per parameter the crawl found, each built around the value the
     crawl saw in that parameter.
@@ -108,7 +115,8 @@ def plan(endpoints: Any, forms: Any, base_url: str, values: Dict[Tuple[str, str,
     The parameter's own value is kept so a lookup or string parameter is
     tested as `value' AND '1'='1` against `value' AND '1'='2`, which a bare
     `1` would not reach. A parameter the crawl saw no value for falls back
-    to `1`.
+    to `1`. Numeric path segments (the `42` in `/product/42`) are tested the
+    same way, injected into the path.
 
     Args:
         endpoints: Injection paths like `/search?q={{payload}}`.
@@ -116,6 +124,8 @@ def plan(endpoints: Any, forms: Any, base_url: str, values: Dict[Tuple[str, str,
         base_url: Address the scan starts from, for host and scheme.
         values: `(method, path, parameter)` to the value the crawl saw.
         limit: Most parameters to test.
+        path_points: Path segments `{method, template, parameter, value}`,
+            the template a path with `{{payload}}` for the segment.
 
     Returns:
         `{method, parameter, affected_url, value, requests}`, where requests
@@ -136,6 +146,22 @@ def plan(endpoints: Any, forms: Any, base_url: str, values: Dict[Tuple[str, str,
             'method':       point['method'],
             'parameter':    point['parameter'],
             'affected_url': point['url'].replace(SENTINEL, quote_plus(value)).split('?', 1)[0],
+            'value':        value,
+            'requests':     requests,
+        })
+
+    for spot in list(path_points)[:max(0, limit - len(out))]:
+        template = spot['template'].replace('{{payload}}', SENTINEL)
+        value = spot.get('value') or '1'
+        requests = {'base': {'url': _path_url(base_url, template, value), 'body': None}}
+
+        for label, add in SUFFIXES:
+            requests[label] = {'url': _path_url(base_url, template, f'{value}{add}'), 'body': None}
+
+        out.append({
+            'method':       spot.get('method', 'GET'),
+            'parameter':    spot['parameter'],
+            'affected_url': _path_url(base_url, template, value),
             'value':        value,
             'requests':     requests,
         })

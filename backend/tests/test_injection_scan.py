@@ -86,6 +86,60 @@ def test_an_error_already_in_the_baseline_is_not_blamed_on_the_probe() -> None:
     assert verdict(baseline, answers, '1') is None
 
 
+def test_a_numeric_path_segment_is_injected_into_the_path() -> None:
+    from app.core.scanners.sqli import plan
+
+    items = plan([], [], 'http://x.test/', {}, 60, [{'method': 'GET', 'template': '/product/{{payload}}/reviews', 'parameter': 'path2', 'value': '42'}])
+
+    assert len(items) == 1
+    item = items[0]
+
+    assert item['affected_url'] == 'http://x.test/product/42/reviews'
+    assert item['requests']['base']['url'] == 'http://x.test/product/42/reviews'
+    assert item['requests']['true']['url'] == 'http://x.test/product/42%27%20AND%20%271%27%3D%271/reviews'
+    assert '?' not in item['requests']['true']['url'] and item['requests']['true']['body'] is None
+
+
+class PathLab:
+    """
+    `/product/<id>` puts the id straight into a query: a quote closes it
+    into an error, an always-true id returns the product and an always-false
+    one returns nothing.
+    """
+
+    async def request(self, method: str, url: str, headers=None, body=None, **_) -> dict:
+        from urllib.parse import unquote, urlsplit
+
+        segment = unquote(urlsplit(url).path.split('/')[2])
+
+        if segment.endswith("'") and segment.count("'") % 2 == 1:
+            return answer('<html>You have an error in your SQL syntax</html>')
+
+        if segment in ('42', "42' AND '1'='1", '42 AND 1=1'):
+            return answer('<h1>Widget 42</h1><p>In stock</p>')
+
+        return answer('<h1>Not found</h1>')
+
+
+def test_the_engine_finds_sql_injection_in_a_path_segment() -> None:
+    found: list = []
+
+    async def sink(report: FindingReport):
+        found.append(report)
+
+        return len(found)
+
+    context = ScanContext(
+        scan_id=1, base_url='http://lab.test/', config={'http': {'concurrency': 4}},
+        http=PathLab(), on_finding=sink,
+        artifacts={'endpoints': [], 'forms': [], 'path_points': [{'method': 'GET', 'template': '/product/{{payload}}', 'parameter': 'path2', 'value': '42'}]},
+    )
+
+    asyncio.run(InjectionEngine().run(context))
+
+    assert [(r.affected_url, r.affected_parameter) for r in found] == [('http://lab.test/product/42', 'path2')]
+
+
 class SqlLab:
     """
     `/item?id=` reaches a query: a quote draws a MySQL error, an always-true

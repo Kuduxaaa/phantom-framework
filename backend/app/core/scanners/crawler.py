@@ -132,6 +132,7 @@ class Crawler:
         self._seen_params: Set[tuple] = set()
         self._injection_paths: List[str] = []
         self._param_values: Dict[tuple, str] = {}
+        self._path_points: List[Dict[str, str]] = []
         self._forms = FormInventory()
         self._get_forms: List[tuple[str, List[str]]] = []
         self._base_netloc = ""
@@ -219,6 +220,7 @@ class Crawler:
 
                 self._answered += 1
                 self._extract_params(url)
+                self._extract_path_params(url)
 
                 content_type = self._get_header(response, 'content-type').lower()
                 body = response.get('body', '')
@@ -284,6 +286,7 @@ class Crawler:
             'injection_paths': sorted(self._injection_paths),
             'visited_sample': sorted(self._visited)[:40],
             'parameter_values': [{'method': method, 'path': path, 'parameter': name, 'value': value} for (method, path, name), value in self._param_values.items()],
+            'path_points': self._path_points,
         }
 
     def _normalize(self, url: str) -> str:
@@ -366,6 +369,29 @@ class Crawler:
             self._injection_paths.append(
                 f"{parsed.path}?{'&'.join(parts)}"
             )
+
+    def _extract_path_params(self, url: str) -> None:
+        """
+        Record numeric path segments as injection points: a value a REST
+        route is likely to put straight into a query, like the `42` in
+        `/product/42`.
+        """
+
+        parsed = urlparse(url)
+        segments = parsed.path.split('/')
+
+        for index, segment in enumerate(segments):
+            if not segment.isdigit():
+                continue
+
+            key = ('path', parsed.path, index)
+
+            if key in self._seen_params:
+                continue
+
+            self._seen_params.add(key)
+            template = '/'.join('{{payload}}' if position == index else part for position, part in enumerate(segments))
+            self._path_points.append({'method': 'GET', 'template': template, 'parameter': f'path{index}', 'value': segment})
 
     def _ingest_api(self, document: Dict[str, Any]) -> None:
         """

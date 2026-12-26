@@ -62,7 +62,7 @@ class InjectionEngine(Engine):
         """
 
         values = {(row['method'], row['path'], row['parameter']): row['value'] for row in context.consume('parameter_values')}
-        items = plan(context.consume('endpoints'), context.consume('forms'), context.base_url, values, MAX_PARAMETERS)
+        items = plan(context.consume('endpoints'), context.consume('forms'), context.base_url, values, MAX_PARAMETERS, context.consume('path_points'))
 
         concurrency = max(1, int(context.config.get('http', {}).get('concurrency', 10)) // 2)
         semaphore = asyncio.Semaphore(concurrency)

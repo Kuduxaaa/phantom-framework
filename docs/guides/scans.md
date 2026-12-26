@@ -87,9 +87,11 @@ parameter's normal value, then a value that closes a quote and a pair that
 adds an always-true against an always-false condition. A database error the
 normal value did not draw is reported as injection, and so is a page that
 comes back as the original for the true condition and changes for the false
-one. The comparison removes the sent text and long digit runs first, so a
-parameter that merely echoes its value, or a page that changes on its own,
-is not mistaken for a hole. Nothing is read or written from the database.
+one. A numeric path segment (the `42` in `/product/42`), a value a REST route
+often puts straight into a query, is tested the same way. The comparison
+removes the sent text and long digit runs first, so a parameter that merely
+echoes its value, or a page that changes on its own, is not mistaken for a
+hole. Nothing is read or written from the database.
 
 ### Profiles
 
