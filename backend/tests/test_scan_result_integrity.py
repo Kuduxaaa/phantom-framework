@@ -9,11 +9,16 @@ from fastapi.testclient import TestClient
 
 from app.core.events import InMemoryEventBus
 from app.core.scan_coverage import RequestCoverage, scan_coverage
+from app.core.scanners import forms
 from app.core.scope import ScopePolicy
 from app.core.sessions.cookies import SessionCookies
 from app.core.sessions.profile import JarCookie, ProfileValues
+from app.engines.base import ScanContext
+from app.engines.crawler import CrawlerEngine
 from app.engines.http import ScopedHTTPClient
+from app.runtime.page_crawl import PageFindings
 from app.runtime.scan_traffic import ScanTraffic
+from tests.assets_support import by_key, sync
 
 
 @pytest.fixture
@@ -40,6 +45,9 @@ def coverage_site():
             if path == '/members/start':
                 self.redirect('/members/preferences')
                 return
+            if path == '/open-forms':
+                self.redirect('/settings/edit')
+                return
 
             pages = {
                 '/account': '<form method="post"><input name="key" type="password"></form>',
@@ -49,6 +57,20 @@ def coverage_site():
                                         '<form method="post" action="/members/save"><input name="timezone"></form>',
                 '/members/details': '<form method="post" action="/members/save">'
                                     '<input name="timezone"><textarea name="display_name"></textarea></form>',
+                '/settings/edit': '''
+                    <form method="Post" action="save?token=private-query#section" id="preferences">
+                        <input name="theme" value="private-value"><input name="theme" type="radio">
+                        <input type="hidden" name="csrf" value="private-token"><input value="unnamed">
+                        <textarea name="note">private-text</textarea>
+                    </form>
+                    <select form="preferences" name="language"></select>
+                    <form method="POST" action="save"><input name="note"><input name="theme">
+                        <input name="language"><input name="csrf"></form>
+                    <form method="post" action="save"><input name="timezone"><input name="theme"></form>
+                    <form method="post"><input name="theme"></form>
+                    <form method="get" action="save" id="preferences"><input name="theme"></form>
+                    <form method="post" action="https://elsewhere.invalid/save"><input name="external"></form>
+                ''',
             }
             self.send_response(200 if path in pages else 404)
             self.send_header('Content-Type', 'text/html')
@@ -108,12 +130,16 @@ def test_scan_reports_sign_in_redirect_and_public_forms_as_distinct_outcomes(cli
     assert closed_summary['request_metrics']['http_statuses'] == {'302': 1, '200': 1}
     assert closed_summary['request_metrics']['crawler_redirects_to_password_pages'] == 1
     assert closed_summary['crawler']['form_fields_by_method'] == {'POST': 1}
+    assert closed_summary['crawler']['form_inventory'] == [{'method': 'POST', 'path': '/account', 'inputs': ['key']}]
+    assert closed_summary['crawler']['input_points'] == 1
     assert closed_summary['crawler']['parameters'] == 0
 
     public_summary = public['result_summary']
     assert public_summary['coverage']['outcome'] == 'discovery_only'
     assert public_summary['crawler']['addresses_tried'] == 2
     assert public_summary['crawler']['form_fields_by_method'] == {'POST': 2}
+    assert public_summary['crawler']['input_points'] == 3
+    assert public_summary['crawler']['form_inventory'] == [{'method': 'POST', 'path': '/save', 'inputs': ['note', 'title']}]
     assert public_summary['crawler']['parameters'] == 1
     assert public_summary['crawler']['endpoints'] == 1
     assert public_summary['request_metrics']['http_statuses'] == {'200': 2}
@@ -145,6 +171,7 @@ def test_saved_session_controls_which_post_forms_are_discovered(client: TestClie
     summary = scan['result_summary']
     assert summary['coverage']['outcome'] == outcome
     assert summary['crawler']['form_fields_by_method'] == {'POST': fields}
+    assert summary['crawler']['input_points'] == fields
     assert summary['crawler']['parameters'] == summary['crawler']['endpoints'] == 0
 
     requests = client.get(f'/api/v1/scans/{scan["id"]}/traffic').json()['requests']
@@ -152,6 +179,88 @@ def test_saved_session_controls_which_post_forms_are_discovered(client: TestClie
     paths = {urlsplit(row['url']).path for row in requests if row['status'] == 200}
     assert ('/members/details' in paths) == (session == 'valid')
     assert not any(urlsplit(row['url']).path in ('/members/save', '/logout') for row in requests)
+
+
+def test_post_forms_survive_redirects_and_sync_by_method_without_submitting(client: TestClient, workspace: dict, coverage_site: str):
+    target = client.post('/api/v1/targets', json={'identifier': '127.0.0.1'}).json()
+    scan = read_crawl(client, target['id'], f'{coverage_site}/open-forms')
+    crawler = scan['result_summary']['crawler']
+    assert crawler['form_inventory'] == [
+        {'method': 'GET', 'path': '/settings/save', 'inputs': ['theme']},
+        {'method': 'POST', 'path': '/settings/edit', 'inputs': ['theme']},
+        {'method': 'POST', 'path': '/settings/save', 'inputs': ['csrf', 'language', 'note', 'theme']},
+        {'method': 'POST', 'path': '/settings/save', 'inputs': ['theme', 'timezone']},
+    ]
+    assert crawler['forms'] == 5
+    assert crawler['form_fields_by_method'] == {'GET': 1, 'POST': 6}
+    assert crawler['input_points'] == 7
+    assert crawler['endpoints'] == crawler['parameters'] == 1
+    assert 'private-' not in str(crawler)
+    traffic = client.get(f'/api/v1/scans/{scan["id"]}/traffic').json()
+    assert {(row['method'], urlsplit(row['url']).path) for row in traffic['requests']} == {
+        ('GET', '/open-forms'), ('GET', '/settings/edit'),
+    }
+    assert all(not page['params'] for page in traffic['pages'])
+    diagnostics = client.get(f'/api/v1/scans/{scan["id"]}/diagnostics').json()['summary']
+    assert diagnostics['crawler']['form_inventory'] == crawler['form_inventory']
+
+    sync(client)
+    assets = by_key(client)
+    assert assets[f'endpoint POST {coverage_site}/settings/save']['attributes']['parameters'] == [
+        'csrf', 'language', 'note', 'theme', 'timezone',
+    ]
+    assert assets[f'endpoint POST {coverage_site}/settings/edit']['attributes']['parameters'] == ['theme']
+    assert 'private-' not in str(assets)
+    assert sync(client)['created'] == 0
+
+
+async def test_browser_and_html_share_one_form_inventory_without_creating_get_entries(coverage_site: str):
+    async def browse(_url, _limit):
+        return PageFindings(pages=1, forms=[
+            {'method': 'post', 'path': '/save?key=private', 'inputs': ['note', 'title', 'note']},
+            {'method': 'POST', 'path': '/preferences', 'inputs': ['title']},
+            {'method': 'POST', 'path': '//elsewhere.invalid/save', 'inputs': ['external']},
+        ])
+
+    http = ScopedHTTPClient(ScopePolicy.from_rules({'in': ['127.0.0.1']}))
+    config = {'crawl': {'depth': 0, 'api_metadata': False, 'browser': True}}
+    context = ScanContext(1, f'{coverage_site}/catalog', config, http, inputs={'browse': browse})
+    try:
+        summary = await CrawlerEngine().run(context)
+    finally:
+        await http.close()
+    assert summary['forms'] == 3
+    assert summary['input_points'] == 3
+    assert summary['form_fields_by_method'] == {'POST': 3}
+    assert context.consume('endpoints') == []
+    assert context.consume('forms') == summary['form_inventory'] == [
+        {'method': 'POST', 'path': '/preferences', 'inputs': ['title']},
+        {'method': 'POST', 'path': '/save', 'inputs': ['note', 'title']},
+    ]
+
+
+def test_form_paths_respect_base_and_origin():
+    start = 'https://site.test/'
+    document = f'{start}account/edit'
+    assert forms.form_path(start, document, 'save', '/base/') == '/base/save'
+    assert forms.form_path(start, document, '', '/base/') == '/account/edit'
+    assert forms.form_path(start, document, 'https://SITE.test:443/app#note') == '/app'
+    for action in ('//elsewhere.test/save', 'http://site.test/save', 'https://site.test:444/save', 'https://[invalid'):
+        assert forms.form_path(start, document, action) is None
+
+
+def test_inventory_limits_preserve_totals_and_mark_partial_coverage(monkeypatch):
+    monkeypatch.setattr(forms, 'MAX_INVENTORY_FORMS', 1)
+    inventory = forms.FormInventory()
+    inventory.observe('POST', '/save', ['a', 'b'])
+    inventory.observe('POST', '/save', ['b', 'a'])
+    assert not inventory.truncated
+    inventory.observe('POST', '/save', ['c'])
+    summary = inventory.summary(0)
+    assert summary['form_inventory'] == [{'method': 'POST', 'path': '/save', 'inputs': ['a', 'b']}]
+    assert summary['input_points'] == 3
+    coverage = scan_coverage('completed', {'engines': ['crawler']}, {'crawler': {**summary, 'pages_crawled': 1}}, 0)
+    assert coverage == {'outcome': 'partially_completed', 'reasons': ['form_inventory_limit']}
 
 
 @pytest.mark.parametrize('saved_cookie', [False, True])

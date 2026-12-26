@@ -14,9 +14,11 @@ What targets, scans and findings say about the attack surface.
 """
 
 from typing import Any, Iterable, Optional
+from urllib.parse import urlsplit
 
 from app.core.assets.drafts import AssetDraft, Evidence, RelationDraft
 from app.core.assets.keys import domain_draft, endpoint_draft, host_draft, service_draft, technology_draft
+from app.core.assets.limits import MAX_PARAMETERS_PER_ENDPOINT
 from app.core.assets.types import PeerKind, RelationKind
 from app.core.assets.values import parse_host, split_url
 
@@ -117,7 +119,7 @@ def target_evidence(target_id: int, identifier: str, ip_address: Optional[str], 
     return evidence
 
 
-def scan_evidence(url: Optional[str], target_id: int, pages: Any = None) -> Evidence:
+def scan_evidence(url: Optional[str], target_id: int, pages: Any = None, forms: Any = None) -> Evidence:
     """
     The host and service a scan ran against, and the endpoints whose
     parameters it found. Names it only guessed are not among them.
@@ -126,6 +128,7 @@ def scan_evidence(url: Optional[str], target_id: int, pages: Any = None) -> Evid
         url: Where the scan started.
         target_id: Its target.
         pages: The site as the scan recorded it (`scan_traffic.py`).
+        forms: Observed form actions and names, even when never requested.
     """
 
     evidence = Evidence()
@@ -140,6 +143,26 @@ def scan_evidence(url: Optional[str], target_id: int, pages: Any = None) -> Evid
 
         if found:
             found[-1].attributes['parameters'] = list(page['params'])
+
+    if not drafts or not isinstance(forms, list):
+        return evidence
+
+    # Keep the scan origin fixed. An action is a path, never a new authority.
+    origin = urlsplit(url)
+    for form in forms:
+        if not isinstance(form, dict) or form.get('method') != 'POST':
+            continue
+        path = form.get('path')
+        names = form.get('inputs')
+        if not isinstance(path, str) or not path.startswith('/') or not isinstance(names, list):
+            continue
+        action = origin._replace(path=path, query='', fragment='').geturl()
+        found = url_assets(evidence, action, 0.9, method='POST')
+        if found:
+            attributes = found[-1].attributes
+            previous = attributes.get('parameters', [])
+            fields = [name[:128] for name in names if isinstance(name, str) and name]
+            attributes['parameters'] = sorted(set(previous + fields))[:MAX_PARAMETERS_PER_ENDPOINT]
 
     return evidence
 

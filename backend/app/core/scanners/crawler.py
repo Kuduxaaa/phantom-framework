@@ -11,12 +11,12 @@ Only GET requests are sent.
 
 import asyncio
 
-from collections import defaultdict
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlparse, parse_qs, urlunparse
 from typing import Dict, Any, List, Set, Optional, Callable
 
 from app.core.scanners.discovery import API_DOCUMENTS, api_document, get_operations, script_paths
+from app.core.scanners.forms import FormInventory, form_path
 
 
 IGNORED_EXTENSIONS = {
@@ -40,8 +40,10 @@ class LinkExtractor(HTMLParser):
         super().__init__()
         self.links: List[str] = []
         self.forms: List[Dict[str, Any]] = []
+        self.base = ''
         self._form: Optional[Dict[str, Any]] = None
-        self._inputs: List[str] = []
+        self._owners: Dict[str, List[str]] = {}
+        self._form_ids: Set[str] = set()
 
     def handle_starttag(self, tag: str, attrs: list) -> None:
         a = dict(attrs)
@@ -51,17 +53,29 @@ class LinkExtractor(HTMLParser):
             if href:
                 self.links.append(href)
 
-        elif tag == 'form':
-            self._form = {
-                'action': a.get('action', ''),
-                'method': a.get('method', 'GET').upper(),
-            }
-            self._inputs = []
+        elif tag == 'base' and not self.base:
+            self.base = a.get('href') or ''
 
-        elif tag in ('input', 'textarea', 'select') and self._form is not None:
+        elif tag == 'form':
+            owner = a.get('id')
+            inputs = []
+            if owner and owner not in self._form_ids:
+                self._form_ids.add(owner)
+                inputs = self._owners.setdefault(owner, [])
+            self._form = {
+                'action': (a.get('action') or '').strip(),
+                'method': (a.get('method') or 'GET').strip().upper(),
+                'inputs': inputs,
+            }
+            self.forms.append(self._form)
+
+        elif tag in ('input', 'textarea', 'select', 'button'):
             name = a.get('name')
-            if name:
-                self._inputs.append(name)
+            if name and name.strip():
+                if a.get('form'):
+                    self._owners.setdefault(a['form'], []).append(name)
+                elif self._form is not None:
+                    self._form['inputs'].append(name)
 
         elif tag in ('script', 'img', 'link', 'iframe'):
             src = a.get('src') or a.get('href')
@@ -70,10 +84,7 @@ class LinkExtractor(HTMLParser):
 
     def handle_endtag(self, tag: str) -> None:
         if tag == 'form' and self._form is not None:
-            self._form['inputs'] = self._inputs
-            self.forms.append(self._form)
             self._form = None
-            self._inputs = []
 
 
 class Crawler:
@@ -120,7 +131,8 @@ class Crawler:
         self._answered = 0
         self._seen_params: Set[tuple] = set()
         self._injection_paths: List[str] = []
-        self._forms: List[Dict[str, Any]] = []
+        self._forms = FormInventory()
+        self._get_forms: List[tuple[str, List[str]]] = []
         self._base_netloc = ""
 
     async def crawl(
@@ -149,7 +161,10 @@ class Crawler:
         self._base_netloc = parsed.netloc
 
         queue = [(start_url, 0), *((url, 1) for url in seeds or [] if self._should_follow(url))]
-        self._forms.extend(forms or [])
+        for form in forms or []:
+            path = form_path(start_url, start_url, form['path'])
+            if path is not None:
+                self._record_form(form['method'], path, form['inputs'])
 
         if self.api_metadata:
             origin = f'{parsed.scheme}://{parsed.netloc}'
@@ -246,13 +261,9 @@ class Crawler:
 
                 # Record form inputs
                 for form in extractor.forms:
-                    action = urljoin(url, form['action']) if form['action'] else url
-                    if self._is_same_origin(action):
-                        self._forms.append({
-                            'path': urlparse(action).path or '/',
-                            'method': form['method'],
-                            'inputs': form['inputs'],
-                        })
+                    path = form_path(start_url, response.get('url') or url, form['action'], extractor.base)
+                    if path is not None:
+                        self._record_form(form['method'], path, form['inputs'])
 
                 if on_page:
                     p = urlparse(url)
@@ -261,17 +272,12 @@ class Crawler:
 
         # Build injection paths from forms (GET only)
         self._extract_form_params()
-        form_fields = defaultdict(set)
-        for form in self._forms:
-            if form.get('source') != 'api':
-                form_fields[form['method']].update((form['path'], name) for name in form['inputs'])
 
         return {
             'pages_crawled': self._answered,
             'addresses_tried': len(self._visited),
             'parameters': len(self._seen_params),
-            'forms_found': len(self._forms),
-            'form_fields_by_method': {method: len(fields) for method, fields in sorted(form_fields.items())},
+            **self._forms.summary(len(self._seen_params)),
             'address_limit_reached': any(depth <= self.max_depth and self._normalize(url) not in self._visited for url, depth in queue),
             'api_documents': self._api_documents,
             'injection_paths': sorted(self._injection_paths),
@@ -367,31 +373,35 @@ class Crawler:
 
         for path, names in get_operations(document):
             if names:
-                self._forms.append({'path': path, 'method': 'GET', 'inputs': names, 'source': 'api'})
+                self._get_forms.append((path, names))
+
+    def _record_form(self, method: str, path: str, inputs: List[str]) -> None:
+        """POST fields are observations only. They never become GET paths."""
+        method = method.strip().upper()
+        self._forms.observe(method, path, inputs)
+        if method == 'GET':
+            self._get_forms.append((path, inputs))
 
     def _extract_form_params(self) -> None:
         """
         Extract GET form inputs as injection points.
         """
         
-        for form in self._forms:
-            if form['method'] != 'GET':
-                continue
-
-            for target_input in form['inputs']:
-                key = (form['path'], target_input)
+        for path, inputs in self._get_forms:
+            for target_input in inputs:
+                key = (path, target_input)
                 if key in self._seen_params:
                     continue
 
                 self._seen_params.add(key)
                 parts = []
 
-                for input_name in form['inputs']:
+                for input_name in inputs:
                     if input_name == target_input:
                         parts.append(f"{input_name}={{{{payload}}}}")
                     else:
                         parts.append(f"{input_name}=")
 
                 self._injection_paths.append(
-                    f"{form['path']}?{'&'.join(parts)}"
+                    f"{path}?{'&'.join(parts)}"
                 )

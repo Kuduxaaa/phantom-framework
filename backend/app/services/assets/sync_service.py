@@ -62,7 +62,8 @@ def record_items(targets: List, scans: List, findings: List) -> Tuple[List[Tuple
     for row in scans:
         config = row.config or {}
         kind = SourceKind.CRAWLER if 'crawler' in (config.get('engines') or []) else SourceKind.SCAN
-        others.append((Source(kind, str(row.id), row.id, utc(row.created_at)), scan_evidence(config.get('url'), row.target_id, row.pages)))
+        evidence = scan_evidence(config.get('url'), row.target_id, row.pages, row.forms)
+        others.append((Source(kind, str(row.id), row.id, utc(row.created_at)), evidence))
 
     for row in findings:
         kind = SourceKind.SIGNATURE if row.signature_id else SourceKind.FINDING

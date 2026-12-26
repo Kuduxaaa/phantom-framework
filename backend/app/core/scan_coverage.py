@@ -138,6 +138,8 @@ def scan_coverage(status: str, config: dict, summary: dict, findings_count: int)
             partial.append('browser_unavailable')
         if crawler.get('address_limit_reached'):
             partial.append('crawler_address_limit')
+        if crawler.get('form_inventory_truncated'):
+            partial.append('form_inventory_limit')
 
     prepared = signature.get('signatures')
     prepared = prepared if isinstance(prepared, int) and prepared >= 0 else None

@@ -54,6 +54,22 @@ describe('scanFacts', () => {
 })
 
 describe('scan coverage outcome', () => {
+  it('counts POST fields as discovered inputs without claiming GET coverage', () => {
+    const scan: ScanRecord = { ...SCAN, status: 'COMPLETED', findings_count: 0, summary: { signature: { signatures: 1 }, crawler: {
+      pages_crawled: 1, parameters: 0, endpoints: 0, forms: 1, input_points: 2,
+      form_inventory: [{ method: 'POST', path: '/save', inputs: ['note', 'title'] }],
+      form_fields_by_method: { POST: 2 },
+    } } }
+    expect(scanFacts(scan)[0]?.hint).toBe('2 recognized inputs, 1 form')
+    expect(scanCoverageDetails(scan)).toEqual(expect.arrayContaining([
+      { label: 'Recognized crawler inputs', value: '2' },
+      { label: 'Distinct forms saved', value: '1' },
+      { label: 'GET inputs', value: '0' },
+      { label: 'Crawler endpoint entries', value: '0' },
+    ]))
+    expect(testedLittle(scan)).toBe(true)
+  })
+
   it('shows insufficient coverage for a finished scan with no discovered endpoints', () => {
     const scan: ScanRecord = { ...SCAN, status: 'COMPLETED', findings_count: 0, summary: {
       crawler: { form_fields_by_method: { POST: 5 }, parameters: 0 },

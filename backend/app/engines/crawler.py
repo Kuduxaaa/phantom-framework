@@ -1,8 +1,7 @@
 """
 Crawler engine.
 
-Discovers same-origin pages, query parameters and GET forms, and publishes
-them as `endpoints` (injection paths) for later stages.
+Publishes the passive form inventory separately from GET endpoint paths.
 """
 
 from functools import partial
@@ -25,7 +24,7 @@ class CrawlerEngine(Engine):
     name = 'crawler'
     title = 'Crawler'
     description = 'Follows same-origin links, script paths and API descriptions, and collects parameters and GET forms as injection points.'
-    produces = ('endpoints',)
+    produces = ('endpoints', 'forms')
 
     async def run(self, context: ScanContext) -> Dict[str, Any]:
         """
@@ -70,10 +69,11 @@ class CrawlerEngine(Engine):
         endpoints = result.get('injection_paths', [])
 
         context.publish('endpoints', endpoints)
+        context.publish('forms', result['form_inventory'])
 
         await context.progress(self.name, result['pages_crawled'], result['pages_crawled'])
         await context.log(
-            f'{result["pages_crawled"]} of {result["addresses_tried"]} addresses tried could be read, found {result["parameters"]} parameters '
+            f'{result["pages_crawled"]} of {result["addresses_tried"]} addresses tried could be read, found {result["input_points"]} inputs '
             f'and {result["forms_found"]} forms'
             + (f'; read {result["api_documents"]} API description(s)' if result.get('api_documents') else '')
         )
@@ -90,7 +90,10 @@ class CrawlerEngine(Engine):
             'pages_crawled': result['pages_crawled'],
             'addresses_tried': result['addresses_tried'],
             'parameters':    result['parameters'],
+            'input_points':  result['input_points'],
             'forms':         result['forms_found'],
+            'form_inventory': result['form_inventory'],
+            **({'form_inventory_truncated': True} if result.get('form_inventory_truncated') else {}),
             'form_fields_by_method': result['form_fields_by_method'],
             'endpoints':     len(endpoints),
             'api_documents': result.get('api_documents', 0),

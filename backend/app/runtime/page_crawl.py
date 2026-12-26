@@ -24,6 +24,7 @@ from app.core.browser.launch import arguments, find_executable, free_port
 from app.core.browser.tab import Tab, header_pairs
 from app.core.browser.view import LINKS
 from app.core.exceptions import PhantomError
+from app.core.scanners.forms import form_path
 from app.core.scope import ScopePolicy
 from app.core.sessions.profile import ProfileValues, apply_profile
 from app.engines.session_watch import SessionWatch
@@ -218,8 +219,9 @@ class PageCrawlRuntime:
                     waiting.append(route)
 
             for form in seen.get('forms', []):
-                if urlsplit(form['action']).netloc.lower() == origin and form['inputs']:
-                    found.forms.append({'path': urlsplit(form['action']).path or '/', 'method': form['method'], 'inputs': form['inputs']})
+                path = form_path(start, url, form['action'])
+                if path is not None:
+                    found.forms.append({'path': path, 'method': form['method'], 'inputs': form['inputs']})
 
         return found
 

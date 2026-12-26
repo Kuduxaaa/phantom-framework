@@ -19,6 +19,10 @@ fetch('/api/items?category=tea');fetch('/api/track',{method:'POST',body:'x'}).ca
 app.innerHTML='<a href="/orders/1">One</a><a href="/orders/2">Two</a><a href="#/help">Help</a><a href="http://out.example/">Out</a>';
 if(location.hash=='#/help')app.innerHTML='<a href="/help/deep">Deep</a>';</script>'''
 
+APP += '''<script>
+document.body.insertAdjacentHTML('beforeend', '<form method="POST" action="/settings/save?key=private"><input name="name" value="private"><textarea name="bio"></textarea></form>');
+</script>'''
+
 
 class App(BaseHTTPRequestHandler):
     seen: list = []
@@ -70,6 +74,9 @@ def test_a_scan_finds_what_only_the_browser_sees(headless) -> None:  # noqa: F81
 
         assert done['status'] == 'completed' and summary['browser_pages'] >= 3, done
         assert summary['parameters'] == 1, summary
+        assert summary['input_points'] == 3
+        assert summary['form_inventory'] == [{'method': 'POST', 'path': '/settings/save', 'inputs': ['bio', 'name']}]
+        assert all(not path.startswith('/settings/save') for _method, path in App.seen)
         assert not any(method == 'POST' for method, _path in App.seen), App.seen
         assert {'/orders/2', '/help/deep'} <= {path for _method, path in App.seen}, App.seen
 

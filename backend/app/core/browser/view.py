@@ -114,7 +114,11 @@ SELECT: Final = r"""
 LINKS: Final = r"""
 () => ({
   links: Array.from(new Set(Array.from(document.querySelectorAll('a[href], area[href], iframe[src], form'), el => el.tagName === 'FORM' ? null : (el.href || el.src)).filter(Boolean))).slice(0, 500),
-  forms: Array.from(document.forms).slice(0, 50).map(f => ({action: new URL(f.getAttribute('action') || '', location.href).href, method: (f.getAttribute('method') || 'get').toUpperCase(), inputs: Array.from(f.elements).map(e => e.name).filter(Boolean).slice(0, 60)})),
+  forms: Array.from(document.forms).slice(0, 50).map(f => ({
+    action: f.getAttribute('action') ? new URL(f.getAttribute('action'), document.baseURI).href : location.href,
+    method: (f.getAttribute('method') || 'get').trim().toUpperCase(),
+    inputs: Array.from(f.elements).filter(e => e.matches('input, textarea, select, button')).map(e => e.name).filter(Boolean).slice(0, 60),
+  })),
 })
 """
 

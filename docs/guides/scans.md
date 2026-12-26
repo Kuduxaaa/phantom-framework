@@ -144,11 +144,24 @@ required**, **Partially completed**, **Failed**, **Discovery only**,
 and still have coverage limitations. **No findings** applies to the checks
 that completed and the resources they reached.
 
-The crawler summary counts addresses attempted and responses read. Form
-observations can repeat, and form field counts group distinct action paths
-and names by HTTP method. Recognized crawler inputs and endpoint entries
-describe the existing GET input contract. The field inventory includes
-observed POST forms without submitting them. An explicit authentication
+The crawler summary counts addresses attempted and responses read.
+`crawler.forms` counts observations, including repeats. Each record in
+`crawler.form_inventory` keeps a method, same-origin action path and sorted
+input names. Field values, action queries and fragments are excluded.
+Repeated forms with the same names collapse into one record. Different
+forms can share an action. The summary flags a partial inventory when it
+reaches 1,000 records or 256,000 characters of paths and names.
+
+`crawler.input_points` counts GET inputs plus distinct POST fields by
+action path and name. `parameters` and `endpoints` retain their GET meaning.
+Asset sync adds observed POST actions and their field names under POST.
+Discovery never submits a form or adds an unrequested action to traffic.
+
+Each HTTP scan starts its own cookie jar from the selected account or
+configured Cookie header. Server updates and expiry apply on subsequent
+requests, including redirects. They leave the saved account unchanged.
+
+An explicit authentication
 response or a same-origin redirect to an observed password page provides
 evidence of an authentication boundary. An unverified session is reported
 as a coverage limitation.

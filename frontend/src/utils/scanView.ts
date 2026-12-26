@@ -116,6 +116,7 @@ const COVERAGE_REASONS: Record<string, string> = {
   no_crawler_endpoints: 'The crawler produced no recognized endpoints for signature checks.',
   browser_unavailable: 'Browser discovery could not finish.',
   crawler_address_limit: 'The crawler reached its address limit with addresses still queued.',
+  form_inventory_limit: 'The form inventory reached its storage limit. Counts include forms omitted from the list.',
   no_successful_signature_checks: 'No signature check completed successfully.',
   signature_checks_skipped: 'Some signature checks were skipped.',
   signature_checks_failed: 'Some signature checks failed.',
@@ -173,8 +174,9 @@ export function scanFacts(scan: ScanRecord): ScanFact[] {
   }
 
   if (crawler) {
+    const recognized = crawler.input_points ?? crawler.parameters
     const inputs = [
-      crawler.parameters !== undefined ? counted(crawler.parameters, 'recognized input') : '',
+      recognized !== undefined ? counted(recognized, 'recognized input') : '',
       crawler.forms ? counted(crawler.forms, 'form') : '',
     ].filter(Boolean)
 
@@ -268,8 +270,10 @@ export function scanCoverageDetails(scan: ScanRecord): SetupLine[] {
   add('Crawler addresses attempted', crawler?.addresses_tried)
   add('Crawler responses read', crawler?.pages_crawled)
   add('Form observations', crawler?.forms)
+  add('Distinct forms saved', crawler?.form_inventory?.length)
   add('Form fields by method', distribution(crawler?.form_fields_by_method))
-  add('Recognized crawler inputs', crawler?.parameters)
+  add('Recognized crawler inputs', crawler?.input_points ?? crawler?.parameters)
+  if (crawler?.input_points !== undefined) add('GET inputs', crawler.parameters)
   add('Crawler endpoint entries', crawler?.endpoints)
   add('Observed HTTP exchanges', requests?.observed_requests ?? scan.summary.recorded_requests)
   add('HTTP response distribution', distribution(requests?.http_statuses))
