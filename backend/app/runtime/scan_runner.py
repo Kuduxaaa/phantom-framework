@@ -114,6 +114,7 @@ class RunState:
     scan:               Optional[Scan] = None
     go:                 asyncio.Event = field(default_factory=lambda: _open_event())
     traffic:            Optional[ScanTraffic] = None
+    signature_preparation: Dict[str, int] = field(default_factory=dict)
 
     @property
     def paused(self) -> bool:
@@ -516,8 +517,8 @@ class ScanRunner:
         closed: Set[str] = set()
         answered: Set[str] = set()
 
-        async def sent(exchange: Dict[str, Any]) -> None:
-            exchange['row'] = traffic.exchange(exchange)
+        async def sent(exchange: Dict[str, Any], *, session_control: bool = False) -> None:
+            exchange['row'] = traffic.exchange(exchange, observe_auth=not session_control)
             status = exchange['response'].get('status_code') or 0
             path = urlsplit(exchange['url']).path or '/'
 
@@ -558,7 +559,9 @@ class ScanRunner:
 
         if http.with_session:
             http.avoid.update(await ScanRepository(session).session_enders(target.id))
-            stranger = ScopedHTTPClient(bounds, headers={name: value for name, value in headers.items() if not is_sensitive_header(name)}, **limits)
+            control_limits = {**limits, 'recorder': partial(sent, session_control=True)}
+            public_headers = {name: value for name, value in headers.items() if not is_sensitive_header(name)}
+            stranger = ScopedHTTPClient(bounds, headers=public_headers, **control_limits)
             watch = SessionWatch(http, stranger, partial(self._log, state), await self._renewal(session, profile_id))
 
         context = ScanContext(
@@ -578,6 +581,7 @@ class ScanRunner:
 
         try:
             if missing:
+                summary['session_rejected'] = True
                 raise RuntimeError('The session account chosen for this scan no longer exists; choose another one and re-run the scan')
 
             if profile is not None:
@@ -668,13 +672,16 @@ class ScanRunner:
                 logger.exception('Scan %s failed', scan.id)
 
             scan.fail(str(error) or error.__class__.__name__)
+            summary['execution_error_stage'] = traffic.stage or 'setup'
             await self._log(state, 'error', f'Scan failed: {error}')
 
             if isinstance(error, TestingRefused) and self.engagement is not None:
                 await self.engagement.record(workspace, 'scan', config['url'], Refusal('scan_stopped', f'Stopped a running scan: {error.reason}'))
 
-            if isinstance(error, SessionRejected) and profile is not None:
-                await self._expire_profile(profile_id, str(error))
+            if isinstance(error, SessionRejected):
+                summary['session_rejected'] = True
+                if profile is not None:
+                    await self._expire_profile(profile_id, str(error))
 
         finally:
             await ended(following)
@@ -699,6 +706,9 @@ class ScanRunner:
 
             await traffic.close()
             summary['traffic'] = traffic.snapshot(STORED_REQUESTS)
+            summary['request_metrics'] = traffic.coverage.summary()
+            if state.signature_preparation:
+                summary['signature_preparation'] = state.signature_preparation
 
             if http.tls_failures:
                 summary['tls_failures'] = dict(sorted(http.tls_failures.items()))
@@ -730,13 +740,19 @@ class ScanRunner:
 
                 scan.complete()
                 confirmed = len(state.confirmed_ids)
+                scan.findings_count = confirmed
+                scan.result_summary = dict(summary)
+                coverage = scan.coverage()
+                if coverage and coverage['reasons']:
+                    outcome = coverage['outcome'].replace('_', ' ')
+                    reasons = ', '.join(reason.replace('_', ' ') for reason in coverage['reasons'])
+                    await self._log(state, 'warn', f'Coverage outcome: {outcome} ({reasons})')
                 reconfirmed = confirmed - state.findings
                 tail = f' ({reconfirmed} already tracked)' if reconfirmed > 0 else ''
                 await self._log(state, 'info', f'Scan completed: {confirmed} finding(s), {state.findings} new{tail}')
 
                 summary['log'] = list(state.log)[-STORED_LOG_LIMIT:]
                 scan.result_summary = dict(summary)
-                scan.findings_count = confirmed
 
                 if state.confirmed_ids and target.status == TargetStatus.ACTIVE:
                     target.status = TargetStatus.VULNERABLE
@@ -889,6 +905,7 @@ class ScanRunner:
         candidates: List[Signature] = await SignatureRepository(session).search(active=True)
         prepared: List[Dict[str, Any]] = []
         loaded: Dict[int, Optional[List[str]]] = {}
+        counts = state.signature_preparation = {'selected': 0, 'invalid': 0, 'missing_collection': 0}
 
         for number, signature in enumerate(candidates):
             if number % 50 == 0:
@@ -903,15 +920,19 @@ class ScanRunner:
             if wanted_severities and signature.severity not in wanted_severities:
                 continue
 
+            counts['selected'] += 1
             compiled = compile_signature(signature.template)
 
             if not compiled.is_valid:
+                counts['invalid'] += 1
                 await self._log(state, 'warn', f'Skipping invalid signature {signature.signature_id}')
                 continue
 
             definition = await self._resolve_payload_refs(session, signature.signature_id, compiled.definition, state, loaded)
 
-            if definition is not None:
+            if definition is None:
+                counts['missing_collection'] += 1
+            else:
                 prepared.append({'pk': signature.id, 'builtin': signature.source == SignatureSource.BUILTIN, 'definition': definition})
 
         return prepared
@@ -1012,8 +1033,11 @@ class ScanRunner:
 
         runtime = getattr(self, 'access', None)
 
-        if runtime is None or not config.get('access', {}).get('enabled', True):
+        if not config.get('access', {}).get('enabled', True):
             return None
+        if runtime is None:
+            await self._log(state, 'warn', 'Access control did not run: runtime unavailable')
+            return {'status': 'skipped', 'reason': 'runtime_unavailable'}
 
         from app.services.access.service import AccessService
 
@@ -1030,7 +1054,7 @@ class ScanRunner:
             logger.exception('Authorization sweep failed for scan %s', state.scan_id)
             await self._log(state, 'warn', f'Authorization sweep could not run: {error.__class__.__name__}: {error}')
 
-            return None
+            return {'status': 'stopped', 'reason': 'execution_error'}
 
         finally:
             await self._progress(state, 'authorization', 1, 1)

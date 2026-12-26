@@ -18,6 +18,7 @@ from urllib.parse import parse_qsl, urljoin, urlsplit
 
 from app.core.events import EventBus
 from app.core.redaction.text import redact_text
+from app.core.scan_coverage import RequestCoverage
 
 
 KEPT_REQUESTS = 300
@@ -63,10 +64,11 @@ class ScanTraffic:
         self._changed: Dict[str, Dict[str, Any]] = {}
         self._links: List[Tuple[int, int]] = []
         self._timer: Optional[asyncio.Task] = None
+        self.coverage = RequestCoverage()
         self.stage = ''
         self.sent = 0
 
-    def exchange(self, exchange: Dict[str, Any]) -> Dict[str, Any]:
+    def exchange(self, exchange: Dict[str, Any], *, observe_auth: bool = True) -> Dict[str, Any]:
         """
         Take in an exchange of the scan's HTTP client.
 
@@ -77,11 +79,15 @@ class ScanTraffic:
         response = exchange.get('response') or {}
         headers = response.get('headers') or {}
         mime = next((str(value) for name, value in headers.items() if name.lower() == 'content-type'), '')
+        status = response.get('status_code') or None
+        if observe_auth and self.stage == 'crawler' and status:
+            location = next((str(value) for name, value in headers.items() if name.lower() == 'location'), '')
+            self.coverage.observe_crawler_response(exchange['url'], status, mime, location, response.get('body') or '')
 
         return self.add(
             method   = exchange.get('method') or 'GET',
             url      = exchange['url'],
-            status   = response.get('status_code') or None,
+            status   = status,
             duration = int(float(response.get('elapsed') or 0) * 1000),
             size     = len(response.get('raw') or ''),
             mime     = mime,
@@ -96,6 +102,7 @@ class ScanTraffic:
 
     def add(self, method: str, url: str, status: Optional[int], duration: int, size: int, mime: str, flow_id: Optional[int] = None) -> Dict[str, Any]:
         self.sent += 1
+        self.coverage.observe(self.stage, method, url, status)
 
         row = {
             'n':           self.sent,

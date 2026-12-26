@@ -134,6 +134,39 @@ reading), **Research** (what it suspected, tested and
 log) and **Setup** (the settings it ran with). A scan keeps listing what
 it found after a later scan finds the same again.
 
+### Coverage outcomes
+
+The worker `status` records the execution lifecycle. Finished runs also
+expose `result_summary.coverage` in the API and in **Setup** on the scan
+page. Outcomes include **Insufficient coverage**, **Authentication
+required**, **Partially completed**, **Failed**, **Discovery only**,
+**No findings**, and completed runs with findings. A run can record findings
+and still have coverage limitations. **No findings** applies to the checks
+that completed and the resources they reached.
+
+The crawler summary counts addresses attempted and responses read. Form
+observations can repeat, and form field counts group distinct action paths
+and names by HTTP method. Recognized crawler inputs and endpoint entries
+describe the existing GET input contract. The field inventory includes
+observed POST forms without submitting them. An explicit authentication
+response or a same-origin redirect to an observed password page provides
+evidence of an authentication boundary. An unverified session is reported
+as a coverage limitation.
+
+Local runs report observed HTTP exchanges by stage and status, including
+requests that received no answer. The repeat count groups by method and
+URL, excluding fragments. Requests with different headers or bodies can
+share that key. After the tracker reaches its key limit the repeat count
+is a lower bound. Browser subrequests and access-control replay have
+separate capture paths, and remote workers may lack these local metrics.
+The full-run counts are independent of HTTP history recording and the
+retained request tail.
+
+The signature summary distinguishes preparation skips, checks attempted,
+checks completed successfully, execution skips, and errors. The activity
+log provides details for individual entries. Older runs show an outcome
+derived from the evidence their summaries retained.
+
 ## Compare, re-run and diagnostics
 
 A scan keeps every issue its engines report, whether it is new or

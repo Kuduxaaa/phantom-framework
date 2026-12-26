@@ -21,7 +21,7 @@ type Progress = Record<string, { done: number; total: number }>
 
 const STAGES = [
   { name: 'crawler',       kept: 'crawler',   title: 'Crawling',       text: 'Maps pages, forms and parameters' },
-  { name: 'signature',     kept: 'signature', title: 'Signatures',     text: 'Sends test requests to every input' },
+  { name: 'signature',     kept: 'signature', title: 'Signatures',     text: 'Runs selected signature checks' },
   { name: 'research',      kept: 'research',  get title() { return t('scans.stage.title') }, get text() { return t('scans.stage.text') } },
   { name: 'authorization', kept: 'access',    title: 'Access control', text: 'Repeats requests as your other accounts' },
 ]
@@ -29,6 +29,7 @@ const STAGES = [
 const SKIP_REASON: Record<string, string> = {
   no_accounts: 'Add saved accounts to test it',
   no_requests: 'No captured requests to replay',
+  runtime_unavailable: 'Access control is unavailable for this run',
 }
 
 /**
@@ -79,8 +80,13 @@ const NEEDS_SETUP = 'Needs saved accounts and requests'
  * is left out until one is set. Shown as a tooltip beside the count.
  */
 function signatureHint(summary: ScanRecord['summary']): string | null {
-  const ran = summary?.signature as { signatures?: number; skipped?: number } | undefined
+  const ran = summary?.signature as { signatures?: number; skipped?: number; skip_reasons?: Record<string, number> } | undefined
   const skipped = ran?.skipped ?? 0
+  const named = Object.keys(ran?.skip_reasons ?? {})
+
+  if (named.length && (named.length > 1 || named[0] !== 'callback_unconfigured')) {
+    return `${counted(skipped, 'check')} skipped. See Setup for reasons.`
+  }
 
   return ran?.signatures !== undefined && skipped > 0
     ? `${counted(skipped, 'blind out-of-band check')} skipped: set a callback address in Proxy › Callbacks to run ${skipped === 1 ? 'it' : 'them'}`
@@ -109,6 +115,10 @@ export function scanStages(scan: Pick<ScanRecord, 'status' | 'engines' | 'config
       return stage('skipped', note)
     }
 
+    if (name === 'authorization' && scan.summary?.access?.status === 'stopped') {
+      return stage('stopped', 'Access control stopped early')
+    }
+
     if (scan.summary?.[kept] || (live && (later || share === 1))) {
       const done = stage('done', outcome(name, scan.summary, progress) ?? text)
       const hint = name === 'signature' ? signatureHint(scan.summary) : null
@@ -117,7 +127,8 @@ export function scanStages(scan: Pick<ScanRecord, 'status' | 'engines' | 'config
     }
 
     if (scan.status === 'COMPLETED') {
-      const why = name === 'authorization' ? (SKIP_REASON[String(scan.summary?.access_skipped ?? '')] ?? NEEDS_SETUP) : text
+      const accessHint = scan.summary?.coverage?.reasons?.includes('access_not_reported') ? 'No result reported' : NEEDS_SETUP
+      const why = name === 'authorization' ? (SKIP_REASON[String(scan.summary?.access_skipped ?? '')] ?? accessHint) : text
 
       return stage('skipped', why)
     }

@@ -52,7 +52,7 @@ const traffic = useScanTraffic(() => props.scan)
 
 const found = computed(() => scanFindings(props.scan, findings.items))
 const stages = computed(() => scanStages(props.scan, scans.progress[props.scan.id] ?? {}))
-const facts = computed(() => scanFacts(props.scan, traffic.data.value.pages))
+const facts = computed(() => scanFacts(props.scan))
 
 const working = computed<boolean>(() => ['QUEUED', 'RUNNING', 'PAUSED'].includes(props.scan.status))
 

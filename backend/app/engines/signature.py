@@ -13,6 +13,7 @@ import copy
 import re
 import time
 
+from collections import Counter
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urlsplit, urlunsplit
 
@@ -120,6 +121,7 @@ class SignatureEngine(Engine):
 
         total = len(signatures)
         state = {'done': 0, 'matched': 0, 'errors': 0, 'skipped': 0}
+        skip_reasons: Counter[str] = Counter()
         semaphore = asyncio.Semaphore(max(1, concurrency // 2))
 
         await context.log(f'Running {total} signatures against {context.base_url}')
@@ -158,6 +160,7 @@ class SignatureEngine(Engine):
 
                 if result.get('skipped'):
                     state['skipped'] += 1
+                    skip_reasons[result.get('skip_reason') or 'unspecified'] += 1
                     await context.log(f'{definition.get("id")}: {result.get("error")}', 'warn')
 
                 elif result.get('success') is False:
@@ -215,6 +218,7 @@ class SignatureEngine(Engine):
             'matched':    state['matched'],
             'errors':     state['errors'],
             'skipped':    state['skipped'],
+            'skip_reasons': dict(skip_reasons),
         }
 
     async def _confirm_timing(self, context: ScanContext, match: Dict[str, Any]) -> Tuple[bool, Optional[Dict[str, Any]]]:

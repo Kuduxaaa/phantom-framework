@@ -208,6 +208,8 @@ class RemoteScans:
                 scan.complete()
 
             summary: Dict[str, Any] = {key: value for key, value in outcome.summary.items() if key not in ('log', 'observed')}
+            if state.signature_preparation:
+                summary['signature_preparation'] = state.signature_preparation
             summary['log'] = list(state.log)[-STORED_LOG_LIMIT:]
             summary['observed'] = state.observed
             scan.result_summary = summary

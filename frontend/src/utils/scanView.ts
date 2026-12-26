@@ -2,10 +2,8 @@
  * Pure helpers for the scan page: durations, stage progress, what a finished scan covered and what it was asked to do.
  */
 
-import type { SitePage } from '@/api/trafficTypes'
 import type { IconName } from '@/components/icons/icon-paths'
 import type { ScanRecord, ScanStatus } from '@/types'
-import { isNamed } from './scanSite'
 
 export interface StageProgress {
   name:  string
@@ -37,11 +35,16 @@ export function stagePercent(stages: StageProgress[]): number {
   return total > 0 ? Math.min(100, (done / total) * 100) : 0
 }
 
-export const SCAN_ICON: Partial<Record<ScanStatus, IconName>> = {
+const SCAN_ICON: Partial<Record<ScanStatus, IconName>> = {
   COMPLETED: 'check',
   FAILED:    'close',
   CANCELLED: 'stop',
   PAUSED:    'pause',
+}
+
+export function scanIcon(scan: ScanRecord): IconName {
+  if (scan.status === 'COMPLETED' && scan.summary.coverage?.reasons?.length) return 'dot'
+  return SCAN_ICON[scan.status] ?? 'dot'
 }
 
 const ENGINES: Record<string, string> = {
@@ -95,15 +98,56 @@ export function scannedSites(scans: Pick<ScanRecord, 'url'>[]): string[] {
   return [...new Set(sites)]
 }
 
-/**
- * How a scan ended, in two words.
- */
+const COVERAGE_LABELS: Record<string, string> = {
+  completed_no_findings: 'No findings',
+  insufficient_coverage: 'Insufficient coverage',
+  authentication_required: 'Authentication required',
+  partially_completed: 'Partially completed',
+  discovery_only: 'Discovery only',
+  failed: 'Failed',
+}
+
+const COVERAGE_REASONS: Record<string, string> = {
+  session_rejected: 'The configured session was unavailable or rejected.',
+  authentication_response: 'The target returned authentication errors.',
+  redirect_to_password_page: 'The crawl was redirected to a page with a password field.',
+  no_crawl_responses: 'The crawler recorded no usable responses.',
+  session_unverified: 'The crawler could not verify the configured session.',
+  no_crawler_endpoints: 'The crawler produced no recognized endpoints for signature checks.',
+  browser_unavailable: 'Browser discovery could not finish.',
+  crawler_address_limit: 'The crawler reached its address limit with addresses still queued.',
+  no_successful_signature_checks: 'No signature check completed successfully.',
+  signature_checks_skipped: 'Some signature checks were skipped.',
+  signature_checks_failed: 'Some signature checks failed.',
+  signature_preparation_skips: 'Some selected signatures could not be prepared.',
+  research_incomplete: 'The research stage did not finish.',
+  access_skipped: 'The access-control stage was skipped.',
+  access_stopped: 'The access-control stage stopped early.',
+  access_not_reported: 'The requested access-control stage reported no result.',
+  transport_errors: 'Some requests had transport errors.',
+  crawler_auth_parse_errors: 'Some HTML responses could not be checked for authentication forms.',
+  history_write_error: 'Some exchanges could not be saved to HTTP history.',
+  cancelled: 'The scan was cancelled.',
+}
+
+export function coverageReasons(scan: ScanRecord): string[] {
+  const reasons = (scan.summary.coverage?.reasons ?? []) as string[]
+  return reasons.map((reason) => COVERAGE_REASONS[reason] ?? reason)
+}
+
+/** The scan outcome, including limits on what it covered. */
 export function outcomeText(scan: ScanRecord): string {
+  const label = COVERAGE_LABELS[scan.summary.coverage?.outcome]
+
+  if (label) {
+    return scan.findings_count ? `${label} · ${counted(scan.findings_count, 'finding')}` : label
+  }
+
   if (scan.status !== 'COMPLETED') {
     return scan.status.charAt(0) + scan.status.slice(1).toLowerCase()
   }
 
-  return scan.findings_count ? counted(scan.findings_count, 'finding') : 'Nothing found'
+  return scan.findings_count ? counted(scan.findings_count, 'finding') : 'Coverage unavailable'
 }
 
 /**
@@ -116,23 +160,21 @@ export interface ScanFact {
 }
 
 /**
- * What a scan covered, in a few words beside its state: pages, signatures
- * that failed and the time it took; its stages say the rest. Pages and
- * parameters are counted as the Site tab shows them: a page once, however
- * many addresses lead to it. An engine that did not run has none.
- *
- * @param site - Pages of the scan's traffic, once they are read.
+ * Crawler counts come from the crawler rather than the combined traffic map.
  */
-export function scanFacts(scan: ScanRecord, site: SitePage[] = []): ScanFact[] {
+export function scanFacts(scan: ScanRecord): ScanFact[] {
   const facts: ScanFact[] = []
   const crawler = scan.summary.crawler as Record<string, number> | undefined
   const signature = scan.summary.signature as Record<string, number> | undefined
+  const reasons = coverageReasons(scan)
+
+  if (reasons.length) {
+    facts.push({ text: outcomeText(scan), hint: reasons.join(' '), warn: true })
+  }
 
   if (crawler) {
-    const pages = site.length ? site.filter((page) => isNamed(page.url)) : undefined
-    const parameters = pages ? pages.reduce((sum, page) => sum + page.params.length, 0) : crawler.parameters
     const inputs = [
-      parameters ? counted(parameters, 'parameter') : '',
+      crawler.parameters !== undefined ? counted(crawler.parameters, 'recognized input') : '',
       crawler.forms ? counted(crawler.forms, 'form') : '',
     ].filter(Boolean)
 
@@ -142,11 +184,11 @@ export function scanFacts(scan: ScanRecord, site: SitePage[] = []): ScanFact[] {
 
     const tried = crawler.addresses_tried ?? 0
 
-    if (tried > (pages?.length ?? crawler.pages_crawled ?? 0)) {
+    if (tried > (crawler.pages_crawled ?? 0)) {
       inputs.push(`${counted(tried, 'address', 'addresses')} tried`)
     }
 
-    facts.push({ text: counted(pages?.length ?? crawler.pages_crawled ?? 0, 'page'), hint: inputs.join(', ') || undefined })
+    facts.push({ text: `${counted(crawler.pages_crawled ?? 0, 'address', 'addresses')} read`, hint: inputs.join(', ') || undefined })
   }
 
   if (signature?.errors) {
@@ -168,6 +210,11 @@ export function nothingFound(scan: ScanRecord): string {
     return 'Nothing found so far. Findings appear here as the scan records them.'
   }
 
+  const reasons = coverageReasons(scan)
+  if (reasons.length) {
+    return `${outcomeText(scan)}. ${reasons.join(' ')}`
+  }
+
   if (scan.status !== 'COMPLETED') {
     return 'It stopped before it recorded anything.'
   }
@@ -176,9 +223,13 @@ export function nothingFound(scan: ScanRecord): string {
     return 'Its findings were recorded before or have been deleted.'
   }
 
-  return !scan.engines.includes('signature')
-    ? 'This scan only looked for pages; no signature was run.'
-    : 'No signature matched. That says nothing about access control or business logic: look at those by hand, or ask the agent.'
+  if (scan.summary.coverage?.outcome === 'completed_no_findings') {
+    return 'The completed checks recorded no findings on the resources they reached.'
+  }
+
+  return scan.summary.coverage?.outcome === 'discovery_only'
+    ? 'This run mapped resources.'
+    : 'Coverage information is unavailable for this run.'
 }
 
 /**
@@ -203,6 +254,42 @@ function historyText(scan: ScanRecord): string {
 export interface SetupLine {
   label: string
   value: string
+}
+
+export function scanCoverageDetails(scan: ScanRecord): SetupLine[] {
+  const { crawler, signature, signature_preparation: preparation, request_metrics: requests, coverage, access_skipped: accessSkipped } = scan.summary
+  const rows: SetupLine[] = []
+  const add = (label: string, value: number | string | undefined) => {
+    if (value !== undefined && value !== '') rows.push({ label, value: value.toLocaleString() })
+  }
+  const distribution = (counts: Record<string, number> | undefined) => Object.entries(counts ?? {})
+    .map(([key, count]) => `${key.replaceAll('_', ' ')} (${count.toLocaleString()})`).join(', ')
+
+  add('Crawler addresses attempted', crawler?.addresses_tried)
+  add('Crawler responses read', crawler?.pages_crawled)
+  add('Form observations', crawler?.forms)
+  add('Form fields by method', distribution(crawler?.form_fields_by_method))
+  add('Recognized crawler inputs', crawler?.parameters)
+  add('Crawler endpoint entries', crawler?.endpoints)
+  add('Observed HTTP exchanges', requests?.observed_requests ?? scan.summary.recorded_requests)
+  add('HTTP response distribution', distribution(requests?.http_statuses))
+  if (requests) {
+    add('Repeated method and URL pairs', `${requests.repeat_count_is_lower_bound ? 'At least ' : ''}${requests.repeated_method_urls.toLocaleString()}`)
+    add('Crawler authentication responses', requests.crawler_auth_responses)
+    if (requests.crawler_auth_parse_errors) add('Authentication page parsing errors', requests.crawler_auth_parse_errors)
+    add('Addresses redirected to password pages', requests.crawler_redirects_to_password_pages)
+  }
+  add('Signatures selected', preparation?.selected)
+  add('Signature checks attempted', coverage?.signature_checks?.attempted)
+  add('Signature checks succeeded', coverage?.signature_checks?.succeeded)
+  add('Signature checks failed', coverage?.signature_checks?.failed)
+  add('Signature checks skipped', coverage?.signature_checks?.skipped)
+  add('Signature skip reasons', distribution(signature?.skip_reasons))
+  add('Execution error stage', scan.summary.execution_error_stage)
+  if (preparation?.invalid) add('Invalid signatures skipped', preparation.invalid)
+  if (preparation?.missing_collection) add('Missing signature collections', preparation.missing_collection)
+  if (typeof accessSkipped === 'string') add('Access control skipped', accessSkipped.replaceAll('_', ' '))
+  return rows
 }
 
 /**

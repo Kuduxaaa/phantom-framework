@@ -18,7 +18,7 @@ import type { Finding, ScanRecord } from '@/types'
 import { severityMix } from '@/utils/findingGroups'
 import { scanFindings } from '@/utils/scanFindings'
 import { fmtRel } from '@/utils/time'
-import { SCAN_ICON, enginesText, formatDuration, outcomeText, scanOrigin, stagePercent } from '@/utils/scanView'
+import { enginesText, formatDuration, outcomeText, scanIcon, scanOrigin, stagePercent } from '@/utils/scanView'
 
 interface Props {
   scans: ScanRecord[]
@@ -58,7 +58,7 @@ function said({ scan, live }: Row): string {
         <span class="p-stable__run">
           <span class="p-stable__state" :class="`is-${row.scan.status.toLowerCase()}`">
             <PRunningPulse v-if="row.live" :paused="row.scan.status !== 'RUNNING'" />
-            <PIcon v-else :name="SCAN_ICON[row.scan.status] ?? 'dot'" :size="12" />
+            <PIcon v-else :name="scanIcon(row.scan)" :size="12" />
           </span>
           <span class="p-stable__pair">
             <strong>{{ scanOrigin(row.scan) }}</strong>

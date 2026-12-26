@@ -107,7 +107,8 @@ function run(action: ComparedAction, issue: ComparedIssue): void {
         <PSelect :model-value="other" :options="options" size="sm" label="Earlier scan" @update:model-value="choose" />
       </div>
 
-      <p v-if="!groups.length" class="p-block__empty">Neither scan observed any issue.</p>
+      <p v-if="result.partial" class="p-block__empty">Coverage limits restrict this comparison to observed findings.</p>
+      <p v-else-if="!groups.length" class="p-block__empty">The comparison found no changes in observed findings.</p>
 
       <section v-for="group in groups" :key="group.key" class="p-block">
         <header class="p-block__head"><h2>{{ group.label }} <span>{{ group.issues.length }}</span></h2></header>

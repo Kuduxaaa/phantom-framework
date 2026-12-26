@@ -1,0 +1,146 @@
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+from urllib.parse import urlsplit
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.core.events import InMemoryEventBus
+from app.core.scan_coverage import RequestCoverage, scan_coverage
+from app.runtime.scan_traffic import ScanTraffic
+
+
+@pytest.fixture
+def coverage_site():
+    class Site(BaseHTTPRequestHandler):
+        def do_GET(self):
+            path = urlsplit(self.path).path
+            if path == '/private':
+                self.send_response(302)
+                self.send_header('Location', '/account')
+                self.end_headers()
+                return
+
+            pages = {
+                '/account': '<form method="post"><input name="key" type="password"></form>',
+                '/catalog': '<a href="?category=books#first">One</a><a href="?category=books#second">Two</a>'
+                            '<form method="post" action="/save"><input name="title"><textarea name="note"></textarea></form>',
+            }
+            self.send_response(200 if path in pages else 404)
+            self.send_header('Content-Type', 'text/html')
+            self.end_headers()
+            self.wfile.write(pages.get(path, '').encode())
+
+        def log_message(self, *_args):
+            pass
+
+    with ThreadingHTTPServer(('127.0.0.1', 0), Site) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield f'http://127.0.0.1:{server.server_port}'
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+def read_crawl(client: TestClient, target_id: int, url: str, max_pages: int = 10) -> dict:
+    response = client.post('/api/v1/scans', json={
+        'target_id': target_id,
+        'url': url,
+        'config': {
+            'engines': ['crawler'],
+            'crawl': {'depth': 2, 'max_pages': max_pages, 'api_metadata': False, 'browser': False},
+            'http': {'record_history': False, 'follow_redirects': True},
+            'access': {'enabled': False},
+        },
+    })
+    assert response.status_code == 202, response.text
+    address = f'/api/v1/scans/{response.json()["id"]}'
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
+        scan = client.get(address).json()
+        if scan['status'] not in ('queued', 'running'):
+            return scan
+        time.sleep(0.05)
+    pytest.fail('Crawler fixture did not finish')
+
+
+def test_scan_reports_sign_in_redirect_and_public_forms_as_distinct_outcomes(client: TestClient, workspace: dict, coverage_site: str):
+    target = client.post('/api/v1/targets', json={'identifier': '127.0.0.1'}).json()
+    closed = read_crawl(client, target['id'], f'{coverage_site}/private')
+    public = read_crawl(client, target['id'], f'{coverage_site}/catalog')
+
+    closed_summary = closed['result_summary']
+    assert closed['status'] == 'completed'
+    assert closed_summary['coverage'] == {'outcome': 'authentication_required', 'reasons': ['redirect_to_password_page']}
+    assert closed_summary['request_metrics']['http_statuses'] == {'302': 1, '200': 1}
+    assert closed_summary['request_metrics']['crawler_redirects_to_password_pages'] == 1
+    assert closed_summary['crawler']['form_fields_by_method'] == {'POST': 1}
+    assert closed_summary['crawler']['parameters'] == 0
+
+    public_summary = public['result_summary']
+    assert public_summary['coverage']['outcome'] == 'discovery_only'
+    assert public_summary['crawler']['addresses_tried'] == 2
+    assert public_summary['crawler']['form_fields_by_method'] == {'POST': 2}
+    assert public_summary['crawler']['parameters'] == 1
+    assert public_summary['crawler']['endpoints'] == 1
+    assert public_summary['request_metrics']['http_statuses'] == {'200': 2}
+
+    again = read_crawl(client, target['id'], f'{coverage_site}/catalog')['result_summary']
+    assert again['crawler'] == public_summary['crawler']
+    assert again['request_metrics'] == public_summary['request_metrics']
+
+    capped = read_crawl(client, target['id'], f'{coverage_site}/catalog', max_pages=1)['result_summary']
+    assert capped['crawler']['addresses_tried'] == 1
+    assert capped['coverage'] == {'outcome': 'partially_completed', 'reasons': ['crawler_address_limit']}
+
+    diagnostics = client.get(f'/api/v1/scans/{closed["id"]}/diagnostics').json()['summary']
+    assert diagnostics['coverage'] == closed_summary['coverage']
+    assert diagnostics['request_metrics'] == closed_summary['request_metrics']
+
+
+def test_repeats_status_counts_and_auth_evidence_are_independent():
+    tracker = RequestCoverage()
+    page = 'http://site.test/resource?view=list'
+    for status in (302, 302, None):
+        tracker.observe('crawler', 'GET', page, status)
+    tracker.observe('crawler', 'POST', page, 200)
+    tracker.observe('signature', 'GET', page, 404)
+
+    tracker.observe_crawler_response(page, 302, '', '/account', '')
+    assert tracker.summary()['crawler_redirects_to_password_pages'] == 0
+    tracker.observe_crawler_response('http://site.test/account', 200, 'text/html', '', '<!-- <form><input type=password></form> -->')
+    assert tracker.summary()['crawler_redirects_to_password_pages'] == 0
+    tracker.observe_crawler_response('http://site.test/account', 200, 'text/html', '', '<form><input type=password></form>')
+    result = tracker.summary()
+    assert result['crawler_redirects_to_password_pages'] == 1
+    assert result['observed_requests'] == 5
+    assert result['repeated_method_urls'] == 3
+    assert result['http_statuses'] == {'302': 2, '200': 1, '404': 1, 'no_response': 1}
+    assert result['by_stage']['signature'] == {'404': 1}
+
+
+async def test_anonymous_session_control_counts_as_traffic_only():
+    traffic = ScanTraffic(InMemoryEventBus(), 1)
+    traffic.stage = 'crawler'
+    traffic.exchange({'method': 'GET', 'url': 'http://site.test/private', 'response': {'status_code': 401}}, observe_auth=False)
+    await traffic.close()
+
+    metrics = traffic.coverage.summary()
+    assert metrics['http_statuses'] == {'401': 1}
+    assert metrics['crawler_auth_responses'] == 0
+
+
+@pytest.mark.parametrize(('status', 'summary', 'expected'), [
+    ('completed', {'crawler': {'pages_crawled': 7, 'endpoints': 0}, 'signature': {'signatures': 27, 'skipped': 1}}, 'insufficient_coverage'),
+    ('completed', {'crawler': {'pages_crawled': 1, 'endpoints': 1}, 'signature': {'signatures': 2, 'errors': 1}}, 'partially_completed'),
+    ('completed', {'crawler': {'pages_crawled': 1, 'endpoints': 1}, 'signature': {'signatures': 1}}, 'completed_no_findings'),
+    ('failed', {'session_rejected': True}, 'authentication_required'),
+    ('failed', {}, 'failed'),
+    ('cancelled', {}, 'partially_completed'),
+])
+def test_outcomes_are_derived_for_current_and_historical_scans(status, summary, expected):
+    config = {'engines': ['crawler', 'signature']}
+    assert scan_coverage(status, config, summary, 0)['outcome'] == expected

@@ -18,6 +18,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import relationship, backref
 
 from app.core.exceptions import InvalidStateError
+from app.core.scan_coverage import scan_coverage
 from app.models.base import BaseModel
 
 
@@ -134,6 +135,9 @@ class Scan(BaseModel):
         """
 
         return f'<Scan {self.scan_type} - {self.status}>'
+
+    def coverage(self) -> dict | None:
+        return scan_coverage(self.status.value, self.config or {}, self.result_summary or {}, self.findings_count or 0)
 
     @property
     def is_active(self) -> bool:

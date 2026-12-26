@@ -11,6 +11,7 @@ Only GET requests are sent.
 
 import asyncio
 
+from collections import defaultdict
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlparse, parse_qs, urlunparse
 from typing import Dict, Any, List, Set, Optional, Callable
@@ -260,12 +261,18 @@ class Crawler:
 
         # Build injection paths from forms (GET only)
         self._extract_form_params()
+        form_fields = defaultdict(set)
+        for form in self._forms:
+            if form.get('source') != 'api':
+                form_fields[form['method']].update((form['path'], name) for name in form['inputs'])
 
         return {
             'pages_crawled': self._answered,
             'addresses_tried': len(self._visited),
             'parameters': len(self._seen_params),
             'forms_found': len(self._forms),
+            'form_fields_by_method': {method: len(fields) for method, fields in sorted(form_fields.items())},
+            'address_limit_reached': any(depth <= self.max_depth and self._normalize(url) not in self._visited for url, depth in queue),
             'api_documents': self._api_documents,
             'injection_paths': sorted(self._injection_paths),
         }
@@ -360,7 +367,7 @@ class Crawler:
 
         for path, names in get_operations(document):
             if names:
-                self._forms.append({'path': path, 'method': 'GET', 'inputs': names})
+                self._forms.append({'path': path, 'method': 'GET', 'inputs': names, 'source': 'api'})
 
     def _extract_form_params(self) -> None:
         """

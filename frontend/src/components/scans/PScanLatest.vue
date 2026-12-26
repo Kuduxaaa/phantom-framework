@@ -16,7 +16,7 @@ import type { ScanRecord } from '@/types'
 import { scanFindings } from '@/utils/scanFindings'
 import { scanStages } from '@/utils/scanStages'
 import { fmtRel } from '@/utils/time'
-import { formatDuration, scanOrigin } from '@/utils/scanView'
+import { formatDuration, outcomeText, scanOrigin } from '@/utils/scanView'
 
 interface Props {
   scan: ScanRecord
@@ -52,7 +52,7 @@ const line = computed<string>(() => {
         <p class="p-latest__line">
           <span class="p-latest__state" :class="`is-${scan.status.toLowerCase()}`">
             <PRunningPulse v-if="live" :paused="scan.status !== 'RUNNING'" />
-            {{ live ? scan.status.charAt(0) + scan.status.slice(1).toLowerCase() : scan.status === 'COMPLETED' ? 'Latest run' : `Latest run ${scan.status.toLowerCase()}` }}
+            {{ outcomeText(scan) }}
           </span>
           · {{ line }}
         </p>

@@ -12,10 +12,15 @@ from app.models import Scan, ScanStatus, ScanType
 from tests.annotations_support import target, workspace_url
 
 
-def stored_scan(client: TestClient, target_id: int, observed: list) -> int:
+def stored_scan(client: TestClient, target_id: int, observed: list, *, endpoints: int = 1) -> int:
     async def store() -> int:
         async with client.app.state.container.session_factory() as session:
-            scan = Scan(target_id=target_id, scan_type=ScanType.VULNERABILITY_SCAN, status=ScanStatus.COMPLETED, config={'engines': ['crawler'], 'url': 'http://127.0.0.1/'}, result_summary={'observed': observed, 'log': [{'level': 'info', 'text': 'done'}]})
+            scan = Scan(
+                target_id=target_id, scan_type=ScanType.VULNERABILITY_SCAN, status=ScanStatus.COMPLETED,
+                config={'engines': ['crawler', 'signature'], 'url': 'http://127.0.0.1/', 'signatures': {'ids': ['fixture-only']}},
+                result_summary={'observed': observed, 'log': [{'level': 'info', 'text': 'done'}],
+                                'crawler': {'pages_crawled': 1, 'endpoints': endpoints}, 'signature': {'signatures': 1}},
+            )
             session.add(scan)
             await session.commit()
 
@@ -67,6 +72,17 @@ def test_a_rerun_takes_new_headers_and_keeps_the_other_settings(client: TestClie
 
     assert changed['headers'] == {'Authorization': 'Bearer new'} and changed['concurrency'] == 3
     assert client.post(f'/api/v1/scans/{first}/rerun', json={'headers': {'bad name': 'x'}}).status_code == 422
+
+
+def test_insufficient_crawl_coverage_does_not_mark_prior_findings_gone(client: TestClient, workspace: dict) -> None:
+    host = target(client, '127.0.0.1')
+    previous = stored_scan(client, host['id'], [{'title': 'Previous finding', 'severity': 'low', 'url': 'http://127.0.0.1/catalog'}])
+    current = stored_scan(client, host['id'], [], endpoints=0)
+
+    compared = client.get(f'{workspace_url()}/scans/{current}/compare').json()
+    assert compared['other_id'] == previous
+    assert compared['partial'] is True
+    assert compared['gone'] == []
 
 
 def test_compare_counts_a_weakness_once_and_survives_a_deleted_finding(client: TestClient, workspace: dict) -> None:

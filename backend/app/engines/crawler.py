@@ -91,9 +91,12 @@ class CrawlerEngine(Engine):
             'addresses_tried': result['addresses_tried'],
             'parameters':    result['parameters'],
             'forms':         result['forms_found'],
+            'form_fields_by_method': result['form_fields_by_method'],
             'endpoints':     len(endpoints),
             'api_documents': result.get('api_documents', 0),
+            **({'address_limit_reached': True} if result['address_limit_reached'] else {}),
             **({'session_unsure': True} if unsure else {}),
+            **({'browser_unavailable': True} if options.get('browser') and seen is None else {}),
             **({'browser_pages': seen.pages, 'browser_urls': len(seen.urls)} if seen else {}),
         }
 

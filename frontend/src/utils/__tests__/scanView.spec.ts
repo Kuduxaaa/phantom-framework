@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ScanRecord } from '@/types'
-import { formatDuration, scanFacts, scanSetup, scannedSites, stagePercent } from '../scanView'
+import { formatDuration, nothingFound, outcomeText, scanCoverageDetails, scanFacts, scanIcon, scanSetup, scannedSites, stagePercent } from '../scanView'
 
 describe('formatDuration', () => {
   it('scales units', () => {
@@ -30,18 +30,16 @@ const SCAN = {
 describe('scanFacts', () => {
   it('says what the scan covered and what could not run', () => {
     expect(scanFacts(SCAN)).toEqual([
-      { text: '3 pages', hint: '1 form' },
+      { text: '3 addresses read', hint: '0 recognized inputs, 1 form' },
       { text: '1 signature failed', warn: true },
       { text: '1m 5s', hint: 'How long the scan took' },
     ])
   })
 
-  it('counts pages and parameters like the Site tab, not addresses', () => {
-    const page = (url: string, params: string[]) => ({ url, params, status: 200, mime: 'text/html', hits: 1, stage: 'crawler' })
-    const site = [page('http://a.test/', ['sort']), page('http://a.test/product', ['id']), page('http://a.test/%0a', [])]
-    const facts = scanFacts({ ...SCAN, summary: { crawler: { pages_crawled: 31, addresses_tried: 36, parameters: 7 } } } as unknown as ScanRecord, site)
+  it('shows the crawler counters', () => {
+    const facts = scanFacts({ ...SCAN, summary: { crawler: { pages_crawled: 31, addresses_tried: 36, parameters: 7 } } } as unknown as ScanRecord)
 
-    expect(facts[0]).toEqual({ text: '2 pages', hint: '2 parameters, 36 addresses tried' })
+    expect(facts[0]).toEqual({ text: '31 addresses read', hint: '7 recognized inputs, 36 addresses tried' })
   })
 
   it('does not warn about a skipped signature', () => {
@@ -52,6 +50,27 @@ describe('scanFacts', () => {
 
   it('leaves out an engine that did not run', () => {
     expect(scanFacts({ ...SCAN, summary: {}, duration_seconds: null }).map((fact) => fact.text)).toEqual([])
+  })
+})
+
+describe('scan coverage outcome', () => {
+  it('shows insufficient coverage for a finished scan with no discovered endpoints', () => {
+    const scan: ScanRecord = { ...SCAN, status: 'COMPLETED', findings_count: 0, summary: {
+      crawler: { form_fields_by_method: { POST: 5 }, parameters: 0 },
+      coverage: { outcome: 'insufficient_coverage', reasons: ['no_crawler_endpoints'] },
+    } }
+
+    expect(outcomeText(scan)).toBe('Insufficient coverage')
+    expect(scanIcon(scan)).toBe('dot')
+    expect(nothingFound(scan)).toContain('no recognized endpoints')
+    expect(scanFacts(scan)[0]).toMatchObject({ text: 'Insufficient coverage', warn: true })
+    expect(scanCoverageDetails(scan)).toContainEqual({ label: 'Form fields by method', value: 'POST (5)' })
+    expect(scanCoverageDetails(scan)).toContainEqual({ label: 'Recognized crawler inputs', value: '0' })
+  })
+
+  it('shows authentication limits alongside findings', () => {
+    const scan: ScanRecord = { ...SCAN, status: 'COMPLETED', summary: { coverage: { outcome: 'authentication_required', reasons: ['redirect_to_password_page'] } } }
+    expect(outcomeText(scan)).toBe('Authentication required · 2 findings')
   })
 })
 

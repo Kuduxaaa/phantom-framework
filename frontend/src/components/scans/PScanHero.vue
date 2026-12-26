@@ -62,7 +62,7 @@ function diagnosticsUrl(scanId: number): string {
   <header class="p-scan-hero">
     <div class="p-scan-hero__text">
       <h1>{{ scanOrigin(scan) || 'Scan' }}</h1>
-      <p :title="`Scan #${scan.id} · ${scan.url}`"><i :class="`is-${scan.status.toLowerCase()}`" /><span>{{ timing }}</span><span v-for="fact in facts" :key="fact.text" :class="{ 'is-warn': fact.warn }" :title="fact.hint">{{ fact.text }}</span></p>
+      <p :title="`Scan #${scan.id} · ${scan.url}`"><i :class="facts.some((fact) => fact.warn) ? 'is-limited' : `is-${scan.status.toLowerCase()}`" /><span>{{ timing }}</span><span v-for="fact in facts" :key="fact.text" :class="{ 'is-warn': fact.warn }" :title="fact.hint">{{ fact.text }}</span></p>
     </div>
 
     <Transition name="p-scan-hero-swap" mode="out-in">
@@ -165,6 +165,10 @@ function diagnosticsUrl(scanId: number): string {
 
 .p-scan-hero p i.is-failed {
   background: var(--err);
+}
+
+.p-scan-hero p i.is-limited {
+  background: var(--warn);
 }
 
 .p-scan-hero__actions {

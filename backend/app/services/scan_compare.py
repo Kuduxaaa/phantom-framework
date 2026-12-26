@@ -122,13 +122,15 @@ class ScanCompareService(ScanService):
 
             return found
 
+        coverage = scan.coverage()
+        comparable = coverage is not None and coverage['outcome'] in ('completed_with_findings', 'completed_no_findings')
         return ScanComparison(
             scan_id    = scan.id,
             other_id   = other.id if other is not None else None,
             new        = items(set(mine) - set(theirs)),
             persisting = items(set(mine) & set(theirs)),
-            gone       = items(set(theirs) - set(mine)) if scan.status == ScanStatus.COMPLETED else [],
-            partial    = scan.status != ScanStatus.COMPLETED,
+            gone       = items(set(theirs) - set(mine)) if comparable else [],
+            partial    = not comparable,
         )
 
     async def rerun(self, scan_id: int, headers: Optional[Dict[str, str]] = None) -> ScanRead:
@@ -154,6 +156,9 @@ class ScanCompareService(ScanService):
 
         scan = await self.get(scan_id)
         summary = dict(scan.result_summary or {})
+        coverage = scan.coverage()
+        if coverage is not None:
+            summary['coverage'] = coverage
 
         return {
             'phantom_version': settings.VERSION,

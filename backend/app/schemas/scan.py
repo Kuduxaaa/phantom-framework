@@ -157,6 +157,9 @@ class ScanRead(ReadSchema):
         """
 
         summary = {key: value for key, value in (scan.result_summary or {}).items() if key not in ('log', 'traffic')}
+        coverage = scan.coverage()
+        if coverage is not None:
+            summary['coverage'] = coverage
         identifier = scan.target.identifier if scan.target is not None else None
 
         return cls.model_validate(scan).model_copy(update={
@@ -248,8 +251,8 @@ class ComparedIssue(BaseModel):
 class ScanComparison(BaseModel):
     """
     What a scan observed against another scan of the same target: issues
-    new in it, still present, and no longer observed. A scan that did not
-    run to its end is `partial`: it cannot tell that anything is gone.
+    new in it, still present, and no longer observed. `partial` limits the
+    comparison to observations when the current scan has incomplete coverage.
     """
 
     scan_id:    int
