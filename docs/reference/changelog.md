@@ -40,6 +40,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- Active scans fuzz the parameters the crawl found instead of also guessing generic ones, so a scan of a known site sends far fewer off-target requests.
 - New scan adds a test account in place: paste its Cookie or Authorization header under More options, and the scan signs in as it. A half-filled form is kept when you leave it; Cancel clears it.
 - Every scan with new findings has its own notification; two scans of one host no longer hide each other's result. Quiet hours no longer let a repeat change a notification you already see, and ending them early shows the held ones at once.
 - A scan that found no parameters to test says so, instead of only reporting no findings.

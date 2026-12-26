@@ -199,7 +199,7 @@ def test_a_blind_ssrf_is_found_in_a_parameter_of_the_target_and_named() -> None:
 
     result = asyncio.run(scanner.scan_with_signature(signature, 'http://target.test'))
 
-    assert result['matched'] is True and len(result['results']) == 2
+    assert result['matched'] is True and len(result['results']) == 1
     assert {urlsplit(item['url']).path for item in result['results']} == {'/fetch'}
     assert all(parameter_of([item]) == 'url' and item['method'] == 'GET' for item in result['results'])
 

@@ -37,11 +37,20 @@ def uses_param_injection(paths: Iterable[str]) -> bool:
 
 def expand_injection_paths(signature: Dict[str, Any], injection_paths: List[str], base_url: str = '') -> Dict[str, Any]:
     """
-    Append discovered injection paths to payload-driven requests.
+    Point payload-driven requests at the parameters the crawler found.
 
-    The signature dictionary is modified in place. Template paths are joined
-    to the address a scan starts from, while discovered ones are whole paths
-    of the site, so they are tied to its root when the scan starts deeper.
+    A fuzzing template ships with generic query-parameter guesses such as
+    `/?id={{payload}}`. When the crawler has discovered the target's real
+    parameters, those guesses are replaced with the discovered paths rather
+    than added to them: a parameter that exists is among the discovered
+    ones, so keeping the guesses would only send requests to addresses that
+    are not there. With nothing discovered the guesses stand as a fallback.
+    A path that injects somewhere other than a query parameter (into the
+    path itself, say) is always kept.
+
+    The signature dictionary is modified in place. Discovered paths are
+    whole paths of the site, so they are tied to its root when the scan
+    starts on an inner page.
 
     Args:
         signature: Normalized signature definition.
@@ -64,8 +73,8 @@ def expand_injection_paths(signature: Dict[str, Any], injection_paths: List[str]
         if not request.get('payloads') or not uses_param_injection(paths):
             continue
 
-        existing = set(paths)
-        request['path'] = paths + [path for path in injection_paths if path not in existing]
+        kept = [path for path in paths if '?' not in path or '={{' not in path]
+        request['path'] = kept + [path for path in injection_paths if path not in kept]
 
     return signature
 
