@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Finding } from '@/types'
-import { findingDetail, findingPlace, groupFindings, severityMix } from '../findingGroups'
+import { findingDetail, findingPlace, groupFindings, severityMix, sharedOrigin, shownPlaces } from '../findingGroups'
 
 function finding(id: number, title: string, extra: Partial<Finding> = {}): Finding {
   return { id, title, severity: 'HIGH', cwe_id: 'CWE-639', affected_url: 'https://shop.test:8444/api/orders/1?v=1', ...extra } as Finding
@@ -28,6 +28,20 @@ describe('groupFindings', () => {
     const groups = groupFindings([finding(1, ana), finding(2, bob, { cwe_id: 'CWE-862', severity: 'CRITICAL' })])
 
     expect(groups.map((group) => group.cwe)).toEqual(['CWE-862', 'CWE-639'])
+  })
+})
+
+describe('a long group', () => {
+  const group = (count: number) => groupFindings(Array.from({ length: count }, (_, index) => finding(index + 1, bob)))[0]!
+
+  it('shows its first places, and never hides a single one', () => {
+    expect([6, 7].map((count) => shownPlaces(group(count), false).length)).toEqual([6, 5])
+    expect(shownPlaces(group(7), true)).toHaveLength(7)
+  })
+
+  it('names the site only when every place is on it', () => {
+    expect(sharedOrigin(group(3))).toBe('https://shop.test:8444')
+    expect(sharedOrigin(groupFindings([finding(1, ana), finding(2, bob, { affected_url: 'https://other.test/' })])[0]!)).toBeNull()
   })
 })
 

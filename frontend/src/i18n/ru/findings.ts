@@ -11,6 +11,8 @@ const findings: FindingsMessages = {
     none:    'Ничего не найдено.',
     back:    'Все находки',
     places:  '{count} место | {count} места | {count} мест',
+    more:    'Показать ещё {count} место | Показать ещё {count} места | Показать ещё {count} мест',
+    fewer:   'Свернуть',
   },
 
   confidence: {

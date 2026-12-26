@@ -2,7 +2,7 @@
 /**
  * The one navigation column of the app. From the top: Phantom's name
  * (`PBrand`) with Search and the fold button, New
- * conversation and New scan, the places used all day (Proxy, Targets and Findings), and
+ * conversation and New scan, the places used all day (Overview, Proxy, Targets and Findings), and
  * the entries pinned from More, and More itself (`PNavMore`), a menu with
  * every other page, naming the one that is open. A place made of several
  * pages (Targets, Library) lists them under its row while one is open, or

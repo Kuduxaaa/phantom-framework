@@ -20,6 +20,22 @@ export const RISK_STEPS = 10
 const FLOOR: Record<Severity, number> = { CRITICAL: 8, HIGH: 5, MEDIUM: 3, LOW: 1, INFO: 0 }
 const ROOM: Record<Severity, number> = { CRITICAL: 2, HIGH: 2, MEDIUM: 1, LOW: 1, INFO: 0 }
 
+/**
+ * Order of two sets of open findings, the worse first: more of the worst
+ * severity, then more of the next one.
+ */
+export function compareRisk(a: Pick<Finding, 'severity'>[], b: Pick<Finding, 'severity'>[]): number {
+  for (const severity of Object.keys(SEVERITY_ORDER) as Severity[]) {
+    const difference = b.filter((finding) => finding.severity === severity).length - a.filter((finding) => finding.severity === severity).length
+
+    if (difference) {
+      return difference
+    }
+  }
+
+  return 0
+}
+
 export function riskOf(findings: Pick<Finding, 'severity' | 'status'>[]): Risk {
   const open = findings.filter(isOpenFinding)
   const level = (Object.keys(SEVERITY_ORDER) as Severity[]).find((severity) => open.some((finding) => finding.severity === severity)) ?? null

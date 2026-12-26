@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Targets: a table of what is tested, with search and, once targets
+ * Targets: a table of what is tested, the riskiest first, with search and, once targets
  * differ in status, a filter by it; at `/targets/:id` one target
  * (`PTargetPage`) with the finding inspector.
  */
@@ -17,13 +17,18 @@ import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import { useRouteObject } from '@/composables/useRouteObject'
 import { useShellPlace } from '@/composables/useShellPlace'
+import { useFindingsStore } from '@/stores/findings'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
 import { useWorkspaceStore } from '@/stores/workspace'
+import type { Finding } from '@/types'
+import { isOpenFinding } from '@/utils/findingView'
+import { compareRisk } from '@/utils/risk'
 
 type FilterKey = 'all' | 'active' | 'vulnerable' | 'archived'
 
 const targets = useTargetsStore()
+const findings = useFindingsStore()
 const workspace = useWorkspaceStore()
 const ui = useUiStore()
 
@@ -55,10 +60,19 @@ const choices = computed(() => {
   return used.length > 1 ? [{ value: 'all', label: NAMES.all, count: targets.items.length }, ...used] : []
 })
 
+const openOf = computed<Map<number, Finding[]>>(() => new Map(targets.items.map((target) => [target.id, findings.byTarget(target.id).filter(isOpenFinding)])))
+const most = computed<number>(() => Math.max(1, ...[...openOf.value.values()].map((items) => items.length)))
+
+/**
+ * The riskiest first; archived ones last.
+ */
+const ranked = computed(() => [...targets.items].sort((a, b) =>
+  Number(a.status === 'ARCHIVED') - Number(b.status === 'ARCHIVED') || compareRisk(openOf.value.get(a.id) ?? [], openOf.value.get(b.id) ?? [])))
+
 const filtered = computed(() => {
   const query = search.value.trim().toLowerCase()
 
-  return targets.items.filter((t) => {
+  return ranked.value.filter((t) => {
     const matchesFilter = filter.value === 'all' || t.status.toLowerCase() === filter.value
     const matchesSearch = !query || t.identifier.toLowerCase().includes(query)
 
@@ -101,7 +115,7 @@ const filtered = computed(() => {
 
           <div v-else class="p-targets__table">
             <div class="p-targets__cols" aria-hidden="true"><span>Target</span><span class="is-risk">Risk</span><span>Open findings</span><span class="is-scans">Scans</span><span class="is-last">Last scanned</span></div>
-            <PTargetRow v-for="t in filtered" :key="t.id" :target="t" @open="open" />
+            <PTargetRow v-for="t in filtered" :key="t.id" :target="t" :most="most" @open="open" />
             <p v-if="!filtered.length" class="p-block__empty">No target matches.</p>
           </div>
         </div>
@@ -131,13 +145,14 @@ const filtered = computed(() => {
 }
 
 .p-targets__table {
+  --open-end: 16px;
   container-type: inline-size;
 }
 
 .p-targets__cols,
 .p-targets__table :deep(.p-trow) {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 130px 160px 70px 120px;
+  grid-template-columns: minmax(0, 1fr) 130px 200px 60px 110px;
   align-items: center;
   gap: 16px;
   padding: 0 12px;
@@ -156,6 +171,10 @@ const filtered = computed(() => {
   .p-targets__cols,
   .p-targets__table :deep(.p-trow) {
     grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .p-targets__table :deep(.p-trow) {
+    --open-end: 0;
   }
 
   .p-targets__table :deep(:is(.is-risk, .is-scans, .is-last)) {

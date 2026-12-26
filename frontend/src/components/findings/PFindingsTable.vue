@@ -1,21 +1,24 @@
 <script setup lang="ts">
 /**
- * Findings grouped by weakness: a heading with its severity, name, CWE
- * and number of places, which folds, and a row for each place with what
- * happened there, its status and age. A row opens the inspector; the
+ * Findings grouped by weakness: a heading in the colour of its severity
+ * with its name, CWE, the site when every place is on it and the number
+ * of places, which folds, and a row for each place with what happened
+ * there, its status and age. A long group shows its first places, and
+ * the rest on request or when one of them is inspected. A row opens the inspector; the
  * inspected row is marked. Ctrl/Cmd+click toggles a row into the bulk
  * selection and Shift+click selects a range (`pick`). Right click (or
  * Shift+F10) opens the row's menu (`PFindingRowMenu`); Delete asks to
  * delete it in the row.
  */
 
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PSeverityMark from '@/components/atoms/PSeverityMark.vue'
 import PStatusPill from '@/components/atoms/PStatusPill.vue'
 import PFindingRowMenu from './PFindingRowMenu.vue'
-import type { Finding } from '@/types'
-import { findingDetail, findingPlace, groupFindings } from '@/utils/findingGroups'
+import { t, tn } from '@/i18n'
+import type { Finding, Severity } from '@/types'
+import { findingDetail, findingPlace, groupFindings, sharedOrigin, shownPlaces } from '@/utils/findingGroups'
 import { shortAge } from '@/utils/shortAge'
 
 interface Props {
@@ -44,38 +47,56 @@ function click(finding: Finding, event: MouseEvent): void {
   emit('select', finding)
 }
 
-const groups = computed(() => groupFindings(props.findings))
 const folded = ref<Set<string>>(new Set())
+const whole = ref<Set<string>>(new Set())
+
+const groups = computed(() => groupFindings(props.findings).map((group) => ({
+  ...group,
+  origin: sharedOrigin(group),
+  shown:  folded.value.has(group.key) ? [] : shownPlaces(group, whole.value.has(group.key)),
+  long:   shownPlaces(group, false).length < group.findings.length,
+})))
 
 /**
  * The rows on screen in order, which a Shift selection runs over.
  */
-const rows = computed<Finding[]>(() => groups.value.flatMap((group) => (folded.value.has(group.key) ? [] : group.findings)))
+const rows = computed<Finding[]>(() => groups.value.flatMap((group) => group.shown))
 
-function fold(key: string): void {
-  const next = new Set(folded.value)
+function toggled(set: Set<string>, key: string): Set<string> {
+  const next = new Set(set)
 
   if (!next.delete(key)) {
     next.add(key)
   }
 
-  folded.value = next
+  return next
 }
+
+function about(severity: Severity, cwe: string | null): string {
+  return [t(`menus.enums.${severity.toLowerCase() as Lowercase<Severity>}`), cwe].filter(Boolean).join(' · ')
+}
+
+watch(() => groups.value.find((group) => group.findings.some((finding) => finding.id === props.activeId))?.key, (key) => {
+  if (key && !rows.value.some((row) => row.id === props.activeId)) {
+    whole.value = new Set(whole.value).add(key)
+  }
+}, { immediate: true })
 </script>
 
 <template>
   <div class="p-findings-table">
-    <section v-for="group in groups" :key="group.key" class="p-fgroup" :aria-label="group.name">
-      <button type="button" class="p-fgroup__head" :aria-expanded="!folded.has(group.key)" @click="fold(group.key)">
+    <section v-for="group in groups" :key="group.key" class="p-fgroup" :class="{ 'is-one-site': group.origin }" :style="{ '--tone': `var(--sev-${group.severity.toLowerCase()})` }" :aria-label="group.name">
+      <button type="button" class="p-fgroup__head" :aria-expanded="!folded.has(group.key)" @click="folded = toggled(folded, group.key)">
         <PSeverityMark :level="group.severity" />
         <h2>{{ group.name }}</h2>
-        <span>{{ [group.severity.charAt(0) + group.severity.slice(1).toLowerCase(), group.cwe].filter(Boolean).join(' · ') }}</span>
-        <span class="p-fgroup__count">{{ group.findings.length }} {{ group.findings.length === 1 ? 'place' : 'places' }}</span>
+        <span class="p-fgroup__about">{{ about(group.severity, group.cwe) }}</span>
+        <span v-if="group.origin" class="p-fgroup__origin">{{ group.origin }}</span>
+        <span class="p-fgroup__count">{{ tn('findings.list.places', group.findings.length) }}</span>
         <PIcon name="chevron-right" :size="12" />
       </button>
 
       <TransitionGroup v-if="!folded.has(group.key)" name="p-findings-row" tag="div">
-        <PFindingRowMenu v-for="finding in group.findings" :key="finding.id" v-slot="{ onKey }" :finding="finding" :height="40" @open="emit('select', finding)">
+        <PFindingRowMenu v-for="finding in group.shown" :key="finding.id" v-slot="{ onKey }" :finding="finding" :height="40" @open="emit('select', finding)">
           <button
             type="button"
             class="p-findings-table__row"
@@ -87,12 +108,16 @@ function fold(key: string): void {
           >
             <span class="p-findings-table__path">{{ findingPlace(finding).path || '—' }}<small v-if="findingDetail(finding)" class="is-near"> · {{ findingDetail(finding) }}</small></span>
             <span class="p-findings-table__quiet is-extra">{{ findingDetail(finding) }}</span>
-            <span class="p-findings-table__quiet is-origin">{{ findingPlace(finding).origin }}</span>
+            <span v-if="!group.origin" class="p-findings-table__quiet is-origin">{{ findingPlace(finding).origin }}</span>
             <span class="is-status"><PStatusPill :status="finding.status" /></span>
             <span class="p-findings-table__quiet is-end">{{ shortAge(finding.created_at) }}</span>
           </button>
         </PFindingRowMenu>
       </TransitionGroup>
+
+      <button v-if="group.long && !folded.has(group.key)" type="button" class="p-fgroup__more" :aria-expanded="whole.has(group.key)" @click="whole = toggled(whole, group.key)">
+        {{ whole.has(group.key) ? t('findings.list.fewer') : tn('findings.list.more', group.findings.length - group.shown.length) }}
+      </button>
     </section>
   </div>
 </template>
@@ -118,14 +143,14 @@ function fold(key: string): void {
   width: 100%;
   min-height: 46px;
   padding: 0 16px;
-  background: color-mix(in srgb, var(--fg) 2.5%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tone) 9%, transparent), color-mix(in srgb, var(--fg) 2.5%, transparent) 45%);
   text-align: left;
   font-size: 13px;
   color: var(--fg-faint);
 }
 
 .p-fgroup__head:hover {
-  background: var(--hover);
+  background-color: var(--hover);
 }
 
 .p-fgroup__head h2 {
@@ -141,6 +166,34 @@ function fold(key: string): void {
 
 .p-fgroup__head span {
   white-space: nowrap;
+}
+
+.p-fgroup__origin {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.p-fgroup__more {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 34px;
+  border-top: 1px solid var(--line-soft);
+  text-align: left;
+  font-size: 13px;
+  color: var(--fg-subtle);
+  transition:
+    color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease);
+}
+
+.p-fgroup__more:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+
+.p-fgroup :is(.p-fgroup__head, .p-fgroup__more, .p-findings-table__row):focus-visible {
+  outline-offset: -2px;
 }
 
 .p-fgroup__count {
@@ -168,6 +221,10 @@ function fold(key: string): void {
   border-top: 1px solid var(--line-soft);
   text-align: left;
   transition: background-color var(--dur-fast) var(--ease);
+}
+
+.is-one-site .p-findings-table__row {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.2fr) 96px 40px;
 }
 
 .p-findings-table__row:hover {
@@ -219,6 +276,10 @@ function fold(key: string): void {
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 92px 40px;
   }
 
+  .is-one-site .p-findings-table__row {
+    grid-template-columns: minmax(0, 1fr) 92px 40px;
+  }
+
   .is-extra {
     display: none;
   }
@@ -229,6 +290,19 @@ function fold(key: string): void {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 2px 10px;
     padding: 8px 14px;
+  }
+
+  .is-one-site .p-findings-table__row {
+    grid-template-columns: minmax(0, 1fr) auto 32px;
+  }
+
+  .is-one-site .is-end {
+    grid-row: auto;
+    grid-column: auto;
+  }
+
+  .p-fgroup__more {
+    padding: 0 14px;
   }
 
   .is-origin {
@@ -244,8 +318,24 @@ function fold(key: string): void {
     padding: 0 14px;
   }
 
-  .p-fgroup__head h2 + span {
+  .p-fgroup__about {
     display: none;
+  }
+
+  .is-one-site .p-fgroup__head {
+    flex-wrap: wrap;
+    row-gap: 2px;
+    padding-block: 10px;
+  }
+
+  .is-one-site h2 {
+    flex: 1;
+  }
+
+  .p-fgroup__origin {
+    order: 1;
+    flex-basis: 100%;
+    padding-left: 24px;
   }
 }
 

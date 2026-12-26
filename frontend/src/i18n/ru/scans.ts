@@ -123,6 +123,7 @@ const scans: ScansMessages = {
   },
   runs:    '{count} запуск | {count} запуска | {count} запусков',
   runsNow: 'Идёт сейчас: {count}',
+  failedInRow: '{count} сбой подряд | {count} сбоя подряд | {count} сбоев подряд',
   outcome: {
     completed_no_findings:   'Находок нет',
     insufficient_coverage:   'Недостаточное покрытие',

@@ -23,9 +23,9 @@ accounts and the data policy) and **Summary** (the
 
 
 
-The sidebar has **New conversation**, **New scan**, **Proxy**,
-**Targets** and **Findings**.
-**More** lists the other pages: Overview, Scans, Workflows,
+The sidebar has **New conversation**, **New scan**, **Overview**,
+**Proxy**, **Targets** and **Findings**.
+**More** lists the other pages: Scans, Workflows,
 Notes, Files, Reports and the Library. Two of them are several pages
 under one name, with tabs at the top of their list: Targets holds what
 you **added** and what Phantom **discovered** (your assets), and the
