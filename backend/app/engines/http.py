@@ -9,7 +9,9 @@ touch an out-of-scope system.
 Redirects are never followed by the underlying transport. When a scan asks
 for redirects, this client follows them itself and checks every hop against
 the scope, so an in-scope host cannot bounce a request to an internal or
-third-party address.
+third-party address. A hop must also keep the port the scan started on (a
+default-port upgrade or downgrade aside), so an open redirect cannot reach a
+different service on a non-default port of an in-scope host.
 """
 
 from typing import Any, Awaitable, Callable, Dict, Optional, Set
@@ -45,6 +47,29 @@ def _header(headers: Dict[str, str], name: str) -> Optional[str]:
             return value
 
     return None
+
+
+def _port(url: str) -> int:
+    """
+    The port a URL reaches, its scheme's default when none is named.
+    """
+
+    parts = urlsplit(url)
+
+    return parts.port or (443 if parts.scheme == 'https' else 80)
+
+
+def _same_port(target: str, start: str) -> bool:
+    """
+    Whether a redirect may stay in scope by port. A hop keeps the port the
+    scan started on; an upgrade or downgrade between the default ports
+    (`http` 80 and `https` 443) is allowed, so a different service on a
+    non-default port of an in-scope host is never reached by a redirect.
+    """
+
+    here, there = _port(start), _port(target)
+
+    return here == there or (here in (80, 443) and there in (80, 443))
 
 
 def _names(host: str, url: str, headers: Optional[Dict[str, str]], body: Optional[str]) -> bool:
@@ -174,6 +199,7 @@ class ScopedHTTPClient(HTTPClient):
         self.refusal: Optional[str] = None
         self.blocked_hosts: Set[str] = set()
         self.outside_hosts: Set[str] = set()
+        self.off_port: Set[str] = set()
         self.with_session = profile is not None or any(name.lower() in ('authorization', 'cookie') for name in defaults)
         self.auth_streak = 0
         self.avoid: Set[str] = set()
@@ -406,6 +432,12 @@ class ScopedHTTPClient(HTTPClient):
                 return response
 
             target = urljoin(response.get('url') or url, location)
+
+            if not _same_port(target, self.start or url):
+                self.blocked_hosts.add(extract_host(target))
+                self.off_port.add(f'{extract_host(target)}:{_port(target)}')
+
+                return response
 
             if not self.policy.allows(target) or await resolved_refusal(self.policy, extract_host(target)):
                 host = extract_host(target)

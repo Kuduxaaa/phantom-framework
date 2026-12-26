@@ -57,7 +57,7 @@ under the same policy as the proxy.
 | `http.concurrency` | `10` (1 to 200) | Parallel requests |
 | `http.requests_per_second` | none (1 to 1000) | The most requests the scan sends in a second, over all its stages. A page opened in a browser counts once; what the page loads by itself is not spaced out |
 | `http.timeout` | `15` s (1 to 300) | Per request |
-| `http.follow_redirects` | `true` | Follow redirects |
+| `http.follow_redirects` | `true` | Follow redirects. A hop must stay in scope and keep the port the scan started on (a default-port upgrade between 80 and 443 aside), so an open redirect cannot bounce the scan to another service on the host |
 | `http.record_history` | `true` | Keep the requests the scan sends in the HTTP history, see below |
 | `http.headers` | none | Extra headers on every request, for example an authorization header. A scan given a session this way (`Authorization` or `Cookie`) stops with the reason after 25 answers in a row of 401, 407, 419 or 440, instead of going on with a session that is no longer accepted |
 | `http.session_profile_id` | none | Sign in as one of the workspace's [session accounts](session-profiles.md): every request carries the account's headers and the cookies of its jar that match the request, like a Repeater send; `http.headers` are added on top. If the site keeps refusing it (as above) the scan stops and the account is marked expired. **Sign in as** in the new-scan form. Not available for scans on an execution environment |
