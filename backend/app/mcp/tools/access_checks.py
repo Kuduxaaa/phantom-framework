@@ -86,12 +86,17 @@ def register(toolkit: Toolkit) -> None:
     async def access_check_run(
         flow_ids:    Annotated[List[FlowId], Field(min_length=1, max_length=MAX_FLOWS, description='Requests from history to check.')],
         name:        Annotated[Optional[str], Field(description='Check name.', max_length=200)] = None,
-        profile_ids: Annotated[Optional[List[int]], Field(description='Saved accounts to send as (every one when omitted); signed out is always included.')] = None,
+        profile_ids: Annotated[Optional[List[int]], Field(description='Saved accounts to send as (every one when omitted); signed out is always included. Accounts are added by the user in Proxy > Access check; you cannot create them.')] = None,
         owner:       Annotated[Optional[str], Field(description='Account key the requests were captured with, for ones that do not show it (e.g. "p3").')] = None,
         trusted:     Annotated[Optional[List[str]], Field(description='Account keys allowed to see everything (an administrator); what they get is never reported.')] = None,
     ) -> Dict[str, Any]:
         """
         Run an access check over the requests, each sent as every account and signed out.
+
+        Saved accounts are the user's to add in Proxy > Access check: you
+        cannot create them, as their credentials are hidden from you. For a
+        cross-user authorization matrix, ask the user to add the identities
+        there first, then run; without any, only signed out is compared.
 
         Only safe methods (GET, HEAD) are sent. Each request is checked
         against the scope, the engagement rules and the emergency stop

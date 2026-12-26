@@ -9,6 +9,8 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Agent
 
+- **A finding the agent records now carries a CVSS vector, so its severity is backed by a score** rather than a bare label. The agent sets the vector and the severity follows it, so the finding's rating and its CVSS panel agree and a reviewer sees the reasoning behind the number.
+- **For a cross-user access check, the agent asks you to add the identities** in Proxy › Access check instead of trying to create them itself. Saved accounts hold their own credentials, which stay hidden from the agent, so adding them is yours to do; the agent runs the check once they exist.
 - **The model chip shows where the model runs.** A small chip (a processor) or globe next to the model's name says whether it answers on this machine or over the network, so a model whose own name ends in "(web)" is not mistaken for one your prompts leave the machine to reach. The same local-or-remote line was already in the picker and the hover.
 - **The Team page is gone.** Goals belong in a conversation, where you call an agent with `@` ([Your agents](../agents/team.md)). Researcher and Verifier stay; Coordinator and Reporter, which only worked on that page, go unless you changed them, and an agent of yours with one of those roles becomes a researcher that only reads. Updating deletes past team runs with their claims and reports; their conversations move to the archive, and recorded findings stay. `/api/v1/team/runs` no longer exists.
 - The message field has more room: whether the agent runs without asking is an amber shield instead of a wide chip (hover for the words, click to be asked again), and the model's name takes less width. A model Phantom runs is called Phantom in the conversation, not by the name of its connection.
@@ -16,6 +18,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Proxy
 
+- **Access check lets you keep more than one account.** The add-account form used to appear only while no account was saved, so a cross-user authorization matrix — the point of the check — could never be built. An "Add account" control now stays with the account list, so you can add a second and third identity and compare what each one reaches.
 - **Repeater flags an out-of-scope address before you send.** When the scope is
   on and you point a tab at an address outside it, the "Send to" popover says so
   under the field — the same scope the engine enforces, so a refused send no
@@ -26,6 +29,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- **A report shows a scanner finding's proof, not just where it fired.** Each scanner match in a report now carries the payload that was sent and the text that matched it — the SQL error, the reflected value, the exposed line — beneath the request and its status, so the detailed findings carry the evidence a reader needs to repeat them instead of only an address and a code.
 - **Scans test an application's JSON API, not only its query parameters and forms.** When you have browsed a site through the proxy, the signature stage now fuzzes the fields of the JSON request bodies it saw: injection in a `POST` or `PUT` body — how a modern API takes its input — is found the same way, with the same matchers and the same low rate of false alarms. The request bodies come from traffic you captured, so the scan exercises endpoints you have already reached rather than guessing at new ones.
 - **A scan says why it ran fewer checks than it has.** A blind out-of-band check — for SSRF or XXE, where the target has to call back to prove itself — is left out until you set a callback address. The Signatures stage now says so on hover and points to Proxy › Callbacks to turn it on, instead of only reading "40 of 41 checks run"; the scan log names the check the same way.
 - **The scanner looks for four more exposed secrets.** A scan now flags a

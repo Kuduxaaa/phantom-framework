@@ -32,6 +32,7 @@ const owner = ref<string>('')
 const unsafe = ref<boolean>(false)
 const showUnsafe = ref<boolean>(false)
 const busy = ref<boolean>(false)
+const adding = ref<boolean>(false)
 
 const SKIP_LABEL: Record<string, string> = {
   duplicate:    'the same request more than once',
@@ -87,6 +88,11 @@ function toggleTrusted(id: number): void {
   trusted.value = next
 }
 
+async function onAdded(): Promise<void> {
+  adding.value = false
+  await reload()
+}
+
 async function start(): Promise<void> {
   busy.value = true
 
@@ -132,9 +138,15 @@ onMounted(reload)
         </div>
       </div>
 
-      <div v-else class="p-access-setup__first">
-        <p>No accounts yet. Add one to send requests as somebody else.</p>
-        <PAccessAddAccount :host="firstHost" @added="reload" />
+      <p v-else class="p-access-setup__none">No accounts yet. Add one to send requests as somebody else.</p>
+
+      <div class="p-access-setup__add">
+        <button v-if="profiles.length && !adding" type="button" class="p-access-setup__more" @click="adding = true">
+          <PIcon name="plus" :size="12" />
+          Add account
+        </button>
+
+        <PAccessAddAccount v-if="!profiles.length || adding" :host="firstHost" @added="onAdded" />
       </div>
     </section>
 
@@ -246,11 +258,29 @@ onMounted(reload)
   color: var(--fg-subtle);
 }
 
-.p-access-setup__first {
-  display: grid;
-  gap: 12px;
+.p-access-setup__none {
   font-size: 13px;
   color: var(--fg-muted);
+  margin-bottom: 12px;
+}
+
+.p-access-setup__add {
+  display: grid;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.p-access-setup__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  font-size: 12.5px;
+  color: var(--fg-subtle);
+}
+
+.p-access-setup__more:hover {
+  color: var(--fg);
 }
 
 .p-access-setup__skipped {

@@ -6,7 +6,7 @@ and the weakness references.
 
 import re
 
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 
 from app.core.findings.standards import standards_of
 from app.core.reports.document import DocSection, EvidenceData, FileEvidenceData, FindingData
@@ -143,6 +143,31 @@ def exchanges(items: List[EvidenceData], poc: str) -> str:
     return '\n\n'.join(parts)
 
 
+def match_line(match: Dict[str, Any]) -> str:
+    """
+    One scanner match: method, URL and status, and beneath it the payload
+    sent and the text that matched — the proof itself, so the report shows
+    why the check fired, not only where.
+    """
+
+    method = str(match.get('method') or 'GET')
+    url = str(match.get('url') or '')
+    status = match.get('status_code') or '-'
+    head = f'- {code(method + " " + url)} → {status}'
+
+    proof = []
+    payload = match.get('payload')
+    excerpt = match.get('excerpt')
+
+    if payload not in (None, ''):
+        proof.append(f'sent {code(str(payload))}')
+
+    if excerpt:
+        proof.append(f'matched {code(str(excerpt))}')
+
+    return f'{head}  \n  {" · ".join(proof)}' if proof else head
+
+
 def references(finding: FindingData) -> List[str]:
     """
     Links to the weakness and vulnerability records of a finding.
@@ -236,11 +261,7 @@ def render_finding(section: DocSection, number: Optional[str], labels: Labels, r
         parts += ['#### Evidence files', '\n'.join(file_line(item) for item in section.files)]
 
     if finding.exists and finding.matches:
-        lines = [
-            f'- {code(str(match.get("method") or "GET") + " " + str(match.get("url") or ""))} → {match.get("status_code") or "-"}'
-            for match in finding.matches
-        ]
-        parts += ['#### Scanner matches', '\n'.join(lines)]
+        parts += ['#### Scanner matches', '\n'.join(match_line(match) for match in finding.matches)]
 
     links = references(finding) if finding.exists else []
 

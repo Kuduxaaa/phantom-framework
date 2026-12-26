@@ -84,7 +84,13 @@ def finding_data(finding_id: int, finding: Optional[Finding]) -> FindingData:
 
     evidence = finding.evidence if isinstance(finding.evidence, dict) else {}
     matches = [
-        {'method': item.get('method'), 'url': item.get('url'), 'status_code': item.get('status_code')}
+        {
+            'method':      item.get('method'),
+            'url':         item.get('url'),
+            'status_code': item.get('status_code'),
+            'payload':     item.get('payload'),
+            'excerpt':     item.get('reflection'),
+        }
         for item in (evidence.get('matches') or [])[:MAX_MATCHES]
         if isinstance(item, dict)
     ]

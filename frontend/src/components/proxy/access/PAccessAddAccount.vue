@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Add the first test account without leaving the check: a name, a role,
+ * Add a test account without leaving the check: a name, a role,
  * and one pasted header line — a `Cookie:` or `Authorization:` header
  * taken from a captured request. The line is parsed here into the saved
  * account; its value is sent once and never shown again.

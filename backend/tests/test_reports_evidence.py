@@ -6,7 +6,7 @@ and the response themselves.
 from fastapi.testclient import TestClient
 
 from app.core.reports import DocSection, EvidenceData, ReportDocument, render_html, render_markdown
-from app.core.reports.document import without_exchanges
+from app.core.reports.document import FindingData, without_exchanges
 from app.core.reports.markdown_finding import exchanges
 from app.models import FlowSource, ProxyFlow, ReportSection
 from app.services.reports.exchanges import BODY_LIMIT, cut, exchange_text
@@ -110,6 +110,31 @@ def test_a_new_report_prints_no_guidance_and_shows_its_evidence(client: TestClie
     assert sections_of(get_report(client, report['id']), 'remediation')[0]['body'] == ''
     assert 'Recommend the fix' not in preview and '\n## Remediation' not in preview
     assert '#### Evidence' in preview and '```http\n' in preview and 'HTTP/1.1' in preview
+
+
+def test_scanner_matches_carry_the_payload_and_what_matched() -> None:
+    """
+    A scanner finding's proof — what was sent and the text that matched —
+    is written into the report, so the match is evidence, not just a place.
+    """
+
+    finding = FindingData(
+        id      = 7,
+        title   = 'SQL injection',
+        cwe_id  = 'CWE-89',
+        matches = [{
+            'method':      'GET',
+            'url':         'https://app.test/product?id=1%27',
+            'status_code': 500,
+            'payload':     "1'",
+            'excerpt':     'near "\'": syntax error',
+        }],
+    )
+    text = render_markdown(ReportDocument('R', 'custom', 'draft', sections=[DocSection(1, 'finding', 'SQL injection', finding=finding)]))
+
+    assert '#### Scanner matches' in text
+    assert "sent `1'`" in text
+    assert 'matched' in text and 'syntax error' in text
 
 
 def test_evidence_can_be_listed_without_being_shown() -> None:
