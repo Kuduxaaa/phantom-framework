@@ -41,7 +41,13 @@ Asset key of a technology to its NVD names (`vendor:product`).
 
 SHOWN = re.compile(r'^v?([0-9]+(?:\.[0-9]+)+)(.*)$')
 
-EARLY = re.compile(r'(?:alpha|beta|rc|dev|canary|pre|[ab])[._-]?([0-9]*)', re.I)
+EARLY = re.compile(r'(alpha|beta|rc|dev|canary|pre|[ab])[._-]?([0-9]*)', re.I)
+
+PRE_RANK = {'dev': 0, 'canary': 0, 'alpha': 1, 'a': 1, 'beta': 2, 'b': 2, 'pre': 3, 'rc': 4}
+"""
+How pre-release labels sort: a dev build before alpha, then beta, then a
+release candidate, all before the release itself.
+"""
 
 FIELD = re.compile(r'(?<!\\):')
 
@@ -92,7 +98,7 @@ def order(version: str) -> Tuple[Any, ...]:
     while numbers and numbers[-1] == 0:
         numbers.pop()
 
-    return tuple(numbers), (0, int(early[1] or 0), '') if early else (1, 0, rest)
+    return tuple(numbers), (0, PRE_RANK.get(early[1].lower(), 2), int(early[2] or 0)) if early else (1, 0, rest)
 
 
 def names(match: Dict[str, Any], products: Tuple[str, ...], version: str) -> bool:

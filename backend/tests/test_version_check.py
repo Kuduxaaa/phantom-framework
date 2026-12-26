@@ -69,6 +69,8 @@ def test_an_open_ended_range_still_names_the_version() -> None:
 def test_versions_are_compared_as_numbers() -> None:
     assert [exact(text) for text in ('5.5.9-1ubuntu4', 'v1.18.0', '3.13', '10', None)] == ['5.5.9', '1.18.0', None, None, None]
     assert order('3.0.0-rc1') < order('3.0.0') == order('3.0') < order('3.0.9') < order('3.0.10')
+    assert order('2.0-dev') < order('2.0-alpha') < order('2.0-beta') < order('2.0-rc1') < order('2.0-rc2') < order('2.0')
+    assert order('2.0-alpha2') < order('2.0-beta1')
 
 
 @pytest.fixture
