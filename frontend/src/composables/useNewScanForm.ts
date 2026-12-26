@@ -91,7 +91,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
   const environment = ref<string>('')
   const environments = ref<ExecutionEnvironment[]>([])
   const runScripts = ref<boolean>(true)
-  const openMenus = ref<boolean>(false)
+  const openMenus = ref<boolean>(true)
   const account = ref<string>('')
   const accounts = ref<SessionProfile[]>([])
 

@@ -5,8 +5,9 @@ A site can keep its pages behind a list and a button instead of links:
 the choice is posted and the answer redirects to the page. Such a form
 looks the same as one that changes a setting or deletes a record, so it is
 told apart twice: by what it is made of and what its words say, and then by
-how a few of its choices answer. The words are English, so a scan sends
-these forms only when it was asked to (`crawl.menus`).
+how a few of its choices answer. The words are English: a form whose
+button or field names are written in another alphabet is left alone, and
+a scan sends these forms only with `crawl.menus` on.
 """
 
 import re
@@ -81,7 +82,7 @@ def menu_of(form: Dict[str, Any]) -> Optional[Menu]:
 
     said = [form['action'], *(text for control in form['controls'] for text in (control['name'], control['value'], control['label']))]
 
-    if any(says_change(text) for text in said):
+    if any(says_change(text) or not text.isascii() for text in said):
         return None
 
     choices: Dict[str, str] = {}

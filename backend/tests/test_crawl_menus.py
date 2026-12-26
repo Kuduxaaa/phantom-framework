@@ -106,6 +106,8 @@ def test_the_page_budget_bounds_the_choices_sent() -> None:
     (STATUS.format('page', 'Go', ''), True),
     (STATUS.format('page', 'Go', '<input type="hidden" name="token" value="a1">'), True),
     (STATUS.format('page', 'Delete', ''), False),
+    (STATUS.format('page', 'წაშლა', ''), False),
+    (STATUS.format('page', 'Удалить', ''), False),
     (STATUS.format('orderStatus', 'Go', ''), False),
     (STATUS.format('page', 'Go', '<input type="hidden" name="action" value="remove">'), False),
     (STATUS.format('page', 'Go', '<input name="note">'), False),
