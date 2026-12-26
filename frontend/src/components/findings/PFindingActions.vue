@@ -1,22 +1,28 @@
 <script setup lang="ts">
 /**
- * Footer actions of the finding inspector: ask the agent, and the one
- * next step of the finding: mark it validated, then write its report.
+ * What is always in sight under a finding: its status and confidence,
+ * ask the agent, and its one next step: mark it validated, then write its
+ * report.
  * For script injection, the menu opens the address in the research
- * browser to see the code run. Re-test (its request sent again), a new scan, mark reported and delete, confirmed in place, are in the ⋯ menu.
+ * browser to see the code run. Re-test (its request sent again), a new
+ * scan, mark reported and delete, confirmed in place, are in the ⋯ menu.
  */
 
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import PButton from '@/components/atoms/PButton.vue'
+import PSelect from '@/components/atoms/PSelect.vue'
 import PAskAgent from '@/components/agent/PAskAgent.vue'
 import PMoreMenu from '@/components/molecules/PMoreMenu.vue'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import type { FindingInspectorState } from '@/composables/useFindingInspector'
 import { driveApi } from '@/api/resources'
+import { t } from '@/i18n'
 import { useUiStore } from '@/stores/ui'
 import { useWorkspaceStore } from '@/stores/workspace'
 import type { Finding } from '@/types'
+import { CONFIDENCES, confidenceLabel } from '@/utils/findingView'
+import { FINDING_STATUSES, enumLabel } from '@/utils/menus/finding'
 
 interface Props {
   finding: Finding
@@ -30,11 +36,20 @@ const router = useRouter()
 const validated = computed<boolean>(() => props.finding.status === 'VALIDATED')
 const open = computed<boolean>(() => ['SUSPECTED', 'NEW', 'TRIAGING', 'REOPENED'].includes(props.finding.status))
 
+const statuses = computed(() => FINDING_STATUSES.map((value) => ({ value, label: enumLabel(value) })))
+const confidences = computed(() => CONFIDENCES.map((value) => ({ value, label: confidenceLabel(value) })))
+
 const ui = useUiStore()
 const workspace = useWorkspaceStore()
 const proving = ref<boolean>(false)
 
 const provable = computed<boolean>(() => props.finding.cwe_id === 'CWE-79' && /^https?:/.test(props.finding.affected_url))
+
+function setConfidence(value: string): void {
+  const confidence = value as Finding['confidence']
+
+  void props.state.patch({ confidence }, t('findings.read.confidenceSaved', { value: confidenceLabel(confidence) }))
+}
 
 async function prove(): Promise<void> {
   if (!workspace.ready || proving.value) {
@@ -42,12 +57,12 @@ async function prove(): Promise<void> {
   }
 
   proving.value = true
-  ui.notify('Opening it in the browser…')
+  ui.notify(t('findings.act.proving'))
 
   try {
     const proof = await driveApi.prove(props.finding.id)
 
-    ui.notify(proof.proven ? `${proof.message}. The picture is with the finding.` : proof.message)
+    ui.notify(proof.proven ? t('findings.act.proven', { message: proof.message }) : proof.message)
   } catch (error) {
     ui.fail(error)
   } finally {
@@ -64,28 +79,39 @@ function write(): void {
   <footer class="p-finding-actions">
     <Transition name="p-finding-actions-swap" mode="out-in">
       <div v-if="state.confirmingDelete.value" key="confirm" class="p-finding-actions__row">
-        <span class="p-finding-actions__confirm">Delete this finding and its evidence?</span>
-        <PButton variant="ghost" :disabled="state.busy.value" @click="state.confirmingDelete.value = false">Keep</PButton>
-        <button type="button" class="p-finding-actions__danger" :disabled="state.busy.value" @click="state.remove">Delete</button>
+        <span class="p-finding-actions__confirm">{{ t('findings.act.ask') }}</span>
+        <PButton variant="ghost" :disabled="state.busy.value" @click="state.confirmingDelete.value = false">{{ t('common.actions.keep') }}</PButton>
+        <button type="button" class="p-finding-actions__danger" :disabled="state.busy.value" @click="state.remove">{{ t('common.actions.delete') }}</button>
       </div>
 
       <div v-else key="actions" class="p-finding-actions__row">
-        <PAskAgent kind="finding" :id="finding.id" :label="finding.title" />
+        <div class="p-finding-actions__triage" role="group" :aria-label="t('findings.read.triage')">
+          <label :title="t('findings.read.status')">
+            <span class="sr-only">{{ t('findings.read.status') }}</span>
+            <PSelect :model-value="finding.status" :options="statuses" :disabled="state.busy.value" @update:model-value="state.setStatus" />
+          </label>
+          <label :title="t('findings.read.confidence')">
+            <span class="sr-only">{{ t('findings.read.confidence') }}</span>
+            <PSelect :model-value="finding.confidence" :options="confidences" :disabled="state.busy.value" @update:model-value="setConfidence" />
+          </label>
+        </div>
 
-        <span class="p-finding-actions__spacer" />
+        <div class="p-finding-actions__next">
+          <PAskAgent kind="finding" :id="finding.id" :label="finding.title" />
 
-        <PMoreMenu>
-          <DropdownMenuItem :disabled="state.retesting.value" @select="state.retest">Re-test</DropdownMenuItem>
-          <DropdownMenuItem @select="state.rescan">Scan the target again…</DropdownMenuItem>
-          <DropdownMenuItem v-if="provable" :disabled="proving" @select="prove">Prove it in the browser</DropdownMenuItem>
-          <DropdownMenuItem v-if="!validated" @select="write">Write report…</DropdownMenuItem>
-          <DropdownMenuItem v-if="finding.status !== 'REPORTED'" @select="state.patch({ status: 'REPORTED' }, 'Finding marked as reported')">Mark reported</DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" @select="state.confirmingDelete.value = true">Delete finding…</DropdownMenuItem>
-        </PMoreMenu>
+          <PMoreMenu>
+            <DropdownMenuItem :disabled="state.retesting.value" @select="state.retest">{{ t('findings.act.retest') }}</DropdownMenuItem>
+            <DropdownMenuItem @select="state.rescan">{{ t('findings.act.rescan') }}</DropdownMenuItem>
+            <DropdownMenuItem v-if="provable" :disabled="proving" @select="prove">{{ t('findings.act.prove') }}</DropdownMenuItem>
+            <DropdownMenuItem v-if="!validated" @select="write">{{ t('findings.act.writeReportEll') }}</DropdownMenuItem>
+            <DropdownMenuItem v-if="finding.status !== 'REPORTED'" @select="state.patch({ status: 'REPORTED' }, t('findings.act.reported'))">{{ t('findings.act.markReported') }}</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" @select="state.confirmingDelete.value = true">{{ t('findings.act.remove') }}</DropdownMenuItem>
+          </PMoreMenu>
 
-        <PButton v-if="validated" variant="primary" :disabled="state.busy.value" @click="write">Write report</PButton>
-        <PButton v-else-if="open" variant="primary" :disabled="state.busy.value" title="Records that you checked it yourself. To send its request again, use Re-test." @click="state.patch({ status: 'VALIDATED' }, 'Finding validated')">Mark as validated</PButton>
+          <PButton v-if="validated" variant="primary" :disabled="state.busy.value" @click="write">{{ t('findings.act.writeReport') }}</PButton>
+          <PButton v-else-if="open" variant="primary" :disabled="state.busy.value" :title="t('findings.act.validateHint')" @click="state.patch({ status: 'VALIDATED' }, t('findings.act.validated'))">{{ t('findings.act.validate') }}</PButton>
+        </div>
       </div>
     </Transition>
   </footer>
@@ -94,18 +120,41 @@ function write(): void {
 <style scoped>
 .p-finding-actions {
   flex-shrink: 0;
-  padding: 12px 16px;
+  padding: 10px 24px;
   box-shadow: inset 0 1px 0 var(--line);
 }
 
 .p-finding-actions__row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
-.p-finding-actions__spacer {
-  flex: 1;
+.p-finding-actions__triage {
+  display: flex;
+  flex: 1 1 188px;
+  gap: 8px;
+}
+
+.p-finding-actions__triage label {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.p-finding-actions__triage :deep(.p-select) {
+  width: 100%;
+}
+
+.p-finding-actions__triage :deep(select) {
+  text-overflow: ellipsis;
+}
+
+.p-finding-actions__next {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
 
 .p-finding-actions__confirm {
@@ -140,5 +189,19 @@ function write(): void {
 .p-finding-actions-swap-leave-to {
   opacity: 0;
   transform: translateY(4px);
+}
+
+@container finding (max-width: 480px) {
+  .p-finding-actions {
+    padding-inline: 16px;
+  }
+
+  .p-finding-actions__triage {
+    flex-basis: 100%;
+  }
+
+  .p-finding-actions__triage label {
+    flex: 1;
+  }
 }
 </style>

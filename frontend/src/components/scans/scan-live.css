@@ -118,7 +118,7 @@
 .p-live__site {
   display: grid;
   grid-template-columns: minmax(250px, 3fr) minmax(0, 8fr);
-  height: 440px;
+  height: clamp(380px, 62vh, 640px);
   border: 1px solid var(--line);
   border-radius: var(--r-4);
   overflow: hidden;

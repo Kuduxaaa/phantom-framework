@@ -1,12 +1,13 @@
 <script setup lang="ts">
 /**
- * Top of a scan: the target, how it stands and what it covered, with pause or
- * resume, cancel, run again with the same settings, repeat, diagnostics download, delete (confirmed in place, findings are
- * kept) and a link to the findings.
+ * Top of a scan in one line: the way back, the address, how it stands and
+ * how long it took, with pause or resume, cancel, run again with the same
+ * settings, and in the ⋯ menu repeat, diagnostics download, delete
+ * (confirmed in place, findings are kept) and a link to the findings.
  */
 
 import { computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { API_BASE } from '@/api/http'
 import { t, tn } from '@/i18n'
 import { useWorkspaceStore } from '@/stores/workspace'
@@ -18,12 +19,12 @@ import PIcon from '@/components/atoms/PIcon.vue'
 import PMoreMenu from '@/components/molecules/PMoreMenu.vue'
 import type { ScanViewState } from '@/composables/useScanView'
 import type { ScanRecord } from '@/types'
-import { type ScanFact, scanOrigin } from '@/utils/scanView'
+import { formatDuration, scanOrigin } from '@/utils/scanView'
 
 interface Props {
-  scan:  ScanRecord
-  facts: ScanFact[]
-  state: ScanViewState
+  scan:     ScanRecord
+  state:    ScanViewState
+  limited?: boolean
 }
 
 const props = defineProps<Props>()
@@ -33,6 +34,7 @@ const workspace = useWorkspaceStore()
 const ui = useUiStore()
 
 const timing = computed<string>(() => (props.state.isLive.value && props.scan.started_at ? t('scans.page.runningFor', { timing: props.state.timing.value }) : props.state.timing.value))
+const took = computed<string>(() => (props.state.isFinished.value && props.scan.duration_seconds !== null ? t('scans.page.took', { time: formatDuration(props.scan.duration_seconds) }) : ''))
 
 const INTERVALS = [6, 12, 24, 72, 168]
 
@@ -61,9 +63,15 @@ function diagnosticsUrl(scanId: number): string {
 
 <template>
   <header class="p-scan-hero">
+    <RouterLink to="/scans" class="p-scan-hero__back" :aria-label="t('scans.page.back')" :title="t('scans.page.back')"><PIcon name="chevron-left" :size="16" /></RouterLink>
+
     <div class="p-scan-hero__text">
-      <h1>{{ scanOrigin(scan) || 'Scan' }}</h1>
-      <p :title="`Scan #${scan.id} · ${scan.url}`"><i :class="facts.some((fact) => fact.warn) ? 'is-limited' : `is-${scan.status.toLowerCase()}`" /><span>{{ timing }}</span><span v-for="fact in facts" :key="fact.text" :class="{ 'is-warn': fact.warn }" :title="fact.hint">{{ fact.text }}</span></p>
+      <h1>{{ scanOrigin(scan) || `#${scan.id}` }}</h1>
+      <p :title="`#${scan.id} · ${scan.url}`">
+        <i :class="limited ? 'is-limited' : `is-${scan.status.toLowerCase()}`" />
+        <span>{{ timing }}</span>
+        <span v-if="took">{{ took }}</span>
+      </p>
     </div>
 
     <Transition name="p-scan-hero-swap" mode="out-in">
@@ -74,13 +82,9 @@ function diagnosticsUrl(scanId: number): string {
       </div>
 
       <div v-else key="actions" class="p-scan-hero__actions">
-        <PButton v-if="state.scan.value?.status === 'RUNNING' && !state.isStopping.value" variant="ghost" :disabled="state.busy.value" @click="state.pause">
+        <PButton v-if="scan.status === 'RUNNING' && !state.isStopping.value" variant="ghost" :disabled="state.busy.value" @click="state.pause">
           <template #icon><PIcon name="pause" :size="12" /></template>
           {{ t('scans.page.pause') }}
-        </PButton>
-        <PButton v-if="state.isPaused.value" variant="primary" :disabled="state.busy.value" @click="state.resume">
-          <template #icon><PIcon name="play" :size="12" /></template>
-          {{ t('scans.page.resume') }}
         </PButton>
         <PButton v-if="(state.isLive.value || state.isPaused.value) && !state.isStopping.value" variant="ghost" :disabled="state.busy.value" @click="state.cancel">
           <template #icon><PIcon name="stop" :size="12" /></template>
@@ -100,6 +104,10 @@ function diagnosticsUrl(scanId: number): string {
             <DropdownMenuItem @select="state.confirmingDelete.value = true">{{ t('scans.page.remove') }}</DropdownMenuItem>
           </template>
         </PMoreMenu>
+        <PButton v-if="state.isPaused.value" variant="primary" :disabled="state.busy.value" @click="state.resume">
+          <template #icon><PIcon name="play" :size="12" /></template>
+          {{ t('scans.page.resume') }}
+        </PButton>
         <PButton v-if="state.isFinished.value" variant="secondary" :disabled="state.busy.value" @click="state.rerun">
           <template #icon><PIcon name="refresh" :size="13" /></template>
           {{ t('scans.page.again') }}
@@ -109,120 +117,4 @@ function diagnosticsUrl(scanId: number): string {
   </header>
 </template>
 
-<style scoped>
-.p-scan-hero {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  flex-wrap: wrap;
-}
-
-.p-scan-hero__text {
-  min-width: 0;
-}
-
-.p-scan-hero h1 {
-  margin: 0;
-  overflow-wrap: anywhere;
-  font-size: 24px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
-}
-
-.p-scan-hero p {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 2px 8px;
-  margin: 4px 0 0;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-  color: var(--fg-subtle);
-}
-
-.p-scan-hero p span + span::before {
-  content: '·';
-  margin-right: 8px;
-  color: var(--fg-faint);
-}
-
-.p-scan-hero p .is-warn {
-  color: var(--warn);
-}
-
-.p-scan-hero p i {
-  width: 7px;
-  height: 7px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--fg-faint);
-}
-
-.p-scan-hero p i:is(.is-completed, .is-running) {
-  background: var(--ok);
-}
-
-.p-scan-hero p i.is-failed {
-  background: var(--err);
-}
-
-.p-scan-hero p i.is-limited {
-  background: var(--warn);
-}
-
-.p-scan-hero__actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.p-scan-hero__confirm {
-  font-size: 12px;
-  color: var(--fg-subtle);
-}
-
-.p-scan-hero__danger {
-  height: 30px;
-  padding: 0 12px;
-  border-radius: var(--r-2);
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--on-solid);
-  background: var(--danger-solid);
-}
-
-.p-scan-hero-swap-enter-active,
-.p-scan-hero-swap-leave-active {
-  transition:
-    opacity var(--dur) var(--ease),
-    transform var(--dur) var(--ease-out);
-}
-
-.p-scan-hero-swap-enter-from,
-.p-scan-hero-swap-leave-to {
-  opacity: 0;
-  transform: translateX(6px);
-}
-
-@container (max-width: 480px) {
-  .p-scan-hero {
-    gap: 14px;
-  }
-
-  .p-scan-hero h1 {
-    font-size: 21px;
-  }
-
-  .p-scan-hero__actions {
-    width: 100%;
-    flex-direction: row-reverse;
-    justify-content: flex-end;
-  }
-
-  .p-scan-hero__actions:has(.p-scan-hero__confirm) {
-    flex-flow: row wrap;
-  }
-}
-</style>
+<style scoped src="./scan-hero.css"></style>

@@ -5,8 +5,8 @@
  * the SHA-256 kept at linking and a warning when the stored request no
  * longer matches it. A row unfolds to its request and response; the
  * first one is unfolded. The menu opens it in HTTP history, edits its
- * caption, copies its URL or unlinks it (the request stays). Every row has the same actions
- * on right click and Shift+F10. **Evidence bundle** downloads the
+ * caption, copies its URL or unlinks it (the request stays). Every row has the
+ * same actions on right click and Shift+F10. **Evidence bundle** downloads the
  * finding with these requests, their captions and attached files as a
  * ZIP, masked under the export policy. Requests are linked from the
  * history row menu (Link to finding…) or by agents.
@@ -21,6 +21,7 @@ import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { findingsApi } from '@/api/resources'
 import type { FindingRequestItem } from '@/api/types'
 import { useOpenObject } from '@/composables/useOpenObject'
+import { t } from '@/i18n'
 import { useUiStore } from '@/stores/ui'
 import { useWorkspaceStore } from '@/stores/workspace'
 import type { Finding } from '@/types'
@@ -59,6 +60,14 @@ function togglePreview(flowId: number): void {
   previewing.value = next
 }
 
+function kept(row: FindingRequestItem): string | undefined {
+  if (!row.sha256) {
+    return undefined
+  }
+
+  return row.app_version ? t('findings.linked.keptBy', { hash: row.sha256, version: row.app_version }) : t('findings.linked.kept', { hash: row.sha256 })
+}
+
 async function saveCaption(row: FindingRequestItem): Promise<void> {
   if (!workspace.ready) return
 
@@ -90,14 +99,14 @@ async function run(action: LinkedRequestAction, row: FindingRequestItem): Promis
   } else if (action === 'copy') {
     try {
       await navigator.clipboard.writeText(maskUrl(row.url))
-      ui.notify('URL copied')
+      ui.notify(t('findings.linked.urlCopied'))
     } catch (failure) {
       ui.fail(failure)
     }
   } else if (workspace.ready) {
     try {
       rows.value = await findingsApi.unlinkRequest(props.finding.id, row.flow_id)
-      ui.notify('Request unlinked; it stays in the history')
+      ui.notify(t('findings.linked.unlinked'))
     } catch (failure) {
       ui.fail(failure)
     }
@@ -106,10 +115,10 @@ async function run(action: LinkedRequestAction, row: FindingRequestItem): Promis
 </script>
 
 <template>
-  <section v-if="rows.length" class="p-finding-requests" aria-label="Linked requests">
+  <section v-if="rows.length" class="p-finding-requests" :aria-label="t('findings.linked.title')">
     <header class="p-finding-requests__head">
-      <h3>Linked requests <span>{{ rows.length }}</span></h3>
-      <a class="p-finding-requests__bundle" :href="bundleUrl" download title="The finding, these requests, their captions and attached files as a ZIP, credentials masked">Evidence bundle</a>
+      <h3>{{ t('findings.linked.title') }} <span>{{ rows.length }}</span></h3>
+      <a class="p-finding-requests__bundle" :href="bundleUrl" download :title="t('findings.linked.bundleHint')">{{ t('findings.linked.bundle') }}</a>
     </header>
 
     <ul>
@@ -122,11 +131,11 @@ async function run(action: LinkedRequestAction, row: FindingRequestItem): Promis
               <span class="p-finding-requests__main">
                 <span class="p-finding-requests__url">{{ maskUrl(row.url) }}</span>
                 <span v-if="row.note" class="p-finding-requests__note">{{ row.note }}</span>
-                <span v-if="row.intact === false" class="p-finding-requests__changed" role="note">The stored request no longer matches what was linked; link it again to accept the change.</span>
+                <span v-if="row.intact === false" class="p-finding-requests__changed" role="note">{{ t('findings.linked.changed') }}</span>
               </span>
               <span class="p-finding-requests__meta">
                 <b>{{ row.status_code ?? '—' }}</b>
-                <small :title="row.sha256 ? `SHA-256 ${row.sha256} when linked${row.app_version ? ` with Phantom ${row.app_version}` : ''}` : undefined">{{ row.actor === 'agent' ? 'agent' : 'you' }} · {{ row.linked_at ? fmtRel(new Date(row.linked_at)) : '' }}</small>
+                <small :title="kept(row)">{{ t(row.actor === 'agent' ? 'findings.linked.agent' : 'findings.linked.you') }} · {{ row.linked_at ? fmtRel(new Date(row.linked_at)) : '' }}</small>
               </span>
             </button>
           </ContextMenuTrigger>
@@ -135,9 +144,9 @@ async function run(action: LinkedRequestAction, row: FindingRequestItem): Promis
         </ContextMenu>
 
         <form v-if="captioning === row.flow_id" class="p-finding-requests__caption" @submit.prevent="saveCaption(row)" @keydown.esc="captioning = null">
-          <input v-model="caption" maxlength="200" placeholder="What this request shows" aria-label="Caption" autofocus />
-          <button type="submit">Save</button>
-          <button type="button" @click="captioning = null">Cancel</button>
+          <input v-model="caption" maxlength="200" :placeholder="t('findings.linked.captionHint')" :aria-label="t('findings.linked.caption')" autofocus />
+          <button type="submit">{{ t('common.actions.save') }}</button>
+          <button type="button" @click="captioning = null">{{ t('common.actions.cancel') }}</button>
         </form>
 
         <PFindingRequestPreview v-if="previewing.has(row.flow_id)" :flow-id="row.flow_id" />

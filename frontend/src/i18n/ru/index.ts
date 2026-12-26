@@ -8,6 +8,8 @@ import agent from './agent'
 import ai from './ai'
 import common from './common'
 import connections from './connections'
+import coverage from './coverage'
+import findings from './findings'
 import menus from './menus'
 import palette from './palette'
 import scans from './scans'
@@ -25,6 +27,8 @@ const ru: Messages = {
   ai,
   common,
   connections,
+  coverage,
+  findings,
   menus,
   palette,
   scans,

@@ -1,0 +1,136 @@
+.p-scan {
+  flex: 1;
+  min-height: 0;
+  container-type: inline-size;
+}
+
+.p-scan__sheet {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.p-scan__head {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 10px;
+  padding: 12px 24px 0;
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+
+.p-scan__stages {
+  padding: 6px 0 4px;
+}
+
+.p-scan__error {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: var(--r-3);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  color: var(--err);
+  background: color-mix(in srgb, var(--err) 9%, transparent);
+}
+
+.p-scan__asks {
+  max-height: 38vh;
+  overflow: auto;
+}
+
+.p-scan__tabs {
+  min-width: 0;
+  margin: -4px -24px 0;
+  padding: 0 24px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.p-scan__tabs > :deep(*) {
+  width: max-content;
+  min-width: 100%;
+  box-shadow: none;
+}
+
+.p-scan__tabs :deep([role='tab']) {
+  flex-shrink: 0;
+}
+
+.p-scan__tabs :deep([role='tab']:focus-visible) {
+  outline-offset: -3px;
+  border-radius: var(--r-2);
+}
+
+.p-scan__panes {
+  flex: 1;
+  min-height: 0;
+}
+
+.p-scan__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 20px 24px 40px;
+}
+
+.p-scan__body.is-log {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 24px 0;
+  overflow: hidden;
+}
+
+.p-scan__column {
+  max-width: 1000px;
+}
+
+@container (max-width: 759.98px) {
+  .p-scan__sheet {
+    overflow: auto;
+  }
+
+  .p-scan__panes,
+  .p-scan__body {
+    flex: 1 0 auto;
+    overflow: visible;
+  }
+
+  .p-scan__body.is-log {
+    flex: 1 0 420px;
+    height: 420px;
+  }
+}
+
+@container (max-width: 560px) {
+  .p-scan__head {
+    padding: 12px 16px 0;
+  }
+
+  .p-scan__tabs {
+    margin-inline: -16px;
+    padding-inline: 16px;
+  }
+
+  .p-scan__body,
+  .p-scan__body.is-log {
+    padding-inline: 16px;
+  }
+}
+
+@media (max-height: 520px) {
+  .p-scan__sheet {
+    overflow: auto;
+  }
+
+  .p-scan__panes,
+  .p-scan__body {
+    flex: 0 0 auto;
+    min-height: 440px;
+  }
+
+  .p-scan__panes,
+  .p-scan__body.is-log {
+    height: 440px;
+  }
+}

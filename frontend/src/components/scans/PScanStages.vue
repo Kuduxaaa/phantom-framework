@@ -2,7 +2,8 @@
 /**
  * The stages of a scan from left to right as one line that fills up, each
  * with how far it is or what it did. A finished scan keeps them, so it
- * shows what was done and what was left out.
+ * shows what was done and what was left out. Where there is no room for a
+ * column each, `slim` names only the stage at work.
  */
 
 import PIcon from '@/components/atoms/PIcon.vue'
@@ -12,6 +13,7 @@ import type { ScanStage } from '@/utils/scanStages'
 interface Props {
   stages:  ScanStage[]
   paused?: boolean
+  slim?:   boolean
 }
 
 defineProps<Props>()
@@ -22,7 +24,7 @@ function filled(stage: ScanStage): number {
 </script>
 
 <template>
-  <ol class="p-stages">
+  <ol class="p-stages" :class="{ 'is-slim': slim }" :style="{ '--stages': stages.length }">
     <li v-for="stage in stages" :key="stage.name" :class="[`is-${stage.state}`, { 'is-paused': paused }]">
       <i class="p-stages__track" aria-hidden="true"><b :style="{ transform: `scaleX(${filled(stage)})` }" /></i>
       <p class="p-stages__head">
@@ -151,8 +153,31 @@ function filled(stage: ScanStage): number {
     gap: 18px;
   }
 
-  .p-stages__track {
-    margin-bottom: 10px;
+  .p-stages.is-slim {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(var(--stages), minmax(0, 1fr));
+    gap: 0 4px;
+  }
+
+  .p-stages.is-slim li {
+    display: contents;
+  }
+
+  .p-stages.is-slim .p-stages__track {
+    grid-row: 1;
+  }
+
+  .p-stages.is-slim :is(.p-stages__head, small) {
+    display: none;
+  }
+
+  .p-stages.is-slim .is-running :is(.p-stages__head, small) {
+    display: flex;
+    grid-column: 1 / -1;
+  }
+
+  .p-stages.is-slim .is-running small {
+    display: block;
   }
 }
 </style>

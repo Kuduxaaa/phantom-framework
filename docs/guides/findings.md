@@ -409,11 +409,13 @@ case, `-` the unassigned ones. Every change is in the history.
 | `wont_fix` | Real, but will not be fixed |
 
 A finding reads as one column, the same on the Findings page, a target
-and a scan: its severity, status and confidence, **What it means**, **How to
-fix it**, **Where it was found** with the payload, the proof and the
-requests, then references, notes and tags. Two folds hold the rest:
-**Details** (origin and CVSS) and **History**. At its foot are the next step and what else you
-can do: **Mark as validated** while the finding is open, then **Write
+and a scan: its severity, what it is and where, then the **Proof** (what
+was sent and what came back, with the payload marked, and the request
+behind it), **What it means** and **How to fix it**, references, notes and
+tags. Two folds hold the rest: **Details** (origin and CVSS) and
+**History**. Its foot stays in sight and holds the status and confidence,
+the next step and what else you can do: **Mark as validated** while the
+finding is open, then **Write
 report**, which starts a [report](./reports.md) with the finding already
 chosen. ⋯ holds **Re-test**, **Scan the target again…**, **Write report…** before validation, **Mark
 reported** and **Delete finding…**, and **Ask agent** puts a ready task

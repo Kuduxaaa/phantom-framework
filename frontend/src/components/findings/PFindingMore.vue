@@ -8,6 +8,7 @@ import PIcon from '@/components/atoms/PIcon.vue'
 import PFindingCve from './PFindingCve.vue'
 import PFindingCvss from './PFindingCvss.vue'
 import type { FindingInspectorState } from '@/composables/useFindingInspector'
+import { t } from '@/i18n'
 import type { Finding } from '@/types'
 import { recordedScope, scopeRulesTitle, sourceLabel } from '@/utils/findingView'
 
@@ -23,27 +24,27 @@ defineProps<Props>()
   <div class="p-fmore">
     <dl class="p-props">
       <div>
-        <dt>Source</dt>
-        <dd :title="finding.app_version ? `Recorded with Phantom ${finding.app_version}` : undefined">{{ sourceLabel(finding) }}</dd>
+        <dt>{{ t('findings.origin.source') }}</dt>
+        <dd :title="finding.app_version ? t('findings.origin.recorded', { version: finding.app_version }) : undefined">{{ sourceLabel(finding) }}</dd>
       </div>
       <div v-if="finding.scan_id !== null">
-        <dt>Scan</dt>
+        <dt>{{ t('findings.origin.scan') }}</dt>
         <dd><button type="button" @click="state.viewScan">#{{ finding.scan_id }} <PIcon name="arrow-right" :size="10" /></button></dd>
       </div>
       <div v-if="finding.signature_id">
-        <dt>Signature</dt>
+        <dt>{{ t('findings.origin.signature') }}</dt>
         <dd>
           <button v-if="finding.signature_pk !== null" type="button" @click="state.viewSignature">{{ finding.signature_id }} <PIcon name="arrow-right" :size="10" /></button>
           <template v-else>{{ finding.signature_id }}</template>
         </dd>
       </div>
       <div v-if="recordedScope(finding)">
-        <dt>Scope</dt>
+        <dt>{{ t('findings.origin.scope') }}</dt>
         <dd :class="{ 'is-out': finding.scope_in === false }" :title="scopeRulesTitle(finding)">{{ recordedScope(finding) }}</dd>
       </div>
     </dl>
 
-    <PFindingCvss :finding="finding" :busy="state.busy.value" @save="(change) => state.patch(change, 'CVSS saved')" />
+    <PFindingCvss :finding="finding" :busy="state.busy.value" @save="(change) => state.patch(change, t('findings.read.cvssSaved'))" />
     <PFindingCve v-if="finding.cve_id" :finding-id="finding.id" :cve="finding.cve_id" />
   </div>
 </template>

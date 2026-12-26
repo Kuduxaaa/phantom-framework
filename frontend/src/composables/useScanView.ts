@@ -36,12 +36,6 @@ export function useScanView() {
   const isFinished = computed<boolean>(() => Boolean(scan.value && !isLive.value && !isPaused.value))
   const lines = computed<ScanLogLine[]>(() => (scan.value ? (scans.logs[scan.value.id] ?? []) : []))
 
-  const blockedHosts = computed<string[]>(() => {
-    const hosts = scan.value?.summary?.blocked_hosts
-
-    return Array.isArray(hosts) ? (hosts as string[]).filter(Boolean) : []
-  })
-
   const timing = computed<string>(() => {
     const current = scan.value
 
@@ -87,25 +81,25 @@ export function useScanView() {
 
   function cancel(): void {
     if (scan.value) {
-      void run(() => scans.cancel(scan.value!.id), 'Cancelling scan')
+      void run(() => scans.cancel(scan.value!.id), t('scans.told.cancelling'))
     }
   }
 
   function pause(): void {
     if (scan.value) {
-      void run(() => scans.setPaused(scan.value!.id, true), 'Scan paused · it waits before its next request')
+      void run(() => scans.setPaused(scan.value!.id, true), t('scans.told.paused'))
     }
   }
 
   function resume(): void {
     if (scan.value) {
-      void run(() => scans.setPaused(scan.value!.id, false), 'Scan resumed')
+      void run(() => scans.setPaused(scan.value!.id, false), t('scans.told.resumed'))
     }
   }
 
   function remove(): void {
     if (scan.value) {
-      void run(() => scans.remove(scan.value!.id), 'Scan deleted · its findings were kept')
+      void run(() => scans.remove(scan.value!.id), t('scans.told.deleted'))
     }
   }
 
@@ -134,7 +128,7 @@ export function useScanView() {
   onBeforeUnmount(() => window.clearInterval(ticker))
 
   return {
-    scan, isLive, isStopping, isPaused, isFinished, lines, blockedHosts, timing,
+    scan, isLive, isStopping, isPaused, isFinished, lines, timing,
     busy, confirmingDelete, cancel, pause, resume, remove, rerun, newScan,
   }
 }

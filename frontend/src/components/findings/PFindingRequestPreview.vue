@@ -12,6 +12,7 @@ import PMessageView from '@/components/proxy/message/PMessageView.vue'
 import { proxyApi } from '@/api/resources'
 import type { FlowDetail } from '@/api/types'
 import { useOpenObject } from '@/composables/useOpenObject'
+import { t } from '@/i18n'
 import { useUiStore } from '@/stores/ui'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { curlCommand, requestHead, responseHead } from '@/utils/httpMessage'
@@ -42,11 +43,11 @@ async function copyCurl(): Promise<void> {
 
   const { command, binary } = curlCommand(flow.value)
   const text = maskText(command)
-  const notes = [binary && 'binary body left out', text !== command && 'secrets redacted'].filter(Boolean)
+  const notes = [binary && t('findings.proof.binaryLeft'), text !== command && t('findings.proof.redacted')].filter(Boolean)
 
   try {
     await navigator.clipboard.writeText(text)
-    ui.notify(notes.length ? `Copied cURL command (${notes.join(', ')})` : 'Copied cURL command')
+    ui.notify(notes.length ? t('findings.proof.curlCopiedBut', { notes: notes.join(', ') }) : t('findings.proof.curlCopied'))
   } catch (failure) {
     ui.fail(failure)
   }
@@ -55,17 +56,17 @@ async function copyCurl(): Promise<void> {
 
 <template>
   <div class="p-request-preview">
-    <p v-if="missing">This request is no longer in the history.</p>
-    <p v-else-if="!flow">Loading…</p>
+    <p v-if="missing">{{ t('findings.linked.missing') }}</p>
+    <p v-else-if="!flow">{{ t('common.states.loading') }}</p>
     <template v-else>
       <div class="p-request-preview__bar">
-        <PSegmented v-model="part" label="Message" :options="[{ value: 'request', label: 'Request' }, { value: 'response', label: 'Response' }]" />
-        <button type="button" @click="copyCurl">Copy as cURL</button>
-        <button type="button" @click="openObject('flow', flow.id)">Open in Proxy</button>
+        <PSegmented v-model="part" :label="t('findings.linked.message')" :options="[{ value: 'request', label: t('findings.linked.request') }, { value: 'response', label: t('findings.linked.response') }]" />
+        <button type="button" @click="copyCurl">{{ t('findings.proof.curl') }}</button>
+        <button type="button" @click="openObject('flow', flow.id)">{{ t('findings.linked.open') }}</button>
       </div>
       <div class="p-request-preview__message">
-        <PMessageView v-if="part === 'request'" label="Request" :head="requestHead(flow)" :body="flow.request_body" :flow-id="flow.id" part="request" />
-        <PMessageView v-else label="Response" :head="responseHead(flow)" :body="flow.response_body" :mime="flow.mime_type" :flow-id="flow.id" part="response" empty-text="No response was recorded" />
+        <PMessageView v-if="part === 'request'" :label="t('findings.linked.request')" :head="requestHead(flow)" :body="flow.request_body" :flow-id="flow.id" part="request" />
+        <PMessageView v-else :label="t('findings.linked.response')" :head="responseHead(flow)" :body="flow.response_body" :mime="flow.mime_type" :flow-id="flow.id" part="response" :empty-text="t('findings.linked.noResponse')" />
       </div>
     </template>
   </div>

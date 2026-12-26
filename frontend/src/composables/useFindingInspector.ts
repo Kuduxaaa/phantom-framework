@@ -8,6 +8,7 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { findingsApi } from '@/api/resources'
 import type { FindingRetest } from '@/api/types'
+import { t } from '@/i18n'
 import { useFindingsStore, type FindingPatch } from '@/stores/findings'
 import { useScansStore } from '@/stores/scans'
 import { useTemplatesStore } from '@/stores/templates'
@@ -62,11 +63,11 @@ export function useFindingInspector() {
   }
 
   function setSeverity(value: string): void {
-    void patch({ severity: value as Severity }, 'Severity updated')
+    void patch({ severity: value as Severity }, t('findings.act.severitySaved'))
   }
 
   function setStatus(value: string): void {
-    void patch({ status: value as FindingStatus }, 'Status updated')
+    void patch({ status: value as FindingStatus }, t('findings.act.statusSaved'))
   }
 
   function close(): void {
@@ -148,7 +149,7 @@ export function useFindingInspector() {
 
     try {
       await findings.remove(finding.value.id)
-      ui.notify('Finding deleted')
+      ui.notify(t('findings.act.removed'))
     } catch (error) {
       ui.fail(error)
     } finally {

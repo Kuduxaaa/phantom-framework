@@ -7,6 +7,7 @@
 
 import { computed, nextTick, ref, watch } from 'vue'
 import PScanLine from '@/components/molecules/PScanLine.vue'
+import { t } from '@/i18n'
 import type { ScanLogLine } from '@/api/types'
 
 type StreamFilter = 'all' | 'finding' | 'info' | 'warn' | 'error'
@@ -19,13 +20,7 @@ interface Props {
 
 const props = defineProps<Props>()
 
-const FILTERS: { value: StreamFilter; label: string }[] = [
-  { value: 'all',     label: 'All' },
-  { value: 'finding', label: 'Findings' },
-  { value: 'info',    label: 'Info' },
-  { value: 'warn',    label: 'Warnings' },
-  { value: 'error',   label: 'Errors' },
-]
+const FILTERS: StreamFilter[] = ['all', 'finding', 'info', 'warn', 'error']
 
 const filter = ref<StreamFilter>('all')
 const container = ref<HTMLDivElement | null>(null)
@@ -34,7 +29,7 @@ const stuck = ref<boolean>(true)
 /**
  * Only the levels that have lines are offered.
  */
-const offered = computed(() => FILTERS.filter((item) => item.value === 'all' || item.value === filter.value || count(item.value) > 0))
+const offered = computed(() => FILTERS.filter((item) => item === 'all' || item === filter.value || count(item) > 0))
 
 const shown = computed<ScanLogLine[]>(() => (filter.value === 'all' ? props.lines : props.lines.filter((line) => line.level === filter.value)))
 
@@ -74,25 +69,25 @@ watch(() => props.scanId, () => {
 <template>
   <section class="p-scan-log">
     <header>
-      <div class="p-scan-log__filters" role="tablist" aria-label="Log level">
+      <div class="p-scan-log__filters" role="tablist" :aria-label="t('scans.log.level')">
         <button
           v-for="item in offered"
-          :key="item.value"
+          :key="item"
           type="button"
           role="tab"
-          :aria-selected="filter === item.value"
-          :class="{ 'is-on': filter === item.value }"
-          @click="filter = item.value"
+          :aria-selected="filter === item"
+          :class="{ 'is-on': filter === item }"
+          @click="filter = item"
         >
-          {{ item.label }}
-          <span>{{ count(item.value) }}</span>
+          {{ t(`scans.log.${item}`) }}
+          <span>{{ count(item) }}</span>
         </button>
       </div>
     </header>
 
     <div ref="container" class="p-scan-log__lines" @scroll="onScroll">
       <PScanLine v-for="(line, index) in shown" :key="`${line.ts}-${index}`" :line="line" />
-      <p v-if="!shown.length && !live" class="p-scan-log__empty">No lines{{ filter === 'all' ? '' : ' at this level' }}.</p>
+      <p v-if="!shown.length && !live" class="p-scan-log__empty">{{ t(filter === 'all' ? 'scans.log.none' : 'scans.log.noneAt') }}</p>
       <div v-if="live && filter === 'all'" class="p-scan-log__cursor"><span /></div>
     </div>
   </section>

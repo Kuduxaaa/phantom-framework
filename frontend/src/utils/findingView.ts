@@ -3,6 +3,7 @@
  * triage options, references, the timeline and evidence text.
  */
 
+import { t } from '@/i18n'
 import { shellQuote } from './httpMessage'
 import type { FindingChange } from '@/api/types'
 import type { EvidenceMatch, Finding, FindingStatus, Severity } from '@/types'
@@ -23,11 +24,11 @@ export const SEVERITY_OPTIONS = [
   { value: 'INFO',     label: 'Info' },
 ]
 
-export const CONFIDENCE_OPTIONS = [
-  { value: 'tentative', label: 'Tentative' },
-  { value: 'firm',      label: 'Firm' },
-  { value: 'certain',   label: 'Certain' },
-]
+export const CONFIDENCES = ['tentative', 'firm', 'certain'] as const
+
+export function confidenceLabel(value: Finding['confidence']): string {
+  return t(`findings.confidence.${value}`)
+}
 
 const SOURCE_LABEL: Record<Finding['source'], string> = {
   scan:   'Found by a scan',
@@ -222,6 +223,56 @@ export function matchCurl(match: EvidenceMatch): string | null {
 
 export function extractedEntries(match: EvidenceMatch): [string, string][] {
   return Object.entries(match.extracted ?? {}).map(([key, value]) => [key, typeof value === 'string' ? value : JSON.stringify(value)])
+}
+
+/**
+ * What a check read from a response that it keeps instead of a match,
+ * each as a name and its value in words.
+ */
+export function observedEntries(finding: Pick<Finding, 'evidence'>): [string, string][] {
+  const said = (value: unknown): string => {
+    if (Array.isArray(value)) {
+      return value.map(said).join(', ')
+    }
+
+    return value !== null && typeof value === 'object'
+      ? Object.entries(value).map(([name, inner]) => `${name}: ${said(inner)}`).join('; ')
+      : String(value)
+  }
+
+  return Object.entries(finding.evidence?.headers ?? {}).map(([name, value]) => [name, said(value)])
+}
+
+export interface MarkedPart {
+  text:   string
+  marked: boolean
+}
+
+/**
+ * A text cut at every place `needle` stands in it; places that touch are
+ * one part.
+ */
+export function markedParts(text: string, needle: string): MarkedPart[] {
+  if (!needle) {
+    return text ? [{ text, marked: false }] : []
+  }
+
+  return text.split(needle)
+    .flatMap((part, index) => [...(index ? [{ text: needle, marked: true }] : []), { text: part, marked: false }])
+    .filter((part) => part.text)
+    .reduce<MarkedPart[]>((parts, part) => {
+      const last = parts.at(-1)
+
+      return last?.marked && part.marked ? [...parts.slice(0, -1), { text: last.text + part.text, marked: true }] : [...parts, part]
+    }, [])
+}
+
+/**
+ * A finding's title without the request it ends with, for where the
+ * address stands beside it.
+ */
+export function findingHeading(finding: Pick<Finding, 'title' | 'affected_url'>): string {
+  return finding.affected_url ? finding.title.replace(/: [A-Z]{3,7} \S+$/, '') : finding.title
 }
 
 /**

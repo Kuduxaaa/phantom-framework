@@ -223,18 +223,33 @@ The Scans page opens with the scan that is running, or else the latest
 one: its stages, what it found by severity and the risk. The earlier runs
 are below: where each started, what ran, what it found (the bar is
 measured against the run that found most), when, and how long it took.
-A run opens its own page (`/scans/{id}`). At the top are its stages, the
-one running with its progress, what was found by severity and the risk.
-Below are its tabs: **Findings** (the list beside the finding you are
-reading), **Research** (what it suspected, tested and
-[why](./scan-research.md)), **Changes** (against an earlier scan), **Activity** (the live
-log) and **Setup** (the settings it ran with). A scan keeps listing what
-it found after a later scan finds the same again.
+A run opens its own page (`/scans/{id}`). One line at the top says which
+scan it is, how it stands and how long it took, with **Run again** and the
+⋯ menu; while it works, its stages are under that line. Then its tabs:
+
+- **Findings**: the list, worst first, beside the finding you are reading,
+  which opens with its proof. The arrow keys walk the list. With more than
+  three findings you can search it and narrow it to one severity, and a
+  weakness found in several places is one heading that folds. At the foot
+  of the list is what the scan left out.
+- **Coverage**: what the scan did not test, why, and the step that closes
+  each gap (choose an account, set a callback address, open the log), then
+  its stages and the numbers behind them. The count on the tab is the
+  number of gaps.
+- **Site** (**Live** while it runs): see [Watch it work](#watch-it-work).
+- **Research**: what it suspected, tested and [why](./scan-research.md).
+- **Changes**: against an earlier scan.
+- **Activity**: the live log.
+- **Setup**: the settings it ran with.
+
+On a narrow window a finding takes the place of the list, and **All
+findings** goes back. A scan keeps listing what it found after a later scan
+finds the same again.
 
 ### Coverage outcomes
 
 The worker `status` records the execution lifecycle. Finished runs also
-expose `result_summary.coverage` in the API and in **Setup** on the scan
+expose `result_summary.coverage` in the API and in **Coverage** on the scan
 page. Outcomes include **Insufficient coverage**, **Authentication
 required**, **Partially completed**, **Failed**, **Discovery only**,
 **No findings**, and completed runs with findings. A run can record findings

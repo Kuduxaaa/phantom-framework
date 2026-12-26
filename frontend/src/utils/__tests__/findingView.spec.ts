@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Finding } from '@/types'
-import { findingReferences, findingTimeline, findingTotals, matchBody, matchCurl, searchFindings, sortFindings, statusLabel } from '../findingView'
+import { findingHeading, findingReferences, findingTimeline, findingTotals, markedParts, matchBody, matchCurl, searchFindings, sortFindings, statusLabel } from '../findingView'
 
 function finding(partial: Partial<Finding>): Finding {
   return {
@@ -10,6 +10,24 @@ function finding(partial: Partial<Finding>): Finding {
     created_at: new Date('2026-11-27T10:00:00Z'), updated_at: null, ...partial,
   }
 }
+
+describe('findingHeading', () => {
+  it('drops the request a title ends with only when the address is shown', () => {
+    const title = 'SQL injection: GET /items?id=1'
+
+    expect(findingHeading({ title, affected_url: 'http://lab.localhost/items?id=1' })).toBe('SQL injection')
+    expect(findingHeading({ title, affected_url: '' })).toBe(title)
+    expect(findingHeading({ title: 'Missing header: CSP', affected_url: 'http://lab.localhost/' })).toBe('Missing header: CSP')
+  })
+})
+
+describe('markedParts', () => {
+  it('cuts the answer at every place the payload came back', () => {
+    expect(markedParts('a<x>b<x>', '<x>')).toEqual([{ text: 'a', marked: false }, { text: '<x>', marked: true }, { text: 'b', marked: false }, { text: '<x>', marked: true }])
+    expect(markedParts("near '''", "'")).toEqual([{ text: 'near ', marked: false }, { text: "'''", marked: true }])
+    expect(markedParts('plain', '')).toEqual([{ text: 'plain', marked: false }])
+  })
+})
 
 describe('sortFindings', () => {
   it('puts the most severe first, then the newest', () => {

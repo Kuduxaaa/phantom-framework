@@ -1,18 +1,24 @@
 <script lang="ts">
+import type { Severity } from '@/types'
+
 export interface TargetTab<V extends string> {
   id:     V
   label:  string
   count?: number
+  warn?:  boolean
+  mark?:  Severity
 }
 </script>
 
 <script setup lang="ts" generic="T extends string">
 /**
  * Section tabs of the target page: labels with optional counts and a
- * sliding underline that follows the active tab.
+ * sliding underline that follows the active tab. `mark` puts a severity
+ * before the count, `warn` colours the count for what needs attention.
  */
 
 import { nextTick, onMounted, ref, watch } from 'vue'
+import PSeverityMark from '@/components/atoms/PSeverityMark.vue'
 
 interface Props {
   tabs: TargetTab<T>[]
@@ -52,7 +58,8 @@ onMounted(place)
       @click="active = tab.id"
     >
       {{ tab.label }}
-      <span v-if="tab.count !== undefined" class="p-target-tabs__count">{{ tab.count }}</span>
+      <PSeverityMark v-if="tab.mark" :level="tab.mark" />
+      <span v-if="tab.count !== undefined" class="p-target-tabs__count" :class="{ 'is-warn': tab.warn }">{{ tab.count }}</span>
     </button>
 
     <span class="p-target-tabs__line" :style="{ transform: `translateX(${indicator.left}px)`, width: `${indicator.width}px` }" />
@@ -89,6 +96,10 @@ onMounted(place)
   font-weight: 400;
   font-variant-numeric: tabular-nums;
   color: var(--fg-faint);
+}
+
+.p-target-tabs__count.is-warn {
+  color: var(--warn);
 }
 
 .p-target-tabs__line {

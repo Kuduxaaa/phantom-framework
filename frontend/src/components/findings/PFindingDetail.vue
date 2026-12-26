@@ -1,17 +1,17 @@
 <script setup lang="ts">
 /**
- * A finding as one column to read from top to bottom: what it is and how
- * it is triaged, what it means, how to fix it, where it was found with
- * the requests that show it, references and notes. What is needed less
- * often (where it came from, CVSS, CVE) and
- * its history are closed at the end. The inspector and the scan page
- * both show it; the `close` slot takes a button beside the badges.
+ * A finding as one column to read from top to bottom: what it is and
+ * where, the proof, what it means and how to fix it (side by side where
+ * there is room), references and notes. What is needed less often (where
+ * it came from, CVSS, CVE) and its history are closed at the end; its
+ * status, confidence and next step stay in sight under it. The inspector
+ * and the scan page both show it; the `close` slot takes a button beside
+ * the badges.
  */
 
 import { computed, ref, watch } from 'vue'
 import PDisclosure from '@/components/atoms/PDisclosure.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
-import PSelect from '@/components/atoms/PSelect.vue'
 import PSeverityBadge from '@/components/atoms/PSeverityBadge.vue'
 import PEditableProse from '@/components/molecules/PEditableProse.vue'
 import PObjectAnnotations from '@/components/annotations/PObjectAnnotations.vue'
@@ -22,10 +22,13 @@ import PFindingMore from './PFindingMore.vue'
 import PFindingTimeline from './PFindingTimeline.vue'
 import { useOpenObject } from '@/composables/useOpenObject'
 import type { FindingInspectorState } from '@/composables/useFindingInspector'
+import { t } from '@/i18n'
 import { useFindingsStore } from '@/stores/findings'
 import { useUiStore } from '@/stores/ui'
 import type { Finding } from '@/types'
-import { CONFIDENCE_OPTIONS, STATUS_OPTIONS, findingReferences } from '@/utils/findingView'
+import { findingHeading, findingReferences } from '@/utils/findingView'
+import { enumLabel } from '@/utils/menus/finding'
+import { maskUrl } from '@/utils/secrets'
 import { fmtRel } from '@/utils/time'
 
 interface Props {
@@ -55,7 +58,7 @@ async function split(): Promise<void> {
   try {
     const finding = await findings.split(props.finding.id)
 
-    ui.notify(`Split out; status back to ${finding.status.toLowerCase().replace(/_/g, ' ')}`)
+    ui.notify(t('findings.read.splitDone', { status: enumLabel(finding.status) }))
   } catch (failure) {
     ui.fail(failure)
   }
@@ -77,65 +80,60 @@ async function split(): Promise<void> {
             :href="standard.url"
             target="_blank"
             rel="noopener noreferrer"
-            :title="`${standard.framework} ${standard.id}: ${standard.title} (a cross-reference, not a compliance statement)`"
+            :title="t('findings.read.crossReference', { name: `${standard.framework} ${standard.id}`, title: standard.title })"
           >{{ standard.framework.startsWith('OWASP') ? `OWASP ${standard.id.split(':')[0]}` : `PCI ${standard.id}` }}</a>
+          <time :datetime="finding.created_at.toISOString()" :title="finding.created_at.toLocaleString()">{{ t('findings.read.recorded', { ago: fmtRel(finding.created_at) }) }}</time>
         </div>
         <span v-if="$slots.close" class="p-fdetail__close"><slot name="close" /></span>
 
-        <h2>{{ finding.title }}</h2>
-        <p>{{ [finding.target_identifier, `recorded ${fmtRel(finding.created_at)}`].filter(Boolean).join(' · ') }}</p>
+        <h2>{{ findingHeading(finding) }}</h2>
+        <p class="p-fdetail__where">
+          <code>{{ finding.affected_url ? maskUrl(finding.affected_url) : finding.target_identifier }}</code>
+          <span v-if="finding.affected_parameter">{{ t('findings.read.input') }} <code>{{ finding.affected_parameter }}</code></span>
+        </p>
       </header>
 
       <p v-if="finding.is_duplicate" class="p-fdetail__duplicate" role="note">
         <PIcon name="layers" :size="13" />
-        <span>Duplicate of finding <button type="button" @click="findings.inspect(finding.duplicate_of_id)">#{{ finding.duplicate_of_id ?? '?' }}</button></span>
-        <button type="button" class="p-fdetail__split" :disabled="state.busy.value" @click="split">Split out</button>
+        <span>{{ t('findings.read.duplicate') }} <button type="button" @click="findings.inspect(finding.duplicate_of_id)">#{{ finding.duplicate_of_id ?? '?' }}</button></span>
+        <button type="button" class="p-fdetail__split" :disabled="state.busy.value" @click="split">{{ t('findings.read.split') }}</button>
       </p>
-
-      <section class="p-fdetail__triage" aria-label="Triage">
-        <label>
-          <span>Status</span>
-          <PSelect :model-value="finding.status" :options="STATUS_OPTIONS" :disabled="state.busy.value" size="sm" @update:model-value="state.setStatus" />
-        </label>
-        <label>
-          <span>Confidence</span>
-          <PSelect :model-value="finding.confidence" :options="CONFIDENCE_OPTIONS" :disabled="state.busy.value" size="sm" @update:model-value="(value) => state.patch({ confidence: value as Finding['confidence'] }, `Confidence: ${value}`)" />
-        </label>
-      </section>
 
       <p v-if="state.retesting.value || state.retested.value" class="p-fdetail__retest" :class="`is-${state.retested.value?.outcome ?? 'busy'}`" role="status">
-        <span>{{ state.retested.value ? state.retested.value.message : 'Sending its request again…' }}</span>
-        <button v-if="state.retested.value" type="button" @click="openObject('flow', state.retested.value.flow_id)">Open request</button>
+        <span>{{ state.retested.value ? state.retested.value.message : t('findings.read.retesting') }}</span>
+        <button v-if="state.retested.value" type="button" @click="openObject('flow', state.retested.value.flow_id)">{{ t('findings.read.openRequest') }}</button>
       </p>
-
-      <section>
-        <h3>What it means</h3>
-        <PEditableProse
-          :key="finding.id"
-          :value="finding.description"
-          empty="No description recorded."
-          placeholder="What is the issue, where, and what can an attacker do with it?"
-          label="Description"
-          :save="(value) => state.patch({ description: value }, 'Description saved')"
-        />
-      </section>
-
-      <section>
-        <h3>How to fix it</h3>
-        <PEditableProse
-          :key="finding.id"
-          :value="finding.remediation"
-          empty="No fix recorded."
-          placeholder="How should the team fix this? Specific, testable steps."
-          label="Remediation"
-          :save="(value) => state.patch({ remediation: value }, 'Remediation saved')"
-        />
-      </section>
 
       <PFindingEvidence :key="finding.id" :finding="finding" />
 
+      <div class="p-fdetail__prose">
+        <section>
+          <h3>{{ t('findings.read.meaning') }}</h3>
+          <PEditableProse
+            :key="finding.id"
+            :value="finding.description"
+            :empty="t('findings.read.meaningEmpty')"
+            :placeholder="t('findings.read.meaningHint')"
+            :label="t('findings.read.meaning')"
+            :save="(value) => state.patch({ description: value }, t('findings.read.meaningSaved'))"
+          />
+        </section>
+
+        <section>
+          <h3>{{ t('findings.read.fix') }}</h3>
+          <PEditableProse
+            :key="finding.id"
+            :value="finding.remediation"
+            :empty="t('findings.read.fixEmpty')"
+            :placeholder="t('findings.read.fixHint')"
+            :label="t('findings.read.fix')"
+            :save="(value) => state.patch({ remediation: value }, t('findings.read.fixSaved'))"
+          />
+        </section>
+      </div>
+
       <section v-if="references.length">
-        <h3>References</h3>
+        <h3>{{ t('findings.read.references') }}</h3>
         <ul class="p-fdetail__refs">
           <li v-for="reference in references" :key="reference.href">
             <a :href="reference.href" target="_blank" rel="noopener noreferrer" :title="reference.label">{{ reference.href.replace(/^https:\/\//, '') }} <PIcon name="external" :size="11" /></a>
@@ -149,10 +147,10 @@ async function split(): Promise<void> {
       </section>
 
       <div class="p-fdetail__folds">
-        <PDisclosure v-model:open="more" title="Details" hint="Source and CVSS">
+        <PDisclosure v-model:open="more" :title="t('findings.read.details')" :hint="t('findings.read.detailsHint')">
           <PFindingMore :key="finding.id" :finding="finding" :state="state" />
         </PDisclosure>
-        <PDisclosure v-model:open="history" title="History">
+        <PDisclosure v-model:open="history" :title="t('findings.read.history')">
           <PFindingTimeline :finding="finding" />
         </PDisclosure>
       </div>
@@ -169,6 +167,7 @@ async function split(): Promise<void> {
   min-width: 0;
   display: flex;
   flex-direction: column;
+  container: finding / inline-size;
 }
 
 .p-fdetail__body {
@@ -177,12 +176,14 @@ async function split(): Promise<void> {
   overflow: auto;
   display: flex;
   flex-direction: column;
-  gap: 28px;
-  padding: 18px 24px 28px;
+  gap: 24px;
+  padding: 16px 24px 28px;
 }
 
 .p-fdetail__body > * {
   flex-shrink: 0;
+  width: 100%;
+  max-width: 880px;
 }
 
 .p-fdetail :deep(h3) {
@@ -236,23 +237,31 @@ a.p-fdetail__chip:hover {
   line-height: 1.3;
 }
 
-.p-fdetail__head p {
+.p-fdetail__badges time {
+  margin-left: auto;
+  font-size: 12.5px;
+  color: var(--fg-faint);
+}
+
+.p-fdetail__where {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
   margin: 6px 0 0;
   font-size: 12.5px;
   color: var(--fg-faint);
 }
 
-.p-fdetail__triage {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+.p-fdetail__where code {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+  color: var(--fg-muted);
 }
 
-.p-fdetail__triage label {
+.p-fdetail__prose {
   display: grid;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--fg-subtle);
+  gap: 24px 36px;
 }
 
 .p-fdetail__duplicate {
@@ -339,5 +348,17 @@ a.p-fdetail__chip:hover {
   gap: 4px;
   padding-top: 16px;
   border-top: 1px solid var(--line-soft);
+}
+
+@container finding (min-width: 660px) {
+  .p-fdetail__prose {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container finding (max-width: 480px) {
+  .p-fdetail__body {
+    padding-inline: 16px;
+  }
 }
 </style>

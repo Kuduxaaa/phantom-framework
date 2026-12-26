@@ -14,6 +14,7 @@ import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { scansApi } from '@/api/resources'
 import type { ComparedIssue, ScanComparison } from '@/api/types'
+import { t } from '@/i18n'
 import { useScansStore } from '@/stores/scans'
 import { useWorkspaceStore } from '@/stores/workspace'
 import type { ScanRecord, Severity } from '@/types'
@@ -37,18 +38,14 @@ const other = ref<string>('')
 const result = ref<ScanComparison | null>(null)
 const failed = ref<string>('')
 
-const GROUPS: { key: 'new' | 'persisting' | 'gone'; label: string; hint: string }[] = [
-  { key: 'new', label: 'New', hint: 'The earlier scan did not observe these.' },
-  { key: 'gone', label: 'No longer observed', hint: 'Fixed, or out of this scan’s reach. Retest before closing.' },
-  { key: 'persisting', label: 'Still present', hint: 'Both scans observed these.' },
-]
+const GROUPS = ['new', 'gone', 'persisting'] as const
 
 const options = computed(() => scans.items
   .filter((item) => item.target_id === props.scan.target_id && item.id < props.scan.id && item.status === 'COMPLETED')
   .sort((a, b) => b.id - a.id)
-  .map((item) => ({ value: String(item.id), label: `Scan #${item.id}, ${fmtRel(item.completed_at ?? item.created_at)}` })))
+  .map((item) => ({ value: String(item.id), label: t('scans.compare.option', { id: item.id, ago: fmtRel(item.completed_at ?? item.created_at) }) })))
 
-const groups = computed(() => (result.value ? GROUPS.map((group) => ({ ...group, issues: result.value![group.key] })).filter((group) => group.issues.length) : []))
+const groups = computed(() => (result.value ? GROUPS.map((key) => ({ key, issues: result.value![key] })).filter((group) => group.issues.length) : []))
 
 let request = 0
 
@@ -68,7 +65,7 @@ async function load(): Promise<void> {
     }
   } catch (failure) {
     if (mine === request) {
-      failed.value = failure instanceof Error ? failure.message : 'Could not compare the scans'
+      failed.value = failure instanceof Error ? failure.message : t('scans.compare.failed')
     }
   }
 }
@@ -97,22 +94,22 @@ function run(action: ComparedAction, issue: ComparedIssue): void {
 
 <template>
   <div class="p-changes">
-    <p v-if="failed" class="p-block__empty">{{ failed }}. <button type="button" class="p-changes__retry" @click="load">Try again</button></p>
-    <p v-else-if="!result" class="p-block__empty" role="status">Comparing…</p>
-    <p v-else-if="result.other_id === null" class="p-block__empty">This is the first finished scan of {{ scan.target_identifier }}. Scan it again later to see what was fixed and what is new.</p>
+    <p v-if="failed" class="p-block__empty">{{ failed }}. <button type="button" class="p-changes__retry" @click="load">{{ t('common.actions.retry') }}</button></p>
+    <p v-else-if="!result" class="p-block__empty" role="status">{{ t('scans.compare.working') }}</p>
+    <p v-else-if="result.other_id === null" class="p-block__empty">{{ t('scans.compare.first', { target: scan.target_identifier }) }}</p>
 
     <template v-else>
       <div class="p-changes__against">
-        <span>Compared with</span>
-        <PSelect :model-value="other" :options="options" size="sm" label="Earlier scan" @update:model-value="choose" />
+        <span>{{ t('scans.compare.against') }}</span>
+        <PSelect :model-value="other" :options="options" size="sm" :label="t('scans.compare.earlier')" @update:model-value="choose" />
       </div>
 
-      <p v-if="result.partial" class="p-block__empty">Coverage limits restrict this comparison to observed findings.</p>
-      <p v-else-if="!groups.length" class="p-block__empty">The comparison found no changes in observed findings.</p>
+      <p v-if="result.partial" class="p-block__empty">{{ t('scans.compare.partial') }}</p>
+      <p v-else-if="!groups.length" class="p-block__empty">{{ t('scans.compare.same') }}</p>
 
       <section v-for="group in groups" :key="group.key" class="p-block">
-        <header class="p-block__head"><h2>{{ group.label }} <span>{{ group.issues.length }}</span></h2></header>
-        <p class="p-block__empty">{{ group.hint }}</p>
+        <header class="p-block__head"><h2>{{ t(`scans.compare.${group.key}`) }} <span>{{ group.issues.length }}</span></h2></header>
+        <p class="p-block__empty">{{ t(`scans.compare.${group.key}Hint`) }}</p>
         <ul class="p-lines">
           <li v-for="(issue, index) in group.issues" :key="`${group.key}${index}`">
             <ContextMenu :modal="false">
@@ -123,7 +120,7 @@ function run(action: ComparedAction, issue: ComparedIssue): void {
                   <span v-if="issue.url" class="p-line__meta p-changes__url">{{ maskUrl(issue.url) }}</span>
                 </button>
               </ContextMenuTrigger>
-              <PObjectMenu :items="comparedMenu(issue.finding_id !== null)" :label="issue.title ?? 'Issue'" @pick="(action: ComparedAction) => run(action, issue)" />
+              <PObjectMenu :items="comparedMenu(issue.finding_id !== null)" :label="issue.title ?? t('scans.compare.issue')" @pick="(action: ComparedAction) => run(action, issue)" />
             </ContextMenu>
           </li>
         </ul>
