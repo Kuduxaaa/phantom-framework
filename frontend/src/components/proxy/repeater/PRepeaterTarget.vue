@@ -6,12 +6,14 @@
  * the Host header named the old address, it follows the new one.
  */
 
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { TabRead } from '@/api/repeaterTypes'
+import { scopeApi } from '@/api/resources'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { parseTarget, requestTarget, type TargetInput } from '@/utils/repeaterTarget'
 
 interface Props {
@@ -27,13 +29,51 @@ const SCHEMES: { value: 'https' | 'http'; label: string }[] = [
   { value: 'http', label: 'HTTP' },
 ]
 
+const workspace = useWorkspaceStore()
+
 const open = ref<boolean>(false)
 const scheme = ref<'https' | 'http'>('https')
 const address = ref<string>('')
 const field = ref<HTMLInputElement | null>(null)
+const scopeReason = ref<string | null>(null)
+let scopeTimer: ReturnType<typeof setTimeout> | undefined
 
 const target = computed(() => requestTarget(props.tab))
 const parsed = computed(() => parseTarget(address.value, scheme.value))
+
+/**
+ * Ask the backend whether the typed address is in scope, debounced, and
+ * ignore a verdict the address has changed out from under. The send is
+ * not blocked -- Repeater is a manual tool and the backend enforces the
+ * scope on send -- but an out-of-scope address is flagged first.
+ */
+function checkScope(): void {
+  const asked = `${scheme.value}://${address.value.trim()}`
+
+  scopeReason.value = null
+
+  if (scopeTimer !== undefined) {
+    clearTimeout(scopeTimer)
+  }
+
+  if (!open.value || !workspace.current?.scope_enabled || !parsed.value) {
+    return
+  }
+
+  scopeTimer = setTimeout(async () => {
+    try {
+      const verdict = await scopeApi.check(asked)
+
+      if (`${scheme.value}://${address.value.trim()}` === asked && verdict.enabled && !verdict.in_scope) {
+        scopeReason.value = verdict.reason ?? address.value.trim()
+      }
+    } catch {
+      scopeReason.value = null
+    }
+  }, 300)
+}
+
+watch([address, scheme, open], () => checkScope())
 
 function show(value: boolean): void {
   open.value = value
@@ -68,6 +108,7 @@ function save(): void {
         <span class="p-target__label">Send to</span>
         <PSegmented v-model="scheme" class="p-target__scheme" :options="SCHEMES" label="Scheme" />
         <input ref="field" v-model="address" class="p-target__input" aria-label="Host and port" placeholder="shop.example.com or 127.0.0.1:8080" spellcheck="false" autocomplete="off" />
+        <p v-if="scopeReason" class="p-target__scope">{{ scopeReason }} is outside the scope. The send is refused until you add it in Overview › Scope, or turn the scope off.</p>
         <PButton type="submit" class="p-target__use" variant="accent" :disabled="!parsed">Use this address</PButton>
       </form>
     </PopoverContent>
@@ -123,6 +164,13 @@ function save(): void {
 .p-target__label {
   font-size: 12px;
   color: var(--fg-faint);
+}
+
+.p-target__scope {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--warn);
 }
 
 .p-target__input {

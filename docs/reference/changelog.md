@@ -15,6 +15,11 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Proxy
 
+- **Repeater flags an out-of-scope address before you send.** When the scope is
+  on and you point a tab at an address outside it, the "Send to" popover says so
+  under the field — the same scope the engine enforces, so a refused send no
+  longer comes as a surprise. The send itself is left to you: Repeater is a
+  manual tool, and the backend still refuses an out-of-scope one.
 - **Repeater sends over HTTP/2.** The version beside the address switches between HTTP/1.1 and HTTP/2, and a request captured over HTTP/2 opens that way. The response shows the version it came with, trailers included, and a server that does not speak HTTP/2 is named as the reason. An Intruder template whose first line ends in `HTTP/2` goes out the same way.
 - Repeater shows a tab the agent or another window opens while it stood empty, instead of keeping the "Nothing to repeat" message beside tabs that already exist.
 
