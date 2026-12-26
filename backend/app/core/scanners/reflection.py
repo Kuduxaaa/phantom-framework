@@ -13,6 +13,7 @@ application failed to encode a value, not that anything was executed.
 
 import secrets
 
+from itertools import zip_longest
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 
@@ -58,15 +59,13 @@ def probe_points(endpoints: Iterable[str], forms: Iterable[Dict[str, Any]], base
     """
 
     root = urlsplit(base_url)
-    points: List[Dict[str, Any]] = []
-    seen: set = set()
+    queries: List[Dict[str, Any]] = []
+    form_points: List[Dict[str, Any]] = []
 
-    def add(method: str, path: str, body: Optional[str], name: str) -> None:
-        key = (method, path.split('?', 1)[0], 'body' if body is not None else 'query', name)
-
-        if name and key not in seen and len(points) < MAX_POINTS:
-            seen.add(key)
-            points.append({'method': method, 'url': _absolute(root, path), 'body': body, 'parameter': name})
+    def make(bucket: List[Dict[str, Any]], method: str, path: str, body: Optional[str], name: str) -> None:
+        if name:
+            key = (method, path.split('?', 1)[0], 'body' if body is not None else 'query', name)
+            bucket.append({'method': method, 'url': _absolute(root, path), 'body': body, 'parameter': name, '_key': key})
 
     for path in endpoints or []:
         parts = urlsplit(path.replace(PLACEHOLDER, 'PHANTOMMARK'))
@@ -75,7 +74,7 @@ def probe_points(endpoints: Iterable[str], forms: Iterable[Dict[str, Any]], base
 
         if target is not None:
             query = urlencode([(name, probe if value == 'PHANTOMMARK' else value) for name, value in pairs])
-            add('GET', urlunsplit(('', '', parts.path, query, '')), None, target)
+            make(queries, 'GET', urlunsplit(('', '', parts.path, query, '')), None, target)
 
     for form in forms or []:
         fields = [str(name) for name in (form.get('inputs') or form.get('fields') or []) if name]
@@ -86,11 +85,43 @@ def probe_points(endpoints: Iterable[str], forms: Iterable[Dict[str, Any]], base
             body = urlencode([(field, probe if field == name else 'test') for field in fields])
 
             if method == 'POST':
-                add('POST', action, body, name)
+                make(form_points, 'POST', action, body, name)
             else:
-                add('GET', f'{action.split("?", 1)[0]}?{body}', None, name)
+                make(form_points, 'GET', f'{action.split("?", 1)[0]}?{body}', None, name)
+
+    points: List[Dict[str, Any]] = []
+    seen: set = set()
+
+    for item in _interleave(queries, form_points):
+        key = item.pop('_key')
+
+        if len(points) >= MAX_POINTS:
+            break
+
+        if key not in seen:
+            seen.add(key)
+            points.append(item)
 
     return points
+
+
+def _interleave(queries: List[Dict[str, Any]], forms: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """
+    One query point, then one form point, and so on, so that a prefix (the
+    engines test only the first `MAX_PARAMETERS`) always holds a fair share
+    of form inputs and is never filled by query parameters alone.
+    """
+
+    out: List[Dict[str, Any]] = []
+
+    for query, form in zip_longest(queries, forms):
+        if query is not None:
+            out.append(query)
+
+        if form is not None:
+            out.append(form)
+
+    return out
 
 
 def _absolute(root: Any, path: str) -> str:

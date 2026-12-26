@@ -48,7 +48,7 @@ class InjectionEngine(Engine):
     name = 'injection'
     title = 'SQL injection'
     description = 'Sends each parameter the crawl found, and each JSON body field seen in traffic, a quote-closing value and always-true against always-false conditions, and reports where the answers show the value reaching a SQL query.'
-    consumes = ('endpoints', 'forms')
+    consumes = ('endpoints', 'forms', 'parameter_values', 'path_points')
 
     async def run(self, context: ScanContext) -> Dict[str, Any]:
         """

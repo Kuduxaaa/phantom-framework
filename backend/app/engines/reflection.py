@@ -66,7 +66,7 @@ class ReflectionEngine(Engine):
     name = 'reflection'
     title = 'Reflected input'
     description = 'Places a harmless marker in each parameter the crawl found, and in request headers such as Referer and User-Agent, and reports where the answer reflects it into the page unescaped.'
-    consumes = ('endpoints', 'forms')
+    consumes = ('endpoints', 'forms', 'path_points')
 
     async def run(self, context: ScanContext) -> Dict[str, Any]:
         """

@@ -41,6 +41,16 @@ def test_crawler_cookies_feed_assess_cookies() -> None:
     assert {issue['parameter'] for issue in issues} == {'sid', 'theme'}
 
 
+def test_form_inputs_are_not_crowded_out_by_query_parameters() -> None:
+    endpoints = [f'/p{index}?q={{{{payload}}}}' for index in range(60)]
+    forms = [{'method': 'POST', 'path': '/login', 'inputs': ['user', 'pass']}]
+
+    points = probe_points(endpoints, forms, 'http://shop.test', 'PROBE')
+    first_sixty = points[:60]
+
+    assert len([point for point in first_sixty if point['method'] == 'POST']) == 2
+
+
 def test_crawler_parameter_values_reach_the_sqli_plan() -> None:
     forms = [{'method': 'POST', 'path': '/login', 'inputs': ['user']}]
     values = {(row['method'], row['path'], row['parameter']): row['value']

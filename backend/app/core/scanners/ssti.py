@@ -52,7 +52,7 @@ def plan(endpoints: Any, forms: Any, base_url: str, limit: int) -> List[Dict[str
 
     Args:
         endpoints: Injection paths like `/hello?name={{payload}}`.
-        forms: Form inventory entries `{method, action, fields}`.
+        forms: Form inventory entries `{method, path, inputs}`.
         base_url: Address the scan starts from, for host and scheme.
         limit: Most parameters to test.
 

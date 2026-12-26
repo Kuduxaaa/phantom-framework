@@ -78,7 +78,7 @@ class CrawlerEngine(Engine):
     name = 'crawler'
     title = 'Crawler'
     description = 'Follows same-origin links, script paths and API descriptions, and collects parameters and GET forms as injection points.'
-    produces = ('endpoints', 'forms')
+    produces = ('endpoints', 'forms', 'parameter_values', 'path_points', 'cookies', 'files')
 
     async def run(self, context: ScanContext) -> Dict[str, Any]:
         """
