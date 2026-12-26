@@ -65,8 +65,9 @@ cross-site scripting; it needs no signature. It places a harmless marker in
 each parameter the crawl found and reads the answer: a value that comes back
 unescaped where a browser would run it is reported `high`, one that only
 adds markup `medium`, and a value the application encodes is not reported.
-The marker carries angle brackets and quotes but nothing that executes, so a
-hit proves the application failed to encode its output.
+It also marks numeric path segments (the `7` in `/user/7`). The marker
+carries angle brackets and quotes but nothing that executes, so a hit proves
+the application failed to encode its output.
 
 ### Security headers
 
