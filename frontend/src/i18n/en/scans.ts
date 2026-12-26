@@ -10,6 +10,7 @@ const scans = {
     addressWrong: '{address} is not a web address. Use a host such as example.com, or a full http:// or https:// address.',
     addressHint:  'The scan stays on this site. A new host is added to Targets by itself.',
     addressScoped: 'The scan stays on this site. Scope is on, so the address has to be in it.',
+    addressOutOfScope: '{name} is outside the scope. Add it in Overview › Scope, or turn the scope off, to scan it.',
     where:        'Where to run',
     whereHint:    'An execution environment runs the scan in its own network, within the networks it is approved for.',
     here:         'This workstation',

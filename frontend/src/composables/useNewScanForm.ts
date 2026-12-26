@@ -15,7 +15,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { EngineInfo, Severity } from '@/api/types'
-import { environmentsApi, proxyApi, scansApi, sessionProfilesApi } from '@/api/resources'
+import { environmentsApi, proxyApi, scansApi, scopeApi, sessionProfilesApi } from '@/api/resources'
 import type { SessionProfile } from '@/api/sessionProfileTypes'
 import type { ExecutionEnvironment } from '@/api/types'
 import { useScansStore } from '@/stores/scans'
@@ -248,7 +248,47 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
    */
   const needsModel = computed<boolean>(() => researches.value && (research.loading.value || (research.models.value.length > 0 && !research.choice.value)))
 
-  const canSubmit = computed<boolean>(() => host.value !== '' && !wrongAddress.value && !wrongRate.value && !Object.keys(wrongNumbers.value).length && selectedEngines.value.length > 0 && !needsModel.value && !submitting.value)
+  /**
+   * The name the scope refuses the typed address under, or null when it is
+   * in scope (or the scope is off). Set by the same check a scan start
+   * makes, so the form can warn before it submits rather than after.
+   */
+  const scopeReason = ref<string | null>(null)
+  let scopeTimer: ReturnType<typeof setTimeout> | undefined
+
+  /**
+   * Ask the backend whether the typed address is in scope, debounced, and
+   * ignore a verdict the address has changed out from under.
+   */
+  function checkScope(): void {
+    const asked = url.value.trim()
+
+    scopeReason.value = null
+
+    if (scopeTimer !== undefined) {
+      clearTimeout(scopeTimer)
+    }
+
+    if (!workspace.current?.scope_enabled || host.value === '' || wrongAddress.value) {
+      return
+    }
+
+    scopeTimer = setTimeout(async () => {
+      try {
+        const verdict = await scopeApi.check(asked)
+
+        if (url.value.trim() === asked && verdict.enabled && !verdict.in_scope) {
+          scopeReason.value = verdict.reason ?? asked
+        }
+      } catch {
+        scopeReason.value = null
+      }
+    }, 300)
+  }
+
+  const scopeProblem = computed<string>(() => (scopeReason.value ? t('scans.create.addressOutOfScope', { name: scopeReason.value }) : ''))
+
+  const canSubmit = computed<boolean>(() => host.value !== '' && !wrongAddress.value && !scopeReason.value && !wrongRate.value && !Object.keys(wrongNumbers.value).length && selectedEngines.value.length > 0 && !needsModel.value && !submitting.value)
 
   /**
    * The user has yet to agree that the chosen provider sees what the scan
@@ -328,7 +368,10 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
 
   watch(url, () => {
     error.value = ''
+    checkScope()
   })
+
+  watch(() => workspace.current?.scope_enabled, () => checkScope())
 
   async function submit(): Promise<void> {
     if (!canSubmit.value) {
@@ -415,6 +458,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     noAccounts,
     goAddAccounts,
     error,
+    scopeProblem,
     submitting,
     canSubmit,
     close,

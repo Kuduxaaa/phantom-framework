@@ -155,13 +155,14 @@ CAPABILITIES: Tuple[Capability, ...] = (
     ),
     Capability(
         name   = 'Typed scope entries',
-        rest   = ('GET /scope/entries', 'POST /scope/entries', 'PATCH /scope/entries/{entry_id}', 'DELETE /scope/entries/{entry_id}'),
+        rest   = ('GET /scope/entries', 'GET /scope/check', 'POST /scope/entries', 'PATCH /scope/entries/{entry_id}', 'DELETE /scope/entries/{entry_id}'),
         mcp    = ('scope_entries', 'scope_exclude', 'scope_entry_remove', 'phantom://scope'),
-        gui    = ('scopeApi.list', 'scopeApi.add', 'scopeApi.update', 'scopeApi.remove'),
+        gui    = ('scopeApi.list', 'scopeApi.check', 'scopeApi.add', 'scopeApi.update', 'scopeApi.remove'),
         tests  = ('test_scope_api.py', 'test_scope_entries.py', 'scopeEntries.spec.ts'),
         policy = 'engagement.read to list, engagement.update to change; agents only narrow (add exclusions, remove inclusions); the scope in effect is recomputed from the entries and their dates, bumping the policy version',
         notes  = (
             ('mcp', 'no tool adds an inclusion, lifts an exclusion or edits an entry: widening is the user decision'),
+            ('rest', 'GET /scope/check runs the scan-start scope test for a typed address so a form can warn before it submits; the agent reads scope through scope_entries'),
             ('gui', 'Scope card on the workspace page: entries with kind, eligibility, dates and wording, add with details, edit, eligibility, copy and remove from the row menu'),
         ),
     ),

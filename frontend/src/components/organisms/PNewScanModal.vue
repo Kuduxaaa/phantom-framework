@@ -71,6 +71,7 @@ const {
   noAccounts,
   goAddAccounts,
   error,
+  scopeProblem,
   submitting,
   canSubmit,
   submit,
@@ -97,7 +98,7 @@ watch([researches, loading], () => {
     :description="t('scans.create.description')"
     @update:open="(v: boolean) => emit('update:open', v)"
   >
-    <PFormField :label="t('scans.create.address')" :hint="t(workspace.current?.scope_enabled ? 'scans.create.addressScoped' : 'scans.create.addressHint')" :problem="wrongAddress ? t('scans.create.addressWrong', { address: url.trim() }) : (error ?? undefined)">
+    <PFormField :label="t('scans.create.address')" :hint="t(workspace.current?.scope_enabled ? 'scans.create.addressScoped' : 'scans.create.addressHint')" :problem="wrongAddress ? t('scans.create.addressWrong', { address: url.trim() }) : (scopeProblem || error || undefined)">
       <label class="p-new-scan__address">
         <PIcon name="globe" :size="17" />
         <input v-model="url" type="url" inputmode="url" spellcheck="false" autocomplete="off" autofocus :aria-label="t('scans.create.address')" placeholder="https://example.com" @keydown.enter.prevent="submit">

@@ -352,6 +352,16 @@ export type ScopeKind = 'host' | 'wildcard' | 'ip' | 'cidr' | 'url' | 'app' | 'o
 export type ScopeEligibility = 'eligible' | 'ineligible' | 'unknown'
 
 /**
+ * Whether an address is in the workspace's scope (`/scope/check`), so a form
+ * can warn before it submits. `reason` names what the scope refused.
+ */
+export interface ScopeCheck {
+  enabled:  boolean
+  in_scope: boolean
+  reason:   string | null
+}
+
+/**
  * One line of a workspace's scope as written (`/scope/entries`).
  */
 export interface ScopeEntry {

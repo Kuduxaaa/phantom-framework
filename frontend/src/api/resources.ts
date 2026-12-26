@@ -72,7 +72,7 @@ import type {
   ReplayInput, Scan, ScanDetail, ScanInput, Signature, SignatureBulkAction,
   SignatureDetail,
   SignatureImportResult,
-  AuthorizationDecision, DataPolicy, Diagnostics, SequencerReport, SequencerSource, ScopeEntry, ScopeEntryInput, Engagement, EngagementRules, SafetyState, SetupState, SystemInfo, Target, TargetInput, TargetPatch, ValidationReport, Workspace, WorkspaceInput, WorkspaceUsage, ExecutionEnvironment, EnvironmentInput,
+  AuthorizationDecision, DataPolicy, Diagnostics, SequencerReport, SequencerSource, ScopeCheck, ScopeEntry, ScopeEntryInput, Engagement, EngagementRules, SafetyState, SetupState, SystemInfo, Target, TargetInput, TargetPatch, ValidationReport, Workspace, WorkspaceInput, WorkspaceUsage, ExecutionEnvironment, EnvironmentInput,
 } from './types'
 
 export type { FindingQuery, FlowQuery, PayloadListQuery, SignatureQuery } from './queries'
@@ -263,6 +263,7 @@ export const observationsApi = {
 
 export const scopeApi = {
   list: () => http.get<ScopeEntry[]>(`/scope/entries`),
+  check: (url: string) => http.get<ScopeCheck>(`/scope/check`, { url }),
   add: (entry: ScopeEntryInput) => http.post<ScopeEntry>(`/scope/entries`, entry),
   update: (entryId: number, changes: Partial<ScopeEntryInput>) => http.patch<ScopeEntry>(`/scope/entries/${entryId}`, changes),
   remove: (entryId: number) => http.delete(`/scope/entries/${entryId}`),

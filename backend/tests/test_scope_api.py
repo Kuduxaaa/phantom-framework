@@ -40,6 +40,29 @@ def test_entries_mirror_the_workspace_scope(client: TestClient, workspace: dict)
     assert values == {('127.0.0.1', 'include'), ('lab.test', 'include'), ('admin.lab.test', 'exclude')}
 
 
+def test_scope_check_reports_whether_an_address_is_in_scope(client: TestClient) -> None:
+    client.patch('/api/v1/workspace', json={'scope_enabled': True, 'scope_rules': {'in': ['127.0.0.1'], 'out': ['admin.lab.test']}})
+
+    def check(url: str) -> dict:
+        response = client.get('/api/v1/scope/check', params={'url': url})
+
+        assert response.status_code == 200, response.text
+
+        return response.json()
+
+    assert check('http://127.0.0.1:8198') == {'enabled': True, 'in_scope': True, 'reason': None}
+
+    refused = check('https://example.com')
+
+    assert refused['enabled'] is True and refused['in_scope'] is False and refused['reason']
+    assert check('')['in_scope'] is True
+
+    client.patch('/api/v1/workspace', json={'scope_enabled': False})
+    off = check('https://example.com')
+
+    assert off['enabled'] is False and off['in_scope'] is True
+
+
 def test_url_prefixes_and_app_entries(client: TestClient) -> None:
     client.patch('/api/v1/workspace', json={'name': 'Partner', 'target_domain': 'partner.test', 'scope_enabled': True, 'scope_rules': {'in': ['partner.test'], 'out': []}})
     entries = client.get(entries_url()).json()

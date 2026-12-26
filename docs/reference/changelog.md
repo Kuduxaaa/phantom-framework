@@ -20,6 +20,11 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- **New scan warns before you start one outside the scope.** When the scope
+  is on, the address field now checks what you type against it and, if the
+  scope would refuse it, says so under the field and holds the start button
+  — the same check a scan start makes, so the dialog no longer contradicts
+  its own "the address has to be in it".
 - **The agent no longer offers to exclude a host you asked to include.**
   An agent may only narrow the scope, so its one scope-entry tool adds an
   exclusion; asked to add a host to scope it could reach for that tool and

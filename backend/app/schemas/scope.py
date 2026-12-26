@@ -46,6 +46,17 @@ class ScopeEntryPatch(Schema):
     ends_on:     Optional[date] = None
 
 
+class ScopeCheck(ReadSchema):
+    """
+    Whether an address is in the workspace's scope, for pre-submit feedback;
+    mirrors the check a scan start makes.
+    """
+
+    enabled:  bool
+    in_scope: bool
+    reason:   Optional[str] = None
+
+
 class ScopeEntryRead(ReadSchema):
     """
     One entry as stored, with whether it applies today.
