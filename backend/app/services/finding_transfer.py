@@ -38,6 +38,7 @@ from app.models import Finding, FindingStatus, Severity, Target, current_workspa
 from app.repositories import FindingFilter
 from app.schemas.finding import FindingCreate
 from app.schemas.finding_transfer import MAX_IMPORT_ROWS, ExportReview, ExportReviewItem, FindingImport, FindingImportResult, ImportPreview, ImportRowError
+from app.services.dependency_check import dependency_rows
 from app.services.finding_service import FindingService, cvss_columns, scope_values
 from app.services.setting_service import SettingService
 
@@ -227,6 +228,20 @@ class FindingTransferService(FindingService):
 
         return rows
 
+    async def dependencies(self, payload: FindingImport) -> List[Dict[str, Any]]:
+        """
+        Rows of the vulnerable packages a lock file pins.
+
+        Raises:
+            InvalidValueError: The text is not a lock file.
+            InvalidStateError: OSV.dev could not answer.
+        """
+
+        try:
+            return await dependency_rows(payload.content)
+        except (ValueError, TypeError, AttributeError) as error:
+            raise InvalidValueError(f'Could not read the lock file: {error}', details={'field': 'content'}) from error
+
     async def targets(self) -> Dict[str, Target]:
         rows = (await self.session.execute(select(Target))).scalars().all()
 
@@ -303,7 +318,7 @@ class FindingTransferService(FindingService):
 
         user_only('Importing findings')
 
-        rows = self.parse(payload)
+        rows = await self.dependencies(payload) if payload.format == 'dependencies' else self.parse(payload)
         targets = await self.targets()
         default = None
 

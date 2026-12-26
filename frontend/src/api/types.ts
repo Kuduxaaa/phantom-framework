@@ -513,7 +513,7 @@ export interface DuplicateGroup {
   findings:   Finding[]
 }
 
-export type FindingImportFormat = 'json' | 'csv' | 'sarif' | 'nuclei' | 'zap'
+export type FindingImportFormat = 'json' | 'csv' | 'sarif' | 'nuclei' | 'zap' | 'dependencies'
 
 export interface FindingImportInput {
   format:     FindingImportFormat

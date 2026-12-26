@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * Import findings: paste or open a JSON, CSV or SARIF file, choose the
+ * Import findings: paste or open a JSON, CSV or SARIF file, or a lock
+ * file whose packages are checked for known vulnerabilities, choose the
  * target for rows that name none (rows can name one, or point at a URL
  * on one), preview what would be created (rows read, valid, already in
  * the workspace, skipped rows with reasons, the first rows), then import.
@@ -30,6 +31,7 @@ const FORMATS: { value: FindingImportFormat; label: string }[] = [
   { value: 'json', label: 'JSON' },
   { value: 'nuclei', label: 'Nuclei' },
   { value: 'zap', label: 'ZAP' },
+  { value: 'dependencies', label: 'Lock file' },
 ]
 
 const targets = useTargetsStore()
@@ -55,6 +57,7 @@ watch([format, target], () => (preview.value = null))
  * The format of a chosen file, from its name and first bytes.
  */
 function detectFormat(name: string, head: string): FindingImportFormat {
+  if (/(^package-lock\.json|^npm-shrinkwrap\.json|^requirements\.txt|\.lock)$/i.test(name)) return 'dependencies'
   if (/\.sarif(\.json)?$/i.test(name) || /"runs"\s*:/.test(head)) return 'sarif'
   if (/"template-id"\s*:/.test(head)) return 'nuclei'
   if (/"site"\s*:\s*\[/.test(head) && /"alerts"|"@name"/.test(head)) return 'zap'
@@ -96,13 +99,13 @@ async function check(dryRun: boolean): Promise<void> {
   <PComposer
     :open="open"
     title="Import findings"
-    description="SARIF from other scanners, or a JSON or CSV export. Preview first; rows already here are not created again."
+    description="Results of other scanners, an export, or a lock file."
     @update:open="(value) => emit('update:open', value)"
   >
     <div class="p-finding-import">
       <div class="p-finding-import__row">
         <PSegmented v-model="format" :options="FORMATS" label="Import format" />
-        <label class="p-finding-import__file">Open file…<input type="file" accept=".sarif,.json,.jsonl,.csv,application/json,text/csv" @change="readFile" /></label>
+        <label class="p-finding-import__file">Open file…<input type="file" accept=".sarif,.json,.jsonl,.csv,.lock,.txt,application/json,text/csv" @change="readFile" /></label>
       </div>
 
       <label class="p-finding-import__target">
@@ -110,7 +113,9 @@ async function check(dryRun: boolean): Promise<void> {
         <PSelect v-model="target" :options="targetOptions" size="sm" />
       </label>
 
-      <textarea v-model="content" rows="10" spellcheck="false" aria-label="Import text" placeholder='{"version": "2.1.0", "runs": [...]}' @input="preview = null" />
+      <p v-if="format === 'dependencies'" class="p-finding-import__note">Package names and versions are checked with OSV.dev. Your code is not sent.</p>
+
+      <textarea v-model="content" rows="10" spellcheck="false" aria-label="Import text" :placeholder="format === 'dependencies' ? 'package-lock.json, composer.lock, poetry.lock, uv.lock, Cargo.lock or requirements.txt' : '{&quot;version&quot;: &quot;2.1.0&quot;, &quot;runs&quot;: [...]}'" @input="preview = null" />
 
       <div v-if="preview" class="p-finding-import__preview" role="status">
         <strong>{{ fresh }} new {{ fresh === 1 ? 'finding' : 'findings' }}</strong>
@@ -137,6 +142,12 @@ async function check(dryRun: boolean): Promise<void> {
 </template>
 
 <style scoped>
+.p-finding-import__note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--fg-faint);
+}
+
 .p-finding-import {
   display: flex;
   flex-direction: column;

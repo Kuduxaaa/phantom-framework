@@ -247,6 +247,21 @@ none. These findings are **tentative**, because code alone does not show that
 a weakness can be reached; results suppressed in the tool are left out. Choose
 the default target they belong to.
 
+### Dependencies
+
+**Import › Lock file** checks the libraries of a project for known
+vulnerabilities. It reads `package-lock.json`, `composer.lock`,
+`poetry.lock`, `uv.lock`, `Cargo.lock` and a `requirements.txt` with exact
+versions, and asks [OSV.dev](https://osv.dev) about them. Only package names
+and versions are sent, never your code. Packages from a folder or a Git
+repository are skipped.
+
+Each affected package becomes one finding with all its advisories and the
+versions that fix them. It is **tentative**, because a version match does not
+show that your application reaches the weak code. If OSV.dev cannot answer,
+the import fails instead of reporting a clean project. The
+[pipeline command](./ci.md) accepts the same files.
+
 ## Duplicates
 
 Findings are duplicate candidates when they are on the same target, are

@@ -47,13 +47,15 @@ actions in Assets › Discover stay for work across the whole inventory.
 - [ ] One data model for CVE, CWE, CISA KEV, OSV and EPSS, with the source and date of every value. Per-finding lookups of NVD, EPSS and KEV exist today and move onto it.
 - [x] Keep a local copy of KEV and EPSS that updates on the user's terms and works offline, showing how old it is.
 - [ ] Vulnerable vendors: vendors, products and affected versions, matched to the technologies and assets found in a vault.
-- [ ] Read dependencies from lock files and SBOMs of a reviewed source and match them through OSV.
+- [x] Read dependencies from lock files and match them through OSV.
+- [ ] Read dependencies from SBOMs.
 - [ ] Let the scanner use the model: choose checks by detected product and version, and order work by known exploitation and EPSS.
 - [ ] Keep a version match apart from a proven vulnerability in findings and reports.
 
 ### CI — CI integrator [P2]
 
-- [ ] Run code review, static and dynamic checks from any CI system through one command, with ready examples for common ones.
+- [x] Send results and check the policy from any CI system through one command.
+- [ ] Start code review, static and dynamic checks from that command.
 - [ ] Fail a build by a policy the team sets: severity, new findings only, known exploited.
 - [ ] Export SARIF, and compare with a baseline so accepted findings do not return.
 - [ ] Use narrow, expiring tokens for CI, limited to one vault and its scope.

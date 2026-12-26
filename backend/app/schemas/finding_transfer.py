@@ -14,7 +14,7 @@ MAX_IMPORT_BYTES = 5_000_000
 
 MAX_IMPORT_ROWS = 5_000
 
-ImportFormat = Literal['json', 'csv', 'sarif', 'nuclei', 'zap']
+ImportFormat = Literal['json', 'csv', 'sarif', 'nuclei', 'zap', 'dependencies']
 
 ExportFormat = Literal['json', 'csv', 'sarif']
 
@@ -25,6 +25,7 @@ class FindingImport(Schema):
     name their target by identifier, or by the host of their URL, else
     `target_id` is used. Results of other scanners outside the workspace's
     scope are refused.
+    `dependencies` reads a lock file and asks OSV.dev about its packages.
     `dry_run` (default true) previews without saving.
     """
 

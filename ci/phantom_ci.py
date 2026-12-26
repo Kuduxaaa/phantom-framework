@@ -27,7 +27,9 @@ PASSED, FAILED, BROKEN = 0, 1, 2
 
 SHOWN = 20
 
-FORMATS = {'.sarif': 'sarif', '.csv': 'csv', '.json': 'json'}
+FORMATS = {'.sarif': 'sarif', '.csv': 'csv', '.json': 'json', '.lock': 'dependencies'}
+
+LOCKS = ('package-lock.json', 'npm-shrinkwrap.json', 'requirements.txt')
 
 SEVERITIES = ('critical', 'high', 'medium', 'low')
 
@@ -98,7 +100,7 @@ def line(text: Any) -> str:
 
 
 def send(phantom: Phantom, file: Path, format: Optional[str], target: Optional[str], save: bool) -> None:
-    kind = format or FORMATS.get(file.suffix.lower())
+    kind = format or ('dependencies' if file.name.lower() in LOCKS else None) or FORMATS.get(file.suffix.lower())
 
     if kind is None:
         raise CannotRun(f'Name the format of {file.name} with --format')
@@ -149,8 +151,8 @@ def judge(phantom: Phantom, fail_on: Optional[str], overdue: bool) -> int:
 
 def main(arguments: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(prog='phantom_ci', description='Send scanner results to Phantom and check whether the build may ship.')
-    parser.add_argument('files', nargs='*', type=Path, help='SARIF, Nuclei, ZAP, JSON or CSV results')
-    parser.add_argument('--format', choices=('sarif', 'nuclei', 'zap', 'json', 'csv'), help='read from the file name when left out')
+    parser.add_argument('files', nargs='*', type=Path, help='SARIF, Nuclei, ZAP, JSON or CSV results, or a lock file')
+    parser.add_argument('--format', choices=('sarif', 'nuclei', 'zap', 'json', 'csv', 'dependencies'), help='read from the file name when left out')
     parser.add_argument('--target', help='target for results that name none, such as source code results')
     parser.add_argument('--save', action='store_true', help='record the results; without it they are only previewed')
     parser.add_argument('--fail-on', choices=SEVERITIES, help='fail on open findings at this severity or above')
