@@ -30,6 +30,7 @@ def kinds(body: str, head: str = FLASK + 'def view():\n') -> list:
     ('return render_template_string("Hi " + request.args["n"])', 'CWE-1336'),
     ('return redirect(request.args.get("next") or "/")', 'CWE-601'),
     ('nxt = request.args["next"]\nif nxt.startswith("/"):\n    return redirect(nxt)', 'CWE-601'),
+    ('nxt = request.args["next"]\nif re.match("[a-z]+", nxt):\n    return redirect(nxt)', 'CWE-601'),
     ('q = "a"\nif x:\n    q = request.args["q"]\ndb.execute("select " + q)', 'CWE-89'),
 ])
 def test_request_data_in_a_dangerous_call_is_reported(body: str, cwe: str) -> None:
@@ -47,6 +48,8 @@ def test_request_data_in_a_dangerous_call_is_reported(body: str, cwe: str) -> No
     'return requests.get(f"https://api.test/{request.args[\'id\']}").text',
     'return redirect(f"/orders/{request.args[\'id\']}")',
     'return redirect(f"https://app.test/cb?state={request.args[\'s\']}")',
+    'nxt = request.args["next"]\nif re.fullmatch(r"[a-z]+", nxt):\n    return redirect(nxt)',
+    'nxt = request.args["next"]\nif re.match(r"^[a-z]+$", nxt):\n    return redirect(nxt)',
     'return sessions.get(request.cookies["sid"])',
     'return open(secure_filename(request.args["f"])).read()',
     'db.execute(f"select {SETTING}")',

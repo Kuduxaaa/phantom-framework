@@ -115,6 +115,24 @@ def names_in(node: ast.AST) -> set:
     return {item.id for item in ast.walk(node) if isinstance(item, ast.Name)}
 
 
+def weak_match(call: ast.Call) -> bool:
+    """
+    Whether a guard is a `match` with a literal pattern that is not anchored
+    at the end. `re.match` and a compiled pattern's `.match` only anchor the
+    start, so `re.match(r'[a-z]+', value)` leaves the rest of the value free
+    (`abc; drop` passes); it does not make the value safe, unlike `fullmatch`
+    or a pattern ending in `$` or `\\Z`. A pattern that is not a plain string
+    literal is left to the caller's usual handling.
+    """
+
+    if dotted(call.func).rpartition('.')[2] != 'match':
+        return False
+
+    pattern = call.args[0] if call.args else None
+
+    return isinstance(pattern, ast.Constant) and isinstance(pattern.value, str) and not pattern.value.endswith(('$', '\\Z'))
+
+
 def opening(node: ast.AST, whole: bool) -> List[ast.AST]:
     """
     The parts of a built address that decide where it leads: what comes
@@ -310,7 +328,7 @@ class Flow:
         elif isinstance(test, ast.Compare) and len(test.ops) == 1 and isinstance(test.ops[0], (ast.In, ast.Eq) if holds else (ast.NotIn, ast.NotEq)):
             for name in names_in(test.left):
                 env.pop(name, None)
-        elif holds and isinstance(test, ast.Call) and dotted(test.func).rpartition('.')[2] in GUARDS:
+        elif holds and isinstance(test, ast.Call) and dotted(test.func).rpartition('.')[2] in GUARDS and not weak_match(test):
             for name in names_in(test):
                 env.pop(name, None)
 
