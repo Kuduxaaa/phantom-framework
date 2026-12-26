@@ -13,9 +13,9 @@ Two readings, both from how the application answers:
   The parameter is steering the query's logic, which is injection even
   when no data and no error is shown.
 
-The comparison removes the injected text and long digit runs first, so a
-mere echo of the value, or a changing token, is not taken for a real
-difference. Nothing is read or written from the database; the payloads
+The comparison removes the injected text, long digit runs and long opaque
+tokens (a CSRF field, a nonce) first, so a mere echo of the value, or a
+token that changes every request, is not taken for a real difference. Nothing is read or written from the database; the payloads
 only ask it to agree or disagree with itself.
 """
 
@@ -46,7 +46,7 @@ ERRORS: Tuple[Tuple[re.Pattern, str], ...] = (
     (re.compile(r'sqlstate\[', re.I), 'SQL'),
 )
 
-_NOISE = re.compile(r'[0-9a-f]{6,}|\d{3,}')
+_NOISE = re.compile(r'[0-9a-f]{6,}|\d{3,}|[A-Za-z0-9_\-+/=]{16,}')
 SAME = 0.95
 GAP = 0.05
 

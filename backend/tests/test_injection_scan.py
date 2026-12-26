@@ -338,3 +338,19 @@ def test_the_engine_finds_sql_injection_in_a_json_body_field() -> None:
 
     assert [(r.affected_url, r.affected_parameter, r.cwe_id) for r in found] == [('http://lab.test/api/search', 'q', 'CWE-89')]
     assert 'application/json' in lab.content_types
+
+
+def test_a_true_false_split_survives_per_request_tokens() -> None:
+    content = '<h1>Widget</h1><p>In stock, ships today to your address</p>' * 2
+    token = lambda n: f'<input name="csrf" value="{n * 40}">'
+    baseline = answer(content + token('A'))
+    answers = {
+        'break':  answer(content + token('B')),
+        'true':   answer(content + token('C')),
+        'false':  answer('<h1>Not found</h1>' + token('D')),
+        'ntrue':  answer(content + token('E')),
+        'nfalse': answer('<h1>Not found</h1>' + token('F')),
+    }
+    result, _ = verdict(baseline, answers, '1')
+
+    assert result == 'boolean'
