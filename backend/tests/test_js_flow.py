@@ -35,6 +35,10 @@ WEAK = {
     'destructured request':  ('const { name } = req.query; db.query("select " + name);', 'CWE-89'),
     'innerHTML append':      ('el.innerHTML += location.hash;', 'CWE-79'),
     'location append':       ('location.href += location.hash;', 'CWE-601'),
+    'ssrf fetch':            ('fetch(req.query.url);', 'CWE-918'),
+    'ssrf axios get':        ('axios.get(req.body.target);', 'CWE-918'),
+    'ssrf tainted host':     ('http.get(req.params.next + "/status");', 'CWE-918'),
+    'ssrf bare client':      ('got(req.query.dest);', 'CWE-918'),
 }
 
 SAFE = {
@@ -59,6 +63,10 @@ SAFE = {
     'allowed list':       'const p = location.hash; if (!allowed.includes(p)) { return; } location.href = "ok";',
     'json parse':         'const o = JSON.parse(req.body.raw); handle(o);',
     'safe append':        'el.innerHTML += "<b>hello</b>";',
+    'fetch fixed host':   'fetch("https://api.example.com/" + req.query.id);',
+    'fetch constant':     'fetch("/api/users");',
+    'browser fetch':      'fetch(location.hash);',
+    'not an http client': 'cache.get(req.params.id);',
 }
 
 

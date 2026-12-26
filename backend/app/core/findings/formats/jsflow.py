@@ -23,12 +23,16 @@ import re
 from typing import Any, Dict, FrozenSet, List, NamedTuple, Optional, Tuple
 
 from app.core.findings.formats.phpflow import XSS
-from app.core.findings.formats.pyflow import CODE, COMMAND, READ, REDIRECT, SQL, Kind
+from app.core.findings.formats.pyflow import CODE, COMMAND, FETCH, READ, REDIRECT, SQL, Kind
 
 
 REQUEST_ROOTS = {'req', 'request', 'ctx', 'context'}
 
 REQUEST_PARTS = {'query', 'body', 'params', 'cookies', 'headers', 'param', 'url', 'originalurl', 'rawbody', 'querystring'}
+
+FETCH_VERBS = {'get', 'post', 'put', 'patch', 'delete', 'del', 'head', 'request', 'fetch'}
+
+FETCH_OWNERS = {'axios', 'http', 'https', 'got', 'superagent', 'needle', 'request', 'fetch', 'httpclient', 'client'}
 
 DOM_SOURCES = {
     'location', 'location.href', 'location.search', 'location.hash', 'location.pathname', 'location.tostring',
@@ -498,6 +502,21 @@ class Script:
 
         return line
 
+    def from_request(self, start: int, end: int) -> bool:
+        """
+        Whether the value begins with server request data read straight from
+        the request object (`req.query.url`, `request.body.target`), not a
+        browser source and not through a variable. Used for server-side
+        request forgery, where only a value whose host the request controls
+        is a finding: `fetch(req.query.url)` is, `fetch('https://api/' + id)`
+        and a value taken through a local variable are not.
+        """
+
+        if start >= end or self.code[start].kind != 'name' or self.code[start].value.lower() not in REQUEST_ROOTS:
+            return False
+
+        return self.is_(start + 1, '.') and start + 2 < end and self.code[start + 2].kind == 'name' and self.code[start + 2].value.lower() in REQUEST_PARTS
+
     def sanitised(self, start: int, stop: int, context: str) -> bool:
         path = self.dotted(start, stop)
         breaks = XSS_BREAKS if context == 'html' else URL_BREAKS
@@ -692,6 +711,8 @@ class Script:
             kind, index, context = REDIRECT, 0, 'url'
         elif name in ('query', 'raw') and DB_HINT.search(owner) and not NOT_DB.search(path):
             kind, index, context = SQL, 0, 'sql'
+        elif name == 'fetch' or path in FETCH_OWNERS or (name in FETCH_VERBS and (owner in FETCH_OWNERS or root in FETCH_OWNERS)):
+            kind, index, context = FETCH, 0, 'url'
 
         if kind is None:
             return
@@ -702,6 +723,10 @@ class Script:
             return
 
         chosen = arguments[index] if -len(arguments) <= index < len(arguments) else arguments[0]
+
+        if kind is FETCH and not self.from_request(chosen[0], chosen[1]):
+            return
+
         line = self.taint(chosen[0], chosen[1], env)
 
         if line is not None and not self.sanitised(chosen[0], chosen[1], context):
