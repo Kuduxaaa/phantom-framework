@@ -6,6 +6,8 @@
  */
 
 import type { Hypothesis, HypothesisState, ResearchStep } from '@/api/researchTypes'
+import type { Finding, Severity } from '@/types'
+import { severityMix } from './findingGroups'
 import { nearest, type SiteNode } from './scanSite'
 import { plainRefs, shownState } from './scanResearch'
 
@@ -28,6 +30,7 @@ export interface MapPage {
   name:   string
   params: string[]
   ideas:  number
+  found:  { count: number; worst: Severity } | null
   y:      number
 }
 
@@ -65,9 +68,10 @@ export function ideaTone(state: HypothesisState | 'untested'): IdeaTone {
  * Lay the map out. Pages with ideas come first, then a few of the others,
  * those that take parameters before the rest; what does not fit is
  * counted. An idea that led nowhere takes one line. An idea
- * about no known page belongs to the site itself.
+ * about no known page belongs to the site itself. A page with findings
+ * comes before the others without ideas and carries their number.
  */
-export function scanMap(roots: SiteNode[], items: Hypothesis[], steps: ResearchStep[], live: boolean): ScanMapLayout {
+export function scanMap(roots: SiteNode[], items: Hypothesis[], steps: ResearchStep[], live: boolean, findings: Pick<Finding, 'affected_url' | 'severity'>[] = []): ScanMapLayout {
   const layout: ScanMapLayout = { sites: [], pages: [], ideas: [], hidden: null, height: 0 }
   const nodes = new Map<string, { node: SiteNode; site: string }>()
 
@@ -90,6 +94,22 @@ export function scanMap(roots: SiteNode[], items: Hypothesis[], steps: ResearchS
     about.set(key, [...(about.get(key) ?? []), item])
   }
 
+  const found = new Map<string, Pick<Finding, 'severity'>[]>()
+
+  for (const finding of findings) {
+    const key = nearest(finding.affected_url, nodes)
+
+    if (key) {
+      found.set(key, [...(found.get(key) ?? []), finding])
+    }
+  }
+
+  const foundOn = (key: string): MapPage['found'] => {
+    const [worst] = severityMix(found.get(key) ?? [])
+
+    return worst ? { count: found.get(key)!.length, worst: worst.severity } : null
+  }
+
   const sent = new Map<number, number>()
 
   for (const step of steps) {
@@ -99,11 +119,11 @@ export function scanMap(roots: SiteNode[], items: Hypothesis[], steps: ResearchS
   }
 
   const place = (key: string, from: number): number => {
-    const found = about.get(key) ?? []
+    const own = about.get(key) ?? []
 
     let next = from
 
-    for (const item of found) {
+    for (const item of own) {
       const state = shownState(item, live)
       const tone = ideaTone(state)
       const step = tone === 'settled' ? SHORT_STEP : IDEA_STEP
@@ -123,9 +143,9 @@ export function scanMap(roots: SiteNode[], items: Hypothesis[], steps: ResearchS
   for (const root of roots) {
     const top = y
     const own = [...nodes.values()].filter(({ node, site }) => site === root.key && node.key !== root.key && (node.page || about.has(node.key))).map(({ node }) => node)
-    const rank = (node: SiteNode): number => (about.has(node.key) ? 0 : node.page?.params.length ? 1 : 2)
-    const ordered = [0, 1, 2].map((value) => own.filter((node) => rank(node) === value))
-    const others = [...ordered[1]!, ...ordered[2]!]
+    const rank = (node: SiteNode): number => (about.has(node.key) ? 0 : found.has(node.key) ? 1 : node.page?.params.length ? 2 : 3)
+    const ordered = [0, 1, 2, 3].map((value) => own.filter((node) => rank(node) === value))
+    const others = [...ordered[1]!, ...ordered[2]!, ...ordered[3]!]
     const kept = others.slice(0, items.length ? PAGES_WITHOUT_IDEAS : PAGES_ALONE)
     const rest = others.slice(kept.length)
 
@@ -136,7 +156,7 @@ export function scanMap(roots: SiteNode[], items: Hypothesis[], steps: ResearchS
 
       layout.pages.push({
         key: node.key, name: `/${node.key.slice(root.key.length + 1)}`, params: node.page?.params ?? [],
-        ideas: about.get(node.key)?.length ?? 0, y: y + height / 2,
+        ideas: about.get(node.key)?.length ?? 0, found: foundOn(node.key), y: y + height / 2,
       })
       y += height
     }

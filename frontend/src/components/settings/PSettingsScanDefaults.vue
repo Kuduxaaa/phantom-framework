@@ -166,7 +166,7 @@ async function save(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: 18px;
-  max-width: 720px;
+  max-width: var(--page-text);
 }
 
 .p-scan-defaults__chips {

@@ -126,16 +126,16 @@ watch(() => notes.active?.id, (id, before) => graph.value && id !== before && id
   min-height: 0;
   overflow: auto;
   width: 100%;
-  max-width: 760px;
+  max-width: calc(var(--page-text) + 80px);
   margin: 0 auto;
-  padding: 56px 40px;
+  padding: var(--page-top) 40px;
   animation: p-notes-in var(--dur-slow) var(--ease-out);
 }
 
 .p-notes-empty h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 26px;
+  font-size: var(--title);
   font-weight: 500;
   letter-spacing: -0.02em;
 }

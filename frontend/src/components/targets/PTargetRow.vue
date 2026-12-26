@@ -130,7 +130,7 @@ function keep(): void {
           <span class="is-risk"><PRiskMeter v-if="detail.targetScans.value.length || open.length" :findings="open" /><template v-else>Not tested</template></span>
           <span v-if="open.length" class="p-trow__open" :title="counts">
             <span class="p-trow__track" aria-hidden="true">
-              <span :style="{ width: `${(open.length / most) * 100}%` }">
+              <span class="p-grow" :style="{ width: `${(open.length / most) * 100}%` }">
                 <i v-for="part in mix" :key="part.severity" :style="{ flexGrow: part.count, background: `var(--sev-${part.severity.toLowerCase()})` }" />
               </span>
             </span>

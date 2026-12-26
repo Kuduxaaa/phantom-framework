@@ -20,7 +20,7 @@ const mix = computed(() => severityMix(props.findings))
 
 <template>
   <div class="p-sevbar">
-    <div class="p-sevbar__track" aria-hidden="true">
+    <div class="p-sevbar__track p-grow" aria-hidden="true">
       <i v-for="part in mix" :key="part.severity" :style="{ flexGrow: part.count, background: `var(--sev-${part.severity.toLowerCase()})` }" />
     </div>
     <ul v-if="mix.length">

@@ -68,12 +68,14 @@ const common = {
     somethingWrong: 'Something went wrong',
     copyFailed:     'Could not copy to the clipboard',
     noMatches:      'No matches',
+    noHost:         'On no single host',
   },
 
   counts: {
     selected: '{count} selected',
     results:  '{count} result | {count} results',
     items:    '{count} item | {count} items',
+    more:     'Show {count} more | Show {count} more',
   },
 }
 

@@ -44,7 +44,7 @@ defineProps<Props>()
 
 .p-page-head h1 {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--title);
   font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1.25;

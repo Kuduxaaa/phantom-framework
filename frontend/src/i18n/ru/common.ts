@@ -67,12 +67,14 @@ const common: CommonMessages = {
     somethingWrong: 'Что-то пошло не так',
     copyFailed:     'Не удалось скопировать в буфер обмена',
     noMatches:      'Ничего не найдено',
+    noHost:         'Без отдельного хоста',
   },
 
   counts: {
     selected: 'Выбрано: {count}',
     results:  '{count} результат | {count} результата | {count} результатов',
     items:    '{count} элемент | {count} элемента | {count} элементов',
+    more:     'Показать ещё {count} | Показать ещё {count} | Показать ещё {count}',
   },
 }
 

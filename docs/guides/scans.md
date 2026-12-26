@@ -203,7 +203,8 @@ has finished) that shows it at work:
 - **The site as it is found**, as a tree of folders and pages beside a map
   read from left to right: the site, its pages, the ideas of the research
   about each page, and how testing them went. A page shows the parameters
-  it takes and an answer that was not a plain success. Point at something
+  it takes, an answer that was not a plain success, and on the map the
+  number of its findings in the colour of the worst. Point at something
   to light its path, zoom with the wheel and drag to move around, or open
   the map in full screen or in its own window. Choosing a page narrows the
   request list to it.

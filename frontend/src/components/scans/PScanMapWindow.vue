@@ -34,5 +34,5 @@ function openResearch(): void {
 </script>
 
 <template>
-  <PScanMap :tree="tree" :research="research.data.value" :live="live" :at="at" :picked="picked" fill @pick="(key) => (picked = picked === key ? null : key)" @idea="openResearch" />
+  <PScanMap :scan-id="scan.id" :tree="tree" :research="research.data.value" :live="live" :at="at" :picked="picked" fill @pick="(key) => (picked = picked === key ? null : key)" @idea="openResearch" />
 </template>

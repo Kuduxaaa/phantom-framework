@@ -119,7 +119,7 @@ async function rename(): Promise<void> {
   outline: none;
   background: transparent;
   font-family: var(--font-display);
-  font-size: 24px;
+  font-size: var(--title);
   font-weight: 500;
   letter-spacing: -0.02em;
   color: var(--fg);

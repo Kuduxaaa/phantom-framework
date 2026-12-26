@@ -19,6 +19,12 @@ describe('fitting the history columns', () => {
     expect(fit.sizes.path).toBe(COLUMN_META.path.size)
   })
 
+  it('gives Host no more than its longest name needs, and never less than its minimum', () => {
+    const host = (room: number) => fitFlowColumns(columns(), { available: 1800, hasTags: true, host: room }).sizes.host
+
+    expect([host(150), host(20), host(900)]).toEqual([150, COLUMN_META.host.min, COLUMN_META.host.size])
+  })
+
   it('changes nothing when everything fits', () => {
     const fit = fitFlowColumns(columns(), { available: 1800, hasTags: true })
 

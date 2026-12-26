@@ -5,6 +5,8 @@
  * This decides what is actually drawn, without changing that layout:
  *
  *   - Tags is left out while no listed row has a tag, at any width.
+ *   - Host is no wider than the longest host listed needs, unless the
+ *     user set its width.
  *   - When the columns do not fit, the table gives up room in this
  *     order until they do: Path shrinks to 200px and Host to 140px,
  *     Tags goes, Path then Host shrink to their minimum, then Source,
@@ -28,6 +30,7 @@ export interface FitColumn {
 export interface FitRoom {
   available: number
   hasTags:   boolean
+  host?:     number
 }
 
 export interface FlowFit {
@@ -54,8 +57,8 @@ const STEPS: FitStep[] = [
  * Args:
  *     columns: The columns the user has turned on, in order, with their
  *         remembered widths.
- *     room: The width available to the row in pixels, and whether any
- *         listed row has a tag.
+ *     room: The width available to the row in pixels, whether any
+ *         listed row has a tag, and the width the longest host needs.
  */
 export function fitFlowColumns(columns: FitColumn[], room: FitRoom): FlowFit {
   const hidden = new Set<FlowColumn>()
@@ -65,6 +68,10 @@ export function fitFlowColumns(columns: FitColumn[], room: FitRoom): FlowFit {
 
   if (!room.hasTags) {
     hidden.add('tags')
+  }
+
+  if (room.host !== undefined && sizes.host !== undefined) {
+    sizes.host = Math.min(sizes.host, Math.max(COLUMN_META.host.min, room.host))
   }
 
   const need = (): number => columns.reduce((sum, column) => sum + (hidden.has(column.id) ? 0 : sizes[column.id]!), 0)

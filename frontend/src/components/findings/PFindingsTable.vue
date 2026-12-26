@@ -13,6 +13,7 @@
 
 import { computed, ref, watch } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import PUnfold from '@/components/molecules/PUnfold.vue'
 import PSeverityMark from '@/components/atoms/PSeverityMark.vue'
 import PStatusPill from '@/components/atoms/PStatusPill.vue'
 import PFindingRowMenu from './PFindingRowMenu.vue'
@@ -53,14 +54,15 @@ const whole = ref<Set<string>>(new Set())
 const groups = computed(() => groupFindings(props.findings).map((group) => ({
   ...group,
   origin: sharedOrigin(group),
-  shown:  folded.value.has(group.key) ? [] : shownPlaces(group, whole.value.has(group.key)),
+  open:   !folded.value.has(group.key),
+  shown:  shownPlaces(group, whole.value.has(group.key)),
   long:   shownPlaces(group, false).length < group.findings.length,
 })))
 
 /**
  * The rows on screen in order, which a Shift selection runs over.
  */
-const rows = computed<Finding[]>(() => groups.value.flatMap((group) => group.shown))
+const rows = computed<Finding[]>(() => groups.value.flatMap((group) => (group.open ? group.shown : [])))
 
 function toggled(set: Set<string>, key: string): Set<string> {
   const next = new Set(set)
@@ -86,7 +88,7 @@ watch(() => groups.value.find((group) => group.findings.some((finding) => findin
 <template>
   <div class="p-findings-table">
     <section v-for="group in groups" :key="group.key" class="p-fgroup" :class="{ 'is-one-site': group.origin }" :style="{ '--tone': `var(--sev-${group.severity.toLowerCase()})` }" :aria-label="group.name">
-      <button type="button" class="p-fgroup__head" :aria-expanded="!folded.has(group.key)" @click="folded = toggled(folded, group.key)">
+      <button type="button" class="p-fgroup__head" :aria-expanded="group.open" @click="folded = toggled(folded, group.key)">
         <PSeverityMark :level="group.severity" />
         <h2>{{ group.name }}</h2>
         <span class="p-fgroup__about">{{ about(group.severity, group.cwe) }}</span>
@@ -95,29 +97,31 @@ watch(() => groups.value.find((group) => group.findings.some((finding) => findin
         <PIcon name="chevron-right" :size="12" />
       </button>
 
-      <TransitionGroup v-if="!folded.has(group.key)" name="p-findings-row" tag="div">
-        <PFindingRowMenu v-for="finding in group.shown" :key="finding.id" v-slot="{ onKey }" :finding="finding" :height="40" @open="emit('select', finding)">
-          <button
-            type="button"
-            class="p-findings-table__row"
-            :class="{ 'is-active': finding.id === activeId, 'is-picked': selected.has(finding.id) }"
-            :aria-pressed="selected.size ? selected.has(finding.id) : undefined"
-            :title="finding.title"
-            @click="click(finding, $event)"
-            @keydown="onKey"
-          >
-            <span class="p-findings-table__path">{{ findingPlace(finding).path || '—' }}<small v-if="findingDetail(finding)" class="is-near"> · {{ findingDetail(finding) }}</small></span>
-            <span class="p-findings-table__quiet is-extra">{{ findingDetail(finding) }}</span>
-            <span v-if="!group.origin" class="p-findings-table__quiet is-origin">{{ findingPlace(finding).origin }}</span>
-            <span class="is-status"><PStatusPill :status="finding.status" /></span>
-            <span class="p-findings-table__quiet is-end">{{ shortAge(finding.created_at) }}</span>
-          </button>
-        </PFindingRowMenu>
-      </TransitionGroup>
+      <PUnfold :open="group.open">
+        <TransitionGroup name="p-findings-row" tag="div">
+          <PFindingRowMenu v-for="finding in group.shown" :key="finding.id" v-slot="{ onKey }" :finding="finding" :height="40" @open="emit('select', finding)">
+            <button
+              type="button"
+              class="p-findings-table__row"
+              :class="{ 'is-active': finding.id === activeId, 'is-picked': selected.has(finding.id) }"
+              :aria-pressed="selected.size ? selected.has(finding.id) : undefined"
+              :title="finding.title"
+              @click="click(finding, $event)"
+              @keydown="onKey"
+            >
+              <span class="p-findings-table__path">{{ findingPlace(finding).path || '—' }}<small v-if="findingDetail(finding)" class="is-near"> · {{ findingDetail(finding) }}</small></span>
+              <span class="p-findings-table__quiet is-extra">{{ findingDetail(finding) }}</span>
+              <span v-if="!group.origin" class="p-findings-table__quiet is-origin">{{ findingPlace(finding).origin }}</span>
+              <span class="is-status"><PStatusPill :status="finding.status" /></span>
+              <span class="p-findings-table__quiet is-end">{{ shortAge(finding.created_at) }}</span>
+            </button>
+          </PFindingRowMenu>
+        </TransitionGroup>
 
-      <button v-if="group.long && !folded.has(group.key)" type="button" class="p-fgroup__more" :aria-expanded="whole.has(group.key)" @click="whole = toggled(whole, group.key)">
-        {{ whole.has(group.key) ? t('findings.list.fewer') : tn('findings.list.more', group.findings.length - group.shown.length) }}
-      </button>
+        <button v-if="group.long" type="button" class="p-fgroup__more" :aria-expanded="whole.has(group.key)" @click="whole = toggled(whole, group.key)">
+          {{ whole.has(group.key) ? t('findings.list.fewer') : tn('findings.list.more', group.findings.length - group.shown.length) }}
+        </button>
+      </PUnfold>
     </section>
   </div>
 </template>
@@ -203,7 +207,7 @@ watch(() => groups.value.find((group) => group.findings.some((finding) => findin
 
 .p-fgroup__head svg:last-child {
   flex-shrink: 0;
-  transition: transform var(--dur-fast) var(--ease);
+  transition: transform var(--dur) var(--ease-out);
 }
 
 .p-fgroup__head[aria-expanded='true'] svg:last-child {

@@ -93,12 +93,12 @@ const pulse = useWorkspacePulse()
   display: flex;
   flex-direction: column;
   gap: 28px;
-  padding: 40px 48px 64px;
+  padding: var(--page-top) 48px 64px;
 }
 
 .p-workspace > * {
   width: 100%;
-  max-width: 860px;
+  max-width: var(--page-text);
   margin-inline: auto;
 }
 

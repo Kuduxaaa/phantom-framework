@@ -176,6 +176,10 @@ migrations by itself; see the [release process](./releases.md).
 - **A long group of findings no longer pushes the rest off the screen.** Findings and a target show the first five places of a weakness and the rest on request. A heading carries the colour of its severity, and names the site once when every place is on it.
 - **Targets lists the riskiest first**, and shows open findings as one bar with their total. The counts could run over the next column before.
 - **Overview is in the sidebar itself**, not behind More. It shows open findings by severity and the worst weaknesses instead of single findings, and joins repeated failed scans of one address into one line.
+- **Discovered lists assets by site.** Each host and port is named once with everything found on it below, folds, and shows its first ten rows.
+- **The scan map shows where the findings are**: each page carries their number in the colour of the worst, and those pages come first. Without research ideas the map is compact and can be read in a narrow window.
+- **Proxy History gives Path more room.** Host takes only what its longest name needs, and the query is quieter than the path.
+- **Pages share one heading size and two widths**, and groups open and close smoothly.
 - **A signature's check count includes the ones inside each request.** The Signatures editor footer counted only matchers written at the top level, so a signature that keeps its matchers inside a request — as most do — read "0 matchers" while plainly having them. It now counts the matchers wherever they sit.
 - **Saving a renamed signature names the new name.** The success toast showed the name the signature had before the edit; it now names the one you saved.
 - **Exports say they mask known credentials, not every secret.** A report or note export masks the credentials Phantom recognises — captured authorization, cookies, tokens and named secret fields — but it cannot catch a secret you typed into a finding's own text. The export notice and menu now say "known credentials masked" and warn that a secret you typed may not be caught, instead of implying everything is scrubbed.

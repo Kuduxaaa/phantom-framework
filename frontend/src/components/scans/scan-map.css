@@ -236,6 +236,21 @@
   color: var(--sev-low);
 }
 
+.p-scan-map__page b {
+  flex-shrink: 0;
+  min-width: 20px;
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tone) 16%, transparent);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--tone);
+}
+
 .p-scan-map__page.is-plain {
   border-color: var(--line);
   background: var(--surface);

@@ -166,7 +166,7 @@ onBeforeUnmount(() => {
           <button v-if="!full" type="button" class="p-live__full" @click="ownWindow">{{ t('scans.live.window') }}</button>
           <button ref="fullButton" type="button" class="p-live__full" @click="setFull(!full)">{{ t(full ? 'scans.live.exitFull' : 'scans.live.full') }}</button>
         </h3>
-        <PScanMap :tree="tree" :research="research" :live="live" :at="at" :picked="picked" :fill="full" @pick="pick" @idea="emit('research')" />
+        <PScanMap :scan-id="scanId" :tree="tree" :research="research" :live="live" :at="at" :picked="picked" :fill="full" @pick="pick" @idea="emit('research')" />
       </section>
     </Teleport>
   </section>

@@ -5,7 +5,8 @@
  * line to the page the last request went to, and to the idea being
  * tested, moves. Pointing at something lights its whole path until the
  * pointer leaves it; a page
- * narrows the requests, an idea opens the research. It opens
+ * narrows the requests, an idea opens the research. A page with findings
+ * carries their number in the colour of the worst. It opens
  * with everything in view: as tall as what it shows, or with `fill` scaled
  * to the room it is given. From there it is a canvas to zoom and drag.
  */
@@ -15,11 +16,16 @@ import type { ScanResearch } from '@/api/researchTypes'
 import PIcon from '@/components/atoms/PIcon.vue'
 import { useCanvasCamera } from '@/composables/useCanvasCamera'
 import { t, tn } from '@/i18n'
+import { useFindingsStore } from '@/stores/findings'
+import { useScansStore } from '@/stores/scans'
+import { scanFindings } from '@/utils/scanFindings'
 import { CLOSEST, FARTHEST } from '@/utils/camera'
 import { scanMap } from '@/utils/scanMap'
+import type { Severity } from '@/types'
 import type { SiteNode } from '@/utils/scanSite'
 
 interface Props {
+  scanId:   number
   tree:     SiteNode[]
   research: ScanResearch | null
   at:       string | null
@@ -50,6 +56,10 @@ const NARROWEST = 470
 
 const LARGEST = 1.4
 
+const WITH_IDEAS = 1000
+
+const WITHOUT_IDEAS = 640
+
 const box = ref<HTMLElement | null>(null)
 const size = ref<{ width: number; height: number }>({ width: 820, height: 420 })
 const pointer = ref<string | null>(null)
@@ -58,11 +68,20 @@ const { camera, dragging, easing, home, zoomIn, zoomOut, fit } = useCanvasCamera
 
 watch(() => props.fill, fit)
 
-const map = computed(() => scanMap(props.tree, props.research?.hypotheses ?? [], props.research?.steps ?? [], props.live))
+const scans = useScansStore()
+const findings = useFindingsStore()
+
+const found = computed(() => {
+  const scan = scans.items.find((item) => item.id === props.scanId)
+
+  return scan ? scanFindings(scan, findings.items) : []
+})
+
+const map = computed(() => scanMap(props.tree, props.research?.hypotheses ?? [], props.research?.steps ?? [], props.live, found.value))
 
 const needed = computed<number>(() => map.value.height + HEAD + PAD * 2)
 const scale = computed<number>(() => (props.fill
-  ? Math.min(LARGEST, size.value.height / needed.value, size.value.width / 1000)
+  ? Math.min(LARGEST, size.value.height / needed.value, size.value.width / (map.value.ideas.length ? WITH_IDEAS : size.value.width < WITHOUT_IDEAS ? NARROWEST : WITHOUT_IDEAS))
   : Math.min(1, size.value.width / NARROWEST)))
 const width = computed<number>(() => size.value.width / scale.value)
 const height = computed<number>(() => (props.fill ? size.value.height / scale.value : Math.max(SHORTEST, needed.value)))
@@ -70,7 +89,8 @@ const top = computed<number>(() => HEAD + (height.value - HEAD - map.value.heigh
 
 /**
  * Where the columns start and how wide they are. Without ideas the pages
- * take the room; what is left over goes between the columns.
+ * are as wide as the longest of them needs and the whole sits in the
+ * middle; with ideas, what is left over goes between the columns.
  */
 const columns = computed(() => {
   const all = width.value
@@ -78,9 +98,12 @@ const columns = computed(() => {
   const site = wide ? 128 : 92
 
   if (!map.value.ideas.length) {
-    const page = 16 + site + (wide ? 56 : 22)
+    const gap = wide ? 88 : 22
+    const longest = Math.max(0, ...map.value.pages.map((item) => item.name.length + (item.params[0]?.length ?? -2) + 2 + (item.found ? 5 : 0)))
+    const pageWidth = Math.min(520, all - 36 - site - gap, Math.max(220, longest * 7.5 + 36))
+    const start = Math.max(16, (all - site - gap - pageWidth) / 2)
 
-    return { site, page, pageWidth: Math.min(520, all - page - 20), idea: 0, ideaWidth: 0, proof: 0, proofWidth: 0 }
+    return { start, site, page: start + site + gap, pageWidth, idea: 0, ideaWidth: 0, proof: 0, proofWidth: 0 }
   }
 
   const pageWidth = Math.min(260, Math.max(wide ? 156 : 120, all * 0.17))
@@ -90,10 +113,10 @@ const columns = computed(() => {
   const page = 16 + site + gap
   const idea = page + pageWidth + gap
 
-  return { site, page, pageWidth, idea, ideaWidth, proof: wide ? idea + ideaWidth + gap : 0, proofWidth }
+  return { start: 16, site, page, pageWidth, idea, ideaWidth, proof: wide ? idea + ideaWidth + gap : 0, proofWidth }
 })
 
-const hub = computed<number>(() => 16 + columns.value.site / 2)
+const hub = computed<number>(() => columns.value.start + columns.value.site / 2)
 
 function curve(fromX: number, fromY: number, toX: number, toY: number): string {
   const middle = (fromX + toX) / 2
@@ -191,7 +214,7 @@ onBeforeUnmount(() => observer.disconnect())
 
     <div v-else class="p-scan-map__field" :style="{ width: `${width}px`, height: `${height}px`, transform: `translate(${camera.x}px, ${camera.y}px) scale(${scale * camera.k})` }">
       <div class="p-scan-map__heads" aria-hidden="true">
-        <span :style="{ left: '16px', width: `${columns.site}px`, textAlign: 'center' }">{{ t('scans.live.site') }}</span>
+        <span :style="{ left: `${columns.start}px`, width: `${columns.site}px`, textAlign: 'center' }">{{ t('scans.live.site') }}</span>
         <span :style="{ left: `${columns.page}px` }">{{ t('scans.live.pages') }}</span>
         <span v-if="columns.idea" :style="{ left: `${columns.idea}px` }">{{ t('scans.live.ideas') }}</span>
         <span v-if="columns.proof" :style="{ left: `${columns.proof}px` }">{{ t('scans.live.proof') }}</span>
@@ -204,7 +227,7 @@ onBeforeUnmount(() => observer.disconnect())
         </g>
       </svg>
 
-      <div v-for="site in map.sites" :key="site.key" class="p-scan-map__site" :class="{ 'is-dim': dim(site.key), 'is-live': live }" :style="{ width: `${columns.site}px`, transform: `translate(16px, ${top + site.y - 22}px)` }">
+      <div v-for="site in map.sites" :key="site.key" class="p-scan-map__site" :class="{ 'is-dim': dim(site.key), 'is-live': live }" :style="{ width: `${columns.site}px`, transform: `translate(${columns.start}px, ${top + site.y - 22}px)` }">
         <i><PIcon name="globe" :size="19" /></i>
         <span :title="site.name">{{ site.name }}</span>
       </div>
@@ -214,7 +237,7 @@ onBeforeUnmount(() => observer.disconnect())
         :key="page.key"
         type="button"
         class="p-scan-map__page"
-        :class="{ 'is-dim': dim(page.key), 'is-at': at === page.key, 'is-picked': picked === page.key, 'is-plain': !page.ideas && !page.params.length }"
+        :class="{ 'is-dim': dim(page.key), 'is-at': at === page.key, 'is-picked': picked === page.key, 'is-plain': !page.ideas && !page.params.length && !page.found }"
         :style="place(columns.page, page.y, columns.pageWidth)"
         :aria-pressed="picked === page.key"
         :title="page.name"
@@ -226,6 +249,7 @@ onBeforeUnmount(() => observer.disconnect())
       >
         <span>{{ page.name }}</span>
         <small v-if="page.params.length" :title="page.params.join(', ')">?{{ page.params[0] }}<template v-if="page.params.length > 1"> +{{ page.params.length - 1 }}</template></small>
+        <b v-if="page.found" :style="{ '--tone': `var(--sev-${page.found.worst.toLowerCase()})` }" :title="tn('scans.page.found', page.found.count)">{{ page.found.count }}<span class="sr-only"> {{ t(`menus.enums.${page.found.worst.toLowerCase() as Lowercase<Severity>}`) }}</span></b>
       </button>
 
       <p v-if="map.hidden" class="p-scan-map__rest" :class="{ 'is-dim': dim('hidden'), 'is-at': lit }" :style="place(columns.page, map.hidden.y, columns.pageWidth)">{{ tn('scans.live.morePages', map.hidden.keys.length) }}</p>

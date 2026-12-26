@@ -177,6 +177,14 @@ defineExpose({ edit })
   white-space: pre;
 }
 
+.p-payrow:not(:hover, .is-selected) .p-payrow__source.is-import {
+  opacity: 0;
+}
+
+.p-payrow__source {
+  transition: opacity var(--dur-fast) var(--ease);
+}
+
 .p-payrow__copy {
   flex-shrink: 0;
   display: inline-flex;

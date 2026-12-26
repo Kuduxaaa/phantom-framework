@@ -159,7 +159,7 @@ async function deleteTag(): Promise<void> {
 .p-tag-hero__name,
 .p-tag-hero__input {
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: var(--title);
   font-weight: 500;
   letter-spacing: -0.02em;
   color: inherit;

@@ -115,7 +115,7 @@ onMounted(() => attempt(bounty.load))
 
 <style scoped>
 .p-programs {
-  --page-width: 1080px;
+  --page-width: var(--page-list);
 }
 
 .p-programs__broken {

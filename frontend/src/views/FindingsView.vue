@@ -250,7 +250,6 @@ function record(): void {
 
 <style scoped>
 .p-findings {
-  --page-width: 1240px;
   min-width: 0;
 }
 

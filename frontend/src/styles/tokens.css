@@ -60,4 +60,10 @@
   --dur-fast: 120ms;
   --dur: 180ms;
   --dur-slow: 260ms;
+  --dur-long: 480ms;
+
+  --title: 24px;
+  --page-top: 32px;
+  --page-list: 1180px;
+  --page-text: 860px;
 }

@@ -109,7 +109,7 @@ function live(name = 'main'): void {
 
 <style scoped>
 .p-bview {
-  --page-width: 860px;
+  --page-width: var(--page-text);
 }
 
 .p-bview__closed {

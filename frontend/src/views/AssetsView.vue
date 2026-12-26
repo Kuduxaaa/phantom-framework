@@ -2,7 +2,7 @@
 /**
  * Assets: everything the workspace's research has seen (hosts, services,
  * endpoints, technologies), built from the proxy, scans, findings,
- * targets and imports. The sidebar picks a type; the page has search, a
+ * targets and imports, listed by site. The sidebar picks a type; the page has search, a
  * filter menu (review, scope, order) and Discover, which looks for more.
  * Research recorded since the last visit is read in when the page opens.
  * Ctrl/Shift selection reviews many at once; the inspector is on the
@@ -323,6 +323,8 @@ function run(asset: AssetSummary, action: AssetAction): void {
               :open-id="assets.openId"
               :selected="picked.ids"
               :typed="type === 'all'"
+              :grouped="type === 'all' || type === 'endpoint' || type === 'parameter'"
+              :partial="assets.next !== null"
               @open="(asset) => attempt(() => assets.open(asset.id))"
               @pick="(asset, order, shift) => (picked = clicked(picked, asset.id, order, shift))"
               @action="run"

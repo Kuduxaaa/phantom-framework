@@ -20,6 +20,14 @@ describe('scanMap', () => {
     expect(map.ideas.find((item) => item.id === 2)).toMatchObject({ page: 'a.test', tone: 'idea' })
   })
 
+  it('puts pages with findings before plain ones, with the worst of them', () => {
+    const at = (severity: string) => ({ affected_url: 'http://a.test/about?x=1', severity }) as never
+    const map = scanMap(siteTree(PAGES), [], [], false, [at('LOW'), at('HIGH')])
+
+    expect(map.pages[0]).toMatchObject({ name: '/about', found: { count: 2, worst: 'HIGH' } })
+    expect(map.pages[1]!.found).toBeNull()
+  })
+
   it('never puts two things of a column in the same place', () => {
     const items = [1, 2, 3, 4].map((id) => idea(id, id < 4 ? 'http://a.test/zebra.php' : 'http://a.test/about'))
     const map = scanMap(siteTree(PAGES), items, [], true)

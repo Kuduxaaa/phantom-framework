@@ -15,7 +15,7 @@ import {
 } from '@tanstack/vue-table'
 import { useFlowTablePrefs, type FlowColumn } from '@/composables/useFlowTablePrefs'
 import type { ProxyEntry } from '@/types'
-import { COLUMN_META, FLOW_ACCESSORS } from '@/utils/flowColumns'
+import { COLUMN_META, FLOW_ACCESSORS, hostLabel } from '@/utils/flowColumns'
 import { fitFlowColumns } from '@/utils/flowFit'
 
 const columns: ColumnDef<ProxyEntry>[] = (Object.keys(COLUMN_META) as FlowColumn[]).map((id) => ({
@@ -83,9 +83,17 @@ export function useFlowTable(data: () => ProxyEntry[], available: () => number) 
 
   const hasTags = computed<boolean>(() => data().some((row) => row.tag_ids.length > 0))
 
+  /**
+   * The room the longest host listed needs, with its lock and the padding
+   * of the cell; nothing once the user has set the width.
+   */
+  const host = computed<number | undefined>(() => (prefs.sizing.value.host === undefined
+    ? Math.ceil(data().reduce((longest, row) => Math.max(longest, hostLabel(row).length), 0) * 7.4) + 34
+    : undefined))
+
   const fit = computed(() => fitFlowColumns(
     wanted.value.map((column) => ({ id: column.id as FlowColumn, size: column.getSize() })),
-    { available: available(), hasTags: hasTags.value },
+    { available: available(), hasTags: hasTags.value, host: host.value },
   ))
 
   const visibleColumns = computed(() => wanted.value.filter((column) => !fit.value.hidden.has(column.id as FlowColumn)))

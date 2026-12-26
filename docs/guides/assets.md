@@ -496,6 +496,9 @@ asset's `links.notes`.
   holds **Read new research** (reads what was recorded since the last
   sync and says how many assets it added), Import…, Look up in public
   records…, Discover on a schedule… and Export.
+- **Sites**: all assets, endpoints and parameters are listed under the
+  host and port they belong to. A site folds, and a long one shows its
+  first ten rows until you ask for the rest.
 - **Rows**: asset, type, seen by, findings and last seen. A click opens the inspector; Ctrl/Cmd+click and Shift+click select
   rows, and Accept or Ignore applies to the whole selection.
 - **Row menu** (right click, or Shift+F10): open, accept, ignore, back to

@@ -110,11 +110,11 @@ function rowKey(event: KeyboardEvent, workflow: Workflow): void {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 56px 40px 80px;
+  padding: var(--page-top) 40px 80px;
 }
 
 .p-wfh > * {
-  max-width: 760px;
+  max-width: var(--page-text);
   margin-inline: auto;
 }
 
@@ -129,7 +129,7 @@ function rowKey(event: KeyboardEvent, workflow: Workflow): void {
 .p-wfh h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 26px;
+  font-size: var(--title);
   font-weight: 500;
   letter-spacing: -0.02em;
 }

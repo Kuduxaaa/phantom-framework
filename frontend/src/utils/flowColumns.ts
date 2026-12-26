@@ -21,11 +21,18 @@ export const COLUMN_META: Record<FlowColumn, FlowColumnMeta> = {
   host:     { label: 'Host',     size: 200, min: 100 },
   path:     { label: 'Path',     size: 320, min: 140 },
   status:   { label: 'Status',   size: 72,  min: 56 },
-  mime:     { label: 'Type',     size: 110, min: 64 },
+  mime:     { label: 'Type',     size: 84,  min: 64 },
   size:     { label: 'Size',     size: 80,  min: 56, align: 'end' },
   duration: { label: 'Time',     size: 80,  min: 56, align: 'end' },
   source:   { label: 'Source',   size: 80,  min: 60 },
   time:     { label: 'Captured', size: 96,  min: 72 },
+}
+
+/**
+ * The host of a request, with its port unless it is a usual one.
+ */
+export function hostLabel(row: Pick<ProxyEntry, 'host' | 'port'>): string {
+  return [80, 443].includes(row.port) ? row.host : `${row.host}:${row.port}`
 }
 
 /**

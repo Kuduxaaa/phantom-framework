@@ -7,6 +7,7 @@
 
 import { computed, ref } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import PUnfold from '@/components/molecules/PUnfold.vue'
 import PSeverityMark from '@/components/atoms/PSeverityMark.vue'
 import { tn } from '@/i18n'
 import type { Finding } from '@/types'
@@ -54,20 +55,22 @@ function click(group: FindingGroup): void {
         <PIcon v-if="group.findings.length > 1" name="chevron-right" :size="12" class="p-fgroups__fold" />
       </button>
 
-      <ol v-if="unfolded.has(group.key)" class="p-fgroups__places">
-        <li v-for="finding in shownPlaces(group, whole.has(group.key))" :key="finding.id">
-          <button type="button" class="p-line" @click="emit('open', finding.id)">
-            <span class="p-line__text p-fgroups__path">{{ findingPlace(finding).path }}</span>
-            <span class="p-line__meta is-extra">{{ findingDetail(finding) }}</span>
-            <span class="p-line__meta">{{ findingPlace(finding).origin }}</span>
-          </button>
-        </li>
-        <li v-if="shownPlaces(group, whole.has(group.key)).length < group.findings.length">
-          <button type="button" class="p-line p-fgroups__more" @click="whole = new Set(whole).add(group.key)">
-            {{ tn('findings.list.more', group.findings.length - shownPlaces(group, false).length) }}
-          </button>
-        </li>
-      </ol>
+      <PUnfold :open="unfolded.has(group.key)">
+        <ol class="p-fgroups__places">
+          <li v-for="finding in shownPlaces(group, whole.has(group.key))" :key="finding.id">
+            <button type="button" class="p-line" @click="emit('open', finding.id)">
+              <span class="p-line__text p-fgroups__path">{{ findingPlace(finding).path }}</span>
+              <span class="p-line__meta is-extra">{{ findingDetail(finding) }}</span>
+              <span class="p-line__meta">{{ findingPlace(finding).origin }}</span>
+            </button>
+          </li>
+          <li v-if="shownPlaces(group, whole.has(group.key)).length < group.findings.length">
+            <button type="button" class="p-line p-fgroups__more" @click="whole = new Set(whole).add(group.key)">
+              {{ tn('findings.list.more', group.findings.length - shownPlaces(group, false).length) }}
+            </button>
+          </li>
+        </ol>
+      </PUnfold>
     </li>
   </ol>
 </template>

@@ -95,7 +95,8 @@ right side stays free for the agent panel.
   1,100 px, the detail is shown below even if Beside was chosen. The
   choice is kept, and the menu says so.
 - **Columns fit the table:** Tags is left out while no listed request
-  has a tag. When the table is narrow, Path and Host shrink first, then
+  has a tag, and Host is no wider than its longest name needs, so Path
+  gets the rest. When the table is narrow, Path and Host shrink first, then
   Tags, Source, Captured at and Type are left out; Status, Size and Time
   always stay visible. The saved column layout is not changed, so a
   wider table shows it again.

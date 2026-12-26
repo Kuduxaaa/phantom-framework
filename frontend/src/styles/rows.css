@@ -8,6 +8,18 @@
  * known about the object of the page, a name and a value to a line.
  */
 
+/* A bar of parts grows from its start when it first shows. */
+.p-grow {
+  transform-origin: 0 50%;
+  animation: p-grow var(--dur-long) var(--ease-out) backwards;
+}
+
+@keyframes p-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 .p-block__head {
   display: flex;
   align-items: center;
