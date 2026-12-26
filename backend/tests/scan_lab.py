@@ -151,7 +151,9 @@ def serving(lab: Lab, handler: Callable[[Lab, web.Request], web.Response]) -> It
         if request.body_exists:
             request[BODY_TEXT] = await request.text()
 
-        return handler(lab, request)
+        response = handler(lab, request)
+
+        return await response if asyncio.iscoroutine(response) else response
 
     async def start() -> None:
         app = web.Application()

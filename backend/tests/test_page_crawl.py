@@ -73,8 +73,8 @@ def test_a_scan_finds_what_only_the_browser_sees(headless) -> None:  # noqa: F81
         summary = done['result_summary']['crawler']
 
         assert done['status'] == 'completed' and summary['browser_pages'] >= 3, done
-        assert summary['parameters'] == 1, summary
-        assert summary['input_points'] == 3
+        assert summary['parameters'] == 2, summary
+        assert summary['input_points'] == 4
         assert summary['form_inventory'] == [{'method': 'POST', 'path': '/settings/save', 'inputs': ['bio', 'name']}]
         assert all(not path.startswith('/settings/save') for _method, path in App.seen)
         assert not any(method == 'POST' for method, _path in App.seen), App.seen

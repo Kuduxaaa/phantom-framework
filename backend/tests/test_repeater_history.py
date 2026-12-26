@@ -142,7 +142,7 @@ def test_deleting_pruning_and_clearing_flows_keeps_sends(client: TestClient, wor
 
     assert [send.flow_id for send in rows] == [None, None, None]
     assert all(send.raw == tab['raw'] for send in rows) and stored_tab(client, tab['id']).raw == tab['raw']
-    assert client.get(f'{tabs_url()}/{tab["id"]}/sends/{sent[0]["id"]}').json()['status_code'] == 200
+    assert client.get(f'{tabs_url()}/{tab["id"]}/sends/{sent[0]["id"]}').json()['raw'] == tab['raw']
 
 
 def test_deleting_a_tab_removes_its_sends(client: TestClient, workspace: dict) -> None:

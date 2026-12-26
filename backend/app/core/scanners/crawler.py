@@ -420,7 +420,8 @@ class Crawler:
         """
         Record identifier-like path segments as injection points: a value a
         REST route is likely to put straight into a query, like the `42` in
-        `/product/42` or a hash or UUID in `/orders/<id>`.
+        `/product/42` or a hash or UUID in `/orders/<id>`. One route is one
+        point, however many of its values the site links to.
         """
 
         parsed = urlparse(url)
@@ -430,13 +431,13 @@ class Crawler:
             if not self._looks_like_id(segment):
                 continue
 
-            key = ('path', parsed.path, index)
+            template = '/'.join('{{payload}}' if position == index else part for position, part in enumerate(segments))
+            key = ('path', template, index)
 
             if key in self._seen_params:
                 continue
 
             self._seen_params.add(key)
-            template = '/'.join('{{payload}}' if position == index else part for position, part in enumerate(segments))
             self._path_points.append({'method': 'GET', 'template': template, 'parameter': f'path{index}', 'value': segment})
 
     def _ingest_api(self, document: Dict[str, Any]) -> None:

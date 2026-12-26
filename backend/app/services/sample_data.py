@@ -27,7 +27,7 @@ HOST = 'lab.localhost'
 FINDINGS = (
     {
         'title':        'SQL injection in the login form',
-        'severity':     'high',
+        'severity':     'critical',
         'cwe_id':       'CWE-89',
         'cvss_vector':  'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N',
         'affected_url': 'http://lab.localhost/login',

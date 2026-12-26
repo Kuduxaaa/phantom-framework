@@ -18,7 +18,7 @@ def test_the_sample_data_is_complete_and_made_once(client: TestClient) -> None:
     notes = client.get(f'{base}/notes').json()['items']
     reports = client.get(f'{base}/reports').json()
 
-    assert [item['severity'] for item in findings] == ['high', 'medium', 'low']
+    assert [item['severity'] for item in findings] == ['critical', 'medium', 'low']
     assert findings[0]['standards'][0]['id'] == 'A03:2021' and findings[0]['cvss_score']
     assert notes[0]['title'] == 'Start here: the sample lab'
     assert reports[0]['title'] == 'Sample report: SQL injection'

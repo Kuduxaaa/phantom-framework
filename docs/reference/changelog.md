@@ -40,6 +40,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- A route with an identifier in its path (`/orders/1`, `/orders/2`) is now tested once, not once for every value the site links to.
 - The built-in checks share one stage on the scan page, which names the one at work and how many ran, so stage names are readable again; the setup of a scan lists them by name instead of `ssti` or `traversal`.
 - The list of refused hosts now holds only hosts the site led to. Hosts a check named itself, as a redirect or SSRF test does, and malformed ones are left out.
 - The site of a scan no longer lists the test values of the built-in checks (`/user/7 AND 1=1`) as pages.
