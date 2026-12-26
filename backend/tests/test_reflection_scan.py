@@ -28,7 +28,7 @@ def test_the_marker_is_unique_and_benign() -> None:
 def test_each_found_parameter_is_probed_once() -> None:
     points = probe_points(
         ['/search?q={{payload}}', '/search?q={{payload}}', '/item?id={{payload}}'],
-        [{'method': 'POST', 'action': '/login', 'fields': ['user', 'pass']}, {'method': 'GET', 'action': '/f', 'fields': ['term']}],
+        [{'method': 'POST', 'path': '/login', 'inputs': ['user', 'pass']}, {'method': 'GET', 'path': '/f', 'inputs': ['term']}],
         'http://shop.test',
         'PROBE',
     )

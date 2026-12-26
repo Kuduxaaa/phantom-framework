@@ -40,6 +40,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- **The injection engines now test the forms the crawl found.** They read a form's fields under the name the crawler records them by, so reflected-input, SQL injection, open-redirect, template-injection and path-traversal checks reach every form parameter, not only query-string parameters. Pages whose inputs are a POST or GET form (a search box, a login, a comment field) were being skipped.
 - The Scans list and the top of a scan (status, actions, tabs, outcome and severity counts) are translated in the Russian interface.
 - The stages of a scan are translated in the Russian interface, and the SQL injection check has one name everywhere.
 - On a narrow screen the Findings list says which cookie or detail a row is about.

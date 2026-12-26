@@ -144,7 +144,7 @@ def plan(endpoints: Any, forms: Any, base_url: str, values: Dict[Tuple[str, str,
 
     Args:
         endpoints: Injection paths like `/search?q={{payload}}`.
-        forms: Form inventory entries `{method, action, fields}`.
+        forms: Form inventory entries `{method, path, inputs}`.
         base_url: Address the scan starts from, for host and scheme.
         values: `(method, path, parameter)` to the value the crawl saw.
         limit: Most parameters to test.

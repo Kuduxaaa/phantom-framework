@@ -49,7 +49,7 @@ def probe_points(endpoints: Iterable[str], forms: Iterable[Dict[str, Any]], base
 
     Args:
         endpoints: Injection paths like `/search?q={{payload}}`.
-        forms: Form inventory entries `{method, action, fields}`.
+        forms: Form inventory entries `{method, path, inputs}`.
         base_url: Address the scan starts from, for the host and scheme.
         probe: The marker to place in the parameter under test.
 
@@ -78,9 +78,9 @@ def probe_points(endpoints: Iterable[str], forms: Iterable[Dict[str, Any]], base
             add('GET', urlunsplit(('', '', parts.path, query, '')), None, target)
 
     for form in forms or []:
-        fields = [str(name) for name in (form.get('fields') or []) if name]
+        fields = [str(name) for name in (form.get('inputs') or form.get('fields') or []) if name]
         method = str(form.get('method') or 'GET').upper()
-        action = str(form.get('action') or form.get('path') or '/')
+        action = str(form.get('path') or form.get('action') or '/')
 
         for name in fields:
             body = urlencode([(field, probe if field == name else 'test') for field in fields])
