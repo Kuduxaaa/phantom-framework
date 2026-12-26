@@ -8,11 +8,13 @@
  * an environment cannot use an account).
  * Resets whenever the form opens and then fills in the saved scan
  * defaults (Settings › Scans), with the engines of the scan being run
- * again when there is one; backend refusals (an
+ * again when there is one. A form that was left without starting or
+ * cancelling (to connect a model, say) comes back as it was, until the page
+ * is reloaded; backend refusals (an
  * out-of-scope start URL, for instance) are kept as an inline error.
  */
 
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch, type Ref } from 'vue'
 import { useRouter } from 'vue-router'
 import type { EngineInfo, Severity } from '@/api/types'
 import { environmentsApi, proxyApi, scansApi, scopeApi, sessionProfilesApi } from '@/api/resources'
@@ -42,6 +44,9 @@ interface NewScanProps {
   url?:      string
   engines?:  string[]
 }
+
+/** The form that was left unfinished, and what it was opened for. */
+let draft: { about: string; values: unknown[] } | null = null
 
 export function useNewScanForm(props: NewScanProps, close: () => void) {
   const scans = useScansStore()
@@ -302,17 +307,24 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
 
   /**
    * Access control is on but no account is saved to replay requests as, so
-   * that stage will not run. The form warns and points to where accounts
-   * are added.
+   * that stage will not run. The form warns and offers to add one.
    */
   const noAccounts = computed<boolean>(() => access.value && accounts.value.length === 0)
 
   /**
-   * Leave the form for the Access check tool, where accounts are added.
+   * Take up an account just added in the form; the scan signs in as it
+   * unless an account was already chosen.
    */
-  function goAddAccounts(): void {
-    close()
-    void router.push({ path: '/proxy', query: { tool: 'access' } })
+  async function onAccountAdded(): Promise<void> {
+    const known = new Set(accounts.value.map((item) => item.id))
+
+    await loadAccounts()
+
+    const added = accounts.value.find((item) => !known.has(item.id))
+
+    if (added && !account.value && !environment.value) {
+      account.value = String(added.id)
+    }
   }
 
   /**
@@ -331,14 +343,17 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
   }
 
   /**
-   * Restore defaults and fill in the requested target's address.
+   * Restore defaults and fill in the requested target's address, or what
+   * was left unfinished.
    */
-  function reset(): void {
+  function reset(left: unknown[] | null): void {
     const preferred = props.targetId === undefined ? undefined : targets.byId(props.targetId)
 
     url.value = ''
 
-    if (props.url) {
+    if (left) {
+      url.value = String(left[0])
+    } else if (props.url) {
       url.value = props.url
     } else {
       void suggestUrl(preferred && !preferred.is_wildcard ? preferred : undefined)
@@ -356,15 +371,61 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     account.value = ''
     void loadEnvironments()
     void loadAccounts()
-    void loadDefaults()
+    void loadDefaults().then(() => {
+      if (left && props.open) {
+        restore(left)
+      }
+    })
     void research.load()
   }
 
-  watch(() => props.open, (open) => {
-      if (open) {
-        reset()
-      }
-    }, { immediate: true })
+  const typed: Ref<unknown>[] = [url, headers, account, environment, selectedEngines, severities, tags, depth, maxPages, rate, followRedirects, recordHistory, access, requests, minutes, tokens, unattendedChoice, runScripts]
+
+  const about = (): string => JSON.stringify([props.targetId, props.url, props.engines])
+
+  let finished = false
+
+  /**
+   * Put an unfinished form back, once the defaults are in.
+   */
+  function restore(values: unknown[]): void {
+    typed.forEach((field, index) => {
+      field.value = values[index]
+    })
+  }
+
+  function open(): void {
+    const left = draft?.about === about() ? draft.values : null
+
+    finished = false
+    reset(left)
+  }
+
+  /**
+   * Close the form and forget what was typed.
+   */
+  function cancel(): void {
+    finished = true
+    close()
+  }
+
+  function leave(): void {
+    draft = !finished && (host.value || headers.value.trim()) ? { about: about(), values: typed.map((field) => field.value) } : null
+  }
+
+  watch(() => props.open, (shown, before) => {
+    if (shown) {
+      open()
+    } else if (before) {
+      leave()
+    }
+  }, { immediate: true })
+
+  onBeforeUnmount(() => {
+    if (props.open) {
+      leave()
+    }
+  })
 
   watch(url, () => {
     error.value = ''
@@ -420,7 +481,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
       })
 
       ui.notify(t('scans.create.queued', { id: scan.id, target: target.identifier }))
-      close()
+      cancel()
       await router.push(`/scans/${scan.id}`)
     } catch (failure) {
       error.value = failure instanceof Error ? failure.message : t('scans.create.failed')
@@ -456,12 +517,13 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     account,
     accountOptions,
     noAccounts,
-    goAddAccounts,
+    host,
+    onAccountAdded,
     error,
     scopeProblem,
     submitting,
     canSubmit,
-    close,
+    cancel,
     submit,
   }
 }

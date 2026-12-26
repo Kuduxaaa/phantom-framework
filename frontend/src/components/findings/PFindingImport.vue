@@ -16,6 +16,7 @@ import PSelect from '@/components/atoms/PSelect.vue'
 import PComposer from '@/components/organisms/PComposer.vue'
 import type { FindingImportFormat, FindingImportResult } from '@/api/types'
 import { useTargetsStore } from '@/stores/targets'
+import { formatSize } from '@/utils/captureLimits'
 
 interface Props {
   open: boolean
@@ -143,7 +144,7 @@ async function check(dryRun: boolean): Promise<void> {
 
       <p v-if="packages" class="p-finding-import__note">A lock file, or a zip of the project: finds vulnerable libraries and secrets. Your code stays here; only package names and versions go to OSV.dev.</p>
 
-      <p v-if="archive" class="p-finding-import__archive">{{ archive.name }} <small>{{ (archive.size / 1048576).toFixed(1) }} MB</small></p>
+      <p v-if="archive" class="p-finding-import__archive">{{ archive.name }} <small>{{ formatSize(archive.size) }}</small></p>
 
       <textarea v-else v-model="content" rows="10" spellcheck="false" aria-label="Import text" :placeholder="packages ? 'package-lock.json, composer.lock, poetry.lock, uv.lock, Cargo.lock or requirements.txt' : '{&quot;version&quot;: &quot;2.1.0&quot;, &quot;runs&quot;: [...]}'" @input="preview = null" />
 

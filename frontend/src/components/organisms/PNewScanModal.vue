@@ -12,7 +12,7 @@
  * under the address, where the field is, not at the foot of the dialog.
  * Two-way bound via `v-model:open`.
  */
-import { watch } from 'vue'
+import { ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import PComposer from './PComposer.vue'
 import PFormField from '../atoms/PFormField.vue'
@@ -22,6 +22,7 @@ import PTextarea from '../atoms/PTextarea.vue'
 import PToggle from '../atoms/PToggle.vue'
 import PIcon from '../atoms/PIcon.vue'
 import PButton from '../atoms/PButton.vue'
+import PAccessAddAccount from '@/components/proxy/access/PAccessAddAccount.vue'
 import { useNewScanForm } from '@/composables/useNewScanForm'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { t, tn } from '@/i18n'
@@ -69,17 +70,21 @@ const {
   account,
   accountOptions,
   noAccounts,
-  goAddAccounts,
+  host,
+  onAccountAdded,
   error,
   scopeProblem,
   submitting,
   canSubmit,
+  cancel,
   submit,
 } = useNewScanForm(props, close)
 
 const { choice, loading, models, provider } = research
 
 const workspace = useWorkspaceStore()
+
+const adding = ref<boolean>(false)
 
 const STEPS = { full: 3, standard: 2, quick: 1 } as const
 
@@ -158,7 +163,8 @@ watch([researches, loading], () => {
           <div class="p-new-scan__toggles">
             <label><PToggle v-model="runScripts" :aria-label="t('scans.more.scripts')" /><span>{{ t('scans.more.scripts') }}</span></label>
             <label><PToggle v-model="access" :aria-label="t('scans.more.access')" /><span>{{ t('scans.more.access') }}</span></label>
-            <p v-if="noAccounts">{{ t('scans.more.noAccounts') }} <button type="button" class="p-new-scan__link" @click="goAddAccounts">{{ t('scans.more.addAccount') }}</button></p>
+            <p v-if="access"><template v-if="noAccounts">{{ `${t('scans.more.noAccounts')} ` }}</template><button type="button" class="p-new-scan__link" :aria-expanded="adding" @click="adding = !adding">{{ t('scans.more.addAccount') }}</button></p>
+            <PAccessAddAccount v-if="access && adding" :host="host" @added="adding = false; onAccountAdded()" />
             <label><PToggle v-model="followRedirects" :aria-label="t('scans.more.redirects')" /><span>{{ t('scans.more.redirects') }}</span></label>
             <label><PToggle v-model="recordHistory" :aria-label="t('scans.more.history')" /><span>{{ t('scans.more.history') }}</span></label>
           </div>
@@ -184,7 +190,7 @@ watch([researches, loading], () => {
       <p v-if="asksToShare && provider" class="p-new-scan__share">
         {{ t('scans.share.text', { provider: provider.display_name }) }}
       </p>
-      <PButton variant="ghost" size="md" @click="close">{{ t('scans.create.cancel') }}</PButton>
+      <PButton variant="ghost" size="md" @click="cancel">{{ t('scans.create.cancel') }}</PButton>
       <PButton variant="accent" size="md" :disabled="!canSubmit" @click="submit">
         {{ submitting ? t('scans.create.starting') : asksToShare ? t('scans.create.agree') : t('scans.create.start') }}
       </PButton>
