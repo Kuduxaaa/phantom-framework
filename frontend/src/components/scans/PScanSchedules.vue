@@ -87,11 +87,14 @@ async function run(action: ScheduleAction, row: ScanSchedule): Promise<void> {
 </template>
 
 <style scoped>
+.p-schedules {
+  margin-top: 28px;
+}
+
 .p-schedules h3 {
-  margin: 0 0 8px;
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--fg-faint);
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 500;
 }
 
 .p-schedules ul {
@@ -108,8 +111,8 @@ async function run(action: ScheduleAction, row: ScanSchedule): Promise<void> {
   align-items: flex-start;
   gap: 10px;
   padding: 12px 14px;
-  border: 1px solid var(--line-soft);
   border-radius: var(--r-3);
+  background: var(--fill-1);
   color: var(--fg-muted);
 }
 

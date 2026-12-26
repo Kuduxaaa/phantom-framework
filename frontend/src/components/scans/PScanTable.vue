@@ -2,18 +2,21 @@
 /**
  * The earlier scans as a run history, newest first: how each ended (or
  * how far it is) and where it began, what it found as a bar measured
- * against the run that found most, and when it ran and for how long. A row
+ * against the run that found most, or why there is nothing, and when it
+ * ran and for how long. A row
  * opens the scan; right click opens its menu (`PScanRowMenu`).
  */
 
 import { computed } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import type { IconName } from '@/components/icons/icon-paths'
 import PRunningPulse from '@/components/atoms/PRunningPulse.vue'
 import PSeverityMix from '@/components/molecules/PSeverityMix.vue'
 import PScanRowMenu from './PScanRowMenu.vue'
 import { LIVE } from '@/composables/useScanView'
 import { useFindingsStore } from '@/stores/findings'
 import { useScansStore } from '@/stores/scans'
+import { t } from '@/i18n'
 import type { Finding, ScanRecord } from '@/types'
 import { severityMix } from '@/utils/findingGroups'
 import { scanFindings } from '@/utils/scanFindings'
@@ -44,10 +47,16 @@ function percent(id: number): number {
   return Math.round(stagePercent(Object.entries(store.progress[id] ?? {}).map(([name, stage]) => ({ name, ...stage }))))
 }
 
-function said({ scan, live }: Row): string {
+const TONES: Partial<Record<IconName, string>> = { check: 'is-ok', dot: 'is-limited' }
+
+function tone({ scan, live }: Row): string {
+  return live ? '' : scan.status === 'FAILED' ? 'is-failed' : (TONES[scanIcon(scan)] ?? '')
+}
+
+function said({ scan, live, found }: Row): string {
   const status = scan.status.charAt(0) + scan.status.slice(1).toLowerCase()
 
-  return [`#${scan.id}`, enginesText(scan.engines), live && percent(scan.id) ? `${status}, ${percent(scan.id)}%` : scan.status === 'COMPLETED' ? '' : status].filter(Boolean).join(' · ')
+  return [`#${scan.id}`, enginesText(scan.engines), live && percent(scan.id) ? `${status}, ${percent(scan.id)}%` : scan.status === 'COMPLETED' || (!live && !found.length) ? '' : status].filter(Boolean).join(' · ')
 }
 </script>
 
@@ -56,7 +65,7 @@ function said({ scan, live }: Row): string {
     <PScanRowMenu v-for="row in rows" :key="row.scan.id" v-slot="{ onKey }" :scan="row.scan" :height="68" @open="emit('open', row.scan.id)">
       <button type="button" class="p-stable__row" :title="row.scan.error_message ?? undefined" @click="emit('open', row.scan.id)" @keydown="onKey">
         <span class="p-stable__run">
-          <span class="p-stable__state" :class="`is-${row.scan.status.toLowerCase()}`">
+          <span class="p-stable__state" :class="tone(row)">
             <PRunningPulse v-if="row.live" :paused="row.scan.status !== 'RUNNING'" />
             <PIcon v-else :name="scanIcon(row.scan)" :size="12" />
           </span>
@@ -75,10 +84,7 @@ function said({ scan, live }: Row): string {
             </span>
             <PSeverityMix :findings="row.found" />
           </template>
-          <template v-else>
-            <span class="p-stable__track" aria-hidden="true" />
-            <small>{{ row.live ? 'Nothing yet' : outcomeText(row.scan) }}</small>
-          </template>
+          <small v-else>{{ row.live ? t('scans.page.foundSoon') : outcomeText(row.scan) }}</small>
         </span>
 
         <span class="p-stable__pair is-when">
@@ -93,23 +99,32 @@ function said({ scan, live }: Row): string {
 <style scoped>
 .p-stable {
   container-type: inline-size;
-  overflow: hidden;
-  border-radius: var(--r-4);
-  box-shadow: inset 0 0 0 1px var(--line);
+  margin-inline: -12px;
 }
 
 .p-stable > * + * {
-  border-top: 1px solid var(--line-soft);
+  position: relative;
+}
+
+.p-stable > * + *::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 12px;
+  left: 12px;
+  height: 1px;
+  background: var(--line-soft);
 }
 
 .p-stable__row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 110px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr) 100px;
   align-items: center;
   gap: 24px;
   width: 100%;
   min-height: 68px;
-  padding: 0 24px;
+  padding: 0 12px;
+  border-radius: var(--r-3);
   text-align: left;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
@@ -128,23 +143,31 @@ function said({ scan, live }: Row): string {
 .p-stable__run {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   min-width: 0;
 }
 
 .p-stable__state {
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 30px;
+  height: 30px;
   flex-shrink: 0;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-  color: var(--fg-subtle);
+  color: var(--state, var(--fg-subtle));
+  background: color-mix(in srgb, var(--state, var(--fg)) 11%, transparent);
+}
+
+.p-stable__state.is-ok {
+  --state: var(--ok);
+}
+
+.p-stable__state.is-limited {
+  --state: var(--warn);
 }
 
 .p-stable__state.is-failed {
-  color: var(--err);
+  --state: var(--err);
 }
 
 .p-stable__pair {
@@ -178,24 +201,21 @@ function said({ scan, live }: Row): string {
 
 .p-stable__track {
   display: block;
-  height: 4px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--fill-2);
+  height: 5px;
 }
 
 .p-stable__track > span {
   display: flex;
   gap: 2px;
+  min-width: 28px;
   height: 100%;
-  overflow: hidden;
-  border-radius: 999px;
   transition: width var(--dur-slow) var(--ease-out);
 }
 
 .p-stable__track i {
   flex: 1 1 0;
   min-width: 4px;
+  border-radius: 2px;
 }
 
 .is-when {
@@ -206,12 +226,13 @@ function said({ scan, live }: Row): string {
   .p-stable__row {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 12px 16px;
-    padding: 14px 16px;
+    padding: 14px 12px;
   }
 
   .p-stable__found {
     grid-column: 1 / -1;
     grid-row: 2;
+    padding-left: 44px;
   }
 }
 </style>

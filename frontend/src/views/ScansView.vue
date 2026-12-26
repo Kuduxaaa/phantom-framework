@@ -101,7 +101,7 @@ const earlier = computed(() => scans.items.filter((item) => item.id !== latest.v
 
 <style scoped>
 .p-scans__earlier {
-  margin-top: 16px;
+  margin-top: 28px;
 }
 
 .p-scans__earlier header {
@@ -109,7 +109,11 @@ const earlier = computed(() => scans.items.filter((item) => item.id !== latest.v
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
+}
+
+.p-scans__earlier header > :last-child {
+  margin-right: -6px;
 }
 
 .p-scans__earlier h2 {

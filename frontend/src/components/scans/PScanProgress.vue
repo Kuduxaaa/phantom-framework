@@ -29,7 +29,7 @@ const mix = computed(() => severityMix(props.findings))
 
 <template>
   <div class="p-progress">
-    <PScanStages :stages="stages" :paused="paused" />
+    <PScanStages slim :stages="stages" :paused="paused" />
 
     <div class="p-progress__found">
       <p :class="{ 'is-none': !findings.length }">
@@ -51,7 +51,7 @@ const mix = computed(() => severityMix(props.findings))
 .p-progress {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 32px;
+  gap: 40px;
 }
 
 .p-progress__found {
