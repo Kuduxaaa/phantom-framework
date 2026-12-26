@@ -223,8 +223,10 @@ packages named in `requirements*.txt`. Not installed in that environment:
 | brotli (direct) | 1.2.1 | MIT | The Brotli Authors | https://github.com/google/brotli |
 | certifi | 2026.11.20 | MPL-2.0 | Kenneth Reitz | https://github.com/certifi/python-certifi |
 | cffi | 2.1.1 | MIT-0 | Armin Rigo, Maciej Fijalkowski | https://github.com/python-cffi/cffi |
+| charset-normalizer | 3.5.3 | MIT | Ahmed TAHRI | https://github.com/jawah/charset_normalizer |
 | click | 8.5.1 | BSD-3-Clause | (see project LICENSE) | https://github.com/pallets/click/ |
 | cryptography (direct) | 50.0.2 | Apache-2.0 OR BSD-3-Clause | The Python Cryptographic Authority and individual contributors | https://github.com/pyca/cryptography |
+| docker (direct) | 7.2.0 | Apache-2.0 | Docker Inc. | https://github.com/docker/docker-py |
 | fastapi (direct) | 0.165.0 | MIT | Sebastián Ramírez | https://github.com/fastapi/fastapi |
 | frozenlist | 1.8.0 | Apache-2.0 | (see project LICENSE) | https://github.com/aio-libs/frozenlist |
 | greenlet | 3.5.6 | MIT AND PSF-2.0 | Alexey Borzenkov | https://greenlet.readthedocs.io |
@@ -255,6 +257,7 @@ packages named in `requirements*.txt`. Not installed in that environment:
 | PyYAML (direct) | 6.0.4 | MIT | Kirill Simonov | https://pyyaml.org/ |
 | referencing | 0.37.0 | MIT | Julian Berman | https://github.com/python-jsonschema/referencing |
 | regex (direct) | 2026.11.25 | Apache-2.0 AND CNRI-Python | Matthew Barnett | https://github.com/mrabarnett/mrab-regex |
+| requests | 2.34.2 | Apache-2.0 | Kenneth Reitz | https://github.com/psf/requests |
 | rpds-py | 2026.9.1 | MIT | Julian Berman | https://github.com/crate-py/rpds |
 | SQLAlchemy (direct) | 2.1.9 | MIT | Mike Bayer | https://www.sqlalchemy.org |
 | sniffio (direct) | 1.3.1 | MIT OR Apache-2.0 | Nathaniel J. Smith | https://github.com/python-trio/sniffio |
@@ -264,6 +267,7 @@ packages named in `requirements*.txt`. Not installed in that environment:
 | typing-inspection | 0.4.5 | MIT | Victorien Plot | https://github.com/pydantic/typing-inspection |
 | tzdata (direct) | 2026.6 | Apache-2.0 | Python Software Foundation | https://github.com/python/tzdata |
 | typing_extensions | 4.16.0 | PSF-2.0 | Guido van Rossum, Jukka Lehtosalo, Łukasz Langa, Michael Lee and others | https://github.com/python/typing_extensions |
+| urllib3 | 2.8.1 | MIT | Andrey Petrov | https://github.com/urllib3/urllib3 |
 | uvicorn (direct) | 0.54.0 | BSD-3-Clause | Tom Christie | https://uvicorn.dev/ |
 | uvloop | 0.23.0 | MIT OR Apache-2.0 | Yury Selivanov | https://github.com/MagicStack/uvloop |
 | watchfiles | 1.3.0 | MIT | Samuel Colvin | https://github.com/samuelcolvin/watchfiles |

@@ -106,6 +106,17 @@ class Settings(BaseSettings):
         FILES_REVISIONS_KEPT: Newest revisions kept per file.
         FILES_REVISION_BYTES: Bytes the revisions of one file may keep;
             the newest revision is always kept.
+        SANDBOX_ENABLED: Whether the agent may use the sandbox (this and
+            the settings below also as env PHANTOM_SANDBOX_...).
+        SANDBOX_IMAGE: Debian-based image of its containers.
+        SANDBOX_TIMEOUT: Seconds a command may run when it does not say.
+        SANDBOX_MAX_TIMEOUT: Most seconds a command may ask for.
+        SANDBOX_MEMORY_MB: Memory limit of each container.
+        SANDBOX_CPUS: CPU cores each container may use.
+        SANDBOX_PIDS: Most processes in each container.
+        SANDBOX_IDLE_SECONDS: An unused container is stopped after this.
+        SANDBOX_DOCKER_HOST: Docker daemon to use; the environment's own
+            when unset.
     """
 
     model_config = SettingsConfigDict(
@@ -179,6 +190,15 @@ class Settings(BaseSettings):
     FILES_WORKSPACE_QUOTA: int = Field(default=5 * 1_073_741_824, ge=1)
     FILES_REVISIONS_KEPT: int = Field(default=50, ge=1, le=10_000)
     FILES_REVISION_BYTES: int = Field(default=1_073_741_824, ge=1)
+    SANDBOX_ENABLED: bool = Field(default=True, validation_alias=AliasChoices('PHANTOM_SANDBOX_ENABLED', 'SANDBOX_ENABLED'))
+    SANDBOX_IMAGE: str = Field(default='debian:stable-slim', validation_alias=AliasChoices('PHANTOM_SANDBOX_IMAGE', 'SANDBOX_IMAGE'))
+    SANDBOX_TIMEOUT: float = Field(default=300.0, ge=1, le=7200, validation_alias=AliasChoices('PHANTOM_SANDBOX_TIMEOUT', 'SANDBOX_TIMEOUT'))
+    SANDBOX_MAX_TIMEOUT: float = Field(default=1800.0, ge=1, le=7200, validation_alias=AliasChoices('PHANTOM_SANDBOX_MAX_TIMEOUT', 'SANDBOX_MAX_TIMEOUT'))
+    SANDBOX_MEMORY_MB: int = Field(default=1024, ge=128, le=65_536, validation_alias=AliasChoices('PHANTOM_SANDBOX_MEMORY_MB', 'SANDBOX_MEMORY_MB'))
+    SANDBOX_CPUS: float = Field(default=2.0, gt=0, le=64, validation_alias=AliasChoices('PHANTOM_SANDBOX_CPUS', 'SANDBOX_CPUS'))
+    SANDBOX_PIDS: int = Field(default=512, ge=16, le=16_384, validation_alias=AliasChoices('PHANTOM_SANDBOX_PIDS', 'SANDBOX_PIDS'))
+    SANDBOX_IDLE_SECONDS: int = Field(default=1800, ge=60, le=86_400, validation_alias=AliasChoices('PHANTOM_SANDBOX_IDLE_SECONDS', 'SANDBOX_IDLE_SECONDS'))
+    SANDBOX_DOCKER_HOST: Optional[str] = Field(default=None, validation_alias=AliasChoices('PHANTOM_SANDBOX_DOCKER_HOST', 'SANDBOX_DOCKER_HOST'))
 
 
 settings = Settings()

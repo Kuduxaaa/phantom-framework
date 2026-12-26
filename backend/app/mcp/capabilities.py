@@ -853,6 +853,16 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        name   = 'Agent sandbox (external command-line tools)',
+        mcp    = ('sandbox_tool', 'sandbox_run', 'sandbox_reset'),
+        tests  = ('test_sandbox.py',),
+        policy = (
+            'One target per run, in scope (the workspace targets while the scope is off), admitted by excluded networks, the engagement rules, the emergency stop and, for an agent, '
+            'the user\'s approval like a scan; options from an allowlist; shell commands get no network; an agent needs testing.execute'
+        ),
+        notes  = (('gui', 'not exposed: used through the agent'),),
+    ),
+    Capability(
         name   = 'Your agents',
         rest   = (
             'GET /team/agents', 'POST /team/agents', 'POST /team/agents/restore', 'PATCH /team/agents/{agent_id}', 'DELETE /team/agents/{agent_id}',

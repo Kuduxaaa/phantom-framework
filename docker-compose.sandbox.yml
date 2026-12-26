@@ -1,0 +1,19 @@
+# Lets the agent run nmap, dirb and other tools in containers of their own
+# (docs/guides/agent-sandbox.md):
+#
+#   docker compose -f docker-compose.yml -f docker-compose.sandbox.yml up --build
+#
+# This gives the backend the Docker socket, which is as good as root on this
+# machine, so it is a separate choice. The sandbox containers never get the
+# socket. On Linux set DOCKER_GID to the group of the socket:
+#
+#   stat -c %g /var/run/docker.sock
+
+services:
+  backend:
+    environment:
+      PHANTOM_SANDBOX_ENABLED: "true"
+    group_add:
+      - "${DOCKER_GID:-0}"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
