@@ -1,6 +1,7 @@
 """
 A project's source code as a zip (`docs/guides/findings.md`, "Source
-code"): credentials left in its files, and its lock files.
+code"): credentials left in its files, request data that reaches a
+dangerous call in its Python code (`pyflow.py`), and its lock files.
 
 The archive is read in memory, entry by entry and within limits; nothing
 is written to disk or run. A found credential is kept only as a hint of
@@ -21,6 +22,8 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, Iterator, List, Set, Tuple
 
 from app.core.findings.formats.lockfiles import Package, packages_of
+from app.core.findings.formats.pyflow import Kind, python_flows
+from app.core.redaction import redact_text
 from app.core.redaction.patterns import FORMATS
 
 
@@ -60,6 +63,8 @@ class Source:
     checked:   int = 0
     skipped:   int = 0
     locks:     int = 0
+    python:    int = 0
+    unparsed:  int = 0
     unread:    List[str] = field(default_factory=list)
 
 
@@ -128,6 +133,34 @@ def secret_rows(path: str, text: str) -> List[Dict[str, Any]]:
         'confidence':         'tentative',
         'code':               True,
     } for (kind, value), lines in found.items()]
+
+
+def flow_rows(path: str, text: str) -> List[Dict[str, Any]]:
+    """
+    One row for each kind of weakness in each function of a Python file.
+
+    Raises:
+        ValueError: The file cannot be parsed.
+    """
+
+    lines = text.splitlines()
+    found: Dict[Tuple[Kind, str], List[Dict[str, Any]]] = {}
+
+    for item in python_flows(text):
+        found.setdefault((item['kind'], item['function']), []).append(item)
+
+    return [{
+        'title':              kind.title,
+        'severity':           kind.severity,
+        'affected_url':       path,
+        'affected_parameter': f'{function}()',
+        'cwe_id':             kind.cwe,
+        'description':        f'In `{path}`, `{function}()` passes request data to a call that must not receive it as is:\n\n' + '\n'.join(f'- line {item["line"]}: `{item["call"]}` receives the value read on line {item["source"]}' for item in items[:20]) + '\n\nThis was read from the code, not tried on the running application.',
+        'poc':                redact_text('\n'.join(f'{number}: {lines[number - 1].strip()[:300]}' for number in sorted({line for item in items[:20] for line in (item['source'], item['line'])}))),
+        'remediation':        kind.remediation,
+        'confidence':         'tentative',
+        'code':               True,
+    } for (kind, function), items in found.items()]
 
 
 def read_entry(archive: zipfile.ZipFile, entry: zipfile.ZipInfo, limit: int) -> bytes:
@@ -210,6 +243,13 @@ def read_source(data: bytes) -> Source:
                     found.unread.append(path)
             else:
                 found.rows.extend(secret_rows(path[:1000], text))
+
+                if path.endswith('.py') and not TESTS.search(path):
+                    try:
+                        found.rows.extend(flow_rows(path[:1000], text))
+                        found.python += 1
+                    except ValueError:
+                        found.unparsed += 1
 
     if not found.checked:
         raise ValueError('no source files could be read in the archive')

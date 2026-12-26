@@ -50,7 +50,7 @@ def test_a_project_is_checked(client: TestClient, workspace: dict, osv: dict) ->
     preview = send(True).json()
 
     assert (preview['valid'], preview['created']) == (4, 0)
-    assert preview['notes'] == ['4 files checked for secrets, 3 packages from 1 lock file', 'No exact versions in app/requirements.txt']
+    assert preview['notes'] == ['4 files checked for secrets, 3 packages from 1 lock file', '1 Python files checked for injection and unsafe calls', 'No exact versions in app/requirements.txt']
     assert client.get('/api/v1/findings').json() == []
     assert send(False).json()['created'] == 4
     assert send(False).json()['created'] == 0

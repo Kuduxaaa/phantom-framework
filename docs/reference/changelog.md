@@ -744,7 +744,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Findings and reports
 
-- **Check a project's source code.** Import › Code takes a zip and finds secrets left in the files and libraries with known vulnerabilities. The code stays on your computer.
+- **Check a project's source code.** Import › Code takes a zip and finds secrets left in the files, libraries with known vulnerabilities and, in Python, request data that reaches SQL, a shell, a file path, an outgoing request or a redirect. The code stays on your computer.
 - **Stop a build on exploited vulnerabilities.** `--fail-on-exploited` fails the pipeline check when an open finding or library has a CVE from CISA's exploited list.
 - **Check a project's libraries for known vulnerabilities.** Import › Code reads npm, Composer, Poetry, uv, Cargo and pinned pip files and records each affected package with its advisories and fixed versions.
 - **One command for pipelines.** `ci/phantom_ci.py` sends scanner results and fails the build when open findings break the policy ([Pipelines](../guides/ci.md)).

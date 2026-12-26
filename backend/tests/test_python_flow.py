@@ -1,0 +1,76 @@
+"""
+Request data followed through Python code: what reaches a dangerous call
+is reported once with both lines, and what was converted, checked or
+never came from a request is not.
+"""
+
+import pytest
+
+from app.core.findings.formats.pyflow import python_flows
+from app.core.findings.formats.source import flow_rows
+
+
+FLASK = 'from flask import request\n'
+
+
+def kinds(body: str, head: str = FLASK + 'def view():\n') -> list:
+    return [item['kind'].cwe for item in python_flows(head + '\n'.join(f'    {line}' for line in body.splitlines()))]
+
+
+@pytest.mark.parametrize('body, cwe', [
+    ('q = request.args["q"]\ndb.execute(f"select {q}")', 'CWE-89'),
+    ('db.execute("select " + request.args.get("q", ""))', 'CWE-89'),
+    ('for name in request.form.getlist("n"):\n    os.system("ping " + name.strip())', 'CWE-78'),
+    ('subprocess.run(request.args["c"], shell=True)', 'CWE-78'),
+    ('return eval(request.get_json()["x"])', 'CWE-95'),
+    ('yaml.load(request.data)', 'CWE-502'),
+    ('return open(os.path.join("/srv", request.args["f"])).read()', 'CWE-22'),
+    ('return requests.get(request.args["u"]).text', 'CWE-918'),
+    ('return requests.get("http://" + request.args["host"] + "/x").text', 'CWE-918'),
+    ('return render_template_string("Hi " + request.args["n"])', 'CWE-1336'),
+    ('return redirect(request.args.get("next") or "/")', 'CWE-601'),
+    ('q = "a"\nif x:\n    q = request.args["q"]\ndb.execute("select " + q)', 'CWE-89'),
+])
+def test_request_data_in_a_dangerous_call_is_reported(body: str, cwe: str) -> None:
+    assert kinds(body) == [cwe]
+
+
+@pytest.mark.parametrize('body', [
+    'db.execute("select ?", (request.args["q"],))',
+    'q = int(request.args["q"])\ndb.execute(f"select {q}")',
+    'q = request.args["q"]\nif q not in ("a", "b"):\n    abort(400)\ndb.execute(f"select {q}")',
+    'q = request.args["q"]\nif q in COLUMNS:\n    db.execute(f"select {q}")',
+    'q = request.args["q"]\nq = "fixed"\ndb.execute(f"select {q}")',
+    'subprocess.run(["ping", request.args["c"]])',
+    'yaml.load(request.data, Loader=yaml.SafeLoader)',
+    'return requests.get(f"https://api.test/{request.args[\'id\']}").text',
+    'return redirect(f"/orders/{request.args[\'id\']}")',
+    'return redirect(f"https://app.test/cb?state={request.args[\'s\']}")',
+    'return sessions.get(request.cookies["sid"])',
+    'return open(secure_filename(request.args["f"])).read()',
+    'db.execute(f"select {SETTING}")',
+])
+def test_what_is_safe_or_unknown_is_not(body: str) -> None:
+    assert kinds(body) == []
+
+
+def test_frameworks_and_other_requests() -> None:
+    assert kinds('db.execute(f"select {name}")', '@app.get("/u/{name}")\ndef view(name: str, db=None):\n') == ['CWE-89']
+    assert kinds('db.execute(f"select {name}")', '@app.route("/u/<int:name>")\ndef view(name):\n') == []
+    assert kinds('await db.execute(f"select {(await r.json())[\'a\']}")', 'async def view(r):\n') == ['CWE-89']
+    assert kinds('db.execute("select " + self.path)', 'class H(BaseHTTPRequestHandler):\n  def do_GET(self):\n') == ['CWE-89']
+    assert kinds('client.request("GET", request.url, headers=request.headers)', 'from app.core import Request\ndef send(client, request: Request):\n') == []
+    assert kinds('client.request("GET", request.url, headers=request.headers)', 'def send(client, request: httpx.Request):\n') == []
+
+    with pytest.raises(ValueError):
+        python_flows('print "old"')
+
+
+def test_a_row_names_both_lines_and_masks_secrets() -> None:
+    token = 'ghp_' + 'a1B2' * 9
+    text = f'{FLASK}def view():\n    q = request.args["q"]\n    db.execute(q + "{token}")\n    db.execute(q)\n'
+    row, = flow_rows('app/views.py', text)
+
+    assert (row['title'], row['affected_url'], row['affected_parameter'], row['confidence']) == ('SQL injection in source code', 'app/views.py', 'view()', 'tentative')
+    assert 'line 4: `db.execute` receives the value read on line 3' in row['description'] and 'line 5' in row['description']
+    assert row['poc'].startswith('3: q = request.args') and token not in str(row)

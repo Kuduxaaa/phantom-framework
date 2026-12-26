@@ -249,9 +249,9 @@ the default target they belong to.
 
 ### Source code
 
-**Import › Code** takes a zip of a project (at most 30 MB) and looks for two
-things: **secrets** left in its files and **libraries** with known
-vulnerabilities in its lock files. The archive is read in memory: it is not
+**Import › Code** takes a zip of a project (at most 30 MB) and looks for three
+things: **secrets** left in its files, **unsafe use of input** in its Python
+code and **libraries** with known vulnerabilities in its lock files. The archive is read in memory: it is not
 kept, unpacked to disk or run, and the code never leaves your computer.
 
 - Known credential formats (private keys, AWS, GitHub, Slack, Stripe, Google
@@ -259,12 +259,19 @@ kept, unpacked to disk or run, and the code never leaves your computer.
   `password` or `api_key`.
 - One finding for each secret in a file, with its lines. Only its first and
   last characters are kept. A secret in a test is reported as info.
+- In Python, a value from a request is followed inside each function to a
+  call that must not receive it as is: SQL built from text, a shell command,
+  `eval`, unsafe deserialization, a file path, an outgoing request, a
+  template or a redirect. A value converted with `int`, checked against a
+  list or passed through a function Phantom does not know is dropped, so
+  what is reported is usually real and a weakness that spans functions is
+  missed.
 - `node_modules`, `vendor`, `.git`, build output and files over 2 MB are left
   out. The preview says how much was checked and what was not.
 
 Whether a secret still works is not checked. This is not a full code
-review: for weaknesses in the code itself, import the SARIF results of Semgrep
-or CodeQL.
+review: for other languages and for flows across functions, import the SARIF
+results of Semgrep or CodeQL.
 
 ### Dependencies
 

@@ -1,0 +1,509 @@
+"""
+Data flow in Python source (`docs/guides/findings.md`, "Source code"):
+what a request brings, followed inside each function to a call that must
+not receive it as is. The code is parsed, never run.
+
+It reports only what it can follow. A value is dropped when it passes a
+conversion (`int`), an escape, a check against a list of allowed values or
+an unknown function, so a weakness that spans functions is missed rather
+than guessed. Every result names the line of the call and of the source.
+"""
+
+import ast
+
+from dataclasses import dataclass
+from typing import Any, Dict, Iterable, List, Optional, Union
+
+
+REQUEST_NAMES = {'request', 'req', 'r', 'flask_request'}
+
+REQUEST_PARTS = {'args', 'form', 'values', 'json', 'data', 'cookies', 'headers', 'files', 'query', 'query_params', 'path_params', 'query_string', 'match_info', 'rel_url', 'GET', 'POST', 'body', 'raw_path', 'get_json', 'get_data', 'post', 'text', 'read', 'form_data', 'url', 'path', 'full_path'}
+
+TELLING = {'args', 'form', 'query', 'query_params', 'path_params', 'match_info', 'GET', 'POST', 'get_json', 'rel_url', 'cookies', 'headers', 'json', 'post'}
+
+HANDLER_PARTS = {'path', 'headers', 'rfile'}
+
+ROUTES = {'route', 'get', 'post', 'put', 'patch', 'delete', 'api_route', 'websocket'}
+
+KEEPS = {'str', 'bytes', 'list', 'dict', 'tuple', 'set', 'sorted', 'reversed', 'parse_qs', 'parse_qsl', 'unquote', 'unquote_plus', 'urlparse', 'urlsplit', 'urljoin', 'loads', 'b64decode', 'join', 'Path', 'PurePath', 'next', 'iter', 'enumerate', 'zip', 'max', 'min', 'fsdecode', 'abspath', 'normpath', 'deepcopy', 'copy', 'gettext'}
+
+BREAKS = {'isdigit', 'isalnum', 'isnumeric', 'isdecimal', 'isidentifier', 'startswith', 'endswith', 'count', 'find', 'index', 'hexdigest', 'digest', 'fileno'}
+
+GUARDS = {'isdigit', 'isalnum', 'isnumeric', 'isdecimal', 'isidentifier', 'startswith', 'match', 'fullmatch', 'is_relative_to', 'url_has_allowed_host_and_scheme', 'is_safe_url'}
+
+HTTP_METHODS = {'get', 'post', 'put', 'patch', 'delete', 'head', 'request', 'stream', 'urlopen'}
+
+FRAMEWORKS = {'flask', 'fastapi', 'starlette', 'django', 'rest_framework', 'aiohttp', 'sanic', 'quart', 'bottle', 'litestar', 'werkzeug', 'falcon', 'tornado', 'pyramid'}
+
+SUBPROCESS = {'run', 'call', 'check_call', 'check_output', 'Popen'}
+
+
+@dataclass(frozen=True)
+class Kind:
+    title:       str
+    cwe:         str
+    severity:    str
+    remediation: str
+
+
+SQL = Kind('SQL injection in source code', 'CWE-89', 'high', 'Pass the value as a query parameter, not as part of the SQL text. For names of columns, choose from a fixed list.')
+
+COMMAND = Kind('Command injection in source code', 'CWE-78', 'high', 'Call the program with a list of arguments and without a shell.')
+
+CODE = Kind('Code injection in source code', 'CWE-95', 'high', 'Do not evaluate input; parse it with a format such as JSON.')
+
+UNPACK = Kind('Unsafe deserialization in source code', 'CWE-502', 'high', 'Use a data-only format such as JSON, or `yaml.safe_load`.')
+
+READ = Kind('Path traversal in source code', 'CWE-22', 'high', 'Resolve the path and check that it stays in the intended folder, or look the file up by an id.')
+
+FETCH = Kind('Server-side request forgery in source code', 'CWE-918', 'high', 'Allow only known hosts, and refuse private addresses after the name is resolved and on every redirect.')
+
+TEMPLATE = Kind('Template injection in source code', 'CWE-1336', 'high', 'Keep templates fixed and pass the value as a variable.')
+
+REDIRECT = Kind('Open redirect in source code', 'CWE-601', 'medium', 'Redirect only to paths of this site or to known hosts.')
+
+
+Function = Union[ast.FunctionDef, ast.AsyncFunctionDef]
+
+Env = Dict[str, int]
+
+
+def dotted(node: ast.AST) -> str:
+    """
+    `a.b.c` of a name or attribute chain; empty for anything else.
+    """
+
+    parts: List[str] = []
+
+    while isinstance(node, ast.Attribute):
+        parts.append(node.attr)
+        node = node.value
+
+    if not isinstance(node, ast.Name):
+        return ''
+
+    return '.'.join([node.id, *reversed(parts)])
+
+
+def own_request(tree: ast.Module) -> bool:
+    """
+    Whether `Request` is this project's own class, not a web framework's.
+    """
+
+    for item in ast.walk(tree):
+        if isinstance(item, ast.ClassDef) and item.name == 'Request':
+            return True
+
+        if isinstance(item, ast.ImportFrom) and any((name.asname or name.name) == 'Request' for name in item.names):
+            return (item.module or '').split('.')[0] not in FRAMEWORKS
+
+    return False
+
+
+def incoming(annotation: str) -> bool:
+    """
+    Whether a parameter's type is a request a server received, not one
+    about to be sent.
+    """
+
+    owner, _, last = annotation.strip('"\'').rpartition('.')
+
+    return last in ('Request', 'HttpRequest', 'BaseRequest', 'WebSocket') and owner not in ('httpx', 'requests', 'urllib.request')
+
+
+def names_in(node: ast.AST) -> set:
+    return {item.id for item in ast.walk(node) if isinstance(item, ast.Name)}
+
+
+def opening(node: ast.AST, whole: bool) -> List[ast.AST]:
+    """
+    The parts of a built address that decide where it leads: what comes
+    before a written-out host, or, when `whole` is false, before a
+    written-out path of this site.
+    """
+
+    parts: List[ast.AST] = []
+    waiting = [node]
+
+    while waiting:
+        item = waiting.pop(0)
+
+        if isinstance(item, ast.BinOp) and isinstance(item.op, ast.Add):
+            waiting[:0] = [item.left, item.right]
+        elif isinstance(item, ast.JoinedStr):
+            waiting[:0] = item.values
+        elif isinstance(item, ast.Constant) and isinstance(item.value, str):
+            text = item.value
+            host = '://' in text and len(text.split('://', 1)[1]) > 0
+
+            if host or parts or (not whole and text.startswith('/') and text[1:2] not in ('', '/', '\\')):
+                break
+        else:
+            parts.append(item)
+
+    return parts
+
+
+def leaves(body: List[ast.stmt]) -> bool:
+    """
+    Whether a branch never goes on to what follows it.
+    """
+
+    last = body[-1]
+
+    return isinstance(last, (ast.Return, ast.Raise, ast.Continue, ast.Break)) or (
+        isinstance(last, ast.Expr) and isinstance(last.value, ast.Call) and dotted(last.value.func).rpartition('.')[2] in ('abort', 'exit')
+    )
+
+
+class Flow:
+    """
+    One function: names that hold request data, with the line it came from.
+    """
+
+    def __init__(self, function: Function, handler: bool, foreign: bool = False):
+        self.handler = handler
+        self.found: List[Dict[str, Any]] = []
+        self.requests = set()
+        self.clients = set()
+        parameters = [*function.args.posonlyargs, *function.args.args, *function.args.kwonlyargs]
+        used = {(item.value.id, item.attr) for item in ast.walk(function) if isinstance(item, ast.Attribute) and isinstance(item.value, ast.Name)}
+
+        assigned = {item.id for item in ast.walk(function) if isinstance(item, ast.Name) and isinstance(item.ctx, ast.Store)}
+
+        for name in (REQUEST_NAMES & {pair[0] for pair in used}) - assigned:
+            parameter = next((item for item in parameters if item.arg == name), None)
+
+            if parameter is not None and parameter.annotation is not None and (not incoming(ast.unparse(parameter.annotation)) or (foreign and '.' not in ast.unparse(parameter.annotation))):
+                continue
+
+            if name in ('request', 'flask_request') or (parameter is not None and any((name, part) in used for part in TELLING)):
+                self.requests.add(name)
+
+        self.env: Env = self.route_values(function, parameters)
+
+    def route_values(self, function: Function, parameters: List[ast.arg]) -> Env:
+        """
+        Text parameters of a function that serves an address.
+        """
+
+        routes = [item for item in function.decorator_list if isinstance(item, ast.Call) and isinstance(item.func, ast.Attribute) and item.func.attr in ROUTES and item.args and isinstance(item.args[0], ast.Constant) and str(item.args[0].value).startswith('/')]
+
+        if not routes:
+            return {}
+
+        typed = ' '.join(str(item.args[0].value) for item in routes)
+        found = {}
+
+        for item in parameters:
+            kind = ast.unparse(item.annotation) if item.annotation is not None else ''
+            plain = not kind or kind in ('str', 'Optional[str]', 'str | None', 'None | str')
+
+            if plain and item.arg not in ('self', *self.requests) and f':{item.arg}>' not in typed.replace('path:', '').replace('string:', ''):
+                found[item.arg] = item.lineno
+
+        return found
+
+    def source(self, node: ast.AST) -> Optional[int]:
+        """
+        The line of request data read right here.
+        """
+
+        if isinstance(node, ast.Attribute):
+            if isinstance(node.value, ast.Name) and node.value.id in self.requests and node.attr in REQUEST_PARTS:
+                return node.lineno
+
+            if self.handler and isinstance(node.value, ast.Name) and node.value.id == 'self' and node.attr in HANDLER_PARTS:
+                return node.lineno
+
+        return None
+
+    def taint(self, node: Optional[ast.AST], env: Env) -> Optional[int]:
+        """
+        The line the request data in this value came from, if any.
+        """
+
+        if node is None or isinstance(node, ast.Constant):
+            return None
+
+        if (line := self.source(node)) is not None:
+            return line
+
+        if isinstance(node, ast.Name):
+            return env.get(node.id)
+
+        if isinstance(node, (ast.Attribute, ast.Subscript, ast.Starred, ast.Await, ast.FormattedValue, ast.NamedExpr)):
+            return self.taint(node.value, env)
+
+        if isinstance(node, ast.JoinedStr):
+            return self.any(node.values, env)
+
+        if isinstance(node, ast.BinOp):
+            return self.any([node.left, node.right], env)
+
+        if isinstance(node, ast.BoolOp):
+            return self.any(node.values, env)
+
+        if isinstance(node, ast.IfExp):
+            body, other = dict(env), dict(env)
+            self.guard(node.test, body, True)
+            self.guard(node.test, other, False)
+
+            return self.taint(node.body, body) or self.taint(node.orelse, other)
+
+        if isinstance(node, (ast.List, ast.Tuple, ast.Set)):
+            return self.any(node.elts, env)
+
+        if isinstance(node, ast.Dict):
+            return self.any(node.values, env)
+
+        if isinstance(node, (ast.ListComp, ast.SetComp, ast.GeneratorExp)):
+            inner = dict(env)
+
+            for loop in node.generators:
+                self.bind(loop.target, self.taint(loop.iter, inner), inner)
+
+                for test in loop.ifs:
+                    self.guard(test, inner, True)
+
+            return self.taint(node.elt, inner)
+
+        if isinstance(node, ast.Call):
+            name = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, 'id', '')
+
+            if name in BREAKS:
+                return None
+
+            if isinstance(node.func, ast.Attribute) and (line := self.taint(node.func, env)) is not None:
+                return line
+
+            if name in KEEPS or name == 'format':
+                return self.any([*node.args, *(item.value for item in node.keywords)], env)
+
+        return None
+
+    def any(self, nodes: Iterable[ast.AST], env: Env) -> Optional[int]:
+        return next((line for node in nodes if (line := self.taint(node, env)) is not None), None)
+
+    def bind(self, target: ast.AST, line: Optional[int], env: Env) -> None:
+        if isinstance(target, ast.Name):
+            if line is None:
+                env.pop(target.id, None)
+            else:
+                env[target.id] = line
+        elif isinstance(target, (ast.Tuple, ast.List)):
+            for item in target.elts:
+                self.bind(item, line, env)
+        elif isinstance(target, ast.Starred):
+            self.bind(target.value, line, env)
+
+    def guard(self, test: ast.AST, env: Env, holds: bool) -> None:
+        """
+        Drop the names a test proves harmless when it is `holds`.
+        """
+
+        if isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not):
+            self.guard(test.operand, env, not holds)
+        elif isinstance(test, ast.BoolOp) and isinstance(test.op, ast.And if holds else ast.Or):
+            for item in test.values:
+                self.guard(item, env, holds)
+        elif isinstance(test, ast.Compare) and len(test.ops) == 1 and isinstance(test.ops[0], (ast.In, ast.Eq) if holds else (ast.NotIn, ast.NotEq)):
+            for name in names_in(test.left):
+                env.pop(name, None)
+        elif holds and isinstance(test, ast.Call) and dotted(test.func).rpartition('.')[2] in GUARDS:
+            for name in names_in(test):
+                env.pop(name, None)
+
+    def sink(self, call: ast.Call, env: Env) -> None:
+        """
+        Record a call that receives request data it must not.
+        """
+
+        name = dotted(call.func)
+        owner, _, last = name.rpartition('.')
+        last = last or (call.func.attr if isinstance(call.func, ast.Attribute) else '')
+        first = call.args[0] if call.args else next((item.value for item in call.keywords if item.arg in ('url', 'args', 'sql', 'query', 'source', 'file', 'location')), None)
+
+        if first is None:
+            return
+
+        near = owner.rpartition('.')[2].lower()
+        kind: Optional[Kind] = None
+
+        if last in ('execute', 'executemany', 'executescript', 'execute_sql', 'raw') and isinstance(call.func, ast.Attribute) and not isinstance(first, (ast.List, ast.Tuple, ast.Dict)):
+            kind = SQL
+        elif name in ('os.system', 'os.popen', 'subprocess.getoutput', 'subprocess.getstatusoutput', 'asyncio.create_subprocess_shell', 'create_subprocess_shell'):
+            kind = COMMAND
+        elif near == 'subprocess' and last in SUBPROCESS and any(item.arg == 'shell' and isinstance(item.value, ast.Constant) and item.value.value is True for item in call.keywords):
+            kind = COMMAND
+        elif name in ('eval', 'exec'):
+            kind = CODE
+        elif name in ('pickle.loads', 'pickle.load', 'cPickle.loads', 'dill.loads', 'marshal.loads', 'jsonpickle.decode', 'yaml.unsafe_load') or (name == 'yaml.load' and 'Safe' not in ast.unparse(call)):
+            kind = UNPACK
+        elif name in ('open', 'io.open', 'aiofiles.open', 'send_file', 'flask.send_file', 'FileResponse', 'web.FileResponse', 'shutil.rmtree', 'os.remove', 'os.unlink'):
+            kind = READ
+        elif last in ('read_text', 'read_bytes', 'write_text', 'write_bytes', 'unlink') and isinstance(call.func, ast.Attribute):
+            kind, first = READ, call.func.value
+        elif name in ('render_template_string', 'flask.render_template_string', 'jinja2.Template', 'Template') or last == 'from_string':
+            kind = TEMPLATE
+        elif last in ('redirect', 'RedirectResponse', 'HTTPFound', 'HTTPSeeOther', 'HttpResponseRedirect'):
+            kind = REDIRECT
+        elif last in HTTP_METHODS and (near in ('requests', 'httpx', 'http') or near.endswith(('session', 'client')) or owner in self.clients or last == 'urlopen'):
+            first = call.args[1] if last in ('request', 'stream') and len(call.args) > 1 else first
+            kind = FETCH
+
+        if kind is None:
+            return
+
+        line = self.any(opening(first, kind is FETCH), env) if kind in (FETCH, REDIRECT) else self.taint(first, env)
+
+        if line is not None:
+            self.found.append({'kind': kind, 'line': call.lineno, 'source': line, 'call': name or last})
+
+    def calls(self, node: ast.AST, env: Env) -> None:
+        """
+        Check every call of an expression, without entering definitions.
+        """
+
+        if isinstance(node, (ast.ListComp, ast.SetComp, ast.GeneratorExp, ast.DictComp)):
+            env = dict(env)
+
+            for loop in node.generators:
+                self.bind(loop.target, self.taint(loop.iter, env), env)
+
+                for test in loop.ifs:
+                    self.guard(test, env, True)
+
+        if isinstance(node, ast.IfExp):
+            body, other = dict(env), dict(env)
+            self.guard(node.test, body, True)
+            self.guard(node.test, other, False)
+            self.calls(node.test, env)
+            self.calls(node.body, body)
+            self.calls(node.orelse, other)
+
+            return
+
+        if isinstance(node, ast.Call):
+            self.sink(node, env)
+
+        for child in ast.iter_child_nodes(node):
+            self.calls(child, env)
+
+    def walk(self, body: List[ast.stmt], env: Env) -> None:
+        for item in body:
+            self.step(item, env)
+
+    def merge(self, env: Env, branches: List[Env]) -> None:
+        """
+        After branches: a name holds request data if it does in any.
+        """
+
+        env.clear()
+
+        for branch in branches:
+            env.update(branch)
+
+    def step(self, item: ast.stmt, env: Env) -> None:
+        if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            return
+
+        if isinstance(item, ast.If):
+            self.calls(item.test, env)
+            body, other = dict(env), dict(env)
+            self.guard(item.test, body, True)
+            self.guard(item.test, other, False)
+            self.walk(item.body, body)
+            self.walk(item.orelse, other)
+            self.merge(env, [branch for branch, stays in ((body, not leaves(item.body)), (other, not item.orelse or not leaves(item.orelse))) if stays])
+        elif isinstance(item, (ast.For, ast.AsyncFor, ast.While)):
+            loop = dict(env)
+
+            if isinstance(item, ast.While):
+                self.calls(item.test, env)
+            else:
+                self.calls(item.iter, env)
+                self.bind(item.target, self.taint(item.iter, env), loop)
+
+            self.walk(item.body, loop)
+            self.walk(item.orelse, env)
+            self.merge(env, [dict(env), loop])
+        elif isinstance(item, (ast.With, ast.AsyncWith)):
+            for part in item.items:
+                self.calls(part.context_expr, env)
+
+                made = part.context_expr
+
+                if isinstance(made, ast.Call) and isinstance(part.optional_vars, ast.Name) and dotted(made.func).endswith(('Session', 'Client')):
+                    self.clients.add(part.optional_vars.id)
+
+                if part.optional_vars is not None:
+                    self.bind(part.optional_vars, None, env)
+
+            self.walk(item.body, env)
+        elif isinstance(item, ast.Try):
+            before = dict(env)
+            self.walk(item.body, env)
+            branches = [dict(env)]
+
+            for handler in item.handlers:
+                branch = {**before, **env}
+                self.walk(handler.body, branch)
+
+                if not leaves(handler.body):
+                    branches.append(branch)
+
+            self.merge(env, branches)
+            self.walk([*item.orelse, *item.finalbody], env)
+        else:
+            self.calls(item, env)
+
+            if isinstance(item, (ast.Assign, ast.AnnAssign)):
+                for target in item.targets if isinstance(item, ast.Assign) else [item.target]:
+                    self.bind(target, self.taint(item.value, env), env)
+            elif isinstance(item, ast.AugAssign) and isinstance(item.target, ast.Name) and (line := self.taint(item.value, env)) is not None:
+                env[item.target.id] = line
+
+
+def functions(tree: ast.AST, handler: bool = False) -> Iterable[tuple]:
+    """
+    Every function, and whether its class serves raw HTTP requests.
+    """
+
+    for node in ast.iter_child_nodes(tree):
+        if isinstance(node, ast.ClassDef):
+            yield from functions(node, any('RequestHandler' in dotted(base) for base in node.bases))
+        else:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                yield node, handler
+
+            yield from functions(node, handler)
+
+
+def python_flows(text: str) -> List[Dict[str, Any]]:
+    """
+    Request data that reaches a dangerous call, in line order.
+
+    Raises:
+        ValueError: The text is not Python this version can parse.
+    """
+
+    try:
+        tree = ast.parse(text)
+        foreign = own_request(tree)
+        found: Dict[tuple, Dict[str, Any]] = {}
+
+        for function, handler in functions(tree):
+            flow = Flow(function, handler, foreign)
+
+            if not (flow.requests or flow.env or handler):
+                continue
+
+            flow.walk(function.body, flow.env)
+
+            for item in flow.found:
+                found.setdefault((item['line'], item['kind']), {**item, 'function': function.name})
+    except (SyntaxError, ValueError, RecursionError, MemoryError) as error:
+        raise ValueError('not readable Python') from error
+
+    return [found[key] for key in sorted(found, key=lambda key: key[0])]
