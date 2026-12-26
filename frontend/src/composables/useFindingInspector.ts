@@ -115,10 +115,6 @@ export function useFindingInspector() {
     }
 
     try {
-      if (!templates.loaded) {
-        await templates.load()
-      }
-
       await templates.setActive(String(pk))
       await router.push('/signatures')
     } catch (error) {

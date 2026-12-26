@@ -4211,7 +4211,8 @@ export interface SignIn {
 }
 
 export interface SignatureBulk {
-  ids: number[]
+  ids?: number[] | null
+  match?: SignatureMatch | null
   action: 'on' | 'off' | 'delete'
 }
 
@@ -4244,6 +4245,13 @@ export interface SignatureDetail {
   references?: string[]
 }
 
+export interface SignatureGroup {
+  name: string
+  total: number
+  active: number
+  builtin: number
+}
+
 export interface SignatureImportResult {
   dry_run: boolean
   files: number
@@ -4257,10 +4265,23 @@ export interface SignatureImportResult {
   templates?: ImportedTemplate[]
 }
 
+export interface SignatureMatch {
+  search?: string | null
+  kind?: 'all' | 'active' | 'custom' | 'imported'
+  group?: string | null
+}
+
 export interface SignatureOptions {
   ids?: string[]
   tags?: string[]
   severities?: Severity[]
+}
+
+export interface SignaturePage {
+  items: SignatureRead[]
+  total: number
+  groups: SignatureGroup[]
+  counts: Record<string, number>
 }
 
 export interface SignatureRead {

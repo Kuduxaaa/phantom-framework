@@ -81,7 +81,7 @@ function approve(row: TemplateRepository): void {
 
   void attempt(async () => {
     await repositoriesApi.approve(row.id, digest)
-    await templates.reload()
+    await templates.refresh()
   }, `Installed and pinned ${row.name}`)
 }
 
@@ -92,7 +92,7 @@ function act(action: RepositoryAction, row: TemplateRepository): void {
   else if (action === 'discard') void attempt(() => repositoriesApi.discard(row.id), 'Update discarded')
   else if (action === 'remove') void attempt(async () => {
     await repositoriesApi.remove(row.id)
-    await templates.reload()
+    await templates.refresh()
   }, `Removed ${row.name}; its signatures stay, turned off`)
 }
 </script>

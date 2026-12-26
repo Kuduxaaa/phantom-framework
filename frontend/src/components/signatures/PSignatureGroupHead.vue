@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * Heading of a group of signatures, with a menu for all the group lists
- * now (so a search or a filter narrows it): turn them on or off, or
- * delete them when they are not built in. Deleting asks in place.
+ * Heading of a group of signatures: its name, how many match, and a menu
+ * for all of them (a search or a filter narrows it): turn them on or
+ * off, or delete them when none is built in. Deleting asks in place.
  * Right click, Shift+F10 or the dots open the menu.
  */
 
@@ -11,54 +11,46 @@ import PIcon from '@/components/atoms/PIcon.vue'
 import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
 import PRowConfirm from '@/components/molecules/PRowConfirm.vue'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
-import type { SignatureBulkAction } from '@/api/types'
-import { useTemplatesStore } from '@/stores/templates'
-import { useUiStore } from '@/stores/ui'
-import type { SignatureTemplate } from '@/types'
+import type { SignatureBulkAction, SignatureGroup } from '@/api/types'
 import { onMenuKey, openMenuAt } from '@/utils/menuKey'
 import { signatureGroupMenu } from '@/utils/menus/signature'
 
-const props = defineProps<{ label: string; items: SignatureTemplate[] }>()
+const props = defineProps<{ group: SignatureGroup; busy: boolean }>()
 
-const templates = useTemplatesStore()
-const ui = useUiStore()
+const emit = defineEmits<{ act: [action: SignatureBulkAction] }>()
 
 const confirming = ref<boolean>(false)
-const busy = ref<boolean>(false)
 
-const menu = computed(() => signatureGroupMenu(props.items))
-const count = computed<string>(() => `${props.items.length.toLocaleString()} ${props.items.length === 1 ? 'signature' : 'signatures'}`)
+const menu = computed(() => signatureGroupMenu(props.group))
+const count = computed<string>(() => `${props.group.total.toLocaleString()} ${props.group.total === 1 ? 'signature' : 'signatures'}`)
 
-const DONE: Record<SignatureBulkAction, string> = { on: 'Turned on', off: 'Turned off', delete: 'Deleted' }
+/**
+ * The group as words: `file-inclusion` reads "File inclusion".
+ */
+const label = computed<string>(() => {
+  const words = props.group.name.replace(/[-_]/g, ' ')
 
-async function apply(action: SignatureBulkAction): Promise<void> {
-  busy.value = true
-
-  try {
-    const changed = await templates.bulk(props.items.map((item) => item.pk), action)
-
-    ui.notify(`${DONE[action]} ${changed.toLocaleString()} ${changed === 1 ? 'signature' : 'signatures'}`)
-  } catch (error) {
-    ui.fail(error)
-  } finally {
-    busy.value = false
-    confirming.value = false
-  }
-}
+  return words.charAt(0).toUpperCase() + words.slice(1)
+})
 
 function pick(action: SignatureBulkAction): void {
   if (action === 'delete') confirming.value = true
-  else void apply(action)
+  else emit('act', action)
+}
+
+function remove(): void {
+  confirming.value = false
+  emit('act', 'delete')
 }
 </script>
 
 <template>
-  <PRowConfirm v-if="confirming" :message="`Delete ${count}?`" :busy="busy" @keep="confirming = false" @confirm="apply('delete')" />
+  <PRowConfirm v-if="confirming" :message="`Delete ${count}?`" :busy="busy" @keep="confirming = false" @confirm="remove" />
 
   <ContextMenu v-else :modal="false">
     <ContextMenuTrigger as-child>
       <div class="p-sig-head">
-        <h3>{{ label }}</h3>
+        <h3>{{ label }} <span>{{ group.total.toLocaleString() }}</span></h3>
         <button type="button" :disabled="busy" :aria-label="`Actions for ${count} in ${label}`" :title="`Actions for ${count}`" @click="(event) => openMenuAt(event.currentTarget as HTMLElement)" @keydown="onMenuKey">
           <PIcon name="more" :size="13" />
         </button>
@@ -73,7 +65,7 @@ function pick(action: SignatureBulkAction): void {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 28px;
+  height: 32px;
   padding: 4px 4px 0 8px;
 }
 

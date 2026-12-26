@@ -78,7 +78,7 @@ class CrawlerEngine(Engine):
     name = 'crawler'
     title = 'Crawler'
     description = 'Follows same-origin links, script paths and API descriptions, and collects parameters and GET forms as injection points.'
-    produces = ('endpoints', 'forms', 'parameter_values', 'path_points', 'cookies', 'files')
+    produces = ('endpoints', 'forms', 'form_defaults', 'parameter_values', 'path_points', 'pages', 'cookies', 'files', 'xml_points')
 
     async def run(self, context: ScanContext) -> Dict[str, Any]:
         """
@@ -125,10 +125,13 @@ class CrawlerEngine(Engine):
 
         context.publish('endpoints', endpoints)
         context.publish('forms', result['form_inventory'])
+        context.publish('form_defaults', result.get('form_defaults', []))
         context.publish('parameter_values', result.get('parameter_values', []))
         context.publish('path_points', result.get('path_points', []))
+        context.publish('pages', result.get('visited_sample', []))
         context.publish('cookies', result.get('cookies', []))
         context.publish('files', result.get('files', []))
+        context.publish('xml_points', result.get('xml_points', []))
 
         await context.progress(self.name, result['pages_crawled'], result['pages_crawled'])
         await context.log(

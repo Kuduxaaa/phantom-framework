@@ -21,6 +21,9 @@ from app.schemas.signature import (
     SignatureCreate,
     SignatureDetail,
     SignatureImportResult,
+    SignatureKind,
+    SignatureMatch,
+    SignaturePage,
     SignatureRead,
     SignatureUpdate,
     SignatureValidate,
@@ -46,6 +49,23 @@ async def list_signatures(
     return await signatures.list(search, category, source, active)
 
 
+@router.get('/page', response_model=SignaturePage)
+async def page_signatures(
+    signatures: Signatures,
+    search:     Optional[str] = Query(default=None, max_length=255),
+    kind:       SignatureKind = 'all',
+    group:      Optional[str] = Query(default=None, max_length=100),
+    offset:     int = Query(default=0, ge=0),
+    limit:      int = Query(default=100, ge=1, le=500),
+) -> SignaturePage:
+    """
+    A part of the library in the order it is shown, with the counts of
+    its groups and filters.
+    """
+
+    return await signatures.page(SignatureMatch(search=search, kind=kind, group=group), offset, limit)
+
+
 @router.post('/validate', response_model=ValidationReport)
 async def validate_signature(payload: SignatureValidate, signatures: Signatures) -> ValidationReport:
     """
@@ -67,7 +87,8 @@ async def create_signature(payload: SignatureCreate, signatures: Signatures) -> 
 @router.post('/bulk', response_model=SignatureBulkResult, dependencies=UserOnly)
 async def change_signatures(payload: SignatureBulk, signatures: Signatures) -> SignatureBulkResult:
     """
-    Turn many signatures on or off, or delete many custom ones. User only.
+    Turn many signatures on or off, or delete many custom ones: those in
+    `ids`, or all that `match` finds. User only.
     """
 
     return await signatures.bulk(payload)

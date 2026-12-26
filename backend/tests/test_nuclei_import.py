@@ -307,6 +307,30 @@ def test_many_signatures_change_at_once(client: TestClient) -> None:
     assert 'lab-panel' not in stored(client)
 
 
+def test_the_library_is_read_in_parts_and_changed_by_what_it_shows(client: TestClient) -> None:
+    upload(client, {'a.yaml': SIMPLE, 'b.yaml': SIMPLE.replace('lab-panel', 'lab-other')})
+
+    def page(**query: object) -> dict:
+        return client.get('/api/v1/signatures/page', params=query).json()
+
+    whole = page(limit=500)
+    parts = [row['id'] for offset in (0, 20, 40) for row in page(offset=offset, limit=20)['items']]
+
+    assert parts == [row['id'] for row in whole['items'][:60]]
+    assert whole['total'] == whole['counts']['all'] == sum(group['total'] for group in whole['groups'])
+    assert whole['counts']['imported'] == page(kind='imported')['total'] == 2
+
+    before = whole['counts']['active']
+    shown = {'search': 'LAB-', 'kind': 'imported'}
+
+    assert client.post('/api/v1/signatures/bulk', json={'match': shown, 'action': 'off'}).json() == {'changed': 2}
+    assert page()['counts']['active'] == before - 2
+    assert client.post('/api/v1/signatures/bulk', json={'match': {}, 'action': 'delete'}).status_code == 409
+    assert client.post('/api/v1/signatures/bulk', json={'action': 'off'}).status_code == 422
+    assert client.post('/api/v1/signatures/bulk', json={'match': shown, 'action': 'delete'}).json() == {'changed': 2}
+    assert page()['counts']['imported'] == 0
+
+
 def test_other_files_and_agents_are_refused(client: TestClient) -> None:
     assert client.post('/api/v1/signatures/import', files={'file': ('a.txt', b'text')}).status_code == 422
     assert client.post('/api/v1/signatures/import', files={'file': ('a.zip', b'PKbroken')}).status_code == 422

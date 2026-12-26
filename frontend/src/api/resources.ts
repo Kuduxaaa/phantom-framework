@@ -69,7 +69,7 @@ import type {
   EngineInfo, ScanConfig, Finding, FindingInput, DuplicateGroup, ExportReview, FindingChange, FindingRetest, ScanChanges, ScanComparison, ScanSchedule, AppNotification, QuietHours, TemplateRepository, RepositoryPending, CveData, CveEntry, CveLibrary, SignatureRevision, FindingImportInput, FindingImportResult, FindingPatch, FindingRequestItem, FlowDetail, FlowSummary, HostSummary,
   InterceptEdit, InterceptItemDetail, InterceptReleased, InterceptRule, InterceptState, ProxySettings,
   ProxySettingsInput, RedactionSettings, RedactionSettingsInput, UpstreamTls, UpstreamTlsInput, ProxyStatus, McpSwitch,
-  ReplayInput, Scan, ScanDetail, ScanInput, Signature, SignatureBulkAction,
+  ReplayInput, Scan, ScanDetail, ScanInput, Signature, SignatureBulkAction, SignatureMatch, SignaturePage, SignatureTarget,
   SignatureDetail,
   SignatureImportResult,
   AuthorizationDecision, DataPolicy, Diagnostics, SequencerReport, SequencerSource, ScopeCheck, ScopeEntry, ScopeEntryInput, Engagement, EngagementRules, SafetyState, SetupState, SystemInfo, Target, TargetInput, TargetPatch, ValidationReport, Workspace, WorkspaceInput, WorkspaceUsage, ExecutionEnvironment, EnvironmentInput,
@@ -350,6 +350,7 @@ export const scansApi = {
 
 export const signaturesApi = {
   list: (query: SignatureQuery = {}) => http.get<Signature[]>('/signatures', { ...query }),
+  page: (query: SignatureMatch & { offset?: number; limit?: number }) => http.get<SignaturePage>('/signatures/page', { ...query }),
   get: (id: number) => http.get<SignatureDetail>(`/signatures/${id}`),
   validate: (template: string) => http.post<ValidationReport>('/signatures/validate', { template }),
   create: (template: string) => http.post<SignatureDetail>('/signatures', { template }),
@@ -358,7 +359,7 @@ export const signaturesApi = {
   remove: (id: number) => http.delete(`/signatures/${id}`),
   importNuclei: (file: File, options: { dry_run?: boolean; active?: boolean }) =>
     http.post<SignatureImportResult>('/signatures/import', fileForm(file), { ...options }),
-  bulk: (ids: number[], action: SignatureBulkAction) => http.post<{ changed: number }>('/signatures/bulk', { ids, action }),
+  bulk: (target: SignatureTarget, action: SignatureBulkAction) => http.post<{ changed: number }>('/signatures/bulk', { ...target, action }),
   revisions: (id: number) => http.get<SignatureRevision[]>(`/signatures/${id}/revisions`),
   restoreRevision: (id: number, revisionId: number) => http.post<SignatureDetail>(`/signatures/${id}/revisions/${revisionId}/restore`),
 }

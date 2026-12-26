@@ -600,6 +600,9 @@ class ScanRunner:
                 context.inputs['json_points'] = await ProxyFlowRepository(session).json_requests_of(config['url'], 25)
                 context.inputs['api_paths'] = ['/' + address.split('/', 3)[3] for address in await ProxyFlowRepository(session).signed_in_api_of(config['url'], API_ADDRESSES)]
 
+            if 'xxe' in config.get('engines', []):
+                context.inputs['xml_points'] = await ProxyFlowRepository(session).xml_requests_of(config['url'], 25)
+
             engines = self._registry.pipeline(sorted(config.get('engines', []), key=lambda name: name == 'research'))
 
             if self.research is not None:

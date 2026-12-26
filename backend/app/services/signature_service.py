@@ -15,11 +15,15 @@ from app.core.exceptions import ConflictError, NotFoundError, SignatureInvalidEr
 from app.core.signatures.compiler import CompiledSignature, compile_signature
 from app.models import Signature, SignatureSource, SignatureType
 from app.repositories import SignatureRepository
+from app.repositories.signature import IMPORTED, OWN, matching
 from app.schemas.signature import (
     SignatureBulk,
     SignatureBulkResult,
     SignatureCreate,
     SignatureDetail,
+    SignatureGroup,
+    SignatureMatch,
+    SignaturePage,
     SignatureRead,
     SignatureUpdate,
     ValidationReport,
@@ -148,9 +152,37 @@ class SignatureService(BaseService):
             Signature summaries.
         """
 
-        found = await self.signatures.search(search, category, source, active)
+        found = await self.signatures.search(search, category, source, active, summary=True)
 
         return [SignatureRead.model_validate(signature) for signature in found]
+
+    async def page(self, match: SignatureMatch, offset: int, limit: int) -> SignaturePage:
+        """
+        A part of the library with its counts.
+
+        Args:
+            match: Search, filter and group.
+            offset: Signatures to skip.
+            limit: Most signatures to return.
+        """
+
+        conditions = matching(match.search, match.kind, match.group)
+        items = await self.signatures.page(conditions, offset, limit)
+        library = await self.signatures.groups([])
+        groups = await self.signatures.groups(conditions) if conditions else library
+        totals = {name: total for name, total, _, _ in library}
+
+        return SignaturePage(
+            items  = [SignatureRead.model_validate(item) for item in items],
+            total  = sum(total for _, total, _, _ in groups),
+            groups = [SignatureGroup(name=name, total=total, active=active, builtin=builtin) for name, total, active, builtin in groups],
+            counts = {
+                'all':      sum(totals.values()),
+                'active':   sum(active for _, _, active, _ in library),
+                'custom':   totals.get(OWN, 0),
+                'imported': totals.get(IMPORTED, 0),
+            },
+        )
 
     def validate(self, template: str) -> ValidationReport:
         """
@@ -275,7 +307,7 @@ class SignatureService(BaseService):
         Apply one action to many signatures, all of them or none.
 
         Args:
-            payload: Primary keys and the action.
+            payload: Primary keys or a match, and the action.
 
         Returns:
             How many signatures changed; ones that are gone are ignored.
@@ -284,28 +316,27 @@ class SignatureService(BaseService):
             ConflictError: A built-in signature is among those to delete.
         """
 
-        wanted = set(payload.ids)
-        found = [item for item in await self.signatures.list() if item.id in wanted]
-
-        if payload.action == 'delete':
-            if any(item.source == SignatureSource.BUILTIN for item in found):
-                raise ConflictError('Built-in signatures cannot be deleted; deactivate them instead')
-
-            for signature in found:
-                await self.signatures.delete(signature)
+        if payload.ids is not None:
+            conditions = [Signature.id.in_(payload.ids)]
 
         else:
-            found = [item for item in found if item.is_active != (payload.action == 'on')]
+            conditions = matching(payload.match.search, payload.match.kind, payload.match.group)
 
-            for signature in found:
-                signature.is_active = payload.action == 'on'
+        if payload.action == 'delete':
+            if await self.signatures.count(*conditions, Signature.source == SignatureSource.BUILTIN):
+                raise ConflictError('Built-in signatures cannot be deleted; deactivate them instead')
+
+            changed = await self.signatures.remove(conditions)
+
+        else:
+            changed = await self.signatures.switch(conditions, payload.action == 'on')
 
         await self.commit()
 
-        if found:
-            await self.announce('signatures.changed', {'action': payload.action, 'count': len(found)})
+        if changed:
+            await self.announce('signatures.changed', {'action': payload.action, 'count': changed})
 
-        return SignatureBulkResult(changed=len(found))
+        return SignatureBulkResult(changed=changed)
 
     async def sync_builtin(self, templates_dir: Path) -> int:
         """

@@ -9,7 +9,9 @@
  * group's tabs below: `PGroupTabs`) with an optional `action` slot
  * (usually a "+" button) and footer text. Up and Down move between its
  * rows. The column folds to a narrow strip (`usePageList`) that shows the
- * page's `rail` slot, if it has one, so the page keeps its room.
+ * page's `rail` slot, if it has one, so the page keeps its room. With
+ * `fill` the list is as tall as the column and scrolls inside itself, for
+ * a page that draws only the rows in view.
  */
 
 import { onBeforeUnmount, onMounted, ref } from 'vue'
@@ -24,6 +26,7 @@ import { useViewport } from '@/composables/useViewport'
 interface Props {
   title:   string
   footer?: string
+  fill?:   boolean
 }
 
 defineProps<Props>()
@@ -54,7 +57,7 @@ useArrowNavigation(root, 'button.p-nav-row, button.p-proxy-nav__item')
       <slot name="rail" />
     </div>
 
-    <section v-show="!folded || narrow" ref="root" class="p-page-list" :aria-label="title">
+    <section v-show="!folded || narrow" ref="root" class="p-page-list" :class="{ 'is-fill': fill }" :aria-label="title">
       <header class="p-page-list__head">
         <span>{{ group?.label ?? title }}</span>
         <slot name="action" />
@@ -118,6 +121,14 @@ useArrowNavigation(root, 'button.p-nav-row, button.p-proxy-nav__item')
   display: flex;
   flex-direction: column;
   min-height: 100%;
+}
+
+.p-page-list.is-fill {
+  height: 100%;
+}
+
+:global(.p-app__drop) .p-page-list.is-fill {
+  height: min(60dvh, 500px);
 }
 
 .p-page-list__head {

@@ -128,7 +128,7 @@ def _json_body(body: Dict[str, Any], name: str, value: str) -> str:
     return json.dumps({**body, name: value})
 
 
-def plan(endpoints: Any, forms: Any, base_url: str, values: Dict[Tuple[str, str, str], str], limit: int, path_points: Any = (), json_points: Any = ()) -> List[Dict[str, Any]]:
+def plan(endpoints: Any, forms: Any, base_url: str, values: Dict[Tuple[str, str, str], str], limit: int, path_points: Any = (), json_points: Any = (), form_defaults: Any = None) -> List[Dict[str, Any]]:
     """
     One test per parameter the crawl found, each built around the value the
     crawl saw in that parameter.
@@ -158,7 +158,7 @@ def plan(endpoints: Any, forms: Any, base_url: str, values: Dict[Tuple[str, str,
         is `{label: {url, body, headers}}` for the baseline and each probe.
     """
 
-    points = probe_points(endpoints, forms, base_url, SENTINEL)[:limit]
+    points = probe_points(endpoints, forms, base_url, SENTINEL, form_defaults)[:limit]
     out: List[Dict[str, Any]] = []
 
     for point in points:

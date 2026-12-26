@@ -402,7 +402,128 @@ def chunks(text: str, script: str) -> List[str]:
     return list(found)
 
 
-def read_script(text: str, script: str, page: str, bases: Tuple[str, ...] = ()) -> Named:
+XML_OPEN = re.compile(r'''\.open\(\s*["'](GET|POST|PUT|PATCH|DELETE)["']\s*,\s*["'`]([^"'`]+)["'`]''', re.I)
+
+URL_BEFORE = re.compile(r'''(?:\bfetch|\baxios(?:\.\w+)?|\brequest|\.open\(\s*["']\w+["']\s*,)\s*\(?\s*["'`]([^"'`]+)["'`]''')
+
+BODY_METHOD = re.compile(r'''\bmethod["']?\s*:\s*["'`](POST|PUT|PATCH)["'`]''', re.I)
+
+
+def _xml_body(text: str, start: int) -> Optional[str]:
+    """
+    The string the script builds from `start`, a run of quoted pieces joined
+    by `+`, with a value it splices in written as `x`; None when `start` is
+    not a string or the result is not XML. So `"<a>" + v + "</a>"` reads as
+    `<a>x</a>`, enough to test for entity processing.
+    """
+
+    at = start + re.match(r'\s*', text[start:]).end()
+
+    if at >= len(text) or text[at] not in '"\'`':
+        return None
+
+    out: List[str] = []
+
+    while at < len(text) and text[at] in '"\'`':
+        quote = text[at]
+        at += 1
+        piece: List[str] = []
+
+        while at < len(text) and text[at] != quote:
+            if text[at] == '\\' and at + 1 < len(text):
+                piece.append(text[at + 1])
+                at += 2
+            else:
+                piece.append(text[at])
+                at += 1
+
+        out.append(''.join(piece))
+        at += 1
+        plus = re.match(r'\s*\+\s*', text[at:])
+
+        if plus is None:
+            break
+
+        at += plus.end()
+
+        if at < len(text) and text[at] not in '"\'`':
+            token = re.match(r'[^,)}\]+]+', text[at:])
+
+            if token is None:
+                break
+
+            at += token.end()
+            out.append('x')
+            follow = re.match(r'\s*\+\s*', text[at:])
+
+            if follow is None:
+                break
+
+            at += follow.end()
+
+    body = ''.join(out).strip()
+
+    return body if re.match(r'(?:<\?xml\b[^>]*\?>\s*)?<[A-Za-z]', body) and '>' in body else None
+
+
+def _site_path(url: str, page: str) -> Optional[str]:
+    """The path of `url` on the page's own site, or None when it is elsewhere."""
+
+    site = urlsplit(page)
+
+    if re.match(r'(?:https?|wss?)://', url):
+        parts = urlsplit(url)
+
+        if (parts.scheme, parts.netloc) != (site.scheme, site.netloc):
+            return None
+
+        return parts.path or '/'
+
+    return urlsplit(urljoin(page, url)).path or '/'
+
+
+def xml_calls(text: str, page: str) -> List[Dict[str, str]]:
+    """
+    The XML-body requests a script makes: an `XMLHttpRequest` opened and sent
+    with an XML string, or a `fetch`/`axios` call with an XML `body`. Each is
+    `{method, path, body}` on the page's own site, so the XXE check can resend
+    it. The body keeps the document's shape with a placeholder where a value
+    is spliced in.
+    """
+
+    text = re.sub(r'\\u002[fF]|\\x2[fF]', '/', text).replace('\\/', '/')
+    opens = [(match.start(), match.group(1).upper(), match.group(2)) for match in XML_OPEN.finditer(text)]
+    out: Dict[Tuple[str, str], Dict[str, str]] = {}
+
+    def add(method: str, url: str, body: str) -> None:
+        path = _site_path(url, page)
+
+        if path and (method, path) not in out and len(out) < 50:
+            out[method, path] = {'method': method, 'path': path, 'body': body}
+
+    for send in re.finditer(r'\.send\(', text):
+        body = _xml_body(text, send.end())
+        prior = [entry for entry in opens if entry[0] < send.start()]
+
+        if body and prior:
+            add(prior[-1][1], prior[-1][2], body)
+
+    for field_body in re.finditer(r'''\bbody["']?\s*:\s*''', text):
+        body = _xml_body(text, field_body.end())
+        before = text[max(0, field_body.start() - 1500):field_body.start()]
+        url = None
+
+        for url_match in URL_BEFORE.finditer(before):
+            url = url_match.group(1)
+
+        if body and url:
+            method = BODY_METHOD.search(text[max(0, field_body.start() - 400):field_body.start() + 400])
+            add(method.group(1).upper() if method else 'POST', url, body)
+
+    return list(out.values())
+
+
+def read_script(text: str, script: str, page: str, bases: Tuple[str, ...] = (), only_calls: bool = False) -> Named:
     """
     What the script at `script` names, for a site whose page is `page`.
 
@@ -411,6 +532,10 @@ def read_script(text: str, script: str, page: str, bases: Tuple[str, ...] = ()) 
         script: Its own address; the page's for a script in the page.
         page: The page, for calls written without a leading slash.
         bases: Paths the script puts before the ones it calls.
+        only_calls: Keep an absolute path only where it sits in a call
+            (`fetch`, `axios`, `.open`, a method call); a bare path string
+            is dropped. For a page's inline script, whose markup strings
+            hold paths that are not endpoints, this keeps the real calls.
     """
 
     text = re.sub(r'\\u002[fF]|\\x2[fF]', '/', text).replace('\\/', '/')
@@ -470,6 +595,9 @@ def read_script(text: str, script: str, page: str, bases: Tuple[str, ...] = ()) 
             break
 
         method, query, fields, called = how(text, start, end)
+
+        if only_calls and not relative and not called:
+            continue
 
         if host:
             if called or AN_API.search(host.split('//')[1]) or AN_API.search(path):

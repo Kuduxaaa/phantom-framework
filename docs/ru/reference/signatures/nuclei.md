@@ -75,4 +75,4 @@ python -m scripts.convert_templates SOURCE OUTPUT --install
 | Маршрут | Назначение |
 |---|---|
 | `POST /signatures/import?dry_run=&active=` | Поле `file` (multipart); отвечает числами, причинами в `refused` и первыми шаблонами |
-| `POST /signatures/bulk` | `{ids, action}`: `on`, `off` или `delete` |
+| `POST /signatures/bulk` | `{ids, action}` или `{match, action}`: `on`, `off` или `delete`; `match` — `{search, kind, group}`, как в библиотеке |

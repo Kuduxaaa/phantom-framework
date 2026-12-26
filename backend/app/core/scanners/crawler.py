@@ -14,13 +14,13 @@ import asyncio
 import re
 
 from html.parser import HTMLParser
-from urllib.parse import urljoin, urlparse, parse_qs, urlunparse
+from urllib.parse import urljoin, urlparse, parse_qs, quote_plus, urlunparse
 from typing import Dict, Any, List, Set, Optional, Callable
 
 from app.core.scanners.discovery import API_DOCUMENTS, api_document, get_operations, script_bases
 from app.core.scanners.forms import FormInventory, form_path
 from app.core.scanners.menus import MAX_CHOICES, Menu, body_of, menu_of, probes
-from app.core.scanners.script_reader import filled, read_script
+from app.core.scanners.script_reader import filled, read_script, xml_calls
 
 
 IGNORED_EXTENSIONS = {
@@ -44,8 +44,10 @@ class LinkExtractor(HTMLParser):
         super().__init__()
         self.links: List[str] = []
         self.forms: List[Dict[str, Any]] = []
+        self.scripts_text: List[str] = []
         self.base = ''
         self._form: Optional[Dict[str, Any]] = None
+        self._script: Optional[List[str]] = None
         self._owners: Dict[str, List[str]] = {}
         self._form_ids: Set[str] = set()
         self._list: Optional[Dict[str, Any]] = None
@@ -98,8 +100,14 @@ class LinkExtractor(HTMLParser):
             src = a.get('src') or a.get('href')
             if src:
                 self.links.append(src)
+            elif tag == 'script':
+                self._script = []
 
     def handle_endtag(self, tag: str) -> None:
+        if tag == 'script' and self._script is not None:
+            self.scripts_text.append(''.join(self._script))
+            self._script = None
+
         if tag in ('option', 'select', 'form'):
             self._end_option()
 
@@ -114,6 +122,9 @@ class LinkExtractor(HTMLParser):
             self._form = None
 
     def handle_data(self, data: str) -> None:
+        if self._script is not None:
+            self._script.append(data)
+
         if self._text is not None:
             self._text.append(data)
 
@@ -195,7 +206,9 @@ class Crawler:
         self._files: Set[str] = set()
         self._scripts_read = 0
         self._forms = FormInventory()
-        self._get_forms: List[tuple[str, List[str]]] = []
+        self._get_forms: List[tuple[str, List[str], Optional[Dict[str, str]]]] = []
+        self._form_defaults: Dict[tuple, Dict[str, str]] = {}
+        self._xml_points: Dict[tuple, Dict[str, str]] = {}
         self._base_netloc = ""
 
     async def crawl(
@@ -322,8 +335,14 @@ class Crawler:
                 for form in extractor.forms:
                     path = form_path(start_url, response.get('url') or url, form['action'], extractor.base)
                     if path is not None:
-                        self._record_form(form['method'], path, form['inputs'])
+                        self._record_form(form['method'], path, form['inputs'], form.get('controls'))
                         await self._read_menu(form, urljoin(url, path), depth, queue, sem)
+
+                # Read inline scripts for the addresses they call (AJAX endpoints
+                # named only in a page's own <script>, never in a .js file).
+                for script_body in extractor.scripts_text:
+                    if script_body.strip():
+                        self._read_script(response.get('url') or url, start_url, script_body, depth, queue, inline=True)
 
                 if on_page:
                     p = urlparse(url)
@@ -343,6 +362,8 @@ class Crawler:
             'injection_paths': sorted(self._injection_paths),
             'visited_sample': sorted(self._visited)[:40],
             'parameter_values': [{'method': method, 'path': path, 'parameter': name, 'value': value} for (method, path, name), value in self._param_values.items()],
+            'form_defaults': [{'method': method, 'path': path, 'defaults': defaults} for (method, path), defaults in self._form_defaults.items() if defaults],
+            'xml_points': list(self._xml_points.values()),
             'path_points': self._path_points,
             'cookies': list(self._cookies.values()),
             'files': sorted(self._files),
@@ -418,7 +439,7 @@ class Crawler:
 
         return page, changes
 
-    def _read_script(self, url: str, start_url: str, body: str, depth: int, queue: List[tuple]) -> None:
+    def _read_script(self, url: str, start_url: str, body: str, depth: int, queue: List[tuple], inline: bool = False) -> None:
         """
         Read a script for what it names: the other scripts it loads (a
         bundle's chunks, followed and read too), the addresses it calls
@@ -429,11 +450,18 @@ class Crawler:
         data (POST, PUT, PATCH, DELETE) is written to the form inventory
         with its fields but never sent. Variables in an address stand in as
         1. Addresses on other hosts are left for the asset tools.
+
+        `inline` reads a script written in a page: only the addresses it
+        actually calls are kept, since a page's script also holds markup
+        strings whose paths are not endpoints, and it is not counted as a
+        separate script file.
         """
 
-        self._scripts_read += 1
+        if not inline:
+            self._scripts_read += 1
+
         origin = f'{urlparse(url).scheme}://{urlparse(url).netloc}'
-        named = read_script(body, url, start_url, tuple(script_bases(body, origin)))
+        named = read_script(body, url, start_url, tuple(script_bases(body, origin)), only_calls=inline)
 
         for script in named.scripts:
             if self._should_follow(script) and self._normalize(script) not in self._visited:
@@ -450,8 +478,14 @@ class Crawler:
 
             path = form_path(start_url, url, filled(call.address))
 
-            if path is not None:
+            if path is not None and (call.fields or call.query):
                 self._record_form(call.method, path, [*call.fields, *call.query])
+
+        for point in xml_calls(body, url):
+            key = (point['method'], point['path'])
+
+            if key not in self._xml_points and len(self._xml_points) < 50 and self._should_follow(urljoin(url, point['path'])):
+                self._xml_points[key] = point
 
         for address in [*named.files, *([named.map] if named.map and self._is_same_origin(named.map) else [])]:
             if len(self._files) < 500:
@@ -614,21 +648,63 @@ class Crawler:
 
         for path, names in get_operations(document):
             if names:
-                self._get_forms.append((path, names))
+                self._get_forms.append((path, names, None))
 
-    def _record_form(self, method: str, path: str, inputs: List[str]) -> None:
-        """POST fields are observations only. They never become GET paths."""
+    @staticmethod
+    def _field_defaults(controls: Optional[List[Dict[str, Any]]]) -> Dict[str, str]:
+        """
+        The value a browser would send for a form's fixed controls: a submit
+        button's own value and a select's first non-empty option. These let a
+        later stage submit the form the way the page would, so a server that
+        needs its submit button set ("Go", "Login") or a valid choice sees a
+        request it acts on, not one it rejects. Free-text fields are left out;
+        a co-field filler stands in for them.
+        """
+
+        out: Dict[str, str] = {}
+
+        for control in controls or []:
+            name = control.get('name')
+
+            if not name:
+                continue
+
+            kind = control.get('type')
+
+            if kind in ('submit', 'button', 'image') and control.get('value'):
+                out[name] = control['value']
+            elif kind == 'select':
+                for value, _label in control.get('options') or []:
+                    if value:
+                        out[name] = value
+                        break
+
+        return out
+
+    def _record_form(self, method: str, path: str, inputs: List[str], controls: Optional[List[Dict[str, Any]]] = None) -> None:
+        """
+        POST fields are observations only. They never become GET paths. A
+        form parsed from HTML carries its controls, so the values its fixed
+        fields would send are remembered for the stages that submit it.
+        """
+
         method = method.strip().upper()
+        defaults = self._field_defaults(controls) if controls is not None else {}
+
+        if defaults:
+            self._form_defaults[(method, path)] = {**self._form_defaults.get((method, path), {}), **defaults}
+
         self._forms.observe(method, path, inputs)
+
         if method == 'GET':
-            self._get_forms.append((path, inputs))
+            self._get_forms.append((path, inputs, defaults if controls is not None else None))
 
     def _extract_form_params(self) -> None:
         """
         Extract GET form inputs as injection points.
         """
         
-        for path, inputs in self._get_forms:
+        for path, inputs, defaults in sorted(self._get_forms, key=lambda entry: entry[2] is None):
             for target_input in inputs:
                 key = (path, target_input)
                 if key in self._seen_params:
@@ -640,8 +716,10 @@ class Crawler:
                 for input_name in inputs:
                     if input_name == target_input:
                         parts.append(f"{input_name}={{{{payload}}}}")
-                    else:
+                    elif defaults is None:
                         parts.append(f"{input_name}=")
+                    else:
+                        parts.append(f"{input_name}={quote_plus(defaults.get(input_name) or 'test')}")
 
                 self._injection_paths.append(
                     f"{path}?{'&'.join(parts)}"

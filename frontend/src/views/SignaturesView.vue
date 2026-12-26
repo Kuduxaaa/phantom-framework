@@ -77,7 +77,7 @@ async function restored(): Promise<void> {
   <PSignatureSidebar @select="select" />
 
   <PMainPanel>
-    <div v-if="!templates.active && !templates.loaded" class="p-sig p-sig--loading" role="status" aria-busy="true" aria-label="Loading">
+    <div v-if="!templates.active && (!templates.loaded || templates.activeId)" class="p-sig p-sig--loading" role="status" aria-busy="true" aria-label="Loading">
       <span class="phantom-skeleton" aria-hidden="true" />
       <span class="phantom-skeleton" aria-hidden="true" />
     </div>
@@ -151,7 +151,7 @@ async function restored(): Promise<void> {
       </div>
 
       <PEmptyTorii
-        v-else-if="templates.loaded"
+        v-else-if="templates.loaded && !templates.activeId && !templates.counts.all"
         title="No signatures yet"
         hint="Create a signature to describe a request and the response it should match."
       >
