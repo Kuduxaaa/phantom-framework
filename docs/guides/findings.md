@@ -295,6 +295,23 @@ show that your application reaches the weak code. If OSV.dev cannot answer,
 the import fails instead of reporting a clean project. The
 [pipeline command](./ci.md) accepts the same files.
 
+### Versions seen on a target
+
+**Check versions for CVEs** on a target's page compares the software versions
+Phantom has seen there (response headers, page markup) with NVD. Nothing is
+sent to the target, and NVD is told only product names.
+
+- One product version is one **suspected** finding with its CVEs, those CISA
+  lists as exploited first when the CVE library is downloaded. It is a version
+  match, not a test: a distribution may have fixed them without changing the
+  version.
+- NVD's version ranges are compared here. Records that name no version, and
+  rejected or disputed ones, are left out.
+- `Python/3.13` is not a full version, so it is not checked. The message says
+  what was and was not checked.
+- NVD allows only a few questions a minute. Its records of a product are kept
+  for a day while Phantom runs.
+
 ## Duplicates
 
 Findings are duplicate candidates when they are on the same target, are

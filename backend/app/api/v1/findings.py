@@ -8,7 +8,7 @@ from typing import Annotated, List, Optional
 
 from fastapi import APIRouter, File, Query, Request, Response, UploadFile, status
 
-from app.api.deps import ContainerDep, Findings, Proxy, SessionDep
+from app.api.deps import Assets, ContainerDep, Findings, Proxy, SessionDep
 from app.core.exceptions import InvalidValueError
 from app.models import FindingStatus, Severity
 from app.repositories import FindingFilter
@@ -162,6 +162,25 @@ async def check_source(
         raise InvalidValueError('The archive is larger than 30 MiB; leave out what is not source code', details={'field': 'file'})
 
     return await FindingTransferService(findings.session, findings.bus).source(data, target_id, dry_run)
+
+
+@router.post('/versions', response_model=FindingImportResult)
+async def check_versions(
+    findings:  Findings,
+    assets:    Assets,
+    container: ContainerDep,
+    target_id: int = Query(description='The target whose software is checked.'),
+    dry_run:   bool = True,
+) -> FindingImportResult:
+    """
+    Compare the software versions seen on a target with the known
+    vulnerabilities in NVD; `dry_run` previews without saving. Nothing is
+    sent to the target, and NVD is told only product names.
+    """
+
+    library = CveLibrary(container.settings.INTEL_DIR)
+
+    return await FindingTransferService(findings.session, findings.bus).versions(target_id, dry_run, assets.sync, library)
 
 
 @router.get('/duplicates', response_model=List[DuplicateGroup])

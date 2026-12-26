@@ -95,7 +95,7 @@ const scans = computed(() => (all.value ? detail.targetScans.value : detail.targ
           <PTargetSurface :origins="origins" :total="total" :state="state" :cut="cut" @retry="load" />
 
           <section class="p-block">
-            <header class="p-block__head"><h2>Findings <span v-if="detail.targetFindings.value.length">{{ detail.targetFindings.value.length }}</span></h2></header>
+            <header class="p-block__head"><h2>Findings <span v-if="detail.targetFindings.value.length">{{ detail.targetFindings.value.length }}</span></h2><button type="button" class="p-block__more" :disabled="detail.checking.value" title="Compares the software versions seen here with NVD. Sends nothing to the target." @click="detail.checkVersions">{{ detail.checking.value ? 'Checking…' : 'Check versions for CVEs' }}</button></header>
             <p v-if="!detail.targetFindings.value.length" class="p-block__empty">Nothing found here yet.</p>
             <PSeverityBar v-if="open.length" class="p-target__mix" :findings="open" />
             <PFindingGroups v-if="detail.targetFindings.value.length" :findings="detail.targetFindings.value" @open="detail.inspectFinding" />

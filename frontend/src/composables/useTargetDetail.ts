@@ -4,8 +4,9 @@
  * the actions that start or open research on it.
  */
 
-import { computed, type Ref } from 'vue'
+import { computed, ref, type Ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { findingsApi } from '@/api/resources'
 import { useFindingsStore } from '@/stores/findings'
 import { useScansStore } from '@/stores/scans'
 import { useUiStore } from '@/stores/ui'
@@ -111,5 +112,29 @@ export function useTargetDetail(target: Ref<Target>) {
     findings.inspect(id)
   }
 
-  return { targetFindings, targetScans, sites, mix, openUrl, openInBrowser, runScan, rescan, openScan, inspectFinding }
+  const checking = ref<boolean>(false)
+
+  /**
+   * Compare the software versions seen here with known vulnerabilities.
+   */
+  async function checkVersions(): Promise<void> {
+    checking.value = true
+
+    try {
+      const result = await findingsApi.checkVersions(target.value.id)
+      const found = result.created ? `${result.created} new ${result.created === 1 ? 'finding' : 'findings'}. ` : result.existing ? 'Nothing new. ' : result.notes[0]?.startsWith('Checked') ? 'No known vulnerabilities. ' : ''
+
+      ui.notify(`${found}${result.notes.join('. ')}`)
+
+      if (result.created) {
+        await findings.load()
+      }
+    } catch (error) {
+      ui.fail(error)
+    } finally {
+      checking.value = false
+    }
+  }
+
+  return { checking, checkVersions, targetFindings, targetScans, sites, mix, openUrl, openInBrowser, runScan, rescan, openScan, inspectFinding }
 }

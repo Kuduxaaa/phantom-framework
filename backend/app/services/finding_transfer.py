@@ -27,7 +27,7 @@ from sqlalchemy import select
 
 from app.config import settings
 from app.core.agents.context import in_agent_call
-from app.core.exceptions import ConflictError, InvalidValueError, PermissionDeniedError
+from app.core.exceptions import ConflictError, InvalidStateError, InvalidValueError, PermissionDeniedError
 from app.core.findings.dedupe import duplicate_key
 from app.core.findings.formats import from_csv, from_json, from_sarif, to_csv, to_json, to_sarif
 from app.core.findings.formats.scanners import ADAPTERS
@@ -40,9 +40,12 @@ from app.models import Finding, FindingStatus, Severity, Target, current_workspa
 from app.repositories import FindingFilter
 from app.schemas.finding import FindingCreate
 from app.schemas.finding_transfer import MAX_IMPORT_ROWS, ExportReview, ExportReviewItem, FindingImport, FindingImportResult, ImportPreview, ImportRowError
+from app.services.assets.sync_service import AssetSyncService
+from app.services.cve_library import CveLibrary
 from app.services.dependency_check import dependency_rows, package_rows
 from app.services.finding_service import FindingService, cvss_columns, scope_values
 from app.services.setting_service import SettingService
+from app.services.version_check import version_rows
 
 
 TEXTS = ('title', 'description', 'remediation', 'poc', 'affected_url', 'affected_parameter', 'assignee')
@@ -365,6 +368,37 @@ class FindingTransferService(FindingService):
             notes.append(f'Only the first {MAX_IMPORT_ROWS:,} of {len(rows):,} results are kept')
 
         result = await self.save(rows[:MAX_IMPORT_ROWS], target_id, dry_run)
+
+        return result.model_copy(update={'notes': notes})
+
+    async def versions(self, target_id: int, dry_run: bool, inventory: AssetSyncService, library: CveLibrary) -> FindingImportResult:
+        """
+        Record the known vulnerabilities of the software versions seen on
+        a target.
+
+        Raises:
+            PermissionDeniedError: Inside an agent call.
+            InvalidValueError: The target is not in the workspace.
+            InvalidStateError: NVD could not answer.
+        """
+
+        user_only('Checking versions')
+
+        target = await self.session.get(Target, target_id)
+
+        if target is None:
+            raise InvalidValueError('The target is not in this workspace', details={'field': 'target_id'})
+
+        identifier = target.identifier
+        await inventory.sync()
+
+        try:
+            exploited = frozenset(await asyncio.to_thread(library.exploited))
+        except InvalidStateError:
+            exploited = frozenset()
+
+        rows, notes = await version_rows(self.session, identifier, exploited)
+        result = await self.save(rows, target_id, dry_run)
 
         return result.model_copy(update={'notes': notes})
 

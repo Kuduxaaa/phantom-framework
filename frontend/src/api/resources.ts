@@ -308,6 +308,7 @@ export const findingsApi = {
   reviewExport: (query: Record<string, string>) => http.get<ExportReview>(`/findings/export/review`, { ...query }),
   checkSource: (file: File, targetId: number, dryRun: boolean) =>
     http.post<FindingImportResult>(`/findings/source`, fileForm(file), { target_id: targetId, dry_run: dryRun }),
+  checkVersions: (targetId: number) => http.post<FindingImportResult>(`/findings/versions`, {}, { target_id: targetId, dry_run: false }),
   importFindings: (input: FindingImportInput) => http.post<FindingImportResult>(`/findings/import`, input),
   requests: (id: number) => http.get<FindingRequestItem[]>(`/findings/${id}/requests`),
   linkRequest: (id: number, flowId: number, note: string | null) =>
