@@ -378,6 +378,25 @@ class Script:
 
         return '.'.join(part for part in parts if part != '()')
 
+    def fixed_target(self, start: int, end: int) -> bool:
+        """
+        A redirect whose leading string literal pins the host or keeps it on
+        this site, so the request data after it can choose only the path or
+        the query, not where it goes. A lead of only slashes or backslashes
+        (`//`, `/\\`), a bare scheme (`https:`) or a scheme with no host yet
+        does not count, since those let the tainted part supply the host.
+        """
+
+        while start < end and self.is_(start, '('):
+            start += 1
+
+        if start >= end or self.code[start].kind != 'string':
+            return False
+
+        lead = self.code[start].value
+
+        return bool(re.match(r'\s*[a-z][a-z0-9+.-]*://[^/\s\\]', lead, re.I) or re.match(r'/[^/\\]', lead))
+
     def taint(self, start: int, end: int, env: Env) -> Optional[int]:
         """
         The line the request data in this value came from, if any.
@@ -663,6 +682,9 @@ class Script:
         if kind is None:
             return
 
+        if kind is REDIRECT and self.fixed_target(value[0], value[1]):
+            return
+
         line = self.taint(value[0], value[1], env)
 
         if line is not None and not self.sanitised(value[0], value[1], context):
@@ -727,6 +749,9 @@ class Script:
         chosen = arguments[index] if -len(arguments) <= index < len(arguments) else arguments[0]
 
         if kind is FETCH and not self.from_request(chosen[0], chosen[1]):
+            return
+
+        if kind is REDIRECT and self.fixed_target(chosen[0], chosen[1]):
             return
 
         line = self.taint(chosen[0], chosen[1], env)
