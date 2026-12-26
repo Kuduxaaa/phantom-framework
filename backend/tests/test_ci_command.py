@@ -67,6 +67,13 @@ def test_a_check_that_cannot_run_is_not_a_pass(results: Path, capsys: pytest.Cap
     assert 'no target nowhere.test' in capsys.readouterr().err
 
 
+def test_a_rule_the_server_does_not_know_is_not_a_pass(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(command.Phantom, 'ask', lambda *_arguments: {'passed': True, 'reasons': [], 'reopened': [], 'blocking': [], 'overdue': 0})
+
+    assert command.main(['--fail-on-exploited']) == command.BROKEN
+    assert command.main([]) == command.PASSED
+
+
 def test_no_answer_is_not_a_pass(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv('PHANTOM', 'http://127.0.0.1:9')
 

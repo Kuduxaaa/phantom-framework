@@ -742,6 +742,7 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Findings and reports
 
+- **Stop a build on exploited vulnerabilities.** `--fail-on-exploited` fails the pipeline check when an open finding or library has a CVE from CISA's exploited list.
 - **Check a project's libraries for known vulnerabilities.** Import › Lock file reads npm, Composer, Poetry, uv, Cargo and pinned pip files and records each affected package with its advisories and fixed versions.
 - **One command for pipelines.** `ci/phantom_ci.py` sends scanner results and fails the build when open findings break the policy ([Pipelines](../guides/ci.md)).
 - **A CVE library that works offline.** Settings › CVE library keeps CISA's exploited vulnerabilities and every EPSS score on this machine, searchable by CVE, vendor or product. A finding's CVE data falls back to it without a connection.

@@ -22,6 +22,10 @@ python ci/phantom_ci.py results.sarif --target app.example.com --save --fail-on 
 | 1 | Политика нарушена; находки перечислены |
 | 2 | Проверка не выполнилась, это никогда не считается успехом |
 
+Добавьте `--fail-on-exploited`, чтобы останавливаться на любой CVE из списка
+эксплуатируемых CISA. Нужна база CVE, загруженная один раз в настройках; без
+неё код выхода 2.
+
 Без `--save` результаты только просматриваются и на политику не влияют.
 `--target` задаёт цель для результатов, которые её не называют, например по
 исходному коду. Без файла проверяется только политика. Ниже показаны запросы,
@@ -57,6 +61,8 @@ curl -fsS "$PHANTOM/api/v1/findings/gate?fail_on=high&fail_on_overdue=true" \
   показывает, что она вернулась (регрессия);
 - находка открыта с серьёзностью `fail_on` или выше (`critical`, `high`,
   `medium`, `low`), если параметр задан;
+- открытая находка указывает CVE, которую уже эксплуатируют, если
+  `fail_on_exploited=true`;
 - находка просрочена, если `fail_on_overdue=true`.
 
 Она никогда не проваливается из-за предполагаемых, дублирующих, ложных,
@@ -69,6 +75,7 @@ curl -fsS "$PHANTOM/api/v1/findings/gate?fail_on=high&fail_on_overdue=true" \
   "reasons": ["1 finding(s) reopened"],
   "reopened": [{"id": 41, "title": "Open redirect", "severity": "medium", "status": "reopened"}],
   "blocking": [],
+  "exploited": [],
   "overdue": 0
 }
 ```

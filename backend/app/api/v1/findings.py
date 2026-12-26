@@ -2,6 +2,8 @@
 Finding endpoints.
 """
 
+import asyncio
+
 from typing import List, Optional
 
 from fastapi import APIRouter, Query, Request, Response, status
@@ -149,17 +151,22 @@ async def finding_duplicates(findings: Findings) -> List[DuplicateGroup]:
 
 @router.get('/gate', response_model=GateResult)
 async def regression_gate(
-    findings:        Findings,
-    fail_on:         Optional[Severity] = Query(default=None, description='Fail on open findings at this severity or above.'),
-    fail_on_overdue: bool = False,
+    findings:          Findings,
+    container:         ContainerDep,
+    fail_on:           Optional[Severity] = Query(default=None, description='Fail on open findings at this severity or above.'),
+    fail_on_overdue:   bool = False,
+    fail_on_exploited: bool = Query(default=False, description='Fail on open findings whose CVE is known to be exploited; needs the local CVE library.'),
 ) -> GateResult:
     """
     Whether a pipeline may ship: no reopened finding, nothing open at or
-    above `fail_on`, and nothing overdue when `fail_on_overdue`. Accepted
+    above `fail_on`, nothing overdue when `fail_on_overdue` and no known
+    exploited CVE when `fail_on_exploited`. Accepted
     risks, suspected and closed findings never fail it.
     """
 
-    return await RegressionGate(findings.session, findings.bus).check(fail_on, fail_on_overdue)
+    exploited = await asyncio.to_thread(CveLibrary(container.settings.INTEL_DIR).exploited) if fail_on_exploited else frozenset()
+
+    return await RegressionGate(findings.session, findings.bus).check(fail_on, fail_on_overdue, exploited)
 
 
 @router.get('/{finding_id}', response_model=FindingRead)

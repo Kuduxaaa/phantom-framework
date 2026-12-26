@@ -35,6 +35,7 @@ def test_the_library_updates_searches_and_answers_offline(client: TestClient, wo
 
     assert client.get(f'{API}/cves/library').json()['updated_at'] is None
     assert client.get(f'{API}/cves').json() == []
+    assert client.get(f'{API}/findings/gate', params={'fail_on_exploited': True}).status_code == 409
 
     container.cve_transport = feeds(gzip.compress(EPSS.encode()))
     state = client.post(f'{API}/cves/library').json()
@@ -58,3 +59,11 @@ def test_the_library_updates_searches_and_answers_offline(client: TestClient, wo
 
     assert data['kev']['ransomware'] == 'Known' and data['epss'] == {'score': 0.94358, 'percentile': 0.99967, 'date': '2026-12-02'}
     assert list(data['errors']) == ['nvd']
+
+    package = {'title': 'Old router', 'target_id': finding['target_id'], 'affected_url': 'pkg:npm/router@1.0.0', 'description': 'CVE-2020-1111 and CVE-2024-0001'}
+    other = client.post(f'{API}/findings', json=package).json()
+    client.post(f'{API}/findings', json={**package, 'title': 'Only mentions it', 'affected_url': 'http://127.0.0.1/'})
+    gate = client.get(f'{API}/findings/gate', params={'fail_on_exploited': True}).json()
+
+    assert not gate['passed'] and [item['id'] for item in gate['exploited']] == [finding['id'], other['id']]
+    assert client.get(f'{API}/findings/gate').json()['passed']

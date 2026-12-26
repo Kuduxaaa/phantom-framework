@@ -56,7 +56,8 @@ actions in Assets › Discover stay for work across the whole inventory.
 
 - [x] Send results and check the policy from any CI system through one command.
 - [ ] Start code review, static and dynamic checks from that command.
-- [ ] Fail a build by a policy the team sets: severity, new findings only, known exploited.
+- [x] Fail a build by severity, overdue fixes or known exploited vulnerabilities.
+- [ ] Fail a build on new findings only.
 - [ ] Export SARIF, and compare with a baseline so accepted findings do not return.
 - [ ] Use narrow, expiring tokens for CI, limited to one vault and its scope.
 

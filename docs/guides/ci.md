@@ -21,6 +21,10 @@ python ci/phantom_ci.py results.sarif --target app.example.com --save --fail-on 
 | 1 | The policy is broken; the findings behind it are listed |
 | 2 | The check could not run, which is never a pass |
 
+Add `--fail-on-exploited` to stop on any CVE that CISA lists as exploited. It
+needs the CVE library, downloaded once in Settings; without it the check
+answers 2.
+
 Without `--save` the results are only previewed and do not count towards the
 policy. `--target` names the target of results that name none, such as source
 code results. Leave the file out to check the policy alone. The sections below
@@ -57,6 +61,8 @@ The gate fails when:
   is back (a regression);
 - a finding is open at the `fail_on` severity or above (`critical`,
   `high`, `medium`, `low`), when given;
+- an open finding names a CVE known to be exploited, when
+  `fail_on_exploited=true`;
 - a finding is past its remediation date, when `fail_on_overdue=true`.
 
 It never fails on suspected, duplicate, false-positive, won't-fix or
@@ -69,6 +75,7 @@ lists the reasons and the findings behind them:
   "reasons": ["1 finding(s) reopened"],
   "reopened": [{"id": 41, "title": "Open redirect", "severity": "medium", "status": "reopened"}],
   "blocking": [],
+  "exploited": [],
   "overdue": 0
 }
 ```

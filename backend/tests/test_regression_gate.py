@@ -27,7 +27,7 @@ def test_a_clean_workspace_passes_and_reopened_findings_fail(client: TestClient,
     host = target(client, '127.0.0.1')
     fixed = finding(client, host['id'], title='XSS', severity='medium')
 
-    assert gate(client, workspace) == {'passed': True, 'reasons': [], 'reopened': [], 'blocking': [], 'overdue': 0}
+    assert gate(client, workspace) == {'passed': True, 'reasons': [], 'reopened': [], 'blocking': [], 'exploited': [], 'overdue': 0}
 
     base = f'{workspace_url()}/findings/{fixed["id"]}'
     call(client, 'PATCH', base, status='resolved')

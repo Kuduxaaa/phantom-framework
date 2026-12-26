@@ -21,7 +21,7 @@ import zlib
 from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set
 
 import httpx
 
@@ -175,6 +175,21 @@ class CveLibrary:
         rows = self.query(f'SELECT {", ".join(COLUMNS)} FROM kev WHERE cve_id = ?', (cve,))
 
         return {name: value for name, value in zip(COLUMNS, rows[0]) if name != 'cve_id'} if rows else None
+
+    def exploited(self) -> Set[str]:
+        """
+        Every CVE the catalog lists as exploited.
+
+        Raises:
+            InvalidStateError: The library was never downloaded.
+        """
+
+        found = {row[0] for row in self.query('SELECT cve_id FROM kev')}
+
+        if not found:
+            raise InvalidStateError('Download the CVE library in Settings first; without it nothing can be called unexploited')
+
+        return found
 
     async def download(self, client: httpx.AsyncClient, url: str) -> bytes:
         parts: List[bytes] = []

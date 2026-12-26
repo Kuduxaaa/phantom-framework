@@ -1163,6 +1163,28 @@ export interface CrawlOptions {
   browser_pages?: number
 }
 
+export interface CveEntry {
+  cve_id: string
+  exploited: boolean
+  date_added?: string | null
+  due_date?: string | null
+  ransomware?: string | null
+  vendor?: string | null
+  product?: string | null
+  name?: string | null
+  action?: string | null
+  epss?: number | null
+  percentile?: number | null
+}
+
+export interface CveLibraryRead {
+  updated_at?: string | null
+  exploited?: number
+  scored?: number
+  kev_date?: string | null
+  epss_date?: string | null
+}
+
 export interface DailyWindow {
   start: string
   end: string
@@ -1615,7 +1637,7 @@ export interface FindingEventRead {
 }
 
 export interface FindingImport {
-  format: 'json' | 'csv' | 'sarif' | 'nuclei' | 'zap'
+  format: 'json' | 'csv' | 'sarif' | 'nuclei' | 'zap' | 'dependencies'
   content: string
   target_id?: number | null
   dry_run?: boolean
@@ -1870,6 +1892,7 @@ export interface GateResult {
   reasons: string[]
   reopened: GateFinding[]
   blocking: GateFinding[]
+  exploited: GateFinding[]
   overdue: number
 }
 
@@ -3837,6 +3860,10 @@ export interface ScanRead {
   created_at?: string | null
 }
 
+export interface ScanRerun {
+  headers?: Record<string, unknown> | null
+}
+
 export interface ScanResearch {
   scan_id: number
   live: boolean
@@ -3893,6 +3920,12 @@ export interface ScheduleUpdate {
   name?: string | null
   every_hours?: number | null
   enabled?: boolean | null
+}
+
+export interface ScopeCheck {
+  enabled: boolean
+  in_scope: boolean
+  reason?: string | null
 }
 
 export interface ScopeEntryInput {

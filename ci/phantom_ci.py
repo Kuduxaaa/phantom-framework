@@ -127,9 +127,12 @@ def send(phantom: Phantom, file: Path, format: Optional[str], target: Optional[s
         print(f'  skipped row {item["row"]}: {line(item["reason"])}')
 
 
-def judge(phantom: Phantom, fail_on: Optional[str], overdue: bool) -> int:
-    query = urllib.parse.urlencode({**({'fail_on': fail_on} if fail_on else {}), 'fail_on_overdue': str(overdue).lower()})
+def judge(phantom: Phantom, fail_on: Optional[str], overdue: bool, exploited: bool) -> int:
+    query = urllib.parse.urlencode({**({'fail_on': fail_on} if fail_on else {}), 'fail_on_overdue': str(overdue).lower(), 'fail_on_exploited': str(exploited).lower()})
     gate = phantom.ask(f'/findings/gate?{query}')
+
+    if exploited and 'exploited' not in gate:
+        raise CannotRun('this Phantom is too old for --fail-on-exploited')
 
     if gate['passed'] is True:
         print('Phantom gate passed')
@@ -138,7 +141,7 @@ def judge(phantom: Phantom, fail_on: Optional[str], overdue: bool) -> int:
 
     print(f'Phantom gate failed: {"; ".join(map(line, gate["reasons"]))}')
 
-    listed = {item['id']: item for item in [*gate['reopened'], *gate['blocking']]}
+    listed = {item['id']: item for item in [*gate['reopened'], *gate['blocking'], *gate.get('exploited', [])]}
 
     for item in list(listed.values())[:SHOWN]:
         print(f'  #{item["id"]} [{item["severity"]}] {line(item["title"])}')
@@ -157,6 +160,7 @@ def main(arguments: Optional[List[str]] = None) -> int:
     parser.add_argument('--save', action='store_true', help='record the results; without it they are only previewed')
     parser.add_argument('--fail-on', choices=SEVERITIES, help='fail on open findings at this severity or above')
     parser.add_argument('--fail-on-overdue', action='store_true', help='fail on findings past their remediation date')
+    parser.add_argument('--fail-on-exploited', action='store_true', help='fail on open findings whose CVE is known to be exploited')
     parser.add_argument('--timeout', type=float, default=60.0, help='seconds to wait for an answer')
     options = parser.parse_args(arguments)
 
@@ -166,7 +170,7 @@ def main(arguments: Optional[List[str]] = None) -> int:
         for file in options.files:
             send(phantom, file, options.format, options.target, options.save)
 
-        return judge(phantom, options.fail_on, options.fail_on_overdue)
+        return judge(phantom, options.fail_on, options.fail_on_overdue, options.fail_on_exploited)
     except CannotRun as error:
         print(f'Phantom check could not run: {error}', file=sys.stderr)
     except (KeyError, TypeError) as error:
