@@ -20,7 +20,9 @@ From a selection of history requests the check:
 
 1. leaves out what cannot be tested — sign-out addresses (they would end
    the sessions it needs), page assets, WebSocket sessions, requests whose
-   body was only partly captured, duplicates, and anything out of scope;
+   body was only partly captured, requests the server answered with an
+   error of the request itself (such as 404), duplicates, and anything out
+   of scope;
 2. for each remaining request, sends it again as its **owner** (a fresh
    baseline), then as every other account and signed out, with each
    account's own sign-in put in and the captured one taken out;

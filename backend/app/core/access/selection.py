@@ -3,8 +3,9 @@ Which captured requests are worth sending as somebody else.
 
 Left out: requests that change data unless they were asked for, sign-out
 addresses (they would end the sessions the check needs), page assets,
-WebSocket sessions, requests whose stored body is incomplete, and the
-same request captured twice.
+WebSocket sessions, requests whose stored body is incomplete, requests
+the server answered with an error of the request itself (no such page, a
+bad parameter), and the same request captured twice.
 """
 
 import hashlib
@@ -19,6 +20,13 @@ from app.models import ProxyFlow
 SAFE_METHODS = frozenset({'GET', 'HEAD'})
 
 UNSAFE_METHODS = frozenset({'POST', 'PUT', 'PATCH', 'DELETE'})
+
+ERROR_ANSWERS = frozenset({400, 404, 405, 410, 422})
+"""
+Statuses that say there was nothing at the address, so there is nothing
+another account could read. A 401 or 403 is not one of them: the session
+may have ended, and the owner is asked again.
+"""
 
 ASSET_PATH = re.compile(r'\.(js|mjs|css|map|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf|eot|mp4|webm|mp3)$', re.I)
 
@@ -44,7 +52,7 @@ def skip_reason(flow: ProxyFlow, unsafe: bool) -> Optional[str]:
 
     Returns:
         `websocket`, `sign_out`, `asset`, `changes_data`, `method`,
-        `incomplete` or `no_answer`; None to send it.
+        `incomplete`, `no_answer` or `error_answer`; None to send it.
     """
 
     method = flow.method.upper()
@@ -69,5 +77,8 @@ def skip_reason(flow: ProxyFlow, unsafe: bool) -> Optional[str]:
 
     if method not in SAFE_METHODS and flow.status_code is None:
         return 'no_answer'
+
+    if flow.status_code in ERROR_ANSWERS:
+        return 'error_answer'
 
     return None

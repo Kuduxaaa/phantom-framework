@@ -18,6 +18,9 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Proxy
 
+- **A scan's access check looks at real pages, not at the scanner's own misses.** It used to resend every probe that had answered "not found" as each saved account, which took minutes and filled the matrix with rows that could not be compared. Requests answered with such an error are now left out, here and when you start a check yourself.
+- **Access check no longer misses a leak behind an earlier failed capture.** When a page was first captured with an error or an expired session, the check now uses the capture that was answered, and judges how much the data matters from the owner's current answer. A row that still cannot be compared says why.
+- **The research browser's address bar selects the address when you click it**, so what you type replaces it instead of being added to the end.
 - **Intercept turns off where you turned it on.** While it waits for traffic, the pause symbol and the button beneath it switch it off; before, only the toolbar did.
 - **Access check lets you keep more than one account.** The add-account form used to appear only while no account was saved, so a cross-user authorization matrix — the point of the check — could never be built. An "Add account" control now stays with the account list, so you can add a second and third identity and compare what each one reaches.
 - **Repeater flags an out-of-scope address before you send.** When the scope is

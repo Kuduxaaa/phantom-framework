@@ -12,12 +12,12 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.services.access.service import AccessService, cover_flows
-from tests.access_support import capture, make_account, practice_app
+from tests.access_support import access_url, capture, make_account, practice_app
 
 
-def _flow(id, scheme, port, path, authed=True, method='GET', host='127.0.0.1'):
+def _flow(id, scheme, port, path, authed=True, method='GET', host='127.0.0.1', status=200):
     headers = [['Authorization', 'Bearer t']] if authed else []
-    return SimpleNamespace(id=id, method=method, scheme=scheme, host=host, port=port, path=path, request_headers=headers)
+    return SimpleNamespace(id=id, method=method, scheme=scheme, host=host, port=port, path=path, request_headers=headers, status_code=status)
 
 
 def test_cover_flows_keeps_each_scheme_and_port_but_collapses_repeats() -> None:
@@ -45,6 +45,16 @@ def test_cover_flows_prefers_a_signed_in_capture() -> None:
 
     assert len(kept) == 1
     assert kept[0].id == 2
+
+
+def test_cover_flows_prefers_a_capture_that_was_answered() -> None:
+    flows = [
+        _flow(1, 'https', 8444, '/api/orders/1', status=404),
+        _flow(2, 'https', 8444, '/api/orders/1', authed=False),
+        _flow(3, 'https', 8444, '/api/orders/1'),
+    ]
+
+    assert [flow.id for flow in cover_flows(flows)] == [3]
 
 
 def test_cover_flows_filters_by_host() -> None:
@@ -111,6 +121,38 @@ def test_a_scan_sweep_finds_broken_access_control(client, workspace, app, accoun
     assert 'Bob' in invoice['title']
     assert 'Root' not in invoice['title']
     assert '403' in invoice['remediation']
+
+
+def test_a_leak_is_found_when_an_earlier_capture_of_the_page_failed(client, workspace, app, accounts) -> None:
+    capture(client, app, '/api/invoices/1', 'alice-token', {'error': 'not found'}, status=404)
+    capture(client, app, '/api/invoices/1', 'alice-token', {'invoice': 'INV-1001', 'owner': 'alice@example.com', 'amount': 4210.75})
+
+    assert sweep(client)['finding_ids']
+
+
+def test_a_sweep_leaves_out_addresses_that_answered_with_an_error(client, workspace, app, accounts) -> None:
+    """
+    A scan leaves many probes of pages that do not exist in the history;
+    nothing there can leak, so nothing is sent for them.
+    """
+
+    capture(client, app, '/api/invoices/1', 'alice-token', {'invoice': 'INV-1001', 'owner': 'alice@example.com', 'amount': 4210.75})
+    capture(client, app, '/.env', 'alice-token', 'missing', status=404)
+    capture(client, app, '/api/stock', 'alice-token', {'error': 'id is required'}, status=400)
+
+    check = client.get(f'{access_url()}/{sweep(client)["check_id"]}').json()
+
+    assert [row['path'] for row in check['rows']] == ['/api/invoices/1']
+
+
+def test_a_sweep_keeps_a_refused_request(client, workspace, app, accounts) -> None:
+    """
+    A 403 may be a session that ended; its owner is asked again.
+    """
+
+    capture(client, app, '/api/invoices/1', 'alice-token', {'error': 'forbidden'}, status=403)
+
+    assert sweep(client)['finding_ids']
 
 
 def test_a_second_sweep_does_not_record_the_same_weakness_twice(client, workspace, app, accounts) -> None:

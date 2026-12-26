@@ -69,6 +69,14 @@ def _signed_in(flow: ProxyFlow) -> bool:
     return carries_credentials([tuple(pair) for pair in flow.request_headers or []])
 
 
+def _worth(flow: ProxyFlow) -> tuple:
+    """
+    How well a capture stands for its endpoint; the higher is kept.
+    """
+
+    return flow.status_code is not None and flow.status_code < 400, _signed_in(flow)
+
+
 def cover_flows(flows: List[ProxyFlow], hosts: Optional[set] = None) -> List[ProxyFlow]:
     """
     One representative captured request per endpoint for an authorization
@@ -77,8 +85,9 @@ def cover_flows(flows: List[ProxyFlow], hosts: Optional[set] = None) -> List[Pro
     HTTPS (or on another port) two endpoints, so one is not hidden behind
     the other; collapsing the many repeats of a single endpoint is what
     keeps those repeats from filling the flow cap and crowding others out. A
-    capture that carries credentials is preferred, so the endpoint's owner
-    is known; the engine replays each across every account regardless.
+    capture that was answered without an error is preferred, so there is
+    data to compare, then one that carries credentials, so the endpoint's
+    owner is known; the engine replays each across every account regardless.
     """
 
     chosen: Dict[Any, ProxyFlow] = {}
@@ -90,7 +99,7 @@ def cover_flows(flows: List[ProxyFlow], hosts: Optional[set] = None) -> List[Pro
         endpoint = (flow.method, flow.scheme, flow.host, flow.port, flow.path)
         current = chosen.get(endpoint)
 
-        if current is None or (not _signed_in(current) and _signed_in(flow)):
+        if current is None or _worth(flow) > _worth(current):
             chosen[endpoint] = flow
 
     return list(chosen.values())
@@ -339,7 +348,7 @@ class AccessService(BaseService):
 
         workspace = await self.workspace.get()
         rows = await self.flows.list(order_by=[ProxyFlow.id])
-        flow_ids = [flow.id for flow in cover_flows(rows, hosts)]
+        flow_ids = [flow.id for flow in cover_flows(rows, hosts) if skip_reason(flow, False) is None]
 
         if not flow_ids:
             return {'skipped': 'no_requests'}

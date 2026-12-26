@@ -42,6 +42,7 @@ const SKIP_LABEL: Record<string, string> = {
   websocket:    'WebSocket sessions',
   incomplete:   'requests whose body was only partly captured',
   no_answer:    'requests with no captured answer',
+  error_answer: 'requests answered with an error',
   out_of_scope: 'requests outside your scope',
   method:       'requests with an unusual method',
 }

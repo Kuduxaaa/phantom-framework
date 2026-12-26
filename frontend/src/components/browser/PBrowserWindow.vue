@@ -21,6 +21,7 @@ const drive = useBrowserDriveStore()
 const workspace = useWorkspaceStore()
 const ui = useUiStore()
 
+const field = ref<HTMLInputElement | null>(null)
 const address = ref<string>('')
 const typing = ref<boolean>(false)
 const busy = ref<boolean>(false)
@@ -47,6 +48,22 @@ async function act(action: () => Promise<unknown>): Promise<void> {
   }
 }
 
+/**
+ * The first click selects the whole address, as in any browser, so what
+ * is typed replaces it; a click in a focused field places the caret.
+ */
+function press(event: MouseEvent): void {
+  if (event.button === 0 && document.activeElement !== field.value) {
+    event.preventDefault()
+    field.value?.focus()
+  }
+}
+
+function focused(): void {
+  typing.value = true
+  field.value?.select()
+}
+
 async function go(): Promise<void> {
   const url = address.value.trim()
 
@@ -54,7 +71,7 @@ async function go(): Promise<void> {
     return
   }
 
-  typing.value = false
+  field.value?.blur()
   await act(async () => {
     if (!mine.value) {
       await drive.control('user')
@@ -84,7 +101,7 @@ function move(action: 'back' | 'forward' | 'reload'): void {
       <button type="button" aria-label="Back" title="Back" :disabled="!seat.live || watched || busy" @click="move('back')"><PIcon name="chevron-left" :size="16" /></button>
       <button type="button" aria-label="Forward" title="Forward" :disabled="!seat.live || watched || busy" @click="move('forward')"><PIcon name="chevron-right" :size="16" /></button>
       <button type="button" aria-label="Reload" title="Reload" :disabled="!seat.live || watched || busy" @click="move('reload')"><PIcon name="refresh" :size="14" /></button>
-      <input v-model="address" aria-label="Address" placeholder="Where to?" autocomplete="off" autocapitalize="off" spellcheck="false" :disabled="watched" @focus="typing = true" @blur="typing = false">
+      <input ref="field" v-model="address" aria-label="Address" placeholder="Where to?" autocomplete="off" autocapitalize="off" spellcheck="false" :disabled="watched" @mousedown="press" @focus="focused" @blur="typing = false">
       <PButton v-if="mine" :disabled="busy" @click="act(() => drive.control(null))">Give it back</PButton>
       <PButton v-else-if="!watched && seat.live" :disabled="busy" @click="act(() => drive.control('user'))">Take over</PButton>
     </form>

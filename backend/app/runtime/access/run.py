@@ -22,7 +22,7 @@ from typing import Any, Dict, List, Optional
 
 from app.core.pacing import Pace
 from app.core.access.content import Answer, Content, read_content
-from app.core.access.judge import difference, judge, owner_unknown, row_change, row_score, row_state, state_counts, usable
+from app.core.access.judge import difference, judge, owner_unknown, row_change, row_facts, row_score, row_state, state_counts, usable
 from app.core.access.limits import RATE_LIMIT_WAIT, ROW_CONCURRENCY
 from app.models import AccessRow, AccessStatus, ProxyFlow
 from app.repositories import AccessCheckRepository, AccessRowRepository
@@ -157,6 +157,8 @@ class AccessRun:
         """
         Send one request as every account and write the verdicts. The owner
         is the row's own: one check can hold requests of several accounts.
+        What a leak would matter is read from the answer that was compared,
+        which is fresher than the captured one.
         """
 
         owner = row.owner if row.owner in keys else None
@@ -191,6 +193,10 @@ class AccessRun:
         await asyncio.gather(*(guarded(key) for key in keys))
 
         facts = dict(row.facts)
+
+        if comparable:
+            facts = row_facts(flow.method, flow.path, flow.query, owner_content, bool(facts.get('signed_in'))).__dict__
+
         expected = bool(row.note == 'expected')
         state = row_state(facts, cells, owner, trusted, expected, comparable)
         score = row_score(state, facts, cells, owner, trusted)
@@ -199,7 +205,7 @@ class AccessRun:
         if note is None and owner_unknown(facts, cells, owner, trusted):
             note = 'owner_unknown'
 
-        await self._write(row.id, cells, state, score, comparable, baseline_flow=baseline_flow, status=owner_answer.status, size=owner_content.size, note=note, state_change=state)
+        await self._write(row.id, cells, state, score, comparable, baseline_flow=baseline_flow, status=owner_answer.status, size=owner_content.size, note=note, facts=facts, state_change=state)
 
     async def _baseline(self, flow: ProxyFlow, owner: Optional[str], values, sender: Sender, bucket: TokenBucket):
         """
