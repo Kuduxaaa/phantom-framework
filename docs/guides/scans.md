@@ -4,7 +4,8 @@ A scan runs a pipeline of engines against one target: the crawler maps
 the application, then the reflected-input engine probes the parameters it
 found for cross-site scripting, the security-header engine reads the
 target's own response for missing protections, the database-injection engine
-tests the parameters the crawl found for SQL injection, the signature engine
+tests the parameters the crawl found for SQL injection, the open-redirect
+engine tests them for a redirect to an unrelated host, the signature engine
 sends the checks
 described by signatures and records a finding for every match, and
 [research](./scan-research.md) tests what looks promising beyond them. Scans run inside the
@@ -96,6 +97,20 @@ engine reaches a JSON API and not only query parameters and forms. The compariso
 removes the sent text and long digit runs first, so a parameter that merely
 echoes its value, or a page that changes on its own, is not mistaken for a
 hole. Nothing is read or written from the database.
+
+### Open redirect
+
+The open-redirect engine is the scanner's own check for a redirect a
+parameter controls; it needs no signature. For each parameter the crawl
+found it sends a canary address on an unrelated host, in a few forms (an
+absolute URL, a scheme-relative `//host` and a backslash variant that some
+filters miss), and reads the `Location` header the application returns. A
+redirect whose location resolves to the canary host is reported: the
+parameter steers the browser to a site the application never chose, which a
+phishing or token-leak link abuses. The redirect is never followed, and only
+the `Location` header counts, so a parameter that is merely echoed into the
+page, or a redirect the application keeps on its own host, is not mistaken
+for a hole.
 
 ### Profiles
 

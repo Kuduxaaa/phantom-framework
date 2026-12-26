@@ -92,7 +92,7 @@ class ScanConfig(Schema):
     for, since it spends model tokens.
     """
 
-    engines:    List[EngineName] = Field(default_factory=lambda: ['crawler', 'reflection', 'headers', 'injection', 'signature'], min_length=1, max_length=20)
+    engines:    List[EngineName] = Field(default_factory=lambda: ['crawler', 'reflection', 'headers', 'injection', 'redirect', 'signature'], min_length=1, max_length=20)
     crawl:      CrawlOptions = Field(default_factory=CrawlOptions)
     signatures: SignatureOptions = Field(default_factory=SignatureOptions)
     http:       HttpOptions = Field(default_factory=HttpOptions)

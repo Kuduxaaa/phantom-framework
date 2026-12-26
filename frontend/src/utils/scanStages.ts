@@ -24,6 +24,7 @@ const STAGES = [
   { name: 'reflection',    kept: 'reflection', title: 'Reflected input', text: 'Probes found parameters for reflected XSS' },
   { name: 'headers',       kept: 'headers',    title: 'Security headers', text: 'Reads the target for missing security headers and weak cookies' },
   { name: 'injection',     kept: 'injection',  title: 'Database injection', text: 'Tests found parameters for SQL injection by how answers differ' },
+  { name: 'redirect',      kept: 'redirect',  title: 'Open redirect',   text: 'Tests found parameters for a redirect to an unrelated host' },
   { name: 'signature',     kept: 'signature', title: 'Signatures',     text: 'Runs selected signature checks' },
   { name: 'research',      kept: 'research',  get title() { return t('scans.stage.title') }, get text() { return t('scans.stage.text') } },
   { name: 'authorization', kept: 'access',    title: 'Access control', text: 'Repeats requests as your other accounts' },
