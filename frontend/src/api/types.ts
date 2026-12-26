@@ -209,7 +209,7 @@ export interface ScanChanges {
 export interface ScanConfig {
   engines: string[]
   crawl: { depth: number; max_pages: number; browser?: boolean; menus?: boolean }
-  signatures: { ids: string[]; tags: string[]; severities: Severity[] }
+  signatures: { ids: string[]; tags: string[]; severities: Severity[]; selection?: 'smart' | 'all' }
   http: { concurrency: number; requests_per_second?: number | null; timeout: number; follow_redirects: boolean; record_history?: boolean; headers: Record<string, string>; session_profile_id?: number | null }
   access?: { enabled: boolean }
   research?: { max_requests: number; max_minutes: number; max_tokens: number; unattended?: boolean }

@@ -11,6 +11,14 @@ from app.core.signatures.matchers import MatcherEngine
 from app.core.signatures.executor import SignatureExecutor
 from app.core.signatures.dsl import DSLEngine
 from app.core.scanners.http_client import HTTPClient
+from app.core.scanners.missing import MissingPaths, place_of
+
+
+class ScanSkipped(Exception):
+    """
+    Stands for a request of a batch that was never sent because the scan
+    stopped before its turn.
+    """
 
 
 NEWLINE = chr(10)
@@ -36,16 +44,19 @@ class SignatureScanner:
     OOB_WAIT = 5.0
     OOB_SETTLE = 1.0
 
-    def __init__(self, http_client: Optional[HTTPClient] = None, concurrency: int = 10, oob: Optional[Any] = None):
+    def __init__(self, http_client: Optional[HTTPClient] = None, concurrency: int = 10, oob: Optional[Any] = None, missing: Optional[MissingPaths] = None):
         """
 		Initializes the SignatureScanner and its dependent engines.
 
         Args:
             http_client: Optional shared HTTP client for connection pooling.
             concurrency: Max concurrent HTTP requests per template scan.
+            missing: What the scan knows is not there, so an address that
+                answered 404 is not asked for again; None asks every time.
         """
 
         self.oob = oob
+        self.missing = missing
         self._callback: Optional[str] = None
         self._carried: List[Dict[str, Any]] = []
         self.http_client = http_client or HTTPClient()
@@ -235,14 +246,7 @@ class SignatureScanner:
                 
                 spec = self._marked({'method': method, 'url': url, 'headers': headers, 'body': body})
                 
-                response = await self.http_client.request(
-                    method=method,
-                    url=spec['url'],
-                    headers=spec['headers'],
-                    body=spec['body'],
-                    follow=request_config.get('redirects'),
-                    max_redirects=request_config.get('max_redirects'),
-                )
+                response = await self._send(spec, request_config)
                 
                 self._update_context(response)
                 self.dsl_engine.remember(response)
@@ -342,17 +346,29 @@ class SignatureScanner:
 
         async def _fire(spec):
             async with sem:
-                return await self.http_client.request(
-                    method=spec['method'],
-                    url=spec['url'],
-                    headers=spec['headers'],
-                    body=spec['body'],
-                    follow=request_config.get('redirects'),
-                    max_redirects=request_config.get('max_redirects'),
-                )
+                return await self._send(spec, request_config)
 
-        responses = await asyncio.gather(*[_fire(s) for s in specs], return_exceptions=True)
-        stopped = next((item for item in responses if isinstance(item, BaseException)), None)
+        # One request per address goes first: when it answers 404, the
+        # rest of the batch for that address is not sent.
+        first: Dict[Any, int] = {}
+
+        for index, spec in enumerate(specs):
+            first.setdefault((str(spec['method']).upper(), *place_of(spec['url'])), index)
+
+        leading = set(first.values()) if self.missing is not None else set(range(len(specs)))
+        responses: List[Any] = [None] * len(specs)
+
+        for wave in (sorted(leading), [index for index in range(len(specs)) if index not in leading]):
+            answers = await asyncio.gather(*[_fire(specs[index]) for index in wave], return_exceptions=True)
+
+            for index, answer in zip(wave, answers):
+                responses[index] = answer
+
+            if any(isinstance(answer, BaseException) for answer in answers):
+                break
+
+        responses = [ScanSkipped() if response is None else response for response in responses]
+        stopped = next((item for item in responses if isinstance(item, BaseException) and not isinstance(item, ScanSkipped)), None)
 
         results = []
         for spec, response in zip(specs, responses):
@@ -608,14 +624,41 @@ class SignatureScanner:
         spec = self._marked(spec)
         config = request_config or {}
 
-        return await self.http_client.request(
+        return await self._send(spec, config)
+
+    async def _send(self, spec: Dict[str, Any], request_config: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Send one request, or give back the 404 its method and path already
+        got in this scan (`app/core/scanners/missing.py`).
+
+        Args:
+            spec: Method, URL, headers and body, markers filled in.
+            request_config: The request block, for its `redirects` and
+                `max_redirects`.
+
+        Returns:
+            The HTTP response dictionary.
+        """
+
+        if self.missing is not None:
+            known = self.missing.answer(spec['method'], spec['url'])
+
+            if known is not None:
+                return known
+
+        response = await self.http_client.request(
             method=spec['method'],
             url=spec['url'],
             headers=spec['headers'],
             body=spec['body'],
-            follow=config.get('redirects'),
-            max_redirects=config.get('max_redirects'),
+            follow=request_config.get('redirects'),
+            max_redirects=request_config.get('max_redirects'),
         )
+
+        if self.missing is not None and isinstance(response, dict):
+            self.missing.learn(spec['method'], spec['url'], response)
+
+        return response
     
     def _process_response(
         self,

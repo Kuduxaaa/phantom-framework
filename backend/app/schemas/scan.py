@@ -2,7 +2,7 @@
 Scan schemas.
 """
 
-from typing import Annotated, Any, Dict, List, Optional
+from typing import Annotated, Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field, StringConstraints
 
@@ -40,11 +40,17 @@ class CrawlOptions(Schema):
 class SignatureOptions(Schema):
     """
     Which signatures the signature engine runs; empty lists mean all active.
+
+    `selection` is `smart` by default: signatures written for a product
+    the site does not run (WordPress, Joomla and a few more) are left out,
+    and the scan says how many (`app/core/scanners/selection.py`). `all`
+    runs every one. A scan that names its signatures by `ids` runs them all.
     """
 
     ids:        List[Annotated[str, StringConstraints(max_length=100)]] = Field(default_factory=list, max_length=1000)
     tags:       List[Annotated[str, StringConstraints(max_length=100)]] = Field(default_factory=list, max_length=100)
     severities: List[Severity] = Field(default_factory=list)
+    selection:  Literal['smart', 'all'] = 'smart'
 
 
 class AccessOptions(Schema):

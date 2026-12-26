@@ -4261,6 +4261,7 @@ export interface SignatureOptions {
   ids?: string[]
   tags?: string[]
   severities?: Severity[]
+  selection?: 'smart' | 'all'
 }
 
 export interface SignatureRead {

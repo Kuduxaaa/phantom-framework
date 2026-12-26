@@ -43,6 +43,8 @@ migrations by itself; see the [release process](./releases.md).
 
 ### Scans
 
+- **A scan no longer repeats a request to an address that is not there.** Once a method and path answered 404, later signatures get that answer without a request, and a signature with a payload list sends one request first instead of the whole list. On a site without WordPress, a login-guessing signature now sends one request to `/wp-login.php`, not one per password. Pages the crawler found are always asked.
+- **Signatures written for a product the site does not run are left out.** The scan checks for WordPress, Joomla, Drupal, Magento, PrestaShop, TYPO3, Moodle and OpenCart before the signatures start, and skips the signatures tagged for the ones it did not find (more than 1,200 of the community library for WordPress alone). The log says how many were left out; `signatures.selection: "all"` runs every one.
 - **Choosing a page of a finished scan shows the requests sent to it.** The list knew only the scan's last 200 requests, so a page the crawler had read earlier said "Nothing sent yet". Its requests now come from the history, and when they were not kept, it says so.
 - **More than 9,000 signatures from Nuclei and Jaeles ship with Phantom**, sorted by topic. They start off; turn on the ones or the groups you need ([Signatures](./signatures/index.md#built-in-and-custom-signatures)). The first start after the update takes longer while they are loaded.
 - **Jaeles signatures and whole folders of Nuclei templates can be converted.** `python -m scripts.convert_templates` writes them as Phantom signatures, lists what it left out and why, and adds them to the library with `--install` ([Nuclei templates](./signatures/nuclei.md)).

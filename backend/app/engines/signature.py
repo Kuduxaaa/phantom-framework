@@ -19,6 +19,8 @@ from urllib.parse import urlsplit, urlunsplit
 
 from app.core.findings.weakness import weakness_of
 from app.core.scanners.injection import expand_api_paths, expand_injection_paths, expand_json_injection, is_policy_check
+from app.core.scanners.missing import MissingPaths
+from app.core.scanners.selection import PRODUCTS, Product, answers_as, shown, split
 from app.core.scanners.signature_scanner import SignatureScanner
 from app.core.scanners.timing import control_url, is_timing_signature, reproduced, timing_candidate
 from app.engines.base import Engine, FindingReport, ScanContext
@@ -119,6 +121,17 @@ class SignatureEngine(Engine):
         endpoints = context.consume('endpoints')
         concurrency = int(context.config.get('http', {}).get('concurrency', 10))
 
+        missing = MissingPaths(context.base_url, endpoints)
+        options = context.config.get('signatures') or {}
+        left_out: Dict[str, int] = {}
+
+        if options.get('selection', 'smart') == 'smart' and not options.get('ids'):
+            signatures, left_out = split(signatures, await self._absent_products(context, endpoints))
+
+        if left_out:
+            named = ', '.join(f'{name} {count}' for name, count in sorted(left_out.items(), key=lambda item: -item[1]))
+            await context.log(f'Left out {sum(left_out.values())} signatures written for products this site does not run ({named}); the "all" selection runs them too')
+
         total = len(signatures)
         state = {'done': 0, 'matched': 0, 'errors': 0, 'skipped': 0}
         skip_reasons: Counter[str] = Counter()
@@ -139,7 +152,7 @@ class SignatureEngine(Engine):
                 definition = expand_injection_paths(copy.deepcopy(entry['definition']), endpoints, context.base_url)
                 definition = expand_json_injection(definition, context.inputs.get('json_points') or [], context.base_url)
                 definition = expand_api_paths(definition, context.inputs.get('api_paths') or [], context.base_url)
-                scanner = SignatureScanner(http_client=context.http, concurrency=concurrency, oob=context.inputs.get('oob'))
+                scanner = SignatureScanner(http_client=context.http, concurrency=concurrency, oob=context.inputs.get('oob'), missing=missing)
 
                 try:
                     result = await scanner.scan_with_signature(definition, context.base_url)
@@ -210,16 +223,54 @@ class SignatureEngine(Engine):
         ended = await asyncio.gather(*(execute(entry) for entry in signatures), return_exceptions=True)
         stopped = next((error for error in ended if isinstance(error, BaseException)), None)
 
+        if missing.spared:
+            await context.log(f'{missing.spared} requests were not repeated: {len(missing)} addresses had already answered 404')
+
         if stopped is not None:
             raise stopped
 
         return {
             'signatures': total,
+            'not_repeated': missing.spared,
+            'left_out':     left_out,
             'matched':    state['matched'],
             'errors':     state['errors'],
             'skipped':    state['skipped'],
             'skip_reasons': dict(skip_reasons),
         }
+
+    async def _absent_products(self, context: ScanContext, endpoints: List[Any]) -> List[Product]:
+        """
+        The listed products this site does not run: nothing it sent shows
+        them, and their own well-known address does not answer as them.
+
+        Args:
+            context: Shared scan context, for its paced and scoped client.
+            endpoints: Paths the crawler found.
+
+        Returns:
+            Products whose signatures can be left out; none when the start
+            page did not answer.
+        """
+
+        start = await context.http.request(method='GET', url=context.base_url)
+
+        if not start.get('status_code'):
+            return []
+
+        root = urlunsplit((*urlsplit(context.base_url)[:2], '', '', ''))
+        absent: List[Product] = []
+
+        for product in PRODUCTS:
+            if shown(product, [start], endpoints):
+                continue
+
+            if product.probe is not None and answers_as(product, await context.http.request(method='GET', url=root + product.probe)):
+                continue
+
+            absent.append(product)
+
+        return absent
 
     async def _confirm_timing(self, context: ScanContext, match: Dict[str, Any]) -> Tuple[bool, Optional[Dict[str, Any]]]:
         """

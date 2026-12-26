@@ -451,6 +451,26 @@ Right-click a signature in the catalogue (or Shift+F10) to open it,
 duplicate it as a custom copy, enable or disable it, copy its id, or (for
 your own) delete it after a confirmation in the row.
 
+### What a scan leaves out
+
+A large library asks a site for a great many addresses that are not
+there. A scan saves those requests in two ways, and says how many in its
+log.
+
+- **An address that answered 404 is not asked for again.** The answer is
+  remembered for its method and path, and given back to every later
+  signature without a request; a payload list sends one request to an
+  address first and stops there when it is missing. A page the crawler
+  found, or one that has answered with anything else, is always asked.
+- **Signatures of a product the site does not run are left out.** Before
+  the signatures start, the scan looks for WordPress, Joomla, Drupal,
+  Magento, PrestaShop, TYPO3, Moodle and OpenCart in the start page, its
+  headers and cookies and the addresses the crawler found, and asks the
+  product's own login address. Signatures tagged for a product it did not
+  find are left out; all others run. `signatures.selection: "all"` in the
+  scan's configuration runs every one, and so does a scan that names its
+  signatures by id.
+
 ## REST and MCP
 
 | Operation | REST | MCP tool |
