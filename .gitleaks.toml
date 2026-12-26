@@ -3,15 +3,28 @@
 # The default gitleaks rules apply everywhere except the test suites: the
 # redaction, masking and agent tests carry made-up tokens, JWTs and keys
 # on purpose, so that masking is proven against realistic shapes.
+# Converted signatures carry published default credentials and probe
+# tokens, so the generic key and JWT rules skip them; the rules for real
+# providers' keys still apply there.
 
 title = "Phantom"
 
 [extend]
 useDefault = true
 
-[allowlist]
+[[allowlists]]
 description = "Made-up credentials in test suites and fixtures"
 paths = [
   '''^backend/tests/''',
   '''^frontend/src/(.*/)?__tests__/''',
 ]
+
+[[allowlists]]
+description = "Published default credentials and probe values in signatures converted from Nuclei and Jaeles"
+targetRules = ["generic-api-key", "jwt"]
+paths = ['''^backend/templates/community/.*\.yaml$''']
+
+[[allowlists]]
+description = "A signature that looks for private keys, and holds only their first lines"
+targetRules = ["private-key"]
+paths = ['''^backend/templates/community/exposure/tokens/jaeles-secret-secret-key-01\.yaml$''']
