@@ -151,6 +151,7 @@ def settings(tmp_path: Path, database_url: str) -> Settings:
         FILES_DIR       = tmp_path / 'files',
         PLUGINS_DIR     = tmp_path / 'plugins',
         INTEL_DIR       = tmp_path / 'intel',
+        BROWSER_DIR     = tmp_path / 'browser',
         AGENT_APPROVALS = 'allowed',
     )
 
