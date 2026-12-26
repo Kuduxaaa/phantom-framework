@@ -286,6 +286,7 @@ const settings: SettingsMessages = {
     state:    'Обновлено {when} · эксплуатируются: {exploited} · с оценкой: {scored}',
     none:     'Ничего не найдено',
     unlisted: 'Об эксплуатации не известно',
+    epss:     'Вероятность эксплуатации в ближайшие 30 дней',
   },
   environments: {
     title:    'Среды выполнения',

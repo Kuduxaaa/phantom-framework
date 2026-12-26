@@ -42,7 +42,8 @@ const target = ref<string>('')
 const preview = ref<FindingImportResult | null>(null)
 const working = ref<boolean>(false)
 
-const targetOptions = computed(() => [{ value: '', label: 'Only rows that name a target' }, ...targets.items.map((item) => ({ value: String(item.id), label: item.identifier }))])
+const packages = computed<boolean>(() => format.value === 'dependencies')
+const targetOptions = computed(() => [{ value: '', label: packages.value ? 'Choose a target' : 'Only rows that name a target' }, ...targets.items.map((item) => ({ value: String(item.id), label: item.identifier }))])
 const fresh = computed<number>(() => (preview.value ? preview.value.valid - preview.value.existing : 0))
 
 watch(() => props.open, (open) => {
@@ -52,6 +53,15 @@ watch(() => props.open, (open) => {
 })
 
 watch([format, target], () => (preview.value = null))
+
+/**
+ * Packages name no target: the only one of the workspace is chosen.
+ */
+watch(packages, (chosen) => {
+  if (chosen && !target.value && targets.items.length === 1) {
+    target.value = String(targets.items[0]!.id)
+  }
+})
 
 /**
  * The format of a chosen file, from its name and first bytes.
@@ -109,13 +119,13 @@ async function check(dryRun: boolean): Promise<void> {
       </div>
 
       <label class="p-finding-import__target">
-        <span>Default target</span>
+        <span>{{ packages ? 'Target' : 'Default target' }}</span>
         <PSelect v-model="target" :options="targetOptions" size="sm" />
       </label>
 
-      <p v-if="format === 'dependencies'" class="p-finding-import__note">Package names and versions are checked with OSV.dev. Your code is not sent.</p>
+      <p v-if="packages" class="p-finding-import__note">Package names and versions are checked with OSV.dev. Your code is not sent.</p>
 
-      <textarea v-model="content" rows="10" spellcheck="false" aria-label="Import text" :placeholder="format === 'dependencies' ? 'package-lock.json, composer.lock, poetry.lock, uv.lock, Cargo.lock or requirements.txt' : '{&quot;version&quot;: &quot;2.1.0&quot;, &quot;runs&quot;: [...]}'" @input="preview = null" />
+      <textarea v-model="content" rows="10" spellcheck="false" aria-label="Import text" :placeholder="packages ? 'package-lock.json, composer.lock, poetry.lock, uv.lock, Cargo.lock or requirements.txt' : '{&quot;version&quot;: &quot;2.1.0&quot;, &quot;runs&quot;: [...]}'" @input="preview = null" />
 
       <div v-if="preview" class="p-finding-import__preview" role="status">
         <strong>{{ fresh }} new {{ fresh === 1 ? 'finding' : 'findings' }}</strong>
@@ -134,7 +144,7 @@ async function check(dryRun: boolean): Promise<void> {
       </div>
 
       <footer>
-        <PButton variant="ghost" size="sm" :disabled="!content.trim() || working" @click="check(true)">Preview</PButton>
+        <PButton variant="ghost" size="sm" :disabled="!content.trim() || working || (packages && !target)" @click="check(true)">{{ working && !preview ? 'Checking…' : 'Preview' }}</PButton>
         <PButton variant="accent" size="sm" :disabled="!preview || !fresh || working" @click="check(false)">Import {{ fresh || '' }}</PButton>
       </footer>
     </div>

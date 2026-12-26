@@ -35,6 +35,7 @@ describe('what a row says', () => {
   it('splits the place from the detail', () => {
     expect(findingPlace(finding(1, ana))).toEqual({ path: '/api/orders/1?v=1', origin: 'https://shop.test:8444' })
     expect(findingPlace({ affected_url: '', target_identifier: 'shop.test' })).toEqual({ path: 'shop.test', origin: '' })
+    expect(findingPlace({ affected_url: 'pkg:npm/lodash@4.17.11', target_identifier: 'shop.test' })).toEqual({ path: 'npm/lodash@4.17.11', origin: 'shop.test' })
     expect(findingDetail(finding(1, ana))).toBe('"Ana" (customer) can read')
     expect(findingDetail(finding(1, 'Reflected XSS'))).toBe('')
   })

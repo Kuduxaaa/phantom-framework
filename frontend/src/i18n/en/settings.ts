@@ -286,6 +286,7 @@ const settings = {
     state:    'Updated {when} · {exploited} exploited · {scored} scored',
     none:     'Nothing matches',
     unlisted: 'Not known to be exploited',
+    epss:     'Chance of exploitation in the next 30 days',
   },
   environments: {
     title:    'Execution environments',

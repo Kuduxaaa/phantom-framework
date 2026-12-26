@@ -91,7 +91,7 @@ onBeforeUnmount(() => window.clearTimeout(timer))
         <li v-for="entry in found" :key="entry.cve_id">
           <code>{{ entry.cve_id }}</code>
           <span :title="entry.action ?? undefined">{{ entry.name ?? t('settings.cves.unlisted') }}<small v-if="entry.vendor">{{ entry.vendor }} · {{ entry.product }}</small></span>
-          <b title="EPSS">{{ chance(entry) }}</b>
+          <b :title="t('settings.cves.epss')"><small>EPSS</small>{{ chance(entry) }}</b>
         </li>
       </ul>
       <p v-else class="p-cves__state">{{ t('settings.cves.none') }}</p>
@@ -159,5 +159,10 @@ onBeforeUnmount(() => window.clearTimeout(timer))
 .p-cves__list b {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.p-cves__list b small {
+  font-weight: 400;
 }
 </style>

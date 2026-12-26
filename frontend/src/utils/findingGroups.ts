@@ -51,13 +51,14 @@ export function groupFindings(findings: Finding[]): FindingGroup[] {
 }
 
 /**
- * Where a finding is: the path, and the origin that serves it.
+ * Where a finding is: the path, and the origin that serves it. A
+ * package (`pkg:npm/lodash@4.17.11`) has no origin; its target is named.
  */
 export function findingPlace(finding: Pick<Finding, 'affected_url' | 'target_identifier'>): FindingPlace {
   try {
     const url = new URL(maskUrl(finding.affected_url))
 
-    return { path: `${url.pathname}${url.search}`, origin: url.origin }
+    return { path: `${url.pathname}${url.search}`, origin: url.host ? url.origin : finding.target_identifier ?? '' }
   } catch {
     return { path: finding.affected_url ? maskUrl(finding.affected_url) : finding.target_identifier ?? '', origin: '' }
   }
