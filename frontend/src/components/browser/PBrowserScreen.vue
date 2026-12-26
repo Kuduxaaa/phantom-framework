@@ -112,6 +112,20 @@ function onKey(event: KeyboardEvent): void {
   }
 }
 
+/**
+ * Text that comes without a key press: an emoji picker, dictation or an
+ * input method. Left alone, it lands in the last field that had focus.
+ */
+function onText(event: Event): void {
+  const text = (event as InputEvent).data ?? ''
+
+  event.preventDefault()
+
+  if (mine.value && text) {
+    void send({ kind: 'text', text })
+  }
+}
+
 function onPaste(event: ClipboardEvent): void {
   const text = event.clipboardData?.getData('text') ?? ''
 
@@ -162,6 +176,7 @@ onBeforeUnmount(drop)
       :aria-label="mine ? 'The page. Clicks and typing go to it.' : 'The page, view only'"
       @click="onClick"
       @keydown="onKey"
+      @beforeinput="onText"
       @paste="onPaste"
       @wheel="onWheel"
     >

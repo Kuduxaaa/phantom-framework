@@ -12,11 +12,24 @@ import { t } from '@/i18n'
 import { useUiStore } from '@/stores/ui'
 
 const ui = useUiStore()
+
+/**
+ * Keep a leaving pill where it is and as wide as it is: out of the
+ * layout it would be squeezed into the room that is left.
+ */
+function hold(element: Element): void {
+  const pill = element as HTMLElement
+  const box = pill.getBoundingClientRect()
+  const stack = pill.parentElement?.getBoundingClientRect() ?? box
+
+  pill.style.width = `${box.width}px`
+  pill.style.bottom = `${stack.bottom - box.bottom}px`
+}
 </script>
 
 <template>
   <div class="p-toasts" role="status" aria-live="polite">
-    <TransitionGroup name="p-toast">
+    <TransitionGroup name="p-toast" @before-leave="hold">
       <div v-for="toast in ui.toasts" :key="toast.id" class="p-toast" :class="`p-toast--${toast.tone}`">
         <span class="p-toast__icon">
           <PIcon :name="toast.tone === 'danger' ? 'close' : 'check'" :size="12" />
@@ -35,14 +48,12 @@ const ui = useUiStore()
 <style scoped>
 .p-toasts {
   position: fixed;
-  left: 50%;
-  bottom: 24px;
+  inset: auto 0 24px;
   z-index: 900;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  translate: -50% 0;
   pointer-events: none;
 }
 
