@@ -32,6 +32,7 @@ def kinds(body: str, head: str = FLASK + 'def view():\n') -> list:
     ('nxt = request.args["next"]\nif nxt.startswith("/"):\n    return redirect(nxt)', 'CWE-601'),
     ('nxt = request.args["next"]\nif re.match("[a-z]+", nxt):\n    return redirect(nxt)', 'CWE-601'),
     ('q = "a"\nif x:\n    q = request.args["q"]\ndb.execute("select " + q)', 'CWE-89'),
+    ('p = Path("/srv") / request.args["f"]\nif p.is_relative_to(Path("/srv")):\n    return open(p)', 'CWE-22'),
 ])
 def test_request_data_in_a_dangerous_call_is_reported(body: str, cwe: str) -> None:
     assert kinds(body) == [cwe]
@@ -53,6 +54,7 @@ def test_request_data_in_a_dangerous_call_is_reported(body: str, cwe: str) -> No
     'return sessions.get(request.cookies["sid"])',
     'return open(secure_filename(request.args["f"])).read()',
     'db.execute(f"select {SETTING}")',
+    'p = (Path("/srv") / request.args["f"]).resolve()\nif p.is_relative_to(Path("/srv")):\n    return open(p)',
 ])
 def test_what_is_safe_or_unknown_is_not(body: str) -> None:
     assert kinds(body) == []

@@ -65,7 +65,35 @@ REDIRECT = Kind('Open redirect in source code', 'CWE-601', 'medium', 'Redirect o
 
 Function = Union[ast.FunctionDef, ast.AsyncFunctionDef]
 
-Env = Dict[str, int]
+RESOLVERS = {'resolve', 'realpath', 'abspath', 'normpath'}
+
+
+class Env(dict):
+    """
+    Names that hold request data, each with the line it came from, plus
+    the names proved to hold a path with `..` resolved away.
+    """
+
+    def __init__(self, *args: Any, resolved: Optional[Iterable[str]] = None) -> None:
+        super().__init__(*args)
+        self.resolved: set = set(resolved) if resolved else set()
+
+    def copy(self) -> 'Env':
+        return Env(self, resolved=self.resolved)
+
+
+def resolver(value: Optional[ast.AST]) -> bool:
+    """
+    Whether a value is a path its own outer call has resolved.
+    """
+
+    if not isinstance(value, ast.Call):
+        return False
+
+    if isinstance(value.func, ast.Attribute):
+        return value.func.attr in RESOLVERS
+
+    return isinstance(value.func, ast.Name) and value.func.id in RESOLVERS
 
 
 def dotted(node: ast.AST) -> str:
@@ -208,10 +236,10 @@ class Flow:
         routes = [item for item in function.decorator_list if isinstance(item, ast.Call) and isinstance(item.func, ast.Attribute) and item.func.attr in ROUTES and item.args and isinstance(item.args[0], ast.Constant) and str(item.args[0].value).startswith('/')]
 
         if not routes:
-            return {}
+            return Env()
 
         typed = ' '.join(str(item.args[0].value) for item in routes)
-        found = {}
+        found = Env()
 
         for item in parameters:
             kind = ast.unparse(item.annotation) if item.annotation is not None else ''
@@ -263,7 +291,7 @@ class Flow:
             return self.any(node.values, env)
 
         if isinstance(node, ast.IfExp):
-            body, other = dict(env), dict(env)
+            body, other = env.copy(), env.copy()
             self.guard(node.test, body, True)
             self.guard(node.test, other, False)
 
@@ -276,7 +304,7 @@ class Flow:
             return self.any(node.values, env)
 
         if isinstance(node, (ast.ListComp, ast.SetComp, ast.GeneratorExp)):
-            inner = dict(env)
+            inner = env.copy()
 
             for loop in node.generators:
                 self.bind(loop.target, self.taint(loop.iter, inner), inner)
@@ -329,8 +357,22 @@ class Flow:
             for name in names_in(test.left):
                 env.pop(name, None)
         elif holds and isinstance(test, ast.Call) and dotted(test.func).rpartition('.')[2] in GUARDS and not weak_match(test):
+            if dotted(test.func).rpartition('.')[2] == 'is_relative_to' and not self.resolved_path(test, env):
+                return
+
             for name in names_in(test):
                 env.pop(name, None)
+
+    def resolved_path(self, test: ast.Call, env: Env) -> bool:
+        """
+        Whether the value `is_relative_to` checks had its `..` resolved
+        first, so the lexical check is sound. Without it the check passes
+        a path that climbs out of the folder, so the taint must stay.
+        """
+
+        receiver = test.func.value if isinstance(test.func, ast.Attribute) else None
+
+        return resolver(receiver) or (isinstance(receiver, ast.Name) and receiver.id in env.resolved)
 
     def sink(self, call: ast.Call, env: Env) -> None:
         """
@@ -384,7 +426,7 @@ class Flow:
         """
 
         if isinstance(node, (ast.ListComp, ast.SetComp, ast.GeneratorExp, ast.DictComp)):
-            env = dict(env)
+            env = env.copy()
 
             for loop in node.generators:
                 self.bind(loop.target, self.taint(loop.iter, env), env)
@@ -393,7 +435,7 @@ class Flow:
                     self.guard(test, env, True)
 
         if isinstance(node, ast.IfExp):
-            body, other = dict(env), dict(env)
+            body, other = env.copy(), env.copy()
             self.guard(node.test, body, True)
             self.guard(node.test, other, False)
             self.calls(node.test, env)
@@ -414,10 +456,12 @@ class Flow:
 
     def merge(self, env: Env, branches: List[Env]) -> None:
         """
-        After branches: a name holds request data if it does in any.
+        After branches: a name holds request data if it does in any, and
+        counts as resolved only where every branch left it resolved.
         """
 
         env.clear()
+        env.resolved = set.intersection(*(branch.resolved for branch in branches)) if branches else set()
 
         for branch in branches:
             env.update(branch)
@@ -428,14 +472,14 @@ class Flow:
 
         if isinstance(item, ast.If):
             self.calls(item.test, env)
-            body, other = dict(env), dict(env)
+            body, other = env.copy(), env.copy()
             self.guard(item.test, body, True)
             self.guard(item.test, other, False)
             self.walk(item.body, body)
             self.walk(item.orelse, other)
             self.merge(env, [branch for branch, stays in ((body, not leaves(item.body)), (other, not item.orelse or not leaves(item.orelse))) if stays])
         elif isinstance(item, (ast.For, ast.AsyncFor, ast.While)):
-            loop = dict(env)
+            loop = env.copy()
 
             if isinstance(item, ast.While):
                 self.calls(item.test, env)
@@ -445,7 +489,7 @@ class Flow:
 
             self.walk(item.body, loop)
             self.walk(item.orelse, env)
-            self.merge(env, [dict(env), loop])
+            self.merge(env, [env.copy(), loop])
         elif isinstance(item, (ast.With, ast.AsyncWith)):
             for part in item.items:
                 self.calls(part.context_expr, env)
@@ -460,12 +504,14 @@ class Flow:
 
             self.walk(item.body, env)
         elif isinstance(item, ast.Try):
-            before = dict(env)
+            before = env.copy()
             self.walk(item.body, env)
-            branches = [dict(env)]
+            branches = [env.copy()]
 
             for handler in item.handlers:
-                branch = {**before, **env}
+                branch = before.copy()
+                branch.update(env)
+                branch.resolved |= env.resolved
                 self.walk(handler.body, branch)
 
                 if not leaves(handler.body):
@@ -477,8 +523,13 @@ class Flow:
             self.calls(item, env)
 
             if isinstance(item, (ast.Assign, ast.AnnAssign)):
+                resolved = resolver(item.value)
+
                 for target in item.targets if isinstance(item, ast.Assign) else [item.target]:
                     self.bind(target, self.taint(item.value, env), env)
+
+                    if isinstance(target, ast.Name):
+                        env.resolved.add(target.id) if resolved else env.resolved.discard(target.id)
             elif isinstance(item, ast.AugAssign) and isinstance(item.target, ast.Name) and (line := self.taint(item.value, env)) is not None:
                 env[item.target.id] = line
 
