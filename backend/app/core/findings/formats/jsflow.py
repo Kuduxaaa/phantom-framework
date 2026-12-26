@@ -62,10 +62,11 @@ RESPONSE_ROOTS = {'res', 'response', 'reply', 'ctx', 'context'}
 XSS_BREAKS = {
     'dompurify.sanitize', 'sanitizehtml', 'sanitize_html', 'sanitize', 'escapehtml', 'escape_html', 'escape',
     'htmlescape', 'encodeuricomponent', 'encodeuri', 'he.encode', 'he.escape', 'validator.escape', '_.escape',
-    'number', 'parseint', 'parsefloat', 'tostring', 'json.stringify', 'btoa', 'encodeuricomponent',
+    'number', 'parseint', 'parsefloat', 'json.stringify', 'btoa', 'encodeuricomponent',
 }
 """
-Calls that make a value safe for a page.
+Calls that make a value safe for a page. `toString` is not among them: it
+returns the value unchanged, so it only passes taint on (`KEEPS`).
 """
 
 URL_BREAKS = {'number', 'parseint', 'parsefloat', 'encodeuricomponent'}

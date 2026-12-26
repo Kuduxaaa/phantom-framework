@@ -18,6 +18,7 @@ WEAK = {
     'insertAdjacentHTML':    ('e.insertAdjacentHTML("beforeend", document.referrer);', 'CWE-79'),
     'template literal':      ('el.innerHTML = `<b>${location.hash}</b>`;', 'CWE-79'),
     'kept through slice':    ('el.innerHTML = location.hash.slice(1);', 'CWE-79'),
+    'kept through toString': ('el.innerHTML = location.hash.toString();', 'CWE-79'),
     'cookie':                ('el.outerHTML = document.cookie;', 'CWE-79'),
     'destructured source':   ('const { hash } = location; el.innerHTML = hash;', 'CWE-79'),
     'jquery html':           ('$("#out").html(location.hash);', 'CWE-79'),
