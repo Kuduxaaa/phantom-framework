@@ -37,6 +37,8 @@ WEAK = {
     'twig template':   ("$t = $twig->createTemplate($_GET['x']);", 'CWE-1336'),
     'smarty string':   ("$smarty->display('string:' . $_GET['t']);", 'CWE-1336'),
     'smarty eval fetch':("echo $smarty->fetch('eval:' . $_GET['t']);", 'CWE-1336'),
+    'unanchored eq one':("$a = $_GET['a'];\nif (preg_match('/^[a-z]+/', $a) === 1) { mysqli_query($c, 'SELECT ' . $a); }", 'CWE-89'),
+    'sanitise not false':("$a = $_GET['a'];\nif (filter_var($a, FILTER_SANITIZE_SPECIAL_CHARS) !== false) { mysqli_query($c, 'SELECT ' . $a); }", 'CWE-89'),
 }
 
 SAFE = {
@@ -53,6 +55,9 @@ SAFE = {
     'fixed twig tmpl': "$t = $twig->createTemplate('<h1>{{ name }}</h1>');\necho $t->render(['name' => $_GET['n']]);",
     'smarty file':     "$smarty->display($_GET['t'] . '.tpl');",
     'pdo fetch':       "$row = $stmt->fetch(PDO::FETCH_ASSOC);\necho htmlspecialchars($row['x']);",
+    'validate === false':"$id = $_GET['id'];\nif (filter_var($id, FILTER_VALIDATE_INT) === false) { die('no'); }\nmysqli_query($c, 'SELECT ' . $id);",
+    'ctype === false': "$id = $_GET['id'];\nif (ctype_digit($id) === false) { die('no'); }\nmysqli_query($c, 'SELECT ' . $id);",
+    'allow list else': "$p = $_GET['p'];\nif (in_array($p, ['a', 'b'], true) === false) { exit; }\nreadfile($p . '.txt');",
     'switch':          "switch ($_GET['p']) { case 'a': $f = 'a.txt'; break; default: $f = 'b.txt'; }\nreadfile($f);",
     'base name':       "readfile('files/' . basename($_GET['f']));",
     'fixed host':      "header('Location: https://example.org/?q=' . $_GET['q']);",

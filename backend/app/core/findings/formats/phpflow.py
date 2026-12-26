@@ -12,7 +12,7 @@ rather than guessed.
 
 import re
 
-from typing import Any, Dict, FrozenSet, List, NamedTuple, Tuple
+from typing import Any, Dict, FrozenSet, List, NamedTuple, Optional, Tuple
 
 from app.core.findings.formats.pyflow import CODE, FETCH, READ, REDIRECT, SQL, TEMPLATE, Kind
 
@@ -85,6 +85,11 @@ LEAVES = {'return', 'exit', 'die', 'throw', 'wp_die', 'goto'}
 ASSIGNS = {'=', '.=', '??='}
 
 COMPARES = {'==', '===', '!=', '!==', '<>', '<', '>', '<=', '>=', '<=>', '&&', '||', '!', 'instanceof', 'and', 'or', 'xor'}
+
+EQUALITIES = {'==', '===', '!=', '!=='}
+"""
+The operators that compare a guard call or a value against a fixed result.
+"""
 
 SUMS = {'+', '-', '*', '/', '%', '**', '|', '^', '<<', '>>'}
 
@@ -647,6 +652,25 @@ class Page:
 
         return False
 
+    def truthy(self, start: int, end: int) -> Optional[bool]:
+        """
+        Whether one token stands for a truthy (`true`, `1`) or a falsy
+        (`false`, `null`, `0`) literal, or `None` when it is neither.
+        """
+
+        if end - start != 1:
+            return None
+
+        token = self.code[start]
+
+        if token.kind == 'name' and token.value.lower() in ('true', 'false', 'null'):
+            return token.value.lower() == 'true'
+
+        if token.kind == 'num':
+            return token.value not in ('0', '0.0', '')
+
+        return None
+
     def guard(self, start: int, end: int, env: Env, holds: bool) -> None:
         """
         Drop the values a test proves harmless when it is `holds`.
@@ -671,18 +695,21 @@ class Page:
 
             return
 
-        same = self.has(start, end, {'==', '==='} if holds else {'!=', '!=='})
+        spot = self.has(start, end, EQUALITIES)
         checked: List[str] = []
 
-        if same > 0:
-            sides = ((start, same), (same + 1, end))
-            fixed = [all(token.kind in ('str', 'num') for token in self.code[begin:stop]) and stop > begin for begin, stop in sides]
-            tested = self.word(start) in GUARDS or self.word(same + 1) in GUARDS
+        if spot > 0:
+            sides = ((start, spot), (spot + 1, end))
+            equal = self.code[spot].value in ('==', '===')
+            guarded = next((side for side in sides if self.word(side[0]) in GUARDS and self.is_(side[0] + 1, '(')), None)
 
-            if any(fixed) and not (tested or self.is_(start + 1, '(') and self.word(start)):
+            if guarded is not None:
+                truthy = self.truthy(*(sides[1] if guarded is sides[0] else sides[0]))
+
+                if truthy is not None and (equal ^ truthy ^ holds) and not self.weak_guard(*guarded):
+                    checked = self.variables(*guarded)
+            elif equal is holds and any(all(token.kind in ('str', 'num') for token in self.code[begin:stop]) and stop > begin for begin, stop in sides) and not (self.is_(start + 1, '(') and self.word(start)):
                 checked = [name for side in sides for name in self.variables(*side)]
-            elif tested and any(token.kind == 'num' and token.value != '0' or token.value.lower() == 'true' for token in self.code[start:end]):
-                checked = self.variables(start, end)
         elif holds and self.word(start) in GUARDS and self.has(start, end, COMPARES) < 0 and not self.weak_guard(start, end):
             checked = self.variables(start, end)
 
