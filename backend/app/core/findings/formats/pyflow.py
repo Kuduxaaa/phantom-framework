@@ -29,7 +29,7 @@ KEEPS = {'str', 'bytes', 'list', 'dict', 'tuple', 'set', 'sorted', 'reversed', '
 
 BREAKS = {'isdigit', 'isalnum', 'isnumeric', 'isdecimal', 'isidentifier', 'startswith', 'endswith', 'count', 'find', 'index', 'hexdigest', 'digest', 'fileno'}
 
-GUARDS = {'isdigit', 'isalnum', 'isnumeric', 'isdecimal', 'isidentifier', 'startswith', 'match', 'fullmatch', 'is_relative_to', 'url_has_allowed_host_and_scheme', 'is_safe_url'}
+GUARDS = {'isdigit', 'isalnum', 'isnumeric', 'isdecimal', 'isidentifier', 'match', 'fullmatch', 'is_relative_to', 'url_has_allowed_host_and_scheme', 'is_safe_url'}
 
 HTTP_METHODS = {'get', 'post', 'put', 'patch', 'delete', 'head', 'request', 'stream', 'urlopen'}
 

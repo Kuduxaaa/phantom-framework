@@ -29,6 +29,7 @@ def kinds(body: str, head: str = FLASK + 'def view():\n') -> list:
     ('return requests.get("http://" + request.args["host"] + "/x").text', 'CWE-918'),
     ('return render_template_string("Hi " + request.args["n"])', 'CWE-1336'),
     ('return redirect(request.args.get("next") or "/")', 'CWE-601'),
+    ('nxt = request.args["next"]\nif nxt.startswith("/"):\n    return redirect(nxt)', 'CWE-601'),
     ('q = "a"\nif x:\n    q = request.args["q"]\ndb.execute("select " + q)', 'CWE-89'),
 ])
 def test_request_data_in_a_dangerous_call_is_reported(body: str, cwe: str) -> None:
