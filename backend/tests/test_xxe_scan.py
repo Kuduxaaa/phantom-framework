@@ -122,12 +122,12 @@ def _run(lab) -> list:
 def test_the_engine_finds_xxe_end_to_end() -> None:
     state, found = _run(EntityLab())
 
-    assert state == {'checked': 1, 'found': 1}
+    assert state == {'checked': 1, 'inband': 1, 'oob': 0}
     assert [(r.cwe_id, r.severity) for r in found] == [('CWE-611', 'high')]
 
 
 def test_the_engine_is_silent_when_entities_are_off() -> None:
     state, found = _run(SafeLab())
 
-    assert state == {'checked': 1, 'found': 0}
+    assert state == {'checked': 1, 'inband': 0, 'oob': 0}
     assert found == []

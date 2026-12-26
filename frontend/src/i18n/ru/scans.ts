@@ -152,6 +152,7 @@ const scans: ScansMessages = {
     phpi:       'Инъекция PHP-кода',
     xpathi:     'Инъекция XPath',
     xxe:        'XXE',
+    ssrf:       'Подделка серверных запросов',
   },
   stage: {
     crawl:             'Обход',

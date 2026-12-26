@@ -104,5 +104,5 @@ def test_the_engine_finds_command_injection_end_to_end() -> None:
 def test_the_engine_is_silent_when_nothing_runs() -> None:
     state, found = _run(EscapingLab())
 
-    assert state == {'checked': 1, 'found': 0}
+    assert state == {'checked': 1, 'output': 0, 'time': 0, 'oob': 0}
     assert found == []

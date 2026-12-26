@@ -150,6 +150,7 @@ const scans = {
     phpi:       'PHP code injection',
     xpathi:     'XPath injection',
     xxe:        'XXE',
+    ssrf:       'Server-side request forgery',
   },
   stage: {
     crawl:             'Crawling',
