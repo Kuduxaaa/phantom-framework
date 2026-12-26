@@ -22,7 +22,7 @@ functions is missed rather than guessed.
 
 import re
 
-from typing import Any, Dict, FrozenSet, List, NamedTuple, Optional, Tuple
+from typing import Any, Dict, FrozenSet, List, NamedTuple, Optional, Set, Tuple
 
 from app.core.findings.formats.phpflow import XSS
 from app.core.findings.formats.pyflow import CODE, COMMAND, FETCH, READ, REDIRECT, SQL, TEMPLATE, UNPACK, Kind
@@ -242,6 +242,7 @@ class Script:
         self.ends = self.pairs()
         self.found: Dict[Tuple[int, int], Dict[str, Any]] = {}
         self.function = 'the module'
+        self.request_vars: Set[str] = set()
 
     def pairs(self) -> Dict[int, int]:
         found: Dict[int, int] = {}
@@ -269,10 +270,12 @@ class Script:
         return found
 
     def run(self) -> List[Dict[str, Any]]:
+        self.request_vars = set()
         self.walk(0, len(self.code), {})
 
         for start, end, name in self.functions():
             self.function = name
+            self.request_vars = set()
             self.walk(start, end, self.parameters(start, name))
 
         return sorted(self.found.values(), key=lambda item: item['line'])
@@ -551,6 +554,24 @@ class Script:
 
         return False
 
+    def request_carrier(self, start: int, end: int) -> bool:
+        """
+        Whether the value names a local variable this function already took
+        server request data into (`const u = req.query.url; fetch(u)`), so a
+        request-controlled address reached through one hop is a finding too.
+        A browser source is never recorded, so it is not carried here.
+        """
+
+        at = start
+
+        while at < end:
+            if self.code[at].kind == 'name' and not self.is_(at - 1, '.', '?.') and self.code[at].value in self.request_vars:
+                return True
+
+            at += 1
+
+        return False
+
     def sanitised(self, start: int, stop: int, context: str) -> bool:
         path = self.dotted(start, stop)
         breaks = XSS_BREAKS if context == 'html' else URL_BREAKS
@@ -765,7 +786,7 @@ class Script:
 
         chosen = arguments[index] if -len(arguments) <= index < len(arguments) else arguments[0]
 
-        if kind is FETCH and (self.fixed_target(chosen[0], chosen[1]) or not self.request_rooted(chosen[0], chosen[1])):
+        if kind is FETCH and (self.fixed_target(chosen[0], chosen[1]) or not (self.request_rooted(chosen[0], chosen[1]) or self.request_carrier(chosen[0], chosen[1]))):
             return
 
         if kind is REDIRECT and self.fixed_target(chosen[0], chosen[1]):
@@ -834,8 +855,14 @@ class Script:
 
         if line is not None:
             env[name] = line
+
+            if self.request_rooted(value[0], value[1]):
+                self.request_vars.add(name)
+            else:
+                self.request_vars.discard(name)
         elif self.code[sign].value == '=':
             env.pop(name, None)
+            self.request_vars.discard(name)
 
     def destructure(self, start: int, end: int, env: Env) -> None:
         """
@@ -857,6 +884,7 @@ class Script:
             return
 
         line = source if source is not None else self.code[sign + 1].line
+        rooted = request or self.request_rooted(sign + 1, self.top(sign + 1, end, {';'}) if self.top(sign + 1, end, {';'}) > 0 else end)
 
         for at in range(start + 1, close):
             if self.code[at].kind == 'name' and not self.is_(at - 1, '.'):
@@ -864,6 +892,11 @@ class Script:
 
                 if request and name.lower() in REQUEST_PARTS or source is not None:
                     env[name] = line
+
+                    if rooted:
+                        self.request_vars.add(name)
+                    else:
+                        self.request_vars.discard(name)
 
     def record(self, kind: Kind, line: int, source: int) -> None:
         if len(self.found) < MAX_FINDINGS:

@@ -47,6 +47,8 @@ WEAK = {
     'ssrf bare client':      ('got(req.query.dest);', 'CWE-918'),
     'ssrf concat host':      ('axios.get("http://" + req.query.host + "/x");', 'CWE-918'),
     'ssrf template host':    ('fetch(`http://${req.query.host}/x`);', 'CWE-918'),
+    'ssrf via variable':     ('const u = req.query.url; fetch(u);', 'CWE-918'),
+    'ssrf via destructure':  ('const { url } = req.query; fetch(url);', 'CWE-918'),
     'xss mixed escape':      ('el.innerHTML = encodeURIComponent(a) + location.hash;', 'CWE-79'),
 }
 
@@ -79,6 +81,8 @@ SAFE = {
     'fetch fixed host':   'fetch("https://api.example.com/" + req.query.id);',
     'fetch constant':     'fetch("/api/users");',
     'browser fetch':      'fetch(location.hash);',
+    'fetch dom variable': 'const u = location.hash; fetch(u);',
+    'fetch safe reassign':'let u = req.query.url; u = "safe"; fetch(u);',
     'not an http client': 'cache.get(req.params.id);',
     'fixed template data':'ejs.render("<h1><%= name %></h1>", {name: req.query.n});',
     'express view name':  'res.render(req.query.view);',
