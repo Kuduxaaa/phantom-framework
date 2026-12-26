@@ -6,7 +6,7 @@ Importing this package registers the built-in engines with the registry.
 
 from app.engines.base import Engine, FindingReport, ScanContext
 from app.engines.registry import UnknownEngineError, engine_registry
-from app.engines import crawler, reflection, headers, signature, research
+from app.engines import crawler, reflection, headers, injection, signature, research
 
 
 __all__ = [
@@ -18,6 +18,7 @@ __all__ = [
     'crawler',
     'reflection',
     'headers',
+    'injection',
     'signature',
     'research',
 ]

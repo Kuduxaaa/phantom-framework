@@ -1,0 +1,135 @@
+"""
+The scanner's own database-injection check: it sends a parameter a
+quote-closing value and always-true against always-false conditions and
+reads how the answers differ. A database error the normal value did not
+draw, or a page that follows the conditions, is reported; a reflecting or
+dynamic page that does neither is not.
+"""
+
+import asyncio
+
+from app.core.scanners.sqli import error_engine, probes, verdict
+from app.engines.base import FindingReport, ScanContext
+from app.engines.injection import InjectionEngine
+
+
+def answer(body: str, status: int = 200) -> dict:
+    return {'status_code': status, 'body': body}
+
+
+def test_error_strings_name_the_engine() -> None:
+    assert error_engine('You have an error in your SQL syntax; check the manual') == 'MySQL'
+    assert error_engine('ORA-00933: SQL command not properly ended') == 'Oracle'
+    assert error_engine('a perfectly ordinary page') is None
+
+
+def test_the_probes_close_a_quote_and_pair_true_with_false() -> None:
+    plan = {step['label']: step['value'] for step in probes('7')}
+
+    assert plan['break'] == "7'"
+    assert plan['true'] == "7' AND '1'='1" and plan['false'] == "7' AND '1'='2"
+    assert plan['ntrue'] == '7 AND 1=1' and plan['nfalse'] == '7 AND 1=2'
+
+
+def test_a_database_error_is_a_finding() -> None:
+    baseline = answer('<h1>Widget</h1>')
+    answers = {'break': answer('Warning: mysqli_query(): You have an error in your SQL syntax')}
+
+    assert verdict(baseline, answers, '1') == ('error', 'MySQL')
+
+
+def test_a_true_false_split_is_a_finding() -> None:
+    baseline = answer('<h1>Widget</h1><p>In stock, ships today</p>')
+    answers = {
+        'break': answer('<h1>Widget</h1><p>In stock, ships today</p>'),
+        'true': answer('<h1>Widget</h1><p>In stock, ships today</p>'),
+        'false': answer('<h1>Not found</h1>'),
+        'ntrue': answer('<h1>Widget</h1><p>In stock, ships today</p>'),
+        'nfalse': answer('<h1>Not found</h1>'),
+    }
+    result, meaning = verdict(baseline, answers, '1')
+
+    assert result == 'boolean' and 'steer' in meaning
+
+
+def test_a_parameter_that_only_reflects_is_not_a_finding() -> None:
+    baseline = answer('<p>Results for 1</p>')
+    answers = {
+        'break': answer("<p>Results for 1'</p>"),
+        'true': answer("<p>Results for 1' AND '1'='1</p>"),
+        'false': answer("<p>Results for 1' AND '1'='2</p>"),
+        'ntrue': answer('<p>Results for 1 AND 1=1</p>'),
+        'nfalse': answer('<p>Results for 1 AND 1=2</p>'),
+    }
+
+    assert verdict(baseline, answers, '1') is None
+
+
+def test_a_page_that_ignores_the_value_is_not_a_finding() -> None:
+    page = answer('<h1>Welcome</h1><p>the same for every request</p>')
+    answers = {label: page for label in ('break', 'true', 'false', 'ntrue', 'nfalse')}
+
+    assert verdict(page, answers, '1') is None
+
+
+def test_an_error_already_in_the_baseline_is_not_blamed_on_the_probe() -> None:
+    baseline = answer('You have an error in your SQL syntax already')
+    answers = {'break': answer('You have an error in your SQL syntax already')}
+
+    assert verdict(baseline, answers, '1') is None
+
+
+class SqlLab:
+    """
+    `/item?id=` reaches a query: a quote draws a MySQL error, an always-true
+    condition returns the product and an always-false one returns nothing.
+    `/search?q=` only reflects its value.
+    """
+
+    def __init__(self) -> None:
+        self.sent: list = []
+
+    async def request(self, method: str, url: str, headers=None, body=None, **_) -> dict:
+        from urllib.parse import parse_qs, urlsplit
+
+        self.sent.append(url)
+        parts = urlsplit(url)
+        query = parse_qs(parts.query, keep_blank_values=True)
+
+        if parts.path == '/item':
+            value = (query.get('id') or [''])[0]
+
+            if value.endswith("'") and value.count("'") % 2 == 1:
+                return answer('Warning: you have an error in your SQL syntax near "\'"')
+
+            if value in ('1', "1' AND '1'='1", '1 AND 1=1'):
+                return answer('<h1>Widget</h1><p>In stock, ships today</p>')
+
+            return answer('<h1>Not found</h1>')
+
+        return answer(f'<p>Results for {(query.get("q") or [""])[0]}</p>')
+
+
+def test_the_engine_reports_sql_injection_end_to_end() -> None:
+    found: list = []
+
+    async def sink(report: FindingReport):
+        found.append(report)
+
+        return len(found)
+
+    lab = SqlLab()
+    context = ScanContext(
+        scan_id=1, base_url='http://lab.test/', config={'http': {'concurrency': 4}},
+        http=lab, on_finding=sink,
+        artifacts={'endpoints': ['/item?id={{payload}}', '/search?q={{payload}}'], 'forms': []},
+    )
+
+    state = asyncio.run(InjectionEngine().run(context))
+
+    assert state['checked'] == 2
+    places = {(report.affected_url, report.affected_parameter) for report in found}
+
+    assert ('http://lab.test/item', 'id') in places
+    assert ('http://lab.test/search', 'q') not in places
+    assert all(report.cwe_id == 'CWE-89' and report.severity == 'high' for report in found)

@@ -3,8 +3,9 @@
 A scan runs a pipeline of engines against one target: the crawler maps
 the application, then the reflected-input engine probes the parameters it
 found for cross-site scripting, the security-header engine reads the
-target's own response for missing protections, the signature engine sends
-the checks
+target's own response for missing protections, the database-injection engine
+tests the parameters the crawl found for SQL injection, the signature engine
+sends the checks
 described by signatures and records a finding for every match, and
 [research](./scan-research.md) tests what looks promising beyond them. Scans run inside the
 backend, stay inside the workspace's scope and report their progress live.
@@ -24,7 +25,7 @@ page; the API is
   "target_id": 4,
   "url": "https://app.example.com/",
   "config": {
-    "engines": ["crawler", "reflection", "headers", "signature", "research"],
+    "engines": ["crawler", "reflection", "headers", "injection", "signature", "research"],
     "crawl": { "depth": 3, "max_pages": 100 },
     "signatures": { "tags": ["sqli"], "severities": ["high", "critical"] },
     "http": { "concurrency": 10, "timeout": 15, "follow_redirects": false }
@@ -40,7 +41,7 @@ under the same policy as the proxy.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `engines` | `crawler`, `reflection`, `headers`, `signature` | The pipeline, in order (`GET /api/v1/engines` lists what is installed). Add `research` for [research with a model](./scan-research.md) |
+| `engines` | `crawler`, `reflection`, `headers`, `injection`, `signature` | The pipeline, in order (`GET /api/v1/engines` lists what is installed). Add `research` for [research with a model](./scan-research.md) |
 | `crawl.depth` | `3` (0 to 10) | Link depth from the start URL |
 | `crawl.max_pages` | `100` (1 to 5000) | Pages the crawler visits at most |
 | `crawl.browser` | `false` | Also open up to `crawl.browser_pages` pages (15) in a headless browser, for addresses that exist only once JavaScript has run. The pages may read, never change data. On in the new-scan form |
@@ -77,6 +78,18 @@ a response that is not pinned with `X-Content-Type-Options: nosniff`, a page
 with no frame guard (clickjacking), and any cookie set without the `Secure`,
 `HttpOnly` or `SameSite` flag. These are reported `low`, except a session
 cookie missing `Secure` or `HttpOnly`, which is `medium`.
+
+### Database injection
+
+The database-injection engine is the scanner's own check for SQL injection;
+it needs no signature. For each parameter the crawl found it sends the
+parameter's normal value, then a value that closes a quote and a pair that
+adds an always-true against an always-false condition. A database error the
+normal value did not draw is reported as injection, and so is a page that
+comes back as the original for the true condition and changes for the false
+one. The comparison removes the sent text and long digit runs first, so a
+parameter that merely echoes its value, or a page that changes on its own,
+is not mistaken for a hole. Nothing is read or written from the database.
 
 ### Profiles
 
